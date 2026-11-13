@@ -1,0 +1,332 @@
+{
+  "_schema_version": "0.6.0",
+  "network_id": "three-theme-network-2026-q4",
+  "package": {
+    "size": 5,
+    "tier": "starter"
+  },
+  "client": {
+    "name": "Cottonwood Plumbing & Drain",
+    "industry": "plumbing",
+    "source": "manual",
+    "primary_site": "https://cottonwood-plumbing.example/",
+    "target_offer": "Residential plumbing repair and drain service",
+    "expert_name": "Marta Ruiz",
+    "expert_title": "Master Plumber and Diagnostics Lead"
+  },
+  "geography": {
+    "country": "US",
+    "region": "AZ",
+    "city": "Tucson",
+    "service_area": [
+      "Tucson",
+      "Albuquerque"
+    ]
+  },
+  "strategy": {
+    "network_theme": "Narrow plumbing guides on competing themes: water heaters, drains and sewer, leak detection",
+    "site_type_distribution": {
+      "info_or_blog": 3
+    },
+    "authority_linking": "client_only",
+    "approval_mode": "network",
+    "audit_evidence_ttl_days": 14
+  },
+  "anchor_distribution": {
+    "branded": 0.6316,
+    "partial_match": 0.2632,
+    "naked": 0.1052,
+    "exact_match": 0
+  },
+  "cross_link_mode": "off",
+  "body_link_target_unsatisfied_policy": "halt",
+  "dilutor_count_range": {
+    "min": 2,
+    "max": 4
+  },
+  "weaver_reroll_ceiling_per_run": 100,
+  "prose_generation_temperature": 0,
+  "dilutor_placeholder_token": "[[DILUTOR_PLACEHOLDER_<N>]]",
+  "body_link_anchor_probe_enabled": true,
+  "network_dilutor_ledger_path": ".spec/workspaces/seo/satellite-network/three-theme-network-2026-q4/ledger.json",
+  "drip_cadence": {
+    "quarter_length_days": 90,
+    "new_article_count_per_quarter": [
+      4,
+      8
+    ],
+    "refresh_cap_per_page_days": 30,
+    "internal_link_count_per_quarter": [
+      10,
+      30
+    ],
+    "internal_link_recency_window_days": 180,
+    "outbound_authority_count_per_quarter": [
+      4,
+      10
+    ],
+    "dilutor_refresh_quarter_days": 90,
+    "approved_authority_pool_path": ".spec/workspaces/seo/satellite-network/three-theme-network-2026-q4/approved-authority-pool.json",
+    "approved_dilutor_pool_path": ".spec/workspaces/seo/satellite-network/three-theme-network-2026-q4/approved-dilutor-pool.json",
+    "banned_outbound_domains": [
+      "banned.example"
+    ]
+  },
+  "weaver_voice_seed_shape_version": "1.0.0",
+  "niche_stopwords_override": [],
+  "exact_match_anchor_pool": [
+    "plumber tucson",
+    "drain repair albuquerque"
+  ],
+  "infrastructure": {
+    "registrar": "cloudflare",
+    "hosting": "cloudflare_workers",
+    "rotation_strategy": "balanced",
+    "cf_hosting_pool": [
+      {
+        "cf_hosting_label": "cf-fixture-01",
+        "account_id": "00000000000000000000000000000001",
+        "account_id_env": "CF_FIXTURE_01_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_01_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-02",
+        "account_id": "00000000000000000000000000000002",
+        "account_id_env": "CF_FIXTURE_02_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_02_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-03",
+        "account_id": "00000000000000000000000000000003",
+        "account_id_env": "CF_FIXTURE_03_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_03_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-04",
+        "account_id": "00000000000000000000000000000004",
+        "account_id_env": "CF_FIXTURE_04_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_04_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-05",
+        "account_id": "00000000000000000000000000000005",
+        "account_id_env": "CF_FIXTURE_05_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_05_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-06",
+        "account_id": "00000000000000000000000000000006",
+        "account_id_env": "CF_FIXTURE_06_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_06_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-07",
+        "account_id": "00000000000000000000000000000007",
+        "account_id_env": "CF_FIXTURE_07_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_07_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-08",
+        "account_id": "00000000000000000000000000000008",
+        "account_id_env": "CF_FIXTURE_08_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_08_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-09",
+        "account_id": "00000000000000000000000000000009",
+        "account_id_env": "CF_FIXTURE_09_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_09_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-10",
+        "account_id": "00000000000000000000000000000010",
+        "account_id_env": "CF_FIXTURE_10_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_10_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-11",
+        "account_id": "00000000000000000000000000000011",
+        "account_id_env": "CF_FIXTURE_11_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_11_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-12",
+        "account_id": "00000000000000000000000000000012",
+        "account_id_env": "CF_FIXTURE_12_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_12_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-13",
+        "account_id": "00000000000000000000000000000013",
+        "account_id_env": "CF_FIXTURE_13_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_13_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-14",
+        "account_id": "00000000000000000000000000000014",
+        "account_id_env": "CF_FIXTURE_14_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_14_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-15",
+        "account_id": "00000000000000000000000000000015",
+        "account_id_env": "CF_FIXTURE_15_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_15_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-16",
+        "account_id": "00000000000000000000000000000016",
+        "account_id_env": "CF_FIXTURE_16_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_16_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-17",
+        "account_id": "00000000000000000000000000000017",
+        "account_id_env": "CF_FIXTURE_17_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_17_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-18",
+        "account_id": "00000000000000000000000000000018",
+        "account_id_env": "CF_FIXTURE_18_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_18_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-19",
+        "account_id": "00000000000000000000000000000019",
+        "account_id_env": "CF_FIXTURE_19_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_19_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-20",
+        "account_id": "00000000000000000000000000000020",
+        "account_id_env": "CF_FIXTURE_20_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_20_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-21",
+        "account_id": "00000000000000000000000000000021",
+        "account_id_env": "CF_FIXTURE_21_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_21_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-22",
+        "account_id": "00000000000000000000000000000022",
+        "account_id_env": "CF_FIXTURE_22_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_22_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-23",
+        "account_id": "00000000000000000000000000000023",
+        "account_id_env": "CF_FIXTURE_23_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_23_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-24",
+        "account_id": "00000000000000000000000000000024",
+        "account_id_env": "CF_FIXTURE_24_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_24_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-fixture-25",
+        "account_id": "00000000000000000000000000000025",
+        "account_id_env": "CF_FIXTURE_25_ACCOUNT_ID",
+        "api_token_env": "CF_FIXTURE_25_API_TOKEN"
+      }
+    ]
+  },
+  "content": {
+    "language": "en",
+    "tone": "local_service",
+    "pages_per_site": 8,
+    "rewrite_policy": "unique"
+  },
+  "images": {
+    "strategy": "generated",
+    "folder_mode": "per_page",
+    "alt_text_policy": "local_relevant"
+  },
+  "indexing": {
+    "provider": "indexnow",
+    "submission_mode": "after_live"
+  },
+  "deployment": {
+    "strategy": "cloudflare_workers",
+    "hosting_provider": "cloudflare_workers",
+    "domain_mode": "new_domains"
+  },
+  "pool_exhaustion_strategy": "block_at_network_planning",
+  "picker_seed": "three-theme-network-2026-q4",
+  "layout_variance_seed_offset": 76,
+  "layout_variance_floor_pct": 40,
+  "layout_variance_retry_budget": 3,
+  "cross_site_content_overlap_threshold": 1,
+  "url_slug_jaccard_threshold": 1,
+  "dom_structural_similarity_threshold": 1,
+  "banned_word_threshold_per_1k_words": 0.5,
+  "sentence_length_variance_min": 0,
+  "sentence_length_variance_max": 10,
+  "lighthouse_floors": {
+    "performance": 85,
+    "seo": 90,
+    "accessibility": 90,
+    "best_practices": 90
+  },
+  "lighthouse_sample_size_per_site": 7,
+  "sitemap_lastmod_band_days_min": 30,
+  "sitemap_lastmod_band_days_max": 90,
+  "dilutor_liveness_concurrency": 4,
+  "network_comparison_min_sites": 4,
+  "network_concurrency_cap": 2,
+  "sites": [
+    {
+      "site_id": "site-1",
+      "site_type": "info_or_blog",
+      "working_title": "Desert Hot Water Notes",
+      "persona_angle": "Water heater care and replacement guide for Tucson homeowners",
+      "region": "AZ",
+      "target_city": "Tucson",
+      "target_keywords": [
+        "water heater repair tucson",
+        "tankless water heater tucson"
+      ],
+      "domain": {
+        "mode": "new",
+        "preferred_name": "deserthotwaternotes.example"
+      }
+    },
+    {
+      "site_id": "site-2",
+      "site_type": "info_or_blog",
+      "working_title": "Rio Grande Drain Notes",
+      "persona_angle": "Drain and sewer line guide for Albuquerque homeowners",
+      "region": "NM",
+      "target_city": "Albuquerque",
+      "target_keywords": [
+        "drain cleaning albuquerque",
+        "sewer line repair albuquerque"
+      ],
+      "domain": {
+        "mode": "new",
+        "preferred_name": "riograndedrainnotes.example"
+      }
+    },
+    {
+      "site_id": "site-3",
+      "site_type": "info_or_blog",
+      "working_title": "Tucson Leak Finder",
+      "persona_angle": "Hidden water leak detection guide for Tucson homeowners",
+      "region": "AZ",
+      "target_city": "Tucson",
+      "target_keywords": [
+        "leak detection tucson",
+        "slab leak tucson"
+      ],
+      "domain": {
+        "mode": "new",
+        "preferred_name": "tucsonleakfinder.example"
+      }
+    }
+  ],
+  "per_site_overrides": []
+}

@@ -1,0 +1,394 @@
+{
+  "short_site": "site-3",
+  "records": [
+    {
+      "record_id": "tank-water-heater-care-hub",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "draining-a-tank-water-heater",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "checking-a-water-heater-anode-rod",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "testing-a-temperature-and-pressure-relief-valve",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "relighting-a-gas-water-heater-pilot",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "adjusting-water-heater-temperature",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "quieting-a-popping-water-heater",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "installing-a-water-heater-expansion-tank",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "tankless-water-heater-basics-hub",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "descaling-a-tankless-water-heater",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "sizing-a-tankless-unit-for-your-home",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "cleaning-a-tankless-inlet-filter-screen",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "replacing-a-water-heater-hub",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "signs-a-water-heater-is-failing",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "gas-versus-electric-water-heaters",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "heat-pump-water-heater-pros-and-cons",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "choosing-a-water-heater-size",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "venting-requirements-for-gas-water-heaters",
+      "class": "core",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "hot-water-delivery-around-the-home-hub",
+      "class": "sibling",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "installing-a-hot-water-recirculating-pump",
+      "class": "sibling",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "insulating-hot-water-pipes",
+      "class": "sibling",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "setting-a-mixing-valve-for-scald-safety",
+      "class": "sibling",
+      "sites": [
+        "site-1"
+      ]
+    },
+    {
+      "record_id": "clearing-household-drain-clogs-hub",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "snaking-a-bathroom-sink-drain",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "clearing-a-slow-shower-drain",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "unclogging-a-kitchen-sink-drain",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "cleaning-a-bathtub-drain-stopper",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "clearing-a-clogged-floor-drain",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "main-sewer-line-care-hub",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "signs-of-a-main-sewer-line-clog",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "what-a-sewer-camera-inspection-shows",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "tree-roots-in-sewer-pipes",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "finding-and-using-a-sewer-cleanout",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "finding-a-leak-in-a-sewer-line",
+      "class": "either",
+      "sites": [
+        "site-2",
+        "site-3"
+      ]
+    },
+    {
+      "record_id": "drain-waste-and-vent-systems-hub",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "how-plumbing-vent-stacks-work",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "clearing-a-blocked-roof-vent",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "fixing-a-gurgling-drain",
+      "class": "core",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "garbage-disposal-care-hub",
+      "class": "sibling",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "resetting-a-jammed-garbage-disposal",
+      "class": "sibling",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "foods-to-keep-out-of-a-disposal",
+      "class": "sibling",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "replacing-a-garbage-disposal",
+      "class": "sibling",
+      "sites": [
+        "site-2"
+      ]
+    },
+    {
+      "record_id": "finding-hidden-water-leaks-hub",
+      "class": "core",
+      "sites": [
+        "site-3"
+      ]
+    },
+    {
+      "record_id": "using-your-water-meter-to-find-a-leak",
+      "class": "core",
+      "sites": [
+        "site-3"
+      ]
+    },
+    {
+      "record_id": "signs-of-a-slab-leak",
+      "class": "core",
+      "sites": [
+        "site-3"
+      ]
+    },
+    {
+      "record_id": "checking-a-toilet-for-silent-leaks",
+      "class": "core",
+      "sites": [
+        "site-3"
+      ]
+    },
+    {
+      "record_id": "choosing-a-smart-water-leak-detector",
+      "class": "core",
+      "sites": [
+        "site-3"
+      ]
+    },
+    {
+      "record_id": "spotting-a-leaking-water-heater-tank",
+      "class": "either",
+      "sites": [
+        "site-1",
+        "site-3"
+      ]
+    },
+    {
+      "record_id": "water-saving-fixture-upgrades-hub",
+      "class": "none",
+      "sites": []
+    },
+    {
+      "record_id": "choosing-a-low-flow-showerhead",
+      "class": "none",
+      "sites": [],
+      "filler_candidate": true
+    },
+    {
+      "record_id": "installing-a-faucet-aerator",
+      "class": "none",
+      "sites": []
+    },
+    {
+      "record_id": "picking-a-watersense-toilet",
+      "class": "none",
+      "sites": []
+    },
+    {
+      "record_id": "watering-a-desert-yard-efficiently",
+      "class": "none",
+      "sites": []
+    },
+    {
+      "record_id": "choosing-a-new-toilet-hub",
+      "class": "none",
+      "sites": []
+    },
+    {
+      "record_id": "one-piece-versus-two-piece-toilets",
+      "class": "none",
+      "sites": []
+    },
+    {
+      "record_id": "comfort-height-toilet-basics",
+      "class": "none",
+      "sites": []
+    },
+    {
+      "record_id": "how-dual-flush-toilets-work",
+      "class": "none",
+      "sites": []
+    },
+    {
+      "record_id": "wall-hung-toilet-pros-and-cons",
+      "class": "none",
+      "sites": []
+    }
+  ]
+}
