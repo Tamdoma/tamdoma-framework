@@ -27,6 +27,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
+import { writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
 import { runInit, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
@@ -209,6 +210,7 @@ describe('page-records end-to-end (plan C9)', () => {
       expect(poolCode, 'build-pools exit ' + poolCode + ': ' + poolStderr).toBe(0);
 
       const ledgerPath = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+      writeBoundOwnership(configPath, join(artifactRoot, '00-network'));
       await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
 
