@@ -226,11 +226,15 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
   // A page that died mid-run (navigation timeout, renderer kill, blocked
   // main thread) can stall or reject its close; none of that changes the
   // report, so race every close and track the browser's.
-  const closeRace = async (promise: Promise<unknown>, ms: number): Promise<boolean> => {
-    let won = false;
-    await Promise.race([promise.then(() => { won = true; }, () => { won = true; }), new Promise<void>((done) => setTimeout(done, ms))]);
-    return won;
-  };
+  const closeRace = (promise: Promise<unknown>, ms: number): Promise<boolean> =>
+    new Promise((done) => {
+      const timer: ReturnType<typeof setTimeout> = setTimeout(() => done(false), ms);
+      const finished = (): void => {
+        clearTimeout(timer);
+        done(true);
+      };
+      void promise.then(finished, finished);
+    });
   try {
     const context = await browser.newContext();
     await context.tracing.start({ screenshots: true, snapshots: true });
@@ -335,12 +339,15 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
     // Playwright's own goto timeout starves under **/* route interception on
     // a page whose main thread is blocked, so a side-channel watch enforces
     // the navigation deadline instead.
-    const navigate = async (pageUrl: string): Promise<null | Error> => {
-      return await Promise.race([
-        page.goto(pageUrl, { timeout: NAVIGATION_TIMEOUT_MS }).then(() => null as null | Error, (error: unknown) => error as Error),
-        new Promise<Error>((done) => setTimeout(() => done(new Error('goto: Timeout ' + NAVIGATION_TIMEOUT_MS + 'ms exceeded.')), NAVIGATION_TIMEOUT_MS + 5_000)),
-      ]);
-    };
+    const navigate = (pageUrl: string): Promise<null | Error> =>
+      new Promise((done) => {
+        const timer: ReturnType<typeof setTimeout> = setTimeout(() => done(new Error('goto: Timeout ' + NAVIGATION_TIMEOUT_MS + 'ms exceeded.')), NAVIGATION_TIMEOUT_MS + 5_000);
+        const finished = (error: null | Error): void => {
+          clearTimeout(timer);
+          done(error);
+        };
+        void page.goto(pageUrl, { timeout: NAVIGATION_TIMEOUT_MS }).then(() => finished(null), (error: Error) => finished(error));
+      });
 
     for (const route of routes) {
       pageViolations = [];
