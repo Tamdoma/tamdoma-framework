@@ -14,6 +14,8 @@ import addFormats from 'ajv-formats';
 import { buildProviders } from '../../arch-discover-providers/scripts/build-providers';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
+import { writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
+import { configHash } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { main as assembleMain } from '../scripts/assemble-page';
 import { main as verifyMain } from '../scripts/verify-network';
 import { renderSitePackage } from '../../dev-render-satellite/scripts/site-package-render';
@@ -311,7 +313,7 @@ describe('readable-outbound-links e2e', () => {
     writeJson(path.join(repo.control, 'ledger.json'), {
       _schema_version: '0.4.0',
       network_id: NETWORK_ID,
-      config_hash: 'confighash',
+      config_hash: configHash(readFixtureJson('network-config.json')),
       current_state: 'live',
       created_at: '2026-09-01T00:00:00Z',
       updated_at: '2026-09-01T00:00:00Z',
@@ -355,6 +357,7 @@ describe('readable-outbound-links e2e', () => {
     const buildCode = await buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--observations', path.join(FIXTURES, 'pool-observations.json'), '--output-dir', outputDir], (c) => out.push(c), (c) => errs.push(c));
     capture('build-pools exit=' + buildCode, errs.join('') + out.join(''));
     expect(buildCode, errs.join('')).toBe(0);
+    writeBoundOwnership(path.join(repo.control, 'satellite-network-config.json'), outputDir);
     await writeAllEligible(path.join(repo.control, 'satellite-network-config.json'), outputDir, path.join(repo.control, 'ledger.json'), '2026-09-26T00:00:00Z');
     const checkCode = await buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--output-dir', outputDir, '--check', '--pages', 'plan'], (c) => out.push(c), (c) => errs.push(c));
     capture('build-pools --check exit=' + checkCode, errs.join('') + out.slice(-3).join(''));

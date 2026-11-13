@@ -56,6 +56,7 @@ verdict.
 | input | purpose |
 | --- | --- |
 | `00-network/provider-observations.json`, `00-network/pool-observations.json` | recorded research replayed into the real provider and pool build steps |
+| `00-network/topic-ownership-judgments.json` | hand-written ownership record, each site owns its whole kind; `network-pool-build` runs the plain stock freeze, then the real `build-pools.ts --ownership` over it to freeze `pools/topic-ownership.json` |
 | `00-network/captures/`, `00-network/topic-facts-judgments.json` | committed records + judgments the `network-plan` facts stage freezes into `topic-facts.json` and `--check`s |
 | `sites/site-*/04-content/` | recorded `per-site-content-weave` model output |
 | `sites/site-*/07-build/`, `sites/site-*/07-project/` | recorded `recorded-build` external output (built dists + project scaffolds) |

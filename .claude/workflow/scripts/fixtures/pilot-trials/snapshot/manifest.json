@@ -800,6 +800,10 @@
       "sha256": "ddab5fff0502be9e12a1b9d96eeabb56b0d2da2b6459ca1c89b8b79e8319b609"
     },
     {
+      "path": "seo/satellite-network/fixture-network-2026-q1/00-network/pools/topic-ownership.json",
+      "sha256": "ca1d53a11c15ec7695ed4a47ec502700fa56e04966b4eaf109756b437ae4d43d"
+    },
+    {
       "path": "seo/satellite-network/fixture-network-2026-q1/00-network/provider-observations.json",
       "sha256": "3ad5ef205fe5fc45739dda6752b325da31ceec90f9f0d8f68f0ad092211d6496"
     },
