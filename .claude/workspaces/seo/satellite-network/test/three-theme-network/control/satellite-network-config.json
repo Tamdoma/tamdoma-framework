@@ -26,7 +26,10 @@
   "strategy": {
     "network_theme": "Narrow plumbing guides on competing themes: water heaters, drains and sewer, leak detection",
     "site_type_distribution": {
-      "info_or_blog": 3
+      "partner_business": 0,
+      "info_or_blog": 3,
+      "review_or_comparison": 0,
+      "local_qa": 0
     },
     "authority_linking": "client_only",
     "approval_mode": "network",
@@ -328,5 +331,9 @@
       }
     }
   ],
-  "per_site_overrides": []
+  "per_site_overrides": [
+    { "site_id": "site-1", "overrides": { "cf_hosting_label": "cf-fixture-01" } },
+    { "site_id": "site-2", "overrides": { "cf_hosting_label": "cf-fixture-02" } },
+    { "site_id": "site-3", "overrides": { "cf_hosting_label": "cf-fixture-03" } }
+  ]
 }
