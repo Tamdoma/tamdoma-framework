@@ -184,7 +184,7 @@ coverage: complete
 - [ ] The log exists at `outputs.log_path` with `## Edits`, `## Approved-text conflicts` and `## Handoff Notes`.
 - [ ] Every edit has a row with page, lens, before, after, source and reason.
 - [ ] No claim without a backing record remains, and none was left with a note instead of an edit.
-- [ ] Approved text and titles are byte-identical.
+- [ ] Website approved spans are byte-identical; approved text and titles everywhere keep their value — the check compares the satellite title's parsed value, and landing/pitch approved exact-wording lines and meta-mapping titles are kept by review, not by the check.
 - [ ] `check-review-edit.ts check` exits 0 on the final copy.
 - [ ] No unfinished authored content remains (agent review, not a placeholder scan).
 
