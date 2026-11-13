@@ -410,7 +410,7 @@ The prep handoff follows the explicit-route contract: `route: variant-planner` s
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/",
-    "log_path": "/.spec/workspaces/[workspace]/logs/design/mockup/[date]-[project]-prep.md"
+    "log_path": "/.spec/workspaces/[workspace]/logs/design/design-create-mockup/2026-01-22-mockup-002-prep.md"
   },
   "user_confirmation": {
     "proceed": true

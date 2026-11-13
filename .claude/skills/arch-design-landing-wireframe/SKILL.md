@@ -383,7 +383,7 @@ Typical landing page: 1 wireframe = ~2K-3K tokens (well under limit)
 Write exactly to `handoff.outputs.log_path`.
 
 Example only, not authoritative:
-`/.spec/workspaces/[workspace]/logs/architecture/landing-page-wireframe/[YYYY-MM-DD]-[campaign-name].md`
+`/.spec/workspaces/[workspace]/logs/architecture/arch-design-landing-wireframe/2026-01-22-spring-campaign.md`
 
 ### Structure
 
@@ -402,7 +402,7 @@ Load `kit/wireframe.template.md` and populate with conversion-first structure.
 Before completing, verify:
 
 ### Execution Log
-- [ ] Log exists at `/.spec/workspaces/[workspace]/logs/architecture/landing-page-wireframe/`
+- [ ] Log exists at `/.spec/workspaces/[workspace]/logs/architecture/arch-design-landing-wireframe/`
 - [ ] Log includes Summary, Deliverables, Conversion Strategy, Handoff Notes
 - [ ] Agent output includes `Log: [handoff.outputs.log_path]` for orchestrator
 

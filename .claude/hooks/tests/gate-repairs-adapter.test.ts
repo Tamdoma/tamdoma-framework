@@ -749,7 +749,7 @@ test('run-dir prints NOT_REPAIRS_GATE for a non-repairs phase, and the run dir f
   fs.writeFileSync(tplHandoffAbs, JSON.stringify({
     $schema: 'handoff-v1', id: 'gate-tpl-render', mode: 'blueprint',
     skill: 'test-verify', blueprint: 'test-vfb-gate', phase: 'development-render-verify',
-    objective: 'verify render', inputs: {}, outputs: { log_path: '/.spec/testing/logs/tpl.md' },
+    objective: 'verify render', inputs: {}, outputs: { log_path: '/.spec/testing/logs/write-batch/2026-11-12-tpl.md' },
   }));
   const tplEnv = { ...process.env, CLAUDE_PROJECT_DIR: vfbRoot, TAMDOMA_TEST_SPEC_ROOT: path.join(vfbRoot, '.spec') };
   const tplProc = Bun.spawnSync(['bun', gateRepairs, 'run-dir', '.temp/h-tpl.json'], { cwd: vfbRoot, stdout: 'pipe', stderr: 'pipe', env: tplEnv });

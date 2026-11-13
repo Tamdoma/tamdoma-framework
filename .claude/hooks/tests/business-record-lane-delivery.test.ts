@@ -17,7 +17,7 @@ test('the business record skill delivers its real injected context to the fork',
       skill: 'admin-add-business-records',
       objective: 'Create the missing team record from operator facts',
       inputs: { records: [{ path: '/.spec/shared/business/team/overview.md', facts: [{ fact: 'Two founders', source: 'operator' }] }] },
-      outputs: { log_path: '/.spec/admin/logs/admin-add-business-records/delivery.md', business_paths: ['/.spec/shared/business/team/overview.md'] },
+      outputs: { log_path: '/.spec/administration/logs/admin-add-business-records/2026-11-12-delivery.md', business_paths: ['/.spec/shared/business/team/overview.md'] },
       user_confirmation: { proceed: true }
     }));
     const source: string = fs.readFileSync(path.join(root, '.claude/skills/admin-add-business-records/SKILL.md'), 'utf8');

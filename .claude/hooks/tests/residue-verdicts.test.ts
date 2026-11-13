@@ -110,7 +110,7 @@ function unitHandoff(id: string, units: string[]): ParsedHandoff {
     blueprint: 'rv-bp',
     phase: PHASE,
     inputs: {},
-    outputs: { log_path: '.spec/testing/logs/' + SKILL + '/' + id + '.md' },
+    outputs: { log_path: '.spec/testing/logs/' + SKILL + '/2026-11-12-' + id + '.md' },
     work: { items: units.map((unit_id) => ({ unit_id })) }
   };
 }
@@ -121,7 +121,7 @@ function directHandoff(id: string): ParsedHandoff {
     skill: SKILL,
     mode: 'direct',
     inputs: {},
-    outputs: { log_path: '.spec/testing/logs/' + SKILL + '/' + id + '.md' }
+    outputs: { log_path: '.spec/testing/logs/' + SKILL + '/2026-11-12-' + id + '.md' }
   };
 }
 
@@ -409,7 +409,7 @@ describe('criteria 4 and 5: hard-break replacement', () => {
     // The origin attempt's own failed record sits on the window.
     mutateHookStateStrict((state) => {
       state.skill_dispatches = { [window]: {
-        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/h-hb1-old.md',
+        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/test-rv/2026-11-12-h-hb1-old.md',
         window_key: window, opened_at: recordedAt - 2, completed_at: recordedAt - 1,
         failure_evidence: 'first attempt broke'
       } };
@@ -420,13 +420,13 @@ describe('criteria 4 and 5: hard-break replacement', () => {
     // every one accepted-current.
     mutateHookStateStrict((state) => {
       state.skill_dispatches![window] = {
-        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/h-hb1.md',
+        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/test-rv/2026-11-12-h-hb1.md',
         window_key: window, opened_at: recordedAt + 20, completed_at: recordedAt + 25,
         failure_evidence: 'residue coverage'
       };
     });
     const problems = buildTriageProblems({
-      leftovers: [{ location: '.spec/testing/logs/h-hb1.md', obligation: 'u1', effect: 'e', evidence: 'ev', uncertainty: 'u', evidence_revision: 'rev-hb1' }],
+      leftovers: [{ location: '.spec/testing/logs/test-rv/2026-11-12-h-hb1.md', obligation: 'u1', effect: 'e', evidence: 'ev', uncertainty: 'u', evidence_revision: 'rev-hb1' }],
       gateFindings: [], unrunChecks: [], hardBreaks: []
     }, { phase: PHASE });
     mutateHookStateStrict((state) => {
@@ -444,7 +444,7 @@ describe('criteria 4 and 5: hard-break replacement', () => {
     // The broken attempt's own record is still live and failed.
     mutateHookStateStrict((state) => {
       state.skill_dispatches = { [oldWindow]: {
-        session_id: SESSION, skill: SKILL, handoff_path: oldWindow, log_path: '.spec/testing/logs/h-hb2-old.md',
+        session_id: SESSION, skill: SKILL, handoff_path: oldWindow, log_path: '.spec/testing/logs/test-rv/2026-11-12-h-hb2-old.md',
         window_key: oldWindow, opened_at: recordedAt - 2, completed_at: recordedAt - 1,
         failure_evidence: 'old handoff broke'
       } };
@@ -463,7 +463,7 @@ describe('criteria 4 and 5: hard-break replacement', () => {
     // (a) replacing attempt still running (failure recorded, no completed_at)
     mutateHookStateStrict((state) => {
       state.skill_dispatches = { [window]: {
-        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/h-hb3.md',
+        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/test-rv/2026-11-12-h-hb3.md',
         window_key: window, opened_at: recordedAt + 20, failure_evidence: 'attempt broke'
       } };
     });
@@ -480,7 +480,7 @@ describe('criteria 4 and 5: hard-break replacement', () => {
       delete state.skill_dispatches![window];
       state.attempt_records = { [`${window}:${recordedAt + 20}`]: {
         dispatch_id: window, handoff_path: window, units: ['u1'], opened_at: recordedAt + 20,
-        skill: SKILL, log_path: '.spec/testing/logs/h-hb3.md',
+        skill: SKILL, log_path: '.spec/testing/logs/test-rv/2026-11-12-h-hb3.md',
         termination: null, preserved_at: recordedAt + 30
       } };
     });
@@ -511,7 +511,7 @@ describe('criteria 4 and 5: hard-break replacement', () => {
     const { problemId: breakProblemId, recordedAt } = seedHardBreak(window, 'attempt broke');
     mutateHookStateStrict((state) => {
       state.skill_dispatches = { [window]: {
-        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/h-wi-b2.md',
+        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/test-rv/2026-11-12-h-wi-b2.md',
         window_key: window, opened_at: recordedAt + 20, completed_at: recordedAt + 25,
         completion_outcome: 'blocked'
       } };
@@ -532,7 +532,7 @@ describe('criteria 4 and 5: hard-break replacement', () => {
       state.skill_dispatches![candidate.window_key].failure_evidence = 'residue coverage';
     });
     const problems = buildTriageProblems({
-      leftovers: [{ location: '.spec/testing/logs/' + SKILL + '/h-wi-b3-new.md', obligation: 'u1', effect: 'e', evidence: 'ev', uncertainty: 'u', evidence_revision: 'rev-wi-b3' }],
+      leftovers: [{ location: '.spec/testing/logs/' + SKILL + '/2026-11-12-h-wi-b3-new.md', obligation: 'u1', effect: 'e', evidence: 'ev', uncertainty: 'u', evidence_revision: 'rev-wi-b3' }],
       gateFindings: [], unrunChecks: [], hardBreaks: []
     }, { phase: PHASE });
     mutateHookStateStrict((state) => {
@@ -570,7 +570,7 @@ describe('criterion 7: the active report lists only blocking problems', () => {
       state.triage_problems![retiredId] = { ...state.triage_problems![retiredId], retired_at: ENTERED_AT + 50 };
       // Replaced break: a clean completed later attempt on the window.
       state.skill_dispatches = { [replacedWindow]: {
-        session_id: SESSION, skill: SKILL, handoff_path: replacedWindow, log_path: '.spec/testing/logs/h-report.md',
+        session_id: SESSION, skill: SKILL, handoff_path: replacedWindow, log_path: '.spec/testing/logs/test-rv/2026-11-12-h-report.md',
         window_key: replacedWindow, opened_at: recordedAt + 20, completed_at: recordedAt + 25
       } };
     });
@@ -602,7 +602,7 @@ describe('refusal-no-break (criterion 4): contract-input breaks block no reader'
     const breakProblemId = readTriageProblems().find((problem) => problem.kind === 'hard-break' && problem.evidence_revision === factKey)!.problem_id;
     const recordedAt = readHookState(true).hard_breaks![factKey].recorded_at;
     const leftovers = buildTriageProblems({
-      leftovers: [{ location: '.spec/testing/logs/' + SKILL + '/h-rnb-' + boundary + '.md', obligation: 'u1', effect: 'e', evidence: 'ev', uncertainty: 'u', evidence_revision: 'rev-rnb-' + boundary }],
+      leftovers: [{ location: '.spec/testing/logs/' + SKILL + '/2026-11-12-h-rnb-' + boundary + '.md', obligation: 'u1', effect: 'e', evidence: 'ev', uncertainty: 'u', evidence_revision: 'rev-rnb-' + boundary }],
       gateFindings: [], unrunChecks: [], hardBreaks: []
     }, { phase: PHASE });
     mutateHookStateStrict((state) => {
@@ -616,7 +616,7 @@ describe('refusal-no-break (criterion 4): contract-input breaks block no reader'
 
   const carryingView = (key: string, recordedAt: number) => ({
     key,
-    log_path: '.spec/testing/logs/' + SKILL + '/h-rnb-' + key.slice(-13, -5) + '.md',
+    log_path: '.spec/testing/logs/' + SKILL + '/2026-11-12-h-rnb-' + key.slice(-13, -5) + '.md',
     opened_at: recordedAt - 10,
     completed_at: recordedAt + 5,
     failure_evidence: 'residue coverage'
@@ -674,7 +674,7 @@ describe('passed-outcome verdict (passed-outcome-verdict criteria 1-6)', () => {
     // it is the break the attempt post-dates.
     mutateHookStateStrict((state) => {
       state.skill_dispatches = { [window]: {
-        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/h-pov.md',
+        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/test-rv/2026-11-12-h-pov.md',
         window_key: window, opened_at: recordedAt + 20, completed_at: recordedAt + 30,
         failure_evidence: 'verification gates unrun: coverage-complete',
         completion_outcome: 'passed'
@@ -701,7 +701,7 @@ describe('passed-outcome verdict (passed-outcome-verdict criteria 1-6)', () => {
     expect(recordedAt).toBeGreaterThanOrEqual(openedAt);
     const state = readHookState();
     expect(attemptEvidenceClear(state, {
-      key, log_path: '.spec/testing/logs/h-pov2.md', opened_at: openedAt, completed_at: completedAt,
+      key, log_path: '.spec/testing/logs/test-rv/2026-11-12-h-pov2.md', opened_at: openedAt, completed_at: completedAt,
       failure_evidence: 'residue coverage', completion_outcome: 'passed'
     }, { phaseEnteredAt: ENTERED_AT })).toBe(false);
     expect(refusals().join(';')).toContain(breakProblemId);
@@ -710,7 +710,7 @@ describe('passed-outcome verdict (passed-outcome-verdict criteria 1-6)', () => {
   test('a passed attempt with a live unaccepted problem is never clear', () => {
     const window = '.spec/orchestrator/handoffs/h-pov3.json';
     const record = {
-      key: window, log_path: '.spec/testing/logs/' + SKILL + '/h-pov3.md', opened_at: ENTERED_AT + 20,
+      key: window, log_path: '.spec/testing/logs/' + SKILL + '/2026-11-12-h-pov3.md', opened_at: ENTERED_AT + 20,
       completed_at: ENTERED_AT + 30, failure_evidence: 'residue coverage', completion_outcome: 'passed' as const
     };
     mutateHookStateStrict((state) => {
@@ -736,7 +736,7 @@ describe('passed-outcome verdict (passed-outcome-verdict criteria 1-6)', () => {
   test('a passed attempt over a voided acceptance stays blocked', () => {
     const window = '.spec/orchestrator/handoffs/h-pov4.json';
     const record = {
-      key: window, log_path: '.spec/testing/logs/' + SKILL + '/h-pov4.md', opened_at: ENTERED_AT + 20,
+      key: window, log_path: '.spec/testing/logs/' + SKILL + '/2026-11-12-h-pov4.md', opened_at: ENTERED_AT + 20,
       completed_at: ENTERED_AT + 30, failure_evidence: 'residue coverage', completion_outcome: 'passed' as const
     };
     const [leftover] = buildTriageProblems({
@@ -763,7 +763,7 @@ describe('passed-outcome verdict (passed-outcome-verdict criteria 1-6)', () => {
     // stale evidence is still its verdict, so the break stays live.
     mutateHookStateStrict((state) => {
       state.skill_dispatches = { [window]: {
-        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/h-pov5.md',
+        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/test-rv/2026-11-12-h-pov5.md',
         window_key: window, opened_at: recordedAt + 20, completed_at: recordedAt + 30,
         failure_evidence: 'verification gates unrun: coverage-complete'
       } };

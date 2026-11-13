@@ -64,7 +64,7 @@ function writeValidHandoff(handoffPath: string): Record<string, unknown> {
     route: 'default',
     inputs: { phase_handoff_path: handoffPath, previous_phase_handoff_path: handoffPath },
     verified_inputs: ['phase_handoff_path', 'previous_phase_handoff_path'],
-    outputs: { log_path: '.spec/orchestrator/logs/test-verify.md' },
+    outputs: { log_path: '/.spec/testing/logs/test-verify/2026-11-12-test-verify.md' },
     user_confirmation: { proceed: true }
   };
   fs.writeFileSync(fullPath, JSON.stringify(handoff, null, 2), 'utf8');

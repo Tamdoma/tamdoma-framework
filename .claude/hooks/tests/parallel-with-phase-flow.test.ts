@@ -87,7 +87,7 @@ function skillInvocation(phase: string): NormalizedInvocation {
       phase,
       scope: null,
       inputs: {},
-      outputs: { log_path: '/.spec/workspaces/website/logs/test.md' }
+      outputs: { log_path: '/.spec/workspaces/website/logs/development/dev-build-astro/2026-11-12-run.md' }
     },
     skillPath: null,
     filePath: null,

@@ -43,11 +43,11 @@ const { normalizeRepoRelative } =
 const SPEC_ROOT = path.join(tempRoot, '.spec');
 const SESSION = 'resume-session-1';
 const PREP_HANDOFF = '/.spec/orchestrator/handoffs/write-content-prep.json';
-const PREP_LOG = '/.spec/testing/logs/write-content/2026-10-21-prep.md';
+const PREP_LOG = '/.spec/workspaces/website/logs/writing/write-content/2026-10-21-prep.md';
 const PREP_RERUN_HANDOFF = '/.spec/orchestrator/handoffs/write-content-prep-rerun.json';
-const PREP_RERUN_LOG = '/.spec/testing/logs/write-content/2026-10-21-prep-rerun.md';
+const PREP_RERUN_LOG = '/.spec/workspaces/website/logs/writing/write-content/2026-10-21-prep-rerun.md';
 const LANE_HANDOFF = '/.spec/orchestrator/handoffs/add-business-records.json';
-const LANE_LOG = '/.spec/admin/logs/admin-add-business-records/2026-10-21-records.md';
+const LANE_LOG = '/.spec/workspaces/website/logs/administration/admin-add-business-records/2026-10-21-records.md';
 const RECORDS = [
   '/.spec/shared/business/team/overview.md',
   '/.spec/shared/business/products/sample-products/widget.md',

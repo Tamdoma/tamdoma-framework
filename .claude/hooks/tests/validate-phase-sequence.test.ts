@@ -142,7 +142,7 @@ test('invalid selection blocks phase validation, handoff validation, drafting, a
     blueprint: 'global/fixture-extension-proof',
     phase: 'fixture-setup',
     inputs: {},
-    outputs: { log_path: '.spec/testing/logs/test-verify/fixture-setup.md' },
+    outputs: { log_path: '.spec/testing/logs/test-verify/2026-11-12-fixture-setup.md' },
     user_confirmation: { proceed: true }
   }, 'test-verify');
   expect(handoffResult.errors.some((error) => error.includes('handoff-invalid: Invalid extension selection')), 'handoff validator must block invalid selection').toBe(true);
@@ -403,7 +403,7 @@ let ROOT_STATE_PATH = '';
 let WORKSPACE_STATE_PATH = '';
 let HANDOFFS_DIR = '';
 let LOG_PATH = '';
-const LOG_PATH_FIELD = '/.spec/workspaces/website/logs/development-data-extraction.md';
+const LOG_PATH_FIELD = '/.spec/workspaces/website/logs/development/dev-build-astro/2026-11-12-development-data-extraction.md';
 const ORIGINAL_STATE_ENV = process.env.TAMDOMA_STATE_PATH;
 
 beforeAll(() => {
@@ -411,7 +411,7 @@ beforeAll(() => {
   ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
   WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
   HANDOFFS_DIR = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs');
-  LOG_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs', 'development-data-extraction.md');
+  LOG_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs', 'development', 'dev-build-astro', '2026-11-12-development-data-extraction.md');
   activateWebsiteWorkspace();
   process.env.TAMDOMA_STATE_PATH = WORKSPACE_STATE_PATH;
 });

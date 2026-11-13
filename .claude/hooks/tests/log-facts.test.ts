@@ -284,7 +284,7 @@ describe('criterion 5: null context skips context checks only', () => {
 
 describe('criterion 7: logFactsContextForLogPath', () => {
   const HANDOFF_PATH = '/.spec/orchestrator/handoffs/log-facts-window.json';
-  const LOG_PATH = '/.spec/testing/logs/test-batch-worker/window-run.md';
+  const LOG_PATH = '/.spec/testing/logs/test-batch-worker/2026-11-12-window-run.md';
   const handoff = {
     skill: 'test-batch-worker',
     mode: 'direct',
@@ -323,13 +323,13 @@ describe('criterion 7: logFactsContextForLogPath', () => {
   });
 
   test('no match returns null', () => {
-    expect(logFactsContextForLogPath('/.spec/testing/logs/none/missing.md')).toBeNull();
+    expect(logFactsContextForLogPath('/.spec/testing/logs/none/2026-11-12-missing.md')).toBeNull();
   });
 });
 
 describe('criterion 6: readLogFacts resolves path fields and propagates', () => {
   test('reads through repo-relative and absolute forms', () => {
-    const rel = '.spec/testing/logs/test-batch-worker/facts.md';
+    const rel = '.spec/testing/logs/test-batch-worker/2026-11-12-facts.md';
     fs.mkdirSync(path.dirname(path.join(TEMP_ROOT, rel)), { recursive: true });
     fs.writeFileSync(path.join(TEMP_ROOT, rel), FACTS_LOG, 'utf8');
     expect(readLogFacts(rel, null).skill).toBe('test-batch-worker');
@@ -338,7 +338,7 @@ describe('criterion 6: readLogFacts resolves path fields and propagates', () => 
   });
 
   test('UnresolvedLogFacts propagates unchanged', () => {
-    const rel = '.spec/testing/logs/test-batch-worker/bad-facts.md';
+    const rel = '.spec/testing/logs/test-batch-worker/2026-11-12-bad-facts.md';
     fs.writeFileSync(path.join(TEMP_ROOT, rel), factsLog('skill: s\nresult: DONE'), 'utf8');
     try {
       readLogFacts(rel, null);

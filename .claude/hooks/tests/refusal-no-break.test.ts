@@ -170,7 +170,7 @@ describe('criterion 1: a handoff-schema refusal blocks and appends its ledger li
       phase: 'a2',
       objective: 'wrong-skill dispatch for phase a2',
       inputs: {},
-      outputs: { log_path: '.spec/testing/logs/test-rnb-wrong/h-rnb-wrong.md' }
+      outputs: { log_path: '.spec/testing/logs/test-rnb-wrong/2026-11-12-h-rnb-wrong.md' }
     }, null, 2));
 
     const result = spawnHook(repo.root, {

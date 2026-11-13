@@ -159,7 +159,7 @@ function authority(label: string): {
 } {
   return {
     handoff_path: `${HANDOFF_PATH}.${label}`,
-    exact_paths: [`.spec/testing/deliverables/${label}.md`, `.spec/testing/logs/${label}.md`],
+    exact_paths: [`.spec/testing/deliverables/${label}.md`, `.spec/testing/logs/test-window-authority/2026-11-12-${label}.md`],
     directory_roots: [`.spec/testing/deliverables/${label}`]
   };
 }
@@ -175,7 +175,7 @@ function handoff(overrides: Partial<WindowHandoff> = {}): WindowHandoff {
       run_path: '/.spec/testing/deliverables/run/'
     },
     outputs: {
-      log_path: '/.spec/testing/logs/test-audit-journey-strategy/window.md',
+      log_path: '/.spec/testing/logs/test-audit-journey-strategy/2026-11-12-window.md',
       deliverable_dir: '/.spec/testing/deliverables/run/'
     },
     verified_inputs: ['run_path'],
@@ -291,13 +291,13 @@ console.log('==================================================\n');
 test('authority builder normalizes exact paths and directory roots', () => {
   const built = buildDeclaredOutputAuthority(HANDOFF_PATH, handoff());
   expect(built.exact_paths, 'exact authority').toEqual([
-    '.spec/testing/logs/test-audit-journey-strategy/window.md'
+    '.spec/testing/logs/test-audit-journey-strategy/2026-11-12-window.md'
   ]);
   expect(built.directory_roots, 'deliverable-dir authority').toEqual(['.spec/testing/deliverables/run']);
 
   const directoryBuilt = buildDeclaredOutputAuthority(HANDOFF_PATH, handoff({
     outputs: {
-      log_path: '/.spec/testing/logs/test-audit-journey-strategy/window.md',
+      log_path: '/.spec/testing/logs/test-audit-journey-strategy/2026-11-12-window.md',
       deliverable_dir: '/.spec/testing/deliverables/batch/'
     }
   }));
@@ -322,8 +322,8 @@ test('Lens durable review-state writes stay inside the client-review output wind
 
 test('directory authority comes only from outputs.deliverable_dir', () => {
   const cases: Array<{ label: string; value: WindowHandoff }> = [
-    { label: 'path-valued input', value: handoff({ inputs: { scope: 'fixture', run_path: '/.spec/testing/deliverables/other/' }, outputs: { log_path: '/.spec/testing/logs/window.md' } }) },
-    { label: 'deliverable-dir handoff', value: handoff({ outputs: { log_path: '/.spec/testing/logs/window.md', deliverable_dir: '/.spec/testing/deliverables/batch/' } }) }
+    { label: 'path-valued input', value: handoff({ inputs: { scope: 'fixture', run_path: '/.spec/testing/deliverables/other/' }, outputs: { log_path: '/.spec/testing/logs/test-window-authority/2026-11-12-window.md' } }) },
+    { label: 'deliverable-dir handoff', value: handoff({ outputs: { log_path: '/.spec/testing/logs/test-window-authority/2026-11-12-window.md', deliverable_dir: '/.spec/testing/deliverables/batch/' } }) }
   ];
 
   for (const fixture of cases) {
@@ -435,10 +435,10 @@ test('no-window block message and canonical-log carve-out are unchanged', () => 
     expect(blocked.message?.includes(token), `baseline block message carries ${token}`).toBe(true);
   }
   expect(validateOrchestratorWork('Write', {
-    file_path: '/.spec/testing/logs/test-audit-journey-strategy/canonical.md'
+    file_path: '/.spec/testing/logs/test-audit-journey-strategy/2026-11-12-canonical.md'
   }).allowed, 'canonical log carve-out').toBe(true);
   expect(validateOrchestratorWork('Write', {
-    file_path: '/.spec/testing/logs/test-variant-run/canonical.md'
+    file_path: '/.spec/testing/logs/test-variant-run/2026-11-12-canonical.md'
   }).allowed, 'artifact-typed canonical log carve-out').toBe(true);
   expect(validateOrchestratorWork('Write', {
     file_path: ADAPTER_LOG_PATH

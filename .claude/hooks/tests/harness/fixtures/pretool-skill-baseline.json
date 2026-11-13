@@ -60,7 +60,7 @@
               "previous_phase_handoff_path"
             ],
             "outputs": {
-              "log_path": "/.spec/orchestrator/logs/test-verify.md"
+              "log_path": "/.spec/testing/logs/test-verify/2026-11-12-test-verify.md"
             },
             "user_confirmation": {
               "proceed": true
@@ -142,7 +142,7 @@
             "mode": "direct",
             "inputs": {},
             "outputs": {
-              "log_path": "/.spec/orchestrator/logs/slot-allowed.md",
+              "log_path": "/.spec/writing/logs/write-batch/2026-11-12-slot-allowed.md",
               "deliverable_dir": "/.spec/orchestrator/deliverables/slot-allowed"
             },
             "work": {

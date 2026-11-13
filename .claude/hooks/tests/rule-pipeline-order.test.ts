@@ -199,7 +199,7 @@ test('engine exposes schema/contract rule order as 22 -> 23 -> 24', async () => 
     },
     outputs: {
       deliverable_dir: '.spec/writing/deliverables/test-rule-pipeline/',
-      log_path: '.spec/writing/logs/test-rule-pipeline.md'
+      log_path: '.spec/testing/logs/test-rule-pipeline-skill/2026-11-12-test-rule-pipeline.md'
     },
     verified_inputs: [
       'output_path',

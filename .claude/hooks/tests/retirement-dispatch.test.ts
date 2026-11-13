@@ -127,7 +127,7 @@ function writeHandoff(name: string, outputFile: string): string {
     skill: 'test-retired-gate',
     inputs: {},
     outputs: {
-      log_path: '.spec/workspaces/' + WS + '/logs/testing/test-retired-gate/' + name + '.md',
+      log_path: '.spec/workspaces/' + WS + '/logs/testing/test-retired-gate/2026-11-12-' + name.replace(/\.json$/, '') + '.md',
       deliverable_dir: '.spec/workspaces/' + WS + '/deliverables/design/mockups/fixture-site'
     },
     work: { items: [{ unit_id: 'u-' + outputFile, output_path: '.spec/workspaces/' + WS + '/deliverables/design/mockups/fixture-site/' + outputFile }] },

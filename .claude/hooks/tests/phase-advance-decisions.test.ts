@@ -392,7 +392,7 @@ interface HandoffOpts {
 function phaseHandoff(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}): { abs: string; handoff: Record<string, any> } {
   const n = ++handoffSeq;
   const outputs: Record<string, string> = {
-    log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md'
+    log_path: '/.spec/testing/logs/' + skill + '/2026-10-21-' + phase + '-' + n + '.md'
   };
   if (opts.units || opts.manifestPath) {
     outputs.deliverable_dir = '/.temp/outputs/' + phase + '-' + n;
@@ -1368,7 +1368,7 @@ test('enter: binding refusals name the mismatch; a provided binding flows into t
     skillName: 'test-pa-bound',
     mode: 'blueprint',
     manifest: { required: [{ key: 'network_id', type: 'string' }] },
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
+    userOverlay: { outputs: { log_path: '.spec/testing/logs/test-pa-bound/2026-11-12-path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
   });
   expect(report.status).toBe('RESOLVED');
   const field = report.resolved_fields.find((f: any) => f.key === 'network_id');
@@ -1377,7 +1377,7 @@ test('enter: binding refusals name the mismatch; a provided binding flows into t
   expect((report.draft_handoff.inputs as any).network_id).toBe('A');
 
   expect(runEnter({ blueprint: 'test-adv-bind', bindings: { network_id: 'B' } }).status).toBe('entered');
-  const report2 = draft({ skillName: 'test-pa-bound', mode: 'blueprint', manifest: { required: [{ key: 'network_id', type: 'string' }] }, userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } } });
+  const report2 = draft({ skillName: 'test-pa-bound', mode: 'blueprint', manifest: { required: [{ key: 'network_id', type: 'string' }] }, userOverlay: { outputs: { log_path: '.spec/testing/logs/test-pa-bound/2026-11-12-path-policy.md', deliverable_dir: '.spec/test/deliverables/' } } });
   expect((report2.draft_handoff.inputs as any).network_id).toBe('B');
 });
 
@@ -1874,7 +1874,7 @@ test('accept: failed gate record closes after acceptance with a bound repairs.js
 
 const { processProgression } = require('../posttool/posttool-core');
 
-function hookCompletion(blueprintName: string, phaseName: string, logPath = '/.spec/testing/logs/hook.md'): any {
+function hookCompletion(blueprintName: string, phaseName: string, logPath = '/.spec/testing/logs/test-pa-worker/2026-11-12-hook.md'): any {
   const statePathNow = statePath();
   const content = fs.readFileSync(statePathNow, 'utf8');
   const snapshot = parseWorkspaceStateSnapshot(content, statePathNow);
@@ -3578,7 +3578,7 @@ test('refusal-no-break: a context-delivery break still refuses and its carrying 
   // completed with failure evidence and never replaced.
   const carrying = {
     key: 'sess-cd:tu-cd',
-    log_path: '.spec/testing/logs/cd.md',
+    log_path: '/.spec/testing/logs/test-pa-worker/2026-11-12-cd.md',
     opened_at: enteredAt + 40,
     completed_at: enteredAt + 45,
     failure_evidence: 'context-delivery failed'

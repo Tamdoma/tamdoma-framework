@@ -508,7 +508,7 @@ describe('stage 7: selection retirement + confirmed termination', () => {
     const handoffC = '.spec/workspaces/site/orchestrator/handoffs/run-c.json';
     fs.writeFileSync(path.join(spec, 'workspaces', 'site', 'orchestrator', 'handoffs', 'run-c.json'), JSON.stringify({
       $schema: 'handoff-v1', id: 'spine-stage-7', mode: 'direct', skill: 'test-spine', inputs: {},
-      outputs: { log_path: '.spec/workspaces/site/logs/testing/test-spine/run.md' },
+      outputs: { log_path: '.spec/workspaces/site/logs/testing/test-spine/2026-11-12-run.md' },
       work: { items: [{ unit_id: 'u-c', output_path: '.spec/workspaces/site/deliverables/design/mockups/demo/c.html' }] },
       user_confirmation: { proceed: true }
     }, null, 2));
@@ -651,7 +651,7 @@ describe('stage 7: selection retirement + confirmed termination', () => {
         skill_dispatches: {
           [handoffC]: {
             session_id: 's', skill: 'test-stop-worker', handoff_path: handoffC,
-            log_path: '.spec/workspaces/site/logs/testing/test-spine/run.md',
+            log_path: '.spec/workspaces/site/logs/testing/test-spine/2026-11-12-run.md',
             window_key: handoffC, task_id: worker.task_id, agent_id: worker.agent_id,
             opened_at: now - 1000, completed_at: now - 500
           }
@@ -737,12 +737,12 @@ describe('stage 8: close over stage 3, 6, 7 outputs', () => {
     const handoff = {
       $schema: 'handoff-v1', id: 'h8', mode: 'blueprint', skill: 'test-spine',
       blueprint: 'spine', phase: 'build', inputs: { manifest_path: manifestRef },
-      outputs: { log_path: '/.spec/testing/logs/h8.md' },
+      outputs: { log_path: '/.spec/testing/logs/test-spine/2026-11-12-h8.md' },
       work: { items: [{ unit_id: 'u1' }, { unit_id: 'u2' }] }
     };
     write('testing/handoffs/h8.json', JSON.stringify(handoff, null, 2));
-    const logRef = '/.spec/testing/logs/h8.md';
-    write('testing/logs/h8.md', [
+    const logRef = '/.spec/testing/logs/test-spine/2026-11-12-h8.md';
+    write('testing/logs/test-spine/2026-11-12-h8.md', [
       '---', 'skill: test-spine', 'result: PARTIAL', 'coverage:', '  residue:', '    - u2 needs operator eyes',
       'units:', '  - unit_id: u1', '    result: done', '    outputs: []', '    findings: []',
       '  - unit_id: u2', '    result: failed', '    outputs: []', '    findings: []', '---', '', '# log', ''
@@ -776,7 +776,7 @@ describe('stage 8: close over stage 3, 6, 7 outputs', () => {
       const store = readOutcomes(path.join(seed.spec, 'testing/manifests'));
       const requestId = (Object.keys(store.requests) as string[])[0];
       const u2 = store.requests[requestId].units.u2;
-      const logSha = sha256Hex(fs.readFileSync(path.join(seed.spec, 'testing/logs/h8.md')));
+      const logSha = sha256Hex(fs.readFileSync(path.join(seed.spec, 'testing/logs/test-spine/2026-11-12-h8.md')));
       const manifestSha = sha256Hex(fs.readFileSync(path.join(seed.spec, 'testing/manifests/m8.json')));
       const [problem] = buildTriageProblems({ leftovers: [{
         location: seed.logRef, obligation: 'u2', effect: 'u2 failed and needs operator eyes',
@@ -816,7 +816,7 @@ describe('stage 8: close over stage 3, 6, 7 outputs', () => {
     const seed = materialize8();
     withStage8Root(seed.root, seed.spec, () => {
       evaluateAttempt(seed.handoffRef, seed.logRef);
-      const logSha = sha256Hex(fs.readFileSync(path.join(seed.spec, 'testing/logs/h8.md')));
+      const logSha = sha256Hex(fs.readFileSync(path.join(seed.spec, 'testing/logs/test-spine/2026-11-12-h8.md')));
       const [problem] = buildTriageProblems({ leftovers: [{
         location: seed.logRef, obligation: 'u2', effect: 'u2 failed',
         evidence: 'log says u2 failed', uncertainty: '', evidence_revision: logSha

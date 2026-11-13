@@ -29,7 +29,7 @@ function makePlannerHandoff(inputs: Record<string, unknown>): Record<string, unk
     inputs,
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/landing-variant-route/',
-      log_path: '.spec/testing/logs/landing-variant-route/planner.md'
+      log_path: '.spec/design/logs/design-create-mockup/2026-11-12-landing-variant-route-planner.md'
     },
     verified_inputs: [],
     user_confirmation: { proceed: true }

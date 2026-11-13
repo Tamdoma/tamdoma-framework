@@ -281,7 +281,7 @@ describe('handoff-schema-delta', () => {
   });
 
   test('valid delta with context_sources passes', () => {
-    const handoff = makeValidHandoff({ delta: makeValidDelta({ context_sources: ['/.spec/writing/logs/batch.md'] }) });
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ context_sources: ['/.temp/validate-handoff-schema/batch.md'] }) });
     const result = validateHandoffSchema(handoff, 'test-delta-stub');
     expect(result.valid, 'Should be valid').toBe(true);
   });
@@ -553,7 +553,7 @@ describe('handoff-schema-delta', () => {
     const handoff = makeValidHandoff({
       outputs: {
         deliverable_dir: '.spec/writing/deliverables/test/',
-        log_path: '.spec/writing/logs/test.md'
+        log_path: '.spec/testing/logs/test-delta-stub/2026-01-01-test.md'
       }
     });
     const result = validateHandoffSchema(handoff, 'test-delta-stub');
@@ -564,7 +564,7 @@ describe('handoff-schema-delta', () => {
     const handoff = makeValidHandoff({
       outputs: {
         deliverable_dir: '/.spec/writing/deliverables/test/',
-        log_path: '/.spec/writing/logs/test.md'
+        log_path: '/.spec/testing/logs/test-delta-stub/2026-01-01-test.md'
       }
     });
     const result = validateHandoffSchema(handoff, 'test-delta-stub');
@@ -586,7 +586,7 @@ describe('handoff-schema-delta', () => {
     const handoff = makeValidHandoff({
       outputs: {
         deliverable_dir: '.claude/skills/test-output/',
-        log_path: '.spec/writing/logs/test.md'
+        log_path: '.spec/testing/logs/test-delta-stub/2026-01-01-test.md'
       }
     });
     const result = validateHandoffSchema(handoff, 'test-delta-stub');
@@ -610,7 +610,7 @@ describe('handoff-schema-delta', () => {
     const handoff = makeValidHandoff({
       outputs: {
         deliverable_dir: 'scripts/out/',
-        log_path: '.spec/writing/logs/test.md'
+        log_path: '.spec/testing/logs/test-delta-stub/2026-01-01-test.md'
       }
     });
     const result = validateHandoffSchema(handoff, 'test-delta-stub');
@@ -622,7 +622,7 @@ describe('handoff-schema-delta', () => {
     const handoff = makeValidHandoff({
       outputs: {
         deliverable_dir: '.claude/workflow/',
-        log_path: '.spec/writing/logs/test.md'
+        log_path: '.spec/testing/logs/test-delta-stub/2026-01-01-test.md'
       }
     });
     const result = validateHandoffSchema(handoff, 'test-delta-stub');
@@ -662,7 +662,7 @@ describe('handoff-schema-ownership', () => {
       },
       verified_inputs: ['phase_handoff_path', 'previous_phase_handoff_path'],
       outputs: {
-        log_path: '.spec/testing/logs/test-ownership.md',
+        log_path: '.spec/testing/logs/test-verify/2026-01-01-test-ownership.md',
         ...(ownership === undefined ? {} : { ownership })
       },
       user_confirmation: { proceed: true }
@@ -2101,7 +2101,7 @@ describe('fixture-consumer-state-isolation', () => {
       phase: 'project-init',
       objective: 'Prove fixture validation is independent of consumer runtime state.',
       inputs: {},
-      outputs: { log_path: '.spec/testing/logs/consumer-state-isolation.md' },
+      outputs: { log_path: '.spec/testing/logs/test-delta-stub/2026-01-01-consumer-state-isolation.md' },
       user_confirmation: { proceed: true }
     };
   }
@@ -2421,7 +2421,7 @@ test('blueprint-mode + local-business-website + missing composition_maps_path er
       analytics_config_path: '.spec/arch/deliverables/analytics-config.yaml'
     },
     outputs: {
-      log_path: '.spec/dev/logs/dev-build-astro/test.md'
+      log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md'
     }
   };
   const result = validateHandoffSchema(handoff, 'dev-build-astro');
@@ -2443,7 +2443,7 @@ test('blueprint-mode + local-business-website + all variant inputs has no missin
       analytics_config_path: '.spec/arch/deliverables/analytics-config.yaml'
     },
     outputs: {
-      log_path: '.spec/dev/logs/dev-build-astro/test.md'
+      log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md'
     }
   };
   const result = validateHandoffSchema(handoff, 'dev-build-astro');
@@ -2461,7 +2461,7 @@ test('blueprint-mode + no blueprint field + variant with blueprint condition war
       output_path: '.spec/dev/deliverables/'
     },
     outputs: {
-      log_path: '.spec/dev/logs/dev-build-astro/test.md'
+      log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md'
     }
   };
   const result = validateHandoffSchema(handoff, 'dev-build-astro');
@@ -2477,7 +2477,7 @@ test('direct-mode + no blueprint field produces no blueprint warning', () => {
       output_path: '.spec/dev/deliverables/'
     },
     outputs: {
-      log_path: '.spec/dev/logs/dev-build-astro/test.md'
+      log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md'
     }
   };
   const result = validateHandoffSchema(handoff, 'dev-build-astro');
@@ -2499,7 +2499,7 @@ test('blueprint-mode + blueprint present produces no blueprint warning', () => {
       analytics_config_path: '.spec/arch/deliverables/analytics-config.yaml'
     },
     outputs: {
-      log_path: '.spec/dev/logs/dev-build-astro/test.md'
+      log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md'
     }
   };
   const result = validateHandoffSchema(handoff, 'dev-build-astro');
@@ -2752,7 +2752,7 @@ function runParkDispatchCell(encoding: ParkDispatchEncodingCase, role: ParkDispa
     phase: PARK_DISPATCH_PHASE,
     objective: 'Verify dispatch-valid handoff shapes remain parkable.',
     inputs: {},
-    outputs: { deliverable_dir: '.spec/testing/deliverables/', log_path: `.spec/testing/logs/${id}.md` },
+    outputs: { deliverable_dir: '.spec/testing/deliverables/', log_path: `.spec/testing/logs/test-park-dispatch-fixture/2026-01-01-${id.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md` },
     ...(encoding.targets === 'non-empty' ? { subroutines: [...PARK_DISPATCH_TARGETS] } : {}),
     ...(role === 'armed_gate' ? { user_confirmation: { proceed: false } } : {})
   } satisfies ParsedHandoff;
@@ -3062,7 +3062,7 @@ function makeSubroutineHandoff(
     inputs,
     outputs: {
       deliverable_dir: '.spec/writing/deliverables/test-subroutine-contracts/',
-      log_path: '.spec/writing/logs/write-content/test-subroutine.md'
+      log_path: '.spec/writing/logs/write-content/2026-01-01-test-subroutine.md'
     },
     ...(includeVerifiedInputs ? { verified_inputs: verifiedInputs } : {}),
     user_confirmation: { proceed: true },
@@ -3095,7 +3095,7 @@ function makeSkillManifestHandoff(inputOverrides: Record<string, unknown> = {}):
     inputs,
     outputs: {
       deliverable_dir: '.spec/writing/deliverables/test-subroutine-contracts/',
-      log_path: '.spec/writing/logs/write-content/test-subroutine.md'
+      log_path: '.spec/writing/logs/write-content/2026-01-01-test-subroutine.md'
     },
     user_confirmation: { proceed: true }
   };
@@ -3118,7 +3118,7 @@ function makeFakeSkillHandoff(): Record<string, unknown> {
     },
     outputs: {
       deliverable_dir: '.spec/test/deliverables/',
-      log_path: '.spec/test/logs/test.md'
+      log_path: '.temp/handoff-schema-subroutine-contracts/test.md'
     },
     user_confirmation: { proceed: true }
   };
@@ -3128,7 +3128,7 @@ type OutputPathKey = 'log_path' | 'deliverable_dir';
 
 function makeOutputPathPolicyHandoff(key: OutputPathKey, value: string): Record<string, unknown> {
   const outputs: Record<string, string> = {
-    log_path: '.spec/test/logs/path-policy.md',
+    log_path: '.temp/handoff-schema-subroutine-contracts/path-policy.md',
     deliverable_dir: '.spec/test/deliverables/'
   };
   outputs[key] = value;
@@ -3153,7 +3153,7 @@ function makeLogSkillPostureHandoff(skill: string): Record<string, unknown> {
     route: 'default',
     inputs: {},
     outputs: {
-      log_path: `.spec/administration/logs/${skill}/posture.md`
+      log_path: `.spec/administration/logs/${skill}/2026-01-01-posture.md`
     },
     user_confirmation: { proceed: true }
   };
@@ -3178,7 +3178,7 @@ function makeAstroArtifactRootHandoff(outputPath: string): Record<string, unknow
     },
     outputs: {
       deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
-      log_path: '.spec/development/logs/dev-build-astro/test.md'
+      log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md'
     },
     verified_inputs: ['output_path', 'project_path', 'component_library_path', 'composition_maps_path', 'analytics_config_path', 'schema_recommendations_path'],
     user_confirmation: { proceed: true }
@@ -3212,7 +3212,7 @@ function makeAstroRouteHandoff(
     inputs,
     outputs: {
       deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
-      log_path: '.spec/development/logs/dev-build-astro/test.md'
+      log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md'
     },
     verified_inputs: verifiedInputs ?? ['output_path', 'component_map', 'business_data_path'],
     user_confirmation: { proceed: true }
@@ -3236,7 +3236,7 @@ function makePagesDeployHandoff(networkRoot?: string): Record<string, unknown> {
     },
     outputs: {
       deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
-      log_path: '.spec/development/logs/dev-cf-pages-deploy/test.md'
+      log_path: '.spec/development/logs/dev-cf-pages-deploy/2026-01-01-test.md'
     },
     verified_inputs: [
       'site_root',
@@ -3288,7 +3288,7 @@ function makeJourneyStrategyHandoff(
       ...inputOverrides
     },
     outputs: {
-      log_path: '.spec/workspaces/strategy/logs/test-audit-journey-strategy/parity.md',
+      log_path: '.spec/workspaces/website/logs/testing/test-audit-journey-strategy/2026-01-01-parity.md',
       ...outputs
     },
     verified_inputs: ['run_path'],
@@ -3449,7 +3449,7 @@ test('log-skill batch work still requires deliverable_dir', () => {
 test('work.parallel_max above the worker group capacity errors naming group and capacity', () => {
   const handoff = makeLogSkillPostureHandoff('admin-activate-workspace');
   handoff.outputs = {
-    log_path: '.spec/administration/logs/admin-activate-workspace/posture.md',
+    log_path: '.spec/administration/logs/admin-activate-workspace/2026-01-01-posture.md',
     deliverable_dir: '.spec/administration/deliverables/posture/'
   };
   handoff.work = { items: ['fixture'], parallel_max: 6 };
@@ -3461,7 +3461,7 @@ test('work.parallel_max at the group capacity and absent pass', () => {
   for (const work of [{ items: ['fixture'], parallel_max: 5 }, { items: ['fixture'] }]) {
     const handoff = makeLogSkillPostureHandoff('admin-activate-workspace');
     handoff.outputs = {
-      log_path: '.spec/administration/logs/admin-activate-workspace/posture.md',
+      log_path: '.spec/administration/logs/admin-activate-workspace/2026-01-01-posture.md',
       deliverable_dir: '.spec/administration/deliverables/posture/'
     };
     handoff.work = work;
@@ -3474,7 +3474,7 @@ test('work.parallel_max at the group capacity and absent pass', () => {
 test('work.parallel_max on an unknown batch worker errors naming the skill', () => {
   const handoff = makeLogSkillPostureHandoff('ghost-worker-9');
   handoff.outputs = {
-    log_path: '.spec/administration/logs/ghost-worker-9/posture.md',
+    log_path: '.spec/administration/logs/ghost-worker-9/2026-01-01-posture.md',
     deliverable_dir: '.spec/administration/deliverables/posture/'
   };
   handoff.work = { items: ['fixture'], parallel_max: 1 };
@@ -3485,7 +3485,7 @@ test('work.parallel_max on an unknown batch worker errors naming the skill', () 
 test('work.parallel_max on a worker pin matching no group errors', () => {
   const handoff = makeLogSkillPostureHandoff('admin-satellite-help');
   handoff.outputs = {
-    log_path: '.spec/administration/logs/admin-satellite-help/posture.md',
+    log_path: '.spec/administration/logs/admin-satellite-help/2026-01-01-posture.md',
     deliverable_dir: '.spec/administration/deliverables/posture/'
   };
   handoff.work = { items: ['fixture'], parallel_max: 1 };
@@ -3499,7 +3499,7 @@ test('work.parallel_max bound stays disabled when the pool file is unreadable', 
   fs.rmSync(path.join(mirrorRoot, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'));
   const handoff = makeLogSkillPostureHandoff('ghost-worker-9');
   handoff.outputs = {
-    log_path: '.spec/administration/logs/ghost-worker-9/posture.md',
+    log_path: '.spec/administration/logs/ghost-worker-9/2026-01-01-posture.md',
     deliverable_dir: '.spec/administration/deliverables/posture/'
   };
   handoff.work = { items: ['fixture'], parallel_max: 99 };
@@ -3519,7 +3519,7 @@ test('work.parallel_max bound stays disabled when the pool file is unreadable', 
 test('default route admission checks only the first entry, which declares no project_name or mockup_host', () => {
   const handoff = makeLogSkillPostureHandoff('dev-lens-connector');
   handoff.outputs = {
-    log_path: '.spec/development/logs/dev-lens-connector/posture.md',
+    log_path: '.spec/development/logs/dev-lens-connector/2026-01-01-posture.md',
     deliverable_dir: '.spec/development/deliverables/lens-posture/'
   };
   const result = validateHandoffSchema(handoff, 'dev-lens-connector');
@@ -3856,7 +3856,7 @@ test('design-create-components refuses the retired prep route', () => {
   const handoff: Record<string, unknown> = makeSubroutineHandoff(
     parseSubroutineRequiredInputs(skill, 'phases/whole-skill-default'),
     { output_path: outputPath, pages: ['homepage'] },
-    { skill, route: 'prep', outputs: { deliverable_dir: outputPath, log_path: '.spec/testing/logs/retired-shape-prep.md' } }
+    { skill, route: 'prep', outputs: { deliverable_dir: outputPath, log_path: '.temp/handoff-schema-subroutine-contracts/retired-shape-prep.md' } }
   );
   const result: ReturnType<typeof validateHandoffSchema> = validateHandoffSchema(handoff, skill);
   assertContains(result.errors, 'phase-route-unknown', 'Retired prep route must fail closed');
@@ -4317,7 +4317,7 @@ test('blueprint handoff carrying subroutines is rejected', () => {
     },
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/seo/',
-      log_path: '.spec/testing/logs/seo.md'
+      log_path: '.spec/testing/logs/test-audit-technical-seo/2026-01-01-seo.md'
     },
     verified_inputs: ['ia_path'],
     user_confirmation: { proceed: true }
@@ -4341,7 +4341,7 @@ test('blueprint phase lookup failure blocks with phase-not-in-blueprint', () => 
     },
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/seo/',
-      log_path: '.spec/testing/logs/seo-missing-phase.md'
+      log_path: '.spec/testing/logs/test-audit-technical-seo/2026-01-01-seo-missing-phase.md'
     },
     verified_inputs: ['ia_path'],
     user_confirmation: { proceed: true }
@@ -4362,7 +4362,7 @@ test('blueprint phase assigned to another skill blocks with skill-not-allowed-in
     inputs: {},
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/seo/',
-      log_path: '.spec/testing/logs/seo-skill-mismatch.md'
+      log_path: '.spec/testing/logs/test-audit-technical-seo/2026-01-01-seo-skill-mismatch.md'
     },
     user_confirmation: { proceed: true }
   };
@@ -4390,7 +4390,7 @@ test('repairs_with batch skill is admitted by the gate phase (repair-skill-admis
     inputs: { batch_id: 1, manifest_path: '.spec/testing/manifest.yaml', batch_assignments_path: '.spec/testing/batches.yaml', output_path: '.spec/testing/out/' },
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/seo/',
-      log_path: '.spec/testing/logs/write-satellite-batch/repair.md'
+      log_path: '.spec/testing/logs/write-satellite-batch/2026-01-01-repair.md'
     },
     work: { batchId: 'b1', parallel_max: 4, items: [{ unit_id: 'site-1', unit_type: 'article', path: 'site-1/04-content/pages/page-01.md' }] },
     user_confirmation: { proceed: true }
@@ -4420,7 +4420,7 @@ test('skill-not-allowed-in-phase refusal names both admitted skills', () => {
     inputs: {},
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/dev/',
-      log_path: '.spec/testing/logs/dev-skill-mismatch.md'
+      log_path: '.spec/testing/logs/dev-build-astro/2026-01-01-skill-mismatch.md'
     },
     user_confirmation: { proceed: true }
   };
@@ -4443,7 +4443,7 @@ test('blueprint phase scope mismatch blocks with phase-scope-mismatch', () => {
     inputs: {},
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/seo/',
-      log_path: '.spec/testing/logs/seo-scope-mismatch.md'
+      log_path: '.spec/testing/logs/test-audit-technical-seo/2026-01-01-seo-scope-mismatch.md'
     },
     user_confirmation: { proceed: true }
   };
@@ -4476,7 +4476,7 @@ test('blueprint phase route must exist in the skill routes map', () => {
     inputs: {},
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/seo/',
-      log_path: '.spec/testing/logs/seo-route-unknown.md'
+      log_path: '.spec/testing/logs/test-audit-technical-seo/2026-01-01-seo-route-unknown.md'
     },
     user_confirmation: { proceed: true }
   };
@@ -4495,7 +4495,7 @@ test('handoff blueprint mismatch blocks before effective continuity can be skipp
     inputs: {},
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/seo/',
-      log_path: '.spec/testing/logs/seo-blueprint-mismatch.md'
+      log_path: '.spec/testing/logs/test-audit-technical-seo/2026-01-01-seo-blueprint-mismatch.md'
     },
     user_confirmation: { proceed: true }
   };
@@ -4621,7 +4621,7 @@ describe('handoff blueprint canonical identity', () => {
       inputs: {},
       outputs: {
         deliverable_dir: '.spec/testing/deliverables/seo/',
-        log_path: '.spec/testing/logs/seo-canonical-identity.md'
+        log_path: '.spec/testing/logs/test-audit-technical-seo/2026-01-01-seo-canonical-identity.md'
       },
       user_confirmation: { proceed: true }
     };
@@ -4816,7 +4816,7 @@ test('subroutine handoff still enforces output path policy', () => {
   const handoff = makeSubroutineHandoff(routeRequiredInputs, {}, {
     outputs: {
       deliverable_dir: '.claude/skills/bad-output/',
-      log_path: '.spec/writing/logs/write-content/test.md'
+      log_path: '.spec/writing/logs/write-content/2026-01-01-test.md'
     }
   });
   const result = validateHandoffSchema(handoff, SKILL_NAME);
@@ -4910,7 +4910,7 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
     },
     outputs: {
       deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
-      log_path: '.spec/development/logs/dev-build-astro/test.md'
+      log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md'
     },
     verified_inputs: ['output_path', 'business_data_path'],
     user_confirmation: { proceed: true }
@@ -5016,7 +5016,7 @@ test('offer-data-extraction-prep accepts all reservation inputs without route re
     ...makeAstroRouteHandoff('offer-data-extraction-prep', {
       ...OFFER_RESERVATION_INPUTS
     }, ['output_path', 'component_map', 'business_data_path']),
-    outputs: { log_path: '.spec/development/logs/dev-build-astro/test.md' }
+    outputs: { log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md' }
   };
   const result = validateHandoffSchema(handoff, 'dev-build-astro');
   expect(result.errors).toEqual([]);
@@ -5331,7 +5331,7 @@ describe('wireframe-default-route-parity', () => {
       inputs: baseInputs,
       outputs: {
         deliverable_dir: deliverableDir,
-        log_path: '.spec/workspaces/website/logs/architecture/arch-create-wireframe/wireframe-default-route.md'
+        log_path: '.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-01-01-wireframe-default-route.md'
       },
       verified_inputs: verifiedInputs,
       user_confirmation: { proceed: true }
@@ -5431,7 +5431,7 @@ describe('write-content-prep-candidate-provenance', () => {
       inputs,
       outputs: {
         deliverable_dir: deliverableDir,
-        log_path: '/.spec/workspaces/website/logs/writing/write-content/write-content-prep-candidate.md'
+        log_path: '/.spec/workspaces/website/logs/writing/write-content/2026-01-01-write-content-prep-candidate.md'
       },
       verified_inputs: Object.keys(inputs).filter((key) => key !== 'project'),
       user_confirmation: { proceed: true }
@@ -5536,7 +5536,7 @@ function handoff(refs?: string[]): HandoffObject {
     mode: 'direct',
     phase: 'beta',
     outputs: {
-      log_path: '.spec/logs/admin-project-status/invariant-fixture.md',
+      log_path: '.spec/administration/logs/admin-project-status/2026-01-01-invariant-fixture.md',
       deliverable_path: '.spec/deliverables/admin-project-status/invariant-fixture.md'
     },
     ...(refs === undefined ? {} : { operator_invariant_refs: refs }),
@@ -5892,7 +5892,7 @@ describe('blueprint-output-declarations', () => {
       objective: `Execute the ${phase.name} phase from ${blueprint.qualified_name}`,
       scope: phase.scope ?? undefined,
       inputs: {},
-      outputs: { log_path: '.spec/testing/logs/blueprint-output-declarations.md' },
+      outputs: { log_path: '.spec/testing/logs/test-park-dispatch-fixture/2026-01-01-blueprint-output-declarations.md' },
       user_confirmation: { proceed: true }
     };
     // The canonical dispatch carries every input the whole route reads, while
@@ -5956,7 +5956,7 @@ describe('blueprint-output-declarations', () => {
       const mutationProbe: HandoffObject = {
         ...dispatch.handoff,
         outputs: {
-          log_path: '.spec/testing/logs/blueprint-output-declarations.md',
+          log_path: '.spec/testing/logs/test-park-dispatch-fixture/2026-01-01-blueprint-output-declarations.md',
           deliverable_dir: blueprint.workspace_scope === 'named'
             ? blueprint.artifact_root as string
             : '.spec/testing/deliverables/blueprint-output-declarations/'
@@ -6036,7 +6036,7 @@ describe('blueprint-output-declarations', () => {
       },
       verified_inputs: ['manifest_path', 'deliverable_dir', 'findings_path'],
       outputs: {
-        log_path: '.spec/testing/logs/blueprint-output-declarations.md',
+        log_path: '.spec/testing/logs/test-park-dispatch-fixture/2026-01-01-blueprint-output-declarations.md',
         deliverable_dir: `${deliverableDir}/`
       },
       user_confirmation: { proceed: true }
@@ -6208,7 +6208,7 @@ last_updated: null`);
       phase: 'pr-angle-review',
       objective: 'Review prompt-intake outputs and select or revise the data-led PR angle.',
       outputs: {
-        log_path: '.spec/workspaces/seo/logs/orchestrator/manual/2026-06-03-pr-angle-review.md',
+        log_path: '.temp/data-led-pr/2026-06-03-pr-angle-review.md',
         deliverable_dir: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/'
       },
       inputs: {
@@ -6253,7 +6253,7 @@ last_updated: null`);
       phase: 'pr-research-build',
       objective: 'Build source-backed research evidence for the operator-approved data-led PR angle.',
       outputs: {
-        log_path: '.spec/workspaces/seo/logs/orchestrator/blepsis/2026-06-03-pr-research-build.md',
+        log_path: '.temp/data-led-pr/2026-06-03-pr-research-build.md',
         deliverable_dir: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/'
       },
       inputs: {
@@ -6304,7 +6304,7 @@ last_updated: null`);
       phase: 'pr-research-build',
       objective: 'Build source-backed research evidence for the operator-approved data-led PR angle.',
       outputs: {
-        log_path: '.spec/workspaces/seo/logs/orchestrator/blepsis/2026-06-03-pr-research-build.md',
+        log_path: '.temp/data-led-pr/2026-06-03-pr-research-build.md',
         deliverable_dir: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/'
       },
       user_confirmation: {
@@ -6382,7 +6382,7 @@ workspace: website
 phase: null
 last_updated: null
 ---`);
-    writeSpecFile('.spec/workspaces/website/writing/logs/write-content/.gitkeep', '');
+    writeSpecFile('.spec/workspaces/website/logs/writing/write-content/.gitkeep', '');
     writeSpecFile('.spec/workspaces/website/writing/deliverables/pages/site/home-pages/.gitkeep', '');
     writeSpecFile('.spec/shared/business/persona.md', '# Business\n');
     resetWorkspaceCache();
@@ -6394,7 +6394,7 @@ last_updated: null
       mode: 'direct',
       objective: 'Draft the home page',
       outputs: {
-        log_path: '.spec/workspaces/website/writing/logs/write-content/2026-03-12-home.md',
+        log_path: '.spec/workspaces/website/logs/writing/write-content/2026-03-12-home.md',
         deliverable_dir: '.spec/workspaces/website/writing/deliverables/pages/site/home-pages/'
       },
       inputs: {
@@ -6599,7 +6599,7 @@ describe('handoff-schema-write-destination', () => {
       objective: `Redirect continuity ${step.name} phase on a fresh workspace.`,
       inputs: { ...inputs, ...inputOverrides },
       outputs: {
-        log_path: `.spec/_test-write-destination/logs/${step.name}.md`,
+        log_path: `.temp/write-destination/logs/${step.name}.md`,
         ...(step.skill === 'test-verify' ? {} : { deliverable_dir: '.spec/_test-write-destination/deliverables/' })
       },
       verified_inputs: [...step.ordinaryInputs, ...step.destinationKeys],
@@ -6783,7 +6783,7 @@ produces:
         mode: 'direct',
         objective: 'Validate business_paths admission.',
         inputs: {},
-        outputs: { log_path: '.spec/writing/logs/business-paths-fixture/log.md', business_paths: businessPaths },
+        outputs: { log_path: '.spec/writing/logs/business-paths-fixture/2026-01-01-log.md', business_paths: businessPaths },
         user_confirmation: { proceed: true }
       },
       BP_SKILL
@@ -6818,5 +6818,107 @@ produces:
     expect(errors).toEqual([
       `handoff-business-path-undeclared: outputs.business_paths[1] /.spec/shared/business/voc/other.md is not in ${BP_SKILL} produces`
     ]);
+  });
+});
+
+describe('resolver-owned outputs.log_path (resolver-log-path leaf)', () => {
+  const { decideSpecPath, normalizePath: normalizeSpec } = require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path');
+  const { decideSkillOutputPath } = require('../validation/validate-orchestrator-work') as typeof import('../validation/validate-orchestrator-work');
+  const { skillLogPath, logBasename, PREFIX_TO_CATEGORY } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+  const LOG_LANE_CATEGORIES: ReadonlySet<string> = new Set(Object.values(PREFIX_TO_CATEGORY));
+  const LOG_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
+
+  function withWorkspace<T>(workspace: string | null, run: () => T): T {
+    writeActiveWorkspaceState(LOG_STATE_PATH, workspace);
+    resetWorkspaceCache();
+    try {
+      return run();
+    } finally {
+      fs.rmSync(LOG_STATE_PATH, { force: true });
+      resetWorkspaceCache();
+    }
+  }
+
+  test('every registry skill the builder serves produces a path both write-lane judges allow', () => {
+    const skills = getSkillRegistry().skills;
+    const failures: string[] = [];
+    for (const workspace of ['website', null] as const) {
+      withWorkspace(workspace, () => {
+        for (const skill of skills) {
+          const built = skillLogPath(skill.name, workspace, 'check-id-42');
+          if (built === null) continue;
+          const normalized = normalizeSpec(built);
+          expect(normalized, `normalizePath(${built})`).not.toBeNull();
+          const spec = decideSpecPath(normalized!, workspace, LOG_LANE_CATEGORIES);
+          if (!spec.allowed) {
+            failures.push(`${skill.name} (${workspace ?? 'root'}): ${spec.message.split('\n')[0]} for ${built}`);
+          }
+          const output = decideSkillOutputPath(normalized!, workspace);
+          if (output.blocked) {
+            failures.push(`${skill.name} (${workspace ?? 'root'}) output-lane: ${output.message ?? 'blocked'} for ${built}`);
+          }
+        }
+      });
+    }
+    expect(failures, `builder outputs refused by the judges:\n${failures.join('\n')}`).toEqual([]);
+  });
+
+  test('builder returns null where no registered output contract exists', () => {
+    const skills = getSkillRegistry().skills;
+    const unserved = skills.filter((skill) => skill.outputType === null || skill.category === 'uncategorized');
+    expect(unserved.length, 'fixture expects at least one unservable skill').toBeGreaterThan(0);
+    for (const skill of unserved) {
+      expect(skillLogPath(skill.name, 'website', 'x'), `${skill.name} must not build a path`).toBeNull();
+    }
+    expect(skillLogPath('no-such-skill-name', 'website', 'x'), 'unregistered skill builds nothing').toBeNull();
+  });
+
+  test('a malformed .spec .md log_path fails validation with the judge message and the expected path', () => {
+    withWorkspace('website', () => {
+      const handoff = {
+        $schema: 'handoff-v1',
+        id: 'log-path-judge-case',
+        skill: 'admin-add-business-records',
+        mode: 'direct',
+        inputs: {},
+        outputs: { log_path: '.spec/workspaces/website/logs/testing/run.md' },
+        user_confirmation: { proceed: true }
+      };
+      const result = validateHandoffSchema(handoff, 'admin-add-business-records');
+      expect(result.valid, `expected refusal: ${JSON.stringify(result.errors)}`).toBe(false);
+      const error = result.errors.find((entry) => entry.includes('outputs.log_path')) ?? '';
+      expect(error.includes('Malformed structured logs path'), `judge message in ${error}`).toBe(true);
+      expect(error.includes('expected outputs.log_path'), `expected path in ${error}`).toBe(true);
+      expect(error.includes('logs/administration/admin-add-business-records/'), `builder path in ${error}`).toBe(true);
+    });
+  });
+
+  test('a canonical declared log_path and a non-.md log_path pass the output judge', () => {
+    withWorkspace('website', () => {
+      const canonical = {
+        $schema: 'handoff-v1',
+        id: 'log-path-ok',
+        skill: 'write-content',
+        mode: 'direct',
+        inputs: {},
+        outputs: { log_path: `.spec/workspaces/website/logs/writing/write-content/${logBasename('log-path-ok')}` },
+        user_confirmation: { proceed: true }
+      };
+      const canonResult = validateHandoffSchema(canonical, 'write-content');
+      expect(
+        canonResult.errors.filter((entry) => entry.includes('outputs.log_path')),
+        `canonical log_path must pass: ${JSON.stringify(canonResult.errors)}`
+      ).toEqual([]);
+      const nonMd = {
+        ...canonical,
+        id: 'log-path-json',
+        outputs: { log_path: '.spec/broadcasting/logs/client-changelog/run.json' }
+      };
+      const nonMdResult = validateHandoffSchema(nonMd, 'write-content');
+      expect(
+        nonMdResult.errors.filter((entry) => entry.includes('spec path')),
+        `non-.md log_path skips the spec-path judge: ${JSON.stringify(nonMdResult.errors)}`
+      ).toEqual([]);
+    });
   });
 });

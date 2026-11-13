@@ -101,10 +101,10 @@ A phase names a declared route through its `route` field; the handoff then carri
 
 ## Planner Log Location
 
-`outputs.log_path` for the `admin-design-mini-blueprint` handoff uses `<date>-<slug>.md`: `<date>` is `YYYY-MM-DD`, and `<slug>` is the request lowercased, each run of characters other than `a-z` and `0-9` turned into one hyphen, leading and trailing hyphens removed.
+The resolver fills `outputs.log_path` on the resolved `admin-design-mini-blueprint` draft. Its filename is `<UTC YYYY-MM-DD>-<handoff id normalized>.md`: the id is lowercased and each run of characters other than `a-z` and `0-9` becomes one hyphen.
 
-- active workspace: `.spec/workspaces/<active>/logs/administration/admin-design-mini-blueprint/<date>-<slug>.md`
-- no active workspace: `.spec/administration/logs/admin-design-mini-blueprint/<date>-<slug>.md`
+- active workspace: `.spec/workspaces/[workspace]/logs/administration/admin-design-mini-blueprint/2026-01-22-mini-blueprint-plan-add-pricing-page.md`
+- no active workspace: `.spec/administration/logs/admin-design-mini-blueprint/2026-01-22-mini-blueprint-plan-add-pricing-page.md`
 
 ## Malformed Plan Recovery
 
@@ -123,7 +123,7 @@ The operator may edit the displayed YAML before approval. Treat the edited inlin
 
 If the session crashes after planner completion but before the walk finishes:
 
-1. Locate the planner log per `## Planner Log Location`.
+1. Locate the planner log at `outputs.log_path` of the resolved draft handoff; `## Planner Log Location` names where the resolver puts it.
 2. Re-parse the on-disk `## Phase Plan` block.
 3. Read state Recent-Actions rows and existing handoff files.
 4. Resume at the first planned phase that lacks a completed verified log.

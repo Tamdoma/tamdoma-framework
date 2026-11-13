@@ -219,11 +219,11 @@ Inputs like `business_info_path`, `ia_path`, and `design_system_path` point to s
 
 ### Outputs
 
-The `outputs` object must always include `log_path` and `deliverable_dir`. The only exemption is a skill whose manifest declares `output-type: log`; every other handoff carries `deliverable_dir`, and `work.items` batch handoffs always require it. `outputs.deliverable_path` is removed; handoffs carrying it are blocked.
+The `outputs` object must always include `log_path` and `deliverable_dir` on the resolved handoff; the resolver fills `outputs.log_path` when the draft leaves it unset. The only exemption is a skill whose manifest declares `output-type: log`; every other handoff carries `deliverable_dir`, and `work.items` batch handoffs always require it. `outputs.deliverable_path` is removed; handoffs carrying it are blocked.
 
 | Field | Type | When to Use |
 |-------|------|-------------|
-| `log_path` | string | **Required.** Explicit file path for execution log |
+| `log_path` | string | **Required.** Explicit file path for execution log; the resolver fills it with the canonical `logs/<category>/<full-skill-name>/` path when the draft leaves it unset |
 | `deliverable_dir` | string | **Required** unless the skill manifest declares `output-type: log`. Directory the skill writes deliverables into; also required for single-file outputs |
 | `business_paths` | string[] | Optional. Exact files under `/.spec/shared/business/`, each listed in the skill's `produces`, never a directory or `from-client/`. Exception: `admin-add-business-records` may declare any exact file under the business root outside `from-client/` for create-only writes. Dispatch validation refuses others with `handoff-business-path-invalid` or `handoff-business-path-undeclared` |
 
@@ -747,7 +747,7 @@ When a canonical deliverable should auto-promote to shared after QA, the selecte
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/design/brand-tokens/",
-    "log_path": "/.spec/workspaces/website/logs/design-create-design-system/2026-03-14-brand-tokens.md"
+    "log_path": "/.spec/workspaces/website/logs/design/design-create-design-system/2026-03-14-brand-tokens.md"
   },
   "user_confirmation": {
     "proceed": true

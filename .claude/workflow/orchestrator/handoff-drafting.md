@@ -35,7 +35,7 @@ The handoff carries no `subroutines` field; the `--subroutines` flag is removed 
 
 ## Outputs
 
-Missing output keys return in `missing_fields` with one `provide_output` next step per key. The orchestrator supplies them via the existing handoff or overlay per invoke-contract Step 5, asking the user only when no authorized destination exists.
+The resolver fills `outputs.log_path` on the resolved draft when the skill's registry entry serves a canonical path; it is not caller-supplied. Other missing output keys return in `missing_fields` with one `provide_output` next step per key. The orchestrator supplies them via the existing handoff or overlay per invoke-contract Step 5, asking the user only when no authorized destination exists.
 
 ## Operator Invariant Refs
 

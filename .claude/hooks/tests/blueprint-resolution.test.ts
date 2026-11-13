@@ -76,7 +76,7 @@ describe('blueprint-output-declarations', () => {
       mode: 'direct',
       inputs: {},
       outputs: {
-        log_path: '.spec/testing/logs/blueprint-output-declarations.md',
+        log_path: '.spec/testing/logs/blueprint-output-declaration-stub/2026-11-12-outputs.md',
         [key]: value
       },
       user_confirmation: { proceed: true }

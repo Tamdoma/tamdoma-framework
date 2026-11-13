@@ -236,7 +236,7 @@ function seedHaltedDispatch(skill: string, phase: string, blueprintName: string,
       session_id: SESSION,
       skill,
       handoff_path: key,
-      log_path: '/.spec/testing/logs/' + phase + '-halted.md',
+      log_path: '/.spec/testing/logs/' + skill + '/2026-10-21-' + phase + '-halted.md',
       window_key: key,
       opened_at: opened,
       completed_at: opened + 1
@@ -261,7 +261,7 @@ function phaseHandoff(skill: string, phase: string, blueprintName: string, opts:
   handoff: Record<string, unknown>;
 } {
   const n = ++handoffSeq;
-  const outputs: Record<string, string> = { log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md' };
+  const outputs: Record<string, string> = { log_path: '/.spec/testing/logs/' + skill + '/2026-10-21-' + phase + '-' + n + '.md' };
   if (opts.units || opts.manifestPath) outputs.deliverable_dir = '/.temp/outputs/' + phase + '-' + n;
   if (opts.reportDir) outputs.report_dir = opts.reportDir;
   const inputs: Record<string, unknown> = {};
@@ -425,16 +425,19 @@ function runSync(manifestAbs: string) {
 function seedComplete(manifestAbs: string, manifestDirAbs: string, unitId: string, artifactAbs: string): void {
   const safe = unitId.replace(/[^a-zA-Z0-9-_]/g, '-');
   const handoffFile = path.join(manifestDirAbs, 'seed-' + safe + '.json');
+  const logDirAbs = path.join(TEST_SPEC_ROOT, 'testing', 'logs', 'write-batch');
+  fs.mkdirSync(logDirAbs, { recursive: true });
+  const logRef = specRef(path.join(logDirAbs, '2026-10-21-seed-' + safe + '.md'));
   fs.writeFileSync(handoffFile, JSON.stringify({
     '$schema': 'handoff-v1',
     id: 'seed-' + safe,
     mode: 'blueprint',
     skill: 'write-batch',
     inputs: { manifest_path: manifestAbs },
-    outputs: { log_path: path.join(manifestDirAbs, 'seed-' + safe + '.md') },
+    outputs: { log_path: logRef },
     work: { batchId: 'b1', items: [{ unit_id: unitId, path: artifactAbs }] },
   }, null, 2) + '\n');
-  const logFile = path.join(manifestDirAbs, 'seed-' + safe + '.md');
+  const logFile = path.join(TEST_SPEC_ROOT, logRef.slice('/.spec/'.length));
   fs.writeFileSync(logFile, [
     '---',
     'skill: write-batch',
@@ -565,7 +568,7 @@ test('content-verify gate: a halted dispatch superseded by a decision-bearing co
       decisionsPath: decisionsRef
     });
     const gateId = (gate.handoff as { id: string }).id;
-    writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/logs', gateId), gateId, []);
+    writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/logs/test-cb-content', gateId), gateId, []);
 
     // The completing dispatch is decision-bearing: its record points at
     // the handoff whose inputs name the decisions file.
@@ -613,7 +616,7 @@ test('content-verify gate: a halted dispatch superseded by a decision-bearing co
       'VERIFY_COPY_BOUND: round bound 2 reached: f1 unrelated halt');
     const gate = completeDispatch('test-cb-content', 'content-verify', BP_CLOSE);
     const gateId = (gate.handoff as { id: string }).id;
-    writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/logs', gateId), gateId, []);
+    writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/logs/test-cb-content', gateId), gateId, []);
 
     const refused = advance(['--from', 'content-verify', '--gate-handoff', specRef(gate.abs)]);
     expect(refused.status).toBe(1);

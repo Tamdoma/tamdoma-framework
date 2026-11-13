@@ -85,7 +85,7 @@ function draftStrategy(
     blueprintPhases: [],
     userOverlay: {
       outputs: {
-        log_path: '.spec/test/logs/strategy-relocation.md',
+        log_path: '.spec/testing/logs/test-audit-journey-strategy/2026-11-12-strategy-relocation.md',
         deliverable_dir: '.spec/test/deliverables/'
       }
     },
@@ -117,7 +117,7 @@ function draftDistillWithExistingAndOverlay(producerTemplate: string, explicitCl
     id: 'test-existing-distill',
     inputs: { scope: 'distill', client_slug: 'acme' },
     outputs: {
-      log_path: '.spec/test/logs/strategy-relocation.md',
+      log_path: '.spec/workspaces/website/logs/testing/test-audit-journey-strategy/2026-11-12-strategy-relocation.md',
       deliverable_dir: '.spec/test/deliverables/'
     }
   };
@@ -152,7 +152,7 @@ function draftConcreteOverlayOverTemplate(template: string, concrete: string): R
     userOverlay: {
       inputs: { strategy_path: concrete },
       outputs: {
-        log_path: '.spec/test/logs/strategy-relocation.md',
+        log_path: '.spec/workspaces/website/logs/testing/test-audit-journey-strategy/2026-11-12-strategy-relocation.md',
         deliverable_dir: '.spec/test/deliverables/'
       }
     },

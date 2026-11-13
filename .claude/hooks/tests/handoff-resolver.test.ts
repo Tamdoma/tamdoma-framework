@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { spawnSync } from 'child_process';
-import type { HandoffObject, InputManifest, OperatorInvariantDeclaration, ResolverReport } from '../types/contracts';
+import type { HandoffObject, InputManifest, OperatorInvariantDeclaration, ResolverReport, UserOverlay } from '../types/contracts';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
 import { afterAll, describe, test, expect } from 'bun:test';
 
@@ -83,7 +83,7 @@ type OutputPathKey = 'log_path' | 'deliverable_dir';
 
 function draftWithOutputPath(key: OutputPathKey, value: string): ResolverReport {
   const outputs: NonNullable<HandoffObject['outputs']> = {
-    log_path: '.spec/test/logs/path-policy.md',
+    log_path: '.temp/handoff-resolver-tests/path-policy.md',
     deliverable_dir: '.spec/test/deliverables/'
   };
   outputs[key] = value;
@@ -204,7 +204,7 @@ test('single-file input resolves from canonical path and records verification ac
     manifest,
     dependencyRegistry,
     fileExists: existsFromSet(['.spec/workspaces/acme/deliverables/architecture/ia/acme-plumbing.md']),
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
+    userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
   });
 
   expect(report.status, 'Should resolve').toBe('RESOLVED');
@@ -225,7 +225,7 @@ test('directory input resolves from canonical path', () => {
     manifest,
     dependencyRegistry,
     fileExists: existsFromSet(['.spec/workspaces/acme/deliverables/writing/pages/acme-plumbing/']),
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+    userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
   });
 
   expect(report.status, 'Should resolve directory').toBe('RESOLVED');
@@ -243,7 +243,7 @@ test('team data path resolves from workspace deliverable path', () => {
     manifest,
     dependencyRegistry,
     fileExists: existsFromSet(['.spec/workspaces/acme/deliverables/development/data/team-data.json']),
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+    userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
   });
 
   expect(report.status, 'Should resolve').toBe('RESOLVED');
@@ -260,7 +260,7 @@ test('deliverable-backed existing input is resolved and verification-required', 
     manifest,
     dependencyRegistry,
     existingHandoff: { inputs: { content: { headline: 'Hello' } } },
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
+    userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
   });
 
   expect(report.status, 'Should accept deliverable-backed object from existing handoff').toBe('RESOLVED');
@@ -869,7 +869,7 @@ test('media_path is resolver-skipped from declarative host', () => {
     manifest,
     dependencyRegistry,
     fileExists: existsFromSet(['.spec/shared/business/media/photos/']),
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+    userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
   });
 
   expect(report.status, 'Resolver skip should not block').toBe('RESOLVED');
@@ -888,7 +888,7 @@ test('page-assembly derives HOME canonical fidelity source from chosen variant',
     project: 'acme-site',
     manifest: { required: [] },
     dependencyRegistry,
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+    userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
   });
   const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
 
@@ -933,7 +933,7 @@ test('page-assembly derives HOME canonical fidelity source from overlay chosen v
       inputs: {
         chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
       },
-      outputs: { log_path: '.spec/test/logs/path-policy.md' }
+      outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' }
     },
     fileExists: existsFromSet(['.temp/handoff-resolver-tests/variant-02-bold.html'])
   });
@@ -964,7 +964,7 @@ test('page-assembly confirmed chosen variant resolves when multiple variants exi
       inputs: {
         chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
       },
-      outputs: { log_path: '.spec/test/logs/path-policy.md' }
+      outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' }
     }
   });
   const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
@@ -994,7 +994,7 @@ test('page-assembly existing handoff chosen variant resolves when multiple varia
         chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
       }
     },
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+    userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
   });
   const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
 
@@ -1021,7 +1021,7 @@ test('page-assembly blueprint phase chosen variant resolves when multiple varian
     phaseInputs: {
       chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
     },
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+    userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
   });
   const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
 
@@ -1050,7 +1050,7 @@ test('page-assembly real blueprint phase chosen variant resolves from canonical 
       analytics_config_path: '/.spec/workspaces/website/deliverables/architecture/analytics-config/handoff-resolver-tests/analytics-config.yaml'
     },
     outputs: {
-      log_path: '.spec/test/logs/path-policy.md'
+      log_path: '.temp/handoff-resolver-tests/path-policy.md'
     }
   }), 'utf8');
 
@@ -1174,7 +1174,7 @@ test('page-assembly selection record resolves chosen variant over stale glob can
       project: 'acme-site',
       manifest: { required: [] },
       dependencyRegistry,
-      userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+      userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
     });
     const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
 
@@ -1208,7 +1208,7 @@ test('page-assembly overlay chosen variant differing from the selection record i
         inputs: {
           chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
         },
-        outputs: { log_path: '.spec/test/logs/path-policy.md' }
+        outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' }
       }
     });
     const conflict = report.ambiguous_fields.find((field) => field.key === 'fidelity_sources');
@@ -1253,7 +1253,7 @@ test('page-assembly overlay chosen variant equal to the selection record resolve
         inputs: {
           chosen_variant_path: '.temp/handoff-resolver-tests/variant-02-bold.html'
         },
-        outputs: { log_path: '.spec/test/logs/path-policy.md' }
+        outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' }
       }
     });
     const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
@@ -1307,7 +1307,7 @@ test('mockups-refine overlay chosen variant differing from the selection record 
         inputs: {
           chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
         },
-        outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+        outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
       }
     });
     const conflict = report.ambiguous_fields.find((field) => field.key === 'chosen_variant_path');
@@ -1352,7 +1352,7 @@ test('mockups-refine overlay chosen variant equal to the selection record resolv
         inputs: {
           chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
         },
-        outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+        outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
       }
     });
 
@@ -1386,7 +1386,7 @@ test('mockups-refine overlay final.html exempt from the selection conflict', () 
         inputs: {
           chosen_variant_path: '/.temp/handoff-resolver-tests/final.html'
         },
-        outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+        outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
       }
     });
     const conflict = report.ambiguous_fields.find((field) => field.reason === 'chosen_variant_path_conflicts_with_selection');
@@ -1421,7 +1421,7 @@ test('mockups-refine existing handoff chosen variant differing from the selectio
           chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
         }
       },
-      userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
+      userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
     });
     const conflict = report.ambiguous_fields.find((field) => field.key === 'chosen_variant_path');
 
@@ -1462,7 +1462,7 @@ test('mockups-refine optional-manifest overlay chosen variant differing from the
         inputs: {
           chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
         },
-        outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+        outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
       }
     });
     const conflict = report.ambiguous_fields.find((field) => field.key === 'chosen_variant_path');
@@ -1508,7 +1508,7 @@ test('mockups-refine manifest-absent overlay chosen variant differing from the s
         inputs: {
           chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
         },
-        outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+        outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
       }
     });
     const conflict = report.ambiguous_fields.find((field) => field.key === 'chosen_variant_path');
@@ -1551,7 +1551,7 @@ for (const scenario of chosenVariantPrecedenceCases) {
         existingHandoff: { inputs: { chosen_variant_path: `.temp/handoff-resolver-tests/${scenario.existing}` } },
         userOverlay: {
           inputs: { chosen_variant_path: `.temp/handoff-resolver-tests/${scenario.overlay}` },
-          outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
+          outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
         }
       });
       expect(report.status).toBe(scenario.conflict ? 'AMBIGUOUS' : 'RESOLVED');
@@ -1643,7 +1643,7 @@ test('page-assembly preserves existing fidelity sources without derivation', () 
     existingHandoff: {
       fidelity_sources: existingSources
     },
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+    userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
   });
 
   expect(report.status, 'Existing fidelity sources should not block').toBe('RESOLVED');
@@ -1668,7 +1668,7 @@ test('page-assembly preserves overlay fidelity sources without derivation', () =
     dependencyRegistry,
     userOverlay: {
       fidelity_sources: overlaySources,
-      outputs: { log_path: '.spec/test/logs/path-policy.md' }
+      outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' }
     }
   });
 
@@ -1688,7 +1688,7 @@ test('non-page-assembly scope does not derive fidelity sources', () => {
     manifest: { required: [] },
     dependencyRegistry,
     fileExists: existsFromSet(['.temp/handoff-resolver-tests/variant-01-clean.html']),
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+    userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
   });
 
   expect(report.status, 'Non-page-assembly scope should remain resolved').toBe('RESOLVED');
@@ -1724,7 +1724,7 @@ test('complete synthetic handoff is admitted with or without verified_inputs', (
     },
     outputs: {
       deliverable_dir: '.spec/development/deliverables/resolver-test/',
-      log_path: '.spec/development/logs/dev-build-astro/resolver-test.md'
+      log_path: '.spec/development/logs/dev-build-astro/2026-01-01-resolver-test.md'
     },
     verified_inputs: ['output_path', 'business_data_path'],
     user_confirmation: { proceed: true }
@@ -2049,7 +2049,7 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
         phase_handoff_path: '.spec/workspaces/global/orchestrator/handoffs/fixture-evidence-capture.json'
       },
       outputs: {
-        log_path: '.spec/testing/logs/test-verify/fixture-evidence-capture.md'
+        log_path: '.spec/testing/logs/test-verify/2026-01-01-fixture-evidence-capture.md'
       },
       user_confirmation: { proceed: true }
     }, 'test-verify');
@@ -2093,7 +2093,7 @@ describe('project-binding', () => {
           '.spec/workspaces/landing-pages/deliverables/architecture/ia/offer-a.md',
           '.spec/workspaces/landing-pages/deliverables/testing/slug-dir/offer-a/'
         ]),
-        userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+        userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
       });
 
       expect(report.status, 'Bound candidates should resolve').toBe('RESOLVED');
@@ -2120,7 +2120,7 @@ describe('project-binding', () => {
       manifest,
       dependencyRegistry,
       fileExists: existsFromSet(['.spec/workspaces/landing-pages/deliverables/architecture/ia/offer-c.md']),
-      userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+      userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
     });
 
     expect(report.status, 'Explicit binding key should resolve').toBe('RESOLVED');
@@ -2163,7 +2163,7 @@ describe('project-binding', () => {
         manifest,
         dependencyRegistry,
         fileExists: existsFromSet(['.spec/workspaces/website/deliverables/architecture/ia/acme-plumbing.md']),
-        userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+        userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
       });
 
       expect(report.status, 'Unbound blueprint should resolve exactly as today').toBe('RESOLVED');
@@ -2200,7 +2200,7 @@ describe('project-binding', () => {
         manifest: { required: [{ key: 'ia_path', type: 'path', description: 'IA' }] },
         dependencyRegistry,
         fileExists: existsFromSet(['.spec/workspaces/website/deliverables/architecture/ia/acme-plumbing.md']),
-        userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+        userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
       });
       expect(report.status, 'Qualified handoff name must match the bare state value').toBe('RESOLVED');
     } finally {
@@ -2222,7 +2222,7 @@ describe('project-binding', () => {
         manifest: { required: [{ key: 'ia_path', type: 'path', description: 'IA' }] },
         dependencyRegistry,
         fileExists: existsFromSet(['.spec/workspaces/website/deliverables/architecture/ia/acme-plumbing.md']),
-        userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+        userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
       });
       expect(report.status, 'Repo-path handoff name must match the qualified state value').toBe('RESOLVED');
     } finally {
@@ -2270,7 +2270,7 @@ describe('project-binding', () => {
         manifest,
         dependencyRegistry,
         existingHandoff: { inputs: { project_name: 'offer-a' } },
-        userOverlay: { inputs: { project_slug: 'offer-a' }, outputs: { log_path: '.spec/test/logs/path-policy.md' } },
+        userOverlay: { inputs: { project_slug: 'offer-a' }, outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } },
         phaseInputs: { project_name: 'offer-a' }
       });
 
@@ -2460,7 +2460,7 @@ describe('project-binding', () => {
           '.spec/workspaces/landing-pages/deliverables/architecture/ia/' + slug + '.md',
           '.spec/workspaces/landing-pages/deliverables/testing/slug-dir/' + slug + '/'
         ]),
-        userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+        userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
       });
 
       expect(report.status, 'Bound slug ' + slug + ' should resolve').toBe('RESOLVED');
@@ -2542,7 +2542,7 @@ describe('project-binding', () => {
         ] },
         dependencyRegistry,
         existingHandoff: { inputs: { project_name: 'offer-a' } },
-        userOverlay: { inputs: { project_slug: 'offer-a' }, outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+        userOverlay: { inputs: { project_slug: 'offer-a' }, outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
       });
       expect(report.status, 'Agreeing non-required project values should pass through').toBe('RESOLVED');
       expect(report.draft_handoff.inputs?.project_name, 'Agreeing existing value should stay').toBe('offer-a');
@@ -2594,7 +2594,7 @@ describe('project-binding', () => {
 // ============================================================================
 
 describe('missing-output parity', () => {
-  const LOG_PATH = '.spec/test/logs/path-policy.md';
+  const LOG_PATH = '.temp/handoff-resolver-tests/path-policy.md';
   const DIR_PATH = '.spec/test/deliverables/';
   const LOG_MESSAGE = 'Missing outputs.log_path (required for log enforcement)';
   const DIR_MESSAGE = 'Missing outputs.deliverable_dir (required unless the skill output-type is log)';
@@ -2633,6 +2633,13 @@ describe('missing-output parity', () => {
     for (const row of rows) {
       test(posture.skill + ' ' + row.label + ' reports literal outputs', () => {
         const expected = posture.kind === 'artifact' ? row.artifactExpected : row.logExpected;
+        // The resolver fills outputs.log_path for every servable skill, so the
+        // resolver-side expectation drops the literal key unless the overlay
+        // supplied a present-but-empty value; the raw validator below keeps the
+        // original contract expectation.
+        const resolverExpected = row.outputs?.log_path === ''
+          ? expected
+          : expected.filter((key) => key !== 'outputs.log_path');
         const userOverlay: { outputs?: { log_path?: string; deliverable_dir?: string }; work?: { items: string[] } } = {};
         if (row.outputs !== undefined) {
           userOverlay.outputs = row.outputs;
@@ -2648,9 +2655,9 @@ describe('missing-output parity', () => {
           ...(Object.keys(userOverlay).length > 0 ? { userOverlay } : {})
         });
         const missingOutputKeys = report.missing_fields.filter((field) => field.key.startsWith('outputs.')).map((field) => field.key);
-        expect(JSON.stringify(missingOutputKeys), posture.skill + ' ' + row.label + ' missing keys').toBe(JSON.stringify(expected));
-        expect(report.missing_fields.length, posture.skill + ' ' + row.label + ' has only output gaps').toBe(expected.length);
-        for (const key of expected) {
+        expect(JSON.stringify(missingOutputKeys), posture.skill + ' ' + row.label + ' missing keys').toBe(JSON.stringify(resolverExpected));
+        expect(report.missing_fields.length, posture.skill + ' ' + row.label + ' has only output gaps').toBe(resolverExpected.length);
+        for (const key of resolverExpected) {
           const field = report.missing_fields.find((candidate) => candidate.key === key);
           expect(field !== undefined, posture.skill + ' ' + row.label + ' finds ' + key).toBe(true);
           expect(field!.status, key + ' status').toBe('MISSING');
@@ -2710,13 +2717,13 @@ describe('missing-output parity', () => {
       mode: 'direct',
       manifest: { required: [] },
       dependencyRegistry,
-      userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+      userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
     });
-    expect(report.draft_handoff.outputs?.log_path, 'Overlay log_path round-trips').toBe('.spec/test/logs/path-policy.md');
+    expect(report.draft_handoff.outputs?.log_path, 'Overlay log_path round-trips').toBe('.temp/handoff-resolver-tests/path-policy.md');
     expect(JSON.stringify(report.missing_fields.map((field) => field.key)), 'Only dir is missing').toBe(JSON.stringify(['outputs.deliverable_dir']));
   });
 
-  test('existing-handoff partial keeps dir verbatim and reports only log', () => {
+  test('existing-handoff partial keeps dir verbatim and the resolver fills the log', () => {
     const report = draft({
       skillName: 'cast-draft-changelog',
       mode: 'direct',
@@ -2725,7 +2732,7 @@ describe('missing-output parity', () => {
       existingHandoff: { outputs: { deliverable_dir: '.spec/test/deliverables/' } }
     });
     expect(report.draft_handoff.outputs?.deliverable_dir, 'Existing dir round-trips').toBe('.spec/test/deliverables/');
-    expect(JSON.stringify(report.missing_fields.map((field) => field.key)), 'Only log is missing').toBe(JSON.stringify(['outputs.log_path']));
+    expect(JSON.stringify(report.missing_fields.map((field) => field.key)), 'Log is resolver-filled, nothing missing').toBe('[]');
   });
 
   test('non-existent destinations still resolve with byte-equal outputs', () => {
@@ -2752,7 +2759,7 @@ describe('missing-output parity', () => {
       dependencyRegistry
     });
     expect(report.status, 'Outputs-only gap is MISSING').toBe('MISSING');
-    expect(JSON.stringify(report.missing_fields.map((field) => field.key)), 'Only output keys are missing').toBe(JSON.stringify(['outputs.log_path', 'outputs.deliverable_dir']));
+    expect(JSON.stringify(report.missing_fields.map((field) => field.key)), 'Only output keys are missing').toBe(JSON.stringify(['outputs.deliverable_dir']));
   });
 
   test('ambiguous overlay plus missing outputs reports both buckets', () => {
@@ -2771,7 +2778,7 @@ describe('missing-output parity', () => {
     });
     expect(report.status, 'Ambiguous input plus missing outputs is AMBIGUOUS').toBe('AMBIGUOUS');
     assertField(report, 'ia_path', 'ambiguous_fields');
-    expect(JSON.stringify(report.missing_fields.map((field) => field.key)), 'Outputs stay missing').toBe(JSON.stringify(['outputs.log_path', 'outputs.deliverable_dir']));
+    expect(JSON.stringify(report.missing_fields.map((field) => field.key)), 'Outputs stay missing').toBe(JSON.stringify(['outputs.deliverable_dir']));
   });
 });
 
@@ -2787,7 +2794,7 @@ test('media manifest relocation resolves workspace path via canonical_path', () 
     manifest: { required: [{ key: 'media_manifest_path', type: 'path', description: 'Media manifest' }] },
     dependencyRegistry: loadSkillDependencies(),
     fileExists: existsFromSet(['.spec/workspaces/acme/deliverables/development/media/media-manifest.json']),
-    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+    userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
   });
   expect(report.draft_handoff.inputs?.media_manifest_path, 'resolves to acme-interpolated path').toBe('/.spec/workspaces/acme/deliverables/development/media/media-manifest.json');
   expect(report.resolved_fields.find((field) => field.key === 'media_manifest_path')?.source, 'source is canonical_path').toBe('canonical_path');
@@ -2811,7 +2818,7 @@ describe('draft-handoff-identity', () => {
       scope: 'page-assembly-prep',
       dependencyRegistry,
       existingHandoff: { inputs: existingInputs },
-      userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } },
+      userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } },
       ...extra
     });
   }
@@ -2914,7 +2921,7 @@ describe('draft-handoff-identity', () => {
             workspace: 'website',
             userOverlay: {
               inputs: { workspace },
-              outputs: { log_path: '.spec/test/logs/path-policy.md' }
+              outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' }
             }
           }
         )).toThrow('WORKSPACE_BINDING_CONFLICT');
@@ -2946,6 +2953,163 @@ describe('draft-handoff-identity', () => {
 
       const absent = draftPrep({ project_name: 'klobuk', output_path: 'website/klobuk' });
       expect(absent.draft_handoff.inputs?.workspace, 'No --workspace must never synthesize inputs.workspace').toBe(undefined);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+});
+
+describe('resolver-owned outputs.log_path (resolver-log-path leaf)', () => {
+  const { logBasename } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+
+  const businessOverlay: UserOverlay = {
+    inputs: {
+      records: [{ path: '.spec/shared/business/test/record.md', facts: [{ fact: 'f', source: 's' }] }]
+    }
+  };
+
+  function draftBusiness(existingHandoff?: HandoffObject): ResolverReport {
+    return draft({
+      skillName: 'admin-add-business-records',
+      mode: 'direct',
+      dependencyRegistry,
+      userOverlay: businessOverlay,
+      existingHandoff
+    });
+  }
+
+  test('draft fills outputs.log_path with the canonical workspace path and reports no output missing', () => {
+    try {
+      setWorkspace('website');
+      const report = draftBusiness();
+      const id = report.draft_handoff.id as string;
+      const expected = `/.spec/workspaces/website/logs/administration/admin-add-business-records/${logBasename(id)}`;
+      expect(report.draft_handoff.outputs?.log_path, 'filled log_path is the canonical builder path').toBe(expected);
+      expect(
+        report.missing_fields.some((field) => field.key === 'outputs.log_path'),
+        'outputs.log_path is never among missing_fields'
+      ).toBe(false);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('draft fills the root .spec log path when no workspace is active', () => {
+    try {
+      setWorkspace(null);
+      const report = draftBusiness();
+      const id = report.draft_handoff.id as string;
+      expect(
+        report.draft_handoff.outputs?.log_path,
+        'no-workspace draft fills the root category lane'
+      ).toBe(`/.spec/administration/logs/admin-add-business-records/${logBasename(id)}`);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('a crash-resume existing handoff keeps its id and resolves the canonical log path', () => {
+    try {
+      setWorkspace('website');
+      const existing: HandoffObject = {
+        $schema: 'handoff-v1',
+        id: 'mini-blueprint-plan-7f9e2c',
+        mode: 'direct',
+        skill: 'admin-add-business-records',
+        inputs: {
+          records: [{ path: '.spec/shared/business/test/record.md', facts: [{ fact: 'f', source: 's' }] }]
+        }
+      };
+      const report = draftBusiness(existing);
+      const logPath = report.draft_handoff.outputs?.log_path as string;
+      expect(
+        logPath,
+        'resolved log_path uses the handoff id inside the skill logs lane'
+      ).toBe('/.spec/workspaces/website/logs/administration/admin-add-business-records/' + logBasename('mini-blueprint-plan-7f9e2c'));
+      expect(
+        /^\/\.spec\/workspaces\/website\/logs\/administration\/admin-add-business-records\/\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/.test(logPath),
+        `log_path carries the dated normalized basename: ${logPath}`
+      ).toBe(true);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('a caller-supplied admissible log_path is preserved verbatim', () => {
+    try {
+      setWorkspace('website');
+      const supplied = '.spec/custom/manual-log.md';
+      const report = draft({
+        skillName: 'admin-add-business-records',
+        mode: 'direct',
+        dependencyRegistry,
+        userOverlay: {
+          inputs: {
+            records: [{ path: '.spec/shared/business/test/record.md', facts: [{ fact: 'f', source: 's' }] }]
+          },
+          outputs: { log_path: supplied }
+        }
+      });
+      expect(report.draft_handoff.outputs?.log_path, 'caller path is kept, not rebuilt').toBe(supplied);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('a malformed .spec .md overlay log_path throws the judge message and the builder path', () => {
+    try {
+      setWorkspace('website');
+      assertThrowsWith(
+        () => draftWithOutputPath('log_path', '.spec/testing/logs/run.md'),
+        'Malformed structured logs path',
+        'the spec-path judge message reaches the draft refusal'
+      );
+      let thrown = '';
+      try {
+        draftWithOutputPath('log_path', '.spec/testing/logs/run.md');
+      } catch (error) {
+        thrown = error instanceof Error ? error.message : String(error);
+      }
+      // test-subroutine-stub has no registry entry, so the builder cannot
+      // serve and the refusal carries the judge message alone.
+      assertContains(thrown, 'Malformed structured logs path', 'the judge message is the whole refusal for unservable skills');
+      let servedThrown = '';
+      try {
+        draft({
+          skillName: 'admin-add-business-records',
+          mode: 'direct',
+          dependencyRegistry,
+          userOverlay: {
+            inputs: {
+              records: [{ path: '.spec/shared/business/test/record.md', facts: [{ fact: 'f', source: 's' }] }]
+            },
+            outputs: { log_path: '.spec/testing/logs/run.md' }
+          }
+        });
+      } catch (error) {
+        servedThrown = error instanceof Error ? error.message : String(error);
+      }
+      assertContains(servedThrown, 'Malformed structured logs path', 'a served skill still throws the judge message');
+      assertContains(servedThrown, 'expected outputs.log_path', 'the refusal names the expected path');
+      assertContains(servedThrown, 'logs/administration/admin-add-business-records/', 'the refusal names the canonical skill folder');
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('a skill without output-type keeps outputs.log_path missing', () => {
+    try {
+      setWorkspace('website');
+      const report = draft({
+        skillName: 'admin-mini-blueprint',
+        mode: 'direct',
+        dependencyRegistry
+      });
+      expect(report.draft_handoff.outputs?.log_path, 'no registry output contract means no fill').toBe(undefined);
+      expect(
+        report.missing_fields.some((field) => field.key === 'outputs.log_path'),
+        'outputs.log_path stays MISSING for an unservable skill'
+      ).toBe(true);
     } finally {
       restoreWorkspace();
     }

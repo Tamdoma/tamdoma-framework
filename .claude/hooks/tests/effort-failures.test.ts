@@ -221,7 +221,7 @@ function skillInvocation(skillName: string | null, opts: { phase?: string; hando
         mode: opts.phase !== undefined ? 'blueprint' : 'direct',
         ...(opts.phase !== undefined ? { phase: opts.phase } : {}),
         inputs: {},
-        outputs: { log_path: '.spec/testing/logs/x.md' },
+        outputs: { log_path: '.spec/testing/logs/test-effort-worker/2026-11-12-x.md' },
       }
     : null;
   return {
@@ -448,7 +448,7 @@ function seedCheckerComplaint(over: { skill?: string; phase?: string; dispatch?:
       dispatch: over.dispatch ?? '.spec/handoffs/b4.json',
       effect: 'verification failed (placeholder text): x.md',
       recommendation: 'fix',
-      evidence: 'verification of /.spec/writing/logs/b4.md failed',
+      evidence: 'verification of /.spec/writing/logs/test-pa-worker/2026-11-12-b4.md failed',
       uncertainty: '',
       evidence_revision: 'rev-' + id,
       scope: { obligations: ['seo/site-2/04-content/pages/x.md'], artifact_revision: 'rev-' + id },

@@ -311,7 +311,7 @@ function phaseHandoff(phase: string): { abs: string; handoff: Record<string, any
     phase,
     objective: 'phase ' + phase + ' work',
     inputs: {},
-    outputs: { log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md' },
+    outputs: { log_path: '/.spec/testing/logs/test-pa-worker/2026-11-12-' + phase + '-' + n + '.md' },
   };
   const abs = path.join(orchestratorDir(), 'handoffs', 'h-' + n + '-' + phase + '.json');
   return { abs, handoff };

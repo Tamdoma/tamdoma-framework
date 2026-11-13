@@ -314,7 +314,7 @@ execution_log_entry:
 Write exactly to `handoff.outputs.log_path`.
 
 Example only, not authoritative:
-`/.spec/workspaces/[workspace]/logs/testing/deliverable-qa/[YYYY-MM-DD]-[target_skill].md`
+`/.spec/workspaces/[workspace]/logs/testing/test-audit-deliverable/2026-01-22-write-content.md`
 
 ### Report Format
 
@@ -420,7 +420,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 Before completing, verify:
 
 ### Execution Log
-- [ ] Log exists at `/.spec/workspaces/[workspace]/logs/testing/deliverable-qa/`
+- [ ] Log exists at `/.spec/workspaces/[workspace]/logs/testing/test-audit-deliverable/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
 - [ ] Agent output includes `Log: [handoff.outputs.log_path]` for orchestrator
 

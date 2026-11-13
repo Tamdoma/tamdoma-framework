@@ -68,7 +68,7 @@ function blueprintHandoff(blueprint: string, phase: string, units: string[]): Re
     blueprint,
     phase,
     inputs: {},
-    outputs: { log_path: '/.spec/testing/logs/blue.md' },
+    outputs: { log_path: '/.spec/testing/logs/test-worker/2026-11-12-blue.md' },
     work: { items: units.map((unit_id) => ({ unit_id })) }
   };
 }
@@ -80,7 +80,7 @@ function directHandoff(units: string[]): Record<string, unknown> {
     mode: 'direct',
     skill: 'test-worker',
     inputs: {},
-    outputs: { log_path: '/.spec/testing/logs/direct.md' },
+    outputs: { log_path: '/.spec/testing/logs/test-worker/2026-11-12-direct.md' },
     work: { items: units.map((unit_id) => ({ unit_id })) }
   };
 }
@@ -95,7 +95,7 @@ test('deleteBlueprintPhaseRecords deletes the leaving phase\'s dispatch and atte
         session_id: 's-1',
         skill: 'test-worker',
         handoff_path: handoffPath,
-        log_path: '/.spec/testing/logs/blue.md',
+        log_path: '/.spec/testing/logs/test-worker/2026-11-12-blue.md',
         window_key: key,
         opened_at: 1000,
         completed_at: 2000,
@@ -132,11 +132,11 @@ test('the sweep is idempotent and keeps the entered slot\'s records', () => {
     skill_dispatches: {
       [key]: {
         session_id: 's-1', skill: 'test-worker', handoff_path: handoffPath,
-        log_path: '/.spec/testing/logs/blue.md', window_key: key, opened_at: 1000, completed_at: 2000
+        log_path: '/.spec/testing/logs/test-worker/2026-11-12-blue.md', window_key: key, opened_at: 1000, completed_at: 2000
       },
       [otherKey]: {
         session_id: 's-2', skill: 'test-worker', handoff_path: otherPath,
-        log_path: '/.spec/testing/logs/other.md', window_key: otherKey, opened_at: 3000
+        log_path: '/.spec/testing/logs/test-worker/2026-11-12-other.md', window_key: otherKey, opened_at: 3000
       }
     },
     attempt_records: {
@@ -167,14 +167,14 @@ test('TTL prune preserves expired records and keeps fresh ones live', () => {
     state.skill_dispatches = {
       [expiredKey]: {
         session_id: 's-old', skill: 'test-worker', handoff_path: expiredPath,
-        log_path: '/.spec/testing/logs/old.md', window_key: expiredKey,
+        log_path: '/.spec/testing/logs/test-worker/2026-11-12-old.md', window_key: expiredKey,
         opened_at: now - DECLARED_OUTPUT_WINDOW_TTL_MS - 2000,
         completed_at: now - DECLARED_OUTPUT_WINDOW_TTL_MS - 1000,
         failure_evidence: 'killed run: no log on disk'
       },
       [freshKey]: {
         session_id: 's-new', skill: 'test-worker', handoff_path: freshPath,
-        log_path: '/.spec/testing/logs/new.md', window_key: freshKey, opened_at: now
+        log_path: '/.spec/testing/logs/test-worker/2026-11-12-new.md', window_key: freshKey, opened_at: now
       }
     };
   });
@@ -183,7 +183,7 @@ test('TTL prune preserves expired records and keeps fresh ones live', () => {
     '.spec/testing/handoffs/h-next.json',
     buildDeclaredOutputAuthority('.spec/testing/handoffs/h-next.json', freshHandoff),
     now,
-    { session_id: 's-next', skill: 'test-worker', log_path: '/.spec/testing/logs/next.md' }
+    { session_id: 's-next', skill: 'test-worker', log_path: '/.spec/testing/logs/test-worker/2026-11-12-next.md' }
   );
   const state = readHookState(true);
   expect(state.skill_dispatches?.[expiredKey]).toBeUndefined();
@@ -201,7 +201,7 @@ test('unreadable handoff preserves with empty units', () => {
     skill_dispatches: {
       [key]: {
         session_id: 's-1', skill: 'test-worker', handoff_path: '/.spec/testing/handoffs/h-missing.json',
-        log_path: '/.spec/testing/logs/missing.md', window_key: key, opened_at: 1000
+        log_path: '/.spec/testing/logs/test-worker/2026-11-12-missing.md', window_key: key, opened_at: 1000
       }
     }
   };
@@ -214,7 +214,7 @@ test('unreadable handoff preserves with empty units', () => {
     '.spec/testing/handoffs/h-next.json',
     { handoff_path: '.spec/testing/handoffs/h-next.json', exact_paths: [], directory_roots: [], business_paths: [] },
     now,
-    { session_id: 's-next', skill: 'test-worker', log_path: '/.spec/testing/logs/next.md' }
+    { session_id: 's-next', skill: 'test-worker', log_path: '/.spec/testing/logs/test-worker/2026-11-12-next.md' }
   );
   const live = readHookState(true);
   const entries = Object.entries((live.attempt_records ?? {}) as Record<string, any>);
@@ -233,13 +233,13 @@ test('same-handoff attempts are preserved mid-phase; a failed attempt survives c
   const key: string = '.spec/testing/handoffs/retry-blue.json';
   const authority: ReturnType<typeof buildDeclaredOutputAuthority> = buildDeclaredOutputAuthority(handoffPath, parseHandoffFile(handoffPath)!.handoff);
   openDeclaredOutputWindow(key, authority, 1000, {
-    session_id: 's-first', skill: 'test-worker', log_path: '/.spec/testing/logs/blue.md'
+    session_id: 's-first', skill: 'test-worker', log_path: '/.spec/testing/logs/test-worker/2026-11-12-blue.md'
   });
   recordDispatchFailure(key, 'first attempt failed', 1500, false);
   finalizeDispatch(key, undefined, 2000);
   recordTermination(key, { dispatch_id: key, task_id: 'task-first', stopped_at: '2026-10-09T00:00:00.000Z', confirmed: true });
   openDeclaredOutputWindow(key, authority, 3000, {
-    session_id: 's-retry', skill: 'test-worker', log_path: '/.spec/testing/logs/blue.md'
+    session_id: 's-retry', skill: 'test-worker', log_path: '/.spec/testing/logs/test-worker/2026-11-12-blue.md'
   });
   finalizeDispatch(key, undefined, 4000);
   const midPhase = readHookState(true);
@@ -264,7 +264,7 @@ test('a termination bound to an earlier attempt never lands on a later attempt\'
   const key: string = '.spec/testing/handoffs/retry-bound.json';
   const authority: ReturnType<typeof buildDeclaredOutputAuthority> = buildDeclaredOutputAuthority(handoffPath, parseHandoffFile(handoffPath)!.handoff);
   openDeclaredOutputWindow(key, authority, 1000, {
-    session_id: 's-first', skill: 'test-worker', log_path: '/.spec/testing/logs/blue.md'
+    session_id: 's-first', skill: 'test-worker', log_path: '/.spec/testing/logs/test-worker/2026-11-12-blue.md'
   });
   recordDispatchFailure(key, 'killed run: session s-first ended', 1500, true);
   finalizeDispatch(key, undefined, 2000);
@@ -280,7 +280,7 @@ test('a termination bound to an earlier attempt never lands on a later attempt\'
     };
   });
   openDeclaredOutputWindow(key, authority, 3000, {
-    session_id: 's-retry', skill: 'test-worker', log_path: '/.spec/testing/logs/blue.md'
+    session_id: 's-retry', skill: 'test-worker', log_path: '/.spec/testing/logs/test-worker/2026-11-12-blue.md'
   });
   finalizeDispatch(key, undefined, 4000);
   const state = readHookState(true);
@@ -295,7 +295,7 @@ test('recordTermination stamps the attempt binding from the live record', () => 
   const key: string = '.spec/testing/handoffs/bound-stamp.json';
   const authority: ReturnType<typeof buildDeclaredOutputAuthority> = buildDeclaredOutputAuthority(handoffPath, parseHandoffFile(handoffPath)!.handoff);
   openDeclaredOutputWindow(key, authority, 5000, {
-    session_id: 's-live', skill: 'test-worker', log_path: '/.spec/testing/logs/blue.md', tool_use_id: 'tu-live'
+    session_id: 's-live', skill: 'test-worker', log_path: '/.spec/testing/logs/test-worker/2026-11-12-blue.md', tool_use_id: 'tu-live'
   });
   recordTermination(key, { dispatch_id: key, task_id: 'task-live', stopped_at: '2026-10-09T00:00:00.000Z', confirmed: true });
   const term = readHookState(true).termination_records![key];
@@ -310,7 +310,7 @@ test('same-args direct receipt preserves the replaced attempt through TTL cleanu
     state.skill_dispatches = {
       [key]: {
         session_id: 's-first', skill: 'test-worker', handoff_path: handoffPath,
-        log_path: '/.spec/testing/logs/direct.md', window_key: key,
+        log_path: '/.spec/testing/logs/test-worker/2026-11-12-direct.md', window_key: key,
         opened_at: 1000, claimed_at: 1500, completed_at: 2000,
         failure_evidence: 'first direct attempt failed'
       }
@@ -345,7 +345,7 @@ test('retirement keeps the denied attempt as not-started evidence and releases i
     state.skill_dispatches = {
       [key]: {
         session_id: 'sess-denied', skill: 'test-worker', handoff_path: handoffPath,
-        log_path: '/.spec/testing/logs/direct.md', window_key: key, tool_use_id: 'tu-denied',
+        log_path: '/.spec/testing/logs/test-worker/2026-11-12-direct.md', window_key: key, tool_use_id: 'tu-denied',
         opened_at: 1000, caller_transcript_path: transcript,
         scan_position: positionAt(transcript, 0)
       }
@@ -395,7 +395,7 @@ function dispatchRecord(handoffPath: string, key: string, fields: Record<string,
     : caller;
   return {
     session_id: SINGLE_SESSION, skill: 'test-worker', handoff_path: handoffPath,
-    log_path: '/.spec/testing/logs/direct.md', window_key: key, opened_at: 1000,
+    log_path: '/.spec/testing/logs/test-worker/2026-11-12-direct.md', window_key: key, opened_at: 1000,
     // Records admitted under transcript-positions carry a scan position bound
     // to their calling transcript; byte 0 stands in for the admission stamp.
     ...(typeof resolved === 'string' && fs.existsSync(resolved)

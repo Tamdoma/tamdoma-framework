@@ -235,7 +235,7 @@ function runGateRunner(args: string[]): ReturnType<typeof spawnSync> {
 function pathsFor(label: string, skill: string): { handoff: string; log: string } {
   return {
     handoff: '/.spec/orchestrator/handoffs/gates-' + label + '.json',
-    log: '/.spec/testing/logs/' + skill + '/gates-' + label + '.md'
+    log: '/.spec/testing/logs/' + skill + '/2026-11-12-gates-' + label + '.md'
   };
 }
 
@@ -430,7 +430,7 @@ test('t1e-inline-admission: a recordless inline completion at admission executes
   seedPendingInline({ sessionId, skill: PINNED, argsPath: handoff, startToolUseId, toolOutput: 'Log: ' + log });
   writeMainTranscript(sessionId, 'tu-inline-next');
   const nextHandoff = '/.spec/orchestrator/handoffs/gates-inline-next.json';
-  writeHandoff(nextHandoff, '/.spec/testing/logs/' + PINNED + '/gates-inline-next.md', 'gates-inline-next', PINNED);
+  writeHandoff(nextHandoff, '/.spec/testing/logs/' + PINNED + '/2026-11-12-gates-inline-next.md', 'gates-inline-next', PINNED);
   const pre = runPretool(PINNED, nextHandoff, { session_id: sessionId, tool_use_id: 'tu-inline-next', transcript_path: mainTranscriptPath(sessionId) });
   expect(pre.status, 'admission exit: ' + pre.stderr).toBe(0);
 
@@ -687,7 +687,7 @@ test('t7-retained: a recordless completion consumes retained-identity runs', () 
   seedGateRun(PINNED, 'gate-b', 'direct-mode', attempt);
   writeMainTranscript(sessionId, 'tu-next');
   const nextHandoff = '/.spec/orchestrator/handoffs/gates-retained-next.json';
-  writeHandoff(nextHandoff, '/.spec/testing/logs/' + PINNED + '/gates-retained-next.md', 'gates-retained-next', PINNED);
+  writeHandoff(nextHandoff, '/.spec/testing/logs/' + PINNED + '/2026-11-12-gates-retained-next.md', 'gates-retained-next', PINNED);
 
   const pre = runPretool(PINNED, nextHandoff, { session_id: sessionId, tool_use_id: 'tu-next', transcript_path: mainTranscriptPath(sessionId) });
   expect(pre.status).toBe(0);
@@ -705,7 +705,7 @@ test('t9-selector: recordless recovery names and accepts the retained selector',
   const dispatchId = seedPendingInline({ sessionId, skill: PINNED, argsPath: handoff, startToolUseId: 'tu-selector', toolOutput: 'Log: ' + log, gateAttempt: attempt });
   writeMainTranscript(sessionId, 'tu-next-sel');
   const nextHandoff = '/.spec/orchestrator/handoffs/gates-selector-next.json';
-  writeHandoff(nextHandoff, '/.spec/testing/logs/' + PINNED + '/gates-selector-next.md', 'gates-selector-next', PINNED);
+  writeHandoff(nextHandoff, '/.spec/testing/logs/' + PINNED + '/2026-11-12-gates-selector-next.md', 'gates-selector-next', PINNED);
 
   const pre = runPretool(PINNED, nextHandoff, { session_id: sessionId, tool_use_id: 'tu-next-sel', transcript_path: mainTranscriptPath(sessionId) });
   expect(pre.status).toBe(0);

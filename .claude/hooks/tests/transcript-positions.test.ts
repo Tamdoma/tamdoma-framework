@@ -91,7 +91,7 @@ function writeBlueprintHandoff(key: string): void {
     blueprint: 'bp',
     phase: 'units',
     inputs: {},
-    outputs: { log_path: '/.spec/testing/logs/blue.md' },
+    outputs: { log_path: '/.spec/testing/logs/test-worker/2026-11-12-blue.md' },
     work: { items: [{ unit_id: 'u1' }] }
   }));
 }
@@ -549,7 +549,7 @@ test('the reconcile command reconstructs every position-less record and claim on
     state.skill_dispatches = state.skill_dispatches || {};
     state.skill_dispatches['.spec/testing/handoffs/inline.json'] = {
       session_id: SESSION, skill: 'test-worker', handoff_path: '/.spec/testing/handoffs/inline.json',
-      log_path: '/.spec/testing/logs/inline.md', window_key: '.spec/testing/handoffs/inline.json',
+      log_path: '/.spec/testing/logs/test-worker/2026-11-12-inline.md', window_key: '.spec/testing/handoffs/inline.json',
       tool_use_id: 'tu-pend', opened_at: 500,
       caller_transcript_path: entryTranscript,
       admission_position: admissionPos,

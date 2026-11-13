@@ -162,7 +162,7 @@ function writeBlueprintHandoffFile(rel: string, phase: string): string {
     blueprint: BLUEPRINT,
     phase,
     inputs: {},
-    outputs: { log_path: '/.spec/testing/logs/' + phase + '.md' },
+    outputs: { log_path: '/.spec/testing/logs/' + SKILL + '/2026-11-12-' + phase + '.md' },
     work: { items: [{ unit_id: 'u1', output_path: '/held-out/' + phase + '/x.md' }] }
   }, null, 2));
   return '/.spec/orchestrator/handoffs/' + rel;
@@ -185,7 +185,7 @@ function seededRecord(key: string, handoffPath: string, record: Record<string, u
       session_id: SESSION,
       skill: SKILL,
       handoff_path: handoffPath,
-      log_path: '/.spec/testing/logs/x.md',
+      log_path: '/.spec/testing/logs/test-held-worker/2026-11-12-x.md',
       window_key: key,
       opened_at: 1000,
       completed_at: 2000,
@@ -206,7 +206,7 @@ function writeBlueprintState(phase: string, index: number): void {
 function makeHandoff(label: string, opts: { deliverableDir?: string } = {}): { abs: string; rel: string; handoff: ParsedHandoff } {
   const n = ++handoffSeq;
   const rel = '.spec/orchestrator/handoffs/held-' + label + '-' + n + '.json';
-  const outputs: Record<string, unknown> = { log_path: '.spec/testing/logs/' + SKILL + '/held-' + label + '-' + n + '.md' };
+  const outputs: Record<string, unknown> = { log_path: '.spec/testing/logs/' + SKILL + '/2026-11-12-held-' + label + '-' + n + '.md' };
   if (opts.deliverableDir !== undefined) {
     outputs.deliverable_dir = opts.deliverableDir;
   }
@@ -551,11 +551,11 @@ test('C6: the completion notice carries the live list at drain; a bare drain sta
       'wk:1': {
         session_id: SESSION,
         window_key: 'wk',
-        log_path: '.spec/testing/logs/x.md',
+        log_path: '.spec/testing/logs/test-held-worker/2026-11-12-x.md',
         opened_at: 1,
         completed_at: 2,
         notice_pending: true,
-        notice_line: 'worker done: log .spec/testing/logs/x.md'
+        notice_line: 'worker done: log .spec/testing/logs/test-held-worker/2026-11-12-x.md'
       }
     };
   });

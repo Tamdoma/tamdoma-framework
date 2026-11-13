@@ -85,7 +85,7 @@ Remaining user controls on this lane: checkpoint approval (`A`/`Approve`), `RESU
 
 ### Step 5: Write the Handoff
 
-Write `outputs.log_path` under `/.spec/` or `/.temp/`. Deliverable keys may use those classes or the active named workspace artifact root established in Step 2; `global`, inactive, other-workspace, and caller-supplied roots are not authority. Every handoff carries `outputs.log_path`; `outputs.deliverable_dir` is required unless the skill manifest declares `output-type: log`. Batch `work.items` always requires `outputs.deliverable_dir`.
+`outputs.log_path` sits under `/.spec/` or `/.temp/`; the resolver fills it when the draft leaves it unset. Deliverable keys may use those classes or the active named workspace artifact root established in Step 2; `global`, inactive, other-workspace, and caller-supplied roots are not authority. Every resolved handoff carries `outputs.log_path`; `outputs.deliverable_dir` is required unless the skill manifest declares `output-type: log`. Batch `work.items` always requires `outputs.deliverable_dir`.
 
 Create the handoff JSON at the active runtime handoff location:
 

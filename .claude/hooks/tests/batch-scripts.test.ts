@@ -209,6 +209,7 @@ writeFixture('gate-log.md', '---\nskill: test-batch-skill\nstatus: success\n---\
 writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-test-1', outputs: { log_path: '/.temp/batch-scripts-test/gate-log.md' } }, null, 2) + '\n');
 
 const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
+const { logBasename } = require('../../skills/_shared/scripts/batch-size-fit') as typeof import('../../skills/_shared/scripts/batch-size-fit');
 
 const rel = (p: string): string => path.relative(scratch.root, p);
 const handoffDir = path.join(fixtureRoot, 'handoffs');
@@ -246,7 +247,6 @@ function seedComplete(manifestAbs: string, unitId: string, artifactAbs: string):
 }
 const logDir = '.spec/testing/logs/test-batch-skill';
 const invalidLogDir = '.temp/batch-scripts-test/logs';
-const today = Bun.spawnSync(['date', '+%F'], { cwd: repoRoot }).stdout.toString().trim();
 const gateFixture = rel(path.join(fixtureRoot, 'gate-handoff.json'));
 
 function emittedIn(dir: string): string[] {
@@ -415,16 +415,79 @@ test('batch handoff units carry pass-through keys, output_path, and include file
   expect(b1.inputs.output_path === '/.temp/batch-scripts-test/out/', `output_path: ${b1.inputs.output_path}`).toBe(true);
   expect(b1.outputs.deliverable_dir === '/.temp/batch-scripts-test/out/', `deliverable_dir: ${b1.outputs.deliverable_dir}`).toBe(true);
   expect(/^\/\.spec\/testing\/logs\/test-batch-skill\/\d{4}-\d{2}-\d{2}-testpfx-r1-b1\.md$/.test(b1.outputs.log_path), `log_path shape: ${b1.outputs.log_path}`).toBe(true);
-  expect(b1.outputs.log_path === `/.spec/testing/logs/test-batch-skill/${today}-testpfx-r1-b1.md`, `log_path: ${b1.outputs.log_path}`).toBe(true);
+  expect(b1.outputs.log_path === `/.spec/testing/logs/test-batch-skill/${logBasename('testpfx-r1-b1')}`, `log_path: ${b1.outputs.log_path}`).toBe(true);
   expect(JSON.stringify(b1.verified_inputs) === JSON.stringify(['manifest_path', 'batch_assignments_path', 'output_path']), `verified_inputs: ${JSON.stringify(b1.verified_inputs)}`).toBe(true);
   expect(b1.mode === 'blueprint' && b1.blueprint === 'test-blueprint' && b1.phase === PHASE && b1.skill === SKILL, `envelope: ${JSON.stringify({ mode: b1.mode, blueprint: b1.blueprint, phase: b1.phase, skill: b1.skill })}`).toBe(true);
 
   expect('subject_identity' in b1, 'subject_identity key must be absent when the manifest lacks it').toBe(false);
 });
 
+test('emitted handoff log basename equals the shared logBasename output and its date is UTC', () => {
+  const b1 = JSON.parse(fs.readFileSync(path.join(handoffDir, 'testpfx-r1-b1.json'), 'utf8'));
+  const log = b1.outputs.log_path as string;
+  const basename = log.slice(log.lastIndexOf('/') + 1);
+  expect(basename, 'emitted basename is logBasename of the handoff id').toBe(logBasename('testpfx-r1-b1'));
+  expect(log.startsWith('/.spec/testing/logs/test-batch-skill/'), 'log stays in the lane dir').toBe(true);
+
+  const previousTz = process.env.TZ;
+  try {
+    const hour = new Date().getUTCHours();
+    // Pick a zone whose local date differs from the UTC date right now:
+    // Auckland (+13) leads UTC from hour 11 on, Pago_Pago (-11) lags it before.
+    process.env.TZ = hour >= 11 ? 'Pacific/Auckland' : 'Pacific/Pago_Pago';
+    const localDate = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+    const utcDate = new Date().toISOString().slice(0, 10);
+    expect(localDate !== utcDate, `chosen zone must diverge (hour ${hour})`).toBe(true);
+    expect(logBasename('testpfx-r1-b1').startsWith(utcDate), 'basename date is the UTC date').toBe(true);
+  } finally {
+    if (previousTz === undefined) delete process.env.TZ; else process.env.TZ = previousTz;
+  }
+});
+
 test('objective with newline and quote survives intact', () => {
   const b1 = JSON.parse(fs.readFileSync(path.join(handoffDir, 'testpfx-r1-b1.json'), 'utf8'));
   expect(b1.objective === OBJECTIVE, `objective mismatch: ${JSON.stringify(b1.objective)}`).toBe(true);
+});
+
+test('every doc log-path example the write lane would touch is spec-path allowed', () => {
+  const docFiles = [
+    '.claude/workflow/orchestrator/batching.md',
+    '.claude/workflow/orchestrator/halt.md',
+    '.claude/workflow/orchestrator/handoff-schema.md',
+    '.claude/workflow/orchestrator/input-resolution.md',
+    '.claude/workflow/orchestrator/invoke-contract.md',
+    '.claude/workflow/orchestrator/handoff-drafting.md',
+    '.claude/workflow/orchestrator/mini-blueprint-plan.md',
+    '.claude/workflow/orchestrator/parallel.md',
+    '.claude/skills/_template/SKILL.md',
+    '.claude/skills/_shared/common-boilerplate.md',
+    '.claude/skills/_shared/subroutines/logging/execution-log.md',
+    '.claude/skills/admin-mini-blueprint/SKILL.md',
+    '.claude/skills/admin-design-mini-blueprint/SKILL.md'
+  ];
+  const seen = fs.readdirSync(path.join(repoRoot, '.claude', 'skills'))
+    .filter((dir) => /^[a-z]+-[a-z0-9-]+$/.test(dir))
+    .map((dir) => `.claude/skills/${dir}/SKILL.md`)
+    .filter((rel) => fs.existsSync(path.join(repoRoot, rel)));
+  const files = [...new Set([...docFiles, ...seen])];
+  const failures: string[] = [];
+  for (const rel of files) {
+    const text = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+    // The tail class keeps `]` so a placeholder-bearing token like
+    // `logs/[category]/[skill-name]/[date]-[name].md` is examined whole
+    // instead of truncating at the first bracket and silently skipping.
+    const matches = text.match(/\.spec\/[A-Za-z0-9_\[\]\-/\.\{}<>-]*logs[^\s`'")]*/g) ?? [];
+    for (const raw of matches) {
+      const candidate = raw.replace(/[.,;:]+$/, '');
+      if (!candidate.endsWith('.md')) continue;
+      const resolved = candidate.replace(/workspaces\/\[workspace\]/g, 'workspaces/website');
+      const verdict = decideSpecPath(resolved, 'website', LOG_CATEGORIES);
+      if (!verdict.allowed) {
+        failures.push(`${rel}: ${candidate} -> ${verdict.message.split('\n')[0]}`);
+      }
+    }
+  }
+  expect(failures, `doc log-path examples the judge refuses:\n${failures.join('\n')}`).toEqual([]);
 });
 
 test('repair emits repair units with extra keys passed through', () => {
@@ -510,7 +573,7 @@ test('uppercase/underscore id-prefix produces a lane-valid dated basename (batch
   expect(files.length === 1 && files[0] === 'TEST_PFX-r1-b1.json', 'names: ' + files.join(', ')).toBe(true);
   const h = JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8'));
   expect(h.id === 'TEST_PFX-r1-b1', 'id unchanged: ' + h.id).toBe(true);
-  expect(h.outputs.log_path === '/.spec/testing/logs/test-batch-skill/' + today + '-test-pfx-r1-b1.md', 'log_path: ' + h.outputs.log_path).toBe(true);
+  expect(h.outputs.log_path === '/.spec/testing/logs/test-batch-skill/' + logBasename('TEST_PFX-r1-b1'), 'log_path: ' + h.outputs.log_path).toBe(true);
   expectLaneValid(h.outputs.log_path);
   const v = validateHandoff(path.join(dir, files[0]));
   expect(v.code === 0 && v.stdout.trim() === 'VALID', 'not VALID: ' + v.stdout + ' ' + v.stderr).toBe(true);
@@ -528,7 +591,7 @@ test('uppercase/underscore id-prefix produces a lane-valid dated basename (repai
   const files = emittedIn(dir);
   expect(files.length === 1 && files[0] === 'REP_PFX-r3-b1.json', 'names: ' + files.join(', ')).toBe(true);
   const h = JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8'));
-  expect(h.outputs.log_path === '/.spec/testing/logs/test-batch-skill/' + today + '-rep-pfx-r3-b1.md', 'log_path: ' + h.outputs.log_path).toBe(true);
+  expect(h.outputs.log_path === '/.spec/testing/logs/test-batch-skill/' + logBasename('REP_PFX-r3-b1'), 'log_path: ' + h.outputs.log_path).toBe(true);
   expectLaneValid(h.outputs.log_path);
   const v = validateHandoff(path.join(dir, files[0]));
   expect(v.code === 0 && v.stdout.trim() === 'VALID', 'not VALID: ' + v.stdout + ' ' + v.stderr).toBe(true);

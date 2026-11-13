@@ -127,7 +127,7 @@ function writeHandoffFixture(fixtureRoot: string): void {
     inputs: {},
     verified_inputs: [],
     outputs: {
-      log_path: '/.spec/testing/logs/registry-path-normalization.md',
+      log_path: '/.spec/testing/logs/test-registry-path-normalization/2026-11-12-run.md',
       deliverable_path: '/.spec/testing/deliverables/registry-path-normalization.md'
     },
     user_confirmation: { proceed: true }

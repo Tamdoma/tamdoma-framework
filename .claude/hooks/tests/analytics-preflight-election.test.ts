@@ -93,7 +93,7 @@ function makePreflightHandoff(ref: string, election: unknown): Record<string, un
     verified_inputs: ['privacy_context_path'],
     outputs: {
       deliverable_dir: '/.spec/workspaces/website/deliverables/architecture/analytics-config/election-proof',
-      log_path: '/.spec/workspaces/website/logs/architecture/arch-create-analytics-config/election-proof.md'
+      log_path: '/.spec/workspaces/website/logs/architecture/arch-create-analytics-config/2026-05-24-election-proof.md'
     },
     user_confirmation: { proceed: true }
   };

@@ -673,7 +673,7 @@ function siblingCategoryAdvisory(result: SpecPathResult): string | null {
 // With no active workspace, a namespaced path still validates against the
 // workspace it names when that workspace is a registered package; an
 // unregistered namespace stays unresolved and hits the namespace violation.
-function packageWorkspaceOf(normalized: string): string | null {
+export function packageWorkspaceOf(normalized: string): string | null {
   const name = normalized.match(/^\.spec\/workspaces\/([^/]+)/)?.[1];
   return name && fs.existsSync(resolveInClaude('workspaces', name, 'manifest.yaml'))
     ? name

@@ -251,7 +251,7 @@ Document form fields for GHL integration:
 Write exactly to: `handoff.outputs.log_path`
 
 Example only, not authoritative:
-`/.spec/workspaces/[workspace]/logs/writing/landing-page-copy/[YYYY-MM-DD]-[project].md`
+`/.spec/workspaces/[workspace]/logs/writing/write-draft-landing-copy/2026-01-22-spring-campaign.md`
 
 ### Return Format (CC2.x Uniform)
 
@@ -315,7 +315,7 @@ execution_log_entry:
 `-- field-mapping.md     # Form field to GHL mapping
 ```
 
-**Execution log:** `/.spec/workspaces/[workspace]/logs/writing/landing-page-copy/[YYYY-MM-DD]-[project].md`
+**Execution log:** `/.spec/workspaces/[workspace]/logs/writing/write-draft-landing-copy/2026-01-22-spring-campaign.md`
 
 ---
 

@@ -334,7 +334,7 @@ interface HandoffOpts {
 function phaseHandoff(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}): { abs: string; handoff: Record<string, any> } {
   const n = ++handoffSeq;
   const outputs: Record<string, string> = {
-    log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md'
+    log_path: '/.spec/testing/logs/' + skill + '/2026-11-12-' + phase.replace(/_/g, '-') + '-' + n + '.md'
   };
   if (opts.units || opts.manifestPath) {
     outputs.deliverable_dir = '/.temp/outputs/' + phase + '-' + n;

@@ -445,7 +445,7 @@ function directHandoff(name: string): string {
     mode: 'direct',
     skill: LIVE_SKILL,
     inputs: {},
-    outputs: { log_path: '/.spec/testing/logs/' + LIVE_SKILL + '/' + name.replace(/\.json$/, '') + '.md' },
+    outputs: { log_path: '/.spec/testing/logs/' + LIVE_SKILL + '/2026-11-12-' + name.replace(/\.json$/, '') + '.md' },
     user_confirmation: { proceed: true }
   });
 }
@@ -460,7 +460,7 @@ function blueprintHandoff(name: string, blueprint: string, phase: string, extra:
     phase,
     objective: 'phase ' + phase + ' work',
     inputs: {},
-    outputs: { log_path: '/.spec/testing/logs/' + LIVE_SKILL + '/' + name.replace(/\.json$/, '') + '.md' }
+    outputs: { log_path: '/.spec/testing/logs/' + LIVE_SKILL + '/2026-11-12-' + name.replace(/\.json$/, '') + '.md' }
   };
   if (extra.manifestPath) {
     handoff.inputs.manifest_path = extra.manifestPath;
@@ -474,7 +474,7 @@ function blueprintHandoff(name: string, blueprint: string, phase: string, extra:
 
 function writeLogFor(argsPath: string): void {
   const key = argsPath.replace('/.spec/orchestrator/handoffs/', '').replace(/\.json$/, '');
-  writeFile(path.join(TEST_SPEC_ROOT, 'testing', 'logs', LIVE_SKILL, key + '.md'), '---\nskill: ' + LIVE_SKILL + '\nstatus: success\n---\n\n# log\n\n## Summary\n\nworked\n\nCoverage: complete\n');
+  writeFile(path.join(TEST_SPEC_ROOT, 'testing', 'logs', LIVE_SKILL, '2026-11-12-' + key + '.md'), '---\nskill: ' + LIVE_SKILL + '\nstatus: success\n---\n\n# log\n\n## Summary\n\nworked\n\nCoverage: complete\n');
 }
 
 // Log with per-unit facts: the dispatched units prove their outcomes through
@@ -494,7 +494,7 @@ function writeFactsLogFor(argsPath: string, units: Array<{ unit_id: string; resu
       '    findings: []'
     ])
   ].join('\n');
-  writeFile(path.join(TEST_SPEC_ROOT, 'testing', 'logs', LIVE_SKILL, key + '.md'), '---\n' + fm + '\n---\n\n# log\n');
+  writeFile(path.join(TEST_SPEC_ROOT, 'testing', 'logs', LIVE_SKILL, '2026-11-12-' + key + '.md'), '---\n' + fm + '\n---\n\n# log\n');
 }
 
 function writeManifest(name: string, units: Array<{ unit_id: string; path: string }>): string {
@@ -918,7 +918,7 @@ test('r5-c6di: dispatch completion under the admission lease lock drains pending
           session_id: SESSION_B,
           skill: LIVE_SKILL,
           handoff_path: key,
-          log_path: '/.spec/testing/logs/' + LIVE_SKILL + '/h-rec.md',
+          log_path: '/.spec/testing/logs/' + LIVE_SKILL + '/2026-11-12-h-rec.md',
           window_key: key,
           tool_use_id: 'tu-rec-start',
           expected_pin: EXPECTED_PIN,

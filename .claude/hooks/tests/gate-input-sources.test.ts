@@ -589,7 +589,7 @@ test('pitch assemble handoff preserves required startup inputs', () => {
     route: 'assemble',
     inputs: { project_path: 'pitch-built' },
     outputs: {
-      log_path: '.spec/workspaces/pitch/logs/review.md',
+      log_path: '.spec/workspaces/pitch/logs/development/dev-create-pitch/2026-11-12-review.md',
       deliverable_dir: '.spec/workspaces/pitch/deliverables/review'
     }
   };

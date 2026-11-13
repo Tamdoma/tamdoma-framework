@@ -720,7 +720,7 @@ test('posttool blueprint mismatch blocks verification and progression mutation',
 
   const verification = evaluateVerificationDisposition({
     skillName: 'test-verify',
-    logPath: '/.spec/testing/logs/test-verify/mismatch.md',
+    logPath: '/.spec/testing/logs/test-verify/2026-11-12-mismatch.md',
     handoff,
     handoffPath: null,
     phaseResolution
@@ -729,7 +729,7 @@ test('posttool blueprint mismatch blocks verification and progression mutation',
 
   processProgression({
     skillName: 'test-verify',
-    logPath: '/.spec/testing/logs/test-verify/mismatch.md',
+    logPath: '/.spec/testing/logs/test-verify/2026-11-12-mismatch.md',
     mode: 'blueprint',
     blueprintName: 'website/local-business-website',
     phaseName: 'fixture-base-start',

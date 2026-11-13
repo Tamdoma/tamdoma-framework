@@ -53,6 +53,7 @@ import {
 import { createAcceptanceConsumer, CONSUMER_ROOT } from './lib/context-acceptance-consumer';
 import { readJsonl } from './run-context-acceptance';
 import { contextFromHandoff, parseLogFacts, type LogFacts } from '../../hooks/infrastructure/log-facts';
+import { logBasename } from '../../hooks/infrastructure/skill-registry';
 import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
 import { evaluateAttempt, type UnitOutcome } from '../../skills/_shared/scripts/unit-outcomes';
 import {
@@ -93,15 +94,6 @@ const writeText = (absPath: string, content: string): void => {
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
   fs.writeFileSync(absPath, content);
 };
-
-// batch-size-fit.ts logBasename + localToday replicated verbatim.
-const localToday = (): string => {
-  const d = new Date();
-  const pad = (n: number): string => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-};
-const logBasename = (id: string): string =>
-  localToday() + '-' + id.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.md';
 
 function releaseLease(consumerRoot: string): void {
   Bun.spawnSync(['bun', '.claude/workflow/scripts/release-session-lease.ts'], {

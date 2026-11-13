@@ -37,7 +37,7 @@ function makePlannerHandoff(inputs: Record<string, unknown>, verified: string[] 
     inputs,
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/variant-inputs/',
-      log_path: '.spec/testing/logs/variant-inputs/planner.md'
+      log_path: '.spec/design/logs/design-create-mockup/2026-11-12-variant-inputs-planner.md'
     },
     verified_inputs: verified,
     user_confirmation: { proceed: true }
@@ -184,7 +184,7 @@ test('targeted apply-change handoff with a missing mockup_path is admitted', () 
     inputs: { mockup_path: '.spec/testing/deliverables/variant-inputs/no-such-mockup.html' },
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/variant-inputs/',
-      log_path: '.spec/testing/logs/variant-inputs/targeted.md'
+      log_path: '.spec/design/logs/design-create-mockup/2026-11-12-variant-inputs-targeted.md'
     },
     verified_inputs: ['mockup_path'],
     user_confirmation: { proceed: true }
@@ -207,7 +207,7 @@ test('targeted apply-change handoff with no reference is valid', () => {
     inputs: { mockup_path: EXISTING_FILE },
     outputs: {
       deliverable_dir: '.spec/testing/deliverables/variant-inputs/',
-      log_path: '.spec/testing/logs/variant-inputs/targeted.md'
+      log_path: '.spec/design/logs/design-create-mockup/2026-11-12-variant-inputs-targeted.md'
     },
     verified_inputs: ['mockup_path'],
     user_confirmation: { proceed: true }

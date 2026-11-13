@@ -16,12 +16,16 @@ All skills produce execution logs for traceability and handoff.
 
 ## Output Location
 
-`/.spec/[workspace]/logs/[skill-name]/[YYYY-MM-DD]-[task-name].md`
+Write to the resolved `handoff.outputs.log_path`. The resolver builds it as:
+
+- with an active workspace: `/.spec/workspaces/[workspace]/logs/[category]/[skill-name]/`
+- without one: `/.spec/[category]/logs/[skill-name]/`
 
 Where:
-- `[workspace]` = category from skill frontmatter (architecture, development, etc.)
-- `[skill-name]` = skill name with [prefix]- prefix
-- `[task-name]` = descriptive name for this execution
+- `[workspace]` = the active workspace name
+- `[category]` = the skill-name prefix's registered category (architecture, development, etc.)
+- `[skill-name]` = full skill name with `[prefix]-` prefix
+- filename = `[YYYY-MM-DD]-[handoff-id].md`, the id lowercased with each non-`[a-z0-9]` run collapsed to one hyphen
 
 ## Log Format
 
@@ -46,7 +50,7 @@ See: `/.claude/skills/_shared/log-facts-contract.md`
 
 MUST include in Agent return message:
 ```
-Log: /.spec/[workspace]/logs/[skill-name]/[date]-[task-name].md
+Log: [handoff.outputs.log_path]
 ```
 
 ## Usage from Skills
@@ -57,8 +61,8 @@ Skills reference this subroutine via:
 
 See: `/.claude/skills/_shared/common-boilerplate.md#log-requirements`
 
-Write to: `/.spec/[workspace]/logs/[skill-name]/[YYYY-MM-DD]-[task-name].md`
-Return: `Log: [path]` in Agent output.
+Write to: `handoff.outputs.log_path`
+Return: `Log: [handoff.outputs.log_path]` in Agent output.
 ```
 
 ## Notes

@@ -30,14 +30,8 @@ export const jqRender = (v: unknown): string =>
 
 export const fileExists = (p: string): boolean => existsSync(p) && statSync(p).isFile();
 
-const localToday = (): string => {
-  const d = new Date();
-  const pad = (n: number): string => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-};
-
-export const logBasename = (id: string): string =>
-  localToday() + '-' + id.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.md';
+import { logBasename } from '../../../hooks/infrastructure/skill-registry';
+export { logBasename };
 
 // Everything emitHandoffs needs to serialize one batch handoff besides the
 // batch identity itself.

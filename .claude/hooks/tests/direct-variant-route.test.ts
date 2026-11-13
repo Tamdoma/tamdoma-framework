@@ -66,7 +66,7 @@ const plannerHandoff = writeHandoff('planner', {
   route: 'variant-planner',
   objective: 'Plan three homepage variants from the fixture',
   inputs: { master_handoff_path: '.claude/skills/design-create-mockup/test/batch-fixtures/manifest.yaml' },
-  outputs: { log_path: '.spec/testing/logs/direct-variant-route/planner.md' }
+  outputs: { log_path: '.spec/design/logs/design-create-mockup/2026-11-12-planner.md' }
 });
 
 const slotHandoffs = units.map((unit, index) => {
@@ -76,7 +76,7 @@ const slotHandoffs = units.map((unit, index) => {
     skill: 'design-variant-batch',
     objective: 'Build fixture variant ' + unit.unit_id,
     inputs: { batch_id: index + 1, manifest_path: '.claude/skills/design-create-mockup/test/batch-fixtures/manifest.yaml' },
-    outputs: { log_path: '.spec/testing/logs/direct-variant-route/' + unit.unit_id + '.md' },
+    outputs: { log_path: '.spec/design/logs/design-variant-batch/2026-11-12-' + unit.unit_id + '.md' },
     work: { batchId: 'b' + (index + 1), items: [item] }
   });
 });
@@ -87,7 +87,7 @@ const finalizeHandoff = writeHandoff('finalize', {
   route: 'variant-finalize',
   objective: 'Assemble fixture variant outputs',
   inputs: { output_path: '/.claude/skills/design-create-mockup/test/batch-fixtures/mockups/' },
-  outputs: { log_path: '.spec/testing/logs/direct-variant-route/finalize.md' }
+  outputs: { log_path: '.spec/design/logs/design-create-mockup/2026-11-12-finalize.md' }
 });
 
 const reviewHandoff = writeHandoff('rendered-variants', {
@@ -96,7 +96,7 @@ const reviewHandoff = writeHandoff('rendered-variants', {
   route: 'rendered-variants',
   objective: 'Review rendered fixture variants',
   inputs: { variants_dir: '/.claude/skills/design-create-mockup/test/batch-fixtures/mockups/' },
-  outputs: { log_path: '.spec/testing/logs/direct-variant-route/review.md' }
+  outputs: { log_path: '.spec/testing/logs/test-audit-design-impeccable/2026-11-12-review.md' }
 });
 
 const skillPath = (skill: string): string => path.join(repoRoot, '.claude/skills', skill, 'SKILL.md');

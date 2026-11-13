@@ -42,7 +42,7 @@ const handoff = {
   },
   verified_inputs: [...VERIFIED_KEYS],
   outputs: {
-    log_path: ".spec/_test-writer-handoff/logs/2026-09-22-preflight.md",
+    log_path: ".spec/workspaces/seo/logs/writing/write-satellite-content/2026-09-22-preflight.md",
     deliverable_dir: ".spec/_test-writer-handoff/deliverable/",
   },
 };

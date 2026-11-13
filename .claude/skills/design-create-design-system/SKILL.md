@@ -302,7 +302,7 @@ Log must include:
 - **Decisions**: Color choices, typography rationale
 - **Handoff Notes**: What the mockup skill needs to know
 
-Return log path in Agent output: `Log: /.spec/workspaces/[workspace]/logs/design/design-system/[filename].md`
+Return log path in Agent output: `Log: [handoff.outputs.log_path]`
 
 ### Return Format (CC2.x Uniform)
 
@@ -332,7 +332,7 @@ Last step, run gates: `bun .claude/hooks/scripts/run-verification-gates.ts --han
 Write exactly to `handoff.outputs.log_path`.
 
 Example only, not authoritative:
-`/.spec/workspaces/[workspace]/logs/design/design-system/[YYYY-MM-DD]-[project].md`
+`/.spec/workspaces/[workspace]/logs/design/design-create-design-system/2026-01-22-brand-tokens.md`
 
 ### Template Placeholder Conventions
 
@@ -355,7 +355,7 @@ Before completing, verify:
 - [ ] Logo verified (path or "text logo" flag - not MISSING)
 
 ### Execution Log
-- [ ] Log exists at `/.spec/workspaces/[workspace]/logs/design/design-system/`
+- [ ] Log exists at `/.spec/workspaces/[workspace]/logs/design/design-create-design-system/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
 - [ ] Agent output includes `Log: [handoff.outputs.log_path]` for orchestrator
 

@@ -110,7 +110,7 @@ Log must include:
 - **Decisions**: Scope choices, severity classifications
 - **Handoff Notes**: Priority items for development skills
 
-Return log path in Agent output: `Log: /.spec/workspaces/[workspace]/logs/testing/technical-seo/[filename].md`
+Return log path in Agent output: `Log: [handoff.outputs.log_path]`
 
 ### Return Format (CC2.x Uniform)
 
@@ -138,7 +138,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 | `meta-mapping.md` | Title tags and meta descriptions for all pages |
 | `schema-recommendations.md` | JSON-LD templates per page type |
 
-**Execution Log:** `/.spec/workspaces/[workspace]/logs/testing/technical-seo/[YYYY-MM-DD]-[project]-planning.md`
+**Execution Log:** the resolved `handoff.outputs.log_path` under `/.spec/workspaces/[workspace]/logs/testing/test-audit-technical-seo/`
 
 ### Validation Mode Deliverables
 
@@ -149,7 +149,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 | `[YYYY-MM-DD]-[domain].md` | Audit report with findings |
 | `[YYYY-MM-DD]-[domain]-meta-mapping.md` | Current vs recommended meta tags |
 
-**Execution Log:** `/.spec/workspaces/[workspace]/logs/testing/technical-seo/[YYYY-MM-DD]-[domain].md`
+**Execution Log:** the resolved `handoff.outputs.log_path` under `/.spec/workspaces/[workspace]/logs/testing/test-audit-technical-seo/`
 
 ### Format
 
@@ -161,7 +161,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 Before completing, verify:
 
 ### Execution Log (Both Modes)
-- [ ] Log exists at `/.spec/workspaces/[workspace]/logs/testing/technical-seo/`
+- [ ] Log exists at `/.spec/workspaces/[workspace]/logs/testing/test-audit-technical-seo/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
 - [ ] Agent output includes `Log: [handoff.outputs.log_path]` for orchestrator
 

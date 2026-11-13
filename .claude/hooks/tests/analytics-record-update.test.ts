@@ -63,7 +63,7 @@ const HANDOFF = '/.spec/orchestrator/handoffs/analytics-record-update.json';
 const LOG = '/.spec/architecture/logs/arch-create-analytics-config/2026-10-27-record-update.md';
 const DELIVERABLE_DIR = '/.spec/workspaces/website/deliverables/architecture/analytics-config/example-site';
 const LANE_HANDOFF = '/.spec/orchestrator/handoffs/add-business-records.json';
-const LANE_LOG = '/.spec/admin/logs/admin-add-business-records/2026-10-27-records.md';
+const LANE_LOG = '/.spec/administration/logs/admin-add-business-records/2026-10-27-records.md';
 
 function hookEnv(): Record<string, string> {
   return { CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_SPEC_ROOT: SPEC_ROOT };

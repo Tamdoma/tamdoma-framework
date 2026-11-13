@@ -97,6 +97,19 @@ output-type: log
 
 # test-positional-pinned
 `);
+    writeFile('.claude/skills/cast-draft-changelog/SKILL.md', `---
+name: cast-draft-changelog
+version: "1.0.0"
+description: "Fixture broadcasting skill for the log-path dispatch judge"
+model: claude-opus-5-5
+effort: medium
+context: fork
+argument-kind: handoff
+output-type: log
+---
+
+# cast-draft-changelog
+`);
     const adminSkillDir = path.join(tempRoot, '.claude', 'skills', 'admin-create-resume-state');
     fs.mkdirSync(adminSkillDir, { recursive: true });
     fs.mkdirSync(path.join(tempRoot, '.claude', 'schemas'), { recursive: true });
@@ -146,7 +159,7 @@ last_updated: 2026-05-24T10:00:00.000Z
       skill: 'test-resume-gate',
       inputs: {},
       outputs: {
-        log_path: '.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md'
+        log_path: '.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md'
       },
       user_confirmation: {
         proceed: false
@@ -166,7 +179,7 @@ last_updated: 2026-05-24T10:00:00.000Z
       inputs: {},
       outputs: {
         deliverable_dir: deliverableDir,
-        log_path: '.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md'
+        log_path: '.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md'
       },
       user_confirmation: {
         proceed: false
@@ -407,7 +420,7 @@ mini_blueprints_completed: []${decisionsRegister}${archiveField}
       skill: worker,
       inputs: {},
       outputs: {
-        log_path: '.spec/workspaces/website/logs/testing/slot-effort/run.md',
+        log_path: '.spec/workspaces/website/logs/testing/slot-effort/2026-05-24-run.md',
         deliverable_dir: '.spec/workspaces/website/deliverables/testing/slot-effort'
       },
       work: { items: [{ unit_id: 'u1', unit_type: 'service-page' }] },
@@ -518,7 +531,7 @@ mini_blueprints_completed: []${decisionsRegister}${archiveField}
 
   test('blocks Skill dispatch when log_path already holds a DONE log', () => {
     const deliverableDir = writeHandoffWithDeliverableDir();
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', `---
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', `---
 skill: test-resume-gate
 status: success
 result: DONE
@@ -539,7 +552,7 @@ result: DONE
   test('blocks Skill dispatch when log_path holds the complete batch-log fixture', () => {
     const deliverableDir = writeHandoffWithDeliverableDir();
     const fixture = fs.readFileSync(path.join(sourceRoot, '.claude', 'hooks', 'tests', 'fixtures', 'batch-logs', 'complete.md'), 'utf8');
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', fixture);
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', fixture);
     const result = runSkill('test-resume-gate', HANDOFF_REL);
     expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
     expect(result.stderr).toContain('[tamdoma][BLOCK][log-collision]');
@@ -551,7 +564,7 @@ result: DONE
   });
 
   test('blocks Skill dispatch when log_path holds a legacy partial-status log', () => {
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', `---
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', `---
 skill: test-resume-gate
 status: partial
 ---
@@ -564,7 +577,7 @@ status: partial
   });
 
   test('allows Skill dispatch when the DONE log owner completed blocked', () => {
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', `---
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', `---
 skill: test-resume-gate
 status: success
 result: DONE
@@ -578,7 +591,7 @@ result: DONE
         'sess:tool': {
           session_id: 'sess',
           tool_use_id: 'tool',
-          log_path: '.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md',
+          log_path: '.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md',
           completed_at: 1,
           completion_outcome: 'blocked'
         }
@@ -589,7 +602,7 @@ result: DONE
   });
 
   test('allows Skill dispatch when log_path holds a failed log', () => {
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', `---
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', `---
 skill: test-resume-gate
 status: failed
 result: FAILED
@@ -1308,8 +1321,8 @@ output-type: log
     const OUT_HANDOFF_REL = '.spec/workspaces/website/orchestrator/handoffs/output-dirs.json';
     const OUT_ROOT = '.spec/workspaces/website/output-dirs';
     const OUT_DELIVERABLE = OUT_ROOT + '/deliverables/run';
-    const OUT_LOG_DIR = OUT_ROOT + '/logs';
-    const OUT_LOG = OUT_LOG_DIR + '/run.md';
+    const OUT_LOG_DIR = '.spec/workspaces/website/logs/testing/output-dirs';
+    const OUT_LOG = OUT_LOG_DIR + '/2026-05-24-run.md';
 
     interface OutputHookState {
       slot_dispatches?: Record<string, unknown>;
@@ -1414,6 +1427,22 @@ output-type: log
       expect(exists(OUT_ROOT + '/blocker/run'), 'retry creates the deliverable directory').toBe(true);
     });
 
+    test('a malformed .spec .md log_path is refused naming the builder path, and no folder is created', () => {
+      writeWorkspaceState('ready');
+      const badLog = '.spec/workspaces/website/logs/broadcasting/client-changelog/changelog-malformed.md';
+      writeOutputDirsHandoff('cast-draft-changelog', { log_path: badLog });
+      const result = runSkill('cast-draft-changelog', OUT_HANDOFF_REL);
+      expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
+      expect(result.stderr).toContain('[tamdoma][BLOCK]');
+      expect(result.stderr).toContain('Malformed structured logs path');
+      expect(result.stderr).toContain('logs/broadcasting/cast-draft-changelog/');
+      expect(result.stderr).toContain('changelog-malformed');
+      expect(
+        exists('.spec/workspaces/website/logs/broadcasting'),
+        'refused dispatch creates no folder anywhere under the malformed log path'
+      ).toBe(false);
+    });
+
     test('an output directory outside the repository is never created', () => {
       writeWorkspaceState('ready');
       const outsideDir = tempRoot + '-outside';
@@ -1496,7 +1525,7 @@ describe('pretool-skill-write-destination', () => {
   ): string {
     const rel = '.spec/_test-write-destination/handoffs/' + name + '.json';
     const outputs: Record<string, unknown> = {
-      log_path: '.spec/_test-write-destination/logs/' + name + '.md'
+      log_path: '.temp/write-destination/logs/' + name + '.md'
     };
     if (outputType === 'artifact') {
       outputs.deliverable_dir = '.spec/_test-write-destination/deliverables/' + name;
