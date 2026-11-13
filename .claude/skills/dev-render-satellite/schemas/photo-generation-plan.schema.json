@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["network_id", "sites"],
+  "additionalProperties": false,
+  "properties": {
+    "network_id": { "type": "string", "minLength": 1 },
+    "sites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["site_id", "direction", "jobs", "skipped"],
+        "additionalProperties": false,
+        "properties": {
+          "site_id": { "type": "string", "minLength": 1 },
+          "direction": { "type": "string", "minLength": 1 },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["slug", "subject", "treatment_visible"],
+              "additionalProperties": false,
+              "properties": {
+                "slug": { "type": "string", "minLength": 1 },
+                "subject": { "type": "string", "minLength": 1 },
+                "treatment_visible": { "type": "boolean" }
+              }
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["slug", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "slug": { "type": "string", "minLength": 1 },
+                "reason": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

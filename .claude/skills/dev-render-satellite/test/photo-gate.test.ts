@@ -1958,3 +1958,92 @@ describe("package-era gates", () => {
 		}
 	}, 300_000);
 });
+
+// ---------- photo-generate criterion 1, gate half ----------
+
+describe("photo-generate gate half", () => {
+	test("a generated.jpg saved under 06-images/pages/<slug>/ is accepted by --reply done --placements as a hero-image entry", async () => {
+		resetGateArtifacts(["site-1", "site-2", "site-3", "site-4"]);
+		restrictAffected(["site-1", "site-2"]);
+		const targetSlug = pickTargetSlug();
+		// The gate runs first, as in the live flow, so the drop folder the
+		// CLI requires exists before generation is approved.
+		await runPhotoGate({ network_id: NETWORK_ID });
+		const plan = {
+			network_id: NETWORK_ID,
+			sites: [
+				{
+					site_id: "site-2",
+					direction:
+						"Soft morning window light, warm neutral palette, close framing",
+					jobs: [
+						{
+							slug: targetSlug,
+							subject:
+								"A hyaluronic acid lip filler treatment in progress: gloved hands holding a syringe",
+							treatment_visible: true,
+						},
+					],
+					skipped: [],
+				},
+			],
+		};
+		const planDir = join(ctx.artifactRoot, "00-network");
+		mkdirSync(planDir, { recursive: true });
+		const planPath = join(planDir, "photo-generation-plan.json");
+		writeFileSync(planPath, JSON.stringify(plan, null, 2) + "\n");
+		const planHash = sha256(readFileSync(planPath));
+		const { runPhotoGenerate } = await import("../scripts/photo-generate");
+		const recorded = readFileSync(
+			join(HERE, "fixtures", "photo-generate", "site-01-response.json"),
+			"utf8",
+		);
+		await runPhotoGenerate({
+			network_id: NETWORK_ID,
+			approve: planHash,
+			getKey: () => "sk-test",
+			warn: () => {},
+			fetchImpl: async () =>
+				new Response(recorded, {
+					status: 200,
+					headers: {
+						"content-type": "application/json",
+						"x-request-id": "req_0777b128fe8f4f5993d2efdccbd006cb",
+					},
+				}),
+		});
+		expect(
+			existsSync(
+				join(pagesDropDir("site-2"), targetSlug, "generated.jpg"),
+			),
+		).toBe(true);
+		const result = await runPhotoGate({
+			network_id: NETWORK_ID,
+			reply: "done",
+			placements: [
+				{
+					site_id: "site-2",
+					entries: [
+						{
+							file: "generated.jpg",
+							page: targetSlug,
+							placement: "hero-image",
+							target: "hero",
+							decorative: false,
+							alt: "A lip filler treatment in progress.",
+						},
+					],
+				},
+			],
+		});
+		expect(result.status).toBe("completed");
+		const doc = photosDoc("site-2");
+		expect(doc.entries).toHaveLength(1);
+		expect(doc.entries[0]).toMatchObject({
+			file: "generated.jpg",
+			page: targetSlug,
+			placement: "hero-image",
+			target: "hero",
+		});
+	});
+});
