@@ -45,6 +45,7 @@ export interface ReplayConsumerOptions {
   env?: Record<string, string | undefined>; // base env; default: process.env
   claudeJsonPath?: string;               // trust store; default: ~/.claude.json
   revision?: string;                     // revision to archive; default: HEAD
+  allowDirtySource?: boolean;            // skip the dirty-worktree refusal; default refuse. print-plan only: it records no evidence, so the label provenance the refusal protects has no consumer.
 }
 
 export interface FixtureSeedOptions {
@@ -182,7 +183,7 @@ export async function createReplayConsumer(
 ): Promise<ReplayConsumer> {
   const sourceRoot = options.root ?? FRAMEWORK_ROOT;
   const status = runGit(['status', '--porcelain'], sourceRoot);
-  if (status !== '') throw new DirtyWorktreeError(status);
+  if (status !== '' && options.allowDirtySource !== true) throw new DirtyWorktreeError(status);
   const revision = runGit(['rev-parse', '--verify', (options.revision ?? 'HEAD') + '^{commit}'], sourceRoot);
 
   const consumerRoot = path.join(evidenceDir, 'consumer');

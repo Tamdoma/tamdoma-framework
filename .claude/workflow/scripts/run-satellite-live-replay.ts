@@ -20,9 +20,12 @@
  *   bun run-satellite-live-replay.ts trial --record-snapshot [--evidence-dir <dir>]
  *   bun run-satellite-live-replay.ts --help
  *
- * Default evidence dir: .temp/satellite-live-replay/<HEAD>. Exits 2 when the
- * framework worktree is dirty (the live label must reflect HEAD); exits 1 on
- * any phase, gate, repair or E2E failure and writes no receipt.
+ * Default evidence dir: .temp/satellite-live-replay/<HEAD>. Dirty-tree
+ * refusal: replay (default) and trial modes (--kind and --record-snapshot)
+ * exit 2 when the framework worktree is dirty, because recorded evidence
+ * must carry a revision label matching the code; --print-plan records no
+ * evidence and does not refuse. Exits 1 on any phase, gate, repair or E2E
+ * failure and writes no receipt.
  *
  * --print-plan builds a scratch consumer (git-archive HEAD + bun install,
  * no sessions and no external network) and prints the routed phase table,
@@ -2431,7 +2434,7 @@ async function main(): Promise<void> {
     if (parsed.printPlan) {
       const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-live-replay-plan-'));
       try {
-        const scratch = await createReplayConsumer(scratchDir);
+        const scratch = await createReplayConsumer(scratchDir, { allowDirtySource: true });
         applyConsumerEnv(scratch);
         const { network_id: networkId } = await seedFixtureNetwork(scratch);
         await printPlan(scratch, consumerPaths(scratch.root, networkId), networkId, evidenceDir);
