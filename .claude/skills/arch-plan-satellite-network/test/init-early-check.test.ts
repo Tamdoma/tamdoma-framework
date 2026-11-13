@@ -18,7 +18,7 @@ import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-c
 import type { SatelliteNetworkConfig, SiteDomainConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { runInit, type InitDeps } from '../scripts/init';
 import type { checkEarlyDomains as checkEarlyDomainsType } from '../../dev-cf-domain-purchase/libraries/early-check';
-import { repliesMapFetcher } from '../../dev-cf-domain-purchase/test/replies-stub';
+import { repliesMapFetcher, type RepliesStub } from '../../dev-cf-domain-purchase/test/replies-stub';
 import { memoryHostingLedger, type HostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 
 const project = createTempProjectRoot('early-check-init-');
@@ -98,6 +98,7 @@ function writeConfig(config: SatelliteNetworkConfig, path = join(project.root, '
 interface EarlyDeps {
   deps: InitDeps;
   hosting: HostingLedger;
+  calls: RepliesStub['calls'];
 }
 
 // The injected check runs the real checkEarlyDomains with a replies-map
@@ -124,6 +125,7 @@ async function earlyDeps(options: { count?: number; replies?: Record<string, unk
   const { checkEarlyDomains } = await import('../../dev-cf-domain-purchase/libraries/early-check') as { checkEarlyDomains: typeof checkEarlyDomainsType };
   return {
     hosting,
+    calls: stub.calls,
     deps: {
       hosting,
       networkKey: LEDGER_KEY,
@@ -175,6 +177,16 @@ test('a missing account token halts init naming the variable and its account lab
   expect(message.includes(TOKEN_A), 'the halt names the missing variable, got: ' + message).toBe(true);
   expect(message.includes('acct-a'), 'the halt names the account label, got: ' + message).toBe(true);
   expect(message.includes('site-1'), 'the halt names the sites the token serves, got: ' + message).toBe(true);
+  assertNothingWritten(configPath, before);
+});
+
+test('one missing assigned token prevents every Registrar call during fresh init', async () => {
+  resetRoots();
+  const configPath: string = writeConfig(testConfig());
+  const before: string = readFileSync(configPath, 'utf8');
+  const { deps, calls }: EarlyDeps = await earlyDeps({ tokens: tokensExcept(TOKEN_A) });
+  await expect(runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps)).rejects.toThrow('EARLY_CHECK_FAILED');
+  expect(calls).toEqual([]);
   assertNothingWritten(configPath, before);
 });
 
