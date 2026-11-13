@@ -12,21 +12,22 @@ import path from "node:path";
 import {
   CANONICAL_URL,
   DUMMY_ORIGIN,
+  WORKTREE_ROOT,
   assertCommitDelta,
   assertMarker,
   assertOutsideOwnedUnchanged,
   assertOwnedMatchesRelease,
+  cloneSharedFramework,
   git,
   mergeHeadOf,
   ownedFiles,
-  publishRelease,
+  publishFixtureRelease,
+  requirePinned,
   snapshotInventory,
 } from "./fixture-harness";
-import { fileURLToPath } from "node:url";
 
 const NL = String.fromCharCode(10);
-const LIVE_ROOT = path.normalize(fileURLToPath(new URL("../../../..", import.meta.url)));
-const GENESIS_RUNNER = path.join(LIVE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
+const GENESIS_RUNNER = path.join(WORKTREE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
 const OLD_BASE = "5234db4668636cd438d31e14199d17a2cd65e601";
 const CANONICAL_SSH = "git@github.com:Tamdoma/tamdoma-framework.git";
 
@@ -51,11 +52,11 @@ const spawnBun = (script: string, cwd: string, args: readonly string[]): { exitC
 };
 
 // Framework at the old base, advanced with an unbumped schema change.
-git(tmpRoot, ["clone", "-q", LIVE_ROOT, frameworkDir]);
-git(frameworkDir, ["checkout", "-q", "-B", "main", OLD_BASE]);
-git(frameworkDir, ["config", "user.email", "fixtures@example.com"]);
-git(frameworkDir, ["config", "user.name", "Fixture Runner"]);
-git(frameworkDir, ["config", "commit.gpgsign", "false"]);
+// The pin check runs before the old-base checkout: on a shallow source the
+// checkout itself would fatal and report FAIL instead of SKIP.
+cloneSharedFramework(frameworkDir, "HEAD");
+requirePinned(frameworkDir, [OLD_BASE]);
+git(frameworkDir, ["checkout", "-qB", "main", OLD_BASE]);
 const schemaRel = ".claude/schemas/config.schema.yaml";
 const schemaOld = readFileSync(path.join(frameworkDir, schemaRel), "utf8");
 if (!schemaOld.includes('version: "1.0.0"')) {
@@ -70,11 +71,11 @@ const giHead = giOld.endsWith(NL) ? giOld : giOld + NL;
 writeFileSync(path.join(frameworkDir, giRel), "# >>> tamdoma-framework >>>" + NL + giHead + "# <<< tamdoma-framework <<<" + NL);
 git(frameworkDir, ["add", "-A"]);
 git(frameworkDir, ["commit", "-qm", "framework transition release"]);
-const releaseSha = publishRelease(frameworkDir);
+const releaseSha = publishFixtureRelease(frameworkDir);
 
 // Consumer from the old base with old dependencies installed for the old run.
 mkdirSync(path.dirname(consumerDir), { recursive: true });
-git(path.dirname(consumerDir), ["clone", "-q", frameworkDir, consumerDir]);
+git(path.dirname(consumerDir), ["clone", "-q", "--shared", frameworkDir, consumerDir]);
 git(consumerDir, ["reset", "--hard", "-q", OLD_BASE]);
 git(consumerDir, ["config", "user.email", "fixtures@example.com"]);
 git(consumerDir, ["config", "user.name", "Fixture Runner"]);
