@@ -445,9 +445,6 @@ const assetsDirectoryFor = (worker: Pick<ProjectDeployConfig["worker"], "output_
 
 type VerifyFormDelivery = (distRoot: string) => Promise<FormDeliveryReport>;
 
-const workspaceIsWebsite = (projectConfigPath: string): boolean =>
-  /(?:^|[/\\])\.spec[/\\]workspaces[/\\]website[/\\]infrastructure[/\\]deploy\.yaml$/.test(projectConfigPath);
-
 const runFormDeliveryGate = async (
   worker: Pick<ProjectDeployConfig["worker"], "output_dir" | "repo_subdirectory">,
   projectRoot: string,
@@ -2710,7 +2707,7 @@ export const runReviewDeploy = async (
   try {
     let config = await readProjectConfig(handoff.inputs.project_config_path);
     const dryRun = handoff.inputs.dry_run === true;
-    if (!dryRun && workspaceIsWebsite(handoff.inputs.project_config_path) && (config.worker.runtime ?? "static") === "static") {
+    if (!dryRun && (config.worker.runtime ?? "static") === "static") {
       await runFormDeliveryGate(config.worker, handoff.inputs.project_root, dryRun, dependencies.verifyFormDelivery, "phases/review-deploy");
     }
     const registry = await readRegistry(handoff.inputs.registry_path);
@@ -3236,7 +3233,7 @@ export const runBringUp = async (
     if (runtime === "emdash") {
       return await runEmdashBringUp({ runId, handoff, config, registry, account, dryRun, wranglerVersion, deps, recovery });
     }
-    if (workspaceIsWebsite(handoff.inputs.project_config_path) && !dryRun) {
+    if (!dryRun) {
       await runFormDeliveryGate(config.worker, handoff.inputs.project_root, dryRun, deps.verifyFormDelivery, "phases/bring-up");
     }
     if (!dryRun) await assertWranglerVersion(wranglerVersion, handoff.inputs.project_root);
@@ -3998,7 +3995,7 @@ export const runGoLive = async (
         { status: "not-checked", reason: dryRun ? "dry_run" : "cutover_not_confirmed" },
       );
     }
-    if (workspaceIsWebsite(handoff.inputs.project_config_path) && runtime === "static") {
+    if (runtime === "static") {
       await runFormDeliveryGate(config.worker, handoff.inputs.project_root, dryRun, dependencies.verifyFormDelivery, "phases/go-live");
     }
     if (projectHasUploads(config)) {
