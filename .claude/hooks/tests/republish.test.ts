@@ -41,7 +41,7 @@ interface FixtureLedger {
   current_state: string;
   sites: FixtureSite[];
   phase_log: Array<{ phase: string; event_type?: string; [key: string]: unknown }>;
-  update_cycles?: Array<{ cycle_id: string; sites: FixtureCycleSite[] }>;
+  update_cycles?: Array<{ cycle_id: string; sites: FixtureCycleSite[]; [key: string]: unknown }>;
   [key: string]: unknown;
 }
 
@@ -384,6 +384,63 @@ test('republished site deploys back to live through the live cycle branch and de
   expect(ledger.sites[0].current_state === 'live', 'republished site should return to live through the deploy chain').toBe(true);
   const lastEntry = ledger.phase_log[ledger.phase_log.length - 1];
   expect(lastEntry.event_type === 'republish', 'deploy appendPhaseLog should persist event_type').toBe(true);
+});
+
+// deployed-dilutor-swap: the placement function republishSite and the swap
+// opener share. A hand-built ledger object exercises every branch the swap
+// reaches: append into an open entry needs no snapshot, the check order is
+// refused -> append -> missing -> mismatch -> busy -> placement.
+
+function ledgerFor(cycles: object[], state = 'live', deployHash: string | null = DEPLOYED_HASH): FixtureLedger {
+  return {
+    _schema_version: '0.4.0',
+    network_id: networkId,
+    current_state: 'live',
+    sites: [fixtureSite('site-1', state)],
+    phase_log: deployHash === null ? [] : [deployLogEntry('site-1', deployHash)],
+    update_cycles: cycles as FixtureLedger['update_cycles']
+  } as FixtureLedger;
+}
+
+const BASELINE_SNAPSHOT = { meta: { revision: DEPLOYED_REVISION, dist_tree_hash: DEPLOYED_HASH, tree_hash: 't', version_id: null, deployed_at: '2026-05-09T00:30:00.000Z' }, tree_root: '/nowhere' };
+
+test('deployedEntryPlacement: append needs no snapshot and keeps the entry; non-append needs it', async () => {
+  const { deployedEntryPlacement } = await import('../../skills/admin-satellite-republish/scripts/republish');
+  const openEntry = { site_id: 'site-1', state: 'open', suggestions_sha256: 'c'.repeat(64), baseline_revision: DEPLOYED_REVISION, baseline_dist_tree_hash: DEPLOYED_HASH, ideas: [] };
+  const ledger = ledgerFor([{ cycle_id: 'cycle-1', opened_at: '2026-05-10T00:00:00.000Z', sites: [openEntry], gate_intent: null }]);
+  expect(deployedEntryPlacement(ledger as never, networkId, 'site-1', null)).toEqual({ kind: 'append' });
+  const missing = (): unknown => deployedEntryPlacement(ledgerFor([], 'live', DEPLOYED_HASH) as never, networkId, 'site-1', null);
+  expect(missing).toThrow('REPUBLISH_BASELINE_MISSING');
+});
+
+test('deployedEntryPlacement: a snapshot-only site with a closed entry hits MISMATCH before BUSY', async () => {
+  const { deployedEntryPlacement } = await import('../../skills/admin-satellite-republish/scripts/republish');
+  const closed = { site_id: 'site-1', state: 'deployed', suggestions_sha256: 'c'.repeat(64), baseline_revision: DEPLOYED_REVISION, baseline_dist_tree_hash: DEPLOYED_HASH, ideas: [] };
+  const open = { site_id: 'site-2', state: 'open', suggestions_sha256: 'd'.repeat(64), baseline_revision: DEPLOYED_REVISION, baseline_dist_tree_hash: DEPLOYED_HASH, ideas: [] };
+  const ledger = ledgerFor([{ cycle_id: 'cycle-1', opened_at: '2026-05-10T00:00:00.000Z', sites: [closed, open], gate_intent: null }], 'live', null);
+  expect(() => deployedEntryPlacement(ledger as never, networkId, 'site-1', BASELINE_SNAPSHOT)).toThrow('REPUBLISH_BASELINE_MISMATCH');
+  const ledger2 = ledgerFor(
+    [{ cycle_id: 'cycle-1', opened_at: '2026-05-10T00:00:00.000Z', sites: [closed, open], gate_intent: null }],
+    'live',
+    'f'.repeat(64)
+  );
+  expect(() => deployedEntryPlacement(ledger2 as never, networkId, 'site-1', BASELINE_SNAPSHOT)).toThrow('REPUBLISH_CYCLE_BUSY');
+});
+
+test('deployedEntryPlacement: add to an open cycle and new on a closed one return the deployed baseline', async () => {
+  const { deployedEntryPlacement } = await import('../../skills/admin-satellite-republish/scripts/republish');
+  const open = { site_id: 'site-2', state: 'open', suggestions_sha256: 'd'.repeat(64), baseline_revision: DEPLOYED_REVISION, baseline_dist_tree_hash: DEPLOYED_HASH, ideas: [] };
+  const add = deployedEntryPlacement(
+    ledgerFor([{ cycle_id: 'cycle-1', opened_at: '2026-05-10T00:00:00.000Z', sites: [open], gate_intent: null }]) as never,
+    networkId, 'site-1', BASELINE_SNAPSHOT
+  );
+  expect(add).toEqual({ kind: 'add' });
+  const closed = { site_id: 'site-2', state: 'deployed', suggestions_sha256: 'd'.repeat(64), baseline_revision: DEPLOYED_REVISION, baseline_dist_tree_hash: DEPLOYED_HASH, ideas: [] };
+  const open2 = deployedEntryPlacement(
+    ledgerFor([{ cycle_id: 'cycle-1', opened_at: '2026-05-10T00:00:00.000Z', sites: [closed], gate_intent: null }]) as never,
+    networkId, 'site-1', BASELINE_SNAPSHOT
+  );
+  expect(open2).toEqual({ kind: 'new', baseline: { revision: DEPLOYED_REVISION, dist_tree_hash: DEPLOYED_HASH } });
 });
 
 afterAll(() => {
