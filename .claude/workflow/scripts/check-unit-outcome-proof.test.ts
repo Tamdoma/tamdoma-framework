@@ -112,6 +112,10 @@ interface RecordedEvidence {
   date: string;
   capture_command: string;
   source_revision: string | null;
+  // Blob id of the rubric bytes this recording stands under
+  // (rubric-content-pin): the pin compares it with the worktree's current
+  // rubric, resolving no commit.
+  rubric_blob?: string;
   // Recordings re-derived in place after a contract change (the recorded
   // files were regenerated without a new model run) carry this marker: the
   // revision of the re-derived artifact. source_revision stays the
@@ -378,6 +382,36 @@ const seededInputs = (): string[] =>
     (rel) => !POST_RUN.has(rel) && !rel.startsWith('.spec/testing/logs/'),
   );
 
+// The rendered-review pin binds each recording to the rubric it stands under
+// by content id, not by commit: evidence.json carries rubric_blob, the git
+// blob id of the rubric bytes (gitBlobId from lib/rendered-review-case —
+// sha1 of "blob <len>\0" + bytes, the same id `git hash-object` computes).
+// The pin compares it with the worktree's current rubric id and resolves no
+// commit, so it holds in fresh and shallow clones (rubric-content-pin).
+// After an intentional rubric edit the author re-derives the recording and
+// updates rubric_blob; source_revision and re_derived stay provenance.
+const RUBRIC_PIN_GUIDANCE =
+  're-derive the recording under the current rubric and update rubric_blob in its evidence.json';
+
+// One failure line per recording whose rubric_blob is absent or differs from
+// the current rubric's blob id — collected, so a rubric edit names every
+// stale recording in one run instead of stopping at the first.
+const rubricPinFailures = (kindRoot: string, expectedBlob: string): string[] => {
+  const failures: string[] = [];
+  for (const dir of renderedReviewCaseDirs(kindRoot)) {
+    const meta = loadJson(path.join(dir.recordingDir, 'evidence.json')) as { rubric_blob?: unknown };
+    if (meta.rubric_blob === undefined) {
+      failures.push(dir.name + ': rubric_blob missing');
+    } else if (meta.rubric_blob !== expectedBlob) {
+      failures.push(dir.name + ': rubric_blob ' + String(meta.rubric_blob) + ' != current rubric ' + expectedBlob);
+    }
+  }
+  return failures;
+};
+
+const pinFailureText = (failures: string[]): string =>
+  failures.join('\n') + '\n' + RUBRIC_PIN_GUIDANCE;
+
 describe('rendered-review case machinery', () => {
   // review-profile-teeth: the committed case set is two 15-site proofs plus
   // the stub seed. Directory names are the contract — the spine test and the
@@ -421,26 +455,138 @@ describe('rendered-review case machinery', () => {
     }
   });
 
-  // A recording made before a rubric change replays a stale judgment input.
-  // For a live-recorded session the binding revision is source_revision —
-  // the consumer revision whose rubric bytes the model actually saw. For a
-  // recording re-derived in place (re_derived marker), the binding revision
-  // is re_derived.revision: the revision the re-derived artifact is bound
-  // to, since the recorded session is historical provenance, not the
-  // artifact's contract. Either way the bound revision must contain the
-  // worktree's current rubric bytes; re-recording (or re-deriving under the
-  // new bound) is how the pin is satisfied after an intentional rubric edit.
-  test('recording revisions pin the current rubric', () => {
-    const rubricRel = '.claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md';
-    const rubricBytes = fs.readFileSync(path.join(REPO, rubricRel));
-    for (const dir of renderedReviewCaseDirs(path.join(FIXTURE_ROOT, 'rendered-review'))) {
-      const meta = loadJson(path.join(dir.recordingDir, 'evidence.json')) as { source_revision: string; re_derived?: { revision?: string } };
-      const bound = meta.re_derived?.revision ?? meta.source_revision;
-      const shown = Bun.spawnSync(['git', '-C', REPO, 'show', bound + ':' + rubricRel], { stdout: 'pipe' });
-      expect(
-        shown.exitCode === 0 && Buffer.from(shown.stdout).equals(rubricBytes),
-        dir.name + ' recording bound at ' + bound.slice(0, 12) + ' does not contain the current rubric; re-record it',
-      ).toBe(true);
+  // Each committed recording carries rubric_blob (the blob id of the rubric
+  // bytes it was re-derived under); the pin fails naming every recording
+  // whose id no longer matches the worktree's current rubric.
+  test('recording rubric_blob pins the current rubric', async () => {
+    const { gitBlobId, RENDERED_REVIEW_RUBRIC_REL } = await import('./lib/rendered-review-case');
+    const expected = gitBlobId(fs.readFileSync(path.join(REPO, RENDERED_REVIEW_RUBRIC_REL)));
+    const failures = rubricPinFailures(path.join(FIXTURE_ROOT, 'rendered-review'), expected);
+    expect(failures, pinFailureText(failures)).toEqual([]);
+  });
+
+  // The pin names every stale recording and tells the author to re-derive:
+  // a missing or wrong rubric_blob fails, and a one-byte rubric change fails
+  // every recording whose blob no longer matches.
+  test('the rubric pin names each recording whose rubric_blob is wrong or missing', () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-pin-'));
+    try {
+      const kindRoot = path.join(parent, 'rendered-review');
+      const blobOf = (bytes: Buffer): string => {
+        const shown = Bun.spawnSync(['git', 'hash-object', '--stdin'], { stdin: bytes, stdout: 'pipe' });
+        if (shown.exitCode !== 0) throw new Error('git hash-object failed');
+        return String(shown.stdout).trim();
+      };
+      const rubric = Buffer.from('the rendered-review rubric bytes\n');
+      const flipped = Buffer.from('uhe rendered-review rubric bytes\n');
+      const other = blobOf(Buffer.from('stale bytes\n'));
+      const writeEvidence = (name: string, blob: string | undefined): void => {
+        const dir = path.join(kindRoot, name, 'recording');
+        fs.mkdirSync(dir, { recursive: true });
+        const evidence: Record<string, unknown> = { kind: 'rendered-review' };
+        if (blob !== undefined) evidence.rubric_blob = blob;
+        fs.writeFileSync(path.join(dir, 'evidence.json'), JSON.stringify(evidence) + '\n');
+      };
+      writeEvidence('missing-blob', undefined);
+      writeEvidence('right-blob', blobOf(rubric));
+      writeEvidence('wrong-blob', other);
+
+      const wrongOrMissing = rubricPinFailures(kindRoot, blobOf(rubric));
+      expect(wrongOrMissing).toEqual([
+        'missing-blob: rubric_blob missing',
+        'wrong-blob: rubric_blob ' + other + ' != current rubric ' + blobOf(rubric),
+      ]);
+
+      // One byte changed in the rubric fails all three recordings by name.
+      const allStale = rubricPinFailures(kindRoot, blobOf(flipped));
+      expect(allStale.map((line) => line.split(':')[0])).toEqual(['missing-blob', 'right-blob', 'wrong-blob']);
+
+      const text = pinFailureText(wrongOrMissing);
+      expect(text).toContain('missing-blob');
+      expect(text).toContain('wrong-blob');
+      expect(text).toContain('re-derive');
+      expect(text).toContain('rubric_blob');
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  // The id function behind the driver and the pin is git's own blob id:
+  // sha1 of "blob <len>\0" + bytes equals `git hash-object --stdin`.
+  test('gitBlobId equals git hash-object for the same bytes', async () => {
+    const { gitBlobId } = await import('./lib/rendered-review-case');
+    for (const bytes of [Buffer.alloc(0), Buffer.from('x'), Buffer.from('rubric\n'.repeat(64)), crypto.randomBytes(1024)]) {
+      const shown = Bun.spawnSync(['git', 'hash-object', '--stdin'], { stdin: bytes, stdout: 'pipe' });
+      expect(shown.exitCode).toBe(0);
+      expect(gitBlobId(bytes)).toBe(String(shown.stdout).trim());
+    }
+  });
+
+  // rubric-content-pin criterion 4: the driver records the rubric the
+  // session is about to see — the consumer's rubric bytes read immediately
+  // before the launcher runs — and writes it even when the launch fails.
+  // The injected launcher rewrites the consumer rubric before throwing, so a
+  // late or repo-rooted read would record a different id; the
+  // extraction-review call proves the field is written only for
+  // rendered-review.
+  test('runKind writes rubric_blob from the consumer rubric before the session launches', async () => {
+    const driver = await import('./run-unit-outcome-proof');
+    const { gitBlobId, RENDERED_REVIEW_RUBRIC_REL } = await import('./lib/rendered-review-case');
+    const consumer = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-runkind-'));
+    const prevProjectDir = process.env.CLAUDE_PROJECT_DIR;
+    const prevSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+    process.env.CLAUDE_PROJECT_DIR = consumer;
+    delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+    resetRepoRootCache();
+    try {
+      const rubricAbs = path.join(consumer, RENDERED_REVIEW_RUBRIC_REL);
+      fs.mkdirSync(path.dirname(rubricAbs), { recursive: true });
+      const beforeBytes = Buffer.from('consumer rubric before launch\n');
+      const afterBytes = Buffer.from('consumer rubric rewritten mid-launch\n');
+      fs.writeFileSync(rubricAbs, beforeBytes);
+
+      const spec = driver.KINDS.find((k) => k.kind === 'rendered-review');
+      if (spec === undefined) throw new Error('no rendered-review spec');
+      const otherSpec = driver.KINDS.find((k) => k.kind === 'extraction-review');
+      if (otherSpec === undefined) throw new Error('no extraction-review spec');
+      const seed: import('./run-unit-outcome-proof').KindSeed = {
+        snapshotRoots: [],
+        manifestRel: '.temp/unit-outcome-proof/manifest.yaml',
+        assignmentsRel: '.temp/unit-outcome-proof/_batch-assignments.yaml',
+        outdirRel: '/.temp/unit-outcome-proof',
+        unit: { unit_id: 'pin-u', unit_type: 'site', path: '/.temp/site-review.json' },
+      };
+      const launcher = async (): Promise<never> => {
+        fs.writeFileSync(rubricAbs, afterBytes);
+        throw new Error('pin launcher stop');
+      };
+      const result = await driver.runKind(consumer, 'test-revision', spec, seed, '2026-11-14', launcher);
+      const evidence = JSON.parse(
+        fs.readFileSync(path.join(consumer, '.temp/unit-outcome-proof/evidence/rendered-review/evidence.json'), 'utf8'),
+      ) as { rubric_blob?: string };
+      expect(evidence.rubric_blob).toBe(gitBlobId(beforeBytes));
+      expect(evidence.rubric_blob).not.toBe(gitBlobId(afterBytes));
+      expect(result.failures.join('\n')).toContain('launchSkillSession threw: pin launcher stop');
+
+      const other = await driver.runKind(consumer, 'test-revision', otherSpec, seed, '2026-11-14', launcher);
+      const evidence2 = JSON.parse(
+        fs.readFileSync(path.join(consumer, '.temp/unit-outcome-proof/evidence/extraction-review/evidence.json'), 'utf8'),
+      ) as Record<string, unknown>;
+      expect('rubric_blob' in evidence2).toBe(false);
+      expect(other.failures.join('\n')).toContain('launchSkillSession threw: pin launcher stop');
+    } finally {
+      if (prevProjectDir === undefined) {
+        delete process.env.CLAUDE_PROJECT_DIR;
+      } else {
+        process.env.CLAUDE_PROJECT_DIR = prevProjectDir;
+      }
+      if (prevSpecRoot === undefined) {
+        delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+      } else {
+        process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpecRoot;
+      }
+      resetRepoRootCache();
+      fs.rmSync(consumer, { recursive: true, force: true });
     }
   });
 

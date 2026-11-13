@@ -62,7 +62,9 @@ import {
   sha256 as weaverSha256,
 } from '../../skills/write-satellite-content/scripts/content-weaver-contract';
 import {
+  gitBlobId,
   loadRenderedReviewCase,
+  RENDERED_REVIEW_RUBRIC_REL,
   seedRenderedReviewCase,
   RenderedReviewCaseError,
   type RenderedReviewCase,
@@ -112,7 +114,7 @@ function childVersion(entries: TranscriptEntry[]): string {
 
 interface SeededFile { path: string; sha256: string; bytes: number }
 
-interface KindSeed {
+export interface KindSeed {
   // Repo-relative paths (dirs or files) whose post-run contents make up the
   // seeded-file manifest: seeded inputs, worker outputs, the recorded log,
   // and the manifest-dir unit-outcomes store.
@@ -123,7 +125,7 @@ interface KindSeed {
   unit: JsonRecord;
 }
 
-interface KindSpec {
+export interface KindSpec {
   kind: string;
   worker: string;
   slot: string;
@@ -512,7 +514,7 @@ const seedRendered = (consumer: string | null): KindSeed => renderedCaseSeed(con
 // Handoff + evidence plumbing
 // ---------------------------------------------------------------------------
 
-const KINDS: KindSpec[] = [
+export const KINDS: KindSpec[] = [
   {
     kind: 'extraction-review',
     worker: 'dev-extract-batch',
@@ -644,9 +646,13 @@ const USAGE = [
   'committed stub case); it is valid only with --kind rendered-review.',
 ].join('\n');
 
-interface KindRunResult {
+export interface KindRunResult {
   failures: string[];
   evidenceDir: string;
+}
+
+interface KindRow extends KindRunResult {
+  kind: string;
   fixtureDir: string;
 }
 
@@ -660,8 +666,18 @@ const fixtureRelFor = (spec: KindSpec): string =>
 // One kind end to end inside the consumer: seed is already written; write the
 // handoff, run the slot session, evaluate the log, snapshot the seeded tree.
 // Failures are collected into the evidence and returned, never thrown past
-// evidence write — a deviating run still lands inspectable bytes.
-async function runKind(consumerRoot: string, revision: string, spec: KindSpec, seed: KindSeed, date: string): Promise<KindRunResult> {
+// evidence write — a deviating run still lands inspectable bytes. The
+// launcher parameter is the test seam for the rubric_blob write (the pin
+// check calls runKind over a scratch consumer); copyEvidenceToFixtures stays
+// in main so an exported call can never touch committed recordings.
+export async function runKind(
+  consumerRoot: string,
+  revision: string,
+  spec: KindSpec,
+  seed: KindSeed,
+  date: string,
+  launcher: (launch: SkillLaunch) => Promise<SessionRecord> = launchSkillSession,
+): Promise<KindRunResult> {
   const built = buildHandoff(spec, seed);
   const handoffArg = handoffRel(spec.kind);
   const evidenceDir = path.join(consumerRoot, EVIDENCE_REL, spec.kind);
@@ -669,6 +685,13 @@ async function runKind(consumerRoot: string, revision: string, spec: KindSpec, s
   writeJson(path.join(evidenceDir, 'handoff.json'), built.handoff);
 
   const launch = launchFor(spec, handoffArg);
+  // rubric-content-pin: the rendered-review evidence binds the rubric the
+  // session is dispatched under by content id, computed from the consumer's
+  // rubric bytes immediately before launch — the same bytes the seeded
+  // session sees — so the pin resolves no commit and holds in depth-1 clones.
+  const rubricBlob = spec.kind === 'rendered-review'
+    ? gitBlobId(fs.readFileSync(path.join(consumerRoot, RENDERED_REVIEW_RUBRIC_REL)))
+    : null;
   const startedAt = Date.now();
   const started_at = new Date(startedAt).toISOString();
   const failures: string[] = [];
@@ -683,7 +706,7 @@ async function runKind(consumerRoot: string, revision: string, spec: KindSpec, s
 
   try {
     try {
-      record = await launchSkillSession({ ...launch, consumer: consumerRoot });
+      record = await launcher({ ...launch, consumer: consumerRoot });
     } catch (error) {
       failures.push('launchSkillSession threw: ' + (error as Error).message);
     }
@@ -773,10 +796,11 @@ async function runKind(consumerRoot: string, revision: string, spec: KindSpec, s
     capture_command: 'bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind ' + spec.kind
       + (spec.kind === 'rendered-review' ? ' --case ' + caseDirResolved : ''),
     source_revision: revision,
+    ...(rubricBlob !== null ? { rubric_blob: rubricBlob } : {}),
   };
   writeJson(path.join(evidenceDir, 'evidence.json'), evidence);
 
-  return { failures, evidenceDir, fixtureDir: copyEvidenceToFixtures(consumerRoot, spec.kind, fixtureRelFor(spec)) };
+  return { failures, evidenceDir };
 }
 
 function copyEvidenceToFixtures(consumerRoot: string, kind: string, fixtureRel: string): string {
@@ -885,15 +909,20 @@ async function main(): Promise<void> {
     resetRepoRootCache();
     setRepoRootOverride(consumer.root);
 
-    const results: { kind: string; failures: string[]; evidenceDir: string; fixtureDir: string }[] = [];
+    const results: KindRow[] = [];
     for (const spec of selected) {
       const seed = spec.seed(consumer.root);
       const result = await runKind(consumer.root, consumer.revision, spec, seed, date);
-      results.push({ kind: spec.kind, ...result });
+      const row: KindRow = {
+        kind: spec.kind,
+        ...result,
+        fixtureDir: copyEvidenceToFixtures(consumer.root, spec.kind, fixtureRelFor(spec)),
+      };
+      results.push(row);
       process.stdout.write(
         '[run-unit-outcome-proof] ' + spec.kind + ': '
-        + (result.failures.length === 0 ? 'PASS' : 'FAIL ' + result.failures.join('; '))
-        + ' evidence ' + result.evidenceDir + ' fixtures ' + result.fixtureDir + '\n',
+        + (row.failures.length === 0 ? 'PASS' : 'FAIL ' + row.failures.join('; '))
+        + ' evidence ' + row.evidenceDir + ' fixtures ' + row.fixtureDir + '\n',
       );
     }
 

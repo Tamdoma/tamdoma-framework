@@ -29,11 +29,19 @@ the `.site-nav a, .cta` max-width rule and each wrapped label.
 
 `bun test .claude/workflow/scripts/check-unit-outcome-proof.test.ts` replays this snapshot. It
 checks the result against `../case/case.yaml` and checks that the 1024 header fail names every
-`label_lines` entry in a `design` finding. A rubric edit requires a live re-record via the
-capture command above.
+`label_lines` entry in a `design` finding. An intentional rubric edit fails the
+recording pin (`rubric_blob` in evidence.json) until the recording is
+re-derived and `rubric_blob` updated, or re-recorded live via the capture
+command above when the edit changes the judgment.
 
 Merge re-derivation (2026-11-13): after the rebase onto main's photo-carry rubric
 text (258bc65a48), `re_derived` binds the combined rubric at 97d9a9ebb5. This
 case has no photos.json entries, no carry file, an empty `photos` array and no
 `photo` finding, so the photo-carry lines cannot change its judgment. No other
 file changed and no model call ran.
+
+Rubric pin (rubric-content-pin): the pin reads `rubric_blob` in
+evidence.json — a content id (git blob id) of the rubric bytes — instead of
+the commit bindings the notes above record; `source_revision` and
+`re_derived` stay provenance. This recording carries the current rubric's
+id, c3b6e4e18895dad26b9838b61fb03c225b0f9c43.

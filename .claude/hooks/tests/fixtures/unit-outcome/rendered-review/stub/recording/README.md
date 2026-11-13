@@ -56,9 +56,9 @@ contract binding. When that leaf deleted the P2 stage, `files/` and
 `seeded-files.json` were re-derived in place to the P1-only record shape so
 the evaluator replays the current schema; no new model call ran (the leaf
 grants no model lanes). The re-derivation is recorded as `re_derived` in
-evidence.json, and the rubric pin binds `re_derived.revision` to the current
-`rendered-satellite-review.md` bytes; a future rubric edit still requires a
-live re-record via the capture command above.
+evidence.json, and the rubric pin binds `rubric_blob` — the git blob id of
+the `rendered-satellite-review.md` bytes the artifact stands under — to the
+current rubric file by content.
 
 ## Re-derivation note (2026-11-13, label-lines)
 
@@ -75,3 +75,12 @@ text (258bc65a48), `re_derived` binds the combined rubric at 97d9a9ebb5. This
 case has no photos.json entries, no carry file, an empty `photos` array and no
 `photo` finding, so the photo-carry lines cannot change its judgment. No other
 file changed and no model call ran.
+
+Rubric pin (rubric-content-pin): the pin reads `rubric_blob` in
+evidence.json — a content id (git blob id) of the rubric bytes — instead of
+the commit bindings the notes above record; `source_revision` and
+`re_derived` stay provenance. This recording carries the current rubric's
+id, c3b6e4e18895dad26b9838b61fb03c225b0f9c43. An intentional rubric edit
+fails the pin naming this recording until it is re-derived and `rubric_blob`
+updated, or re-recorded live via the capture command above when the edit
+changes the judgment.
