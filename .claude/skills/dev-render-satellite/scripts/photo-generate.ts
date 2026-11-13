@@ -511,7 +511,7 @@ export async function runPhotoGenerate(
 					...(result.usage === undefined ? {} : { usage: result.usage }),
 					...(result.sha256 === undefined ? {} : { sha256: result.sha256 }),
 					...(result.status === undefined ? {} : { status: result.status }),
-					...(result.error === undefined ? {} : { error: redact(result.error).slice(0, 2000) }),
+					...(result.error === undefined ? {} : { error: redact(result.error) }),
 				});
 				if (result.outcome === "saved") summary.saved += 1;
 				else failures.push({ job, result });
@@ -542,7 +542,7 @@ export async function runPhotoGenerate(
 					finished_at: finishedAt,
 					outcome: "failed",
 					status,
-					error: redact(errorBody).slice(0, 2000),
+					error: redact(errorBody),
 				});
 				if (!retried) failures.push({ job, result });
 			} else if (call.kind === "presend") {
@@ -562,7 +562,7 @@ export async function runPhotoGenerate(
 					started_at: startedAt,
 					finished_at: finishedAt,
 					outcome: "failed",
-					error: redact(message).slice(0, 2000),
+					error: redact(message),
 				});
 				if (!retried) failures.push({ job, result });
 			} else {
@@ -640,6 +640,9 @@ async function main(): Promise<number> {
 	} catch (error) {
 		if (error instanceof PhotoGenHalt) {
 			console.error(`HALT ${error.code}: ${error.message}`);
+			if (error.code === "PHOTO_JOB_FAILED") {
+				console.error(redact(JSON.stringify({ params: error.params, status: error.status, body: error.body })));
+			}
 			return 1;
 		}
 		throw error;
