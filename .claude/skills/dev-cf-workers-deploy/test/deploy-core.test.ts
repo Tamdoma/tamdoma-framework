@@ -12720,6 +12720,27 @@ test.each(["bring_up", "bring_up_head", "review_deploy", "go_live"] as const)("%
   }
 });
 
+test("route probe accepts its verified canonical host with only aliases declared", async () => {
+  const fixture: Fixture = await createFixture("route-probe-canonical-host");
+  const tls: TlsFixture = await tlsFixture(fixture);
+  try {
+    const probe: CustomDomainReadinessDependencies["probeRoutes"] = createRouteProbe({ ca: tls.ca, port: tls.port });
+    for (const declaredHosts of [[], ["example.test"]]) {
+      const observations: Awaited<ReturnType<typeof probe>> = await probe({
+        hostname: "www.example.test",
+        address: "127.0.0.1",
+        route_paths: [],
+        declared_hosts: declaredHosts,
+        requests: [{ url: "https://www.example.test/live" }],
+        resolveVerifiedAddress: async () => { throw new Error("canonical host already has a verified address"); },
+      });
+      expect(observations).toEqual([{ path: "https://www.example.test/live", status: 200, hops: [{ status: 200 }] }]);
+    }
+  } finally {
+    await tls.close();
+  }
+});
+
 test("route probe records hops across scheme and host changes", async () => {
   const fixture = await createFixture("route-probe-hops");
   const handler = (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse): void => {
