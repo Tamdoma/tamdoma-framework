@@ -333,6 +333,22 @@ test("c2: a submit still working after the deadline without a POST is a submit_t
   expect(result.report.findings[0]?.reason).toBe("submit_timeout");
 }, 60_000);
 
+test("api: a completed verifier releases watchdogs before its caller exits", async () => {
+  const dist: string = makeDist({ "index.html": "<html><body>No forms</body></html>" });
+  const source: string = `const { verifyFormDelivery } = await import(${JSON.stringify(CLI)});
+const report = await verifyFormDelivery(${JSON.stringify(dist)});
+console.log(JSON.stringify({ finished_at: Date.now(), findings: report.findings }));`;
+  const proc = Bun.spawn(["bun", "--eval", source], { stdout: "pipe", stderr: "pipe" });
+  const [stdout, , exit]: [string, string, number] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  const result: { finished_at: number; findings: Finding[] } = JSON.parse(stdout) as { finished_at: number; findings: Finding[] };
+  expect({ exit, findings: result.findings }).toEqual({ exit: 0, findings: [] });
+  expect(Date.now() - result.finished_at).toBeLessThan(1_000);
+}, 60_000);
+
 test("cli: a dist without built HTML fails instead of passing without exercising a page", async () => {
   const dist: string = makeDist({ "assets/app.css": "body { color: black; }" });
   const result: CliResult = await runCli(dist);
