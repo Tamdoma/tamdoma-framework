@@ -1578,7 +1578,9 @@ testAsync("deployed verdict judges redirect and merged row hops", async () => {
   const rowUrls = requests.filter((request) => request.kind === "row").map((request) => request.url);
   assert(rowUrls.includes(`https://${CANON}/old`) && rowUrls.includes(`https://${CANON}/old/`), `both emitted forms of /old must be requested, got ${JSON.stringify(rowUrls)}`);
   assert(rowUrls.includes(`https://${CANON}/joined`) && rowUrls.includes(`https://${CANON}/joined/`), `both emitted forms of /joined must be requested, got ${JSON.stringify(rowUrls)}`);
-  assert(rowUrls.includes(`https://${CANON}/blog/`) && !rowUrls.includes(`https://${CANON}/blog`), `twin /blog is a live-route page and must be skipped, got ${JSON.stringify(rowUrls)}`);
+  assert(rowUrls.includes(`https://${CANON}/blog/`), `the remaining emitted form of /blog/ must be requested, got ${JSON.stringify(rowUrls)}`);
+  const blogRowRequests = requests.filter((request) => request.url === `https://${CANON}/blog`);
+  assert(blogRowRequests.length === 1 && blogRowRequests[0].disposition === "live-route", `live-route /blog must be requested once as its own row, not as a twin of /blog/, got ${JSON.stringify(blogRowRequests)}`);
   const verdictFor = (url: string, hops: Array<{ status: number; location?: string }>) =>
     mod.deployedRedirectVerdict({
       map,
@@ -1760,7 +1762,7 @@ testAsync("verify-deployed-redirects CLI returns verdicts over local HTTP and TL
     if (host === CANON && ["/new", "/live", "/"].includes(url)) return ok();
     if (host === ALIAS) return redirect(301, `https://${CANON}${url === "/" ? "/" : url}`);
     if (host === "outside.example.com") return ok();
-    return response.writeHead(404).end();
+    response.writeHead(404).end();
   };
   const httpHandler = (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse): void => {
     const url = String(request.url ?? "/");
@@ -1784,11 +1786,18 @@ testAsync("verify-deployed-redirects CLI returns verdicts over local HTTP and TL
     "outside.example.com": { ip: "127.0.0.1", https_port: tlsPort, ca_file: caCrt },
   });
   try {
-    const pass = spawnSync(process.execPath, [DEPLOYED_VERIFY_SCRIPT, "--approved-map", mapPath, "--canonical-host", CANON, "--host", ALIAS, "--inventory", path.join(root, "inventory.json")], {
-      encoding: "utf8",
-      env: { ...process.env, VERIFY_DEPLOYED_REDIRECTS_PIN: pin },
-      timeout: 60_000,
-    });
+    const runCli = async (args: string[]): Promise<{ status: number | null; stdout: string; stderr: string }> => {
+      const proc = Bun.spawn([process.execPath, DEPLOYED_VERIFY_SCRIPT, ...args], {
+        env: { ...process.env, VERIFY_DEPLOYED_REDIRECTS_PIN: pin },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const stdout = await new Response(proc.stdout).text();
+      const stderr = await new Response(proc.stderr).text();
+      const status = await proc.exited;
+      return { status, stdout, stderr };
+    };
+    const pass = await runCli(["--approved-map", mapPath, "--canonical-host", CANON, "--host", ALIAS, "--inventory", path.join(root, "inventory.json")]);
     assert(pass.status === 0, `passing map should exit 0, got ${String(pass.status)} stderr ${pass.stderr} stdout ${pass.stdout}`);
     const passVerdict = JSON.parse(pass.stdout) as { verdict: string; urls?: Array<{ result: string }>; next_step?: string };
     assert(passVerdict.verdict === "PASS", `passing map should print PASS verdict, got ${pass.stdout}`);
@@ -1799,11 +1808,7 @@ testAsync("verify-deployed-redirects CLI returns verdicts over local HTTP and TL
       deployedEntry({ source: "/live", disposition: "redirect", target: "/new", reason: "Moved" }),
       deployedEntry({ source: "/old", disposition: "live-route" }),
     ]) as object);
-    const fail = spawnSync(process.execPath, [DEPLOYED_VERIFY_SCRIPT, "--approved-map", failMapPath, "--canonical-host", CANON], {
-      encoding: "utf8",
-      env: { ...process.env, VERIFY_DEPLOYED_REDIRECTS_PIN: pin },
-      timeout: 60_000,
-    });
+    const fail = await runCli(["--approved-map", failMapPath, "--canonical-host", CANON]);
     assert(fail.status === 1, `failing map should exit 1, got ${String(fail.status)} stderr ${fail.stderr} stdout ${fail.stdout}`);
     const failVerdict = JSON.parse(fail.stdout) as { verdict: string; urls: Array<{ url: string; result: string }> };
     assert(failVerdict.verdict === "FAIL", `failing map should print FAIL, got ${fail.stdout}`);

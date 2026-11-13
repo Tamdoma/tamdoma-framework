@@ -5957,6 +5957,7 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     cutover_summary: { deleted_records: [], preserved_records: [] },
     custom_domain_results: [{ hostname: "www.example.test", status: "dry_run_config_declared" }],
     canonical_redirect_status: "skipped_no_redirect_hosts",
+    old_url_check: "skipped (dry run)",
     liveness_check: { skipped: true, reason: "dry_run" },
     csp_served_policy: { skipped: true, reason: "dry_run" },
     media: { status: "not-checked", reason: "dry_run" },
@@ -12760,7 +12761,7 @@ test("route probe records hops across scheme and host changes", async () => {
       requests: [
         { url: "http://www.example.test/old" },
         { url: "https://example.test/old" },
-        { url: "https://www.example.test/out" },
+        { url: "https://outside.example.test/out" },
       ],
       resolveVerifiedAddress,
     });
