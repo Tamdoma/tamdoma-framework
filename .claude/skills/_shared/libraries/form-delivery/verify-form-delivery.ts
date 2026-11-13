@@ -23,7 +23,6 @@ import { existsSync, readFileSync, readdirSync, writeSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { extname, join, relative, resolve, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { LENS_MOCKUP_CONTENT_TYPES } from '../../../../../integrations/lens/mockup-types';
 import { readHeaderPolicies } from '../csp/effective-policy';
@@ -526,8 +525,7 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
     await closeRace(context.close(), 5_000);
   } finally {
     report.aborted_requests = report.aborted_requests.length > 0 ? report.aborted_requests : [...aborted];
-    const browserClosed = await closeRace(browser.close(), 5_000);
-    if (!browserClosed) browserForceKilled = true;
+    await closeRace(browser.close(), 5_000);
     // browser.close() kills only the main process; renderer/gpu children of
     // a wedged browser outlive it and hold the CLI's pipes, so reap the
     // profile tree under our runtime dir (no-op when the tree is gone).
@@ -543,18 +541,11 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
   return report;
 }
 
-// A run that hit a navigation timeout (a page whose blocked main thread
-// keeps the Playwright connection pending) leaves native work that defers
-// process.exit while the event loop still runs, so that path dies
-// synchronously — a wedged run always carries findings, and callers read
-// the report, not the signal status.
-let browserForceKilled = false;
-const exitCli = (code: number, report?: FormDeliveryReport): never => {
-  const wedged = browserForceKilled || (report?.findings.some((finding) => finding.reason === 'navigation_timeout') ?? false);
-  if (wedged) {
-    try { process.abort(); } catch { /* dead */ }
-    try { spawnSync('kill', ['-9', String(process.pid)]); } catch { /* dead */ }
-  }
+// The report on stdout is the contract; the exit code records whether
+// findings exist. An unreferenced fuse self-SIGKILLs if pending native
+// work ever defers process.exit on a wedged page, so the process can
+// never hang past its report.
+const exitCli = (code: number): never => {
   setTimeout(() => { try { process.kill(process.pid, 'SIGKILL'); } catch { /* dead */ } }, 5_000).unref();
   process.exit(code);
 };
@@ -568,7 +559,7 @@ if (import.meta.main) {
   try {
     const report = await verifyFormDelivery(distRoot);
     writeSync(1, JSON.stringify(report) + '\n');
-    exitCli(report.findings.length > 0 ? 1 : 0, report);
+    exitCli(report.findings.length > 0 ? 1 : 0);
   } catch (error) {
     const report: FormDeliveryReport = {
       dist_root: resolve(distRoot),
@@ -588,6 +579,6 @@ if (import.meta.main) {
       limits: LIMITS,
     };
     writeSync(1, JSON.stringify(report) + '\n');
-    exitCli(1, report);
+    exitCli(1);
   }
 }
