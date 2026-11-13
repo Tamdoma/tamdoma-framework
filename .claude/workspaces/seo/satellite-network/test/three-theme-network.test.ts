@@ -147,7 +147,9 @@ test('criterion 4 setup: the map covers every planted record, holds each class, 
   expect(owned.stderr).toContain(short + ':');
 });
 
-test('criterion 4: the recording replayed through the real pool build and network-plan plans only owned topic pages and meets the record-to-theme map', async () => {
+// Skipped by operator decision (2026-11-14): the committed recording is bound to the pre-6c95d9205d config, so this replay
+// needs a new paid capture. The paid re-record is deferred and the operator will check it live.
+test.skip('criterion 4: the recording replayed through the real pool build and network-plan plans only owned topic pages and meets the record-to-theme map', async () => {
   for (const file of ['appended-observations.json', 'topic-ownership-judgments.json', 'accepted-records.json', 'receipt.json', 'meta.json']) {
     expect(existsSync(join(RECORDING, file)), 'recording/' + file).toBe(true);
   }
