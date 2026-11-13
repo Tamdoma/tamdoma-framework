@@ -84,8 +84,7 @@ export async function checkEarlyDomains(input: EarlyCheckInput, deps: EarlyCheck
 
   // Step 1, before any call: one token read per distinct assigned pool
   // entry. A missing token is a problem for every site that account serves;
-  // the account makes no call and its names are never reported as domain
-  // problems.
+  // all accounts stop before any call when a token is missing.
   const assignments = assignedHostingAccounts(input.config, input.ledger, workSet.map((site) => site.site_id));
   const byAccount = new Map<CfHostingPoolEntry, typeof workSet>();
   for (const site of workSet) {
@@ -109,6 +108,7 @@ export async function checkEarlyDomains(input: EarlyCheckInput, deps: EarlyCheck
     }
     callable.set(entry, { sites, token: token.value });
   }
+  if (problems.length > 0) return { ok: false, verified, problems };
 
   // Step 2: one POST /registrar/domain-check per account per batch of 20
   // new-mode names. A CfApiError, a thrown request, an unreadable reply, or
