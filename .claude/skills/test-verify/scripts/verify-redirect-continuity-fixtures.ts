@@ -1755,14 +1755,12 @@ testAsync("verify-deployed-redirects CLI returns verdicts over local HTTP and TL
     const url = String(request.url ?? "/");
     const redirect = (status: number, location: string): void => { response.writeHead(status, { location }); response.end(); };
     const ok = (): void => { response.writeHead(200, { "content-type": "text/plain" }); response.end("ok"); };
-    if (host === CANON && url === "/old") return redirect(301, "/new");
-    if (host === CANON && url === "/old/") return redirect(301, "/new");
-    if (host === CANON && url === "/out") return redirect(301, "https://outside.example.com/out");
-    if (host === CANON && url === "/out/") return redirect(301, "https://outside.example.com/out");
-    if (host === CANON && ["/new", "/live", "/"].includes(url)) return ok();
-    if (host === ALIAS) return redirect(301, `https://${CANON}${url === "/" ? "/" : url}`);
-    if (host === "outside.example.com") return ok();
-    response.writeHead(404).end();
+    const canonRedirect = ["/old", "/old/"].includes(url) ? "/new" : (["/out", "/out/"].includes(url) ? "https://outside.example.com/out" : undefined);
+    if (host === CANON && canonRedirect !== undefined) redirect(301, canonRedirect);
+    else if (host === CANON && ["/new", "/live", "/"].includes(url)) ok();
+    else if (host === ALIAS) redirect(301, `https://${CANON}${url === "/" ? "/" : url}`);
+    else if (host === "outside.example.com") ok();
+    else response.writeHead(404).end();
   };
   const httpHandler = (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse): void => {
     const url = String(request.url ?? "/");
