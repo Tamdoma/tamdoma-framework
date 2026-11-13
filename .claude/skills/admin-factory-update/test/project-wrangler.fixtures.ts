@@ -13,12 +13,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { CANONICAL_URL, DUMMY_ORIGIN, git, publishRelease } from "./fixture-harness";
-import { fileURLToPath } from "node:url";
+import { CANONICAL_URL, DUMMY_ORIGIN, WORKTREE_ROOT, cloneSharedFramework, git, publishFixtureRelease, requirePinned } from "./fixture-harness";
 
 const NL = String.fromCharCode(10);
-const LIVE_ROOT = path.normalize(fileURLToPath(new URL("../../../..", import.meta.url)));
-const GENESIS_RUNNER = path.join(LIVE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
+const GENESIS_RUNNER = path.join(WORKTREE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
 const OLD_BASE = "5234db4668636cd438d31e14199d17a2cd65e601";
 const CANONICAL_SSH = "git@github.com:Tamdoma/tamdoma-framework.git";
 
@@ -44,16 +42,13 @@ const spawnBun = (script: string, cwd: string, args: readonly string[]): { exitC
 
 // Framework clone at the leaf head; the release holds the real manifest and
 // lockfile, including the wrangler devDependency this leaf adds.
-git(tmpRoot, ["clone", "-q", LIVE_ROOT, frameworkDir]);
-git(frameworkDir, ["checkout", "-q", "-B", "main", "HEAD"]);
-git(frameworkDir, ["config", "user.email", "fixtures@example.com"]);
-git(frameworkDir, ["config", "user.name", "Fixture Runner"]);
-git(frameworkDir, ["config", "commit.gpgsign", "false"]);
-const releaseSha = publishRelease(frameworkDir);
+cloneSharedFramework(frameworkDir, "HEAD");
+requirePinned(frameworkDir, [OLD_BASE]);
+const releaseSha = publishFixtureRelease(frameworkDir);
 
 // Consumer at the old base; no pre-install — the updater's own install step
 // materializes node_modules from the merged manifest and lockfile.
-git(tmpRoot, ["clone", "-q", frameworkDir, consumerDir]);
+git(tmpRoot, ["clone", "-q", "--shared", frameworkDir, consumerDir]);
 git(consumerDir, ["reset", "--hard", "-q", OLD_BASE]);
 git(consumerDir, ["config", "user.email", "fixtures@example.com"]);
 git(consumerDir, ["config", "user.name", "Fixture Runner"]);
