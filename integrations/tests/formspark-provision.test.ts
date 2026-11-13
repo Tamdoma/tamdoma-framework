@@ -456,6 +456,87 @@ describe('room check (criterion 5)', () => {
     expect(postCalls(calls)).toHaveLength(0);
     expect(patchCalls(calls)).toHaveLength(0);
   });
+
+  test.each<[number, string[], number]>([
+    [88, [], 1],
+    [89, ['workspace-near-form-cap'], 1],
+    [100, [], 0]
+  ])('existing + missing total %s reaches the near-cap note but never replaces form-cap', async (existing, infoTypes, posts) => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm()]);
+    const calls = stubApi({
+      formCount: () => jsonResponse(200, {
+        data: Array.from({ length: existing }, (_v, index) => ({ id: `existing-${index}` })),
+        hasMore: false,
+        nextCursor: null
+      })
+    });
+    const result = await provision(makeCtx(repo));
+
+    expect((result.info as Problem[]).map((entry) => entry.type)).toEqual(infoTypes);
+    const nearCap = (result.info as Problem[]).find((entry) => entry.type === 'workspace-near-form-cap');
+    if (nearCap) {
+      expect(nearCap.key).toBe(WS_ID);
+      expect(nearCap.detail).toContain(WS_ID);
+      expect(nearCap.detail).toContain(String(existing + 1));
+      expect(nearCap.detail).toContain('100');
+    }
+    expect(problemTypes(result)).toEqual(existing + 1 > 100 ? ['form-cap'] : []);
+    expect(postCalls(calls)).toHaveLength(posts);
+    expect(formCountCalls(calls)).toHaveLength(1);
+  });
+});
+
+describe('allowance floor info (criteria 4 and 11)', () => {
+  test('a non-FREE configured workspace below the 5000-submission floor gets a workspace-low-quota info entry', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm()]);
+    writeReceipt(repo, [receiptEntry({ protection: 'ready' })]);
+    const calls = stubApi({
+      workspaces: () => jsonResponse(200, {
+        data: [{ id: WS_ID, name: 'Agency', plan: 'BUNDLE_50000', submissionsQuota: 4999 }],
+        hasMore: false,
+        nextCursor: null
+      }),
+      forms: new Map([['form-1', formBack('form-1', WS_ID, { spamProtection: 'BOTPOISON' })]])
+    });
+    const result = await provision(makeCtx(repo));
+
+    expect(result.ok).toBe(true);
+    expect(result.status).toBe('ready');
+    expect(result.problems).toEqual([]);
+    const info = result.info as Problem[];
+    expect(info.map((entry) => entry.type)).toEqual(['workspace-low-quota']);
+    expect(info[0]?.key).toBe(WS_ID);
+    expect(info[0]?.detail).toContain(WS_ID);
+    expect(info[0]?.detail).toContain('BUNDLE_50000');
+    expect(info[0]?.detail).toContain('4999');
+    // no API call beyond today's reads: /me, /workspaces, one recorded-form GET
+    expect(calls.map((call) => `${call.method} ${call.pathname}`)).toEqual([
+      'GET /me',
+      'GET /workspaces',
+      'GET /forms/form-1'
+    ]);
+  });
+
+  test('exactly 5000 remaining and a FREE workspace produce no low-quota info', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm()]);
+    writeReceipt(repo, [receiptEntry({ protection: 'ready' })]);
+    const cases: Array<[string, () => Response, string[]]> = [
+      ['5000', () => jsonResponse(200, { data: [{ id: WS_ID, plan: 'BUNDLE_50000', submissionsQuota: 5000 }], hasMore: false, nextCursor: null }), []],
+      ['FREE', () => jsonResponse(200, { data: [{ id: WS_ID, plan: 'FREE', submissionsQuota: 4000 }], hasMore: false, nextCursor: null }), ['workspace-free']]
+    ];
+    for (const [_label, responder, expectedProblems] of cases) {
+      stubApi({
+        workspaces: responder,
+        forms: new Map([['form-1', formBack('form-1', WS_ID, { spamProtection: 'BOTPOISON' })]])
+      });
+      const result = await provision(makeCtx(repo));
+      expect((result.info as Problem[]).filter((entry) => entry.type === 'workspace-low-quota')).toEqual([]);
+      expect(problemTypes(result)).toEqual(expectedProblems);
+    }
+  });
 });
 
 describe('create loop (criterion 6)', () => {
