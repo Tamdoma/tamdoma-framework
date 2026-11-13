@@ -1,0 +1,33 @@
+{
+  "url_path": "/",
+  "width": 1024,
+  "height": 800,
+  "state": "header",
+  "header_fit": {
+    "form": "inline",
+    "wrapped": false,
+    "broken_labels": 0,
+    "label_lines": [
+      {
+        "text": "Emergency Drain Repairs",
+        "lines": 3
+      },
+      {
+        "text": "Water Heater Installs",
+        "lines": 3
+      },
+      {
+        "text": "Service Area Map",
+        "lines": 2
+      },
+      {
+        "text": "Book a Same Day Visit",
+        "lines": 3
+      }
+    ],
+    "overflow_px": 0,
+    "links": 3,
+    "rows": 1
+  },
+  "failed_requests": []
+}

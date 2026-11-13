@@ -1,0 +1,5 @@
+name: nav-wrap
+network_id: u7-navwrap-net
+reviewed: u7-judge
+expected:
+  result: fail

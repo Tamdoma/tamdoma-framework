@@ -390,7 +390,35 @@ describe('rendered-review case machinery', () => {
           .map((entry) => entry.name)
           .sort()
       : [];
-    expect(names).toEqual(['distinct-15', 'photo-carry', 'stub']);
+    expect(names).toEqual(['distinct-15', 'nav-wrap', 'photo-carry', 'stub']);
+  });
+
+  // label-lines criterion 7: the nav-wrap case's reviewed site wraps its
+  // inline bar labels between words at 1024 (the case capture lists them in
+  // label_lines), and its recorded real reviewer session fails the home
+  // header P1 entry at 1024 with a design finding naming each wrapped label.
+  test('nav-wrap recording fails the 1024 home header with a design finding naming the wrapped labels', async () => {
+    const caseLib = await import('./lib/rendered-review-case');
+    const records = await import('../../skills/_shared/libraries/satellite-review-records');
+    const dir = renderedReviewCaseDirs(path.join(FIXTURE_ROOT, 'rendered-review')).find((entry) => entry.name === 'nav-wrap');
+    expect(dir, 'nav-wrap case committed').toBeDefined();
+    const { caseDir, recordingDir } = dir as { caseDir: string; recordingDir: string };
+    const kase = caseLib.loadRenderedReviewCase(caseDir);
+    const capture = loadJson(path.join(caseDir, 'sites', kase.reviewed, '08-review/capture/home-1024-header.json')) as {
+      header_fit: { label_lines: { text: string; lines: number }[] };
+    };
+    const wrapped = capture.header_fit.label_lines;
+    expect(wrapped.length).toBeGreaterThan(0);
+    const review = records.parseSiteReviewValue(loadJson(path.join(
+      recordingDir, 'files/seo/satellite-network', kase.network_id, kase.reviewed, '08-review/site-review.json',
+    )));
+    const entry = review.p1.find((p) => p.url_path === '/' && p.width === 1024 && p.state === 'header');
+    expect(entry?.result).toBe('fail');
+    const flat = (text: string): string => text.toLowerCase().replace(/\s+/g, ' ');
+    const design = review.findings.filter((finding) => finding.kind === 'design').map((finding) => flat(finding.failure));
+    for (const label of wrapped) {
+      expect(design.some((failure) => failure.includes(flat(label.text))), 'a design finding names ' + label.text).toBe(true);
+    }
   });
 
   // A recording made before a rubric change replays a stale judgment input.
@@ -468,7 +496,7 @@ describe('rendered-review case machinery', () => {
         '',
       ].join('\n'));
       const dirs = caseLib.renderedReviewCaseDirs(kindRoot);
-      expect(dirs.map((entry) => entry.name)).toEqual(['distinct-15', 'photo-carry', 'stub', 'zz-second']);
+      expect(dirs.map((entry) => entry.name)).toEqual(['distinct-15', 'nav-wrap', 'photo-carry', 'stub', 'zz-second']);
       const second = dirs.find((entry) => entry.name === 'zz-second');
       expect(second).toBeDefined();
       const kase = caseLib.loadRenderedReviewCase((second as { caseDir: string }).caseDir);

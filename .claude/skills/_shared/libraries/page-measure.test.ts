@@ -217,6 +217,7 @@ const FIXTURE_HTML = [
         form: "inline",
         wrapped: false,
         broken_labels: 0,
+        label_lines: [],
         overflow_px: 0,
         links: 3,
         rows: 1,
@@ -235,6 +236,7 @@ const FIXTURE_HTML = [
         form: "collapsed",
         wrapped: false,
         broken_labels: 0,
+        label_lines: [],
         overflow_px: 0,
         links: 0,
         rows: 0,
@@ -401,6 +403,7 @@ const FIXTURE_HTML = [
         form: "both",
         wrapped: false,
         broken_labels: 0,
+        label_lines: [],
         overflow_px: 0,
         links: 2,
         rows: 1,
@@ -1702,6 +1705,7 @@ describe("package chrome measurement", () => {
       form: "inline",
       wrapped: false,
       broken_labels: 0,
+      label_lines: [],
       overflow_px: 0,
       links: 3,
       rows: 1,
@@ -1781,6 +1785,7 @@ describe("package chrome measurement", () => {
       form: "collapsed",
       wrapped: false,
       broken_labels: 0,
+      label_lines: [],
       overflow_px: 0,
       links: 0,
       rows: 0,
@@ -1793,6 +1798,7 @@ describe("package chrome measurement", () => {
       form: "none",
       wrapped: false,
       broken_labels: 0,
+      label_lines: [],
       overflow_px: 0,
       links: 0,
       rows: 0,
@@ -1820,6 +1826,7 @@ describe("package chrome measurement", () => {
       form: "inline",
       wrapped: false,
       broken_labels: 0,
+      label_lines: [],
       overflow_px: 0,
       links: 3,
       rows: 1,
@@ -1855,6 +1862,7 @@ describe("package chrome measurement", () => {
       form: "collapsed",
       wrapped: false,
       broken_labels: 0,
+      label_lines: [],
       overflow_px: 0,
       links: 0,
       rows: 0,
@@ -2371,5 +2379,223 @@ describe("capture-settle", () => {
       await held.close();
       await instant.close();
     }
+  }, 240000);
+});
+
+// label-lines: header_fit.label_lines lists each measured control whose
+// label takes more than one line, in the desktop shape (measureHeaderFit) and
+// the phone shape (measurePhoneHeader). Synthetic package-like chrome served
+// through serveStatic; labels are synthetic (N6 not consumed).
+describe("label-lines header measure", () => {
+  let browser: Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>> | null = null;
+  let server: Awaited<ReturnType<typeof serveStatic>> | null = null;
+  let root = "";
+
+  const LOGO = '<img class="site-logo" src="/logo.svg" width="96" height="24" alt="">';
+  const ICON = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20"/></svg>';
+  const page = (css: string, header: string, body = ""): string =>
+    [
+      '<!doctype html><html lang="en"><head><style>',
+      "body { margin: 0; font-family: sans-serif; font-size: 16px; }",
+      ".site-header { padding: 0.5rem 1rem; background: #fff; }",
+      ".site-header > .container { display: flex; align-items: center; gap: 1rem; }",
+      ".site-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; }",
+      ".site-nav a, .cta, .site-nav summary { display: inline-block; }",
+      ".site-menu > summary { list-style: none; cursor: pointer; }",
+      ".site-menu > summary::-webkit-details-marker { display: none; }",
+      ".site-menu > nav { position: fixed; top: 3rem; left: 0; width: 4rem; background: #fff; }",
+      ".site-nav-group > ul { position: absolute; width: 4rem; }",
+      ".sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: normal !important; }",
+      css,
+      "</style></head><body>",
+      header,
+      body,
+      "</body></html>",
+    ].join("\n");
+  const header = (inner: string): string =>
+    '<header class="site-header"><div class="container">' + inner + "</div></header>";
+
+  // Inline bar plus CTA that wrap between words at 1024 and fit at 1440;
+  // the second label sits inside a nested span.
+  const BAR =
+    '<a href="/">' + LOGO + "</a>" +
+    '<nav class="site-nav" aria-label="Site"><ul>' +
+    '<li><a href="/drains">Emergency Drain Repairs</a></li>' +
+    '<li><a href="/heaters"><span>Water Heater Installs</span></a></li>' +
+    '<li><a href="/area">Service Area Map</a></li>' +
+    "</ul></nav>" +
+    '<a class="cta" href="#contact">Book a Same Day Visit</a>';
+  const BAR_CSS = "@media (max-width: 1100px) { .site-nav a, .cta { max-width: 6rem; } }";
+  const BAR_LABELS = ["Emergency Drain Repairs", "Water Heater Installs", "Service Area Map", "Book a Same Day Visit"];
+
+  const setup = async (): Promise<{
+    b: Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>>;
+    url: (name: string) => string;
+  }> => {
+    if (browser === null) {
+      root = mkdtempSync(join(tmpdir(), "pm-label-lines-"));
+      browser = await pageMeasure.launchIsolatedBrowser();
+      server = await serveStatic(root, null);
+      writeFileSync(
+        join(root, "logo.svg"),
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24"><rect width="96" height="24"/></svg>',
+      );
+      const write = (name: string, html: string): void => writeFileSync(join(root, name), html);
+      write("bar.html", page(BAR_CSS, header(BAR)));
+      // Phone: wordmark brand, closed menu whose panel links would wrap if
+      // measured, a one-line toggle and a CTA that wraps (or stays short).
+      const phone = (cta: string): string =>
+        page(
+          ".cta { max-width: 6rem; } .site-menu > nav a { display: inline-block; width: 3rem; }",
+          header(
+            '<a href="/">Mesa Verde Plumbing Company</a>' +
+              '<details class="site-menu"><summary><span class="menu-label">Menu</span></summary>' +
+              '<nav><ul><li><a href="/drains">Emergency Drain Repairs</a></li><li><a href="/area">Service Area Map</a></li></ul></nav></details>' +
+              cta,
+          ),
+        );
+      write("phone-wrap.html", phone('<a class="cta" href="tel:5550100">Call for a Free Quote Today</a>'));
+      write("phone-short.html", phone('<a class="cta" href="tel:5550100">Call</a>'));
+      // Brand rule: logo-linked mark, text wordmark to /, a Home list item
+      // to /, a #contact CTA, an external-root CTA and a closed nav-group
+      // whose panel links would wrap; every label narrow enough to wrap.
+      write(
+        "brand-mix.html",
+        page(
+          ".site-header a, .site-nav summary { display: inline-block; max-width: 5rem; } .site-nav-group > ul a { width: 3rem; }",
+          header(
+            '<a href="/">' + LOGO + "</a>" +
+              '<a href="/">Mesa Verde Plumbing Company</a>' +
+              '<nav class="site-nav" aria-label="Site"><ul>' +
+              '<li><a href="/">Home Sweet Home</a></li>' +
+              '<li><details class="site-nav-group"><summary>Help</summary><ul>' +
+              '<li><a href="/drains">Emergency Drain Repairs</a></li><li><a href="/area">Service Area Map</a></li>' +
+              "</ul></details></li>" +
+              "</ul></nav>" +
+              '<a class="cta" href="#contact">Book a Same Day Visit</a>' +
+              '<a class="cta" href="https://partner.example/">Visit Our Partner Site</a>',
+          ),
+        ),
+      );
+      // A logo-linked brand whose own text wraps.
+      write(
+        "brand-logo.html",
+        page(
+          ".brand { display: inline-block; max-width: 5rem; }",
+          header('<a class="brand" href="/">' + LOGO + "Mesa Verde Plumbing Company</a>"),
+        ),
+      );
+      // Desktop inline nav rendered inside details.site-menu ul.
+      write(
+        "menu-inline.html",
+        FIXTURE_HTML.replace(
+          '<li><a href="/a">A</a></li><li><a href="/b">B</a></li><li><a href="/c">C</a></li>',
+          '<li><a href="/a">Emergency Drain Repairs</a></li><li><a href="/b">Service Area Map</a></li>',
+        ).replace(
+          "</style>",
+          ".site-header nav a { display: inline-block; max-width: 5rem; white-space: normal; } </style>",
+        ),
+      );
+      // No chrome root and no visible list: a wrapping link outside both.
+      write(
+        "no-root.html",
+        page(
+          ".plain a { display: inline-block; max-width: 5rem; }",
+          '<div class="plain"><a href="/about">About Our Family Business</a></div>',
+        ),
+      );
+      // Tolerance fixtures: icon-only controls, <br>, soft-hyphen split CTA
+      // outside the lists, one-line labels with a tall inline icon and mixed
+      // font sizes.
+      write(
+        "shapes.html",
+        page(
+          ".site-header a, .site-header button { white-space: nowrap; } .hy { display: inline-block; width: 3.2rem; white-space: normal !important; hyphens: manual; }",
+          header(
+            '<a href="/">' + LOGO + "</a>" +
+              '<button type="button" aria-label="Search">' + ICON + "</button>" +
+              '<a href="/cart">' + ICON + '<span class="sr-only">Shopping cart contents</span></a>' +
+              '<a href="/drain-cleaning">Drain<br>Cleaning</a>' +
+              '<a class="hy" href="#quote">Water&shy;proofing</a>' +
+              '<a href="/call"><svg width="36" height="36" style="vertical-align: middle" aria-hidden="true"><rect width="36" height="36"/></svg> Call Now</a>' +
+              '<a href="/print"><span style="font-size: 28px">Big</span> <small style="font-size: 11px">small print</small></a>',
+          ),
+        ),
+      );
+      // broken_labels: a mid-word split inside a nested span in a list item.
+      write(
+        "nested-broken.html",
+        page(
+          ".site-nav a { max-width: 3.5ch; overflow-wrap: anywhere; }",
+          header('<nav class="site-nav" aria-label="Site"><ul><li><a href="/a"><span>Antidisestablishment</span></a></li></ul></nav>'),
+        ),
+      );
+    }
+    return {
+      b: browser,
+      url: (name: string) => `${(server as Awaited<ReturnType<typeof serveStatic>>).origin}/${name}`,
+    };
+  };
+
+  afterAll(async () => {
+    if (server !== null) await server.close();
+    if (browser !== null) await pageMeasure.closeBrowser(browser);
+    if (root !== "") rmSync(root, { recursive: true, force: true });
+  });
+
+  const texts = (list: { text: string; lines: number }[]): string[] => list.map((entry) => entry.text).sort();
+
+  test("criterion 1, 5: wrapped inline labels and CTA at 1024 are listed once each, none at 1440", async () => {
+    const { b, url } = await setup();
+    const narrow = await pageMeasure.measureHeaderFit(b, url("bar.html"), 1024, 800, null);
+    expect(texts(narrow.label_lines)).toEqual([...BAR_LABELS].sort());
+    for (const entry of narrow.label_lines) expect(entry.lines).toBeGreaterThan(1);
+    // Between-word wraps never raise broken_labels.
+    expect(narrow.broken_labels).toBe(0);
+    const wide = await pageMeasure.measureHeaderFit(b, url("bar.html"), 1440, 800, null);
+    expect(wide.label_lines).toEqual([]);
+  }, 240000);
+
+  test("criterion 2, 3: phone CTA listed when it wraps; toggle, wordmark and closed panel links never", async () => {
+    const { b, url } = await setup();
+    for (const width of [360, 390]) {
+      const wrapped = await pageMeasure.measurePhoneHeader(b, url("phone-wrap.html"), width, 800, null);
+      expect(texts(wrapped.label_lines)).toEqual(["Call for a Free Quote Today"]);
+      expect(wrapped.label_lines[0].lines).toBeGreaterThan(1);
+      const short = await pageMeasure.measurePhoneHeader(b, url("phone-short.html"), width, 800, null);
+      expect(short.label_lines).toEqual([]);
+    }
+  }, 240000);
+
+  test("criterion 3: brand never listed; #contact, external-root and Home item listed; closed group panels and rootless pages not", async () => {
+    const { b, url } = await setup();
+    const mix = await pageMeasure.measureHeaderFit(b, url("brand-mix.html"), 1440, 800, null);
+    expect(texts(mix.label_lines)).toEqual(["Book a Same Day Visit", "Home Sweet Home", "Visit Our Partner Site"]);
+    const logo = await pageMeasure.measureHeaderFit(b, url("brand-logo.html"), 1440, 800, null);
+    expect(logo.label_lines).toEqual([]);
+    const menuInline = await pageMeasure.measureHeaderFit(b, url("menu-inline.html"), 1440, 800, null);
+    expect(menuInline.form).toBe("inline");
+    expect(texts(menuInline.label_lines)).toEqual(["Emergency Drain Repairs", "Service Area Map"]);
+    const noRootFit = await pageMeasure.measureHeaderFit(b, url("no-root.html"), 1440, 800, null);
+    expect(noRootFit.label_lines).toEqual([]);
+    const noRootPhone = await pageMeasure.measurePhoneHeader(b, url("no-root.html"), 390, 800, null);
+    expect(noRootPhone.label_lines).toEqual([]);
+  }, 240000);
+
+  test("criterion 4, 5: icon-only skipped, <br> and hyphen counted, one-line icon and mixed sizes skipped", async () => {
+    const { b, url } = await setup();
+    const fit = await pageMeasure.measureHeaderFit(b, url("shapes.html"), 1440, 800, null);
+    expect(fit.label_lines).toEqual([
+      { text: "Drain Cleaning", lines: 2 },
+      { text: "Waterproofing", lines: 2 },
+    ]);
+    // The hyphen-split CTA sits outside the lists: broken_labels stays 0.
+    expect(fit.broken_labels).toBe(0);
+  }, 240000);
+
+  test("criterion 5: broken_labels counts a mid-word split inside a nested span", async () => {
+    const { b, url } = await setup();
+    const fit = await pageMeasure.measureHeaderFit(b, url("nested-broken.html"), 1440, 800, null);
+    expect(fit.broken_labels).toBe(1);
   }, 240000);
 });

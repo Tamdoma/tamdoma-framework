@@ -1,0 +1,33 @@
+{
+  "url_path": "/404",
+  "width": 1440,
+  "overflow_x_px": 0,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    "main"
+  ],
+  "contrast_pairs": [],
+  "reduced_motion_visibility": {
+    "hidden_count": 0,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 0,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [],
+  "structure_signature": {
+    "section_order": [],
+    "sections": []
+  },
+  "stub": true
+}

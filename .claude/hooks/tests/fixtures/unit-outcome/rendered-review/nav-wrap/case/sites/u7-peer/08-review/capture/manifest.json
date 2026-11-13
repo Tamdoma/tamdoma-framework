@@ -1,0 +1,122 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "u7-peer",
+  "build_record_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "dist_tree_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        }
+      ]
+    },
+    {
+      "url_path": "/service",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "service-360.png",
+          "measured_json": "service-360.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "service-1440.png",
+          "measured_json": "service-1440.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "service-1440-scrolled.png",
+          "measured_json": "service-1440-scrolled.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        }
+      ]
+    }
+  ]
+}

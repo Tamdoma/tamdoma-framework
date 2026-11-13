@@ -291,6 +291,110 @@ const EXPR_LAST_LINK_VISIBLE = `JSON.stringify((() => {
     && r.bottom > 0 && r.top < window.innerHeight;
 })())`;
 
+// Header lists shared by the header-fit and phone-header evals
+// (label-lines): pooled .site-header/.site-topbar nav ul, nav.site-nav ul and
+// details.site-menu ul at document scope, deduped by element, top-level only
+// (grouped-site-nav D4), visible = non-empty rect under checkVisibilityCSS.
+// listItems pairs each visible list with its visible top-level items, the
+// group's summary or the li's anchor, each element once.
+const JS_HEADER_LISTS = `const shown = (el) => {
+    if (!el.checkVisibility({ checkVisibilityCSS: true })) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const visibleUls = [...new Set([
+    ...document.querySelectorAll('.site-header nav ul, .site-topbar nav ul'),
+    ...document.querySelectorAll('nav.site-nav ul'),
+    ...document.querySelectorAll('details.site-menu ul'),
+  ])].filter((u) => !u.parentElement?.closest('ul')).filter(shown);
+  const listItems = [];
+  for (const u of visibleUls) {
+    for (const li of u.querySelectorAll(':scope > li')) {
+      const a = li.querySelector(':scope > details.site-nav-group > summary') ?? li.querySelector(':scope > a');
+      if (a === null || !a.checkVisibility({ checkVisibilityCSS: true }) || listItems.some((e) => e.item === a)) continue;
+      listItems.push({ ul: u, item: a });
+    }
+  }`;
+
+// Label line walk shared by both header evals (label-lines): one Range walk
+// over a control's visible text descendants (parent visible under
+// checkVisibilityCSS and wider and taller than 1px, so the visually-hidden
+// label pattern drops out), each text node's non-empty client rects as
+// fragments. Fragments share a line when their vertical centres lie within
+// half the smaller fragment's height (mixed font sizes on one baseline stay
+// one line; the next line box never does). labelLines(el) returns
+// { text, lines, words } where words lists each word's fragments for the
+// broken_labels check. labelLineList(chromeRoot, items) reports every visible
+// a[href]/button/summary with text inside the chrome root plus the visible
+// top-level list items, deduped, minus the brand: an anchor holding
+// img.site-logo, or a same-origin anchor to / with no query and no hash that
+// is not a top-level list item.
+const JS_LABEL_LINES = `const lineCount = (rects) => {
+    const lines = [];
+    for (const r of rects) {
+      const mid = (r.top + r.bottom) / 2;
+      const line = lines.find((l) => Math.abs(l.mid - mid) < Math.min(l.h, r.height) / 2);
+      if (line === undefined) lines.push({ mid, h: r.height });
+    }
+    return lines.length;
+  };
+  const labelTexts = (el) => {
+    const out = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.nodeType === Node.ELEMENT_NODE) {
+        if (n.tagName === 'BR') out.push({ br: true });
+        continue;
+      }
+      if (n.textContent.trim() === '') { out.push({ space: true }); continue; }
+      const p = n.parentElement;
+      if (p.closest('script, style, template, noscript') !== null) continue;
+      if (!p.checkVisibility({ checkVisibilityCSS: true })) continue;
+      const pr = p.getBoundingClientRect();
+      if (pr.width <= 1 || pr.height <= 1) continue;
+      out.push({ node: n });
+    }
+    return out;
+  };
+  const labelLines = (el) => {
+    const range = document.createRange();
+    const rects = [];
+    const words = [];
+    let text = '';
+    for (const t of labelTexts(el)) {
+      if (t.br || t.space) { text += ' '; continue; }
+      const node = t.node;
+      text += node.textContent;
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0) rects.push(r);
+      let offset = 0;
+      for (const part of node.textContent.split(/(\\s+)/)) {
+        if (part.trim() !== '') {
+          range.setStart(node, offset);
+          range.setEnd(node, offset + part.length);
+          words.push([...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
+        }
+        offset += part.length;
+      }
+    }
+    return { text: text.replace(/\\u00ad/g, '').replace(/\\s+/g, ' ').trim(), lines: rects.length === 0 ? 0 : lineCount(rects), words };
+  };
+  const isBrand = (a, items) => {
+    if (a.tagName !== 'A') return false;
+    if (a.querySelector('img.site-logo') !== null) return true;
+    return a.origin === location.origin && a.pathname === '/' && a.search === '' && a.hash === '' && !items.includes(a);
+  };
+  const labelLineList = (chromeRoot, items) => {
+    const controls = [...new Set([...(chromeRoot === null ? [] : chromeRoot.querySelectorAll('a[href], button, summary')), ...items])];
+    const out = [];
+    for (const el of controls) {
+      if (!shown(el) || isBrand(el, items)) continue;
+      const { text, lines } = labelLines(el);
+      if (text !== '' && lines > 1) out.push({ text, lines });
+    }
+    return out;
+  };`;
+
 // Phone header fit on the chrome root (shipped topbar/header, else the
 // header element owning the site menu): the brand's rects against every
 // clipping ancestor up to the chrome root, page-level horizontal overflow,
@@ -298,8 +402,11 @@ const EXPR_LAST_LINK_VISIBLE = `JSON.stringify((() => {
 // (phone-chrome-fit D4, package-chrome-measure D1/D5).
 const EXPR_PHONE_HEADER = `JSON.stringify((() => {
   const chrome = ${JS_CHROME_ROOT};
+  ${JS_HEADER_LISTS}
+  ${JS_LABEL_LINES}
+  const label_lines = labelLineList(chrome, listItems.map((e) => e.item));
   const overflowX = Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  if (chrome === null) return { brand_clipped: false, brand_text: '', clip_ancestors: [], overflow_x_px: overflowX, toggle_visible: false };
+  if (chrome === null) return { brand_clipped: false, brand_text: '', clip_ancestors: [], label_lines, overflow_x_px: overflowX, toggle_visible: false };
   const clip_ancestors = [];
   let clipped = false;
   const clipName = (node) => node.tagName.toLowerCase() + (node.className ? '.' + String(node.className).replace(/\\s+/g, '.') : '');
@@ -380,6 +487,7 @@ const EXPR_PHONE_HEADER = `JSON.stringify((() => {
     brand_clipped: clipped,
     brand_text,
     clip_ancestors,
+    label_lines,
     overflow_x_px: overflowX,
     toggle_visible
   };
@@ -430,43 +538,31 @@ const EXPR_FIRST_VISIBLE_H2_ID = `JSON.stringify((() => {
   return h2 ? h2.id : null;
 })())`;
 
-// Rows and horizontal overflow of the rendered desktop nav row: distinct
-// Desktop nav form (package-desktop-nav P-D5): hooked lists are
-// pooled .site-header/.site-topbar nav ul, nav.site-nav ul and
-// details.site-menu ul at document scope, deduped by element so a nav.site-nav
-// inside the menu counts once. A visible list is a non-empty rect under
-// checkVisibilityCSS; a visible details.site-menu > summary is the toggle.
-// Two distinct lists, or a toggle beside a list outside its disclosure,
-// report both; one list reports inline, a lone toggle collapsed, neither
-// none. links/rows/wrapped/
-// broken_labels/overflow_px measure only the visible lists, and only
-// top-level ones: grouped-site-nav D4 drops any ul nested under another ul
-// (a details.site-nav-group panel) and counts each top-level li once, its
-// item the group's summary or its anchor, so an open panel's links never
-// become extra items, a second row, or a 'both' form. rows groups
+// Desktop nav form (package-desktop-nav P-D5): lists and their top-level
+// items come from JS_HEADER_LISTS, so a nav.site-nav inside the menu counts
+// once and an open details.site-nav-group panel's links never become extra
+// items, a second row, or a 'both' form (grouped-site-nav D4). A visible
+// details.site-menu > summary is the toggle. Two distinct lists, or a toggle
+// beside a list outside its disclosure, report both; one list reports
+// inline, a lone toggle collapsed, neither none. links/rows/wrapped/
+// broken_labels/overflow_px measure only those top-level items. rows groups
 // link rects by top within 4px; wrapped needs a row holding >=2 links so a
-// single-column rail never wraps. broken_labels counts links whose
-// mid-word Range rects either span >1 top (a word split across lines) or
-// straddle the right viewport edge (a word clipped mid-word). overflow_px
+// single-column rail never wraps. broken_labels counts items with a word,
+// read through the shared JS_LABEL_LINES walk (nested text included), whose
+// fragments either form >1 line (a word split across lines) or straddle the
+// right viewport edge (a word clipped mid-word). label_lines lists every
+// measured control whose label takes >1 line (label-lines). overflow_px
 // compares link extents against both navBound and viewport edges, navBound
 // resolved ul.closest('nav.site-nav') ?? ul.closest('.container') ?? (pooled
 // ? ul : (headerRoot ?? ul)).
 const EXPR_HEADER_FIT = `JSON.stringify((() => {
   const headerRoot = ${JS_CHROME_ROOT};
   const pooled = headerRoot !== null && headerRoot.matches('.site-topbar, .site-header');
-  const visible = (el) => el.checkVisibility({ checkVisibilityCSS: true });
-  const uls = [...new Set([
-    ...document.querySelectorAll('.site-header nav ul, .site-topbar nav ul'),
-    ...document.querySelectorAll('nav.site-nav ul'),
-    ...document.querySelectorAll('details.site-menu ul'),
-  ])].filter((u) => !u.parentElement?.closest('ul'));
-  const visibleUls = uls.filter((u) => {
-    const r = u.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && visible(u);
-  });
+  ${JS_HEADER_LISTS}
+  ${JS_LABEL_LINES}
   const summary = document.querySelector('details.site-menu > summary');
-  const toggleVisible = summary !== null && visible(summary);
-  const links = [];
+  const toggleVisible = summary !== null && summary.checkVisibility({ checkVisibilityCSS: true });
+  const links = listItems.map((e) => e.item);
   let overflow = 0;
   const rowReps = [];
   const rowFor = (top) => {
@@ -477,52 +573,27 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
     return rowReps.length - 1;
   };
   const rowCounts = [];
-  for (const u of visibleUls) {
+  for (const { ul: u, item: a } of listItems) {
     const bound = u.closest('nav.site-nav') ?? u.closest('.container') ?? (pooled ? u : (headerRoot ?? u));
     const bounds = bound.getBoundingClientRect();
     const boundLeft = Math.max(bounds.left, 0);
     const boundRight = Math.min(bounds.right, window.innerWidth);
-    for (const li of u.querySelectorAll(':scope > li')) {
-      const a = li.querySelector(':scope > details.site-nav-group > summary') ?? li.querySelector(':scope > a');
-      if (a === null || !visible(a) || links.includes(a)) continue;
-      links.push(a);
-      const r = a.getBoundingClientRect();
-      const i = rowFor(r.top);
-      rowCounts[i] = (rowCounts[i] ?? 0) + 1;
-      overflow = Math.max(overflow, boundLeft - r.left, r.right - boundRight);
-    }
+    const r = a.getBoundingClientRect();
+    const i = rowFor(r.top);
+    rowCounts[i] = (rowCounts[i] ?? 0) + 1;
+    overflow = Math.max(overflow, boundLeft - r.left, r.right - boundRight);
   }
   const rows = rowReps.length;
   const wrapped = rows > 1 && rowCounts.some((c) => c >= 2);
-  const range = document.createRange();
   let broken = 0;
   for (const a of links) {
-    const texts = [...a.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE);
-    let bad = false;
-    for (const node of texts) {
-      const parts = node.textContent.split(/(\\s+)/);
-      let offset = 0;
-      for (const part of parts) {
-        if (part.trim() === '') {
-          offset += part.length;
-          continue;
-        }
-        range.setStart(node, offset);
-        range.setEnd(node, offset + part.length);
-        const wordTops = [];
-        for (const rect of range.getClientRects()) {
-          if (rect.left < window.innerWidth && rect.right > window.innerWidth) bad = true;
-          if (wordTops.some((t) => Math.abs(t - rect.top) > 4)) bad = true;
-          else wordTops.push(rect.top);
-        }
-        offset += part.length;
-      }
-    }
+    const bad = labelLines(a).words.some((rects) =>
+      rects.some((r) => r.left < window.innerWidth && r.right > window.innerWidth) || lineCount(rects) > 1);
     if (bad) broken += 1;
   }
   const both = visibleUls.length > 1 || (toggleVisible && visibleUls.some((u) => !summary.parentElement.contains(u)));
   const form = both ? 'both' : visibleUls.length > 0 ? 'inline' : toggleVisible ? 'collapsed' : 'none';
-  return { form, wrapped, broken_labels: broken, overflow_px: Math.round(Math.max(0, overflow)), links: links.length, rows };
+  return { form, wrapped, broken_labels: broken, label_lines: labelLineList(headerRoot, links), overflow_px: Math.round(Math.max(0, overflow)), links: links.length, rows };
 })())`;
 
 const EXPR_STRUCTURE = `JSON.stringify((() => {

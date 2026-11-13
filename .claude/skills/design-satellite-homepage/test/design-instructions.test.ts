@@ -294,6 +294,17 @@ describe("check-design-instructions", () => {
 		}
 	});
 
+	test("the site-design unit keeps inline bar labels and the header CTA on one line at 1024 and wider", () => {
+		// label-lines criterion 8: the unit text the design session reads holds
+		// one sentence naming the inline bar labels, the header CTA, one line
+		// and the 1024 floor; judged per sentence outside fences, not by wording.
+		const unit = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8").replace(/```[^\n]*\n[\s\S]*?\n```/g, " ");
+		const sentences = unit.split(/(?<=[.!?])\s+/);
+		const rule = sentences.find((sentence) =>
+			/inline/i.test(sentence) && /\bCTA\b/.test(sentence) && /one line/i.test(sentence) && sentence.includes("1024"));
+		expect(rule, "a sentence keeping inline bar labels and the header CTA on one line at 1024 and wider").toBeDefined();
+	});
+
 	test("the published client-link rule states the own-block contract", () => {
 		// footer-link-block criterion 4: the rule line the designer reads must
 		// carry the own-block clause the validator enforces, or the rendered

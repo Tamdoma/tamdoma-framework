@@ -1,0 +1,16 @@
+{
+  "url_path": "/",
+  "width": 1024,
+  "height": 800,
+  "state": "header",
+  "header_fit": {
+    "form": "inline",
+    "wrapped": false,
+    "broken_labels": 0,
+    "overflow_px": 0,
+    "links": 3,
+    "rows": 1
+  },
+  "failed_requests": [],
+  "stub": true
+}

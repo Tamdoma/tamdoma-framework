@@ -1,0 +1,131 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "u7-judge",
+  "build_record_hash": "e827b4df5d6c0602b2e3b4b960372fa376d6c5aa60071f2a11799513103bd172",
+  "dist_tree_hash": "92c46c535a319c8876c16541274dd560f6b894d353aa97d3f383cdfbbe32931b",
+  "measurement_hash": "7d420d72b428dca33bb22490e9e2b46900ba98358c0f8fa560a1a7071c7c3c4c",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "1d65e8ac74ed402a81b9275d15c3efff44de0e45a4b0a25dfd8b70520f0ba483"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "e8e348313ce8e6851165b97850e6994fe7eb74ffa33865355f0b229ba234f8c0"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "edac095037d576fbfe25453e41058c3fa6cc4f1bc288809be8493624a8b1531d"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "1d65e8ac74ed402a81b9275d15c3efff44de0e45a4b0a25dfd8b70520f0ba483"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "50313ba836505e56377e5475b35bb6d78334b3cec3df7756f9bbca8233ee42cd"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "487cec707ccc724be9191231fabefde099e1fff84ad7a8c99b79bd57135e8660"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "e8e348313ce8e6851165b97850e6994fe7eb74ffa33865355f0b229ba234f8c0"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1024-nav-groups.png",
+          "measured_json": "home-1024-nav-groups.json",
+          "png_sha256": "487cec707ccc724be9191231fabefde099e1fff84ad7a8c99b79bd57135e8660"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1440-nav-groups.png",
+          "measured_json": "home-1440-nav-groups.json",
+          "png_sha256": "e8e348313ce8e6851165b97850e6994fe7eb74ffa33865355f0b229ba234f8c0"
+        }
+      ]
+    },
+    {
+      "url_path": "/service",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "service-360.png",
+          "measured_json": "service-360.json",
+          "png_sha256": "ee6f27fb3a97d688996ec95a0aac23c3f4c0da47cb97862a9e7cdc48196bd00a"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "service-1440.png",
+          "measured_json": "service-1440.json",
+          "png_sha256": "e75ed0769bad46186ac011780eee002c3e3df9e753817461ec33f89c41a41fcb"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "4dad6973df779173fe37dbbea3c062636de5d89974c27d951a6ad0c3613bec31"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "3550247f8d30fa2a577f02a03b147a5fd8df1645e867bb6b99998f7394bf4b51"
+        }
+      ]
+    }
+  ]
+}

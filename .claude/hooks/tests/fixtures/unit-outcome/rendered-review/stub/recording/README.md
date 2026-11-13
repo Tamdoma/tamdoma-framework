@@ -59,3 +59,19 @@ grants no model lanes). The re-derivation is recorded as `re_derived` in
 evidence.json, and the rubric pin binds `re_derived.revision` to the current
 `rendered-satellite-review.md` bytes; a future rubric edit still requires a
 live re-record via the capture command above.
+
+## Re-derivation note (2026-11-13, label-lines)
+
+label-lines D7 changed the rendered-review rubric: the broken_labels code
+meaning, the new `label_lines` field with its P1 condition, and the line-77
+reword. Every header capture in this case measures `label_lines: []`, so the
+new condition cannot fire and the other changed lines read the same values.
+The case and mirror header JSONs gained `label_lines`, `seeded-files.json`
+hashes and byte counts were re-derived, and `re_derived` now binds the rubric
+at 300a8c2e63; no model call ran.
+
+Merge re-derivation (2026-11-13): after the rebase onto main's photo-carry rubric
+text (258bc65a48), `re_derived` binds the combined rubric at 97d9a9ebb5. This
+case has no photos.json entries, no carry file, an empty `photos` array and no
+`photo` finding, so the photo-carry lines cannot change its judgment. No other
+file changed and no model call ran.

@@ -34,7 +34,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { caseNavLabels } from './case-nav-labels';
+import { caseNavLabels, NAV_WRAP_CTA, NAV_WRAP_LABELS } from './case-nav-labels';
 
 const FIXTURE_ROOT = dirname(fileURLToPath(import.meta.url));
 const REPO = join(FIXTURE_ROOT, '..', '..', '..', '..', '..', '..');
@@ -594,13 +594,143 @@ async function buildCase(caseKind) {
   console.log(caseKind + ': built ' + caseDir);
 }
 
+// nav-wrap (label-lines D9): stub/case with u7-judge's dist replaced by a
+// package-like home whose inline bar labels and CTA wrap between words at
+// 1024, captured for real. u7-peer stays the stub peer.
+const NAV_WRAP_NETWORK = 'u7-navwrap-net';
+const NAV_WRAP_HREFS = ['/service', '/service#heaters', '/service#areas'];
+const NAV_WRAP_LOGO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#1e3a8a"/><path d="M12 28V12h6a6 6 0 0 1 0 12h-2v4z" fill="#fff"/></svg>');
+const NAV_WRAP_CSS = [
+  'body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2937;background:#faf6ef;line-height:1.5}',
+  '.site-header{background:#fff;border-bottom:1px solid #d6d0c4}',
+  '.site-header .container{max-width:1200px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:24px}',
+  '.site-logo{display:block;width:40px;height:40px}',
+  '.site-nav{margin-left:auto}',
+  '.site-nav ul{display:flex;align-items:flex-start;gap:20px;list-style:none;margin:0;padding:0}',
+  '.site-nav a,.site-menu a{color:#1f2937;font-weight:600;text-decoration:none}',
+  '.cta{background:#1e3a8a;color:#fff;font-weight:600;text-decoration:none;padding:10px 16px;border-radius:6px}',
+  '.site-menu{display:none;position:relative;margin-left:auto}',
+  '.site-menu summary{list-style:none;cursor:pointer;padding:8px 14px;border:1px solid #1f2937;border-radius:6px;font-weight:600}',
+  '.site-menu summary::-webkit-details-marker{display:none}',
+  '.site-menu ul{position:absolute;right:0;top:calc(100% + 8px);width:max-content;list-style:none;margin:0;padding:12px 16px;background:#fff;border:1px solid #d6d0c4;border-radius:6px}',
+  '.site-menu li+li{margin-top:8px}',
+  'main{max-width:720px;margin:0 auto;padding:32px 24px}',
+  '@media (max-width:1100px){.site-nav a,.cta{display:inline-block;max-width:6rem}}',
+  '@media (max-width:1023px){.site-nav,.cta{display:none}.site-menu{display:block}}',
+].join('\n');
+const navWrapPage = (title, main) => {
+  const items = NAV_WRAP_LABELS.map((label, k) => '<li><a href="' + NAV_WRAP_HREFS[k] + '">' + (k === 1 ? '<span>' + label + '</span>' : label) + '</a></li>').join('');
+  const menuItems = NAV_WRAP_LABELS.map((label, k) => '<li><a href="' + NAV_WRAP_HREFS[k] + '">' + label + '</a></li>').join('') + '<li><a href="#contact">' + NAV_WRAP_CTA + '</a></li>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>' + title + '</title><link rel="icon" href="data:,"><style>\n' + NAV_WRAP_CSS + '\n</style></head><body>' +
+    '<header class="site-header"><div class="container">' +
+    '<a href="/"><img class="site-logo" src="' + NAV_WRAP_LOGO + '" alt="Desert Line Plumbing home" width="40" height="40"></a>' +
+    '<nav class="site-nav" aria-label="Main"><ul>' + items + '</ul></nav>' +
+    '<a class="cta" href="#contact">' + NAV_WRAP_CTA + '</a>' +
+    '<details class="site-menu"><summary>Menu</summary><ul>' + menuItems + '</ul></details>' +
+    '</div></header><main>' + main + '</main></body></html>\n';
+};
+const NAV_WRAP_PAGES = {
+  'index.html': navWrapPage('Desert Line Plumbing', [
+    '<h1>Plumbing repairs across Tucson</h1>',
+    '<p>Desert Line Plumbing clears blocked drains, replaces failed water heaters and repairs leaking supply lines for homes across the Tucson valley. Every visit starts with a written, itemized quote.</p>',
+    '<h2 id="drain-repairs">Drain repairs</h2>',
+    '<p>Our crews carry cameras and cable machines on every truck, so most kitchen, bath and main-line clogs are cleared on the first visit. We show you the footage before any digging is discussed.</p>',
+    '<p>Water heater installs include haul-away of the old tank, a new expansion tank where code requires it, and a pressure test before we leave.</p>',
+    '<h2 id="contact">Contact</h2>',
+    '<p>Call 520-555-0142 between 7am and 7pm, Monday to Saturday, to book a visit.</p>',
+  ].join('')),
+  'service/index.html': navWrapPage('Services - Desert Line Plumbing', [
+    '<h1>Services</h1>',
+    '<p id="heaters">Water heater installs cover tank and tankless units, gas and electric, with permits pulled where the city requires them.</p>',
+    '<p id="areas">We serve Tucson, Marana, Oro Valley and Vail, with same-day slots held each morning for urgent calls.</p>',
+  ].join('')),
+  '404.html': navWrapPage('Page not found - Desert Line Plumbing', '<h1>Page not found</h1><p>That page is not here. Use the menu to find drain repairs, water heater installs or our service area.</p>'),
+};
+
+// Pre-launch gate: home-1024 header carries every bar label and the CTA in
+// label_lines with lines > 1; every other judge capture measures its pass
+// state. Returns failure lines.
+function navWrapGate(captureDir) {
+  const read = (name) => JSON.parse(readFileSync(join(captureDir, name), 'utf8'));
+  const failures = [];
+  const expect = (ok, line) => { if (!ok) failures.push(line); };
+  for (const name of readdirSync(captureDir).filter((n) => n.endsWith('.json') && n !== 'manifest.json').sort()) {
+    const m = read(name);
+    expect(m.failed_requests.length === 0, name + ': failed_requests ' + JSON.stringify(m.failed_requests));
+    if (m.state === undefined) {
+      expect(m.overflow_x_px === 0, name + ': overflow_x_px ' + m.overflow_x_px);
+      expect(m.console_errors.length === 0, name + ': console_errors ' + JSON.stringify(m.console_errors));
+    } else if (m.state === 'menu-open') {
+      const o = m.menu_open;
+      expect(o.open && o.controls > 0 && o.last_link_visible && o.closes.tap.closed && o.closes.tap.focus_on_toggle && o.js_off.opens && o.js_off.closes, name + ': menu_open ' + JSON.stringify(o));
+    } else if (m.state === 'header' && m.width < 1024) {
+      const h = m.header_fit;
+      console.log(name + ' label_lines=' + JSON.stringify(h.label_lines));
+      expect(!h.brand_clipped && h.overflow_x_px === 0 && h.toggle_visible && h.label_lines.length === 0, name + ': header_fit ' + JSON.stringify(h));
+    } else if (m.state === 'header') {
+      const h = m.header_fit;
+      console.log(name + ' form=' + h.form + ' label_lines=' + JSON.stringify(h.label_lines));
+      expect(h.form === 'inline' && !h.wrapped && h.broken_labels === 0 && h.overflow_px === 0, name + ': header_fit ' + JSON.stringify(h));
+      if (m.width === 1024) {
+        const wrappedTexts = h.label_lines.filter((l) => l.lines > 1).map((l) => l.text);
+        for (const text of [...NAV_WRAP_LABELS, NAV_WRAP_CTA]) expect(wrappedTexts.includes(text), name + ': label_lines missing ' + text);
+      } else {
+        expect(h.label_lines.length === 0, name + ': label_lines not empty');
+      }
+    } else {
+      console.log(name + ' ' + m.state + '=' + JSON.stringify(m[m.state.replace('-', '_')]));
+    }
+  }
+  return failures;
+}
+
+async function buildNavWrapCase() {
+  const siteId = 'u7-judge';
+  const caseDir = join(FIXTURE_ROOT, 'nav-wrap', 'case');
+  rmSync(caseDir, { recursive: true, force: true });
+  cpSync(join(FIXTURE_ROOT, 'stub', 'case'), caseDir, { recursive: true });
+  writeText(join(caseDir, 'case.yaml'), ['name: nav-wrap', 'network_id: ' + NAV_WRAP_NETWORK, 'reviewed: ' + siteId, 'expected:', '  result: fail', ''].join('\n'));
+  const config = JSON.parse(readFileSync(join(caseDir, 'network-config.json'), 'utf8'));
+  config.network_id = NAV_WRAP_NETWORK;
+  config.network_dilutor_ledger_path = '.spec/workspaces/seo/satellite-network/' + NAV_WRAP_NETWORK + '/ledger.json';
+  writeJson(join(caseDir, 'network-config.json'), config);
+  for (const name of ['review-manifest.yaml', '_batch-assignments.yaml']) {
+    const p = join(caseDir, name);
+    writeText(p, readFileSync(p, 'utf8').replaceAll('u7-review-net', NAV_WRAP_NETWORK));
+  }
+
+  const judgeCase = join(caseDir, 'sites', siteId);
+  rmSync(join(judgeCase, '07-build', 'dist'), { recursive: true, force: true });
+  rmSync(join(judgeCase, '08-review'), { recursive: true, force: true });
+  for (const [rel, html] of Object.entries(NAV_WRAP_PAGES)) writeText(join(judgeCase, '07-build', 'dist', rel), html);
+
+  const root = join(SCRATCH, 'nav-wrap', siteId);
+  cpSync(join(judgeCase, '07-build'), join(root, '07-build'), { recursive: true });
+  writeJson(join(root, '03-ia', 'sitemap.json'), { pages: [{ url_path: '/', page_kind: 'home', depth: 0 }, { url_path: '/service', page_kind: 'service', depth: 1 }] });
+  const browser = await launchIsolatedBrowser();
+  try {
+    await captureSite(root, browser);
+  } finally {
+    await closeBrowser(browser);
+  }
+  normalizeCaptures(root);
+  const failures = navWrapGate(join(root, '08-review', 'capture'));
+  if (failures.length > 0) throw new Error('nav-wrap gate failed:\n' + failures.join('\n'));
+  console.log('nav-wrap gate: pass');
+  cpSync(join(root, '08-review', 'capture'), join(judgeCase, '08-review', 'capture'), { recursive: true });
+  writeJson(join(judgeCase, '08-review', 'prior-review.json'), priorReview('nav-wrap', siteId, root));
+  console.log('nav-wrap: built ' + caseDir);
+}
+
 const only = (() => {
   const i = process.argv.indexOf('--case');
   return i === -1 ? null : process.argv[i + 1];
 })();
 const kinds = only === null ? ['distinct-15'] : [only];
 for (const kind of kinds) {
-  if (kind !== 'distinct-15') throw new Error('unknown case ' + kind);
-  await buildCase(kind);
+  if (kind === 'nav-wrap') await buildNavWrapCase();
+  else if (kind === 'distinct-15') await buildCase(kind);
+  else throw new Error('unknown case ' + kind);
 }
 console.log('done (scratch ' + SCRATCH + ')');

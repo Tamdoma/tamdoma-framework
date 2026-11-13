@@ -1,0 +1,15 @@
+{
+  "url_path": "/",
+  "width": 390,
+  "height": 800,
+  "state": "header",
+  "header_fit": {
+    "brand_clipped": false,
+    "brand_text": "",
+    "clip_ancestors": [],
+    "label_lines": [],
+    "overflow_x_px": 0,
+    "toggle_visible": true
+  },
+  "failed_requests": []
+}

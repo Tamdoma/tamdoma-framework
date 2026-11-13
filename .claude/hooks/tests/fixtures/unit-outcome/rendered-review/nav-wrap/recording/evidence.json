@@ -1,0 +1,97 @@
+{
+  "kind": "rendered-review",
+  "worker": "test-rendered-satellite-batch",
+  "slot": "meta-batch-slot-1",
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "low",
+    "Invoke the Skill tool with skill \"meta-batch-slot-1\" and args \".temp/unit-outcome-proof/handoffs/rendered-review.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "claude_version": "2.1.322",
+  "session_id": "938ca9e7-8ae7-4464-ae46-dc6b78cd383d",
+  "started_at": "2026-11-12T23:11:43.710Z",
+  "finished_at": "2026-11-12T23:12:59.837Z",
+  "wall_seconds": 76.13,
+  "dispatch": {
+    "session_id": "938ca9e7-8ae7-4464-ae46-dc6b78cd383d",
+    "skill": "meta-batch-slot-1",
+    "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
+    "tool_use_id": "toolu_01QRMdBLjsrQ9C6PGuMKccef",
+    "agent_id": "a2b2857ac6d73aacc",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/938ca9e7-8ae7-4464-ae46-dc6b78cd383d/subagents/agent-a2b2857ac6d73aacc.jsonl",
+    "dispatched_at": "2026-11-12T23:11:46.775Z",
+    "stopped_at": "2026-11-12T23:12:56.157Z"
+  },
+  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-13-unit-outcome-rendered-review-r1-b1.md",
+  "log_sha256": "e80885ad831dbbb58f8bdd873cdbe10c08348ab7230a2746adc815c8174d7ddf",
+  "facts": {
+    "skill": "test-rendered-satellite-batch",
+    "outcome": "DONE",
+    "coverage": {
+      "kind": "complete"
+    },
+    "units": [
+      {
+        "unit_id": "u7-judge",
+        "result": "done",
+        "outputs": [
+          "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
+        ],
+        "findings": [
+          "design: home header at 1024 — '.site-nav a, .cta' max-width:6rem (@media max-width:1100px) wraps all inline-bar labels and the CTA word-per-line"
+        ]
+      }
+    ],
+    "inventory": [
+      "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
+    ],
+    "local_plans": []
+  },
+  "facts_error": null,
+  "dispositions": [
+    {
+      "unit_id": "u7-judge",
+      "kind": "rendered-review",
+      "disposition": "complete",
+      "request_id": "sha256:1175df2d82c146d2c6d4a8bd4a1694c80433ad545c936dfb88662cb7745c2cca",
+      "attempt_id": "unit-outcome-rendered-review-r1-b1",
+      "artifact_revision": {
+        "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "d3bf171c03fdd0ea00efa19601fa43d559ecdc22a66a1fc1fd2071225e83a3ed",
+        "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "d3bf171c03fdd0ea00efa19601fa43d559ecdc22a66a1fc1fd2071225e83a3ed"
+      },
+      "input_revision": "sha256:4ed713bda655e1ac88dfb257e7df516b4c7561e5cb29f74b5cab8b1927f686e5",
+      "evidence": {
+        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-13-unit-outcome-rendered-review-r1-b1.md",
+        "result": "done",
+        "outputs": [
+          "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
+        ],
+        "findings": [
+          "design: home header at 1024 — '.site-nav a, .cta' max-width:6rem (@media max-width:1100px) wraps all inline-bar labels and the CTA word-per-line"
+        ]
+      },
+      "recorded_at": "2026-11-12T23:12:59.808Z",
+      "log_fingerprint": "e80885ad831dbbb58f8bdd873cdbe10c08348ab7230a2746adc815c8174d7ddf"
+    }
+  ],
+  "eval_error": null,
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "date": "2026-11-12",
+  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/label-lines/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/nav-wrap/case",
+  "source_revision": "f383b9ffe145a34fed7418fbf830285a2fc29c23",
+  "re_derived": {
+    "at": "2026-11-13",
+    "revision": "97d9a9ebb51d042dd14fe45b5c7558ab464640a1",
+    "reason": "After the merge rebase onto origin/main 0345a2e6e9 the rendered-review rubric is main's photo-carry text (258bc65a48) plus label-lines D7. The photo-carry lines govern photos.json verdicts (the carry_path input, carried verdicts, a failure field on a fail verdict) and limit the photo finding to a photo visibly broken on the rendered page. This case has no photos.json entries and no carry file, its review has an empty photos array and no photo finding, and P1 is still judged for every captured page, so those lines cannot change this recording's judgment. The live session was recorded on the pre-rebase label-lines rubric, which already carried D7. Only this binding changed; no model call ran; the historical session, log, facts and dispositions remain unchanged. Prior artifact binding: f383b9ffe145a34fed7418fbf830285a2fc29c23."
+  }
+}
