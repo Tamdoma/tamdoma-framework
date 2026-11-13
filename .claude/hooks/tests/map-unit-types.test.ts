@@ -70,11 +70,18 @@ function templateRows(file: string): IaRow[] {
 
 const CORE: Readonly<Record<string, string>> = {
   '/': 'core-homepage',
-  '/about/': 'core-about',
-  '/contact/': 'core-contact',
-  '/privacy/': 'legal-page',
-  '/terms/': 'legal-page',
-  '/pricing/': 'core-pricing',
+  '/about': 'core-about',
+  '/contact': 'core-contact',
+  '/privacy': 'legal-page',
+  '/terms': 'legal-page',
+  '/pricing': 'core-pricing',
+};
+
+// Templates write routes in the project's route form; core bindings compare
+// the slash-free key so either producer spelling keeps the same assertion.
+const routeKey = (route: string): string => {
+  const key = route.replace(/\/+$/, '');
+  return key === '' ? '/' : key;
 };
 const CORE_DIRS: Readonly<Record<string, string>> = {
   'core-homepage': 'core-pages',
@@ -102,11 +109,11 @@ describe('every page row of the real architecture templates gets exactly one out
       const byRoute = new Map(out.map((p) => [p.route, p]));
       for (const row of rows) {
         const mapped = byRoute.get(row.route);
-        if (row.route in CORE) {
+        if (routeKey(row.route) in CORE) {
           // URL-keyed core routes keep their unit_type whatever TYPE the template gives them.
           expect(mapped, `${row.route} missing from stdout`).toBeDefined();
-          expect(mapped!.unit_type, `${row.route} TYPE ${row.type}`).toBe(CORE[row.route]);
-          expect(mapped!.output_relpath).toBe(`${CORE_DIRS[CORE[row.route]]}/${mapped!.unit_id}.md`);
+          expect(mapped!.unit_type, `${row.route} TYPE ${row.type}`).toBe(CORE[routeKey(row.route)]);
+          expect(mapped!.output_relpath).toBe(`${CORE_DIRS[CORE[routeKey(row.route)]]}/${mapped!.unit_id}.md`);
         } else if (row.type === 'CUSTOM') {
           expect(mapped, `${row.route} missing from stdout`).toBeDefined();
           expect(mapped!.unit_type, `${row.route} CUSTOM row`).toBe('custom-page');
