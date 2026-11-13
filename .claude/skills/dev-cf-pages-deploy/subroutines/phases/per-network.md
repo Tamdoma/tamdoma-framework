@@ -42,7 +42,7 @@ inputs:
 Run the complete deploy pipeline for every domain-ready site in the network:
 
 ```bash
-bun .claude/skills/dev-cf-pages-deploy/scripts/run-network.ts "$ARGUMENTS"
+bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-pages-deploy/scripts/run-network.ts "$ARGUMENTS"
 ```
 
 This path reconciles every `09-deploy/deploy_pending.json` holder in config order (an activated attempt whose dist or build record changed resets through `resetPendingAttempt`, writing a `DEPLOY_RESET_SUPERSEDED:<attempt>` failed `09-deploy` entry and removing the holder; a fully-recorded live site with no open cycle gets holder removal only), deploys each domain-ready site in `affectedSites` order and every site owing a deploy — a `DEPLOY_RESET_SUPERSEDED` marker after its last completed `09-deploy` entry — through the per-site deploy code under the same `domainReadyForDeploy`/`DEPLOYABLE_STATES` guards with neither hash-identical shortcut applying, publishes missing snapshots for hash-identical updates, halts `NETWORK_INCOMPLETE` naming each unfinished site, and renders the network STATUS through `runPerNetwork`.

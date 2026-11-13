@@ -36,7 +36,7 @@ The human gate is the sole approval. There is no candidate generation, no approv
 
 ## The purchase command
 
-Run `bun .claude/skills/dev-cf-domain-purchase/scripts/purchase-domains.ts <handoff.json>` with `inputs: {network_config_path, ledger_path, network_root}` (add `site_id` to scope one site) and `outputs: {log_path}`. The command is the only path that bills:
+Run `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-domain-purchase/scripts/purchase-domains.ts <handoff.json>` with `inputs: {network_config_path, ledger_path, network_root}` (add `site_id` to scope one site) and `outputs: {log_path}`. The env files supply the per-account `CF_<acct8>_API_TOKEN` Registrar tokens; a later file wins over an earlier one and a missing file is skipped. The command is the only path that bills:
 
 1. Reads the recorded `purchase_approval` through `checkPurchaseApproval` before any site spends money; a fully ready surface needs no approval and makes no call.
 2. Immediately before each POST, re-runs domain availability on the live `result.domains[]` reply shape and re-checks the planned name (`assertPlannedDomainRegistrable`: expected currency, recorded `tier: "standard"`, finite positive price) plus the recorded caps (`assertPurchaseWithinCaps` over spend summed from every live purchase log and `08-domain/superseded-*.json` whose status is not `failed`).

@@ -78,7 +78,7 @@ Deploy an assembled pitch presentation through the pitch lane.
 Run:
 
 ```bash
-bun .claude/skills/dev-cf-pages-deploy/scripts/run-per-pitch.ts "$ARGUMENTS"
+bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-pages-deploy/scripts/run-per-pitch.ts "$ARGUMENTS"
 ```
 
 The runner:

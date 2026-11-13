@@ -25,9 +25,9 @@ inputs:
 
 # Preflight
 
-For every assigned hosting account, first generate the operator readiness report from `data/operator-readiness.schema.json`. Aggregate missing account ids, token env-var names, unset token env vars, and human-only confirmations into one beginner-readable checklist. Do not continue into live Cloudflare calls until every assigned account is `ready_for_non_billable`.
+For every assigned hosting account, verify token presence, token identity, token scope, Registrar enrollment, billing currency, and optional zone-capacity threshold before any live purchase call.
 
-Then verify token identity, token scope, Registrar enrollment, ToS acceptance, default payment method, billing currency, privacy/redaction readiness, and optional zone-capacity threshold.
+The confirmations no API read proves stay manual and are recorded as operator confirmations, not checklist items a file generates: the account's default payment method, the default registrant contact, acceptance of the Registrar agreement, the token's write permission for registration, and privacy/redaction defaults for the intended TLDs.
 
 For uncertain Cloudflare endpoints, switch on `data/empirical-verification-decisions.json`:
 

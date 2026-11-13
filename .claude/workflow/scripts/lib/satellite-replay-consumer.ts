@@ -364,7 +364,7 @@ export function offlineLedgerInitSpawn(consumerRoot: string, configPath: string)
   }));
   return {
     argv: ['--preload', path.join(consumerRoot, '.claude/skills/arch-plan-satellite-network/test/init-preload.ts')],
-    env: { HOSTING_LEDGER_SEED: JSON.stringify(seed), HOSTING_LEDGER_ORIGIN: 'https://replay.local/replay/consumer' }
+    env: { HOSTING_LEDGER_SEED: JSON.stringify(seed), HOSTING_LEDGER_ORIGIN: 'https://replay.local/replay/consumer', INIT_CHECK_FIXTURE: 'ok' }
   };
 }
 

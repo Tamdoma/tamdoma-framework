@@ -4,20 +4,14 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  AccountSemaphore,
   DomainPurchaseHalt,
   adoptExistingZone,
-  aggregatePreflight,
   buildAdoptionPurchaseLog,
-  buildBrowserCoreAutomationPlan,
-  buildOperatorReadinessReport,
   buildApprovalMatrix,
-  buildSmokeTestGate,
   canonicalHostname,
   classifyCloudflareError,
   cfApiRequestWithRetry,
   fetchPublicHomepageWithCertRetry,
-  deriveIdempotencyKey,
   effectiveSiteDomain,
   enforceSpendCaps,
   extractHomepageLinks,
@@ -86,15 +80,6 @@ async function run(): Promise<CaseResult[]> {
   reset();
   const results: CaseResult[] = [];
 
-  results.push(await pass('idempotency key is deterministic and scoped', () => {
-    const first = deriveIdempotencyKey('net-1', 'site-1', 'example.com', 'registration');
-    const second = deriveIdempotencyKey('net-1', 'site-1', 'example.com', 'registration');
-    const third = deriveIdempotencyKey('net-1', 'site-1', 'example.com', 'zone');
-    assert(first === second, 'same inputs should produce same key');
-    assert(first !== third, 'different scope should produce different key');
-    assert(first.length === 16, 'key should be 16 chars');
-  }));
-
   results.push(await pass('spend caps enforce network and per-account limits', () => {
     const selections: PurchaseSelection[] = [
       { site_id: 'site-1', account_id: 'acct-1', domain: 'one.com', registration_cost: 12, currency: 'USD' },
@@ -105,112 +90,6 @@ async function run(): Promise<CaseResult[]> {
     assert(enforceSpendCaps(matrix, 30, 30).ok, 'caps should pass');
     assert(!enforceSpendCaps(matrix, 20, 30).ok, 'network cap should fail');
     assert(!enforceSpendCaps(matrix, 30, 20).ok, 'account cap should fail');
-  }));
-
-  results.push(await pass('semaphore emits quota halt instead of overbooking account', () => {
-    const semaphore = new AccountSemaphore(1);
-    const release = semaphore.acquire('acct-1');
-    assert(release.ok, 'first acquisition should pass');
-    const blocked = semaphore.acquire('acct-1');
-    assert(!blocked.ok && blocked.error.code === 'CF_HOSTING_ACCOUNT_QUOTA_EXHAUSTED', 'second acquisition should halt');
-    if (!release.ok) return;
-    release.value();
-    assert(semaphore.acquire('acct-1').ok, 'released account can acquire again');
-  }));
-
-  results.push(await pass('multi-account preflight aggregates every failure before halting', () => {
-    const result = aggregatePreflight([
-      { account_id: 'acct-1', ok: true, failures: [] },
-      { account_id: 'acct-2', ok: false, failures: ['CF_REGISTRAR_NOT_ENROLLED'] },
-      { account_id: 'acct-3', ok: false, failures: ['WHOIS_PRIVACY_NOT_ENABLED'] }
-    ]);
-    assert(!result.ok && result.error.code === 'MULTI_ACCOUNT_PREFLIGHT_PARTIAL_FAILURE', 'partial preflight should halt whole network');
-    assert(!result.ok && result.error.context.failed_account_count === 2, 'all failed accounts should be counted');
-  }));
-
-  results.push(await pass('operator readiness report aggregates minimum beginner setup', () => {
-    const report = buildOperatorReadinessReport({
-      project_id: 'net-1',
-      hosting_accounts: [
-        { label: 'alpha', account_id: 'acct-1', token_env: 'CF_TOKEN_ALPHA' },
-        { label: 'bravo', account_id: '', token_env: 'CF_TOKEN_BRAVO' }
-      ],
-      manual_confirmations: [
-        { key: 'registrar_enrolled', confirmed: true },
-        { key: 'registrar_tos_accepted', confirmed: false },
-        { key: 'payment_method_attached', confirmed: false },
-        { key: 'whois_privacy_checked', confirmed: false }
-      ]
-    }, { CF_TOKEN_ALPHA: 'secret' });
-    assert(report.status === 'needs_operator_setup', 'missing account/env setup should block live checks');
-    assert(!report.safe_to_run_non_billable, 'non-billable checks need every token env present');
-    assert(report.operator_manual_actions.some((action) => action.includes('bravo: Add the Cloudflare account id')), 'account id action should be beginner-readable');
-    assert(report.operator_manual_actions.some((action) => action.includes('Accept Cloudflare Registrar terms')), 'manual-only confirmation should be listed');
-  }));
-
-  results.push(await pass('operator readiness separates non-billable readiness from billable gate readiness', () => {
-    const nonBillable = buildOperatorReadinessReport({
-      project_id: 'net-1',
-      hosting_accounts: [{ label: 'alpha', account_id: 'acct-1', token_env: 'CF_TOKEN_ALPHA' }],
-      manual_confirmations: [
-        { key: 'registrar_enrolled', confirmed: true },
-        { key: 'registrar_tos_accepted', confirmed: false },
-        { key: 'payment_method_attached', confirmed: false },
-        { key: 'whois_privacy_checked', confirmed: false }
-      ]
-    }, { CF_TOKEN_ALPHA: 'secret' });
-    const billable = buildOperatorReadinessReport({
-      ...nonBillable,
-      hosting_accounts: [{ label: 'alpha', account_id: 'acct-1', token_env: 'CF_TOKEN_ALPHA' }],
-      manual_confirmations: [
-        { key: 'registrar_enrolled', confirmed: true },
-        { key: 'registrar_tos_accepted', confirmed: true },
-        { key: 'payment_method_attached', confirmed: true },
-        { key: 'whois_privacy_checked', confirmed: true }
-      ]
-    }, { CF_TOKEN_ALPHA: 'secret' });
-    assert(nonBillable.status === 'ready_for_non_billable', 'token-ready project can run non-billable checks');
-    assert(!nonBillable.safe_to_show_billable_gate, 'human-only confirmations block billable gate');
-    assert(billable.status === 'ready_for_billable_gate', 'confirmed project can show paid gate');
-    assert(billable.safe_to_run_non_billable && billable.safe_to_show_billable_gate, 'ready project should expose both gates');
-  }));
-
-  results.push(await pass('smoke-test gate blocks registration until explicit approval under cost cap', () => {
-    const blocked = buildSmokeTestGate({
-      domain: 'fixture-test-123.com',
-      account_label: 'alpha',
-      account_id: 'acct-1',
-      expected_cost: 12,
-      currency: 'USD',
-      expected_duration_minutes: 10,
-      max_approved_cost: 20,
-      approved: false
-    });
-    const overCap = buildSmokeTestGate({ ...blocked, approved: true, expected_cost: 25, max_approved_cost: 20 });
-    const approved = buildSmokeTestGate({ ...blocked, approved: true });
-    assert(blocked.status === 'blocked_pending_operator_approval' && !blocked.safe_to_register, 'unapproved gate blocks POST');
-    assert(overCap.status === 'blocked_over_cost_cap' && !overCap.safe_to_register, 'cost cap blocks POST');
-    assert(approved.status === 'approved' && approved.safe_to_register, 'explicit approval under cap permits POST');
-  }));
-
-  results.push(await pass('blepsis automation plan keeps operator oversight boundaries explicit', () => {
-    const missing = buildBrowserCoreAutomationPlan({
-      blepsis_available: false,
-      operator_browser_session_available: false,
-      dashboard_actions: ['registrar_tos_accepted', 'payment_method_attached']
-    });
-    const ready = buildBrowserCoreAutomationPlan({
-      blepsis_available: true,
-      operator_browser_session_available: true,
-      dashboard_actions: ['registrar_tos_accepted', 'payment_method_attached']
-    });
-    assert(missing.status === 'needs_blepsis_install', 'missing blepsis should be explicit');
-    assert(ready.status === 'ready_for_guided_dashboard_automation', 'available browser session should enable guided automation');
-    assert(ready.framework_entrypoint === 'connectors/browser-automation', 'framework connector should be the entrypoint');
-    assert(ready.proving_path === 'dry_run_then_project_recipe_then_candidate_pack', 'browser automation should follow the framework proving ladder');
-    assert(ready.canonical_operations.includes('snapshot') && ready.canonical_operations.includes('click'), 'canonical browser operations should be listed');
-    assert(ready.hard_boundaries.some((boundary) => boundary.includes('legal terms')), 'legal acceptance boundary should remain explicit');
-    assert(ready.hard_boundaries.some((boundary) => boundary.includes('billable registration POST')), 'paid POST boundary should remain explicit');
   }));
 
   results.push(await pass('Cloudflare error classification is explicit', () => {

@@ -173,7 +173,7 @@ Run startup before dispatch. A resolved route with entries executes exact target
 For satellite `phases/per-site` or the omitted-target satellite deploy path, run:
 
 ```bash
-bun .claude/skills/dev-cf-pages-deploy/scripts/run-per-site.ts "$ARGUMENTS"
+bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-pages-deploy/scripts/run-per-site.ts "$ARGUMENTS"
 ```
 
 Targeted subroutine invocations use the matching `subroutines/<partition>/<name>.md` procedure for inspection or step-level repair, but production deployment stays owned by `scripts/deploy-core.ts` so all Wrangler calls, REST calls, atomic writes, halt codes, and redaction pass through one implementation.
@@ -181,7 +181,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 For `deploy_mode: satellite-network` on `phases/per-network` (v2 networks), run:
 
 ```bash
-bun .claude/skills/dev-cf-pages-deploy/scripts/run-network.ts "$ARGUMENTS"
+bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-pages-deploy/scripts/run-network.ts "$ARGUMENTS"
 ```
 
 The network route reconciles every `09-deploy/deploy_pending.json` holder in config order first: an activated attempt whose dist or build record changed resets through `resetPendingAttempt`, which writes a failed `09-deploy` entry carrying `DEPLOY_RESET_SUPERSEDED:<attempt>` and removes the holder, while a fully-recorded live site with no open cycle gets holder removal only. It then deploys each domain-ready site in `affectedSites` order through the same per-site code, and a site owing a deploy — one whose `DEPLOY_RESET_SUPERSEDED` marker sits after its last completed `09-deploy` entry — deploys in this and later runs even outside `affectedSites`, behind the same `domainReadyForDeploy`/`DEPLOYABLE_STATES` guards, with neither the `already_deployed` check nor the hash-identical update path applying to it. A live site with an open update cycle redeploys through the tagged versions pipeline; a hash-identical update publishes the snapshot and closes the cycle entry without a wrangler call. Sites left halted, unready, or undeployed exit `NETWORK_INCOMPLETE` naming each one and its reason. The run ends by rendering the network STATUS through the status-report skill's `runPerNetwork`.
@@ -189,7 +189,7 @@ The network route reconciles every `09-deploy/deploy_pending.json` holder in con
 For pitch `phases/per-pitch`, run:
 
 ```bash
-bun .claude/skills/dev-cf-pages-deploy/scripts/run-per-pitch.ts "$ARGUMENTS"
+bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-pages-deploy/scripts/run-per-pitch.ts "$ARGUMENTS"
 ```
 
 The pitch lane shares the Cloudflare deployment primitives and writes pitch deploy evidence without routing through satellite ledger transitions.

@@ -93,6 +93,26 @@ the production branch without force, and writes a production prep handoff
 carrying the numeric `repo_id`. When `github_token_env` is absent, the
 manual path continues to use an operator-supplied `repo_id`.
 
+## Satellite Network Registrar Tokens
+
+The labeled satellite-network config's
+`infrastructure.cf_hosting_pool[].api_token_env` carries one env var name
+per hosting account in the `CF_<acct8>_API_TOKEN` convention, where
+`<acct8>` identifies the account. The early domain check and the purchase
+command read these names for the per-account Cloudflare Registrar tokens.
+
+The documented Bun launch lines load env files in this order:
+`<framework>/.env`, then `.env`, then `.env.local`. A name set in a later
+file wins over the same name in an earlier file, and a missing file is
+skipped, so a local `.env.local` overrides shared values without being
+committed.
+
+The token needs a Registrar read against
+`/accounts/<id>/registrar/domain-check`. The purchase command's token
+contract (Registrar Edit, Account Read, Billing Read, Zone Edit, and DNS
+Edit scopes) already covers that read, so one token serves both lanes on
+the same account.
+
 ## Local Development
 
 - `direnv` (macOS, Linux, WSL): keep project-local shell setup in

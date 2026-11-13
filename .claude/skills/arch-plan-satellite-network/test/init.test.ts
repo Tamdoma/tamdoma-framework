@@ -427,6 +427,7 @@ function spawnInitCli(args: string[], env?: Record<string, string>, cwd?: string
       ...process.env,
       HOSTING_LEDGER_ORIGIN: 'git@github.com:team/consumer.git',
       HOSTING_LEDGER_SEED: SPAWN_SEED,
+      INIT_CHECK_FIXTURE: 'ok',
       ...env
     }
   });
@@ -694,7 +695,10 @@ async function seededLedger(count: number, opts?: { disabledIndexes?: number[] }
 
 const depsFor = async (count: number, opts?: { disabledIndexes?: number[] }): Promise<{ deps: InitDeps; ledger: SeededLedger }> => {
   const ledger = await seededLedger(count, opts);
-  return { deps: { hosting: ledger.client, networkKey: LEDGER_KEY }, ledger };
+  // These tests cover pre-check behavior; the early check is stubbed to pass
+  // here and exercised end to end in init-early-check.test.ts.
+  const deps = { hosting: ledger.client, networkKey: LEDGER_KEY, earlyCheck: async () => ({ ok: true as const, verified: [], problems: [] as [] }) } as InitDeps;
+  return { deps, ledger };
 };
 
 const depsForDisabled = async (count: number, disabledIndexes: number[]): Promise<{ deps: InitDeps; ledger: SeededLedger }> =>
@@ -820,7 +824,8 @@ test('running init from another cwd yields the same network_key (c4)', async () 
       HOSTING_LEDGER_ORIGIN: 'git@github.com:team/consumer.git',
       HOSTING_LEDGER_SEED: JSON.stringify([
         { account_id: 'a1' }, { account_id: 'a2' }
-      ])
+      ]),
+      INIT_CHECK_FIXTURE: 'ok'
     }
   });
   expect(result.status === 0, 'spawned init should exit 0, got stderr: ' + result.stderr).toBe(true);
