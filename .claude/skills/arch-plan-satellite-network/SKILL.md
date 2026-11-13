@@ -70,10 +70,10 @@ This skill has no subroutines; routes name scripts, not subroutine targets. Reso
 Run:
 
 ```bash
-bun --env-file=<framework>/.env .claude/skills/arch-plan-satellite-network/scripts/init.ts --config <network_config_path> --control-root <control_root> --artifact-root <artifact_root> [--now <iso>] [--handoff-network-id <id>]
+bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/arch-plan-satellite-network/scripts/init.ts --config <network_config_path> --control-root <control_root> --artifact-root <artifact_root> [--now <iso>] [--handoff-network-id <id>]
 ```
 
-The env file supplies the ledger credentials (`TAMDOMA_LEDGER_CF_ACCOUNT_ID`, `TAMDOMA_LEDGER_D1_TOKEN`); the ledger env is required only on the fresh path, since an existing ledger never touches D1. Pass `--handoff-network-id` when the dispatching blueprint carries a bound `network_id`. Exit 0 prints the ledger path; exit 1 prints the typed halt.
+The env files supply the ledger credentials (`TAMDOMA_LEDGER_CF_ACCOUNT_ID`, `TAMDOMA_LEDGER_D1_TOKEN`); the ledger env is required only on the fresh path, since an existing ledger never touches D1. The project `.env` and `.env.local` supply the per-account `CF_<acct8>_API_TOKEN` Registrar tokens the early check and the purchase command read; later files win over earlier ones and absent files are skipped. Pass `--handoff-network-id` when the dispatching blueprint carries a bound `network_id`. Exit 0 prints the ledger path; exit 1 prints the typed halt.
 
 ## Route plan
 
