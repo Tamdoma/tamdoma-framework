@@ -41,7 +41,7 @@ the carried verdict, the relevance fail, the broken-photo finding and `requirePh
 
 Re-derivation (2026-11-13, label-lines): after label-lines D7 joined the rubric
 (`broken_labels` meaning, the `label_lines` field and its P1 condition, the
-line-77 reword), `re_derived` binds the combined rubric at d65df229fb. Every
+line-77 reword), `re_derived` binds the combined rubric at 97d9a9ebb5. Every
 header capture of both sites, measured with the label-lines code on the
 committed dists, gives `label_lines: []` and unchanged `broken_labels`, so the
 new condition cannot fire. The case and mirror header JSONs gained

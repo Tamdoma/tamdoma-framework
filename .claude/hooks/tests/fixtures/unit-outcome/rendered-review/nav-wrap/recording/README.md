@@ -33,7 +33,7 @@ checks the result against `../case/case.yaml` and checks that the 1024 header fa
 capture command above.
 
 Merge re-derivation (2026-11-13): after the rebase onto main's photo-carry rubric
-text (258bc65a48), `re_derived` binds the combined rubric at d65df229fb. This
+text (258bc65a48), `re_derived` binds the combined rubric at 97d9a9ebb5. This
 case has no photos.json entries, no carry file, an empty `photos` array and no
 `photo` finding, so the photo-carry lines cannot change its judgment. No other
 file changed and no model call ran.
