@@ -103,22 +103,6 @@ const writers: readonly WriterCase[] = [
     prefixes: ['lens-'],
   },
   {
-    name: 'humanizer-validator/scripts/run-validator.ts --stdin',
-    args: ['./.claude/skills/_shared/libraries/humanizer-validator/scripts/run-validator.ts', '--stdin'],
-    prefixes: ['humanizer-validator-'],
-    stdin: '# Heading\n\nSome validator input.\n',
-    exitCodes: [0, 1],
-    note: 'exit 1 on validator findings is a normal outcome; the scratch contract is what is proven',
-  },
-  {
-    name: 'cast-draft-changelog/scripts/humanizer-wrapper.ts',
-    args: ['./.claude/skills/cast-draft-changelog/scripts/humanizer-wrapper.ts'],
-    prefixes: ['cast-draft-changelog-'],
-    stdin: 'Draft body markdown for the humanizer wrapper.\n',
-    exitCodes: [0, 1],
-    note: 'exit 1 on a humanizer block is a normal outcome',
-  },
-  {
     name: 'check-apply-change-proof.ts re-verifies cases while its scratch repo root is removed',
     argsFor: (scratch: string): readonly string[] => [
       './.claude/workflow/scripts/check-apply-change-proof.ts',

@@ -190,7 +190,7 @@ The orchestrator binds run identity before every dispatch through `bun .claude/s
 - `resolve-run-identity.ts --manifest <manifest_path>` binds `site_slug`, `run_id`, and `manifest_path` for the review-scope dispatch that follows approval.
 - The nine promotion sources exist: `report-team.md`, `report-client.md`, `findings.json`, `classification.csv`, `cluster.csv`, and `competitor-benchmark.csv` at the run path; `analysis/diff.json`, `analysis/link-grades.json`, and `raw/toxic-links-summary.json` at their writer-declared paths.
 - `disavow.txt`, `disavow-tld-aggressive.txt`, and `disavow-cumulative.txt` exist at the raw run path when disavow candidates exist.
-- `validation/source-citation-check` and `validation/anti-ai-smell` have cleared, and `check-analysis-completion.ts` exits 0 for the run root.
+- `validation/source-citation-check` has cleared, both pass-2 notes exist, and `check-analysis-completion.ts` exits 0 for the run root.
 - `pass-2-note-team.md` and `pass-2-note-client.md` exist at the run path, sha256-bound to their reports; the operator reads both notes with the reports before approving.
 - Promotion has not run before user approval.
 

@@ -1,8 +1,8 @@
 ---
 rule_id: em-dash
 category: punctuation-density
-severity: density-capped
-binds_to_pass: 1
+severity: advisory
+binds_to_pass: 2
 threshold:
   state: seeded
   per_thousand_words: 12
@@ -10,7 +10,7 @@ threshold:
 exceptions:
   - compound-date-range
 failure_output:
-  blocks_phase: true
+  blocks_phase: false
   emits_suggested_rewrite: false
   references_caveat: true
 ---
@@ -19,7 +19,7 @@ failure_output:
 
 ## Rule statement
 
-Cap em dash density per 1,000 words and per paragraph. Do not ban em dashes outright.
+Flag heavy em dash density per 1,000 words and per paragraph. Do not ban em dashes outright.
 
 ## Why this rule exists
 
@@ -42,8 +42,7 @@ Source block: parent-seed line 135 establishes the density-cap requirement but d
 Issue [13] calibration:
 
 - Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
-- Failure fixtures: `kit/fixtures/validation/anti-ai-smell/02-team-em-dash-density/` and `kit/fixtures/validation/anti-ai-smell/03-client-em-dash-density/`; trip density recorded above threshold.
-- Selected cap: `per_thousand_words: 12`, `per_paragraph: 2`.
+- Advisory density guide: `per_thousand_words: 12`, `per_paragraph: 2`.
 
 ## Failure mode
 

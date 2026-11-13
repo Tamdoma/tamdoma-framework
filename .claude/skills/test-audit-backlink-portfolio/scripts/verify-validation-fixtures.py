@@ -11,7 +11,6 @@ from typing import Any
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_ROOT = SKILL_ROOT / "kit" / "fixtures" / "validation"
 SOURCE_SUBROUTINE = SKILL_ROOT / "subroutines" / "validation" / "source-citation-check.md"
-HUMANIZER_RULE_ROOT = SKILL_ROOT.parent / "_shared" / "libraries" / "humanizer-contract" / "rules"
 REQUIRED_LINK_GRADE_FIXTURES = {
     "grade-clean",
     "grade-critical-corroborated",
@@ -39,67 +38,21 @@ def source_lines(marker: str) -> list[str]:
     return [line.strip() for line in source_block(read_text(SOURCE_SUBROUTINE), marker).splitlines() if line.strip()]
 
 
-def parse_frontmatter(text: str) -> dict[str, str]:
-    block = text.split("---", 2)[1]
-    values: dict[str, str] = {}
-    for line in block.splitlines():
-        if ":" in line and not line.startswith("  "):
-            key, value = line.split(":", 1)
-            values[key.strip()] = value.strip()
-    return values
-
-
-def detection_section(text: str) -> str:
-    return text.split("## Detection list", 1)[1].split("## Threshold derivation", 1)[0]
-
-
-def terms_from_detection_list(rule_path: Path) -> list[str]:
-    section = detection_section(read_text(rule_path))
-    terms: list[str] = []
-    for block in re.findall(r"```text\n(.*?)```", section, flags=re.S):
-        for term in re.split(r",", block.replace("\n", " ")):
-            value = term.strip().lower()
-            if value:
-                terms.append(value)
-    inline_section = re.sub(r"```text\n.*?```", "", section, flags=re.S)
-    terms.extend(term.lower() for term in re.findall(r"`([^`]+)`", inline_section))
-    expanded: list[str] = []
-    for term in terms:
-        if "/" in term and not term.startswith("http"):
-            expanded.extend(part.strip() for part in term.split("/") if part.strip())
-        else:
-            expanded.append(term)
-    unique: list[str] = []
-    for term in expanded:
-        if len(term) < 3 or term in {"blader", "humanizer"}:
-            continue
-        if term not in unique:
-            unique.append(term)
-    return unique
-
-
-def load_humanizer_rules() -> dict[str, dict[str, Any]]:
-    rules: dict[str, dict[str, Any]] = {}
-    for rule_path in HUMANIZER_RULE_ROOT.glob("*.md"):
-        metadata = parse_frontmatter(read_text(rule_path))
-        if metadata.get("binds_to_pass") != "1":
-            continue
-        rule_id = metadata["rule_id"]
-        terms = terms_from_detection_list(rule_path)
-        if not terms:
-            raise AssertionError(f"{rule_path}: pass-1 rule has no loaded detection terms")
-        rules[rule_id] = {"severity": metadata["severity"], "terms": terms}
-    required = {"chatbot-artifacts", "knowledge-cutoff", "em-dash", "banned-words", "promotional-tone", "vague-attribution"}
-    missing = required - set(rules)
-    if missing:
-        raise AssertionError(f"missing required live humanizer rules: {sorted(missing)}")
-    return rules
-
-
-HUMANIZER_RULES = load_humanizer_rules()
 FOLKLORE_STRINGS = source_lines("Reject these folklore strings anywhere in either report:")
 PERCENTAGE_KEYWORDS = source_lines("Reject unsupported target or benchmark ranges matching a percentage interval within 12 words of any of:")
 PLACEHOLDERS = source_lines("Still hard-reject these strings if they leak into a report:")
+SOURCE_STATEMENT_PHRASES = [
+    "experts argue",
+    "industry observers",
+    "studies show",
+    "many sources note",
+    "a recent survey found",
+    "industry reports",
+    "observers have cited",
+    "some critics argue",
+    "several sources",
+    "several publications",
+]
 PERCENTAGE_RANGE = re.compile(r"\b\d{1,3}\s*[-\u2013]\s*\d{1,3}\s*%")
 if not FOLKLORE_STRINGS or not PERCENTAGE_KEYWORDS or not PLACEHOLDERS:
     raise AssertionError("source-citation-check hard-reject lists did not load from the subroutine")
@@ -179,7 +132,7 @@ def source_failures(case_dir: Path) -> list[dict[str, Any]]:
                     add_failure(failures, target_report, line_number, "UNSUPPORTED_PERCENTAGE_TARGET", match.group(0))
         for line, matched_text in literal_matches(report, PLACEHOLDERS):
             add_failure(failures, target_report, line, "PLACEHOLDER_LEAK", matched_text)
-        for line, matched_text in literal_matches(report, HUMANIZER_RULES["vague-attribution"]["terms"]):
+        for line, matched_text in literal_matches(report, SOURCE_STATEMENT_PHRASES):
             add_failure(failures, target_report, line, "UNSUPPORTED_CLAIM", matched_text)
         for key, line, matched_text in citation_key_matches(report):
             if key not in known_keys:
@@ -238,39 +191,6 @@ def disavow_contract_failures(case_dir: Path) -> list[dict[str, Any]]:
     return failures
 
 
-def density_match(report_text: str, terms: list[str], threshold: int) -> tuple[int, str] | None:
-    for line_number, line in enumerate(report_text.splitlines(), 1):
-        lower = line.lower()
-        count = sum(lower.count(term) for term in terms)
-        if count > threshold:
-            term = next(term for term in terms if term in lower)
-            match = re.search(re.escape(term), line, flags=re.I)
-            return line_number, line[match.start() : match.end()] if match else term
-    return None
-
-
-def anti_failures(case_dir: Path) -> list[dict[str, Any]]:
-    failures: list[dict[str, Any]] = []
-    reports = {
-        "report-team.md": read_text(case_dir / "report-team.md"),
-        "report-client.md": read_text(case_dir / "report-client.md"),
-    }
-    hard_fail_terms = HUMANIZER_RULES["chatbot-artifacts"]["terms"] + HUMANIZER_RULES["knowledge-cutoff"]["terms"]
-    for target_report, report in reports.items():
-        for line, matched_text in literal_matches(report, hard_fail_terms):
-            add_failure(failures, target_report, line, "HARD_FAIL_MATCH", matched_text)
-        for line_number, line in enumerate(report.splitlines(), 1):
-            if line.count("--") > 2 or line.count("\u2014") > 2:
-                add_failure(failures, target_report, line_number, "DENSITY_CAP_EXCEEDED", "--" if "--" in line else "\u2014")
-        banned_match = density_match(report, HUMANIZER_RULES["banned-words"]["terms"], 3)
-        if banned_match:
-            add_failure(failures, target_report, banned_match[0], "DENSITY_CAP_EXCEEDED", banned_match[1])
-        promo_match = density_match(report, HUMANIZER_RULES["promotional-tone"]["terms"], 2)
-        if promo_match:
-            add_failure(failures, target_report, promo_match[0], "DENSITY_CAP_EXCEEDED", promo_match[1])
-    return failures
-
-
 def normalized_expected_records(expected: dict[str, Any]) -> set[tuple[str, int | None, str, str]]:
     return {
         (failure["target_report"], failure["line"], failure["case"], failure["matched_text"])
@@ -289,7 +209,7 @@ def verify_case(case_dir: Path) -> list[str]:
     expected = read_json(case_dir / "expected.json")
     validator = expected["validator"]
     expected_verdict = expected["verdict"]
-    actual = source_failures(case_dir) if validator == "validation/source-citation-check" else anti_failures(case_dir)
+    actual = source_failures(case_dir)
     if validator == "validation/source-citation-check":
         actual.extend(disavow_contract_failures(case_dir))
     actual_verdict = "fail" if actual else "pass"

@@ -1,15 +1,15 @@
 ---
 rule_id: formatting-tells
 category: formatting-density
-severity: density-capped
-binds_to_pass: 1
+severity: advisory
+binds_to_pass: 2
 threshold:
   state: seeded
   per_thousand_words: 12
   per_paragraph: 3
 exceptions: []
 failure_output:
-  blocks_phase: true
+  blocks_phase: false
   emits_suggested_rewrite: false
   references_caveat: true
 ---
@@ -18,7 +18,7 @@ failure_output:
 
 ## Rule statement
 
-Cap mechanical formatting patterns that make the rendered report look generated.
+Flag mechanical formatting patterns that make the rendered report look generated.
 
 ## Why this rule exists
 
@@ -45,8 +45,7 @@ Source block: parent-seed lines 175-183 define the detection list and note one a
 Issue [13] calibration:
 
 - Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
-- Failure proxy fixtures: `kit/fixtures/validation/anti-ai-smell/02-team-em-dash-density/`, `03-client-em-dash-density/`, and `04-team-banned-words-density/`; trip density recorded above threshold when formatting tells are counted directly.
-- Selected cap: `per_thousand_words: 12`, `per_paragraph: 3`.
+- Advisory density guide: `per_thousand_words: 12`, `per_paragraph: 3`.
 
 ## Failure mode
 

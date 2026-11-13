@@ -1,13 +1,13 @@
 ---
 rule_id: chatbot-artifacts
 category: chatbot-leakage
-severity: hard-fail
-binds_to_pass: 1
+severity: advisory
+binds_to_pass: 2
 threshold:
   state: not_applicable
 exceptions: []
 failure_output:
-  blocks_phase: true
+  blocks_phase: false
   emits_suggested_rewrite: false
   references_caveat: false
 ---
@@ -16,7 +16,7 @@ failure_output:
 
 ## Rule statement
 
-Hard-fail any pasted chatbot correspondence, tutorial signposting, or persuasive authority trope that has no place in an audit report.
+Flag any pasted chatbot correspondence, tutorial signposting, or persuasive authority trope that has no place in an audit report.
 
 ## Why this rule exists
 
@@ -35,13 +35,13 @@ with, but here's the truth, but here's what nobody's saying, at its core, the re
 question is, what really matters, fundamentally
 ```
 
-Also hard-fail close variants such as `let's explore`, `let's break this down`, `now let's look at`, `as an AI language model`, and servile agreement phrases.
+Also flag close variants such as `let's explore`, `let's break this down`, `now let's look at`, `as an AI language model`, and servile agreement phrases.
 
 ## Threshold derivation
 
 state: not_applicable
 
-Source block: parent-seed lines 185-194 assign hard-fail behavior. Any match blocks pass 1.
+Source block: parent-seed lines 185-194. Any match is worth a note.
 
 ## Failure mode
 

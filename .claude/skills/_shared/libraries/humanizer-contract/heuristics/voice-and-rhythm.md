@@ -20,7 +20,7 @@ Surface voice and rhythm concerns during pass 2. These findings never block the 
 
 ## Why this rule exists
 
-The parent seed marks these judgments as subjective. They help the reviewer notice whether the report has a real analyst voice after pass 1 removes mechanical tells.
+The parent seed marks these judgments as subjective. They help the reviewer notice whether the report has a real analyst voice beyond its mechanical tells.
 
 ## Detection list
 

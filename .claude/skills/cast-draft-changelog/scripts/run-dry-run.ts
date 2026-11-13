@@ -4,7 +4,6 @@ import { preflight } from './preflight';
 import { renderBody, renderChangelog, renderDocument } from './render-changelog';
 import { assertClaimsSourced, reconcileProof } from './reconcile';
 import { applyAndCheckLinks } from './link-check';
-import { runHumanizer } from './humanizer-wrapper';
 import { readHandoff, type HandoffEnvelope, type RenderedChangelog } from './lib/types';
 
 export function runDryRun(handoff: HandoffEnvelope): RenderedChangelog {
@@ -14,7 +13,6 @@ export function runDryRun(handoff: HandoffEnvelope): RenderedChangelog {
   assertClaimsSourced(rendered.claims, proof);
   const linkResult = applyAndCheckLinks(handoff, rendered.claims, proof);
   const changelog = { ...rendered, claims: linkResult.claims, bodyMarkdown: renderBody(linkResult.claims), canonicalDomain: linkResult.canonicalDomain, deployGateNote: linkResult.deployGateNote };
-  runHumanizer(changelog.bodyMarkdown);
   return changelog;
 }
 

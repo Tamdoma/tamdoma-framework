@@ -1,15 +1,15 @@
 ---
 rule_id: vague-attribution
 category: sourcing-discipline
-severity: density-capped
-binds_to_pass: 1
+severity: advisory
+binds_to_pass: 2
 threshold:
   state: seeded
   per_thousand_words: 6
   per_paragraph: 1
 exceptions: []
 failure_output:
-  blocks_phase: true
+  blocks_phase: false
   emits_suggested_rewrite: false
   references_caveat: true
 ---
@@ -52,8 +52,7 @@ Source block: parent-seed line 171 requires source resolution but does not set a
 Issue [13] calibration:
 
 - Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
-- Failure proxy fixture: `kit/fixtures/validation/source-citation-check/07-vague-attribution-no-resolution/`; trip density recorded above threshold when humanizer detection is run against the same report text.
-- Selected cap: `per_thousand_words: 6`, `per_paragraph: 1`.
+- Advisory density guide: `per_thousand_words: 6`, `per_paragraph: 1`.
 
 ## Failure mode
 

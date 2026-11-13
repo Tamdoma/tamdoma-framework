@@ -4,15 +4,15 @@ import { join, resolve } from "node:path";
 
 // Binding gate for leaf pass-two-review-notes: a run folder is analysis-
 // complete only when both reports exist non-empty, both pass-2 notes bind to
-// their report's sha256 inside a leading --- frontmatter block, and all four
-// analysis/*.json results record status "pass", empty findings, and the same
-// report sha256. Collects every failure, printing one
+// their report's sha256 inside a leading --- frontmatter block, and both
+// analysis/source-citation-{team,client}.json results record status "pass",
+// empty findings, and the same report sha256. Collects every failure, printing one
 // FAIL <kind>: <relative path> line per failure to stderr.
 
 type Side = "team" | "client";
 
 const SIDES: readonly Side[] = ["team", "client"];
-const RESULT_STEMS: readonly string[] = ["validation-pass-1", "source-citation"];
+const RESULT_STEMS: readonly string[] = ["source-citation"];
 const RESULT_KEYS: readonly string[] = ["findings", "report", "report_sha256", "status"];
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
 const SHA_LINE = /^report_sha256:\s*([0-9a-f]{64})\s*$/m;

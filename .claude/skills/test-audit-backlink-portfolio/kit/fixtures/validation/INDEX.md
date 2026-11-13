@@ -1,6 +1,6 @@
 # Validation Fixture Corpus
 
-Artifact-driven fixture root for validation/source-citation-check and validation/anti-ai-smell.
+Artifact-driven fixture root for validation/source-citation-check. The anti-ai-smell group holds only the seed reports for the pass-two-review-notes capture; the checker runs the source-citation scan on them.
 
 Each fixture contains INDEX.md, input.json, report-team.md, report-client.md, and expected.json. Some fixtures also contain fixture-local mock-kits/ indexes for sibling-owned namespaces that are absent as live kit roots at implementation time.
 
@@ -26,15 +26,7 @@ No dedicated historical project fixture is present because Phase 1 found no loca
 | source-citation-check | 12-vendor-signal-invented | fail | Rendered CSV enrichment value is not present in source link-grade finding. |
 | source-citation-check | 13-vendor-signal-graded-allowed | pass | Rendered CSV enrichment value is backed by source link-grade finding. |
 | source-citation-check | 14-placeholder-leak | fail | Renderer placeholder text leaks into a report. |
-| anti-ai-smell | 01-clean-both-reports | pass | Clean pass-1 surface with no anti-ai-smell failures. |
-| anti-ai-smell | 02-team-em-dash-density | fail | Team report exceeds calibrated em-dash density. |
-| anti-ai-smell | 03-client-em-dash-density | fail | Client report exceeds calibrated em-dash density. |
-| anti-ai-smell | 04-team-banned-words-density | fail | Team report exceeds banned-words density cap. |
-| anti-ai-smell | 05-client-banned-words-density | fail | Client report exceeds banned-words density cap. |
-| anti-ai-smell | 06-team-chatbot-artifact | fail | Team report contains a chatbot-artifacts hard-fail phrase. |
-| anti-ai-smell | 07-client-chatbot-artifact | fail | Client report contains a chatbot-artifacts hard-fail phrase. |
-| anti-ai-smell | 08-team-knowledge-cutoff | fail | Team report contains a knowledge-cutoff hard-fail phrase. |
-| anti-ai-smell | 09-client-promotional-tone | fail | Client report exceeds promotional-tone density cap. |
+| anti-ai-smell | 01-clean-both-reports | pass | Seed reports for the pass-two-review-notes capture; clean source citations. |
 | cross-cutting | grade-clean | pass | [15] clean grade rendering carries ahrefs citation and no invented vendor score. |
 | cross-cutting | grade-critical-corroborated | pass | [15] critical-corroborated grade rendering carries ahrefs citation and sourced CSV enrichment. |
 | cross-cutting | grade-is-spam-uncorroborated | pass | [15] high is_spam rendering carries Ahrefs citation and remains a single detector. |

@@ -1,15 +1,15 @@
 ---
 rule_id: banned-words
 category: vocabulary-density
-severity: density-capped
-binds_to_pass: 1
+severity: advisory
+binds_to_pass: 2
 threshold:
   state: seeded
   per_thousand_words: 18
   per_paragraph: 3
 exceptions: []
 failure_output:
-  blocks_phase: true
+  blocks_phase: false
   emits_suggested_rewrite: false
   references_caveat: true
 ---
@@ -18,7 +18,7 @@ failure_output:
 
 ## Rule statement
 
-Cap density of high-frequency AI vocabulary and preserve the era-clustered companion lists as append-only maintenance data.
+Flag dense clusters of high-frequency AI vocabulary and preserve the era-clustered companion lists as append-only maintenance data.
 
 ## Why this rule exists
 
@@ -54,8 +54,7 @@ Source block: parent-seed lines 137-152 require a per-thousand-words threshold b
 Issue [13] calibration:
 
 - Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
-- Failure fixtures: `kit/fixtures/validation/anti-ai-smell/04-team-banned-words-density/` and `kit/fixtures/validation/anti-ai-smell/05-client-banned-words-density/`; trip density recorded above threshold.
-- Selected cap: `per_thousand_words: 18`, `per_paragraph: 3`.
+- Advisory density guide: `per_thousand_words: 18`, `per_paragraph: 3`.
 
 ## Failure mode
 

@@ -16,4 +16,4 @@ The essay also names counter-signals and ineffective indicators. Perfect grammar
 
 ## Contract relevance
 
-This kit narrows the Wikipedia guidance into a backlink-audit writing contract. The contract keeps objective, enumerable tells in pass 1 and leaves subjective voice judgments for pass 2. It preserves the essay's caution by making density-capped rules threshold-based and by requiring the cumulative-signals caveat wherever a density-capped rule can block a phase.
+This kit narrows the Wikipedia guidance into a backlink-audit writing contract. The contract lists objective, enumerable tells and subjective voice judgments as advice for pass 2 review notes. It preserves the essay's caution by keeping every rule advisory and by requiring the cumulative-signals caveat wherever a note cites a density pattern.

@@ -1,13 +1,12 @@
 #!/usr/bin/env bun
 
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { atomicWrite } from '../scripts/atomic-write';
 import { runChangelog } from '../scripts/run-changelog';
 import { runDryRun } from '../scripts/run-dry-run';
-import { humanizerEnvelope } from '../scripts/humanizer-wrapper';
 import type { PageMapEntry } from '../../_shared/libraries/page-map/index.js';
 import { ChangelogHalt } from '../scripts/lib/halt-codes';
 import { parseHandoff, type HandoffEnvelope } from '../scripts/lib/types';
@@ -22,10 +21,6 @@ interface CaseResult {
 function writeText(path: string, value: string): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, value);
-}
-
-function humanizerTempFiles(): string[] {
-  return readdirSync(tmpdir()).filter((entry) => entry.startsWith('cast-draft-changelog-'));
 }
 
 function workspace(name: string): string {
@@ -105,14 +100,10 @@ function dryRunContractCases(): CaseResult[] {
   {
     const root = workspace('terse-honest-bullets');
     change(root, 'src/lib/pricing.ts', 'export const price = 2;\n');
-    const humanizerBefore = humanizerTempFiles();
     const changelog = runDryRun(handoff(root, '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]'));
     results.push({ name: 'TERSE_HONEST_BULLETS_PASS', status: changelog.bodyMarkdown.includes('Pricing display') ? 'pass' : 'fail' });
-    results.push({ name: 'HUMANIZER_ENVELOPE_BODY_ONLY', status: humanizerEnvelope(changelog.bodyMarkdown).includes('deliverable_type:') ? 'fail' : 'pass' });
     const deliverableDir = join(root, '.spec', 'broadcasting', 'deliverables', 'client-changelog');
     results.push({ name: 'DRY_RUN_NO_DELIVERABLE_DIR_WRITE', status: existsSync(deliverableDir) ? 'fail' : 'pass' });
-    const leakedFiles = humanizerTempFiles().filter((entry) => !humanizerBefore.includes(entry));
-    results.push({ name: 'HUMANIZER_TEMP_FILE_CLEANUP', status: leakedFiles.length === 0 ? 'pass' : 'fail' });
   }
 
   {
@@ -275,11 +266,47 @@ function canonicalDomainCases(): CaseResult[] {
     results.push({ name: 'CANONICAL_EXPLICIT_URL_FORM_PASS', status: changelog.canonicalDomain === 'www.example.test' && changelog.bodyMarkdown.includes('https://www.example.test/checkout/') ? 'pass' : 'fail' });
   }
 
+  return results;
+}
+
+// Drafts the retired prose rules used to refuse (a chatbot phrase, one em
+// dash in a short body, a stemmed word list hit) pass when every claim is
+// sourced, on the dry run and on the write path; the kept refusals still
+// fire on the write path with their existing codes.
+function formerlyRefusedProseCases(): CaseResult[] {
+  const results: CaseResult[] = [];
+  const drafts: readonly { name: string; narrative: string; expect: string }[] = [
+    { name: 'FORMER_CHATBOT_PHRASE', narrative: '- As an AI language model, pricing was updated. [area:Pricing] [source:src/lib/pricing.ts]', expect: 'As an AI language model' },
+    { name: 'FORMER_SHORT_BODY_DASH', narrative: '- Pricing display now matches the approved offer \u2014 enhanced for clarity. [area:Pricing] [source:src/lib/pricing.ts]', expect: '\u2014 enhanced' }
+  ];
+  for (const draft of drafts) {
+    const dryRoot = workspace(`${draft.name.toLowerCase()}-dry`);
+    change(dryRoot, 'src/lib/pricing.ts', 'export const price = 5;\n');
+    const dryRun = runDryRun(handoff(dryRoot, draft.narrative));
+    results.push({ name: `${draft.name}_DRY_RUN_PASS`, status: dryRun.bodyMarkdown.includes(draft.expect) ? 'pass' : 'fail' });
+
+    const writeRoot = workspace(`${draft.name.toLowerCase()}-write`);
+    change(writeRoot, 'src/lib/pricing.ts', 'export const price = 5;\n');
+    const writeLog = runChangelog(handoff(writeRoot, draft.narrative, { mode: 'write' }));
+    const written = writeLog.mode === 'write' && writeLog.written && readFileSync(writeLog.output_path, 'utf8').includes(draft.expect);
+    results.push({ name: `${draft.name}_WRITE_PASS`, status: written ? 'pass' : 'fail' });
+  }
+
   {
-    const root = workspace('humanizer-fail');
-    change(root, 'src/lib/pricing.ts', 'export const price = 5;\n');
-    results.push(expectHalt('HUMANIZER_FAIL', 'HUMANIZER_BLOCKED', () => {
-      runDryRun(handoff(root, '- As an AI language model, pricing was updated. [area:Pricing] [source:src/lib/pricing.ts]'));
+    const root = workspace('write-unsourced-claim');
+    change(root, 'src/lib/pricing.ts', 'export const price = 51;\n');
+    results.push(expectHalt('WRITE_UNSOURCED_CLAIM_FAIL', 'UNSOURCED_CLAIM', () => {
+      runChangelog(handoff(root, '- As an AI language model, pricing was updated.', { mode: 'write' }));
+    }));
+  }
+
+  {
+    const root = workspace('write-malformed-link');
+    addDeployConfig(root);
+    writePageMap(root, [{ route: '/checkout/', unit_id: 'checkout', data_file: null, template: 'src/pages/checkout.astro', sources: ['src/pages/checkout.astro'] }]);
+    change(root, 'src/pages/checkout.astro', '<h1>Checkout is clearer</h1>\n');
+    results.push(expectHalt('WRITE_MALFORMED_LINK_FAIL', 'MALFORMED_LINK', () => {
+      runChangelog(handoff(root, '- Checkout guidance is clearer \u2014 enhanced. [area:Checkout] [source:src/pages/checkout.astro] [url:checkout]', { mode: 'write' }));
     }));
   }
 
@@ -548,6 +575,7 @@ function run(): CaseResult[] {
     ...dryRunContractCases(),
     ...linkResolutionCases(),
     ...canonicalDomainCases(),
+    ...formerlyRefusedProseCases(),
     ...handoffValidationCases(),
     ...committedRangePassCases(),
     ...committedRangeFailureCases(),

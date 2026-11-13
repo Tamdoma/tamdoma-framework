@@ -1,9 +1,0 @@
-{
-    "reports":  {
-                    "client":  "report-client.md",
-                    "team":  "report-team.md"
-                },
-    "run_root":  ".",
-    "pass_2_expected":  null,
-    "validator":  "validation/anti-ai-smell"
-}

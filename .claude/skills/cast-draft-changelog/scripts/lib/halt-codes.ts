@@ -16,9 +16,7 @@ export const haltCodes = {
   nonCanonicalLink: 'NON_CANONICAL_LINK',
   linkUnmappedToChangedPage: 'LINK_UNMAPPED_TO_CHANGED_PAGE',
   missingPageMap: 'MISSING_PAGE_MAP',
-  manifestShapeMismatch: 'MANIFEST_SHAPE_MISMATCH',
-  humanizerBlocked: 'HUMANIZER_BLOCKED',
-  humanizerConfigHalt: 'HUMANIZER_CONFIG_HALT'
+  manifestShapeMismatch: 'MANIFEST_SHAPE_MISMATCH'
 } as const;
 
 export type ChangelogHaltCode = (typeof haltCodes)[keyof typeof haltCodes];

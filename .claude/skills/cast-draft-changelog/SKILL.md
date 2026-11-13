@@ -1,7 +1,7 @@
 ---
 name: cast-draft-changelog
 description: |
-  Drafts client-facing changelog artifacts from a session narrative and real workspace file changes. It reconciles every claim to changed files, derives canonical links when site URLs are needed, runs deterministic humanizer validation, and writes an unpublished markdown deliverable for operator review. Use it for honest client update notes, not developer release notes or Discord broadcast sending.
+  Drafts client-facing changelog artifacts from a session narrative and real workspace file changes. It reconciles every claim to changed files, derives canonical links when site URLs are needed, and writes an unpublished markdown deliverable for operator review. Use it for honest client update notes, not developer release notes or Discord broadcast sending.
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -47,7 +47,7 @@ routes:
 | `prep/gather-change-proof` | Observe or validate the changed-file proof set. | Claims need file-backed evidence before render. | ordered-only | proof_source | changed file list |
 | `mapping/render-changelog` | Convert sourced narrative claims into grouped client-facing changelog markdown. | Proof exists and changelog body must be produced. | ordered-only | change_narrative, changed files | claim map, body markdown |
 | `validation/preflight` | Validate handoff schema and narrative-lane inputs. | Every invocation before proof or render. | ordered-only | handoff | preflight evidence |
-| `validation/post-render` | Enforce claim sourcing, link structure, and humanizer validation. | Changelog claims and body have been rendered. | ordered-only | claim map, body markdown | validation result |
+| `validation/post-render` | Enforce claim sourcing and link structure. | Changelog claims and body have been rendered. | ordered-only | claim map, body markdown | validation result |
 | `finalize/atomic-write` | Atomically write the verified markdown deliverable. | Draft mode passed every validation gate. | ordered-only | rendered document | write result |
 
 When the resolved route carries no entries, use `handoff.inputs.mode` or the operator objective to select `phases/draft-changelog` or `phases/dry-run`. A resolved route with entries executes exact targets in order. Never use `Agent` from inside this leaf skill.
@@ -98,9 +98,8 @@ Multiple sources use comma-separated paths inside one `[source:...]` token.
 2. Run `scripts/reconcile.ts` to observe or validate changed-file proof.
 3. Run `scripts/render-changelog.ts` to create a typed claim-to-source map and markdown body.
 4. Run `scripts/link-check.ts` when links are present.
-5. Run `scripts/humanizer-wrapper.ts` through the shared validator CLI.
-6. In write mode, run `scripts/atomic-write.ts`.
-7. Write the execution log and return `DONE`. `scripts/run-changelog.ts` composes steps 1-6 and stamps `proof_source_type`, `evidence_tier`, the proof file list, run mode, and the write result into the JSON log at `outputs.log_path` (default `.spec/broadcasting/logs/client-changelog/run.json`). Only completed runs log; a halted run throws its halt code and writes nothing.
+5. In write mode, run `scripts/atomic-write.ts`.
+6. Write the execution log and return `DONE`. `scripts/run-changelog.ts` composes steps 1-5 and stamps `proof_source_type`, `evidence_tier`, the proof file list, run mode, and the write result into the JSON log at `outputs.log_path` (default `.spec/broadcasting/logs/client-changelog/run.json`). Only completed runs log; a halted run throws its halt code and writes nothing.
 
 ## Validation Checklist
 
@@ -114,6 +113,5 @@ Multiple sources use comma-separated paths inside one `[source:...]` token.
 - [ ] Git-backed proof modes halt with `NOT_GIT_WORKSPACE` on non-git roots.
 - [ ] Every completed run stamps its proof mode and evidence tier into the execution log; no tier text lands in the client deliverable.
 - [ ] Cited links are well-formed, canonical-domain scoped, and mapped to changed page files.
-- [ ] Humanizer validator is invoked via its existing CLI and exit `1`/`2` blocks output.
 - [ ] Write mode emits only after validation succeeds.
 - [ ] `bun run test:cast-draft-changelog` passes.

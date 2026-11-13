@@ -60,7 +60,6 @@ Default-loaded context for `cast-draft-changelog`.
 | Trusted claim set | Files exist on disk | `CLAIMED_FILE_MISSING` |
 | Git-backed modes | Workspace root is a git work tree | `NOT_GIT_WORKSPACE` |
 | Canonical link | Link host equals derived canonical domain | `NON_CANONICAL_LINK` |
-| Humanizer | Shared validator exits `0` | `HUMANIZER_BLOCKED`, `HUMANIZER_CONFIG_HALT` |
 
 ## Runtime Observation
 

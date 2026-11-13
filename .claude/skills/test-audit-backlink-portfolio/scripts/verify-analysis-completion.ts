@@ -6,8 +6,9 @@ import { spawnSync } from "node:child_process";
 
 // Drives scripts/check-analysis-completion.ts over run folders seeded from the
 // recorded validator session under kit/fixtures/recordings/pass-two-review-notes/.
-// Clean case replays the recording verbatim; each failure case mutates one
-// artifact and asserts the failing path is named on stderr.
+// Clean case replays the recorded notes and source-citation results with no
+// pass-1 file in the run root; each failure case mutates one artifact and
+// asserts the failing path is named on stderr.
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const skillRoot = dirname(scriptDir);
@@ -20,8 +21,6 @@ const runArtifacts = [
   "report-client.md",
   "pass-2-note-team.md",
   "pass-2-note-client.md",
-  "analysis/validation-pass-1-team.json",
-  "analysis/validation-pass-1-client.json",
   "analysis/source-citation-team.json",
   "analysis/source-citation-client.json",
 ];
@@ -85,7 +84,6 @@ type ValidationFinding = {
 
 const expectFindingDetails = (): void => {
   const cases: readonly { stem: string; fixture: string }[] = [
-    { stem: "validation-pass-1", fixture: "anti-ai-smell/06-team-chatbot-artifact" },
     { stem: "source-citation", fixture: "source-citation-check/02-team-citation-miss" },
   ];
   for (const { stem, fixture } of cases) {
@@ -125,8 +123,8 @@ const main = (): void => {
   }
   expectPass();
   expectFindingDetails();
-  expectFailNaming("fail status", "analysis/validation-pass-1-team.json", (root) => {
-    const target = join(root, "analysis/validation-pass-1-team.json");
+  expectFailNaming("fail status", "analysis/source-citation-team.json", (root) => {
+    const target = join(root, "analysis/source-citation-team.json");
     const data = JSON.parse(readFileSync(target, "utf8")) as Record<string, unknown>;
     data.status = "fail";
     writeFileSync(target, `${JSON.stringify(data, null, 2)}\n`);
@@ -146,14 +144,14 @@ const main = (): void => {
   expectFailNaming("missing result", "analysis/source-citation-team.json", (root) => {
     rmSync(join(root, "analysis/source-citation-team.json"));
   });
-  expectFailNaming("empty result", "analysis/validation-pass-1-client.json", (root) => {
-    writeFileSync(join(root, "analysis/validation-pass-1-client.json"), "");
+  expectFailNaming("empty result", "analysis/source-citation-client.json", (root) => {
+    writeFileSync(join(root, "analysis/source-citation-client.json"), "");
   });
   expectFailNaming("malformed result", "analysis/source-citation-client.json", (root) => {
     writeFileSync(join(root, "analysis/source-citation-client.json"), "{not json\n");
   });
-  expectFailNaming("result sha mismatch", "analysis/validation-pass-1-client.json", (root) => {
-    const target = join(root, "analysis/validation-pass-1-client.json");
+  expectFailNaming("result sha mismatch", "analysis/source-citation-client.json", (root) => {
+    const target = join(root, "analysis/source-citation-client.json");
     const data = JSON.parse(readFileSync(target, "utf8")) as Record<string, unknown>;
     data.report_sha256 = "0".repeat(64);
     writeFileSync(target, `${JSON.stringify(data, null, 2)}\n`);
