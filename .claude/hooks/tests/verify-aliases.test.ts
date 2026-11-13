@@ -417,6 +417,31 @@ test('framework:verify closure preserves fast steps, base verify files and base 
   ).toEqual({ missingCheap: [], orphaned: [], missingNames: [], unwired: [] });
 });
 
+test('each top-level shared-libraries test file is run by exactly one package script', () => {
+  // library-tests-wired criterion 2: the framework:verify coverage map only
+  // reaches files a verify step runs, so an unwired or twice-wired library
+  // test is invisible to it. Count every package.json script's bun test
+  // coverage instead: exactly one script per top-level file.
+  const libDir = '.claude/skills/_shared/libraries';
+  const tree = worktreeTree(sourceRoot);
+  const topLevel = fs
+    .readdirSync(path.join(sourceRoot, libDir))
+    .filter((entry) => isTestFileName(entry))
+    .map((entry) => `${libDir}/${entry}`)
+    .sort();
+  expect(topLevel.length, 'top-level shared-libraries test files found').toBeGreaterThan(0);
+  const counts = new Map<string, string[]>();
+  for (const name of Object.keys(current.scripts)) {
+    for (const file of expandScriptFiles(current.scripts, name, tree)) {
+      counts.set(file, [...(counts.get(file) ?? []), name]);
+    }
+  }
+  const wrong = topLevel
+    .map((file) => `${file}: ${(counts.get(file) ?? []).join(', ') || 'none'}`)
+    .filter((line) => (counts.get(line.split(':')[0]) ?? []).length !== 1);
+  expect(wrong, 'library test files not run by exactly one script').toEqual([]);
+});
+
 test('no test file sits under two core scripts', () => {
   const conflicts = findConflicts(coreCoverage(current, 'framework:verify:core', worktreeTree(sourceRoot)));
   expect(conflicts, 'test files covered by more than one core script (file: scripts)').toEqual([]);

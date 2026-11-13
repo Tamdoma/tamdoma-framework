@@ -36,11 +36,8 @@ function fixture(): { root: string; tmp: string; xdg: string } {
   return { root, tmp, xdg };
 }
 
-const tmpPmEntries = (): string[] => readdirSync('/tmp').filter((n) => n.startsWith('page-measure-'));
-
 test('long TMPDIR launches headless Chromium whose sockets bind under the pm- link', () => {
   const { tmp, xdg } = fixture();
-  const before: string[] = tmpPmEntries();
   const script = `
     import assert from 'node:assert/strict';
     import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
@@ -81,12 +78,12 @@ test('long TMPDIR launches headless Chromium whose sockets bind under the pm- li
       assert.ok(sockets.some((s) => s.includes('browser-core-')), 'no blepsis socket under the link after a tab op: ' + JSON.stringify(sockets));
       for (const s of sockets) assert.ok(Buffer.byteLength(s) <= 107, 'socket path exceeds 107 bytes: ' + s);
       assert.equal(existsSync(real), true, 'real dir missing while browser runs');
-      console.log('LAUNCHED ' + JSON.stringify(out));
     } finally {
       await closeBrowser(browser);
       assert.equal(existsSync(link), false, 'link survives closeBrowser: ' + link);
       assert.equal(existsSync(real), false, 'real dir survives closeBrowser: ' + real);
     }
+    console.log('LAUNCHED ' + JSON.stringify(out));
   `;
   const result: ReturnType<typeof spawnSync> = spawnSync(process.execPath, ['-e', script], {
     encoding: 'utf8',
@@ -95,7 +92,15 @@ test('long TMPDIR launches headless Chromium whose sockets bind under the pm- li
   });
   console.log(result.stdout);
   expect(result.status, result.stderr).toBe(0);
-  expect(tmpPmEntries()).toEqual(before);
+  // Judge only what this child created: it reports its own link and real
+  // dir, so a mint that escaped to literal /tmp is still named by path.
+  const launched = /LAUNCHED ({.*})/.exec(result.stdout);
+  expect(launched, 'child did not report its runtime paths').not.toBeNull();
+  const reported = JSON.parse(launched?.[1] ?? '{}') as { link?: string; real?: string };
+  expect(reported.link).toBeString();
+  expect(reported.real).toBeString();
+  expect(existsSync(String(reported.link)), 'link survives the child run').toBe(false);
+  expect(existsSync(String(reported.real)), 'real dir survives the child run').toBe(false);
   expect(readdirSync(xdg).filter((n) => n.startsWith('pm-'))).toEqual([]);
 }, 180000);
 
@@ -152,7 +157,12 @@ test('a throw between runtime mint and browser return cleans both link and runti
   const { tmp, xdg, root } = fixture();
   // Real launch; the preload makes the first CDP /json/list fetch reject, a
   // deterministic throw between mint and return (pageList site). A second
-  // browser stays live so cleanup cannot kill a pre-existing profile.
+  // browser stays live so cleanup cannot kill a pre-existing profile. The
+  // child judges leftovers through its own tamdoma-browser-dirs registry,
+  // not a machine-wide /tmp read: registerRuntimeDir records each runtime
+  // the child's launches minted, wherever it landed, so a foreign
+  // page-measure-* entry in /tmp can never be blamed and an own mint that
+  // escaped to /tmp is still named.
   const preload: string = join(root, 'reject-list.mjs');
   writeFileSync(preload, `
     const realFetch = globalThis.fetch;
@@ -162,16 +172,28 @@ test('a throw between runtime mint and browser return cleans both link and runti
   `);
   const script = `
     import assert from 'node:assert/strict';
-    import { readdirSync } from 'node:fs';
+    import { existsSync, readdirSync, readFileSync } from 'node:fs';
+    import { tmpdir } from 'node:os';
     import { join } from 'node:path';
     import { launchIsolatedBrowser, closeBrowser } from ${JSON.stringify(modulePath)};
 
     const xdg = ${JSON.stringify(xdg)};
-    const tmp = ${JSON.stringify(tmp)};
+    const registryDir = join(tmpdir(), 'tamdoma-browser-dirs');
+    const minted = () => {
+      const dirs = new Set();
+      try {
+        for (const file of readdirSync(registryDir)) {
+          if (!file.endsWith('.dirs')) continue;
+          for (const line of readFileSync(join(registryDir, file), 'utf8').split('\\n')) {
+            if (line.trim() !== '') dirs.add(line.trim());
+          }
+        }
+      } catch { /* no registry yet: nothing minted */ }
+      return dirs;
+    };
     const other = await launchIsolatedBrowser();
+    const before = minted();
     globalThis.rejectList = true;
-    const tmpEntries = (root) => readdirSync(root).filter((n) => n.startsWith('page-measure-')).map((n) => join(root, n));
-    const before = new Set([...tmpEntries(tmp), ...tmpEntries('/tmp')]);
     let threw = false;
     try {
       await launchIsolatedBrowser();
@@ -179,7 +201,7 @@ test('a throw between runtime mint and browser return cleans both link and runti
       threw = true;
     }
     assert.equal(threw, true, 'injected fetch failure did not propagate');
-    const leaked = [...tmpEntries(tmp), ...tmpEntries('/tmp')].filter((d) => !before.has(d));
+    const leaked = [...minted()].filter((d) => !before.has(d) && existsSync(d));
     try {
       assert.equal((await fetch('http://127.0.0.1:' + other.port + '/json/version')).ok, true, 'another browser was killed by failure-test cleanup');
     } finally {
@@ -234,7 +256,6 @@ test('launch fails naming XDG_RUNTIME_DIR when it is unset or not a directory', 
   const { tmp, xdg, root } = fixture();
   const notDir: string = join(root, 'xdg-file');
   writeFileSync(notDir, 'x');
-  const before: string[] = tmpPmEntries();
   const script = `
     import assert from 'node:assert/strict';
     import { launchIsolatedBrowser } from ${JSON.stringify(modulePath)};
@@ -264,5 +285,7 @@ test('launch fails naming XDG_RUNTIME_DIR when it is unset or not a directory', 
     expect(result.stdout).not.toContain('UNEXPECTED-SUCCESS');
     expect(result.stdout).toContain('REFUSED');
   }
-  expect(tmpPmEntries()).toEqual(before);
+  // A refused child must mint nothing: its own TMPDIR holds only the dirs
+  // it created. mintBrowserRuntime's XDG check runs before any mkdtemp.
+  expect(readdirSync(tmp).filter((n) => n.startsWith('page-measure-'))).toEqual([]);
 }, 300000);
