@@ -4047,7 +4047,7 @@ export const runGoLive = async (
         declared_hosts: declaredHosts,
         resolveVerifiedAddress: readinessResult.resolveVerifiedAddress,
       });
-      const observations: DeployedRedirectObservation[] = probeResults.map((result) => ({ url: result.path, hops: result.hops ?? [] }));
+      const observations: DeployedRedirectObservation[] = probeResults.map((result) => ({ url: result.path, hops: result.hops ?? [], ...(result.status === 0 ? { error: "route probe did not complete" } : {}) }));
       const verdict = deployedRedirectVerdict({ map, canonical_host: canonical, declared_hosts: declaredHosts, observations });
       oldUrlVerdict = {
         ...verdict,

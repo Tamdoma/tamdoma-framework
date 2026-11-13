@@ -378,7 +378,7 @@ export const createRouteProbe = (options?: { ca?: string | string[]; port?: numb
     } catch {
       currentUrl = null;
     }
-    for (let hop = 0; currentUrl !== null && hop <= 5; hop += 1) {
+    for (let hop = 0; currentUrl !== null && hop < 5; hop += 1) {
       const requestHost = currentUrl.hostname;
       if (requestHost === "") break;
       if (declaredHosts !== undefined && !declaredHosts.has(normalizeReadinessTarget(requestHost))) break;
@@ -406,7 +406,7 @@ export const createRouteProbe = (options?: { ca?: string | string[]; port?: numb
       const location = fetched.location;
       const isRedirect = status >= 300 && status < 400 && location !== undefined;
       if (!isRedirect) break;
-      if (hop >= 5) {
+      if (hop >= 4) {
         status = 0;
         break;
       }

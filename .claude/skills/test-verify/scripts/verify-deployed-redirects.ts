@@ -321,7 +321,7 @@ const observeUrl = async (startUrl: string, pins: DeployedPins, maxHops: number)
       return { url: startUrl, hops };
     }
   }
-  return { url: startUrl, hops };
+  return { url: startUrl, hops, error: `redirect chain exceeds ${maxHops} hops` };
 };
 
 const observeDeployedRedirects = async (requests: DeployedRedirectRequest[], pins: DeployedPins): Promise<DeployedRedirectObservation[]> =>
