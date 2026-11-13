@@ -183,6 +183,15 @@ phases:
     checkpoint: false
     scope: forms-declaration
     route: finalize/forms-declaration
+  - name: development-build-verify
+    skill: dev-build-astro
+    checkpoint: false
+    scope: build-verify
+    inputs:
+      forms_path: /.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
+      font_delivery_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/_font-delivery.json
+    route: build-verify
   - name: development-render-verify
     skill: test-verify
     checkpoint: false
@@ -412,6 +421,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 | `development-page-assembly` | dev-assemble-batch | page-assembly | No | Yes |
 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No | No |
 | `development-forms-declaration` | dev-build-astro | forms-declaration | No | No |
+| `development-build-verify` | dev-build-astro | build-verify | No | No |
 | `development-render-verify` | test-verify | verification | No | No |
 | `pre-deploy-validation` | internal | system | Yes | No |
 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
@@ -1447,7 +1457,8 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | `landing-foundation-page-handoff` | development-foundation-component-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-018 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-page-assembly-fidelity-source` | mockups-refine | development-page-assembly-prep | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LAND-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
 | `landing-assembly-forms-handoff` | development-page-assembly-finalize | development-forms-declaration | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-030 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-page-render-handoff` | development-forms-declaration | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-019 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-forms-build-verify-handoff` | development-forms-declaration | development-build-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-034 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-page-render-handoff` | development-build-verify | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-019 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-render-predeploy-handoff` | development-render-verify | pre-deploy-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-020 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-predeploy-deployment-handoff` | pre-deploy-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-021 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-deployment-prep-bringup-handoff` | deployment-prep | deployment-bringup | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-928 | .claude/hooks/validation/validate-handoff-schema.ts |
