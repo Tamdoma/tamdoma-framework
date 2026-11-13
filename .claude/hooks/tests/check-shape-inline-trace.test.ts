@@ -240,18 +240,11 @@ test('recorded skill source replays in a fresh shallow checkout without the sour
   const fixture: Fixture = writePassingFixture();
   const recorded: Receipt = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, 'trace-receipt.json'), 'utf8')) as Receipt;
   fixture.receipt.source_revision = recorded.source_revision;
-  fixture.receipt.extension.source_skill_tree = recorded.extension.source_skill_tree;
   fixture.save();
-  // Provenance integrity, not HEAD freshness: the recorded tree must be the
-  // tree the named source_revision actually carried, so an old honest capture
-  // passes and a relabeled receipt fails revision-mismatch.
   expect(
     recorded.extension.source_skill_tree,
-    'recorded source_skill_tree is not the tree of recorded.source_revision',
-  ).toBe(
-    Bun.spawnSync(['git', '-C', repoRoot, 'rev-parse', recorded.source_revision + ':.claude/skills/design-create-components'])
-      .stdout.toString().trim(),
-  );
+    'recorded source_skill_tree drifted from HEAD:.claude/skills/design-create-components',
+  ).toBe(SKILL_TREE);
   const spawnOk = (cmd: string, args: string[], stdin?: Uint8Array): ReturnType<typeof Bun.spawnSync> => {
     const proc = Bun.spawnSync([cmd, ...args], { stdin, stdout: 'pipe', stderr: 'pipe' });
     expect(proc.exitCode, cmd + ' ' + args.join(' ') + ': ' + proc.stderr.toString()).toBe(0);
