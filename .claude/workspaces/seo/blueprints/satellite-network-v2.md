@@ -133,39 +133,3 @@ The operator runbook lives at `.claude/workspaces/seo/satellite-network/runbook.
 The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint.ts` validates this manifest: phase lists, bindings, absence of retired phases and skills, and unchanged model/effort pins on named skills. `write-satellite-content` moved to `claude-sonnet-5-5`/high per operator-2026-09-29, and `write-review-copy` is new with its operator-2026-10-07 pin; pins on the remaining named skills stay unchanged.
 
 The fixture spine (`.claude/workspaces/seo/satellite-network/test/run-fixture-network.ts`) also carries the design chain on a second seeded network `homepage-chain-2026-q4`: `chain-per-site-display-copy` (model/recorded), `chain-network-design-plan` and `chain-per-site-site-design` (model/fixture), `chain-per-site-design-check` and `chain-per-site-site-render` (script/real), then `chain-network-variety-review` (model/fixture). The design stages copy committed hand-written directions and light and dark-only packages from `test/fixture-network/homepage-chain/design-plan/` and `site-packages/` over `homepage-chain/seed/`. The real save check validates each package plus one cross-site sentence-repeat pass over them, the renderer builds both sites, and variety review replays the hand-written `homepage-chain/review/negative` and `accept` legs through the real gate. Only display copy uses the existing `homepage-chain/recordings/`.
-
-## Phase Contracts
-
-### Blocking
-
-| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
-|---|---|---|---|---|---|---|---|---|---|
-| `satellite-v2-init-research-ledger` | foundation-init | network-research | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | .claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-001 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-research-plan-handoff` | network-research | network-plan | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-002 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-plan-prep-handoff` | network-plan | content-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-003 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-prep-writing-manifest` | content-prep | content-writing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-004 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-writing-finalize-handoff` | content-writing | content-finalize | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-005 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-finalize-review-handoff` | content-finalize | content-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-006 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-review-verify-handoff` | content-review | content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-018 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-verify-photo-handoff` | content-verify | network-photo-gate | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-007 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-photo-design-handoff` | network-photo-gate | network-homepage-design | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-008 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-design-build-handoff` | network-homepage-design | network-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-019 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-build-review-prep-handoff` | network-build | review-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-009 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-prep-rendered-review-manifest` | review-prep | network-rendered-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-010 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-rendered-review-verify-handoff` | network-rendered-review | network-review-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-011 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-verify-gate-status` | network-review-verify | network-human-gate | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-012 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-gate-purchase-approval` | network-human-gate | per-site-domain-purchase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-013 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-purchase-deploy-domains` | per-site-domain-purchase | network-deploy | .claude/workspaces/seo/satellite-network/schemas/site-domains.schema.json | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-014 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-writing-verify-barrier` | content-writing | content-verify | - | - | deterministic-deliverable-verification | phase | content-verify | PCC-SAT2-015 | .claude/workflow/orchestrator/verification.md |
-| `satellite-v2-rendered-review-verify-barrier` | network-rendered-review | network-review-verify | - | - | deterministic-deliverable-verification | phase | network-review-verify | PCC-SAT2-016 | .claude/workflow/orchestrator/verification.md |
-| `satellite-v2-build-deploy-hash-gate` | network-build | network-deploy | - | - | skill-gate-script | skill-gate-script | deploy-current-dist-hash | PCC-SAT2-017 | .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts |
-
-### Advisory
-
-| id | produced_by | consumed_by | reason_blocking_not_owned |
-|---|---|---|---|
-
-### No Blocking Cross-Phase Contract
-
-| phase | reason_no_blocking_contract |
-|---|---|

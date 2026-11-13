@@ -199,39 +199,6 @@ extension_points:
 ### Phase 1 → Phase 2
 - [Requirements from Phase 1 output]
 
-## Phase Contracts
-
-Declare every cross-phase promise here before a downstream phase relies on it. Use `-` in both artifact columns when the contract is not tied to a framework-owned artifact path. `test-verify` rows may instead use a shape-validated `handoff:<snake_case_chain>` source and `runtime:<kebab-name>` consumer as labels rather than resolved paths; that form is rejected on non-`test-verify` rows. Advisory rows that wait on sibling-owned runtime work must include `owner created by issue <slug>` and `Promotion criterion: ...`.
-
-### Blocking
-
-| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
-|---|---|---|---|---|---|---|---|---|---|
-| `template-handoff-shape` | delegated-phase | hard-pinned-phase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-TPL-001 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `template-operator-invariants` | delegated-phase | hard-pinned-phase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-INV-001 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `section-shape-alignment` | delegated-phase | hard-pinned-phase | - | - | framework-verify | framework-verify-script | framework:verify | SCA-TPL-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
-| `template-parallelizable-skill-spawn-handoff` | delegated-phase | hard-pinned-phase | - | - | hook | hook | validate-parallel-execution | PXM-TPL-001 | .claude/hooks/validation/validate-parallel-execution.ts |
-| `template-forms-build-verify-handoff` | development-forms-declaration | development-build-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-TPL-002 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `resume-state-park-and-dispatch` | resumed-phase-startup | next-phase-dispatch | - | - | hook | hook | validate-orchestrator-work | PCC-RST-001 | .claude/hooks/validation/validate-orchestrator-work.ts |
-
-Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
-
-Allowed `enforced_by`: `handoff-schema`, `hook`, `deterministic-deliverable-verification`, `skill-gate-script`, `test-verify`, `framework-verify`.
-
-Allowed `blocks_at_kind`: `phase`, `checkpoint`, `hook`, `verification-phase`, `skill-gate-script`, `framework-verify-script`.
-
-Upkeep owner for the parallelizable skill spawn handoff row: `meta-update-skill-subroutines`.
-
-### Advisory
-
-| id | produced_by | consumed_by | reason_blocking_not_owned |
-|---|---|---|---|
-
-### No Blocking Cross-Phase Contract
-
-| phase | reason_no_blocking_contract |
-|---|---|
-
 ## User Checkpoints
 
 1. After Phase [N]: [What to review]

@@ -137,7 +137,7 @@ CAMPAIGN INPUT
 
 ## Browser Run Recording Evidence
 
-The `pr-blepsis-recording` phase names the evidence kinds and residency template. The runtime `PCC-DLPR-009` handoff supplies concrete resolved `.spec/workspaces/seo/browser-automation/runs/<run-id>/` paths for the deterministic final-review verifier; do not place unresolved `<run-id>` templates in Phase Contracts artifact cells.
+The `pr-blepsis-recording` phase names the evidence kinds and residency template. The runtime `PCC-DLPR-009` handoff supplies concrete resolved `.spec/workspaces/seo/browser-automation/runs/<run-id>/` paths for the deterministic final-review verifier; do not place unresolved `<run-id>` templates in contract artifact cells.
 
 The run manifest lives at `.spec/workspaces/seo/browser-automation/runs/<run-id>/manifest.json` and validates against `.claude/schemas/browser-run-manifest.schema.yaml`. It must include `workspace: "seo"`, `phase: "data-led-pr-campaign:pr-blepsis-recording"`, `pack_id: null`, `recipe_id: null`, `inputs`, `ops`, `outputs`, `started_at`, and `ended_at`.
 
@@ -288,36 +288,6 @@ Clearly synthetic `log.md` skeleton:
 
 Generation was not interrupted. No Stop-generating control, Escape key, navigation, reload, tab close, new canceling prompt, or blepsis `stop` operation was used before completion.
 ```
-
-## Phase Contracts
-
-### Blocking
-
-| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
-|---|---|---|---|---|---|---|---|---|---|
-| `data-led-pr-campaign-preflight-prompt-intake-handoff` | pr-campaign-preflight | pr-prompt-intake | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-001 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `data-led-pr-campaign-prompt-intake-angle-review-handoff` | pr-prompt-intake | pr-angle-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-002 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `data-led-pr-campaign-angle-review-research-build-handoff` | pr-angle-review | pr-research-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-003 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `data-led-pr-campaign-research-build-research-qa-handoff` | pr-research-build | pr-research-qa | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-004 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `data-led-pr-campaign-research-qa-press-release-handoff` | pr-research-qa | pr-press-release | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-005 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `data-led-pr-campaign-press-release-research-article-handoff` | pr-press-release | pr-research-article | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-006 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `data-led-pr-campaign-research-article-journalist-pitch-handoff` | pr-research-article | pr-journalist-pitch | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-007 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `data-led-pr-campaign-journalist-pitch-recording-handoff` | pr-journalist-pitch | pr-blepsis-recording | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-008 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `data-led-pr-campaign-recording-final-review-handoff` | pr-blepsis-recording | pr-final-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-009 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `data-led-pr-campaign-press-release-final-review-barrier` | pr-press-release | pr-final-review | - | - | deterministic-deliverable-verification | phase | pr-final-review | PCC-DLPR-010 | .claude/workflow/orchestrator/verification.md |
-| `data-led-pr-campaign-research-article-final-review-barrier` | pr-research-article | pr-final-review | - | - | deterministic-deliverable-verification | phase | pr-final-review | PCC-DLPR-011 | .claude/workflow/orchestrator/verification.md |
-| `data-led-pr-campaign-journalist-pitch-final-review-barrier` | pr-journalist-pitch | pr-final-review | - | - | deterministic-deliverable-verification | phase | pr-final-review | PCC-DLPR-012 | .claude/workflow/orchestrator/verification.md |
-| `data-led-pr-campaign-recording-final-review-barrier` | pr-blepsis-recording | pr-final-review | - | - | deterministic-deliverable-verification | phase | pr-final-review | PCC-DLPR-013 | .claude/workflow/orchestrator/verification.md |
-
-### Advisory
-
-| id | produced_by | consumed_by | reason_blocking_not_owned |
-|---|---|---|---|
-
-### No Blocking Cross-Phase Contract
-
-| phase | reason_no_blocking_contract |
-|---|---|
 
 ## User Checkpoints
 

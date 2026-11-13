@@ -28,27 +28,3 @@ mechanism. It offers one attach point after `fixture-setup` and one downstream
 extension contributes into. It ships no production content and is never selected
 for real project work; its sole job is to make the extension registry verifiable
 end to end under `bun run framework:verify`.
-
-## Phase Contracts
-
-The only producer-to-consumer boundary that matters for this fixture is internal
-to the attached extension and is classified in
-`.claude/extensions/fixture-extension-proof/extension.md`. This blueprint
-declares no blocking cross-phase contract of its own.
-
-### Blocking
-
-| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
-|---|---|---|---|---|---|---|---|---|---|
-
-### Advisory
-
-| id | produced_by | consumed_by | reason_blocking_not_owned |
-|---|---|---|---|
-
-### No Blocking Cross-Phase Contract
-
-| phase | reason_no_blocking_contract |
-|---|---|
-| fixture-setup | Baseline attach-point phase; produces no framework-owned artifact a later phase blocks on. |
-| fixture-final-check | Verification phase whose producer/consumer boundary is owned by the attached extension coverage table, not a blueprint blocking contract. |
