@@ -39,6 +39,8 @@ import type {
   DnsRecord,
   DryRunReviewProbe,
   EmdashConfig,
+  GoLiveEvidence,
+  OldUrlCheckVerdict,
   ProjectDeployConfig,
   ReviewAbsentProbe,
   VerifiedReviewProbe,
@@ -12717,6 +12719,70 @@ test.each(["bring_up", "bring_up_head", "review_deploy", "go_live"] as const)("%
     await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
       createCfRestClient: () => createRollbackClient([], [], [], "active"),
     })).rejects.toMatchObject({ code: "MEDIA_KIT_MISMATCH" });
+  }
+});
+
+test("deployed CLI and go-live fail excluded redirect loops as not observed after five hops", async () => {
+  const fixture: Fixture = await createFixture("deployed-hop-limit");
+  await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
+  const handoff: Record<string, unknown> = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8"));
+  await writeGoLiveMap(fixture, handoff);
+  const mapPath: string = path.join(fixture.root, "approved-redirect-map.json");
+  await writeJson(mapPath, { version: "1.0.0", origin: "https://www.example.test", route_patterns: [], entries: [{ source: "/retired", disposition: "excluded", confirmed: true, reason: "Retired" }] });
+  const tls: TlsFixture = await tlsFixture(fixture, {
+    hosts: ["www.example.test", "example.test"],
+    handler: (request: http.IncomingMessage, response: http.ServerResponse): void => {
+      const requestPath: string = request.url as string;
+      if (requestPath.startsWith("/retired")) response.writeHead(301, { location: requestPath }).end();
+      else if (request.headers.host === "example.test") response.writeHead(301, { location: "https://www.example.test/" }).end();
+      else response.writeHead(200).end("ok");
+    },
+  });
+  const httpServer: http.Server = http.createServer((_request: http.IncomingMessage, response: http.ServerResponse): void => {
+    response.writeHead(301, { location: "https://www.example.test/" }).end();
+  });
+  await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const httpPort: number = (httpServer.address() as { port: number }).port;
+    const caPath: string = path.join(fixture.root, "pin-ca.pem");
+    await writeFile(caPath, tls.ca);
+    const script: string = path.resolve(import.meta.dir, "../../test-verify/scripts/verify-deployed-redirects.ts");
+    const child: ReturnType<typeof realSpawn> = realSpawn([process.execPath, script, "--approved-map", mapPath, "--canonical-host", "www.example.test"], {
+      env: { ...process.env, VERIFY_DEPLOYED_REDIRECTS_PIN: JSON.stringify({
+        "www.example.test": { ip: "127.0.0.1", https_port: tls.port, http_port: httpPort, ca_file: caPath },
+      }) },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [stdout, stderr, exit]: [string, string, number] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+    const result: GoLiveEvidence | DeployHalt = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
+      resolver_entries: defaultResolverEntries().map((entry) => ({ ...entry, a: ["127.0.0.1"] })),
+      probe_tls: createTlsProbe({ ca: tls.ca, port: tls.port }),
+      probe_routes: createRouteProbe({ ca: tls.ca, port: tls.port, port_http: httpPort }),
+    }), {
+      createCfRestClient: () => createRollbackClient([], [], [], "active"),
+      fetchServedCsp: servedCspFetch(),
+    }).catch((error: Error) => {
+      if (error instanceof DeployHalt) return error;
+      throw error;
+    });
+    expect(stderr).toBe("");
+    expect({ cli_exit: exit, go_live_code: result instanceof DeployHalt ? result.code : "completed" }).toEqual({ cli_exit: 1, go_live_code: "OLD_URL_CHECK_FAILED" });
+    const cliVerdict: Pick<OldUrlCheckVerdict, "verdict" | "urls"> = JSON.parse(stdout);
+    const failure: { old_url_verdict: OldUrlCheckVerdict } = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+    for (const verdict of [cliVerdict, failure.old_url_verdict]) {
+      expect(verdict.verdict).toBe("FAIL");
+      const loops: OldUrlCheckVerdict["urls"] = verdict.urls.filter((entry) => entry.disposition === "excluded");
+      expect(loops).toHaveLength(2);
+      for (const loop of loops) {
+        expect(loop.result).toBe("not observed");
+        expect(loop.hops).toHaveLength(5);
+        expect(loop.hops.every((hop) => hop.status === 301)).toBe(true);
+      }
+    }
+  } finally {
+    await tls.close();
+    await new Promise<void>((resolve) => httpServer.close(() => resolve()));
   }
 });
 
