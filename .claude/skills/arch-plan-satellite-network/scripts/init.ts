@@ -27,6 +27,12 @@ import {
 import { networkConfigPath, networkControlRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
+  checkEarlyDomains,
+  earlyCheckProblemLines,
+  type EarlyCheckInput,
+  type EarlyCheckResult
+} from '../../dev-cf-domain-purchase/libraries/early-check';
+import {
   createHostingLedger,
   networkKeyForOrigin,
   resolveConsumerOrigin,
@@ -55,6 +61,9 @@ export interface InitCli {
 export interface InitDeps {
   hosting?: HostingLedger;
   networkKey?: string;
+  // The fresh-path domain+token gate; production binds the real check, test
+  // harnesses inject a stub or a replies-map binding.
+  earlyCheck?: (input: EarlyCheckInput) => Promise<EarlyCheckResult>;
 }
 
 export function siteSeed(networkSeed: string, siteId: string): string {
@@ -348,12 +357,6 @@ export async function runInit(cli: InitCli, deps?: InitDeps): Promise<string> {
     throw new Error('HALT: INIT_HOSTING_ACCOUNT_COLLISION: account ' + accountId + ': '
       + shared.map((assignment) => assignment.site_id + ' (' + assignment.cf_hosting_label + ')').join(', '));
   }
-  await writeJsonAtomic(cli.config, labeledConfig);
-  configHash = sha256(stableJsonForHash(labeledConfig as never));
-  // Publish the labeled config at the canonical control-root path every
-  // later consumer (prepare-briefs planRun, the swap opener, the plan
-  // preview's content redo) resolves through lib/network-paths.
-  await writeJsonAtomic(networkConfigPath(networkId), labeledConfig);
 
   const sites: SiteLedger[] = config.sites.map((site) => {
     const domain = effectiveSiteDomain(config, site.site_id);
@@ -368,6 +371,16 @@ export async function runInit(cli: InitCli, deps?: InitDeps): Promise<string> {
       last_updated_at: now
     };
   });
+  const earlyCheck = deps?.earlyCheck ?? ((input: EarlyCheckInput) => checkEarlyDomains(input));
+  const early = await earlyCheck({ ledger: { network_id: networkId, sites }, config: labeledConfig, liveLogSiteIds: new Set<string>() });
+  if (!early.ok) throw new Error('HALT: EARLY_CHECK_FAILED: ' + earlyCheckProblemLines(early.problems, 'init').join(' '));
+
+  await writeJsonAtomic(cli.config, labeledConfig);
+  configHash = sha256(stableJsonForHash(labeledConfig as never));
+  // Publish the labeled config at the canonical control-root path every
+  // later consumer (prepare-briefs planRun, the swap opener, the plan
+  // preview's content redo) resolves through lib/network-paths.
+  await writeJsonAtomic(networkConfigPath(networkId), labeledConfig);
 
   const initEntry: PhaseLogEntry = {
     phase: 'network-init',
