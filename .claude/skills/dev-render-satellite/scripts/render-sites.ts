@@ -61,6 +61,9 @@ import { treeHash } from "../../_shared/libraries/tree-hash";
 import { siteAddress } from "../../dev-cf-domain-purchase/libraries/domain-purchase-core";
 import {
 	type AuditHandoff,
+	AuditHalt,
+	CheckResultHalt,
+	runNamedCheck,
 	runNetworkComparison,
 	runPerSite,
 } from "../../test-audit-satellite-network/scripts/audit-core";
@@ -248,6 +251,13 @@ interface VersionDir {
 	dir: string;
 	bundlePath: string;
 	modulesPath: string;
+}
+
+/** One row of the check-dilutor-liveness CheckResult.details `urls` array. */
+interface LivenessRow {
+	url: string;
+	outcome: string;
+	reason: string | null;
 }
 
 /** Assert renderers/<version>/ exists with a runnable bundle and a tested Bun. Exported for tests. */
@@ -739,6 +749,90 @@ export async function renderSites(
 			);
 		}
 		throw error;
+	}
+	// Dilutor-liveness pre-pass (liveness-prepass Q6/C2): the audit's own
+	// check-dilutor-liveness runs once per target before the first build
+	// write, so a dead or challenged URL halts the whole render here instead
+	// of surfacing mid-loop after earlier sites already wrote. A
+	// CheckResultHalt collects into one halt naming every failing URL with
+	// its site and outcome; any other AuditHalt (a missing or invalid
+	// dilutors.json) stops the pre-pass at once with that audit code and site
+	// id. The per-site audit still probes every URL and stays the evidence
+	// owner; dev_source never sends a liveness request.
+	if (!devSource) {
+		const failures: Array<{ siteId: string; rows: LivenessRow[] }> = [];
+		try {
+			for (const siteId of targets) {
+				const siteRoot = siteArtifactRoot(networkId, siteId);
+				try {
+					await runNamedCheck("check-dilutor-liveness", {
+						$schema: "handoff-v1",
+						inputs: {
+							mode: "per-site",
+							site_id: siteId,
+							network_id: networkId,
+							site_root: siteRoot,
+							network_config_path: networkConfigPath(networkId),
+							ledger_path: networkLedgerPath(networkId),
+							frozen_time_iso: options.frozen_time_iso,
+						},
+						outputs: {
+							log_path: path.join(siteRoot, "08-audit", ".liveness-prepass.log.json"),
+						},
+					});
+				} catch (error) {
+					if (error instanceof CheckResultHalt) {
+						const details = JSON.parse(error.checkResult.details) as {
+							urls?: LivenessRow[];
+						};
+						failures.push({ siteId, rows: details.urls ?? [] });
+						continue;
+					}
+					if (error instanceof AuditHalt) {
+						throw new RenderNetworkHalt(error.code, siteId, error.message);
+					}
+					throw error;
+				}
+			}
+		} catch (error) {
+			await recordPrepassFailure(
+				networkId,
+				error,
+				targets,
+				options.frozen_time_iso,
+			);
+			throw error;
+		}
+		if (failures.length > 0) {
+			const code = failures.some((failure) =>
+				failure.rows.some(
+					(row) => row.outcome === "challenge" || row.outcome === "unverified",
+				),
+			)
+				? "DILUTOR_LIVENESS_UNVERIFIED"
+				: "DILUTOR_LIVENESS_FAILED";
+			const message =
+				"dilutor liveness pre-pass failed: " +
+				failures
+					.map((failure) => {
+						const dead = failure.rows.filter((row) => row.outcome !== "live");
+						return dead.length === 0
+							? `${failure.siteId} (no cited dilutor URLs)`
+							: dead
+									.map(
+										(row) =>
+											`${failure.siteId} ${row.url} ${row.outcome}` +
+											(row.reason !== null && row.reason !== row.outcome
+												? `(${row.reason})`
+												: ""),
+									)
+									.join(", ");
+					})
+					.join("; ");
+			const halt = new RenderNetworkHalt(code, null, message);
+			await recordPrepassFailure(networkId, halt, targets, options.frozen_time_iso);
+			throw halt;
+		}
 	}
 	if (upgrade !== undefined && !devSource) {
 		const fromVersions: string[] = [];
