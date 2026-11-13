@@ -742,6 +742,43 @@ describe("design-prep directions revalidation", () => {
 		}
 	});
 
+	test("a stored file listing a site twice emits only the plan handoff carrying the repeat line, and a one-row repair proceeds", () => {
+		// directions-repeat-refusal criterion 2: prep validates the stored
+		// file on every run, so a repeat takes the same plan-repair route as
+		// any directions violation, and the same line the gate prints appears
+		// in directions_violations and the plan spec's violations. After the
+		// repeat is cut to one row, the next run goes on to the site handoffs.
+		const directions = [
+			{ site_id: "site-1", direction: "direction-0", kinds: ideaMap(SITEMAP_PAGES, 0), arrangements: arrangementMap(SITEMAP_PAGES, 0), lockup: "integrated", pinning: "sticky" },
+			{ site_id: "site-1", direction: "direction-1", kinds: ideaMap(SITEMAP_PAGES, 3), arrangements: arrangementMap(SITEMAP_PAGES, 3), lockup: "separate", pinning: "static" },
+			{ site_id: "site-2", direction: "direction-2", kinds: ideaMap(SITEMAP_PAGES, 2), arrangements: arrangementMap(SITEMAP_PAGES, 2), lockup: "separate", pinning: "static" },
+		];
+		const root = fixtureNetwork({ "site-1": {}, "site-2": {} }, { directions });
+		try {
+			expect(run("test-network", root).status).toBe(0);
+			expect(handoffs(root)).toEqual(["network-plan.json"]);
+			const directionsPath = join(root, "00-network", "homepage-directions.json");
+			const gate = spawnSync("bun", [GATE, directionsPath, join(root, "network.json"), root], { encoding: "utf8" });
+			expect(gate.status).toBe(1);
+			const repeatLine = String(gate.stderr ?? "").split("\n").find((line) => line.includes("site-1"));
+			expect(repeatLine, String(gate.stderr)).toBeDefined();
+			const bare = (repeatLine as string).slice(directionsPath.length + 2);
+			expect(bare.toLowerCase()).toMatch(/one (complete )?row/);
+			const plan = readHandoff(root, "network-plan.json");
+			const carried = (plan.inputs as Record<string, unknown>).directions_violations as string[];
+			expect(carried).toContain(bare);
+			const planSpec = spec(root, "network-plan");
+			expect(planSpec.violations).toEqual(carried);
+			// Cutting the repeat to one row sends the next run on to the sites.
+			writeDirections(root, { "site-1": {}, "site-2": {} });
+			expect(run("test-network", root).status).toBe(0);
+			expect(handoffs(root)).toContain("site-1.json");
+			expect(handoffs(root)).toContain("site-2.json");
+		} finally {
+			rmSync(root, { recursive: true });
+		}
+	});
+
 	test("the gate CLI and design-prep report the same violations for the same file", () => {
 		// C3/D1: two violations from different check stages pin the collected
 		// list — a fail-fast refactor drops the second one.
