@@ -24,7 +24,7 @@ async function main(): Promise<void> {
   // fork running any other Bash command.
   const command: string = hookData.toolInput.command as string;
   if (hookData.agentId && /select-mockup\.ts/.test(command)) {
-    const message: string = '[tamdoma][BLOCK][selection-writer] select-mockup.ts refuses forked callers (agent_id present)';
+    const message: string = '[tamdoma][BLOCK][selection-writer] select-mockup.ts refuses forked callers (agent_id present). Use the Read or Grep tool to read the file.';
     exitBlock({
       rule: 'bash-lease',
       code: 'selection-writer',

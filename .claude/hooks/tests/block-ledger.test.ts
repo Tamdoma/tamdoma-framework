@@ -197,6 +197,8 @@ describe('hook blocks append to the common-dir ledger', () => {
     expect(lines[0].rule).toBe('bash-lease');
     expect(lines[0].code).toBe('selection-writer');
     expect(String(lines[0].diagnostic)).toContain('selection-writer');
+    expect(String(lines[0].diagnostic)).toMatch(/\bRead\b/);
+    expect(String(lines[0].diagnostic)).toMatch(/\bGrep\b/);
   });
 
   test('C4: an unwritable ledger still refuses and names the path and error', () => {

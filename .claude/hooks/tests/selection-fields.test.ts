@@ -216,7 +216,17 @@ test('pretool: select-mockup.ts bash call is blocked when agent_id is present', 
     agent_id: 'agent-fork-1'
   });
   expect(r.status).not.toBe(0);
-  expect(r.stderr + r.stdout).toContain('selection-writer');
+  const out = r.stderr + r.stdout;
+  expect(out).toContain('[tamdoma][BLOCK][selection-writer]');
+  expect(out).toMatch(/\bRead\b/);
+  expect(out).toMatch(/\bGrep\b/);
+  const message = out.split('\n').filter((l) => l.includes('[tamdoma][BLOCK][selection-writer]')).join('\n');
+  expect(message).not.toMatch(/copy|rename|\bmove\b|\bcp\b|\bmv\b|\brun\b|running|execute|launch/i);
+});
+
+test('pretool: a helper bash call that does not name select-mockup.ts passes', () => {
+  const r = bashHook('ls ' + MOCKUPS_DIR, { agent_id: 'agent-fork-1' });
+  expect(r.status).toBe(0);
 });
 
 test('pretool: the same command without agent_id passes the fork check', () => {
