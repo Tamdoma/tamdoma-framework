@@ -989,6 +989,14 @@ function writeOwnership(configPath: string): void {
   writeBoundOwnership(configPath, join(artifactRoot, '00-network'), sizedRows(configPath));
 }
 
+// A staged peer holding another site's draw owns that site's stock: the two
+// rows swap so each row matches the pages its site's records hold.
+function peerSwappedRows(rows: TopicOwnershipRow[], peer: string, drawn: string): TopicOwnershipRow[] {
+  const stockOf = (siteId: string): TopicOwnershipRow => rows.find((row) => row.site_id === siteId) as TopicOwnershipRow;
+  return rows.map((row) => row.site_id === peer ? { ...stockOf(drawn), site_id: peer }
+    : row.site_id === drawn ? { ...stockOf(peer), site_id: drawn } : row);
+}
+
 interface QaIdentities {
   questions: Set<string>;
   topics: Set<string>;
@@ -1119,6 +1127,7 @@ test('two local_qa sites draw disjoint QA identities against each other and a st
   const site3SitemapPath = join(artifactRoot, 'site-3', '03-ia/sitemap.json');
   writeFileSync(site3SitemapPath, readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json')));
   const peerSitemapBytes = readFileSync(site3SitemapPath);
+  writeBoundOwnership(configPath, join(artifactRoot, '00-network'), peerSwappedRows(qaRows, 'site-3', 'site-1'));
   await markDeployed('site-1');
   await pushCycle('cycle-1', [
     { site_id: 'site-1', state: 'open', ideas: [] },
@@ -1328,6 +1337,7 @@ test('two affected sites draw disjoint record_ids, exclude the peer, and rerun b
   const peerIds = recordIds(peerSitemapBytes);
   expect(peerIds.size > 0, 'the staged peer should hold drawn record_ids').toBe(true);
   const poolBytes = readFileSync(poolPath);
+  writeBoundOwnership(configPath, join(artifactRoot, '00-network'), peerSwappedRows(sizedRows(configPath), 'site-3', 'site-1'));
   await markDeployed('site-1');
   await pushCycle('cycle-1', [
     { site_id: 'site-1', state: 'open', ideas: [] },
@@ -2933,6 +2943,8 @@ test('an update run refuses a region override before the first mutation', async 
       group: topics[i % topics.length]
     }))
   });
+  // The swapped QA stock gets its own ownership rows.
+  writeOwnership(configPath);
 
   const baseline = artifactBytes();
   const entriesBefore = readLedger().phase_log.length;
@@ -2961,6 +2973,7 @@ test('an update run refuses a region override before the first mutation', async 
   for (const { path } of geoFiles) rmSync(path, { force: true });
   writeFileSync(qaTopicsPath, qaTopicsBefore);
   writeFileSync(qaQuestionsPath, qaQuestionsBefore);
+  writeOwnership(configPath);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
   expect(JSON.stringify(readLedger().update_cycles), 'the same open cycle plans after revert').toBe(cycleBefore);
 });
