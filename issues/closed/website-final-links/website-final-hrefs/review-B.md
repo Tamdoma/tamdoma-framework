@@ -269,3 +269,67 @@ Current reviewed head: `75e2903d9b2d1aba6329b0d23bc225a35098323a`. Read the late
 - F4: keep the narrow red/green reproductions using the existing `akrogon run-check` runner and the two hook test files named in the re-check, then correct `implementation/report.md` with the actual commands, rejected/repaired base and head, failing output and current green results. This is missing proof capture and proof/report correction for A. Retain the existing green configured-check receipt and do not substitute another cheap-check run for the missing hook-test evidence.
 
 No product, fixture or test was edited, no commit was made, and no check or covered operation was launched. No test rerun is needed before this handoff because the reviewed head and inputs are unchanged. No operator-only action is currently recorded. Route to `check.fix` for A to complete the two exception items.
+
+## 2026-11-13 check.review: provenance restored, operator exception applied
+
+Repair base: `75e2903d9b2d1aba6329b0d23bc225a35098323a`.
+Reviewed head: `b21d6c16dce59032115505580242697e905793fe`.
+Underlying base remains `917c8811715f82720cc2b0ad3b2aedec8f878d4e`. No branch refresh occurred during this repair, so the review covers only commits `3e5b0730c0` and `b21d6c16dc`. The worktree is clean and `git diff --check 75e2903d9b..HEAD` passes.
+
+### M2 disposition
+
+`3e5b0730c0` restores the actual captured tree `9b988cff35be1e75ec1550bfa129cd2617e44c41`. The receipt again agrees with its recorded source revision, session and date. The hand-patched provenance defect is removed.
+
+Confirmed the recorded instruction delivered to A at `2026-11-13T08:06:04.273Z` from hc terminal `t6`: no paid re-recording, skip the two tests depending on the stale capture with an explicit pending-re-record reason, retain M2 as unverified, and finish the leaf for merge; the operator will verify live. This instruction is present as a user message in A's session `2026-11-12T22-32-37-788Z_7bf33d3f-d0ed-4a59-8956-e2e429ea41ea.jsonl`, not inferred from green test output.
+
+`b21d6c16dc` implements that exact exception. Only the committed-receipt replay and shallow-checkout recorded-source replay are skipped. The checker, the seven remaining tests, and the truthful receipt remain intact. The skip is explicit and remains in force pending a future re-record and removal of the skip. It is not proof that the current skill source replayed successfully.
+
+M2's recorded-source replay is **unverified under the operator-approved exception**, not a passed check. No live/purchased model call was launched. The documented exception supersedes the earlier requirement to obtain a green recording replay before this leaf advances.
+
+### F4 closure and M1 evidence
+
+Read these kept logs with `akrogon log`:
+
+- `check-f4-red-map-unit-1794531687582-3082135.log`: rejected head `30402266a3` fails the real LOCAL-template mapping case with `/privacy` and `/terms` unmapped, 10 pass and 1 fail. The earlier dependency-load attempt is excluded from behavioral evidence.
+- `check-f4-green-map-unit-1794531716251-3087963.log`: repaired head `3e5b0730c0` passes all 11 mapping tests. No mapping code, test, template or dependency changed between that run and this reviewed head; the subsequent diff changes only the trace test file. M1's before/after evidence is valid.
+- `check-f4-red-trace-1794531690832-3083182.log` and `check-f4-red-trace-repaired-1794531716142-3087965.log`: both report the two genuine source-identity failures, including `revision-mismatch`; these are retained as red evidence, not claimed to pass.
+- `check-f4-green-trace-skip-1794557192403-94678.log`: on the current repaired head, 7 pass, 2 explicitly skipped, 0 fail, matching the operator's exception. The skipped cases are not counted as verified outcomes.
+- `check-fix2-verify-1794557215359-94826.log`: current-head configured verification completes green, with `verify cheap: 0 .../check-cheap-1794557214343-94935.log` and `verify leaf b21d6c16dce59032115505580242697e905793fe: green`. Read in full. This is the configured cheap suite, not the full merge suite.
+
+The latest implementation report now identifies the rejected base/head, narrow reproduction command, red/green log paths, truthful receipt restoration, actual configured-check scope, and M2's explicit unverified status. That supplies the missing evidence for M1 and accurately records the approved exception for M2. F4 is closed. The full merge checks remain the responsibility of the next merge attempt.
+
+### Scope and trailer assessment
+
+The repair restores the old receipt rather than replacing its captured outputs. The new trailer is:
+
+```text
+Test-Change: .claude/hooks/tests/check-shape-inline-trace.test.ts operator decision 2026-11-13 (website-final-hrefs M2): no paid re-recording; the committed receipt binds design-create-components tree 9b988cff while HEAD is 40f4aa02, so the two recorded-source replay tests skip pending re-record; the operator verifies live
+```
+
+The cited instruction was verified above and authorizes the specific skips. No other planned test was filtered, disabled or changed. No AREA.md, lesson, index, gate, producer instruction, runner configuration or href fixture changed in this repair. The recording workflow's source-identity contract is unchanged; its live replay remains outside the accepted automated evidence under the operator exception. Earlier F1-F3 and M1 product fixes are retained.
+
+Verdict: **ready**, with M2 explicitly unverified as authorized. No new Fix, reusable Nit, required operator action or paid/live count was introduced by this review. No rerun was necessary because the current kept evidence covers the repair and the unchanged mapping inputs.
+
+## 2026-11-13 merge: attempt 784b78fd-e288-4748-ba03-b6f0feda1948
+
+The command applied the rebase and handed over a red run. Recorded remote base: `f6e5cfd0cd1a124f77c3f2813dc560005578c1fc`. Applied and tested top: `ba24cafa8ce7c068e1f87c281a692e1c1aadd58e`. Prior reviewed head: `b21d6c16dce59032115505580242697e905793fe`. Worktree is clean. B did not fetch, rebase or change the branch.
+
+Original command: `akrogon verify --attempt 784b78fd-e288-4748-ba03-b6f0feda1948`, outer rejected run `b7fd15f5-8e1b-4b02-b5ed-77adcd3f1f66`. The configured verification command ended normally with exit 1: `verify verify: 1 /home/ivan/Work/infra/tamdoma/framework/issues/open/website-final-links/website-final-hrefs/implementation/check-verify-1794557982923-171504.log`, read with `akrogon log`.
+
+The only failing real test title is `reject on a no-baseline cycle entry (criterion 6) > a named open site with the never-deployed baseline form halts; it is never discarded`, in `.claude/skills/admin-satellite-discard/test/reject-branch.test.ts`. Its failure is a 5000ms per-test timeout, reported at 5073ms. The runner continued to its own summary. This is not an interrupted or killed verification run. The narrow suite command is `bun test --isolate ./.claude/skills/admin-satellite-discard/test/`.
+
+Causal judgment before retry: the pushed-range diff changes no satellite-discard source/test, shared dependency, package script or lockfile. The failing test exercises rejection of a never-deployed cycle baseline, which is unrelated to website hrefs, producer route forms, classification keys or the authorized shape-inline recording skips. No plausible leaf cause was found. Take the lifecycle rule's single identical verification retry on unchanged head `ba24cafa8ce7c068e1f87c281a692e1c1aadd58e`.
+
+### Retry result
+
+The identical command, `akrogon verify --attempt 784b78fd-e288-4748-ba03-b6f0feda1948`, completed green on unchanged head `ba24cafa8ce7c068e1f87c281a692e1c1aadd58e`: `verify verify: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/website-final-links/website-final-hrefs/implementation/check-verify-1794558652115-525116.log`. Read with `akrogon log`; the previously timed-out test passes at 1113.98ms and the runner reaches its completed green merge verdict.
+
+Disposition: **inconsistent** original verification, with both logs retained. No code, test, config, timeout, environment setting or branch commit was changed between runs. A known-red/base pass or issue filing is not applicable to a green retry under the lifecycle rule.
+
+The href-gate fixtures and LOCAL page mapping pass in this merge verification. The two stale recorded-source replays remain explicitly skipped under the operator decision already verified above. They remain unverified, not counted as passed evidence. No other repair or new advisory finding is needed before the final merge gates.
+
+`akrogon phase website-final-hrefs merged --slot B --check --attempt 784b78fd-e288-4748-ba03-b6f0feda1948` returned `ok`, recording the tested top for the final push. Completion owner: standalone issue `website-final-links`, whose single leaf brief was gathered for the completion message.
+
+The final merge call encountered a remote advance and returned `rerun tested=ba24cafa8ce7c068e1f87c281a692e1c1aadd58e pushed=74ce2e7c727f361d615f8c1729b06e6c7edc154f`. The command rebased the branch itself; the worktree now sits at `74ce2e7c727f361d615f8c1729b06e6c7edc154f`. No completion line was printed. Re-run `akrogon verify --attempt 784b78fd-e288-4748-ba03-b6f0feda1948`, then the final check and merge call under the same attempt, as required for that new top. B made no manual push or rebase.
+
+The command's new top differs from the previously tested top only under `issues/` and `learnings/`. Its required verification completed green without another retry: `verify verify: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/website-final-links/website-final-hrefs/implementation/check-verify-1794559282308-836616.log`; `verify merge 74ce2e7c727f361d615f8c1729b06e6c7edc154f: green`. Read back with `akrogon log`. The prior timeout case passes at 2079.76ms. The worktree remains clean. Repeating `merged --check` under the same attempt returned `ok` for this final tested top. The approved recording exception remains unchanged.

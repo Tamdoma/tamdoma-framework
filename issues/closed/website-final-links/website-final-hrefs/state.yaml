@@ -1,5 +1,5 @@
 slug: website-final-hrefs
-phase: failed
+phase: merged
 created: 2026-11-12
 repo: framework
 blocked-by: []
@@ -14,7 +14,6 @@ done: []
 fix_rounds: 2
 verdict: {}
 tab: akaccd05d58a31bdd9f7bfea3835e001
-worktree: /home/ivan/.akrogon/worktrees/framework/website-final-hrefs
 env_names: []
 env_generation: 0
 pane: {}
@@ -28,13 +27,7 @@ seat:
 prompted: {}
 prompted_at: {}
 delivery_error: {}
-failure:
-  cause: blocked
-  phase: check.fix
-  slot: A
-  reason: "check.fix blocked on operator grant: M2 needs a fresh shape-inline-trace capture via run-shape-inline-trace.ts (one claude -p session, claude-sonnet-5-5) and readiness.yaml grants is empty. M1 repaired and proven red/green; M2 receipt provenance restored truthfully; trace tests honestly red until re-recording. See implementation/report.md."
-  delivery: shown
-merge_stamp: 2026-11-12T23:06:03.645Z
+merge_stamp: 2026-11-13T08:10:27.687Z
 frozen:
   .claude/skills/dev-build-astro/scripts/fixtures/href-gate/base-pass/project/dist/index.html: 4fdf1f9be282e5dc8e4182b9f01d371fb5c9fae9
   .claude/skills/dev-build-astro/scripts/fixtures/href-gate/encoding/project/.build-published.json: 862b3221249217d51846a5017b7852e7bc5dcaba

@@ -62,3 +62,13 @@ B's re-check rejected the M2 hash restamp as provenance-laundering (the receipt 
 - **F4 record**: rejected base `917c8811715f82720cc2b0ad3b2aedec8f878d4e`, rejected head `30402266a3af51bf8262c67c45a55ee44800a228` (merge attempt `5e42c6e8`, red log `check-verify-1794531123648-2481713.log`); repaired head `3e5b0730c0`. The prior section's claim that `fix-verify` was a "Full suite" was inaccurate: that log runs `verify cheap` (no hook tests). Configured-check evidence kept: `check fix-verify: 0 .../check-fix-verify-1794531360862-2946235.log` on `75e2903d9b`. M2's only remaining gap is the authorized re-recording; the recorded evidence is now truthful.
 
 No producer, fixture-content or gate change in this round. `git diff --check` clean.
+
+## 2026-11-14 check.fix round 3 (slot A): operator decision on M2 — skip, no re-record
+
+Operator decision (hc, 2026-11-14): no paid re-recording; `run-shape-inline-trace.ts` is not run. The stale capture stays truthfully stamped (`source_revision` `5c26a799…`, `source_skill_tree` `9b988cff…`) after revert `3e5b0730c0`.
+
+- **M2 → unverified, skipped**: `b21d6c16dc` marks the two tests that depend on the committed recorded receipt — `committed recorded receipt replays clean` and `recorded skill source replays in a fresh shallow checkout` — skipped via `test.skipIf`, each name carrying the reason `[skipped: stale capture pending re-record after design-create-components tree moved to 40f4aa02]`. The receipt file and the source-identity check are unchanged; a future re-record flips `staleRecording` and restores both tests. The operator will verify the live recording path. Proof: `check f4-green-trace-skip: 0 .../check-f4-green-trace-skip-1794557192403-94678.log` → 7 pass, 2 skip, 0 fail on head `b21d6c16dc`.
+- **M1 → proven**: unchanged from round 2 — red `check-f4-red-map-unit` on rejected `30402266a3`, green `check-f4-green-map-unit` on this line's ancestors.
+- **Configured checks**: `check fix2-verify: 0 .../check-fix2-verify-1794557215359-94826.log` (`akrogon verify`, cheap suite) on `b21d6c16dc`; earlier `check-fix-verify` on `75e2903d9b` retained. The full merge suite (`framework:verify:core` incl. `hooks:selftest`) runs at the merge attempt via `akrogon verify --attempt <id>`.
+
+Unverified: the recorded skill-source replay (M2) — the 2026-11-09 capture predates this leaf's `service-area-grid.md` tree shift; operator verifies live.
