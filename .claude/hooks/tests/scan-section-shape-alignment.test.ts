@@ -47,48 +47,10 @@ function minimalContract(): string {
   ].join('\n');
 }
 
-function blueprintRows(): FixtureTree {
-  const row = '| `section-shape-alignment` | composition-maps | development-data-extraction | - | - | framework-verify | framework-verify-script | framework:verify | SCA-FIX-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |';
-  const content = [
-    '---',
-    'phases:',
-    '  - name: composition-maps',
-    '  - name: development-data-extraction',
-    '---',
-    '',
-    '## Phase Contracts',
-    '',
-    '### Blocking',
-    '',
-    '| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |',
-    '|---|---|---|---|---|---|---|---|---|---|',
-    row,
-    'Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.',
-    '',
-    '### Advisory',
-    '',
-    '| id | produced_by | consumed_by | reason_blocking_not_owned |',
-    '|---|---|---|---|',
-    '',
-    '### No Blocking Cross-Phase Contract',
-    '',
-    '| phase | reason_no_blocking_contract |',
-    '|---|---|'
-  ].join('\n');
-  return {
-    '.claude/workspaces/global/blueprints/_template.md': content,
-    '.claude/workspaces/website/blueprints/local-business-website.md': content,
-    '.claude/workspaces/website/blueprints/national-brand-website.md': content,
-    '.claude/workspaces/website/blueprints/ecommerce-website.md': content,
-    '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md': content
-  };
-}
-
 function fixtureTree(fixtureJson: string): FixtureTree {
   return {
     '.claude/skills/_shared/schemas/section-shape-contract.ts': minimalContract(),
-    '.claude/hooks/scripts/fixtures/section-shape-alignment/01-fixture/fixture.json': fixtureJson,
-    ...blueprintRows()
+    '.claude/hooks/scripts/fixtures/section-shape-alignment/01-fixture/fixture.json': fixtureJson
   };
 }
 
