@@ -8,6 +8,8 @@
 import { mock } from 'bun:test';
 import { join } from 'node:path';
 import * as ledger from '../../_shared/libraries/hosting-ledger/index';
+import * as realTransport from '../../_shared/libraries/cf-transport/index';
+import { repliesMapFetcher, loadRepliesMap } from '../../dev-cf-domain-purchase/test/replies-stub';
 
 interface SeedAccount {
   account_id: string;
@@ -56,3 +58,23 @@ mock.module(join(import.meta.dir, '../../_shared/libraries/hosting-ledger/index.
     return ledger.resolveConsumerOrigin();
   }
 }));
+
+// INIT_CHECK_FIXTURE steers the spawned CLI's early check: 'ok' swaps the
+// check module for a pass (replay and existing-test spawns carry no token
+// envs); 'replies:<file>' mocks the transport so the real checkEarlyDomains
+// runs the real token step and parser against the replies map the file
+// names (see dev-cf-domain-purchase/test/replies-stub.ts for the map shape).
+const checkFixture = process.env.INIT_CHECK_FIXTURE;
+if (checkFixture === 'ok') {
+  mock.module(join(import.meta.dir, '../../dev-cf-domain-purchase/libraries/early-check.ts'), () => ({
+    checkEarlyDomains: async () => ({ ok: true, verified: [], problems: [] }),
+    earlyCheckProblemLines: () => []
+  }));
+} else if (checkFixture !== undefined && checkFixture.startsWith('replies:')) {
+  const stub = repliesMapFetcher(loadRepliesMap(checkFixture.slice('replies:'.length)));
+  const realCloudflareTransport = realTransport.cloudflareTransport;
+  mock.module(join(import.meta.dir, '../../_shared/libraries/cf-transport/index.ts'), () => ({
+    ...realTransport,
+    cloudflareTransport: () => ({ ...realCloudflareTransport(), fetch: stub.fetcher })
+  }));
+}

@@ -13,8 +13,12 @@ if (file === undefined) {
   throw new Error('check-preload requires CHECK_REPLY_FILE');
 }
 const stub = repliesMapFetcher(loadRepliesMap(file));
+// Hoist the real binding: the mock replaces cf-transport's namespace, so a
+// factory-time lookup of realTransport.cloudflareTransport would resolve to
+// the mock itself and recurse.
+const realCloudflareTransport = realTransport.cloudflareTransport;
 
 mock.module(join(import.meta.dir, '../../_shared/libraries/cf-transport/index.ts'), () => ({
   ...realTransport,
-  cloudflareTransport: () => ({ ...realTransport.cloudflareTransport(), fetch: stub.fetcher })
+  cloudflareTransport: () => ({ ...realCloudflareTransport(), fetch: stub.fetcher })
 }));

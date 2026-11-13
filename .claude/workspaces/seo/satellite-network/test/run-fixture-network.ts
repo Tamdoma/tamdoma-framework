@@ -239,7 +239,7 @@ export const execNetworkInit = async (ctx: RunCtx): Promise<string> => {
     controlRoot: ctx.controlRoot,
     artifactRoot: ctx.artifactRoot,
     now: FROZEN
-  }, { hosting, networkKey: 'fixture/repo/' + NETWORK_ID });
+  }, { hosting, networkKey: 'fixture/repo/' + NETWORK_ID, earlyCheck: async () => ({ ok: true, verified: [], problems: [] }) });
   const ledger = readJson<any>(ledgerPath);
   return 'ledger ' + ledger._schema_version + ', ' + ledger.sites.length + ' sites planned';
 };
