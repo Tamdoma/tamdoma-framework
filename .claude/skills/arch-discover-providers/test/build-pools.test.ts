@@ -932,6 +932,9 @@ describe("--check preflight (plan C9)", () => {
       expect(result.stderr).toContain("site-2: QA_TOPIC_GROUP_CAPACITY");
       expect(result.stderr).toContain(`need ${n2!.questions}`);
       expect(result.stderr).toContain(`have ${n2!.topics * groupSize}`);
+      // topic-stock-contract criterion 5: without ownership the failed draw
+      // keeps its code and its line names site, page kind, need and have.
+      expect(result.stderr).toContain(`site-2: QA_TOPIC_GROUP_CAPACITY page_kind question_detail need ${n2!.questions} have ${n2!.topics * groupSize}`);
       expect(result.stderr).not.toContain("site-1: QA_TOPIC_GROUP_CAPACITY");
     } finally {
       rmSync(dir, { recursive: true, force: true });
