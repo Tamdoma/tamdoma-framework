@@ -188,6 +188,8 @@ to `/.spec/workspaces/[workspace]/context/development/[project_name]/unit-specs/
 read-only downstream: compute-batch-assignments stamps each row minus
 `routes` onto manifest units as `form_keys`, and `forms/formspark` wires
 from that entry — forms/formspark re-reads the receipt to verify readiness.
+Print each `info` entry's `type` and `detail` in the task output and the
+execution log.
 
 - `ok: false` / `status: action-needed` → one halt printing the result's
   `problems[]` and `actions[]` verbatim (dashboard paste steps included):

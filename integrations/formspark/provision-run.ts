@@ -19,6 +19,8 @@ import type { FormCreateFields } from './settings';
 // Any problem stops the run before the create and protection loops (design step 5, C2).
 
 const FORM_LIMIT = 100;
+export const QUOTA_FLOOR = 5000;
+export const FORM_CEILING = 90;
 export const REQUIRED_SCOPES = ['workspaces:read', 'forms:read', 'forms:write'] as const;
 
 interface ProvisionAction {
@@ -216,6 +218,21 @@ export async function runProvision(repoRoot: string, ctx: IntegrationContext): P
     problems.push(...scopeProblems(me));
     const workspaces = await client.listAll('/workspaces');
     problems.push(...workspaceProblems(workspaces, workspaceId));
+    const configuredWorkspace = workspaces.map(record).find((candidate) => candidate.id === workspaceId);
+    const quota = configuredWorkspace?.submissionsQuota;
+    if (
+      configuredWorkspace !== undefined
+      && configuredWorkspace.plan !== 'FREE'
+      && typeof quota === 'number'
+      && quota > 0
+      && quota < QUOTA_FLOOR
+    ) {
+      info.push({
+        type: 'workspace-low-quota',
+        key: workspaceId,
+        detail: `workspace ${workspaceId} (plan ${String(configuredWorkspace.plan)}) has ${quota} submissions remaining of ${QUOTA_FLOOR} minimum; buy a submissions bundle in the Formspark dashboard`
+      });
+    }
 
     // Recorded-entry verification: recovery of interrupted creates plus drift reads.
     // verifiedProtection remembers what the drift GET read back so already-BOTPOISON
@@ -265,6 +282,14 @@ export async function runProvision(repoRoot: string, ctx: IntegrationContext): P
         problems.push({
           type: 'form-cap',
           detail: `workspace ${workspaceId} holds ${formCount} forms and ${missingForms.length} are missing; the limit is ${FORM_LIMIT}. Create and upgrade a new workspace in the Formspark dashboard, set FORMSPARK_WORKSPACE_ID to its id and rerun.`
+        });
+      }
+      const totalAfter = formCount + missingForms.length;
+      if (FORM_CEILING <= totalAfter && totalAfter <= FORM_LIMIT) {
+        info.push({
+          type: 'workspace-near-form-cap',
+          key: workspaceId,
+          detail: `workspace ${workspaceId} would hold ${totalAfter} of ${FORM_LIMIT} forms after this run (cap warning at ${FORM_CEILING}); create and upgrade a new workspace in the Formspark dashboard`
         });
       }
     }

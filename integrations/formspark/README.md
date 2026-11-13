@@ -4,7 +4,7 @@ Form provisioning and diagnosis for client sites through the Formspark public AP
 
 ## Commands
 
-- `bun run integration formspark doctor` — config, env, token scope, and workspace checks (credential-tolerant)
+- `bun run integration formspark doctor` — config, env, token scope, and workspace checks (credential-tolerant); reports every workspace the token sees with plan, remaining `submissionsQuota` and form count, and adds non-blocking `info` notes at 1–4,999 submissions remaining or 90+ forms — notes change neither `ok` nor the exit code, so a reader must read `info`
 - `bun run integration formspark provision --input <path> --agent-acknowledged-write true` — validate the input file, create the missing forms, apply settings, and write the receipt entries (write)
 - `bun run integration formspark update --key <form key> --change <JSON> --agent-acknowledged-write true` — PATCH provider-writable settings (`notificationEmails`, `customSpamWords`, `automaticSpamFilter`, `emailThreading`) on one recorded form and update its receipt entry (write)
 
