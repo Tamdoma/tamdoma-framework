@@ -441,6 +441,39 @@ test("F2: the CLI prints the plan summary when the approval hash differs", () =>
 	});
 });
 
+test("F3: CLI failures retain redacted request parameters and the complete error body", () => {
+	const planHash: string = writePlan(P3_PLAN);
+	const errorBody: string = JSON.stringify({ error: { message: `${KEY} ${"x".repeat(2400)}`, detail: "diagnostic-tail" } });
+	const preload: string = join(root, "photo-generate-error-preload.ts");
+	writeFileSync(preload, `globalThis.fetch = async () => new Response(${JSON.stringify(errorBody)}, { status: 400 });\n`);
+	const result: SpawnSyncReturns<string> = spawnSync(
+		process.execPath,
+		["--preload", preload, join(HERE, "../scripts/photo-generate.ts"), "--network", NETWORK, "--approve", planHash],
+		{ cwd: REPO, env: { ...process.env, CLAUDE_PROJECT_DIR: root, OPENAI_API_KEY: KEY }, encoding: "utf8" },
+	);
+	expect(result.status).toBe(1);
+	expect(`${result.stdout}${result.stderr}`).not.toContain(KEY);
+	expect(result.stderr).toContain(P3_SUBJECT);
+	expect(result.stderr).toContain("gpt-image-2.5-flare-2026-09-08");
+	expect(result.stderr).toContain("diagnostic-tail");
+	const detail: Pick<PhotoGenHalt, "params" | "status" | "body"> = JSON.parse(
+		result.stderr.trim().split("\n").at(-1) as string,
+	) as Pick<PhotoGenHalt, "params" | "status" | "body">;
+	expect(detail).toMatchObject({
+		status: 400,
+		body: errorBody.replaceAll(KEY, "<redacted>"),
+		params: {
+			url: "https://api.openai.com/v1/images/generations",
+			prompt: `${P3_SUBJECT}. ${P3_DIRECTION}. ${P3_CONSTRAINTS}`,
+			size: "1536x1024",
+			quality: "medium",
+			n: 1,
+			output_format: "jpeg",
+		},
+	});
+	expect(provenance().attempts[0]?.error).toBe(errorBody.replaceAll(KEY, "<redacted>"));
+});
+
 // ---------- criterion 4: retry and error policy ----------
 
 describe("criterion 4: transient retries once, other 4xx never, key never leaks", () => {
