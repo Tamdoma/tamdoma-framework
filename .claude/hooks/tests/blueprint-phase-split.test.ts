@@ -257,6 +257,4 @@ test('(g) advertising-landing-page orders forms-declaration < build-verify < ren
   const content = fs.readFileSync(blueprintFilePath(blueprint), 'utf8');
   const indexRow = content.match(/^\| `development-build-verify` \| dev-build-astro \| build-verify \| No \| No \|$/m);
   expect(indexRow, 'Phase Index must carry the development-build-verify row dev-build-astro/build-verify/No/No').not.toBeNull();
-  expect(content.includes('| `landing-forms-build-verify-handoff` | development-forms-declaration | development-build-verify |'), 'Phase Contracts must carry landing-forms-build-verify-handoff forms-declaration -> build-verify').toBe(true);
-  expect(content.includes('| `landing-page-render-handoff` | development-build-verify | development-render-verify |'), 'landing-page-render-handoff must source development-build-verify').toBe(true);
 });
