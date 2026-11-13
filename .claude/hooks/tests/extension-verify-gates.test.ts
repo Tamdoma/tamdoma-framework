@@ -265,19 +265,18 @@ function contributionTargetFindings(root: string, extension: ExtensionDefinition
 
   for (let contributionIndex = 0; contributionIndex < extension.manifest.contributions.length; contributionIndex++) {
     const contribution = extension.manifest.contributions[contributionIndex];
-    for (const blueprint of attachingBlueprints) {
-      const targetPhase = blueprint.phases.find((phase) => phase.name === contribution.target_phase);
-      if (!targetPhase) {
-        findings.push({
-          check: 'subroutine',
-          file: extension.manifestPath,
-          field: `contributions[${contributionIndex}].target_phase`,
-          extension_id: extension.id,
-          reason: `target_phase "${contribution.target_phase}" does not exist in attaching blueprint`,
-          blueprint: blueprint.qualifiedName,
-          phase: contribution.target_phase
-        });
-      }
+    const heldByAttachingBlueprint = attachingBlueprints.some((blueprint) => (
+      blueprint.phases.some((phase) => phase.name === contribution.target_phase)
+    ));
+    if (!heldByAttachingBlueprint) {
+      findings.push({
+        check: 'subroutine',
+        file: extension.manifestPath,
+        field: `contributions[${contributionIndex}].target_phase`,
+        extension_id: extension.id,
+        reason: `target_phase "${contribution.target_phase}" does not exist in attaching blueprint`,
+        phase: contribution.target_phase
+      });
     }
   }
 

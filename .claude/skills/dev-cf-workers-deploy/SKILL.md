@@ -282,6 +282,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - `config_declared` renders the go-live Wrangler config to a temporary deploy config first and writes durable `wrangler.jsonc` only after deploy succeeds. Under `runtime: emdash` the canonical config is instead written, committed and pushed before the source build, so a build failure can leave the canonical config saved and possibly pushed.
 - `api_preserved` and `config_declared` share the same occupied-zone delete and framework-owned rollback path.
 - Non-dry-run `go_live` records custom-domain readiness evidence across authoritative DNS, DoH resolver-set public resolution with per-address TLS verification for dns, connect, certificate, http outcomes, and route HTTP; cert-pack introspection runs only on the terminal certificate branch.
+- Optional `approved_redirect_map_path` and `existing_url_inventory_path` on `go_live` activate the old-URL check: a confirmed cutover probes every emitted old-URL and host form after domain readiness, halts `OLD_URL_CHECK_FAILED` naming each failing URL, and evidence records `old_url_check` plus its verdict.
 - Workers Builds API calls use a user-scoped API token; build-token UUID resolution is separate.
 - GitHub REST calls and repository provisioning use the env var named by `github_token_env`; token values are never written to registry, handoffs, evidence, or logs.
 - Token values registered during env resolution are redacted from captured stdout, stderr, and REST error bodies.
