@@ -368,7 +368,8 @@ if (import.meta.main) {
   const approvedMapPath = requiredArg(single, "approved-map");
   const canonicalHost = requiredArg(single, "canonical-host");
   const inventoryPath = single.get("inventory");
-  const declaredHosts = repeated.get("host") ?? [];
+  const singleHost: string | undefined = single.get("host");
+  const declaredHosts: string[] = repeated.get("host") ?? (singleHost === undefined ? [] : [singleHost]);
   const skillRoot = path.resolve(import.meta.dir, "..");
   const map = readValidated<RedirectMap>(approvedMapPath, path.resolve(skillRoot, "../dev-build-redirects/schemas/approved-redirect-map.schema.json"));
   const requests = buildDeployedRedirectRequests({ map, canonical_host: canonicalHost, declared_hosts: declaredHosts });
