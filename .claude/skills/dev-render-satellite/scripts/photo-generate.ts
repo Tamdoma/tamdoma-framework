@@ -381,6 +381,7 @@ export async function runPhotoGenerate(
 		return summary;
 	}
 	if (options.approve !== planHash) {
+		console.log(JSON.stringify(summary));
 		throw new PhotoGenHalt(
 			"PHOTO_APPROVAL_MISMATCH",
 			`approval ${options.approve} does not match plan hash ${planHash}`,
