@@ -82,10 +82,14 @@ export async function main(args: string[]): Promise<number> {
     });
   };
 
+  // Rebalance stays never-deployed: live open entries are outside its
+  // coverage, so pendingSites is exactly the never-deployed set.
+  const pendingSites = new Set<string>(ctx.neverDeployed);
+
   // Mutable pendings (no valid recorded choice) re-enter the selector ahead
   // of the run's new ideas; fixed pendings keep their tally reservation and
   // stay the only lists pendingBySite carries.
-  const plan = collectPendingSwapIdeas(ctx, citingPagesFor);
+  const plan = collectPendingSwapIdeas(ctx, citingPagesFor, pendingSites);
 
   // Over-cap URLs and their keepers, measured on saved dilutors.json files
   // (the same carriers verify measures). First-seen order, config order.
@@ -172,7 +176,7 @@ export async function main(args: string[]): Promise<number> {
         (blocker === undefined ? '' : ' blocked_by=' + blocker);
     }).join('; '));
   }
-  if (!needsSwapWrite(ctx, ideas, byIndex)) {
+  if (!needsSwapWrite(ctx, ideas, byIndex, pendingSites)) {
     process.stdout.write(JSON.stringify({
       network_id: ctx.networkId,
       cycle_id: last === null ? '' : last.cycle_id,
@@ -220,6 +224,7 @@ export async function main(args: string[]): Promise<number> {
     notCovered: ctx.deployedSites.filter((siteId) =>
       [...carriersByUrl.values()].some((carriers) => carriers.size > DILUTOR_MAX_SITES_PER_URL && carriers.has(siteId))
     ),
+    pendingSites,
     rewrites,
     ideasFor: (siteId: string, current: NetworkLedger): UpdateIdea[] => {
       const ideas = planned.get(siteId) ?? [];
@@ -242,9 +247,10 @@ export async function main(args: string[]): Promise<number> {
         });
     },
   });
-  if (receipt.unreplanned.length > 0) {
-    halt('REBALANCE_NO_CANDIDATES', receipt.unreplanned.map((entry) =>
-      entry.site_id + ' replace ' + entry.replace_url + ' lost=' + entry.lost.join(',')
+  const unreplanned = receipt.unreplanned.filter((entry) => !entry.cadence);
+  if (unreplanned.length > 0) {
+    halt('REBALANCE_NO_CANDIDATES', unreplanned.map((entry) =>
+      entry.site_id + '/' + entry.idea_id + ' replace ' + entry.replace_url + ' lost=' + entry.lost.join(',')
     ).join('; '));
   }
 
