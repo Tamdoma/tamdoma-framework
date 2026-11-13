@@ -238,7 +238,7 @@ execution_log_entry:
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When the resolved route carries entries, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When the resolved route carries entries, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing. The Keyword Duplicate Check is never skipped on any route.
 
 ## Process
 
@@ -331,6 +331,16 @@ Write to `handoff.outputs.deliverable_path` and create navigation companion file
 ### Final Step: Write Execution Log
 
 Write log to `handoff.outputs.log_path`. Log must include: Summary, Deliverables Created, Decisions, Handoff Notes.
+
+### Keyword Duplicate Check (BLOCKING, every route)
+
+Runs on every route (`default`, `ecommerce`, `national-brand`, `targeted`) after the IA deliverable is written or edited:
+
+```bash
+bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/check-keyword-duplicates.ts" <ia_path>
+```
+
+`<ia_path>` is the written IA file. On a non-zero exit, each `KEYWORD_DUPLICATE` line names a shared phrase and the routes holding it. Change the keyword in the IA so each URL keeps its own query (see `kit/contracts.md` Keyword Ownership), then run the check again. Repeat until it exits 0. Do not return DONE until it exits 0.
 
 ### Return Format (CC2.x Uniform)
 
