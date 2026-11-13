@@ -450,7 +450,7 @@ describe("backlink-audit-spine known-good replay", () => {
 describe("backlink-audit-spine deliberate breaks", () => {
   test("completion-check stage: a recorded agent result that no longer matches its report goes red", () => {
     const { runRoot } = spineThroughOverlay();
-    const rel = join("analysis", "validation-pass-1-team.json");
+    const rel = join("analysis", "source-citation-team.json");
     const result = readJson(join(runRoot, rel)) as { report_sha256: string };
     const sha = result.report_sha256;
     result.report_sha256 = (sha.startsWith("0") ? "1" : "0") + sha.slice(1);
@@ -458,7 +458,7 @@ describe("backlink-audit-spine deliberate breaks", () => {
     const completion = runCompletion(runRoot);
     expect(completion.status).toBe(1);
     expect(completion.stderr).toContain("sha-mismatch");
-    expect(completion.stderr).toContain("validation-pass-1-team.json");
+    expect(completion.stderr).toContain("source-citation-team.json");
   });
 
   test("completion-check stage: a missing recorded pass-2 note goes red naming the note", () => {
