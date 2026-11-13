@@ -11,9 +11,7 @@
 
 import { afterEach, describe, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
 import {
   resetRepoRootCache,
@@ -37,7 +35,6 @@ import {
 
 const NETWORK_ID = 'binding-fixture-2026-q4';
 const SITE = 'site-1';
-const REPO = path.join(import.meta.dir, '..', '..', '..', '..', '..');
 const CLIENT = {
   url: 'https://client.example/',
   anchor_type: 'branded',
@@ -345,95 +342,6 @@ describe('assemble parity (criterion 4)', () => {
     }));
   }
 
-  test('assembled pages and evidence drafts are byte-identical to the pre-extraction assembler', () => {
-    // Baseline: the same fixture assembled by the script at the last commit
-    // before the transform was extracted (c13538d8c, the leaf's test commit).
-    // Both runs see identical inputs in twin content dirs; every file under
-    // pages/ and evidence/ must match byte for byte.
-    const baselineSha = 'c13538d8c';
-    const project = createTempProjectRoot('binding-parity-');
-    projects.push(project);
-    const baselineTree = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'binding-parity-wt-'),
-    );
-    try {
-      const wt = spawnSync(
-        'git',
-        ['worktree', 'add', '--detach', baselineTree, baselineSha],
-        { cwd: REPO, encoding: 'utf8' },
-      );
-      expect(wt.status).toBe(0);
-      // Bun resolves node_modules from the importing file's tree.
-      fs.symlinkSync(
-        path.join(REPO, 'node_modules'),
-        path.join(baselineTree, 'node_modules'),
-      );
-
-      const inputs = parityInputs();
-      // The new schema requires direction/voice fields the baseline schema
-      // forbids, so the baseline dir writes the stripped briefs; the fields
-      // are assembly inputs only and never reach page or evidence output.
-      const newDir = writeParityContent(path.join(project.root, 'new'), inputs, true);
-      const oldDir = writeParityContent(path.join(project.root, 'old'), inputs, false);
-      const runAssemble = (
-        scriptDir: string,
-        contentDir: string,
-        slug: string,
-      ) => {
-        const result = spawnSync(
-          process.execPath,
-          [
-            path.join(
-              scriptDir,
-              '.claude/skills/write-satellite-content/scripts/assemble-page.ts',
-            ),
-            path.join(contentDir, 'briefs', slug + '.json'),
-            path.join(contentDir, 'bodies', slug + '.body.md'),
-          ],
-          { cwd: project.root, encoding: 'utf8' },
-        );
-        expect(
-          result.status,
-          `assemble ${slug} exit ${result.status}: ${result.stdout} ${result.stderr}`,
-        ).toBe(0);
-        return result;
-      };
-      for (const slug of [inputs.sentinelSlug, inputs.swapSlug]) {
-        runAssemble(baselineTree, oldDir, slug);
-        const current = runAssemble(REPO, newDir, slug);
-        expect(current.stdout).toContain('ASSEMBLY_OK ' + slug);
-        expect(
-          fs.readFileSync(path.join(newDir, 'pages', slug + '.md'), 'utf8'),
-          'page identical to pre-extraction output',
-        ).toBe(fs.readFileSync(path.join(oldDir, 'pages', slug + '.md'), 'utf8'));
-        // The topic-facts-writing leaf added the schema-permitted
-        // topic_bindings field (empty when the page carries no topic facts);
-        // the baseline assembler predates it. Compare every other field
-        // byte-for-byte via the parsed documents and pin the new shape.
-        const newEvidence = JSON.parse(
-          fs.readFileSync(path.join(newDir, 'evidence', slug + '.json'), 'utf8'),
-        ) as Record<string, unknown>;
-        const oldEvidence = JSON.parse(
-          fs.readFileSync(path.join(oldDir, 'evidence', slug + '.json'), 'utf8'),
-        ) as Record<string, unknown>;
-        expect(
-          newEvidence.topic_bindings,
-          'new evidence carries the topic_bindings array this leaf added',
-        ).toEqual([]);
-        delete newEvidence.topic_bindings;
-        expect(newEvidence, 'evidence identical to pre-extraction output').toEqual(
-          oldEvidence,
-        );
-      }
-    } finally {
-      spawnSync('git', ['worktree', 'remove', '--force', baselineTree], {
-        cwd: REPO,
-        encoding: 'utf8',
-      });
-      fs.rmSync(baselineTree, { recursive: true, force: true });
-    }
-  }, 60_000);
-
   test('the check accepts the page the real assemble just wrote', async () => {
     const fix = makeNetwork();
     const contentDir = fix.contentDir;
@@ -500,11 +408,6 @@ function existsSyncPage(file: string): boolean {
   return fs.existsSync(file);
 }
 
-interface ParityInputs {
-  sentinelSlug: string;
-  swapSlug: string;
-}
-
 // The fields prepare-briefs now emits on every brief; fixtures that feed
 // real assemble must carry them under the tightened page-brief schema.
 const BRIEF_DIRECTION = {
@@ -523,151 +426,4 @@ const BRIEF_DIRECTION = {
   },
 };
 
-function parityInputs(): ParityInputs {
-  return { sentinelSlug: 'frozen-pipes', swapSlug: 'repair-page' };
-}
 
-// Writes one content dir carrying the two pages the extraction branches
-// cover: a normal client-link page whose session body keeps the sentinel
-// (injectClientLink path) and a swap-mode update page whose body is the
-// already-published Markdown (swap path). Both evidence drafts seed the
-// exact hash the page's body will produce — the way the real writer binds.
-function writeParityContent(root: string, inputs: ParityInputs, withDirection: boolean): string {
-  const contentDir = path.join(
-    root,
-    'seo',
-    'satellite-network',
-    NETWORK_ID,
-    SITE,
-    '04-content',
-  );
-
-  // Page 1: sentinel session body + client link (the injectClientLink path).
-  const sentinelBody = [
-    'Cold mornings strain old pipe joints in Tucson homes.',
-    '',
-    'See [the permit checklist](https://gov.example/permits) before starting.',
-    '',
-    `Crews photograph each shutoff. ${BODY_LINK_SENTINEL}`,
-    '',
-  ].join('\n');
-  writeParityPage(contentDir, inputs.sentinelSlug, {
-    brief: {
-      _schema_version: '1.0.0',
-      site_id: SITE,
-      slug: inputs.sentinelSlug,
-      page_kind: 'article',
-      url_path: '/' + inputs.sentinelSlug,
-      title: 'Why Pipes Burst',
-      schema_payload_path: '02-schema/schema.json',
-      client_link: { ...CLIENT, position: 'body' },
-      client_url: CLIENT.url,
-      dilutors: [{ url: 'https://gov.example/permits', title: 'Permit Guide' }],
-      proper_noun_allowlist: ['Tucson'],
-      provider_context: null,
-      editorial_identity: {
-        identity_id: 'ed-07',
-        site_reason: 'Document how Tucson homeowners compare cooling contractors.',
-        topic_focus: 'Residential cooling repair and maintenance',
-        research_method: 'Permit records plus published provider pricing',
-        voice: 'Measured technician-adjacent explainer',
-      },
-      ...(withDirection ? BRIEF_DIRECTION : {}),
-    },
-    sessionBody: sentinelBody,
-    evidenceBody: sentinelBody.replace(
-      BODY_LINK_SENTINEL,
-      `[${CLIENT.anchor_text}](${CLIENT.url})`,
-    ),
-  });
-
-  // Page 2: swap-mode update page. The session body is the published
-  // post-repair body — no sentinel, no client link, only the applied dilutor
-  // link — and the brief carries the dilutor_refresh update that puts
-  // assembly on the swap path (the exact branch finalBodyFor extracts).
-  const dilutorUrl = 'https://gov.example/new-guide';
-  const swapBody = `Fixture prose. See [the guide](${dilutorUrl}).\n`;
-  writeParityPage(contentDir, inputs.swapSlug, {
-    brief: {
-      _schema_version: '1.0.0',
-      site_id: SITE,
-      slug: inputs.swapSlug,
-      page_kind: 'article',
-      url_path: '/' + inputs.swapSlug,
-      title: 'Repair Page',
-      schema_payload_path: '02-schema/schema.json',
-      client_url: CLIENT.url,
-      dilutors: [{ url: dilutorUrl, title: 'Guide' }],
-      proper_noun_allowlist: [],
-      provider_context: null,
-      editorial_identity: {
-        identity_id: 'ed-08',
-        site_reason: 'Keep the repaired page consistent.',
-        topic_focus: 'Residential cooling repair and maintenance',
-        research_method: 'Permit records plus published provider pricing',
-        voice: 'Measured technician-adjacent explainer',
-      },
-      update: {
-        cycle_id: 'cycle-1',
-        bound_body_sha256: null,
-        sources: [
-          {
-            slug: inputs.swapSlug,
-            body: 'Fixture prose. See [the guide](https://gov.example/old-guide).\n',
-            body_sha256: sha256(
-              'Fixture prose. See [the guide](https://gov.example/old-guide).\n',
-            ),
-          },
-        ],
-        ideas: [
-          {
-            idea: {
-              kind: 'dilutor_refresh',
-              idea_id: 'idea-1',
-              replace_url: 'https://gov.example/old-guide',
-              candidate_urls: [dilutorUrl],
-            },
-            outcome: { status: 'applied', slugs: [inputs.swapSlug], dilutor_url: dilutorUrl },
-            planned_slug: null,
-          },
-        ],
-      },
-      ...(withDirection ? BRIEF_DIRECTION : {}),
-    },
-    sessionBody: swapBody,
-    evidenceBody: swapBody,
-  });
-
-  return contentDir;
-}
-
-function writeParityPage(
-  contentDir: string,
-  slug: string,
-  page: { brief: Record<string, unknown>; sessionBody: string; evidenceBody: string },
-): void {
-  writeJson(path.join(contentDir, 'briefs', slug + '.json'), page.brief);
-  write(path.join(contentDir, 'bodies', slug + '.body.md'), page.sessionBody);
-  const finalBody = parseMarkdownDocument(
-    serializeMarkdownDocument({ slug }, page.evidenceBody),
-  ).body;
-  const judgedHash = sha256(finalBody);
-  writeJson(path.join(contentDir, 'evidence', slug + '.json'), {
-    _schema_version: '1.0.0',
-    slug,
-    meta_description: 'Notes on ' + slug + '.',
-    anchor_judgments_body_sha256: judgedHash,
-    anchor_judgments: bodyLinks(finalBody).map((link, index) => ({
-      anchor_text: link.anchor_text,
-      target_url: link.target_url,
-      verdict: 'YES',
-      rationale: 'Anchor ' + index + ' fits the surrounding sentence.',
-      session_id: 'session-1',
-      tool_use_id: 'toolu-1',
-    })),
-    claim_bindings: [],
-    applied_ideas: [],
-    session_id: 'session-1',
-    tool_use_id: 'toolu-1',
-  });
-}

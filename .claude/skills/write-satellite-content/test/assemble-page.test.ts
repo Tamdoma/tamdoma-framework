@@ -615,12 +615,16 @@ describe('AC5.2 clean assembly writes contract output', () => {
     writeJson(fx.briefPath, brief);
     const body = 'Cold mornings strain old pipe joints.\n\nAsk [[BODY_LINK_HOST]] about shutoffs.\n';
     write(fx.bodyPath, body);
-    const finalBody = expectedFinalBody(body, brief);
+    // parity-test-fold (criterion 2): hand-written expected final body — the
+    // session body with the sentinel swapped for the emitted anchor/target —
+    // so a wrong placement or target lands red instead of moving with the
+    // injector under test.
+    const finalBody = '\nCold mornings strain old pipe joints.\n\nAsk [' + CLIENT.anchor_text + '](' + CLIENT.url + ') about shutoffs.\n';
     writeDraft(fx, finalBody);
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(0);
     const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
-    expect(page.body).toContain('[' + CLIENT.anchor_text + '](' + CLIENT.url + ')');
+    expect(page.body).toBe(finalBody);
   });
 
   test('a phrased partial_match anchor from the evidence draft is the emitted text', async () => {
