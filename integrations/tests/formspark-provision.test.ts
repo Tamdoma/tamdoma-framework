@@ -460,8 +460,9 @@ describe('room check (criterion 5)', () => {
   test.each<[number, string[], number]>([
     [88, [], 1],
     [89, ['workspace-near-form-cap'], 1],
+    [99, ['workspace-near-form-cap'], 1],
     [100, [], 0]
-  ])('existing + missing total %s reaches the near-cap note but never replaces form-cap', async (existing, infoTypes, posts) => {
+  ])('existing %s + 1 missing vs the near-cap note and form-cap', async (existing, infoTypes, posts) => {
     const repo = makeRepo();
     writeInput(repo, [validForm()]);
     const calls = stubApi({

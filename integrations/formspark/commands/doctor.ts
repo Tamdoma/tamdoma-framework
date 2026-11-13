@@ -2,6 +2,7 @@ import { describeError } from '../../_internal/errors';
 import type { IntegrationCommand } from '../../_internal/types';
 import { createClient } from '../client';
 import type { Problem } from '../input';
+import { FORM_CEILING, QUOTA_FLOOR } from '../provision-run';
 
 const REQUIRED_SCOPES = ['workspaces:read', 'forms:read', 'forms:write'];
 
@@ -50,6 +51,7 @@ function parseWorkspace(raw: unknown): WorkspaceEntry {
 const doctor: IntegrationCommand = async (ctx) => {
   const steps: DoctorStep[] = [];
   const problems: Problem[] = [];
+  const info: Problem[] = [];
 
   const workspaceIdEnv = typeof ctx.settings.workspace_id_env === 'string' ? ctx.settings.workspace_id_env : null;
   const botpoisonKeyEnv =
@@ -151,6 +153,36 @@ const doctor: IntegrationCommand = async (ctx) => {
   }
 
   const workspaceId = workspaceIdEnv !== null ? ctx.envValues[workspaceIdEnv]?.trim() || null : null;
+
+  // Per-workspace form counts: one listAll per non-FREE workspace. Runs whether
+  // or not FORMSPARK_WORKSPACE_ID is set; a failed read on the configured
+  // workspace is handed to the workspace step below (forms-check-failed),
+  // anywhere else it is an info entry with formCount null.
+  const formCounts = new Map<string, number | null>();
+  let configuredFormsError: unknown = null;
+  if (client !== null && workspacesStepOk) {
+    for (const entry of workspaces) {
+      if (entry.plan === 'FREE') continue;
+      try {
+        formCounts.set(
+          entry.id,
+          (await client.listAll('/forms?workspaceId=' + encodeURIComponent(entry.id))).length
+        );
+      } catch (error) {
+        formCounts.set(entry.id, null);
+        if (entry.id === workspaceId) {
+          configuredFormsError = error;
+        } else {
+          info.push({
+            type: 'workspace-forms-unread',
+            key: entry.id,
+            detail: 'workspace ' + entry.id + ': ' + describeError(error)
+          });
+        }
+      }
+    }
+  }
+
   let workspace: { id: string; plan: string; submissionsQuota: number; formCount: number | null } | null = null;
   if (workspaceId === null || client === null || !workspacesStepOk) {
     steps.push({
@@ -177,11 +209,9 @@ const doctor: IntegrationCommand = async (ctx) => {
       if (found.submissionsQuota <= 0) {
         problems.push({ type: 'workspace-no-quota', detail: 'Configured workspace has no submissions quota.' });
       }
-      let formCount: number | null = null;
-      try {
-        formCount = (await client.listAll('/forms?workspaceId=' + encodeURIComponent(found.id))).length;
-      } catch (error) {
-        problems.push({ type: 'forms-check-failed', detail: describeError(error) });
+      const formCount = found.plan === 'FREE' ? null : (formCounts.get(found.id) ?? null);
+      if (configuredFormsError !== null) {
+        problems.push({ type: 'forms-check-failed', detail: describeError(configuredFormsError) });
       }
       workspace = { ...found, formCount };
       const ok = found.plan !== 'FREE' && found.submissionsQuota > 0 && formCount !== null;
@@ -195,18 +225,46 @@ const doctor: IntegrationCommand = async (ctx) => {
     }
   }
 
+  for (const entry of workspaces) {
+    if (entry.plan === 'FREE') continue;
+    if (entry.submissionsQuota > 0 && entry.submissionsQuota < QUOTA_FLOOR) {
+      info.push({
+        type: 'workspace-low-quota',
+        key: entry.id,
+        detail:
+          'workspace ' + entry.id + ' (plan ' + entry.plan + ') has ' + String(entry.submissionsQuota) +
+          ' submissions remaining of ' + String(QUOTA_FLOOR) + ' minimum; buy a submissions bundle in the Formspark dashboard'
+      });
+    }
+    const count = formCounts.get(entry.id);
+    if (count !== null && count !== undefined && count >= FORM_CEILING) {
+      info.push({
+        type: 'workspace-near-form-cap',
+        key: entry.id,
+        detail:
+          'workspace ' + entry.id + ' holds ' + String(count) + ' of 100 forms (cap warning at ' +
+          String(FORM_CEILING) + '); create and upgrade a new workspace in the Formspark dashboard'
+      });
+    }
+  }
+
   const ok = steps.every((step) => step.ok);
   const result: Record<string, unknown> = {
     ok,
     status: ok ? 'ready' : 'action-needed',
     steps,
-    problems
+    problems,
+    info
   };
   if (me !== null) {
     result.token = { scopes: me.scopes, expiresAt: me.expiresAt };
   }
   if (workspacesStepOk) {
-    result.workspaces = workspaces.map((entry) => ({ ...entry, free: entry.plan === 'FREE' }));
+    result.workspaces = workspaces.map((entry) => ({
+      ...entry,
+      free: entry.plan === 'FREE',
+      formCount: entry.plan === 'FREE' ? null : (formCounts.get(entry.id) ?? null)
+    }));
   }
   result.workspace = workspace;
   return result;
