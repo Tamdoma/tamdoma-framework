@@ -12720,6 +12720,46 @@ test.each(["bring_up", "bring_up_head", "review_deploy", "go_live"] as const)("%
   }
 });
 
+test("deployed CLI checks a single declared alias and rejects its temporary hop", async () => {
+  const fixture: Fixture = await createFixture("deployed-cli-single-alias");
+  const tls: TlsFixture = await tlsFixture(fixture, {
+    hosts: ["www.example.test", "example.test"],
+    handler: (request: http.IncomingMessage, response: http.ServerResponse): void => {
+      if (request.headers.host === "example.test") response.writeHead(302, { location: "https://www.example.test/" }).end();
+      else response.writeHead(200).end("ok");
+    },
+  });
+  const httpServer: http.Server = http.createServer((_request: http.IncomingMessage, response: http.ServerResponse): void => {
+    response.writeHead(301, { location: "https://www.example.test/" }).end();
+  });
+  await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const httpPort: number = (httpServer.address() as { port: number }).port;
+    const mapPath: string = path.join(fixture.root, "approved-map.json");
+    await writeJson(mapPath, { version: "1.0.0", origin: "https://www.example.test", route_patterns: [], entries: [{ source: "/live", disposition: "live-route" }] });
+    const caPath: string = path.join(fixture.root, "pin-ca.pem");
+    await writeFile(caPath, tls.ca);
+    const script: string = path.resolve(import.meta.dir, "../../test-verify/scripts/verify-deployed-redirects.ts");
+    const child: ReturnType<typeof realSpawn> = realSpawn([process.execPath, script, "--approved-map", mapPath, "--canonical-host", "www.example.test", "--host", "example.test"], {
+      env: { ...process.env, VERIFY_DEPLOYED_REDIRECTS_PIN: JSON.stringify({
+        "www.example.test": { ip: "127.0.0.1", https_port: tls.port, http_port: httpPort, ca_file: caPath },
+        "example.test": { ip: "127.0.0.1", https_port: tls.port, ca_file: caPath },
+      }) },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [stdout, stderr, exit]: [string, string, number] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+    expect(stderr).toBe("");
+    expect(exit).toBe(1);
+    const verdict: { verdict: string; urls: Array<{ url: string; result: string }> } = JSON.parse(stdout);
+    expect(verdict.verdict).toBe("FAIL");
+    expect(verdict.urls).toContainEqual(expect.objectContaining({ url: "https://example.test/", result: "fail" }));
+  } finally {
+    await tls.close();
+    await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+  }
+});
+
 test("route probe accepts its verified canonical host with only aliases declared", async () => {
   const fixture: Fixture = await createFixture("route-probe-canonical-host");
   const tls: TlsFixture = await tlsFixture(fixture);
