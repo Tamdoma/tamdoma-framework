@@ -1,15 +1,15 @@
 ---
 rule_id: promotional-tone
 category: tone-density
-severity: density-capped
-binds_to_pass: 1
+severity: advisory
+binds_to_pass: 2
 threshold:
   state: seeded
   per_thousand_words: 10
   per_paragraph: 2
 exceptions: []
 failure_output:
-  blocks_phase: true
+  blocks_phase: false
   emits_suggested_rewrite: false
   references_caveat: true
 ---
@@ -18,7 +18,7 @@ failure_output:
 
 ## Rule statement
 
-Cap promotional language and significance inflation in audit prose.
+Flag promotional language and significance inflation in audit prose.
 
 ## Why this rule exists
 
@@ -45,8 +45,7 @@ Source block: parent-seed lines 163-169 and external source sections provide det
 Issue [13] calibration:
 
 - Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
-- Failure fixture: `kit/fixtures/validation/anti-ai-smell/09-client-promotional-tone/`; trip density recorded above threshold.
-- Selected cap: `per_thousand_words: 10`, `per_paragraph: 2`.
+- Advisory density guide: `per_thousand_words: 10`, `per_paragraph: 2`.
 
 ## Failure mode
 

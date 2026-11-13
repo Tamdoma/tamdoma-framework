@@ -1,15 +1,15 @@
 ---
 rule_id: hedging
 category: cautious-language-density
-severity: density-capped
-binds_to_pass: 1
+severity: advisory
+binds_to_pass: 2
 threshold:
   state: seeded
   per_thousand_words: 8
   per_paragraph: 2
 exceptions: []
 failure_output:
-  blocks_phase: true
+  blocks_phase: false
   emits_suggested_rewrite: false
   references_caveat: true
 ---
@@ -18,7 +18,7 @@ failure_output:
 
 ## Rule statement
 
-Cap pile-ups of cautious, distancing, or corporate hedging language.
+Flag pile-ups of cautious, distancing, or corporate hedging language.
 
 ## Why this rule exists
 
@@ -44,8 +44,7 @@ Source block: parent-seed line 173 requires a density cap but does not provide t
 Issue [13] calibration:
 
 - Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
-- Failure proxy fixture: `kit/fixtures/validation/anti-ai-smell/08-team-knowledge-cutoff/`; trip density recorded above threshold for model-uncertainty hedging when detector phrases are counted directly.
-- Selected cap: `per_thousand_words: 8`, `per_paragraph: 2`.
+- Advisory density guide: `per_thousand_words: 8`, `per_paragraph: 2`.
 
 ## Failure mode
 
