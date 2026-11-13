@@ -422,7 +422,7 @@ describe('predeploy-dilutor-swap opener', () => {
     ]);
   });
 
-  test('criterion 7: a site with a deployed snapshot and no 09-deploy entry counts as deployed', async () => {
+  test('criterion 7: a deployed citer that is not live refuses before any write, naming it', async () => {
     const repo = makeRepo();
     seedThreeSites(repo);
     writeEligibility(repo, {
@@ -432,8 +432,9 @@ describe('predeploy-dilutor-swap opener', () => {
         'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
       }
     });
-    // site-2 carries the failed URL but is deployed: a snapshot tree with no
-    // completed 09-deploy entry. It must land in not_covered, not the cycle.
+    // site-2 carries the failed URL and counts as deployed (a snapshot tree
+    // with no completed 09-deploy entry) while its current_state is not
+    // live: design Q8 refuses it before the first ledger write.
     const treeRoot = path.join(repo.control, 'deployed', 'site-2', 'revisions', 'rev-1', 'tree');
     fs.mkdirSync(path.join(treeRoot, '04-content'), { recursive: true });
     fs.writeFileSync(path.join(treeRoot, '04-content', 'dilutors.json'), '{}\n');
@@ -445,15 +446,13 @@ describe('predeploy-dilutor-swap opener', () => {
       deployed_at: '2026-10-01T00:00:00Z'
     });
     writeJson(path.join(repo.control, 'deployed', 'site-2', 'current.json'), { revision: 'rev-1' });
+    const before = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
 
     const result = await runOpener(repo, OLD_URL);
-    expect(result.code, result.stderr).toBe(0);
-    const receipt = JSON.parse(result.stdout) as { not_covered: string[]; ideas: { site_id: string }[] };
-    expect(receipt.not_covered).toContain('site-2');
-    expect(receipt.ideas.map((entry) => entry.site_id)).not.toContain('site-2');
-    const cycle = lastCycle(repo);
-    expect(cycle.sites.map((site) => site.site_id)).toEqual(['site-1', 'site-3']);
-    expect(cycle.sites.find((site) => site.site_id === 'site-2')).toBeUndefined();
+    expect(result.code, result.stderr).not.toBe(0);
+    expect(result.stderr).toContain('SATELLITE_REPUBLISH_REFUSED');
+    expect(result.stderr).toContain('site-2');
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(before);
   });
 
   test('criterion 3: a second failed URL appends into the open entries, first idea untouched', async () => {
@@ -1685,7 +1684,7 @@ describe('deployed-dilutor-swap live repair', () => {
           await liveFixture(repo);
           const file = path.join(repo.artifact, '00-network', 'dilutor-eligibility.json');
           const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { binding: { config_sha256: string } };
-          doc.binding.config_sha256 = 'x'.repeat(64);
+          doc.binding.config_sha256 = 'f'.repeat(64);
           writeJson(file, doc);
         },
         code: 'PLAN_FIT_STALE'
@@ -1966,8 +1965,9 @@ describe('deployed-dilutor-swap live repair', () => {
       expect(site.current_state).toBe('live');
       const entry = openCycleSite(ledger as never, siteId);
       expect(entry).toBeDefined();
-      expect(entry!.baseline_revision).toBe(sha256('rev-' + siteId));
-      expect(entry!.baseline_dist_tree_hash).toBe(DEPLOYED_OUT);
+      const entrySite = entry!.site as { baseline_revision?: string; baseline_dist_tree_hash?: string };
+      expect(entrySite.baseline_revision).toBe(sha256('rev-' + siteId));
+      expect(entrySite.baseline_dist_tree_hash).toBe(DEPLOYED_OUT);
     }
   });
 
