@@ -20,7 +20,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { gzipSync } from "node:zlib";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
-import { classifyReadiness, createPublicAddressResolver, createRouteProbe, createTlsProbe, type CustomDomainReadinessDependencies, type ReadinessFacts } from "../scripts/libraries/domain-readiness";
+import { classifyReadiness, collectCustomDomainReadiness, createPublicAddressResolver, createRouteProbe, createTlsProbe, type CustomDomainReadinessDependencies, type ReadinessFacts } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient, type GithubRestClient } from "../scripts/libraries/github-rest";
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "../scripts/libraries/hub-check";
 import { repoRelativePath, resetRepoRootCache, resolveRepoPathField } from "../../_shared/libraries/repo-paths";
@@ -39,6 +39,8 @@ import type {
   DnsRecord,
   DryRunReviewProbe,
   EmdashConfig,
+  GoLiveEvidence,
+  OldUrlCheckVerdict,
   ProjectDeployConfig,
   ReviewAbsentProbe,
   VerifiedReviewProbe,
@@ -114,11 +116,12 @@ type ReadinessDependencyOptions = {
   probes?: TlsProbeResult[];
   resolve_calls?: string[];
   probe_tls_calls?: Array<{ hostname: string; address: string }>;
-  probe_routes_calls?: Array<{ hostname: string; address: string; route_paths: string[] }>;
+  probe_routes_calls?: Array<{ hostname: string; address: string; route_paths: string[]; requests?: string[] }>;
   resolve_verified_address_calls?: string[];
   resolve_verified_address_hosts?: string[];
   route_status?: number;
   route_statuses?: Record<string, number>;
+  request_hops?: Record<string, Array<{ status: number; location?: string }>>;
   route_calls?: string[];
   cert_pack_status?: Awaited<ReturnType<CustomDomainReadinessDependencies["certificatePacks"]>>;
   cert_pack_calls?: { count: number };
@@ -281,6 +284,7 @@ const readinessDependencies = ({
   route_status = 200,
   route_statuses,
   route_calls,
+  request_hops,
   cert_pack_status = { status: "available", hosts: ["www.example.test"] },
   cert_pack_calls,
   probe_tls,
@@ -305,8 +309,8 @@ const readinessDependencies = ({
     return probes.find((probe) => probe.address === input.address)
       ?? { address: input.address, reachable: false, verified: false, error: "no fixture probe for address" };
   }),
-  probeRoutes: probe_routes ?? (async (input: { hostname: string; address: string; route_paths: string[]; resolveVerifiedAddress: (host: string) => Promise<string | null> }) => {
-    probe_routes_calls?.push({ hostname: input.hostname, address: input.address, route_paths: input.route_paths });
+  probeRoutes: probe_routes ?? (async (input: { hostname: string; address: string; route_paths: string[]; requests?: { url: string }[]; resolveVerifiedAddress: (host: string) => Promise<string | null> }) => {
+    probe_routes_calls?.push({ hostname: input.hostname, address: input.address, route_paths: input.route_paths, requests: input.requests?.map((request) => request.url) });
     if (resolve_verified_address_hosts !== undefined && resolve_verified_address_calls !== undefined) {
       for (const host of resolve_verified_address_hosts) {
         resolve_verified_address_calls.push(host);
@@ -314,7 +318,12 @@ const readinessDependencies = ({
       }
     }
     for (const routePath of input.route_paths) route_calls?.push(routePath);
-    return input.route_paths.map((routePath) => ({ path: routePath, status: route_statuses?.[routePath] ?? route_status }));
+    const readinessRoutes = input.route_paths.map((routePath) => ({ path: routePath, status: route_statuses?.[routePath] ?? route_status }));
+    const requestRoutes = (input.requests ?? []).map((request) => {
+      const hops = request_hops?.[request.url] ?? [{ status: 200 }];
+      return { path: request.url, status: hops.at(-1)?.status ?? 0, hops };
+    });
+    return [...readinessRoutes, ...requestRoutes];
   }),
   certificatePacks: async () => {
     if (cert_pack_calls !== undefined) cert_pack_calls.count += 1;
@@ -5950,6 +5959,7 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     cutover_summary: { deleted_records: [], preserved_records: [] },
     custom_domain_results: [{ hostname: "www.example.test", status: "dry_run_config_declared" }],
     canonical_redirect_status: "skipped_no_redirect_hosts",
+    old_url_check: "skipped (dry run)",
     liveness_check: { skipped: true, reason: "dry_run" },
     csp_served_policy: { skipped: true, reason: "dry_run" },
     media: { status: "not-checked", reason: "dry_run" },
@@ -12710,4 +12720,375 @@ test.each(["bring_up", "bring_up_head", "review_deploy", "go_live"] as const)("%
       createCfRestClient: () => createRollbackClient([], [], [], "active"),
     })).rejects.toMatchObject({ code: "MEDIA_KIT_MISMATCH" });
   }
+});
+
+test("deployed CLI and go-live fail excluded redirect loops as not observed after five hops", async () => {
+  const fixture: Fixture = await createFixture("deployed-hop-limit");
+  await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
+  const handoff: Record<string, unknown> = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8"));
+  await writeGoLiveMap(fixture, handoff);
+  const mapPath: string = path.join(fixture.root, "approved-redirect-map.json");
+  await writeJson(mapPath, { version: "1.0.0", origin: "https://www.example.test", route_patterns: [], entries: [{ source: "/retired", disposition: "excluded", confirmed: true, reason: "Retired" }] });
+  const tls: TlsFixture = await tlsFixture(fixture, {
+    hosts: ["www.example.test", "example.test"],
+    handler: (request: http.IncomingMessage, response: http.ServerResponse): void => {
+      const requestPath: string = request.url as string;
+      if (requestPath.startsWith("/retired")) response.writeHead(301, { location: requestPath }).end();
+      else if (request.headers.host === "example.test") response.writeHead(301, { location: "https://www.example.test/" }).end();
+      else response.writeHead(200).end("ok");
+    },
+  });
+  const httpServer: http.Server = http.createServer((_request: http.IncomingMessage, response: http.ServerResponse): void => {
+    response.writeHead(301, { location: "https://www.example.test/" }).end();
+  });
+  await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const httpPort: number = (httpServer.address() as { port: number }).port;
+    const caPath: string = path.join(fixture.root, "pin-ca.pem");
+    await writeFile(caPath, tls.ca);
+    const script: string = path.resolve(import.meta.dir, "../../test-verify/scripts/verify-deployed-redirects.ts");
+    const child: ReturnType<typeof realSpawn> = realSpawn([process.execPath, script, "--approved-map", mapPath, "--canonical-host", "www.example.test"], {
+      env: { ...process.env, VERIFY_DEPLOYED_REDIRECTS_PIN: JSON.stringify({
+        "www.example.test": { ip: "127.0.0.1", https_port: tls.port, http_port: httpPort, ca_file: caPath },
+      }) },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [stdout, stderr, exit]: [string, string, number] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+    const result: GoLiveEvidence | DeployHalt = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
+      resolver_entries: defaultResolverEntries().map((entry) => ({ ...entry, a: ["127.0.0.1"] })),
+      probe_tls: createTlsProbe({ ca: tls.ca, port: tls.port }),
+      probe_routes: createRouteProbe({ ca: tls.ca, port: tls.port, port_http: httpPort }),
+    }), {
+      createCfRestClient: () => createRollbackClient([], [], [], "active"),
+      fetchServedCsp: servedCspFetch(),
+    }).catch((error: Error) => {
+      if (error instanceof DeployHalt) return error;
+      throw error;
+    });
+    expect(stderr).toBe("");
+    expect({ cli_exit: exit, go_live_code: result instanceof DeployHalt ? result.code : "completed" }).toEqual({ cli_exit: 1, go_live_code: "OLD_URL_CHECK_FAILED" });
+    const cliVerdict: Pick<OldUrlCheckVerdict, "verdict" | "urls"> = JSON.parse(stdout);
+    const failure: { old_url_verdict: OldUrlCheckVerdict } = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+    for (const verdict of [cliVerdict, failure.old_url_verdict]) {
+      expect(verdict.verdict).toBe("FAIL");
+      const loops: OldUrlCheckVerdict["urls"] = verdict.urls.filter((entry) => entry.disposition === "excluded");
+      expect(loops).toHaveLength(2);
+      for (const loop of loops) {
+        expect(loop.result).toBe("not observed");
+        expect(loop.hops).toHaveLength(5);
+        expect(loop.hops.every((hop) => hop.status === 301)).toBe(true);
+      }
+    }
+  } finally {
+    await tls.close();
+    await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+  }
+});
+
+test("deployed CLI checks a single declared alias and rejects its temporary hop", async () => {
+  const fixture: Fixture = await createFixture("deployed-cli-single-alias");
+  const tls: TlsFixture = await tlsFixture(fixture, {
+    hosts: ["www.example.test", "example.test"],
+    handler: (request: http.IncomingMessage, response: http.ServerResponse): void => {
+      if (request.headers.host === "example.test") response.writeHead(302, { location: "https://www.example.test/" }).end();
+      else response.writeHead(200).end("ok");
+    },
+  });
+  const httpServer: http.Server = http.createServer((_request: http.IncomingMessage, response: http.ServerResponse): void => {
+    response.writeHead(301, { location: "https://www.example.test/" }).end();
+  });
+  await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const httpPort: number = (httpServer.address() as { port: number }).port;
+    const mapPath: string = path.join(fixture.root, "approved-map.json");
+    await writeJson(mapPath, { version: "1.0.0", origin: "https://www.example.test", route_patterns: [], entries: [{ source: "/live", disposition: "live-route" }] });
+    const caPath: string = path.join(fixture.root, "pin-ca.pem");
+    await writeFile(caPath, tls.ca);
+    const script: string = path.resolve(import.meta.dir, "../../test-verify/scripts/verify-deployed-redirects.ts");
+    const child: ReturnType<typeof realSpawn> = realSpawn([process.execPath, script, "--approved-map", mapPath, "--canonical-host", "www.example.test", "--host", "example.test"], {
+      env: { ...process.env, VERIFY_DEPLOYED_REDIRECTS_PIN: JSON.stringify({
+        "www.example.test": { ip: "127.0.0.1", https_port: tls.port, http_port: httpPort, ca_file: caPath },
+        "example.test": { ip: "127.0.0.1", https_port: tls.port, ca_file: caPath },
+      }) },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [stdout, stderr, exit]: [string, string, number] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+    expect(stderr).toBe("");
+    expect(exit).toBe(1);
+    const verdict: { verdict: string; urls: Array<{ url: string; result: string }> } = JSON.parse(stdout);
+    expect(verdict.verdict).toBe("FAIL");
+    expect(verdict.urls).toContainEqual(expect.objectContaining({ url: "https://example.test/", result: "fail" }));
+  } finally {
+    await tls.close();
+    await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+  }
+});
+
+test("route probe accepts its verified canonical host with only aliases declared", async () => {
+  const fixture: Fixture = await createFixture("route-probe-canonical-host");
+  const tls: TlsFixture = await tlsFixture(fixture);
+  try {
+    const probe: CustomDomainReadinessDependencies["probeRoutes"] = createRouteProbe({ ca: tls.ca, port: tls.port });
+    for (const declaredHosts of [[], ["example.test"]]) {
+      const observations: Awaited<ReturnType<typeof probe>> = await probe({
+        hostname: "www.example.test",
+        address: "127.0.0.1",
+        route_paths: [],
+        declared_hosts: declaredHosts,
+        requests: [{ url: "https://www.example.test/live" }],
+        resolveVerifiedAddress: async () => { throw new Error("canonical host already has a verified address"); },
+      });
+      expect(observations).toEqual([{ path: "https://www.example.test/live", status: 200, hops: [{ status: 200 }] }]);
+    }
+  } finally {
+    await tls.close();
+  }
+});
+
+test("route probe records hops across scheme and host changes", async () => {
+  const fixture = await createFixture("route-probe-hops");
+  const handler = (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse): void => {
+    const host = String(request.headers.host ?? "").split(":")[0];
+    const url = String(request.url ?? "/");
+    if (host === "www.example.test" && url === "/old") {
+      response.writeHead(301, { location: "/new" }).end();
+      return;
+    }
+    if (host === "www.example.test" && (url === "/new" || url === "/")) {
+      response.writeHead(200, { "content-type": "text/plain" }).end("ok");
+      return;
+    }
+    if (host === "example.test") {
+      response.writeHead(301, { location: `https://www.example.test${url}` }).end();
+      return;
+    }
+    if (host === "outside.example.test") {
+      response.writeHead(200).end("outside");
+      return;
+    }
+    response.writeHead(404).end();
+  };
+  const tls = await tlsFixture(fixture, { hosts: ["www.example.test", "example.test", "outside.example.test"], handler });
+  const httpServer = http.createServer((request, response) => {
+    const url = String(request.url ?? "/");
+    response.writeHead(301, { location: `https://www.example.test${url}` }).end();
+  });
+  await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
+  const httpPort = (httpServer.address() as { port: number }).port;
+  try {
+    const probe = createRouteProbe({ ca: tls.ca, port: tls.port, port_http: httpPort });
+    const resolveVerifiedAddress = async (host: string): Promise<string | null> => host === "example.test" ? "127.0.0.1" : null;
+    const observations = await probe({
+      hostname: "www.example.test",
+      address: "127.0.0.1",
+      route_paths: [],
+      declared_hosts: ["www.example.test", "example.test"],
+      requests: [
+        { url: "http://www.example.test/old" },
+        { url: "https://example.test/old" },
+        { url: "https://outside.example.test/out" },
+      ],
+      resolveVerifiedAddress,
+    });
+    expect(observations).toHaveLength(3);
+    const httpHops = observations[0].hops ?? [];
+    expect(httpHops.map((hop) => hop.status)).toEqual([301, 301, 200]);
+    expect(httpHops[0].location).toBe("https://www.example.test/old");
+    expect(httpHops[1].location).toBe("/new");
+    const hostChange = observations[1].hops ?? [];
+    expect(hostChange.map((hop) => hop.status)).toEqual([301, 301, 200]);
+    expect(hostChange[0].location).toBe("https://www.example.test/old");
+    const refused = observations[2].hops ?? [];
+    expect(refused).toEqual([]);
+    expect(observations[2].status).toBe(0);
+    expect(observations.every((entry) => Array.isArray(entry.hops))).toBe(true);
+  } finally {
+    await tls.close();
+    httpServer.close();
+  }
+});
+
+test("route probe keeps readiness observations free of hops", async () => {
+  const fixture = await createFixture("route-probe-readiness-shape");
+  const tls = await tlsFixture(fixture, { hosts: ["www.example.test"] });
+  try {
+    const probe = createRouteProbe({ ca: tls.ca, port: tls.port });
+    const observations = await probe({
+      hostname: "www.example.test",
+      address: "127.0.0.1",
+      route_paths: ["/"],
+      resolveVerifiedAddress: async () => null,
+    });
+    expect(observations).toEqual([{ path: "/", status: 200 }]);
+    const readiness = await collectCustomDomainReadiness({
+      hostname: "www.example.test",
+      expected_target: "fixture-site.tamdoma.workers.dev",
+      zone_id: "zone-1",
+      route_paths: ["/"],
+      dry_run: false,
+    }, {
+      authoritativeDns: async (input) => ({ hostname: input.hostname, expected_target: input.expected_target, observed_target: input.expected_target, matches_expected: true, placeholder_backed: false }),
+      resolvePublicAddresses: async () => defaultResolverEntries().map((entry) => ({ ...entry, a: ["127.0.0.1"] })),
+      probeTls: createTlsProbe({ ca: tls.ca, port: tls.port }),
+      probeRoutes: probe,
+      certificatePacks: async () => ({ status: "available", hosts: ["www.example.test"] }),
+    });
+    expect(readiness.readiness.skipped).toBe(false);
+    if (!readiness.readiness.skipped) {
+      expect(readiness.readiness.verdict).toBe("ready");
+      expect(readiness.readiness.routes).toEqual([{ path: "/", status: 200 }]);
+    }
+  } finally {
+    await tls.close();
+  }
+});
+
+const writeGoLiveMap = async (fixture: Fixture, handoff: Record<string, unknown>): Promise<void> => {
+  const mapPath = path.join(fixture.root, "approved-redirect-map.json");
+  await writeJson(mapPath, {
+    version: "1.0.0",
+    origin: "https://www.example.test",
+    route_patterns: [],
+    entries: [
+      { source: "/old", disposition: "redirect", target: "/new", reason: "Moved" },
+      { source: "/retired", disposition: "excluded", confirmed: true, reason: "Retired" },
+    ],
+  });
+  const inventoryPath = path.join(fixture.root, "existing-url-inventory.json");
+  await writeJson(inventoryPath, { version: "1.1.0", origin: "https://www.example.test", sources: [], entries: [] });
+  const inputs = handoff.inputs as Record<string, unknown>;
+  inputs.approved_redirect_map_path = repoRelativePath(mapPath);
+  inputs.existing_url_inventory_path = repoRelativePath(inventoryPath);
+  await writeJson(fixture.goLiveHandoffPath, handoff);
+};
+
+test("go_live runs the deployed-redirect check when the handoff carries the map", async () => {
+  const failingFixture = await createFixture("go-live-old-url-fail");
+  await prepareConfirmedGoLiveConfig(failingFixture, "api_preserved");
+  const failingHandoff = JSON.parse(await readFile(failingFixture.goLiveHandoffPath, "utf8")) as Record<string, unknown>;
+  await writeGoLiveMap(failingFixture, failingHandoff);
+  const probeCalls: Array<{ route_paths: string[]; requests?: string[] }> = [];
+  const failError = await runGoLive(repoRelativePath(failingFixture.goLiveHandoffPath), readinessDependencies({
+    probe_routes_calls: probeCalls,
+    request_hops: {
+      "https://www.example.test/old": [{ status: 301, location: "/new" }, { status: 200 }],
+      "https://www.example.test/old/": [{ status: 302, location: "/new" }, { status: 200 }],
+    },
+  }), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+  }).then(
+    () => { throw new Error("go-live unexpectedly passed with a 302 old-URL hop"); },
+    (caught: unknown) => caught as DeployHalt,
+  );
+  expect(failError).toBeInstanceOf(DeployHalt);
+  expect(failError.code).toBe("OLD_URL_CHECK_FAILED");
+  expect(String(failError.context.failed_urls)).toContain("https://www.example.test/old/");
+  const deployError = JSON.parse(await readFile(path.join(failingFixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    context?: { failed_urls?: string };
+    old_url_verdict?: { verdict: string; urls: Array<{ url: string; result: string }> };
+  };
+  expect(deployError.error_code).toBe("OLD_URL_CHECK_FAILED");
+  expect(String(deployError.context?.failed_urls)).toContain("https://www.example.test/old/");
+  expect(deployError.old_url_verdict?.verdict).toBe("FAIL");
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+  expect(probeCalls.length).toBe(2);
+
+  const passFixture = await createFixture("go-live-old-url-pass");
+  await prepareConfirmedGoLiveConfig(passFixture, "api_preserved");
+  const passHandoff = JSON.parse(await readFile(passFixture.goLiveHandoffPath, "utf8")) as Record<string, unknown>;
+  await writeGoLiveMap(passFixture, passHandoff);
+  const passEvidence = await runGoLive(repoRelativePath(passFixture.goLiveHandoffPath), readinessDependencies({
+    request_hops: {
+      "https://www.example.test/old": [{ status: 301, location: "/new" }, { status: 200 }],
+      "https://www.example.test/old/": [{ status: 301, location: "/new" }, { status: 200 }],
+      "https://www.example.test/retired": [{ status: 404 }],
+      "https://www.example.test/retired/": [{ status: 404 }],
+      "http://www.example.test/": [{ status: 301, location: "https://www.example.test/" }, { status: 200 }],
+      "http://www.example.test/old": [{ status: 301, location: "https://www.example.test/old" }, { status: 301, location: "/new" }, { status: 200 }],
+      "https://example.test/": [{ status: 301, location: "https://www.example.test/" }, { status: 200 }],
+      "https://example.test/old": [{ status: 301, location: "https://www.example.test/old" }, { status: 301, location: "/new" }, { status: 200 }],
+    },
+  }), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+  });
+  expect(passEvidence.old_url_check).toBe("run");
+  expect(passEvidence.old_url_verdict?.verdict).toBe("PASS");
+  expect(String(passEvidence.old_url_verdict?.next_step)).toContain("existing-url-inventory.json");
+  expect(String(passEvidence.old_url_verdict?.next_step)).toContain("Search Console");
+  expect(validateWithSchema(deployLogSchema, passEvidence)).toBe(true);
+
+  const noneFixture = await createFixture("go-live-old-url-absent");
+  await prepareConfirmedGoLiveConfig(noneFixture, "api_preserved");
+  const noneCalls: Array<{ route_paths: string[]; requests?: string[] }> = [];
+  const noneEvidence = await runGoLive(repoRelativePath(noneFixture.goLiveHandoffPath), readinessDependencies({ probe_routes_calls: noneCalls }), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+  });
+  expect(noneEvidence.old_url_check).toBe("not requested");
+  expect(noneEvidence.old_url_verdict).toBeUndefined();
+  expect(noneCalls.every((call) => call.requests === undefined || call.requests.length === 0)).toBe(true);
+  expect(validateWithSchema(deployLogSchema, noneEvidence)).toBe(true);
+
+  const dryFixture = await createFixture("go-live-old-url-dry");
+  await runPrep(repoRelativePath(dryFixture.prepHandoffPath));
+  await seedGoLiveSmoke(dryFixture);
+  await writePublishedBuildIdentity(dryFixture);
+  const dryHandoff = JSON.parse(await readFile(dryFixture.goLiveHandoffPath, "utf8")) as Record<string, unknown>;
+  await writeGoLiveMap(dryFixture, dryHandoff);
+  const dryCalls: Array<{ route_paths: string[]; requests?: string[] }> = [];
+  const dryEvidence = await runGoLive(repoRelativePath(dryFixture.goLiveHandoffPath), readinessDependencies({ probe_routes_calls: dryCalls }), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+  });
+  expect(dryEvidence.old_url_check).toBe("skipped (dry run)");
+  expect(dryCalls.every((call) => call.requests === undefined || call.requests.length === 0)).toBe(true);
+  expect(validateWithSchema(deployLogSchema, dryEvidence)).toBe(true);
+
+  const unconfirmedFixture = await createFixture("go-live-old-url-unconfirmed");
+  await runPrep(repoRelativePath(unconfirmedFixture.prepHandoffPath));
+  await seedGoLiveSmoke(unconfirmedFixture);
+  await writePublishedBuildIdentity(unconfirmedFixture);
+  const unconfirmedHandoff = JSON.parse(await readFile(unconfirmedFixture.goLiveHandoffPath, "utf8")) as Record<string, unknown>;
+  (unconfirmedHandoff.inputs as Record<string, unknown>).confirm_cutover = false;
+  delete (unconfirmedHandoff.inputs as Record<string, unknown>).dry_run;
+  await writeGoLiveMap(unconfirmedFixture, unconfirmedHandoff);
+  const unconfirmedCalls: Array<{ route_paths: string[]; requests?: string[] }> = [];
+  const unconfirmedEvidence = await runGoLive(repoRelativePath(unconfirmedFixture.goLiveHandoffPath), readinessDependencies({ probe_routes_calls: unconfirmedCalls }), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+  });
+  expect(unconfirmedEvidence.old_url_check).toBe("skipped (cutover not confirmed)");
+  expect(unconfirmedCalls.every((call) => call.requests === undefined || call.requests.length === 0)).toBe(true);
+  expect(validateWithSchema(deployLogSchema, unconfirmedEvidence)).toBe(true);
+
+  const readinessFixture = await createFixture("go-live-old-url-readiness-fail");
+  await prepareConfirmedGoLiveConfig(readinessFixture, "api_preserved");
+  const readinessHandoff = JSON.parse(await readFile(readinessFixture.goLiveHandoffPath, "utf8")) as Record<string, unknown>;
+  await writeGoLiveMap(readinessFixture, readinessHandoff);
+  const readinessCalls: Array<{ route_paths: string[]; requests?: string[] }> = [];
+  await expect(runGoLive(repoRelativePath(readinessFixture.goLiveHandoffPath), readinessDependencies({ route_status: 503, probe_routes_calls: readinessCalls }), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+  })).rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
+  expect(readinessCalls.every((call) => call.requests === undefined || call.requests.length === 0)).toBe(true);
+  const readinessError = JSON.parse(await readFile(path.join(readinessFixture.logsDir, "workers-deploy-error.json"), "utf8")) as { old_url_verdict?: unknown };
+  expect(readinessError.old_url_verdict).toBeUndefined();
+});
+
+test("join go-live records the old-URL check as not run", async () => {
+  const fixture = await createFixture("join-old-url-not-run");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+  const { goLive } = await runJoinPhases(fixture, {
+    routeStatuses: { "/offer-a/privacy": 404, "/offer-b/privacy": 404 },
+  });
+  expect(goLive.old_url_check).toBe("not run (join mode)");
+  const persisted = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-go-live.json"), "utf8")) as JoinGoLiveEvidence;
+  expect(persisted.old_url_check).toBe("not run (join mode)");
+  expect(validateWithSchema(deployLogSchema, persisted)).toBe(true);
 });

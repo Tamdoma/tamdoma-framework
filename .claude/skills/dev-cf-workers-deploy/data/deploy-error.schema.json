@@ -80,7 +80,8 @@
         "UPLOAD_PROBE_FAILED",
         "HEADERS_STALE",
         "MEDIA_RANGE_FAILED",
-        "MEDIA_KIT_MISMATCH"
+        "MEDIA_KIT_MISMATCH",
+        "OLD_URL_CHECK_FAILED"
       ]
     },
     "error_message": { "type": "string" },
@@ -100,6 +101,7 @@
       }
     },
     "custom_domain_readiness": { "$ref": "#/$defs/customDomainReadiness" },
+    "old_url_verdict": { "$ref": "#/$defs/oldUrlVerdict" },
     "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
     "recovery": {
       "type": "object",
@@ -218,7 +220,44 @@
       "required": ["path", "status"],
       "properties": {
         "path": { "type": "string" },
-        "status": { "type": "integer" }
+        "status": { "type": "integer" },
+        "hops": { "type": "array", "items": { "$ref": "#/$defs/routeHop" } }
+      },
+      "additionalProperties": false
+    },
+    "routeHop": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "type": "integer" },
+        "location": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "oldUrlVerdict": {
+      "type": "object",
+      "required": ["verdict", "urls", "map_path"],
+      "properties": {
+        "verdict": { "enum": ["PASS", "FAIL"] },
+        "urls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["url", "row_source", "disposition", "hops", "result"],
+            "properties": {
+              "url": { "type": "string" },
+              "row_source": { "type": "string" },
+              "disposition": { "type": "string" },
+              "hops": { "type": "array", "items": { "$ref": "#/$defs/routeHop" } },
+              "result": { "enum": ["pass", "fail", "recorded", "not observed"] },
+              "reason": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "map_path": { "type": "string" },
+        "inventory_path": { "type": "string" },
+        "next_step": { "type": "string" }
       },
       "additionalProperties": false
     },

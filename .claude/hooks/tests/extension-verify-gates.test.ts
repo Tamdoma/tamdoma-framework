@@ -265,19 +265,18 @@ function contributionTargetFindings(root: string, extension: ExtensionDefinition
 
   for (let contributionIndex = 0; contributionIndex < extension.manifest.contributions.length; contributionIndex++) {
     const contribution = extension.manifest.contributions[contributionIndex];
-    for (const blueprint of attachingBlueprints) {
-      const targetPhase = blueprint.phases.find((phase) => phase.name === contribution.target_phase);
-      if (!targetPhase) {
-        findings.push({
-          check: 'subroutine',
-          file: extension.manifestPath,
-          field: `contributions[${contributionIndex}].target_phase`,
-          extension_id: extension.id,
-          reason: `target_phase "${contribution.target_phase}" does not exist in attaching blueprint`,
-          blueprint: blueprint.qualifiedName,
-          phase: contribution.target_phase
-        });
-      }
+    const heldByAttachingBlueprint = attachingBlueprints.some((blueprint) => (
+      blueprint.phases.some((phase) => phase.name === contribution.target_phase)
+    ));
+    if (!heldByAttachingBlueprint) {
+      findings.push({
+        check: 'subroutine',
+        file: extension.manifestPath,
+        field: `contributions[${contributionIndex}].target_phase`,
+        extension_id: extension.id,
+        reason: `target_phase "${contribution.target_phase}" does not exist in attaching blueprint`,
+        phase: contribution.target_phase
+      });
     }
   }
 
@@ -480,6 +479,17 @@ test('merge-conflict fixture proves self-conflict inputs collision is blocking',
 test('identical-value inputs collision dedupes cleanly with zero findings', () => {
   const findings = fixtureFindings('pass-input-dedupe');
   expect(findings.length === 0, `expected no findings, got ${JSON.stringify(findings, null, 2)}`).toBe(true);
+});
+
+test('contribution target passes when one attaching blueprint holds it and fails when none does', () => {
+  const mixed = fixtureFindings('pass-mixed-attach');
+  expect(mixed.length === 0, `a target phase present in one of two attaching blueprints should produce no findings, got ${JSON.stringify(mixed, null, 2)}`).toBe(true);
+  const absent = fixtureFindings('fail-target-absent');
+  expect(absent.some((finding) => (
+    finding.check === 'subroutine'
+    && finding.field === 'contributions[0].target_phase'
+    && finding.reason.includes('does not exist in attaching blueprint')
+  )), `a target phase absent from every attaching blueprint must still be flagged, got ${JSON.stringify(absent, null, 2)}`).toBe(true);
 });
 
 test('production extension registry and blueprint attach points verify cleanly', () => {

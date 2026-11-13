@@ -135,6 +135,8 @@
               "project_config_path": { "type": "string" },
               "registry_path": { "type": "string" },
               "confirm_cutover": { "type": "boolean" },
+              "approved_redirect_map_path": { "type": "string" },
+              "existing_url_inventory_path": { "type": "string" },
               "offer_slug": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
               "dry_run": { "type": "boolean" }
             },

@@ -1,4 +1,5 @@
 import { resolve4, resolve6 } from "node:dns/promises";
+import http from "node:http";
 import https from "node:https";
 import tls from "node:tls";
 import { cloudflareTransport } from "../../../_shared/libraries/cf-transport";
@@ -32,6 +33,8 @@ export type RouteProbeInput = {
   hostname: string;
   address: string;
   route_paths: string[];
+  requests?: { url: string }[];
+  declared_hosts?: string[];
   resolveVerifiedAddress: (host: string) => Promise<string | null>;
 };
 
@@ -268,6 +271,7 @@ const fetchRouteOnce = (
   routePath: string,
   ca: string | string[] | undefined,
   port: number,
+  secure = true,
 ): Promise<{ status: number; location?: string }> => new Promise((resolveFetch) => {
   let settled = false;
   const finish = (result: { status: number; location?: string }): void => {
@@ -275,14 +279,14 @@ const fetchRouteOnce = (
     settled = true;
     resolveFetch(result);
   };
-  const request = https.request({
+  const request = (secure ? https : http).request({
     host: address,
     port,
     path: routePath,
     method: "GET",
-    servername: hostname,
+    ...(secure ? { servername: hostname } : {}),
     headers: { host: hostname },
-    ...(ca !== undefined ? { ca } : {}),
+    ...(secure && ca !== undefined ? { ca } : {}),
   }, (response) => {
     const locationRaw = response.headers.location;
     const location = Array.isArray(locationRaw) ? locationRaw[0] : locationRaw;
@@ -309,8 +313,9 @@ const fetchRouteOnce = (
   request.end();
 });
 
-export const createRouteProbe = (options?: { ca?: string | string[]; port?: number }): CustomDomainReadinessDependencies["probeRoutes"] => async (input): Promise<RouteObservation[]> => {
+export const createRouteProbe = (options?: { ca?: string | string[]; port?: number; port_http?: number }): CustomDomainReadinessDependencies["probeRoutes"] => async (input): Promise<RouteObservation[]> => {
   const port = options?.port ?? 443;
+  const portHttp = options?.port_http ?? 80;
   const ca = options?.ca;
   const results: RouteObservation[] = [];
   for (const routePath of input.route_paths) {
@@ -361,6 +366,59 @@ export const createRouteProbe = (options?: { ca?: string | string[]; port?: numb
     }
     results.push({ path: routePath, status });
   }
+  const declaredHosts = input.declared_hosts === undefined
+    ? undefined
+    : new Set([input.hostname, ...input.declared_hosts].map(normalizeReadinessTarget));
+  for (const request of input.requests ?? []) {
+    const hops: { status: number; location?: string }[] = [];
+    let status = 0;
+    let currentUrl: URL | null = null;
+    try {
+      currentUrl = new URL(request.url);
+    } catch {
+      currentUrl = null;
+    }
+    for (let hop = 0; currentUrl !== null && hop < 5; hop += 1) {
+      const requestHost = currentUrl.hostname;
+      if (requestHost === "") break;
+      if (declaredHosts !== undefined && !declaredHosts.has(normalizeReadinessTarget(requestHost))) break;
+      let requestAddress: string | null = null;
+      if (normalizeReadinessTarget(requestHost) === normalizeReadinessTarget(input.hostname)) {
+        requestAddress = input.address;
+      } else {
+        try {
+          requestAddress = await input.resolveVerifiedAddress(requestHost);
+        } catch {
+          requestAddress = null;
+        }
+      }
+      if (requestAddress === null) break;
+      const secure = currentUrl.protocol !== "http:";
+      const requestPort = currentUrl.port === "" ? (secure ? port : portHttp) : Number(currentUrl.port);
+      const requestPath = currentUrl.pathname + currentUrl.search;
+      const fetched = await fetchRouteOnce(requestHost, requestAddress, requestPath === "" ? "/" : requestPath, ca, requestPort, secure);
+      hops.push({ status: fetched.status, ...(fetched.location !== undefined ? { location: fetched.location } : {}) });
+      if (fetched.status === 0) {
+        status = 0;
+        break;
+      }
+      status = fetched.status;
+      const location = fetched.location;
+      const isRedirect = status >= 300 && status < 400 && location !== undefined;
+      if (!isRedirect) break;
+      if (hop >= 4) {
+        status = 0;
+        break;
+      }
+      try {
+        currentUrl = new URL(location, currentUrl);
+      } catch {
+        status = 0;
+        currentUrl = null;
+      }
+    }
+    results.push({ path: request.url, status, hops });
+  }
   return results;
 };
 
@@ -405,8 +463,14 @@ export const classifyReadiness = (facts: ReadinessFacts): CustomDomainReadiness 
 export const collectCustomDomainReadiness = async (
   input: ReadinessCollectorInput,
   dependencies: CustomDomainReadinessDependencies,
-): Promise<CustomDomainReadiness> => {
-  if (input.dry_run) return { skipped: true, reason: "dry_run" };
+): Promise<{ readiness: CustomDomainReadiness; resolveVerifiedAddress: (host: string) => Promise<string | null> }> => {
+  const resolveVerifiedAddressForHost = async (host: string): Promise<string | null> => {
+    const observations = await dependencies.resolvePublicAddresses({ ...input, hostname: host });
+    const hostCandidates = dedupIpv4Candidates(observations);
+    const hostProbes = await Promise.all(hostCandidates.map(async (address) => await dependencies.probeTls({ hostname: host, address })));
+    return hostProbes.find((probe) => probe.verified)?.address ?? null;
+  };
+  if (input.dry_run) return { readiness: { skipped: true, reason: "dry_run" }, resolveVerifiedAddress: resolveVerifiedAddressForHost };
   const [authoritativeDns, resolverObservations] = await Promise.all([
     dependencies.authoritativeDns(input),
     dependencies.resolvePublicAddresses(input),
@@ -419,12 +483,6 @@ export const collectCustomDomainReadiness = async (
     working: observation.a.some((address) => reachableAddresses.has(address)),
   }));
   const verified_address = probes.find((probe) => probe.verified)?.address ?? null;
-  const resolveVerifiedAddressForHost = async (host: string): Promise<string | null> => {
-    const observations = await dependencies.resolvePublicAddresses({ ...input, hostname: host });
-    const hostCandidates = dedupIpv4Candidates(observations);
-    const hostProbes = await Promise.all(hostCandidates.map(async (address) => await dependencies.probeTls({ hostname: host, address })));
-    return hostProbes.find((probe) => probe.verified)?.address ?? null;
-  };
   const routes = verified_address === null
     ? []
     : await dependencies.probeRoutes({
@@ -447,17 +505,20 @@ export const collectCustomDomainReadiness = async (
     : verifiedProbe !== undefined
       ? { subject: "", san: [], issuer: "", covers_host: true }
       : { subject: "", san: [], issuer: "", covers_host: false };
-  return classifyReadiness({
-    skipped: false,
-    verdict: "ready",
-    authoritative_dns: authoritativeDns,
-    resolvers,
-    probes,
-    verified_address,
-    sni,
-    routes,
-    cert_pack_status,
-  });
+  return {
+    readiness: classifyReadiness({
+      skipped: false,
+      verdict: "ready",
+      authoritative_dns: authoritativeDns,
+      resolvers,
+      probes,
+      verified_address,
+      sni,
+      routes,
+      cert_pack_status,
+    }),
+    resolveVerifiedAddress: resolveVerifiedAddressForHost,
+  };
 };
 
 export type ReadinessFailureHaltCode = Extract<HaltCode,

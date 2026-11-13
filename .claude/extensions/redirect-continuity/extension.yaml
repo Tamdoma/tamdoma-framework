@@ -67,4 +67,8 @@ phases:
       redirect_coverage_report_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/coverage-report.json
       wrangler_config_path: website/wrangler.jsonc
     route: redirect-continuity
-contributions: []
+contributions:
+  - target_phase: deployment-go-live
+    inputs:
+      approved_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json
+      existing_url_inventory_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json

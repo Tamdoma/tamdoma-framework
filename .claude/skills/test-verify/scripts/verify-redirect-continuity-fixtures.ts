@@ -16,6 +16,43 @@ import { buildReviewDecisionList, freezeRedirectMap } from "../../dev-build-redi
 import type { RedirectEntry, RedirectMap } from "../../dev-build-redirects/scripts/redirect-contract";
 import { validateCoverageReport, verifyRedirectContinuity, type VerifyInputs } from "./verify-redirect-continuity";
 
+const DEPLOYED_VERIFY_SCRIPT = path.resolve(import.meta.dir, "verify-deployed-redirects.ts");
+
+interface DeployedRedirectModule {
+  buildDeployedRedirectRequests(input: {
+    map: RedirectMap;
+    canonical_host: string;
+    declared_hosts: string[];
+  }): Array<{ url: string; row_source: string; disposition: string; kind: string }>;
+  deployedRedirectVerdict(input: {
+    map: RedirectMap;
+    canonical_host: string;
+    declared_hosts: string[];
+    observations: Array<{ url: string; hops: Array<{ status: number; location?: string }>; error?: string }>;
+  }): {
+    verdict: "PASS" | "FAIL";
+    urls: Array<{
+      url: string;
+      row_source: string;
+      disposition: string;
+      hops: Array<{ status: number; location?: string }>;
+      result: "pass" | "fail" | "recorded" | "not observed";
+      reason?: string;
+    }>;
+  };
+}
+
+const loadDeployedModule = async (): Promise<DeployedRedirectModule> => {
+  let module_: DeployedRedirectModule | null = null;
+  try {
+    module_ = await import(DEPLOYED_VERIFY_SCRIPT) as DeployedRedirectModule;
+  } catch {
+    module_ = null;
+  }
+  assert(module_ !== null, "verify-deployed-redirects.ts must exist and export the verdict API");
+  return module_;
+};
+
 const skillRoot = path.resolve(import.meta.dir, "..");
 const inventorySchema = path.resolve(skillRoot, "../test-audit-technical-seo/schemas/existing-url-inventory.schema.json");
 const SD_CONTROLLED_CSV = path.resolve(import.meta.dir, "../../../../integrations/tests/fixtures/seo-spider/sd-controlled/internal_all.csv");
@@ -1514,6 +1551,288 @@ test("the fan-in view lists targets largest count first and carries external tar
   const everySource = fanIn.flatMap((row) => row.sources.map((sourceRow) => sourceRow.source));
   assert(!everySource.includes("/retired") && !everySource.includes("/live"), `excluded and live-route sources stay out of fan_in, got ${everySource.join(",")}`);
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+const deployedEntry = (entry: RedirectEntry): RedirectEntry => entry;
+
+const deployedMap = (entries: RedirectEntry[]): RedirectMap => ({
+  version: "1.0.0",
+  origin: "https://canon.example.com",
+  route_patterns: [],
+  entries,
+});
+
+const CANON = "canon.example.com";
+const ALIAS = "www.canon.example.com";
+
+testAsync("deployed verdict judges redirect and merged row hops", async () => {
+  const mod = await loadDeployedModule();
+  const map = deployedMap([
+    deployedEntry({ source: "/old", disposition: "redirect", target: "/new", reason: "Moved" }),
+    deployedEntry({ source: "/joined", disposition: "merged", target: "/united", reason: "Merged" }),
+    deployedEntry({ source: "/q", disposition: "redirect", target: "/new?x=1", reason: "Moved with query" }),
+    deployedEntry({ source: "/blog/", disposition: "redirect", target: "/news", reason: "Twin is a live page" }),
+    deployedEntry({ source: "/blog", disposition: "live-route" }),
+  ]);
+  const requests = mod.buildDeployedRedirectRequests({ map, canonical_host: CANON, declared_hosts: [] });
+  const rowUrls = requests.filter((request) => request.kind === "row").map((request) => request.url);
+  assert(rowUrls.includes(`https://${CANON}/old`) && rowUrls.includes(`https://${CANON}/old/`), `both emitted forms of /old must be requested, got ${JSON.stringify(rowUrls)}`);
+  assert(rowUrls.includes(`https://${CANON}/joined`) && rowUrls.includes(`https://${CANON}/joined/`), `both emitted forms of /joined must be requested, got ${JSON.stringify(rowUrls)}`);
+  assert(rowUrls.includes(`https://${CANON}/blog/`), `the remaining emitted form of /blog/ must be requested, got ${JSON.stringify(rowUrls)}`);
+  const blogRowRequests = requests.filter((request) => request.url === `https://${CANON}/blog`);
+  assert(blogRowRequests.length === 1 && blogRowRequests[0].disposition === "live-route", `live-route /blog must be requested once as its own row, not as a twin of /blog/, got ${JSON.stringify(blogRowRequests)}`);
+  const verdictFor = (url: string, hops: Array<{ status: number; location?: string }>) =>
+    mod.deployedRedirectVerdict({
+      map,
+      canonical_host: CANON,
+      declared_hosts: [],
+      observations: [{ url, hops }],
+    });
+  const passCase = verdictFor(`https://${CANON}/old`, [
+    { status: 301, location: "/new" },
+    { status: 200 },
+  ]);
+  assert(passCase.verdict === "PASS", `one 301 to the exact target answering 200 should pass, got ${JSON.stringify(passCase)}`);
+  const mergedPass = verdictFor(`https://${CANON}/joined/`, [
+    { status: 301, location: `https://${CANON}/united` },
+    { status: 200 },
+  ]);
+  assert(mergedPass.verdict === "PASS", `merged row with absolute canonical Location should pass, got ${JSON.stringify(mergedPass)}`);
+  const queryPass = verdictFor(`https://${CANON}/q`, [
+    { status: 301, location: "/new?x=1" },
+    { status: 200 },
+  ]);
+  assert(queryPass.verdict === "PASS", `query-bearing exact target should pass, got ${JSON.stringify(queryPass)}`);
+  const failCases: Array<[string, Array<{ status: number; location?: string }>]> = [
+    ["302", [{ status: 302, location: "/new" }, { status: 200 }]],
+    ["307", [{ status: 307, location: "/new" }, { status: 200 }]],
+    ["non-exact slash Location", [{ status: 301, location: "/new/" }, { status: 200 }]],
+    ["second hop", [{ status: 301, location: "/new" }, { status: 301, location: "/new2" }, { status: 200 }]],
+    ["target 404", [{ status: 301, location: "/new" }, { status: 404 }]],
+    ["missing rule direct 200", [{ status: 200 }]],
+  ];
+  for (const [label, hops] of failCases) {
+    const verdict = verdictFor(`https://${CANON}/old`, hops);
+    assert(verdict.verdict === "FAIL", `${label} should fail, got ${JSON.stringify(verdict)}`);
+    const entry = verdict.urls[0];
+    assert(entry.url === `https://${CANON}/old` && entry.result === "fail", `failing URL must be named with its result, got ${JSON.stringify(entry)}`);
+    assert(JSON.stringify(entry.hops) === JSON.stringify(hops), `failing entry must list its observed hops, got ${JSON.stringify(entry)}`);
+  }
+});
+
+testAsync("deployed verdict judges external, live-route and excluded rows", async () => {
+  const mod = await loadDeployedModule();
+  const map = deployedMap([
+    deployedEntry({ source: "/out", disposition: "external", target: "https://outside.example.com/out", reason: "Moved off site" }),
+    deployedEntry({ source: "/same", disposition: "external", target: "https://outside.example.com/same", reason: "Moved off site" }),
+    deployedEntry({ source: "/keep", disposition: "live-route" }),
+    deployedEntry({ source: "/gone", disposition: "excluded", confirmed: true, reason: "Retired" }),
+  ]);
+  const verdict = mod.deployedRedirectVerdict({
+    map,
+    canonical_host: CANON,
+    declared_hosts: [],
+    observations: [
+      { url: `https://${CANON}/out`, hops: [{ status: 301, location: "https://outside.example.com/out" }, { status: 404 }] },
+      { url: `https://${CANON}/out/`, hops: [{ status: 301, location: "https://outside.example.com/out" }, { status: 500 }] },
+      { url: `https://${CANON}/same`, hops: [{ status: 301, location: "https://outside.example.com/same" }] },
+      { url: `https://${CANON}/same/`, hops: [{ status: 301, location: "https://outside.example.com/same" }] },
+      { url: `https://${CANON}/keep`, hops: [{ status: 200 }] },
+      { url: `https://${CANON}/gone`, hops: [{ status: 200 }] },
+      { url: `https://${CANON}/gone/`, hops: [{ status: 404 }] },
+    ],
+  });
+  assert(verdict.verdict === "PASS", `external 301s, live-route 200 and recorded excluded rows should pass, got ${JSON.stringify(verdict)}`);
+  const excluded = verdict.urls.filter((entry) => entry.row_source === "/gone");
+  assert(excluded.every((entry) => entry.result === "recorded"), `excluded rows must be recorded never failed, got ${JSON.stringify(excluded)}`);
+  const externalEntries = verdict.urls.filter((entry) => entry.disposition === "external");
+  assert(externalEntries.length === 4 && externalEntries.every((entry) => entry.result === "pass"), `every external emitted form must pass, got ${JSON.stringify(externalEntries)}`);
+  const liveRoute307 = mod.deployedRedirectVerdict({
+    map,
+    canonical_host: CANON,
+    declared_hosts: [],
+    observations: [{ url: `https://${CANON}/keep`, hops: [{ status: 307, location: "/keep2" }, { status: 200 }] }],
+  });
+  assert(liveRoute307.verdict === "FAIL", `live-route answering 307 must fail, got ${JSON.stringify(liveRoute307)}`);
+  const wrongLocation = mod.deployedRedirectVerdict({
+    map,
+    canonical_host: CANON,
+    declared_hosts: [],
+    observations: [{ url: `https://${CANON}/out`, hops: [{ status: 301, location: "https://outside.example.com/other" }] }],
+  });
+  assert(wrongLocation.verdict === "FAIL", `external 301 to a different Location must fail, got ${JSON.stringify(wrongLocation)}`);
+});
+
+testAsync("deployed verdict judges host forms and not-observed URLs", async () => {
+  const mod = await loadDeployedModule();
+  const map = deployedMap([
+    deployedEntry({ source: "/z-out", disposition: "external", target: "https://outside.example.com/z", reason: "Moved off site" }),
+    deployedEntry({ source: "/m-joined", disposition: "merged", target: "/united", reason: "Merged" }),
+    deployedEntry({ source: "/r-old", disposition: "redirect", target: "/new", reason: "Moved" }),
+  ]);
+  const requests = mod.buildDeployedRedirectRequests({ map, canonical_host: CANON, declared_hosts: [ALIAS] });
+  const hostForms = requests.filter((request) => request.kind === "host-form").map((request) => request.url);
+  assert(hostForms.includes(`http://${CANON}/`) && hostForms.includes(`https://${ALIAS}/`), `root host forms must be requested, got ${JSON.stringify(hostForms)}`);
+  assert(hostForms.includes(`http://${CANON}/m-joined`) && hostForms.includes(`https://${ALIAS}/m-joined`), `sample source must be the first redirect or merged row by sorted source (/m-joined), got ${JSON.stringify(hostForms)}`);
+  assert(!hostForms.some((url) => url.includes("/z-out")), `external rows must never be host-form samples, got ${JSON.stringify(hostForms)}`);
+  const rootPass = mod.deployedRedirectVerdict({
+    map,
+    canonical_host: CANON,
+    declared_hosts: [ALIAS],
+    observations: [
+      { url: `http://${CANON}/`, hops: [{ status: 308, location: `https://${CANON}/` }, { status: 200 }] },
+      { url: `http://${CANON}/m-joined`, hops: [{ status: 301, location: `https://${CANON}/m-joined` }, { status: 301, location: "/united" }, { status: 200 }] },
+      { url: `https://${ALIAS}/`, hops: [{ status: 301, location: `https://${CANON}/` }, { status: 200 }] },
+      { url: `https://${ALIAS}/m-joined`, hops: [{ status: 301, location: `https://${CANON}/m-joined` }, { status: 301, location: "/united" }, { status: 200 }] },
+    ],
+  });
+  assert(rootPass.verdict === "PASS", `host-form chains through 301/308 ending at the canonical target should pass, got ${JSON.stringify(rootPass)}`);
+  const hostEntries = rootPass.urls.filter((entry) => entry.row_source === "/m-joined" || entry.url === `http://${CANON}/` || entry.url === `https://${ALIAS}/`);
+  assert(hostEntries.every((entry) => Array.isArray(entry.hops) && entry.hops.length > 0), `host-form hop counts must be recorded, got ${JSON.stringify(hostEntries)}`);
+  const tempHop = mod.deployedRedirectVerdict({
+    map,
+    canonical_host: CANON,
+    declared_hosts: [ALIAS],
+    observations: [{ url: `http://${CANON}/`, hops: [{ status: 302, location: `https://${CANON}/` }, { status: 200 }] }],
+  });
+  assert(tempHop.verdict === "FAIL", `a 302 host hop must fail, got ${JSON.stringify(tempHop)}`);
+  const foreignEnd = mod.deployedRedirectVerdict({
+    map,
+    canonical_host: CANON,
+    declared_hosts: [ALIAS],
+    observations: [{ url: `http://${CANON}/`, hops: [{ status: 301, location: `https://${CANON}/` }, { status: 301, location: "https://elsewhere.example.net/" }, { status: 200 }] }],
+  });
+  assert(foreignEnd.verdict === "FAIL", `a host-form chain ending on another host must fail, got ${JSON.stringify(foreignEnd)}`);
+  const rootOnly = deployedMap([
+    deployedEntry({ source: "/x", disposition: "external", target: "https://outside.example.com/x", reason: "Moved off site" }),
+    deployedEntry({ source: "/live", disposition: "live-route" }),
+  ]);
+  const rootOnlyRequests = mod.buildDeployedRedirectRequests({ map: rootOnly, canonical_host: CANON, declared_hosts: [ALIAS] });
+  const rootOnlyForms = rootOnlyRequests.filter((request) => request.kind === "host-form").map((request) => request.url);
+  assert(JSON.stringify(rootOnlyForms.sort()) === JSON.stringify([`http://${CANON}/`, `https://${ALIAS}/`]), `a map without a same-site redirect or merged row samples roots only, got ${JSON.stringify(rootOnlyForms)}`);
+  const unobserved = mod.deployedRedirectVerdict({
+    map,
+    canonical_host: CANON,
+    declared_hosts: [],
+    observations: [
+      { url: `https://${CANON}/r-old`, hops: [], error: "connect timeout" },
+      { url: `https://${CANON}/r-old/`, hops: [{ status: 0 }] },
+    ],
+  });
+  assert(unobserved.verdict === "FAIL", `unobservable URLs must fail, got ${JSON.stringify(unobserved)}`);
+  assert(unobserved.urls.every((entry) => entry.result === "not observed"), `unobservable URLs must be named not observed, got ${JSON.stringify(unobserved.urls)}`);
+  const excludedUnobserved = mod.deployedRedirectVerdict({
+    map: deployedMap([deployedEntry({ source: "/gone", disposition: "excluded", confirmed: true, reason: "Retired" })]),
+    canonical_host: CANON,
+    declared_hosts: [],
+    observations: [{ url: `https://${CANON}/gone`, hops: [], error: "connection refused" }],
+  });
+  assert(excludedUnobserved.verdict === "FAIL" && excludedUnobserved.urls[0].result === "not observed", `an excluded row that cannot be observed fails as not observed, got ${JSON.stringify(excludedUnobserved)}`);
+});
+
+testAsync("deployed check requests canonical HTTP root and sample without aliases", async () => {
+  const mod: DeployedRedirectModule = await loadDeployedModule();
+  const map: RedirectMap = deployedMap([
+    deployedEntry({ source: "/old", disposition: "redirect", target: "/new", reason: "Moved" }),
+  ]);
+  const requests: ReturnType<DeployedRedirectModule["buildDeployedRedirectRequests"]> = mod.buildDeployedRedirectRequests({ map, canonical_host: CANON, declared_hosts: [] });
+  const hostUrls: string[] = requests.filter((request) => request.kind === "host-form").map((request) => request.url);
+  assert(JSON.stringify(hostUrls) === JSON.stringify([`http://${CANON}/`, `http://${CANON}/old`]), `canonical HTTP root and sample must be requested without aliases, got ${JSON.stringify(hostUrls)}`);
+  const verdict: ReturnType<DeployedRedirectModule["deployedRedirectVerdict"]> = mod.deployedRedirectVerdict({
+    map,
+    canonical_host: CANON,
+    declared_hosts: [],
+    observations: [{ url: `http://${CANON}/`, hops: [{ status: 302, location: `https://${CANON}/` }, { status: 200 }] }],
+  });
+  assert(verdict.verdict === "FAIL" && verdict.urls[0].result === "fail", `a temporary canonical HTTP hop must fail, got ${JSON.stringify(verdict)}`);
+});
+
+const runOpenssl = (args: string[]): void => {
+  const result = spawnSync("openssl", args, { encoding: "utf8", timeout: 30_000 });
+  assert(result.status === 0, `openssl ${args.join(" ")} failed: ${result.stderr}`);
+};
+
+testAsync("verify-deployed-redirects CLI returns verdicts over local HTTP and TLS listeners", async () => {
+  await loadDeployedModule();
+  const http = await import("node:http");
+  const https = await import("node:https");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "deployed-redirects-cli-"));
+  const caKey = path.join(root, "ca.key");
+  const caCrt = path.join(root, "ca.crt");
+  runOpenssl(["req", "-x509", "-newkey", "rsa:2048", "-keyout", caKey, "-out", caCrt, "-days", "1", "-nodes", "-subj", "/CN=Fixture CA"]);
+  const serverKey = path.join(root, "server.key");
+  const serverCsr = path.join(root, "server.csr");
+  const serverCrt = path.join(root, "server.crt");
+  const sanFile = path.join(root, "san.ext");
+  runOpenssl(["req", "-newkey", "rsa:2048", "-nodes", "-keyout", serverKey, "-out", serverCsr, "-subj", `/CN=${CANON}`]);
+  fs.writeFileSync(sanFile, `subjectAltName=DNS:${CANON},DNS:${ALIAS},DNS:outside.example.com\n`);
+  runOpenssl(["x509", "-req", "-in", serverCsr, "-CA", caCrt, "-CAkey", caKey, "-CAcreateserial", "-out", serverCrt, "-days", "1", "-extfile", sanFile]);
+  const handler = (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse): void => {
+    const host = String(request.headers.host ?? "").split(":")[0];
+    const url = String(request.url ?? "/");
+    const redirect = (status: number, location: string): void => { response.writeHead(status, { location }); response.end(); };
+    const ok = (): void => { response.writeHead(200, { "content-type": "text/plain" }); response.end("ok"); };
+    const canonRedirect = ["/old", "/old/"].includes(url) ? "/new" : (["/out", "/out/"].includes(url) ? "https://outside.example.com/out" : undefined);
+    if (host === CANON && canonRedirect !== undefined) redirect(301, canonRedirect);
+    else if (host === CANON && ["/new", "/live", "/"].includes(url)) ok();
+    else if (host === ALIAS) redirect(301, `https://${CANON}${url === "/" ? "/" : url}`);
+    else if (host === "outside.example.com") ok();
+    else response.writeHead(404).end();
+  };
+  const httpHandler = (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse): void => {
+    const url = String(request.url ?? "/");
+    response.writeHead(301, { location: `https://${CANON}${url}` }).end();
+  };
+  const tlsServer = https.createServer({ key: fs.readFileSync(serverKey, "utf8"), cert: fs.readFileSync(serverCrt, "utf8") }, handler);
+  const httpServer = http.createServer(httpHandler);
+  await new Promise<void>((resolve) => tlsServer.listen(0, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
+  const tlsPort = (tlsServer.address() as { port: number }).port;
+  const httpPort = (httpServer.address() as { port: number }).port;
+  const mapPath = path.join(root, "approved-map.json");
+  writeJson(mapPath, deployedMap([
+    deployedEntry({ source: "/old", disposition: "redirect", target: "/new", reason: "Moved" }),
+    deployedEntry({ source: "/out", disposition: "external", target: "https://outside.example.com/out", reason: "Moved off site" }),
+    deployedEntry({ source: "/live", disposition: "live-route" }),
+  ]) as object);
+  const pin = JSON.stringify({
+    [CANON]: { ip: "127.0.0.1", https_port: tlsPort, http_port: httpPort, ca_file: caCrt },
+    [ALIAS]: { ip: "127.0.0.1", https_port: tlsPort, ca_file: caCrt },
+    "outside.example.com": { ip: "127.0.0.1", https_port: tlsPort, ca_file: caCrt },
+  });
+  try {
+    const runCli = async (args: string[]): Promise<{ status: number | null; stdout: string; stderr: string }> => {
+      const proc = Bun.spawn([process.execPath, DEPLOYED_VERIFY_SCRIPT, ...args], {
+        env: { ...process.env, VERIFY_DEPLOYED_REDIRECTS_PIN: pin },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const stdout = await new Response(proc.stdout).text();
+      const stderr = await new Response(proc.stderr).text();
+      const status = await proc.exited;
+      return { status, stdout, stderr };
+    };
+    const pass = await runCli(["--approved-map", mapPath, "--canonical-host", CANON, "--host", ALIAS, "--inventory", path.join(root, "inventory.json")]);
+    assert(pass.status === 0, `passing map should exit 0, got ${String(pass.status)} stderr ${pass.stderr} stdout ${pass.stdout}`);
+    const passVerdict = JSON.parse(pass.stdout) as { verdict: string; urls?: Array<{ result: string }>; next_step?: string };
+    assert(passVerdict.verdict === "PASS", `passing map should print PASS verdict, got ${pass.stdout}`);
+    assert(Array.isArray(passVerdict.urls) && passVerdict.urls.length > 0, `verdict JSON must list requested URLs, got ${pass.stdout}`);
+    assert(typeof passVerdict.next_step === "string" && passVerdict.next_step.includes("inventory.json"), `verdict should name the inventory recrawl step, got ${pass.stdout}`);
+    const failMapPath = path.join(root, "failing-map.json");
+    writeJson(failMapPath, deployedMap([
+      deployedEntry({ source: "/live", disposition: "redirect", target: "/new", reason: "Moved" }),
+      deployedEntry({ source: "/old", disposition: "live-route" }),
+    ]) as object);
+    const fail = await runCli(["--approved-map", failMapPath, "--canonical-host", CANON]);
+    assert(fail.status === 1, `failing map should exit 1, got ${String(fail.status)} stderr ${fail.stderr} stdout ${fail.stdout}`);
+    const failVerdict = JSON.parse(fail.stdout) as { verdict: string; urls: Array<{ url: string; result: string }> };
+    assert(failVerdict.verdict === "FAIL", `failing map should print FAIL, got ${fail.stdout}`);
+    assert(failVerdict.urls.some((entry) => entry.url === `https://${CANON}/live` && entry.result === "fail"), `failing URLs must be named, got ${fail.stdout}`);
+  } finally {
+    tlsServer.close();
+    httpServer.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 for (const asyncTest of asyncTests) {

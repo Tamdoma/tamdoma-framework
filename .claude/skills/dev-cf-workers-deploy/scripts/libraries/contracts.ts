@@ -315,6 +315,8 @@ export type GoLiveHandoff = BaseHandoff & {
     project_config_path: string;
     registry_path: string;
     confirm_cutover: boolean;
+    approved_redirect_map_path?: string;
+    existing_url_inventory_path?: string;
     dry_run?: boolean;
   };
 };
@@ -452,6 +454,10 @@ export type CustomDomainReadiness =
     routes: Array<{
       path: string;
       status: number;
+      hops?: Array<{
+        status: number;
+        location?: string;
+      }>;
     }>;
     cert_pack_status:
       | { status: "not_checked"; reason: string }
@@ -561,9 +567,26 @@ export type GoLiveEvidence = {
   liveness_check: HttpLivenessCheck;
   csp_served_policy: CspServedPolicyCheck;
   custom_domain_readiness?: CustomDomainReadiness;
+  old_url_check: "run" | "not requested" | "skipped (dry run)" | "skipped (cutover not confirmed)";
+  old_url_verdict?: OldUrlCheckVerdict;
   emdash_site_url?: string;
   wrangler_invocations?: WranglerInvocation[];
   iso_timestamp: string;
+};
+
+export type OldUrlCheckVerdict = {
+  verdict: "PASS" | "FAIL";
+  urls: Array<{
+    url: string;
+    row_source: string;
+    disposition: string;
+    hops: Array<{ status: number; location?: string }>;
+    result: string;
+    reason?: string;
+  }>;
+  map_path: string;
+  inventory_path?: string;
+  next_step?: string;
 };
 
 export type ReviewProbePlacement = {
@@ -664,6 +687,7 @@ export type DeployError = {
   build_uuid?: string;
   context?: Record<string, string | number | boolean | null>;
   custom_domain_readiness?: CustomDomainReadiness;
+  old_url_verdict?: OldUrlCheckVerdict;
   wrangler_invocations?: WranglerInvocation[];
   recovery?: RecoveryResources;
 };

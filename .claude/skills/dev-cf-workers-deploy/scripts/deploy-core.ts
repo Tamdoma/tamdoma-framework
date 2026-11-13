@@ -5,6 +5,8 @@ import { createRequire } from "module";
 import os from "os";
 import path from "path";
 import { XMLValidator } from "fast-xml-parser";
+import Ajv from "ajv";
+import addFormats from "ajv-formats";
 import { load, YAMLException } from "js-yaml";
 import { parse, type HTMLElement } from "node-html-parser";
 import {
@@ -57,6 +59,7 @@ import {
   DryRunReviewProbe,
   MediaCheckEvidence,
   MediaCheckResult,
+  OldUrlCheckVerdict,
   ReviewAbsentProbe,
   ReviewDeployEvidence,
   ReviewDeployHandoff,
@@ -78,7 +81,7 @@ import {
   type CustomDomainReadinessDependencies,
 } from "./libraries/domain-readiness";
 import { resolveAccount } from "./libraries/env-resolver";
-import { DeployHalt, ReadinessHalt, halt } from "./libraries/halt-codes";
+import { DeployHalt, OldUrlCheckHalt, ReadinessHalt, halt } from "./libraries/halt-codes";
 import { assertWranglerVersion, createWranglerRunner, type WranglerRunner } from "./libraries/wrangler-runner";
 import { ensureR2Rule, parseLifecycleRules } from "./libraries/r2-lifecycle";
 import {
@@ -100,6 +103,9 @@ import { commitExactFiles, pushProductionBranch, resolveGithubToken, resolveTran
 import { createGithubRestClient, type GithubRestClient } from "./libraries/github-rest";
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "./libraries/hub-check";
 import { buildAtCommit, captureSite, compareSites, discardBuildTree, normalizeRoute, type DeclaredAdditions, type GateResult, type SiteCapture } from "./libraries/unchanged-output";
+import { buildDeployedRedirectRequests, deployedRedirectVerdict, type DeployedRedirectObservation } from "../../test-verify/scripts/verify-deployed-redirects";
+import type { RedirectMap } from "../../dev-build-redirects/scripts/redirect-contract";
+import approvedRedirectMapSchema from "../../dev-build-redirects/schemas/approved-redirect-map.schema.json";
 
 export type WranglerUploadFields = {
   main?: string;
@@ -191,6 +197,8 @@ const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
       project_root: resolveDeployPathField(handoff.inputs.project_root),
       project_config_path: resolveDeployPathField(handoff.inputs.project_config_path),
       ...(typeof inputs.registry_path === "string" ? { registry_path: resolveDeployPathField(inputs.registry_path) } : {}),
+      ...(typeof inputs.approved_redirect_map_path === "string" ? { approved_redirect_map_path: resolveDeployPathField(inputs.approved_redirect_map_path) } : {}),
+      ...(typeof inputs.existing_url_inventory_path === "string" ? { existing_url_inventory_path: resolveDeployPathField(inputs.existing_url_inventory_path) } : {}),
       ...(typeof inputs.dist_root === "string"
         ? { dist_root: resolveDeployPathField(inputs.dist_root) }
         : {}),
@@ -259,6 +267,7 @@ const writeFailure = async (
     ...(typeof error.context.build_uuid === "string" ? { build_uuid: error.context.build_uuid } : {}),
     ...(Object.keys(error.context).length === 0 ? {} : { context: error.context }),
     ...(readiness === undefined ? {} : { custom_domain_readiness: readiness }),
+    ...(error instanceof OldUrlCheckHalt ? { old_url_verdict: error.verdict as OldUrlCheckVerdict } : {}),
     ...(recovery === undefined ? {} : { recovery }),
     ...(wranglerInvocations === undefined || wranglerInvocations.length === 0 ? {} : { wrangler_invocations: wranglerInvocations }),
   };
@@ -1675,6 +1684,7 @@ export type JoinGoLiveEvidence = {
   worker_name: string;
   offer_slug: string;
   route_statuses: JoinRouteStatus[];
+  old_url_check: "not run (join mode)";
   iso_timestamp: string;
 };
 
@@ -2311,6 +2321,7 @@ export const runJoinGoLive = async (
     worker_name: join.config.worker.name,
     offer_slug: offerSlug,
     route_statuses: routeStatuses,
+    old_url_check: "not run (join mode)",
     iso_timestamp: new Date().toISOString(),
   };
   const evidenceDir = path.dirname(handoff.outputs.log_path);
@@ -3811,6 +3822,17 @@ const probeUpload = async (siteOrigin: string): Promise<void> => {
   }
 };
 
+const readApprovedRedirectMap = async (mapPath: string): Promise<RedirectMap> => {
+  const value = await readJsonFile<RedirectMap>(mapPath);
+  const ajv = new Ajv({ allErrors: true, strict: true });
+  addFormats(ajv);
+  const validate = ajv.compile(approvedRedirectMapSchema);
+  if (!validate(value)) {
+    halt("INVALID_HANDOFF", `approved redirect map failed schema validation: ${ajv.errorsText(validate.errors)}`, "phases/go-live", { approved_redirect_map_path: mapPath });
+  }
+  return value;
+};
+
 export const runGoLive = async (
   handoffPath: string,
   readinessDependencies?: CustomDomainReadinessDependencies,
@@ -3889,6 +3911,7 @@ export const runGoLive = async (
       media: MediaCheckEvidence,
       precutoverSnapshotPath?: string,
       emdashSiteUrl?: string,
+      oldUrlVerdict?: OldUrlCheckVerdict,
     ): Promise<GoLiveEvidence> => {
       const evidence: GoLiveEvidence = {
         _schema_version: "2.0.0",
@@ -3908,6 +3931,8 @@ export const runGoLive = async (
         liveness_check: livenessCheck,
         csp_served_policy: cspServedPolicy,
         media,
+        old_url_check: dryRun ? "skipped (dry run)" : (!confirmed ? "skipped (cutover not confirmed)" : (oldUrlVerdict === undefined ? "not requested" : "run")),
+        ...(oldUrlVerdict === undefined ? {} : { old_url_verdict: oldUrlVerdict }),
         ...(customDomainReadiness === undefined ? {} : { custom_domain_readiness: customDomainReadiness }),
         ...(emdashSiteUrl === undefined ? {} : { emdash_site_url: emdashSiteUrl }),
         ...(wranglerInvocations.length === 0 ? {} : { wrangler_invocations: wranglerInvocations }),
@@ -3988,13 +4013,15 @@ export const runGoLive = async (
       })));
     }
     const canonicalRedirectStatus = await client.createCanonicalRedirect(config, zoneId);
-    const customDomainReadiness = await collectCustomDomainReadiness({
+    const deps = readinessDependencies ?? createGoLiveReadinessDependencies(client);
+    const readinessResult = await collectCustomDomainReadiness({
       hostname: config.worker.canonical_host,
       expected_target: expectedTarget,
       zone_id: zoneId,
       route_paths: config.worker.liveness_routes ?? ["/"],
       dry_run: dryRun,
-    }, readinessDependencies ?? createGoLiveReadinessDependencies(client));
+    }, deps);
+    const customDomainReadiness = readinessResult.readiness;
     const livenessCheck = customDomainLivenessFromReadiness(config.worker.canonical_host, customDomainReadiness);
     assertReadyCustomDomain(customDomainReadiness);
     // Domain readiness passed, so the deployed commit is now live; persist it
@@ -4005,6 +4032,35 @@ export const runGoLive = async (
       : attach.commitSha;
     if (liveCommitSha !== undefined) {
       config = await persistLiveCommit(handoff.inputs.project_config_path, config, liveCommitSha, new Date().toISOString());
+    }
+    let oldUrlVerdict: OldUrlCheckVerdict | undefined;
+    if (!customDomainReadiness.skipped && customDomainReadiness.verified_address !== null && handoff.inputs.approved_redirect_map_path !== undefined) {
+      const canonical = config.worker.canonical_host;
+      const declaredHosts = config.worker.custom_domains.filter((host) => normalizeReadinessTarget(host) !== normalizeReadinessTarget(canonical));
+      const map = await readApprovedRedirectMap(handoff.inputs.approved_redirect_map_path);
+      const requests = buildDeployedRedirectRequests({ map, canonical_host: canonical, declared_hosts: declaredHosts });
+      const probeResults = await deps.probeRoutes({
+        hostname: canonical,
+        address: customDomainReadiness.verified_address,
+        route_paths: [],
+        requests: requests.map((request) => ({ url: request.url })),
+        declared_hosts: declaredHosts,
+        resolveVerifiedAddress: readinessResult.resolveVerifiedAddress,
+      });
+      const observations: DeployedRedirectObservation[] = probeResults.map((result) => ({ url: result.path, hops: result.hops ?? [], ...(result.status === 0 ? { error: "route probe did not complete" } : {}) }));
+      const verdict = deployedRedirectVerdict({ map, canonical_host: canonical, declared_hosts: declaredHosts, observations });
+      oldUrlVerdict = {
+        ...verdict,
+        map_path: handoff.inputs.approved_redirect_map_path,
+        ...(handoff.inputs.existing_url_inventory_path === undefined ? {} : {
+          inventory_path: handoff.inputs.existing_url_inventory_path,
+          next_step: `submit the old URLs from ${handoff.inputs.existing_url_inventory_path} to Search Console as a temporary sitemap`,
+        }),
+      };
+      if (verdict.verdict === "FAIL") {
+        const failed = verdict.urls.filter((entry) => entry.result === "fail" || entry.result === "not observed").map((entry) => entry.url);
+        throw new OldUrlCheckHalt("OLD_URL_CHECK_FAILED", `deployed redirect check failed for ${failed.length} URL(s)`, "phases/go-live", oldUrlVerdict, { failed_urls: failed.join(", ") });
+      }
     }
     if (runtime === "emdash") {
       expectedCspHeader = await readExpectedGoLiveCspHeader(config, handoff.inputs.project_root);
@@ -4042,7 +4098,7 @@ export const runGoLive = async (
       go_live: { ...config.go_live, completed_at: new Date().toISOString() },
     };
     await writeYamlAtomic(handoff.inputs.project_config_path, config, projectDeploySchema);
-    return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, cspServedPolicy, customDomainReadiness, wranglerInvocations, media, precutoverSnapshotPath, emdashSiteUrl);
+    return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, cspServedPolicy, customDomainReadiness, wranglerInvocations, media, precutoverSnapshotPath, emdashSiteUrl, oldUrlVerdict);
   } catch (error) {
     if (error instanceof DeployHalt && deployedContext !== undefined) {
       error.context.commit_sha ??= deployedContext.commitSha;
