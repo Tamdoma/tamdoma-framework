@@ -17,8 +17,8 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 | LOCATION | 📍 | Physical location pages (PLB) |
 | SERVICE-AREA | 📍 | County/region geo-targeted pages (SAB) |
 | SERVICE | 🔧 | Individual service pages |
-| SERVICE-LOCATION | 🔧 | Service + city combo (PLB, 3-level URL) |
-| SERVICE-AREA-COMBO | 🔧 | Service + county combo (SAB, 3-level URL) |
+| SERVICE-LOCATION | 🔧 | Service + city combo (PLB) |
+| SERVICE-AREA-COMBO | 🔧 | Service + county combo (SAB) |
 | SECONDARY | 📄 | Utility pages (privacy, terms, contact) |
 
 ### National Scope
@@ -65,13 +65,102 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 | ⚙️ | FUNCTIONAL | E-commerce |
 | 📄 | SECONDARY | All |
 
-## URL Depth Rules
+## URL Rule
 
-| Scope | Standard Pages | Exception Pages | Max Depth |
-|-------|---------------|-----------------|-----------|
-| Local | 2 levels | SERVICE-LOCATION, SERVICE-AREA-COMBO: 3 levels | 3 |
-| National | 3 levels | Deep resource hierarchies: 4 levels | 4 |
-| E-commerce | 3 levels | Deep catalog (dept → cat → subcat → product): 4-5 levels | 5 |
+### Count
+
+A level is a non-empty path segment. Home `/` is 0 levels. A URL has at most 2 levels. Query, fragment and trailing slash add nothing to the count. Routes keep the spelling the project's URL policy serves (see Site Tree Format Specification).
+
+### Where It Applies
+
+The rule applies to the local-business (default), national-brand and ecommerce IA routes, and to any route that dispatches arch-create-ia. A targeted route applies it to the new URLs it writes and does not migrate the rest of the site. It does not apply to satellite networks, landing-page offers or technical-seo-fix.
+
+### Kept URLs
+
+A page that replaces a live page keeps its URL, even when that URL has 3 segments or sits under `/services/`. The rule governs new URLs only. Live URLs are the live URLs the business records list. A redirect inventory is not proof that a page is live. When the records name a live site but list no URLs, write that question under Handoff Notes **Open** (the operator reads it at the information-architecture checkpoint) and continue.
+
+Name every kept route in the IA's Handoff Notes **Decisions**, so a later targeted edit and any audit leave it alone. The local worked example below shows one such line.
+
+### Patterns per Scope
+
+**Local**
+- `/services` is a one-segment hub page with nothing under it in the path.
+- Every main service sits at root: `/<service>`.
+- Category hubs sit at root `/<category>` and stay opt-in (`category_hub_pages` default false). A category hub's specialised child may sit at `/<category>/<child>`.
+- A service-in-town or service-in-area page is `/<service>/<town>`. Use the hyphen form `/<service>-<town>` only when a business record picks it or when the nested form would make 3 segments (a hub child's town page). No page is required at `/<service>`.
+- Breadcrumb and link parents come from the IA tree, never from cutting segments off the URL.
+
+**National**
+- Solutions at `/solutions/<s>`, industries at `/industries/<i>`.
+- The IA's page-or-section decision for a feature is unchanged. A feature that gets its own page is `/solutions/<s>-<feature>`.
+- Articles at `/resources/<slug>` or `/blog/<slug>`. Pillars are hub pages at the same level (`/resources/<pillar>`).
+- Case studies at `/case-studies/<slug>`.
+
+**E-commerce**
+- Products at `/products/<slug>` for every catalog size.
+- Each taxonomy level gets its own unique slug under `/shop/<slug>`, for example `/shop/camping` and `/shop/camping-tents`, never `/shop/camping/tents`.
+- `/collections/<slug>` for curated sets, `/brands/<slug>`, `/guides/<slug>`, `/compare/<slug>`.
+- Hierarchy lives in breadcrumbs and navigation, not in the path.
+
+### Prefixes That Stay
+
+`/locations/`, `/service-areas/`, any geo prefix a business record defines, `/solutions/`, `/industries/`, `/resources/`, `/blog/`, `/case-studies/`, `/products/`, `/shop/`, `/collections/`, `/brands/`, `/guides/`, `/compare/`.
+
+### Worked Examples
+
+Local (PLB):
+
+```
+🏠 Home | / | HOME | CUSTOM | "med spa new jersey"
+├── 📂 Locations | /locations | CUSTOM | CUSTOM | "med spa locations"
+│   ├── 📍 Summit NJ | /locations/summit-nj | LOCATION | LOCATION | "med spa summit nj"
+│   └── 📍 Morristown NJ | /locations/morristown-nj | LOCATION | LOCATION | "med spa morristown nj"
+├── 📂 Services | /services | CUSTOM | CUSTOM | "med spa services"
+│   ├── 🔧 Botox | /botox | SERVICE | SERVICE | "botox treatments"
+│   │   ├── 🔧 Botox in Morristown | /botox/morristown-nj | SERVICE-LOCATION | SERVICE-LOCATION | "botox morristown nj"
+│   │   └── 🔧 Botox in Summit | /services/botox/summit-nj | SERVICE-LOCATION | SERVICE-LOCATION | "botox summit nj"
+│   └── 🔧 Laser Hair Removal | /laser-hair-removal | SERVICE | SERVICE | "laser hair removal"
+├── 📂 About | /about | CUSTOM | CUSTOM | "about med spa"
+├── 📂 Contact | /contact | CUSTOM | CUSTOM | "contact med spa"
+├── 📄 Privacy Policy | /privacy | SECONDARY | SECONDARY | -
+└── 📄 Terms of Service | /terms | SECONDARY | SECONDARY | -
+```
+
+Kept row: `/services/botox/summit-nj` stays because it replaces a live page the business records list. Example Decisions line (an example, not a required spelling): `Kept live URL /services/botox/summit-nj: it replaces the live page the business records list.`
+
+National (B2B):
+
+```
+🏠 Home | / | HOME | CUSTOM | "payroll software"
+├── 📂 Solutions | /solutions | CUSTOM | CUSTOM | "payroll solutions"
+│   ├── 💡 Payroll | /solutions/payroll | SOLUTION | SOLUTION | "payroll platform"
+│   │   └── 💡 Payroll Tax Filing | /solutions/payroll-tax-filing | SOLUTION | SOLUTION | "payroll tax filing software"
+│   └── 💡 Time Tracking | /solutions/time-tracking | SOLUTION | SOLUTION | "employee time tracking"
+├── 📂 Industries | /industries | CUSTOM | CUSTOM | "payroll by industry"
+│   ├── 🏭 Healthcare | /industries/healthcare | INDUSTRY | INDUSTRY | "healthcare payroll"
+│   └── 🏭 Restaurants | /industries/restaurants | INDUSTRY | INDUSTRY | "restaurant payroll"
+├── 📂 Resources | /resources | CUSTOM | CUSTOM | "payroll resources"
+│   └── 📚 Payroll Compliance | /resources/payroll-compliance | RESOURCE | RESOURCE | "payroll compliance"
+│       └── 📚 Overtime Rules by State | /resources/overtime-rules-by-state | RESOURCE | RESOURCE | "overtime rules by state"
+├── 📂 Case Studies | /case-studies | CUSTOM | CUSTOM | "payroll case studies"
+│   └── 📂 Clinic Group Case Study | /case-studies/clinic-group | CUSTOM | CUSTOM | "clinic payroll case study"
+└── 📄 Contact | /contact | SECONDARY | SECONDARY | "contact payroll sales"
+```
+
+E-commerce:
+
+```
+🏠 Home | / | HOME | CUSTOM | "outdoor gear store"
+├── 📂 Shop | /shop | CUSTOM | CUSTOM | "shop outdoor gear"
+│   └── 📦 Camping | /shop/camping | CATEGORY | CATEGORY | "camping gear"
+│       └── 📦 Camping Tents | /shop/camping-tents | CATEGORY | CATEGORY | "camping tents"
+│           ├── 🛒 Ridge 2P Tent | /products/ridge-2p-tent | PRODUCT | PRODUCT | "ridge 2p tent"
+│           └── 🛒 Summit 4P Tent | /products/summit-4p-tent | PRODUCT | PRODUCT | "summit 4p tent"
+├── 🏷️ Ultralight Picks | /collections/ultralight | COLLECTION | COLLECTION | "ultralight gear"
+├── 📖 How to Choose a Tent | /guides/how-to-choose-a-tent | BUYING-GUIDE | BUYING-GUIDE | "how to choose a tent"
+├── ⚖️ Ridge vs Summit | /compare/ridge-vs-summit | COMPARISON | COMPARISON | "ridge vs summit tent"
+└── 📄 Contact | /contact | SECONDARY | SECONDARY | "contact outdoor store"
+```
 
 ## Navigation Ordering Rules
 
@@ -96,7 +185,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 - No underscores, no trailing numbers unless meaningful
 - No stop words unless necessary
 - Match URL to page title intent
-- Examples: `/services/laser-hair-removal` ✓, `/services/Laser_Hair_Removal` ✗
+- Examples: `/laser-hair-removal` ✓, `/Laser_Hair_Removal` ✗
 
 ## Navigation Output Contract
 
@@ -106,7 +195,7 @@ The navigation deliverable must clearly indicate whether items are pages or grou
 ```
 Services (dropdown):
   CORE SERVICES (header - no link)
-    - Repair → /services/repair
+    - Repair → /repair
 ```
 
 - Do NOT have URLs
@@ -117,8 +206,8 @@ Services (dropdown):
 **Clickable links** (actual pages with URLs):
 ```
 Services (dropdown):
-  Core Services → /services/core-services
-    - Repair → /services/repair
+  Core Services → /core-services
+    - Repair → /repair
 ```
 
 - ARE counted in page totals
