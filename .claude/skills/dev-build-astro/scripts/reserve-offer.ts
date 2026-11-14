@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import yaml from 'js-yaml';
 import { offerRoutes } from '../../_shared/scripts/offer-routes';
+import { routeKey } from '../../_shared/scripts/route-key';
 
 export interface ReserveOfferInput {
   /** Directory holding deliverables/development/offers.yaml (the resolved /.spec/workspaces/<workspace>/ root). */
@@ -89,12 +90,21 @@ function buildEntry(input: ReserveOfferInput): OfferEntry {
 /** Extensions Astro file-based routing routes under src/pages: page and endpoint source forms. */
 const ROUTED_EXTENSIONS = ['astro', 'md', 'mdx', 'ts', 'js', 'mts', 'mjs', 'cjs'];
 
-/** True when route already resolves to a page in the built site (src/pages file or directory route). */
+/** True when route already resolves to a page in the built site (src/pages file or directory route, or a .page-map.json route). */
 function routeInBuiltSite(projectRoot: string, route: string): boolean {
   const rel = route.replace(/^\/+/, '').replace(/\/+$/, '');
   const pagesDir = join(projectRoot, 'src', 'pages');
-  return ROUTED_EXTENSIONS.some(
-    (ext) => existsSync(join(pagesDir, `${rel}.${ext}`)) || existsSync(join(pagesDir, rel, `index.${ext}`))
+  const pageMapPath = join(projectRoot, '.page-map.json');
+  const inPageMap =
+    existsSync(pageMapPath) &&
+    (JSON.parse(readFileSync(pageMapPath, 'utf8')) as { route: string }[]).some(
+      (entry) => routeKey(entry.route) === routeKey(route)
+    );
+  return (
+    inPageMap ||
+    ROUTED_EXTENSIONS.some(
+      (ext) => existsSync(join(pagesDir, `${rel}.${ext}`)) || existsSync(join(pagesDir, rel, `index.${ext}`))
+    )
   );
 }
 
