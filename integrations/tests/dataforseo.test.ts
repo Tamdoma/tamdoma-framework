@@ -124,6 +124,10 @@ function installRuntime(
 ): void {
   setDataforseoRuntimeForTests({
     fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const signal = init?.signal as AbortSignal | null | undefined;
+      if (signal?.aborted) {
+        throw (signal.reason as Error | undefined) ?? new Error('The operation was aborted.');
+      }
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       let body: unknown[] | undefined;
       if (typeof init?.body === 'string') {
@@ -483,33 +487,27 @@ describe('endpoint field schemas (criterion 7)', () => {
     expect(calls[0]!.body).toEqual([task]);
   });
 
-  test('a request running past 260 s is not aborted (slow fetch completes)', async () => {
-    setDataforseoRuntimeForTests({
-      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-        calls.push({ url, init });
-        await Bun.sleep(100);
+  test('a request running past 260 s is not aborted (timeout wired above 260 s)', async () => {
+    const timeouts: number[] = [];
+    const originalTimeout = AbortSignal.timeout.bind(AbortSignal);
+    (AbortSignal as { timeout: typeof AbortSignal.timeout }).timeout = (ms: number) => {
+      timeouts.push(ms);
+      return originalTimeout(ms);
+    };
+    try {
+      installRuntime(async (_url, init) => {
+        await Bun.sleep(25);
+        const signal = init?.signal as AbortSignal | undefined;
+        expect(signal?.aborted ?? true).toBe(false);
         return recordedResponse('serp-live.json');
-      }) as typeof fetch,
-      sleep: (ms: number) => Bun.sleep(ms),
-      now: (() => {
-        const real = Date.now();
-        let advanced = false;
-        return () => {
-          if (!advanced) {
-            advanced = true;
-            return new Date(real + 261_000);
-          }
-          return new Date();
-        };
-      })()
-    });
-    const result = await serp(makeCtx(paidArgs([SERP_TASK])));
-    expect(result.ok).toBe(true);
-    const sig = calls[0]!.init?.signal as (AbortSignal & { timeout?: number }) | undefined;
-    if (sig && typeof sig.timeout === 'number') {
-      expect(sig.timeout).toBeGreaterThan(260_000);
+      });
+      const result = await serp(makeCtx(paidArgs([SERP_TASK])));
+      expect(result.ok).toBe(true);
+    } finally {
+      (AbortSignal as { timeout: typeof AbortSignal.timeout }).timeout = originalTimeout;
     }
+    expect(timeouts).toEqual([REQUEST_TIMEOUT_MS]);
+    expect(REQUEST_TIMEOUT_MS).toBeGreaterThan(260_000);
   });
 });
 
