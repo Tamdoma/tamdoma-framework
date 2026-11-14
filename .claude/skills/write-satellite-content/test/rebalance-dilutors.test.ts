@@ -17,11 +17,21 @@ import {
 } from '../scripts/content-weaver-contract';
 import { main as rebalanceMain } from '../scripts/rebalance-dilutors';
 import { main as predeployMain } from '../scripts/predeploy-dilutor-swap';
+import { republishSite } from '../../admin-satellite-republish/scripts/republish';
+import {
+  updateOpenSite,
+  type CycleIdea,
+} from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
   configHash,
   pagesHash,
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
-import { snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import {
+  publishSnapshot,
+  snapshotTreeHash,
+} from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
@@ -1430,5 +1440,93 @@ describe('dilutor page groups', () => {
     expect(result.stderr).toContain('REBALANCE_SAME_CANDIDATES');
     expect(result.stderr).toContain('site-4');
     expect(ledgerBytes(repo)).toBe(before);
+  });
+});
+
+// deployed-dilutor-swap criterion 6: a rebalance run leaves every live site's
+// entry byte-identical — live coverage belongs to the swap command, so the
+// shared drain and pending rules scope to never-deployed sites on this
+// caller.
+describe('rebalance on a network with live entries', () => {
+  const DEPLOYED_OUT = 'd'.repeat(64);
+  const W = 'https://dead.example/w';
+
+  async function runBound<T>(repo: RepoFixture, fn: () => T | Promise<T>): Promise<T> {
+    let value: T | undefined;
+    const result = await runMain(async () => {
+      value = await fn();
+      return 0;
+    }, [], { repoRoot: repo.root, specRoot: path.join(repo.root, '.spec') });
+    if (result.code !== 0) throw new Error('runBound failed: ' + result.stderr);
+    return value as T;
+  }
+
+  test('a live site\'s open entry and tainted pending stay byte-identical through rebalance', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
+    seedSites(repo, siteIds);
+    for (const siteId of siteIds) {
+      writeDilutorsJson(repo, siteId, { 'page-a': [{ url: U, title: 'Shared' }] });
+    }
+    writeEligibility(repo, eligibilityFor(siteIds, [U, NEW_C]));
+
+    // site-5 is live: live state, a completed 09-deploy row and the matching
+    // snapshot, then the real republish opens its entry.
+    const ledger = readLedger(repo);
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      sites: (ledger.sites as { site_id: string; current_state: string }[]).map((site) =>
+        site.site_id === 'site-5' ? { ...site, current_state: 'live' } : site
+      ),
+      phase_log: [...(ledger.phase_log as unknown[]), {
+        site_id: 'site-5', phase: '09-deploy', status: 'completed',
+        started_at: '2026-10-01T00:00:00Z', completed_at: '2026-10-01T00:00:00Z',
+        input_hash: sha256('in-site-5'), output_hash: DEPLOYED_OUT, deliverables: [], error: null
+      }]
+    });
+    const siteRoot = path.join(repo.artifact, 'site-5');
+    fs.mkdirSync(path.join(siteRoot, '07-build', 'dist'), { recursive: true });
+    fs.writeFileSync(path.join(siteRoot, '07-build', 'dist', 'index.html'), '<title>site-5</title>\n');
+    await runBound(repo, () =>
+      publishSnapshot(NETWORK_ID, 'site-5', siteRoot, {
+        revision: sha256('rev-site-5'),
+        dist_tree_hash: DEPLOYED_OUT,
+        version_id: null,
+        deployed_at: '2026-10-01T00:00:00Z'
+      })
+    );
+    await runBound(repo, () => republishSite(NETWORK_ID, 'site-5'));
+
+    // The swap already withdrew W; a pending holding W sits on the live
+    // entry the way cadence leaves one behind.
+    const cycleId = lastCycle(repo).cycle_id;
+    await runBound(repo, () =>
+      updateNetworkLedger(networkLedgerPath(NETWORK_ID), (current) =>
+        updateOpenSite(current, cycleId, 'site-5', (site) => ({
+          ...site,
+          ideas: [...site.ideas, {
+            idea: {
+              kind: 'dilutor_refresh', idea_id: 'pend-live', replace_url: 'https://old.example/g',
+              candidate_urls: [W, NEW_C]
+            } as CycleIdea['idea'],
+            outcome: { status: 'pending' as const },
+            planned_slug: null
+          }]
+        }))
+      )
+    );
+    const ledger2 = readLedger(repo);
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger2,
+      withdrawn_dilutors: [{ url: W, withdrawn_at: '2026-10-02T00:00:00Z', cycle_id: null }]
+    });
+    const liveEntryBefore = lastCycle(repo).sites.find((site) => site.site_id === 'site-5');
+
+    const result = await runRebalance(repo);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    // Rebalance still plans its never-deployed non-keepers.
+    expect(cycle.sites.find((site) => site.site_id === 'site-4')!.ideas.length).toBe(1);
+    expect(lastCycle(repo).sites.find((site) => site.site_id === 'site-5')).toEqual(liveEntryBefore);
   });
 });

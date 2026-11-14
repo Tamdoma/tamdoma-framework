@@ -2746,16 +2746,13 @@ export async function main(args: string[]): Promise<number> {
     }
     // Same findings-first rule as the overlap halt: uncovered withdrawn
     // links halt once no repair bucket remains, their remedy naming the
-    // predeploy opener on never-deployed sites and publish cadence on
-    // deployed ones.
+    // predeploy opener on never-deployed and deployed sites alike.
     if (buckets.size === 0 && withdrawnAssess.length > 0) {
       throw haltErr(
         'WITHDRAWN_DILUTOR_LINK: ' +
         withdrawnAssess.map((row) => row.url + ' ' + row.site + ' pages ' + row.pages.join(' ')).join('; ') +
         ': remedy: ' + withdrawnAssess.map((row) =>
-          row.deployed
-            ? row.site + ' publish cadence'
-            : row.site + ' run predeploy-dilutor-swap.ts ' + networkId + ' ' + row.url
+          row.site + ' run predeploy-dilutor-swap.ts ' + networkId + ' ' + row.url
         ).join('; ')
       );
     }
@@ -2874,7 +2871,7 @@ export async function main(args: string[]): Promise<number> {
         'closing_comparison: build',
       ]),
       ...overlapRows.map((row) => 'dilutor_overlap: ' + row.url + ' sites ' + row.sites.join(' ') + ' non-keepers ' + row.nonKeepers.join(' ')),
-      ...withdrawnAssess.map((row) => 'dilutor_withdrawn: ' + row.url + ' ' + row.site + ' pages ' + row.pages.join(' ') + ': remedy: ' + (row.deployed ? 'publish cadence' : 'run predeploy-dilutor-swap.ts ' + networkId + ' ' + row.url)),
+      ...withdrawnAssess.map((row) => 'dilutor_withdrawn: ' + row.url + ' ' + row.site + ' pages ' + row.pages.join(' ') + ': remedy: run predeploy-dilutor-swap.ts ' + networkId + ' ' + row.url),
       ...(haltDetail === null ? [] : ['halt_detail: ' + haltDetail]),
       '',
     ].join('\n'));

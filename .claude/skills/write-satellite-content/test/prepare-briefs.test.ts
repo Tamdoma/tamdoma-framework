@@ -8,6 +8,7 @@ import {
   pageBodySha256,
   parseMarkdownDocument,
   serializeMarkdownDocument,
+  sha256,
 } from '../scripts/content-weaver-contract';
 import { isValidChoiceFile, type ChoiceFile } from '../scripts/update-units';
 import { unknownProperNoun } from '../scripts/content-weaver-contract';
@@ -15,7 +16,14 @@ import { networkPoolPaths, skillPoolPaths } from '../../../workspaces/seo/satell
 import { generatePersona, type Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { evaluateAttempt } from '../../_shared/scripts/unit-outcomes';
 import { resetRepoRootCache, setRepoRootOverride } from '../../_shared/libraries/repo-paths';
-import { main as prepareBriefsMain } from '../scripts/prepare-briefs';
+import { main as prepareBriefsMain, planRun } from '../scripts/prepare-briefs';
+import { main as openerMain } from '../scripts/predeploy-dilutor-swap';
+import { republishSite } from '../../admin-satellite-republish/scripts/republish';
+import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import {
+  configHash,
+  pagesHash,
+} from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
 import { run as injectRun } from '../../_shared/scripts/inject-context';
 import { runMain } from './run-in-process';
@@ -3328,5 +3336,103 @@ describe('content-forecast', () => {
     expect(site2.covered).toBe(false);
     expect(site2.emit).toBeNull();
     expect(site2.delete).toBeNull();
+  });
+});
+
+// deployed-dilutor-swap criterion 5: on a ledger the real republishSite and
+// the real swap main produced on a live network, planRun emits one
+// dilutor_choice unit for the citing site's group and no unit for the other
+// open entries.
+describe('planRun on a live republish-and-swap ledger', () => {
+  const DEPLOYED_OUT = 'd'.repeat(64);
+  const OLD_URL = 'https://old.example/res';
+  const NEW_A = 'https://new.example/a';
+  const NEW_B = 'https://new.example/b';
+  const NEW_C = 'https://new.example/c';
+
+  async function runBound<T>(repo: RepoFixture, fn: () => T | Promise<T>): Promise<T> {
+    let value: T | undefined;
+    const result = await runMain(async () => {
+      value = await fn();
+      return 0;
+    }, [], { repoRoot: repo.root, specRoot: path.join(repo.root, '.spec') });
+    if (result.code !== 0) throw new Error('runBound failed: ' + result.stderr);
+    return value as T;
+  }
+
+  test('a swap-planned dilutor_refresh on a live entry emits the choice unit; idea-less live entries emit none', async () => {
+    const repo = makeRepo();
+    const siteIds = ['site-1', 'site-2', 'site-3'];
+    writeConfig(repo, siteIds);
+    writeLedger(repo, siteIds, []);
+    writePools(repo);
+    for (const siteId of siteIds) {
+      writeSite(repo, siteId, [{ slug: 'page-a', page_kind: 'article', display_title: 'Page A' }]);
+      writePage(repo, siteId, 'page-a', 'article',
+        siteId === 'site-1' ? 'See [Old](' + OLD_URL + ').\n' : 'Plain body.\n');
+      writeWeaveManifest(repo, siteId, ['home', 'page-a']);
+    }
+    writeJson(path.join(repo.artifact, '00-network', 'citations.json'), [
+      { url: OLD_URL, title: 'Old' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' },
+      { url: NEW_C, title: 'C' }
+    ]);
+
+    // The swap's fit binding (config bytes, citations bytes, recorded pages).
+    const configRaw = JSON.parse(fs.readFileSync(path.join(repo.control, 'satellite-network-config.json'), 'utf8')) as Record<string, unknown>;
+    const citationsBytes = fs.readFileSync(path.join(repo.artifact, '00-network', 'citations.json'));
+    const pagesHashInput = siteIds.map((siteId) => {
+      const sitemap = JSON.parse(fs.readFileSync(path.join(repo.artifact, siteId, '03-ia', 'sitemap.json'), 'utf8')) as {
+        pages: { slug: string; display_title: string; page_kind: string }[]
+      };
+      return { site_id: siteId, sitemap: { pages: sitemap.pages } };
+    });
+    writeJson(path.join(repo.artifact, '00-network', 'dilutor-eligibility.json'), {
+      schema_version: '1.0.0',
+      network_id: NETWORK_ID,
+      generated_at: '2026-09-01T00:00:00Z',
+      binding: {
+        config_sha256: configHash(configRaw),
+        pages_sha256: pagesHash(pagesHashInput as never),
+        citations_sha256: sha256(citationsBytes)
+      },
+      pages: siteIds.flatMap((siteId) => [
+        { site_id: siteId, slug: 'home', eligible: [NEW_A] },
+        { site_id: siteId, slug: 'page-a', eligible: siteId === 'site-1' ? [OLD_URL, NEW_A, NEW_B] : [NEW_A] }
+      ])
+    });
+
+    // Every site goes live: completed deploy row + matching snapshot, then
+    // the real republish opens each entry, then the real swap plans site-1.
+    const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as Record<string, unknown>;
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      phase_log: siteIds.map((siteId) => ({
+        site_id: siteId, phase: '09-deploy', status: 'completed',
+        started_at: '2026-09-01T00:00:00Z', completed_at: '2026-09-01T00:00:00Z',
+        input_hash: sha256('in-' + siteId), output_hash: DEPLOYED_OUT, deliverables: [], error: null
+      }))
+    });
+    for (const siteId of siteIds) {
+      const siteRoot = path.join(repo.artifact, siteId);
+      fs.mkdirSync(path.join(siteRoot, '07-build', 'dist'), { recursive: true });
+      fs.writeFileSync(path.join(siteRoot, '07-build', 'dist', 'index.html'), '<title>' + siteId + '</title>\n');
+      await runBound(repo, () => publishSnapshot(NETWORK_ID, siteId, siteRoot, {
+        revision: sha256('rev-' + siteId),
+        dist_tree_hash: DEPLOYED_OUT,
+        version_id: null,
+        deployed_at: '2026-09-01T00:00:00Z'
+      }));
+      await runBound(repo, () => republishSite(NETWORK_ID, siteId));
+    }
+    const swap = await runScript(repo, openerMain, [NETWORK_ID, OLD_URL]);
+    expect(swap.code, swap.stderr).toBe(0);
+
+    const plan = await runBound(repo, () => planRun(NETWORK_ID));
+    const choiceUnits = plan.units.filter((unit) => unit.unit_type === 'dilutor_choice');
+    expect(choiceUnits.length).toBe(1);
+    expect(choiceUnits[0].group).toBe('site-1');
+    expect(choiceUnits[0].unit_id).toContain('dilutor-choice-');
   });
 });

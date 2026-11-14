@@ -32,6 +32,7 @@ import {
   recordedFitSites,
 } from '../../_shared/scripts/site-draws';
 import { deployedSiteIds } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
+import type { SnapshotMeta } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import {
   networkArtifactRoot,
   networkConfigPath,
@@ -39,6 +40,7 @@ import {
 } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import {
   addOpenCycleSite,
+  affectedSites,
   appendCycleIdeas,
   drainPendingIdeaUrls,
   openUpdateCycle,
@@ -49,6 +51,7 @@ import {
   type UpdateCycle,
   type UpdateIdea,
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { deployedEntryPlacement } from '../../admin-satellite-republish/scripts/republish';
 import { bodyLinks, parseMarkdownDocument } from './content-weaver-contract';
 import { resolveDilutorEntry } from './update-units';
 import {
@@ -77,6 +80,8 @@ export interface SwapContext {
   deployed: ReadonlySet<string>;
   neverDeployed: string[];
   deployedSites: string[];
+  // Site_ids holding a state:'open' entry in the last cycle, from the ledger.
+  openEntrySites: ReadonlySet<string>;
   // Every configured site's parsed dilutors.json; absent file -> absent key.
   savedDilutors: Map<string, DilutorsFile>;
   // Saved carriers + pending refresh candidates; callers admit same-run
@@ -135,6 +140,14 @@ export async function loadSwapContext(networkId: string): Promise<SwapContext> {
       neverDeployed.push(site.site_id);
     }
   }
+  const lastLoaded = (ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const openEntrySites = new Set(
+    lastLoaded.length === 0
+      ? []
+      : lastLoaded[lastLoaded.length - 1].sites
+          .filter((site) => site.state === 'open')
+          .map((site) => site.site_id)
+  );
 
   // A configured site without the file carries nothing; an unreadable file
   // halts through loadDilutors.
@@ -169,6 +182,7 @@ export async function loadSwapContext(networkId: string): Promise<SwapContext> {
     deployed,
     neverDeployed,
     deployedSites,
+    openEntrySites,
     savedDilutors,
     tally,
   };
@@ -183,7 +197,12 @@ export interface SwapIdeaReceipt {
   // Pending dilutor_refresh entries the write drained of withdrawn URLs.
   drained: { site_id: string; idea_id: string; replace_url: string; lost: string[] }[];
   // Drained to empty and not replanned: the caller halts naming these.
-  unreplanned: { site_id: string; idea_id: string; replace_url: string; lost: string[] }[];
+  // cadence marks a live site's slugs-less (cadence) idea left without
+  // candidates; content-review resolves it through the dilutor_choice
+  // contract, so swap callers exclude it from the halt.
+  unreplanned: { site_id: string; idea_id: string; replace_url: string; lost: string[]; slugs?: string[]; cadence: boolean }[];
+  // Open-entry site ids on the post-write ledger, in config order.
+  affected_sites: string[];
   // Re-share rewrites that landed: every opts.rewrites entry whose mutable
   // pending's list was persisted (from = raw stored list pre-drain).
   reshared: { site_id: string; idea_id: string; from: string[]; to: string[] }[];
@@ -630,10 +649,13 @@ export interface PendingSwapPlan {
   tally: DilutorTally;
 }
 
-// Collects the never-deployed sites' open-entry pending dilutor_refresh
-// ideas and splits them mutable vs fixed (D1): a pending is mutable when
-// resolveDilutorEntry on the entry whose candidate list is the
-// withdrawal-subtracted one finds no valid choice file. Mutable ideas
+// Collects the open-entry pending dilutor_refresh ideas of every site in
+// pendingSites (config order) and splits them mutable vs fixed (D1): a
+// pending is mutable when resolveDilutorEntry on the entry whose candidate
+// list is the withdrawal-subtracted one finds no valid choice file. Live
+// sites (deployed-dilutor-swap D6): a pending without slugs is always fixed
+// — its subtracted list keeps excluding and reserving, never re-shared —
+// and so is a slugs pending already drained to nothing. Mutable ideas
 // re-enter the selector: idea.slugs groups recompute eligibility and linked
 // URLs over their recorded slugs; a slugs-less idea takes the caller's
 // citingPagesFor (the caller supplies the citing-page universe a fresh group
@@ -641,7 +663,8 @@ export interface PendingSwapPlan {
 // mutable lists; fixed pendings stay reserved in it and in `fixed`.
 export function collectPendingSwapIdeas(
   ctx: SwapContext,
-  citingPagesFor: (siteId: string, replaceUrl: string) => CitingPage[]
+  citingPagesFor: (siteId: string, replaceUrl: string) => CitingPage[],
+  pendingSites: ReadonlySet<string>
 ): PendingSwapPlan {
   const ideas: SwapCandidateIdea[] = [];
   const fixed: PendingSwapPlan['fixed'] = [];
@@ -657,14 +680,30 @@ export function collectPendingSwapIdeas(
       return null;
     }
   };
-  for (const siteId of ctx.neverDeployed) {
+  for (const siteId of ctx.config.sites.map((site) => site.site_id).filter((id) => pendingSites.has(id))) {
     const readBody = bodyOf(siteId);
+    const live = ctx.deployed.has(siteId);
     for (const cycle of cycles) {
       for (const site of cycle.sites) {
         if (site.site_id !== siteId || site.state !== 'open') continue;
         for (const entry of site.ideas) {
           if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'pending') continue;
           const subtracted = entry.idea.candidate_urls.filter((url) => !ctx.withdrawn.has(url));
+          const fixedEntry = {
+            site_id: siteId,
+            cycle_id: cycle.cycle_id,
+            idea_id: entry.idea.idea_id,
+            replace_url: entry.idea.replace_url,
+            urls: subtracted,
+          };
+          // Live-site rule: a slugs-less (cadence) pending is always
+          // fixed. Grouped pendings follow the never-deployed rule — a
+          // mutable list drained to no candidate re-enters the selector
+          // on the group's current fit rows.
+          if (live && entry.idea.slugs === undefined) {
+            fixed.push(fixedEntry);
+            continue;
+          }
           const probed: CycleIdea = {
             ...entry,
             idea: { ...entry.idea, candidate_urls: subtracted },
@@ -676,13 +715,7 @@ export function collectPendingSwapIdeas(
             readBody
           );
           if (resolved.choice !== null) {
-            fixed.push({
-              site_id: siteId,
-              cycle_id: cycle.cycle_id,
-              idea_id: entry.idea.idea_id,
-              replace_url: entry.idea.replace_url,
-              urls: subtracted,
-            });
+            fixed.push(fixedEntry);
             continue;
           }
           mutableIds.add(entry.idea.idea_id);
@@ -777,14 +810,17 @@ export function singleBlockers(
 export function needsSwapWrite(
   ctx: SwapContext,
   ideas: SwapCandidateIdea[],
-  selected: ReadonlyMap<number, string[]>
+  selected: ReadonlyMap<number, string[]>,
+  pendingSites: ReadonlySet<string>
 ): boolean {
   const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
   const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
   const missingOpenEntries = last !== null && last.sites.some((site) => site.state === 'open') &&
     ctx.neverDeployed.some((siteId) => !last.sites.some((site) => site.site_id === siteId));
+  // Taint scan is scoped to pendingSites so a live site's tainted pending
+  // outside the caller's coverage (rebalance) never forces a write.
   const taint = last !== null && last.sites.some((site) =>
-    site.state === 'open' && site.ideas.some((entry) =>
+    site.state === 'open' && pendingSites.has(site.site_id) && site.ideas.some((entry) =>
       entry.idea.kind === 'dilutor_refresh' && entry.outcome.status === 'pending' &&
       entry.idea.candidate_urls.some((url) => ctx.withdrawn.has(url))
     )
@@ -800,15 +836,27 @@ export function needsSwapWrite(
 // The single ledger write both openers share. ideasFor runs inside the
 // mutate callback against the locked ledger and returns the UpdateIdea[] to
 // append for a site ([] appends nothing); it may halt to veto the write.
-// notCovered seeds the receipt (deployed carriers for rebalance, every
-// deployed site for predeploy); open-entry sites with an entry that is not
-// open join it there.
+// notCovered seeds the receipt (deployed carriers for rebalance, [] for
+// predeploy); never-deployed sites with an entry that is not open join it
+// there. pendingSites gates which open entries drain. livePlacements holds
+// the caller's pre-write placement result for every live site the run
+// covers; the locked recheck reruns deployedEntryPlacement per entry and
+// throws to veto the write, then the results drive live row writes:
+// 'append' sites append ideas, 'add' sites get a deployed-baseline row in
+// the open cycle, 'open'/'new' get one in a new cycle (create mode).
 export async function recordSwapIdeas(
   ctx: SwapContext,
   opts: {
     cycleName: string;
     suggestionsHash: string;
     notCovered: string[];
+    pendingSites: ReadonlySet<string>;
+    // Pre-write placement per covered live site; rechecked against the
+    // locked ledger inside the write (deployed-dilutor-swap C1).
+    livePlacements?: ReadonlyMap<string, ReturnType<typeof deployedEntryPlacement>>;
+    // Snapshots captured pre-write for live citing sites lacking an open
+    // entry; the locked recheck and 'add' row baselines read these.
+    liveSnapshots?: ReadonlyMap<string, { meta: SnapshotMeta; tree_root: string } | null>;
     ideasFor: (siteId: string, current: NetworkLedger) => UpdateIdea[];
     // Re-share rewrites applied between the drain and the appends (D6).
     rewrites?: ReshareRewrite[];
@@ -823,31 +871,44 @@ export async function recordSwapIdeas(
     drained: [],
     unreplanned: [],
     reshared: [],
+    affected_sites: [],
     written: false,
   };
 
-  await updateNetworkLedger(networkLedgerPath(ctx.networkId), (current: NetworkLedger): NetworkLedger => {
+  const written = await updateNetworkLedger(networkLedgerPath(ctx.networkId), (current: NetworkLedger): NetworkLedger => {
     const cycles = (current.update_cycles as UpdateCycle[] | null | undefined) ?? [];
     const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
     let next = current;
+    // Locked recheck: every covered live site's placement is rerun against
+    // the locked ledger so a state change since the read pass vetoes the
+    // write. 'add' needs the snapshot the caller captured; 'append' sites
+    // hold open entries so they take no snapshot read.
+    const lockedPlacements = new Map<string, ReturnType<typeof deployedEntryPlacement>>();
+    for (const [siteId] of opts.livePlacements ?? []) {
+      lockedPlacements.set(
+        siteId,
+        deployedEntryPlacement(current, ctx.networkId, siteId, opts.liveSnapshots?.get(siteId) ?? null)
+      );
+    }
     if (last !== null && last.sites.some((site) => site.state === 'open')) {
       receipt.mode = 'append';
       receipt.cycle_id = last.cycle_id;
-      // Drain first: every open entry of the last cycle loses its withdrawn
-      // candidates before the run's ideas append, so a run that plans
-      // nothing still persists the drain. Drained-empty entries stop
+      // Drain first: every open entry of the last cycle in pendingSites
+      // loses its withdrawn candidates before the run's ideas append, so a
+      // run that plans nothing still persists the drain. Entries on sites
+      // outside pendingSites are never touched. Drained-empty entries stop
       // covering; only a same-replace_url idea appended this run replans one.
       const withdrawnSet = new Set((current.withdrawn_dilutors ?? []).map((entry) => entry.url));
-      const drainedEmpty: { site_id: string; idea_id: string; replace_url: string; lost: string[] }[] = [];
+      const drainedEmpty: { site_id: string; idea_id: string; replace_url: string; lost: string[]; slugs?: string[] }[] = [];
       for (const site of last.sites) {
-        if (site.state !== 'open') continue;
+        if (site.state !== 'open' || !opts.pendingSites.has(site.site_id)) continue;
         const { site: drainedSite, drained } = drainPendingIdeaUrls(site, withdrawnSet);
         if (drained.length === 0) continue;
         next = updateOpenSite(next, last.cycle_id, site.site_id, () => drainedSite);
         for (const entry of drained) {
           receipt.drained.push({ site_id: site.site_id, idea_id: entry.idea_id, replace_url: entry.replace_url, lost: entry.lost });
           if (entry.remaining.length === 0) {
-            drainedEmpty.push({ site_id: site.site_id, idea_id: entry.idea_id, replace_url: entry.replace_url, lost: entry.lost });
+            drainedEmpty.push({ site_id: site.site_id, idea_id: entry.idea_id, replace_url: entry.replace_url, lost: entry.lost, slugs: entry.slugs });
           }
         }
       }
@@ -877,9 +938,17 @@ export async function recordSwapIdeas(
           replannedPairs.add(rewrite.site_id + '/' + rewrite.replace_url);
         }
       }
-      for (const siteId of ctx.neverDeployed) {
+      // Sites the run may write: never-deployed sites plus every covered
+      // live site (locked placements), in config order. A never-deployed
+      // site keeps the baseline:'none' path; a live 'append' site appends
+      // ideas as today and a live 'add' site gains a deployed-baseline row.
+      const loopSites = ctx.config.sites
+        .map((site) => site.site_id)
+        .filter((siteId) => ctx.neverDeployed.includes(siteId) || lockedPlacements.has(siteId));
+      for (const siteId of loopSites) {
         const entry = last.sites.find((site) => site.site_id === siteId);
-        if (entry !== undefined && entry.state !== 'open') {
+        const locked = lockedPlacements.get(siteId);
+        if (locked === undefined && entry !== undefined && entry.state !== 'open') {
           receipt.not_covered.push(siteId);
           continue;
         }
@@ -887,16 +956,27 @@ export async function recordSwapIdeas(
         // exists, so per-site ideas still append to the row added here.
         const ideas = opts.ideasFor(siteId, next);
         if (entry === undefined) {
-          next = addOpenCycleSite(next, last.cycle_id, {
-            site_id: siteId,
-            suggestions_sha256: opts.suggestionsHash,
-            baseline: 'none',
-            ideas: [],
-            state: 'open',
-          });
+          const row: CycleSite = locked !== undefined && locked.kind === 'add'
+            ? {
+                site_id: siteId,
+                suggestions_sha256: opts.suggestionsHash,
+                baseline_revision: opts.liveSnapshots!.get(siteId)!.meta.revision,
+                baseline_dist_tree_hash: opts.liveSnapshots!.get(siteId)!.meta.dist_tree_hash,
+                ideas: [],
+                state: 'open',
+              }
+            : {
+                site_id: siteId,
+                suggestions_sha256: opts.suggestionsHash,
+                baseline: 'none',
+                ideas: [],
+                state: 'open',
+              };
+          next = addOpenCycleSite(next, last.cycle_id, row);
         }
         const drainedOut = drainedEmpty.filter((record) =>
-          record.site_id === siteId && !replannedPairs.has(siteId + '/' + record.replace_url)
+          record.site_id === siteId && !replannedPairs.has(siteId + '/' + record.replace_url) &&
+          (record.slugs !== undefined || !ctx.deployed.has(siteId))
         );
         const appending = drainedOut.length === 0
           ? ideas
@@ -908,26 +988,47 @@ export async function recordSwapIdeas(
           if (idea.kind === 'dilutor_refresh') replannedPairs.add(siteId + '/' + idea.replace_url);
         }
       }
-      receipt.unreplanned = drainedEmpty.filter((record) =>
-        ctx.neverDeployed.includes(record.site_id) && !replannedPairs.has(record.site_id + '/' + record.replace_url)
-      );
+      receipt.unreplanned = drainedEmpty
+        .filter((record) =>
+          opts.pendingSites.has(record.site_id) && !replannedPairs.has(record.site_id + '/' + record.replace_url)
+        )
+        .map((record) => ({
+          ...record,
+          cadence: record.slugs === undefined && ctx.deployed.has(record.site_id),
+        }));
       receipt.written = next !== current;
     } else {
       receipt.mode = 'create';
       const now = new Date();
       const nowIso = now.toISOString();
       receipt.cycle_id = opts.cycleName + '-' + nowIso.slice(0, 19).replace(/[-:]/g, '') + 'Z';
-      const sites: CycleSite[] = ctx.neverDeployed.map((siteId) => {
-        const ideas = opts.ideasFor(siteId, next);
-        for (const idea of ideas) receipt.ideas.push({ site_id: siteId, idea_id: idea.idea_id });
-        return {
-          site_id: siteId,
-          suggestions_sha256: opts.suggestionsHash,
-          baseline: 'none',
-          ideas: ideas.map((idea) => ({ idea, outcome: { status: 'pending' as const }, planned_slug: null })),
-          state: 'open',
-        };
-      });
+      // Never-deployed baseline:'none' rows plus live 'open'/'new' rows
+      // carrying the deployed baseline, all in config order.
+      const sites: CycleSite[] = ctx.config.sites
+        .map((site) => site.site_id)
+        .filter((siteId) => ctx.neverDeployed.includes(siteId) || lockedPlacements.has(siteId))
+        .map((siteId) => {
+          const ideas = opts.ideasFor(siteId, next);
+          for (const idea of ideas) receipt.ideas.push({ site_id: siteId, idea_id: idea.idea_id });
+          const locked = lockedPlacements.get(siteId);
+          const rows = ideas.map((idea) => ({ idea, outcome: { status: 'pending' as const }, planned_slug: null }));
+          return locked !== undefined && (locked.kind === 'open' || locked.kind === 'new')
+            ? {
+                site_id: siteId,
+                suggestions_sha256: opts.suggestionsHash,
+                baseline_revision: locked.baseline.revision,
+                baseline_dist_tree_hash: locked.baseline.dist_tree_hash,
+                ideas: rows,
+                state: 'open' as const,
+              }
+            : {
+                site_id: siteId,
+                suggestions_sha256: opts.suggestionsHash,
+                baseline: 'none' as const,
+                ideas: rows,
+                state: 'open' as const,
+              };
+        });
       next = openUpdateCycle(next, {
         cycle_id: receipt.cycle_id,
         opened_at: nowIso,
@@ -938,6 +1039,7 @@ export async function recordSwapIdeas(
     }
     return next;
   });
+  receipt.affected_sites = affectedSites(written, ctx.config);
 
   const order = new Map(ctx.config.sites.map((site, index) => [site.site_id, index]));
   receipt.not_covered.sort((left, right) => order.get(left)! - order.get(right)!);

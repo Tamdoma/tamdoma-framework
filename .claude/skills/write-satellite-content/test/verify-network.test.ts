@@ -6379,8 +6379,7 @@ describe('dilutor overlap', () => {
 // halts VERIFY_WITHDRAWN_DILUTOR_LINK once no repair finding remains, unless
 // this run emits an actionable dilutor_choice_stale or dilutor_swap_pending
 // covering that (site, page, URL). Peers are read but never repaired; the
-// remedy is the predeploy opener on never-deployed sites and publish cadence
-// on deployed ones.
+// remedy is the predeploy opener on never-deployed and deployed sites alike.
 // ranked-window-assignment: the window rides the brief, assembly and verify
 // run the same check, and a legacy brief-less page is judged against the one
 // deterministic network-wide assignment instead of its own printed run.
@@ -6388,8 +6387,7 @@ describe('dilutor overlap', () => {
 // halts VERIFY_WITHDRAWN_DILUTOR_LINK once no repair finding remains, unless
 // this run emits an actionable dilutor_choice_stale or dilutor_swap_pending
 // covering that (site, page, URL). Peers are read but never repaired; the
-// remedy is the predeploy opener on never-deployed sites and publish cadence
-// on deployed ones.
+// remedy is the predeploy opener on never-deployed and deployed sites alike.
 describe('withdrawn link halt', () => {
   const W = 'https://dead.example/withdrawn';
   const W2 = 'https://dead.example/withdrawn-2';
@@ -6523,7 +6521,7 @@ describe('withdrawn link halt', () => {
     expect(fs.readFileSync(path.join(contentDir(repo, 'site-9'), 'weave-manifest.json'), 'utf8')).toBe(peerManifestBefore);
   });
 
-  test('criterion 1: a deployed site\'s uncovered withdrawn link halts with publish cadence; its own pending idea gives no exemption', async () => {
+  test('criterion 1: a deployed site\'s uncovered withdrawn link halts naming the swap command; its own pending idea gives no exemption', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
     writeProviders(repo);
@@ -6536,8 +6534,9 @@ describe('withdrawn link halt', () => {
       ],
       gate_intent: null
     }]);
-    // site-2 is deployed (09-deploy entry): the remedy is cadence, and its
-    // recorded pending idea never became a repair for a read-only site.
+    // site-2 is deployed (09-deploy entry): the remedy names the swap
+    // command, and its recorded pending idea never became a repair for a
+    // read-only site.
     deployedEntry(repo, ['site-2']);
     writeWithdrawn(repo, [W]);
     peerShell(repo, 'site-2');
@@ -6554,7 +6553,8 @@ describe('withdrawn link halt', () => {
     expect(v.stderr).toContain('VERIFY_WITHDRAWN_DILUTOR_LINK');
     expect(v.stderr).toContain(W);
     expect(v.stderr).toContain('site-2');
-    expect(v.stderr).toContain('publish cadence');
+    expect(v.stderr).toContain('predeploy-dilutor-swap.ts ' + NETWORK_ID + ' ' + W);
+    expect(v.stderr).not.toContain('publish cadence');
   });
 
   test('criterion 2: an emitted actionable dilutor_choice_stale or dilutor_swap_pending covers the page and no withdrawal halt fires', async () => {

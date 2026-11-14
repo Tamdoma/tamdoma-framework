@@ -52,6 +52,7 @@ export interface DrainedIdea {
   replace_url: string;
   lost: string[];
   remaining: string[];
+  slugs?: string[];
 }
 
 // Removes the withdrawn URLs from the site's pending dilutor_refresh
@@ -64,7 +65,7 @@ export function drainPendingIdeaUrls(site: CycleSite, withdrawn: ReadonlySet<str
     const lost = entry.idea.candidate_urls.filter((url) => withdrawn.has(url));
     if (lost.length === 0) return entry;
     const remaining = entry.idea.candidate_urls.filter((url) => !withdrawn.has(url));
-    drained.push({ idea_id: entry.idea.idea_id, replace_url: entry.idea.replace_url, lost, remaining });
+    drained.push({ idea_id: entry.idea.idea_id, replace_url: entry.idea.replace_url, lost, remaining, slugs: entry.idea.slugs });
     return { ...entry, idea: { ...entry.idea, candidate_urls: remaining } };
   });
   return drained.length === 0 ? { site, drained } : { site: { ...site, ideas }, drained };

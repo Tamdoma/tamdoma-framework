@@ -16,12 +16,26 @@ import {
 import { isValidChoiceFile } from '../scripts/update-units';
 import { main as rebalanceMain } from '../scripts/rebalance-dilutors';
 import { main as openerMain } from '../scripts/predeploy-dilutor-swap';
+import { republishSite } from '../../admin-satellite-republish/scripts/republish';
+import { ledgerBuildContract } from '../../_shared/libraries/build-record';
+import {
+  affectedSites,
+  openCycleSite,
+  updateOpenSite,
+  type CycleIdea,
+  type UpdateCycle,
+  type UpdateIdea,
+} from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import {
+  publishSnapshot,
+  snapshotTreeHash,
+} from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import {
   configHash,
   pagesHash,
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
-import { affectedSites, type UpdateCycle, type UpdateIdea } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
-import { snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
@@ -408,7 +422,7 @@ describe('predeploy-dilutor-swap opener', () => {
     ]);
   });
 
-  test('criterion 7: a site with a deployed snapshot and no 09-deploy entry counts as deployed', async () => {
+  test('criterion 7: a deployed citer that is not live refuses before any write, naming it', async () => {
     const repo = makeRepo();
     seedThreeSites(repo);
     writeEligibility(repo, {
@@ -418,8 +432,9 @@ describe('predeploy-dilutor-swap opener', () => {
         'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
       }
     });
-    // site-2 carries the failed URL but is deployed: a snapshot tree with no
-    // completed 09-deploy entry. It must land in not_covered, not the cycle.
+    // site-2 carries the failed URL and counts as deployed (a snapshot tree
+    // with no completed 09-deploy entry) while its current_state is not
+    // live: design Q8 refuses it before the first ledger write.
     const treeRoot = path.join(repo.control, 'deployed', 'site-2', 'revisions', 'rev-1', 'tree');
     fs.mkdirSync(path.join(treeRoot, '04-content'), { recursive: true });
     fs.writeFileSync(path.join(treeRoot, '04-content', 'dilutors.json'), '{}\n');
@@ -431,15 +446,13 @@ describe('predeploy-dilutor-swap opener', () => {
       deployed_at: '2026-10-01T00:00:00Z'
     });
     writeJson(path.join(repo.control, 'deployed', 'site-2', 'current.json'), { revision: 'rev-1' });
+    const before = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
 
     const result = await runOpener(repo, OLD_URL);
-    expect(result.code, result.stderr).toBe(0);
-    const receipt = JSON.parse(result.stdout) as { not_covered: string[]; ideas: { site_id: string }[] };
-    expect(receipt.not_covered).toContain('site-2');
-    expect(receipt.ideas.map((entry) => entry.site_id)).not.toContain('site-2');
-    const cycle = lastCycle(repo);
-    expect(cycle.sites.map((site) => site.site_id)).toEqual(['site-1', 'site-3']);
-    expect(cycle.sites.find((site) => site.site_id === 'site-2')).toBeUndefined();
+    expect(result.code, result.stderr).not.toBe(0);
+    expect(result.stderr).toContain('SATELLITE_REPUBLISH_REFUSED');
+    expect(result.stderr).toContain('site-2');
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(before);
   });
 
   test('criterion 3: a second failed URL appends into the open entries, first idea untouched', async () => {
@@ -1391,5 +1404,809 @@ describe('predeploy-dilutor-swap opener', () => {
       expect(ideas[1]).toEqual(completedBefore[1]);
       expect(ideas[2].idea.replace_url).toBe(OLD_URL);
     });
+  });
+});
+
+// deployed-dilutor-swap (brief done-criteria 1-7): the swap command repairs
+// live sites. A live citing site gets an open-cycle entry carrying its
+// deployed snapshot baseline and the same grouped dilutor_refresh idea a
+// never-deployed citing site gets; every read-only refusal runs before the
+// first ledger write; pendings on live open entries follow the withdrawal.
+describe('deployed-dilutor-swap live repair', () => {
+  const DEPLOYED_OUT = 'd'.repeat(64);
+  const W1 = 'https://dead.example/w1';
+  const W2 = 'https://dead.example/w2';
+  const W3 = 'https://dead.example/w3';
+  const W4 = 'https://dead.example/w4';
+  const NEW_X = 'https://new.example/x';
+  const NEW_X2 = 'https://new.example/x2';
+  const NEW_Z3 = 'https://new.example/z3';
+  const NEW_E3 = 'https://new.example/e3';
+
+  // Any bound async op on this fixture root: the ledger and snapshot paths
+  // resolve through the runMain binding.
+  async function runBound<T>(repo: RepoFixture, fn: () => T | Promise<T>): Promise<T> {
+    let value: T | undefined;
+    const result = await runMain(async () => {
+      value = await fn();
+      return 0;
+    }, [], { repoRoot: repo.root, specRoot: path.join(repo.root, '.spec') });
+    if (result.code !== 0) throw new Error('runBound failed: ' + result.stderr);
+    return value as T;
+  }
+
+  function republish(repo: RepoFixture, siteId: string): Promise<unknown> {
+    return runBound(repo, () => republishSite(NETWORK_ID, siteId));
+  }
+
+  interface LiveSiteOpts { citing?: { slug: string; body?: string }[]; rebuilt?: boolean }
+
+  // A live site: ledger site current_state 'live', a completed 09-deploy row
+  // whose output_hash equals the published snapshot's dist hash. `rebuilt`
+  // diverges the site's 07-build after the snapshot: the republish baseline
+  // rule ignores the live dist.
+  async function seedLiveSite(repo: RepoFixture, siteId: string, opts: LiveSiteOpts = {}): Promise<void> {
+    const ledger = readLedger(repo);
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      sites: (ledger.sites as { site_id: string; current_state: string }[]).map((site) =>
+        site.site_id === siteId ? { ...site, current_state: 'live' } : site
+      ),
+      phase_log: [...(ledger.phase_log as unknown[]), {
+        site_id: siteId, phase: '09-deploy', status: 'completed',
+        started_at: '2026-10-01T00:00:00Z', completed_at: '2026-10-01T00:00:00Z',
+        input_hash: sha256('in-' + siteId), output_hash: DEPLOYED_OUT, deliverables: [], error: null
+      }]
+    });
+    for (const page of opts.citing ?? []) {
+      writePageFile(repo, siteId, page.slug, 'article', page.body ?? CITING_BODY);
+    }
+    const siteRoot = path.join(repo.artifact, siteId);
+    fs.mkdirSync(path.join(siteRoot, '07-build', 'dist'), { recursive: true });
+    fs.writeFileSync(path.join(siteRoot, '07-build', 'dist', 'index.html'), '<title>' + siteId + '</title>\n');
+    await runBound(repo, () => publishSnapshot(NETWORK_ID, siteId, siteRoot, {
+      revision: sha256('rev-' + siteId),
+      dist_tree_hash: DEPLOYED_OUT,
+      version_id: null,
+      deployed_at: '2026-10-01T00:00:00Z'
+    }));
+    if (opts.rebuilt === true) {
+      fs.writeFileSync(path.join(siteRoot, '07-build', 'dist', 'index.html'), '<title>' + siteId + ' rebuilt</title>\n');
+    }
+  }
+
+  async function republishAll(repo: RepoFixture, siteIds: string[]): Promise<void> {
+    for (const siteId of siteIds) await republish(repo, siteId);
+  }
+
+  // A pending idea appended into the site's open entry by the mutator the
+  // ledger lock exposes. Entries are producer-made; producers emit no
+  // slugs-less or foreign-URL pendings on live entries, so those are seeded.
+  async function seedPending(repo: RepoFixture, siteId: string, idea: Record<string, unknown>): Promise<void> {
+    await runBound(repo, () =>
+      updateNetworkLedger(networkLedgerPath(NETWORK_ID), (current) =>
+        updateOpenSite(current, lastCycle(repo).cycle_id, siteId, (site) => ({
+          ...site,
+          ideas: [...site.ideas, {
+            idea: idea as CycleIdea['idea'],
+            outcome: { status: 'pending' as const },
+            planned_slug: null
+          }]
+        }))
+      )
+    );
+  }
+
+  // The three-live-site fixture: snapshots match each site's last 09-deploy
+  // output; site-1 cites failed_url on two pages that share eligible
+  // NEW_A/NEW_B; the citing site's dist is rebuilt since the snapshot.
+  // site-2's page-b does not link failed_url: the seed body would make it a
+  // body citer whose fit row lacks the URL (review B F1).
+  async function liveFixture(repo: RepoFixture): Promise<void> {
+    seedThreeSites(repo);
+    writeSitemap(repo, 'site-1', [{ slug: 'page-a' }, { slug: 'page-d' }]);
+    writePageFile(repo, 'site-1', 'page-d', 'article', CITING_BODY);
+    writePageFile(repo, 'site-2', 'page-b', 'article', 'Unrelated body.\n');
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' },
+      { url: NEW_C, title: 'C' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B], 'page-d': [OLD_URL, NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    await seedLiveSite(repo, 'site-1', { rebuilt: true });
+    await seedLiveSite(repo, 'site-2');
+    await seedLiveSite(repo, 'site-3');
+  }
+
+  test('criterion 1: a live citing site gets a deployed-baseline entry with the grouped idea; withdrawal recorded once', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+
+    const ledger = readLedger(repo);
+    const withdrawn = ledger.withdrawn_dilutors as { url: string; cycle_id: string | null }[];
+    expect(withdrawn.map((entry) => entry.url)).toEqual([OLD_URL]);
+
+    const cycle = lastCycle(repo);
+    expect(cycle.sites.map((site) => site.site_id)).toEqual(['site-1']);
+    const site1 = cycle.sites[0];
+    expect(site1.state).toBe('open');
+    expect(site1.baseline_revision).toBe(sha256('rev-site-1'));
+    expect(site1.baseline_dist_tree_hash).toBe(DEPLOYED_OUT);
+    expect(site1.suggestions_sha256).toBe(sha256('predeploy-dilutor-swap:' + OLD_URL));
+    expect(site1.ideas.length).toBe(1);
+    expect(site1.ideas[0].idea.kind).toBe('dilutor_refresh');
+    expect(site1.ideas[0].idea.replace_url).toBe(OLD_URL);
+    expect(site1.ideas[0].idea.slugs).toEqual(['page-a', 'page-d']);
+    expect(site1.ideas[0].idea.candidate_urls).toEqual([NEW_A, NEW_B]);
+    expect(site1.ideas[0].outcome.status).toBe('pending');
+
+    const ledgerBytes = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+    const rerun = await runOpener(repo, OLD_URL);
+    expect(rerun.code, rerun.stderr).toBe(0);
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBytes);
+  });
+
+  test('a live page whose body cites a URL its refreshed fit row dropped still gets a repair entry', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    // A fit refresh judges the current citation subset without rewriting
+    // page bodies: site-3's page-c still links OLD_URL although its row
+    // no longer offers it.
+    writePageFile(repo, 'site-3', 'page-c', 'article', CITING_BODY);
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    expect(cycle.sites.map((site) => site.site_id)).toEqual(['site-1', 'site-3']);
+    const site3 = cycle.sites[1];
+    expect(site3.baseline_revision).toBe(sha256('rev-site-3'));
+    expect(site3.baseline_dist_tree_hash).toBe(DEPLOYED_OUT);
+    expect(site3.ideas.length).toBe(1);
+    expect(site3.ideas[0].idea.replace_url).toBe(OLD_URL);
+    expect(site3.ideas[0].idea.slugs).toEqual(['page-c']);
+    expect(site3.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
+  });
+
+  test('placement: the idea appends into the citing site\'s open entry, keeping its baseline, hash and earlier ideas', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    await republishAll(repo, ['site-1', 'site-2']);
+    const kept = lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!;
+    expect(kept.baseline_revision).toBe(sha256('rev-site-1'));
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const entry = lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!;
+    expect(entry.baseline_revision).toBe(kept.baseline_revision);
+    expect(entry.baseline_dist_tree_hash).toBe(kept.baseline_dist_tree_hash);
+    expect(entry.suggestions_sha256).toBe(kept.suggestions_sha256);
+    expect(entry.ideas.length).toBe(1);
+    expect(entry.ideas[0].idea.replace_url).toBe(OLD_URL);
+    // site-2's republish entry stays idea-less; site-3 gets nothing.
+    expect(lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!.ideas).toEqual([]);
+    expect(lastCycle(repo).sites.find((site) => site.site_id === 'site-3')).toBeUndefined();
+
+    // A second withdrawal for a second cited URL appends a second idea into
+    // the same entry; the earlier idea stays.
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: OLD2_URL, title: 'Old 2' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' },
+      { url: NEW_C, title: 'C' }
+    ]);
+    writePageFile(repo, 'site-1', 'page-e', 'article', 'See [Old Two](' + OLD2_URL + ').\n');
+    writeSitemap(repo, 'site-1', [{ slug: 'page-a' }, { slug: 'page-d' }, { slug: 'page-e' }]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': {
+          home: [NEW_A],
+          'page-a': [OLD_URL, NEW_A, NEW_B],
+          'page-d': [OLD_URL, NEW_A, NEW_B],
+          'page-e': [OLD2_URL, NEW_A, NEW_C]
+        },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const second = await runOpener(repo, OLD2_URL);
+    expect(second.code, second.stderr).toBe(0);
+    const after = lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!;
+    expect(after.ideas.length).toBe(2);
+    expect(after.ideas[1].idea.replace_url).toBe(OLD2_URL);
+    expect(after.suggestions_sha256).toBe(kept.suggestions_sha256);
+  });
+
+  test('placement: an open cycle gains a deployed entry for the citing site', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    await republish(repo, 'site-2');
+    const cycleId = lastCycle(repo).cycle_id;
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    expect(cycle.cycle_id).toBe(cycleId);
+    const site1 = cycle.sites.find((site) => site.site_id === 'site-1')!;
+    expect(site1.baseline_revision).toBe(sha256('rev-site-1'));
+    expect(site1.baseline_dist_tree_hash).toBe(DEPLOYED_OUT);
+    expect(site1.suggestions_sha256).toBe(sha256('predeploy-dilutor-swap:' + OLD_URL));
+    expect(site1.ideas.length).toBe(1);
+  });
+
+  test('placement: a closed cycle leaves the run opening a new cycle with the deployed entry', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    await republish(repo, 'site-2');
+    await runBound(repo, () =>
+      updateNetworkLedger(networkLedgerPath(NETWORK_ID), (current) =>
+        updateOpenSite(current, lastCycle(repo).cycle_id, 'site-2', (site) => ({ ...site, state: 'deployed' }))
+      )
+    );
+    const closedId = lastCycle(repo).cycle_id;
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    expect(cycle.cycle_id).not.toBe(closedId);
+    expect(cycle.sites.map((site) => site.site_id)).toEqual(['site-1']);
+    const site1 = cycle.sites[0];
+    expect(site1.baseline_revision).toBe(sha256('rev-site-1'));
+    expect(site1.ideas.length).toBe(1);
+  });
+
+  test('placement: a closed entry in an open cycle halts REPUBLISH_CYCLE_BUSY with the ledger byte-identical', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    const ledger = readLedger(repo);
+    const closedEntry = {
+      site_id: 'site-1', state: 'deployed', suggestions_sha256: sha256('closed'),
+      baseline_revision: sha256('rev-site-1'), baseline_dist_tree_hash: DEPLOYED_OUT,
+      ideas: []
+    };
+    const openEntry = {
+      site_id: 'site-2', state: 'open', suggestions_sha256: sha256('open'),
+      baseline_revision: sha256('rev-site-2'), baseline_dist_tree_hash: DEPLOYED_OUT,
+      ideas: []
+    };
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      update_cycles: [{
+        cycle_id: 'cycle-busy', opened_at: '2026-10-01T00:00:00Z', gate_intent: null,
+        sites: [closedEntry, openEntry]
+      }]
+    });
+    const before = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('REPUBLISH_CYCLE_BUSY');
+    expect(result.stderr).toContain('cycle-busy');
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(before);
+  });
+
+  test('refusals needing only a read run before the first ledger write', async () => {
+    const cases: { name: string; seed: (repo: RepoFixture) => void | Promise<void>; code: string; url?: string }[] = [
+      {
+        name: 'unbound URL',
+        seed: async (repo) => { await liveFixture(repo); },
+        code: 'PREDEPLOY_URL_NOT_BOUND',
+        url: NEW_C
+      },
+      {
+        name: 'stale fit',
+        seed: async (repo) => {
+          await liveFixture(repo);
+          const file = path.join(repo.artifact, '00-network', 'dilutor-eligibility.json');
+          const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { binding: { config_sha256: string } };
+          doc.binding.config_sha256 = 'f'.repeat(64);
+          writeJson(file, doc);
+        },
+        code: 'PLAN_FIT_STALE'
+      },
+      {
+        name: 'citing page without an eligibility row',
+        seed: async (repo) => {
+          await liveFixture(repo);
+          const file = path.join(repo.artifact, '00-network', 'dilutor-eligibility.json');
+          const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { pages: { site_id: string; slug: string }[] };
+          doc.pages = doc.pages.filter((page) => !(page.site_id === 'site-1' && page.slug === 'page-a'));
+          writeJson(file, doc);
+        },
+        code: 'PREDEPLOY_FIT_PAGE_MISSING'
+      },
+      {
+        name: 'live citer without a snapshot',
+        seed: async (repo) => {
+          await liveFixture(repo);
+          fs.rmSync(path.join(repo.control, 'deployed', 'site-1'), { recursive: true, force: true });
+        },
+        code: 'REPUBLISH_BASELINE_MISSING'
+      },
+      {
+        name: 'snapshot disagreeing with the last deploy',
+        seed: async (repo) => {
+          await liveFixture(repo);
+          const ledger = readLedger(repo);
+          writeJson(path.join(repo.control, 'ledger.json'), {
+            ...ledger,
+            phase_log: (ledger.phase_log as { site_id: string; output_hash: string }[]).map((entry) =>
+              entry.site_id === 'site-1' ? { ...entry, output_hash: 'f'.repeat(64) } : entry
+            )
+          });
+        },
+        code: 'REPUBLISH_BASELINE_MISMATCH'
+      },
+      {
+        name: 'deployed citer that is not live',
+        seed: async (repo) => {
+          await liveFixture(repo);
+          const ledger = readLedger(repo);
+          writeJson(path.join(repo.control, 'ledger.json'), {
+            ...ledger,
+            sites: (ledger.sites as { site_id: string; current_state: string }[]).map((site) =>
+              site.site_id === 'site-1' ? { ...site, current_state: 'approved' } : site
+            )
+          });
+        },
+        code: 'SATELLITE_REPUBLISH_REFUSED'
+      }
+    ];
+    for (const kase of cases) {
+      const repo = makeRepo();
+      await kase.seed(repo);
+      const before = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+      const result = await runOpener(repo, kase.url ?? OLD_URL);
+      expect(result.code, kase.name + ': ' + result.stdout).not.toBe(0);
+      expect(result.stderr, kase.name).toContain(kase.code);
+      expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8'), kase.name).toBe(before);
+    }
+  });
+
+  test('an already-withdrawn URL that is no longer bound still reaches pending reconciliation', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    await republish(repo, 'site-2');
+    // W is withdrawn and unbound (no eligibility row, no citation): a
+    // pending on site-2's open entry holding it still drains.
+    const ledger = readLedger(repo);
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      withdrawn_dilutors: [{ url: W1, withdrawn_at: '2026-10-01T00:00:00Z', cycle_id: null }]
+    });
+    await seedPending(repo, 'site-2', {
+      kind: 'dilutor_refresh', idea_id: 'pend-w', replace_url: 'https://old.example/z',
+      candidate_urls: [W1, NEW_A], slugs: ['page-b']
+    });
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B], 'page-d': [OLD_URL, NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A, NEW_B] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const result = await runOpener(repo, W1);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stderr).not.toContain('PREDEPLOY_URL_NOT_BOUND');
+    const site2 = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
+    expect(site2.ideas[0].idea.candidate_urls).not.toContain(W1);
+  });
+
+  test('live pendings follow the withdrawal: drain, re-share, fixed lists and reservations', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    await republishAll(repo, ['site-1', 'site-2', 'site-3']);
+    // site-1: mutable pending whose pool shrinks and a fixed pending whose
+    // post-subtraction list keeps a recorded valid choice.
+    await seedPending(repo, 'site-1', {
+      kind: 'dilutor_refresh', idea_id: 'pend-m', replace_url: 'https://old.example/m',
+      candidate_urls: [W2, NEW_X2], slugs: ['page-a']
+    });
+    await seedPending(repo, 'site-1', {
+      kind: 'dilutor_refresh', idea_id: 'pend-f', replace_url: 'https://old.example/f',
+      candidate_urls: [W2, NEW_X], slugs: ['page-a']
+    });
+    // The fixed pending's choice was recorded against the post-subtraction
+    // list, so the drain leaves it valid and the idea stays fixed.
+    const bodyA = parseMarkdownDocument(
+      fs.readFileSync(path.join(repo.artifact, 'site-1', '04-content', 'pages', 'page-a.md'), 'utf8')
+    ).body;
+    const cycleId = lastCycle(repo).cycle_id;
+    writeJson(path.join(repo.artifact, 'site-1', '04-content', 'update-choices', cycleId, 'pend-f.json'), {
+      cycle_id: cycleId, idea_id: 'pend-f', candidate_urls: [NEW_X],
+      judged_sources: [{ slug: 'page-a', body_sha256: sha256(bodyA) }], dilutor_url: null
+    });
+    // site-2: a slugs-less (cadence) pending — fixed, never re-shared.
+    await seedPending(repo, 'site-2', {
+      kind: 'dilutor_refresh', idea_id: 'pend-c', replace_url: 'https://old.example/c',
+      candidate_urls: [W3, NEW_C]
+    });
+    // site-3: a mutable pending re-shares beyond mere subtraction.
+    await seedPending(repo, 'site-3', {
+      kind: 'dilutor_refresh', idea_id: 'pend-r', replace_url: 'https://old.example/r',
+      candidate_urls: [W3, NEW_Z3], slugs: ['page-c']
+    });
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: W2, title: 'W2' }, { url: W3, title: 'W3' },
+      { url: NEW_A, title: 'A' }, { url: NEW_B, title: 'B' }, { url: NEW_C, title: 'C' },
+      { url: NEW_X, title: 'X' }, { url: NEW_X2, title: 'X2' },
+      { url: NEW_Z3, title: 'Z3' }, { url: NEW_E3, title: 'E3' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': {
+          home: [NEW_A],
+          'page-a': [OLD_URL, NEW_A, NEW_B, NEW_X, NEW_X2, W2],
+          'page-d': [OLD_URL, NEW_A, NEW_B]
+        },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A, NEW_C] },
+        'site-3': { home: [NEW_A], 'page-c': [W3, NEW_Z3, NEW_E3] }
+      }
+    });
+    // Withdraw W2 and W3 first so this run's pendings already hold
+    // withdrawn URLs; the run URL is the citing site's OLD_URL, so the
+    // group is planned while the live pendings drain and reconcile.
+    const ledger = readLedger(repo);
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      withdrawn_dilutors: [
+        { url: W2, withdrawn_at: '2026-10-01T00:00:00Z', cycle_id: null },
+        { url: W3, withdrawn_at: '2026-10-01T00:00:00Z', cycle_id: null }
+      ]
+    });
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const receipt = JSON.parse(result.stdout) as {
+      drained: { site_id: string; idea_id: string }[];
+      reshared: { site_id: string; idea_id: string; to: string[] }[];
+    };
+    const cycle = lastCycle(repo);
+    const site1 = cycle.sites.find((site) => site.site_id === 'site-1')!;
+    const site2 = cycle.sites.find((site) => site.site_id === 'site-2')!;
+    const site3 = cycle.sites.find((site) => site.site_id === 'site-3')!;
+    expect(receipt.drained.map((entry) => entry.site_id + '/' + entry.idea_id).sort())
+      .toEqual(['site-1/pend-f', 'site-1/pend-m', 'site-2/pend-c', 'site-3/pend-r'].sort());
+
+    // Mutable: re-entered the selector — the persisted list beats pure
+    // subtraction ([NEW_X2] alone would be the drain result).
+    const pendM = site1.ideas.find((entry) => entry.idea.idea_id === 'pend-m')!;
+    expect(pendM.idea.candidate_urls).not.toContain(W2);
+    expect(pendM.idea.candidate_urls!.length).toBeGreaterThan(1);
+    // Fixed: the drain is its only rewrite; no re-share row; X stays
+    // reserved — the new OLD_URL idea on site-1 cannot take NEW_X.
+    const pendF = site1.ideas.find((entry) => entry.idea.idea_id === 'pend-f')!;
+    expect(pendF.idea.candidate_urls).toEqual([NEW_X]);
+    expect(receipt.reshared.some((entry) => entry.idea_id === 'pend-f')).toBe(false);
+    const newIdea = site1.ideas.find((entry) => entry.idea.replace_url === OLD_URL)!;
+    expect(newIdea.idea.candidate_urls).not.toContain(NEW_X);
+    // Cadence pending: subtraction persisted, never re-shared.
+    const pendC = site2.ideas.find((entry) => entry.idea.idea_id === 'pend-c')!;
+    expect(pendC.idea.candidate_urls).toEqual([NEW_C]);
+    expect(receipt.reshared.some((entry) => entry.idea_id === 'pend-c')).toBe(false);
+    // Live mutable re-share extends past subtraction.
+    const pendR = site3.ideas.find((entry) => entry.idea.idea_id === 'pend-r')!;
+    expect(pendR.idea.candidate_urls).toEqual([NEW_Z3, NEW_E3]);
+  });
+
+  test('a cadence pending on a live site drained to empty is reported in unreplanned and the run exits 0', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    await republishAll(repo, ['site-1', 'site-2']);
+    await seedPending(repo, 'site-2', {
+      kind: 'dilutor_refresh', idea_id: 'pend-empty', replace_url: 'https://old.example/g',
+      candidate_urls: [W4]
+    });
+    const ledger = readLedger(repo);
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      withdrawn_dilutors: [{ url: W4, withdrawn_at: '2026-10-01T00:00:00Z', cycle_id: null }]
+    });
+    const result = await runOpener(repo, W4);
+    expect(result.code, result.stderr).toBe(0);
+    const receipt = JSON.parse(result.stdout) as {
+      unreplanned: { site_id: string; idea_id: string; cadence: boolean }[];
+    };
+    expect(receipt.unreplanned).toEqual([
+      { site_id: 'site-2', idea_id: 'pend-empty', replace_url: 'https://old.example/g', lost: [W4], cadence: true }
+    ]);
+    const site2 = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
+    expect(site2.ideas[0].idea.candidate_urls).toEqual([]);
+  });
+
+  test('a cadence idea drained to empty preserves a new repair group on the same live site', async () => {
+    const repo: RepoFixture = makeRepo();
+    await liveFixture(repo);
+    writePageFile(repo, 'site-2', 'page-b', 'article', 'Plain body.\n');
+    await republish(repo, 'site-1');
+    await seedPending(repo, 'site-1', {
+      kind: 'dilutor_refresh', idea_id: 'cadence-old', replace_url: OTHER_URL,
+      candidate_urls: [W4]
+    });
+    writePageFile(repo, 'site-3', 'page-c', 'article', 'See [W4](' + W4 + ').\n');
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' },
+      { url: NEW_C, title: 'C' },
+      { url: W4, title: 'W4' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B], 'page-d': [OLD_URL, NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [W4] }
+      }
+    });
+
+    const prior: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, W4);
+    expect(prior.code).toBe(1);
+    expect(prior.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    expect(lastCycle(repo).sites[0].ideas[0].idea.candidate_urls).toEqual([W4]);
+
+    const result: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const ideas: CycleSiteLike['ideas'] = lastCycle(repo).sites[0].ideas;
+    expect(ideas.map((entry) => entry.idea.replace_url)).toEqual([OTHER_URL, OLD_URL]);
+    expect(ideas[0].idea.candidate_urls).toEqual([]);
+    expect(ideas[1].idea.candidate_urls).toEqual([NEW_A, NEW_B]);
+    expect(ideas[1].idea.slugs).toEqual(['page-a', 'page-d']);
+    const receipt: {
+      ideas: { site_id: string; idea_id: string }[];
+      unreplanned: { site_id: string; idea_id: string; cadence: boolean }[];
+      reshared: { site_id: string; idea_id: string }[];
+    } = JSON.parse(result.stdout);
+    expect(receipt.ideas).toEqual([{ site_id: 'site-1', idea_id: ideas[1].idea.idea_id }]);
+    expect(receipt.unreplanned).toEqual([
+      { site_id: 'site-1', idea_id: 'cadence-old', replace_url: OTHER_URL, lost: [W4], cadence: true }
+    ]);
+    expect(receipt.reshared).toEqual([]);
+  });
+
+  test('a live pending group drained to empty with no eligible replacement persists its drain before halting', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    await republish(repo, 'site-2');
+    await seedPending(repo, 'site-2', {
+      kind: 'dilutor_refresh', idea_id: 'pend-halt', replace_url: 'https://old.example/g',
+      candidate_urls: [W4], slugs: ['page-b']
+    });
+    const ledger = readLedger(repo);
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      withdrawn_dilutors: [{ url: W4, withdrawn_at: '2026-10-01T00:00:00Z', cycle_id: null }]
+    });
+    // The group's fit row offers nothing beyond the withdrawn W4: the
+    // mutable pending re-enters the selector, exhausts, and the run
+    // persists its drained list before halting (criterion 3; review B F4).
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B], 'page-d': [OLD_URL, NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [W4] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const halted = await runOpener(repo, W4);
+    expect(halted.code).not.toBe(0);
+    expect(halted.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    expect(halted.stderr).toContain('site-2/pend-halt');
+    const site2 = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
+    expect(site2.ideas[0].idea.candidate_urls).toEqual([]);
+  });
+
+  test('a swap-made grouped live pending drained by a later swap persists its empty list before halting', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    // Both pending and withdrawal come from real swap runs (review B F4):
+    // the first swap creates the grouped pending holding only NEW_A, the
+    // second withdraws NEW_A and must persist the drained [] before the
+    // halt, not just the withdrawal.
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A], 'page-d': [OLD_URL, NEW_A] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const first = await runOpener(repo, OLD_URL);
+    expect(first.code, first.stderr).toBe(0);
+    const site1 = lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!;
+    expect(site1.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
+    const halted = await runOpener(repo, NEW_A);
+    expect(halted.code).not.toBe(0);
+    expect(halted.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    const ledger = readLedger(repo);
+    const withdrawn = ledger.withdrawn_dilutors as { url: string }[];
+    expect(withdrawn.map((entry) => entry.url)).toEqual([OLD_URL, NEW_A]);
+    const site1After = lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!;
+    expect(site1After.ideas[0].idea.candidate_urls).toEqual([]);
+  });
+
+  test('an exhausted live group drains beside a healthy pending and halts consistently on retry', async () => {
+    const repo: RepoFixture = makeRepo();
+    await liveFixture(repo);
+    writePageFile(repo, 'site-2', 'page-b', 'article', 'See [Old Two](' + OLD2_URL + ').\n');
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: OLD2_URL, title: 'Old Two' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A], 'page-d': [OLD_URL, NEW_A] },
+        'site-2': { home: [NEW_A], 'page-b': [OLD2_URL, NEW_B] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const first: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, OLD_URL);
+    expect(first.code, first.stderr).toBe(0);
+    const second: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, OLD2_URL);
+    expect(second.code, second.stderr).toBe(0);
+    expect(lastCycle(repo).sites.map((site) => site.ideas[0].idea.candidate_urls)).toEqual([[NEW_A], [NEW_B]]);
+    const healthy: CycleSiteLike = lastCycle(repo).sites[1];
+
+    const halted: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, NEW_A);
+    expect(halted.code).toBe(1);
+    expect(halted.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    expect(lastCycle(repo).sites[0].ideas[0].idea.candidate_urls).toEqual([]);
+    expect(lastCycle(repo).sites[1]).toEqual(healthy);
+
+    const bytes: string = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+    const retried: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, NEW_A);
+    expect(retried.code).toBe(1);
+    expect(retried.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(bytes);
+  });
+
+  test('a mutable live group drained to empty re-enters the selector and takes the refreshed fit', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    // site-2's page-b cites OLD_URL and its row offers it: the first swap
+    // records a grouped pending on the site's open entry.
+    writePageFile(repo, 'site-2', 'page-b', 'article', CITING_BODY);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B], 'page-d': [OLD_URL, NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [OLD_URL, NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const first = await runOpener(repo, OLD_URL);
+    expect(first.code, first.stderr).toBe(0);
+    const site2 = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
+    expect(site2.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
+    // The fit refresh widens the group's row with NEW_C; the second swap
+    // withdraws the pending's only candidate, so it re-enters the
+    // selector and lands on NEW_C (review B F2's two-swap sequence).
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [NEW_A, NEW_B], 'page-d': [NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A, NEW_C] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const second = await runOpener(repo, NEW_A);
+    expect(second.code, second.stderr).toBe(0);
+    const site2After = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
+    expect(site2After.ideas[0].idea.candidate_urls).toEqual([NEW_C]);
+  });
+
+  test('a fixed live pending drained to empty is the post-write halt with the drain persisted', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    await republish(repo, 'site-2');
+    await seedPending(repo, 'site-2', {
+      kind: 'dilutor_refresh', idea_id: 'pend-fixed', replace_url: 'https://old.example/g',
+      candidate_urls: [W4], slugs: ['page-b']
+    });
+    const bodyB = parseMarkdownDocument(
+      fs.readFileSync(path.join(repo.artifact, 'site-2', '04-content', 'pages', 'page-b.md'), 'utf8')
+    ).body;
+    const cycleId = lastCycle(repo).cycle_id;
+    writeJson(path.join(repo.artifact, 'site-2', '04-content', 'update-choices', cycleId, 'pend-fixed.json'), {
+      cycle_id: cycleId, idea_id: 'pend-fixed', candidate_urls: [],
+      judged_sources: [{ slug: 'page-b', body_sha256: sha256(bodyB) }], dilutor_url: null
+    });
+    const ledger = readLedger(repo);
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      withdrawn_dilutors: [{ url: W4, withdrawn_at: '2026-10-01T00:00:00Z', cycle_id: null }]
+    });
+    const halted = await runOpener(repo, W4);
+    expect(halted.code).not.toBe(0);
+    expect(halted.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    const site2 = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
+    expect(site2.ideas[0].idea.candidate_urls).toEqual([]);
+  });
+
+  test('deploy acceptance: swap-written live entries carry the inputs the deploy preflight accepts', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    await republishAll(repo, ['site-1', 'site-2', 'site-3']);
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+
+    const ledger = readLedger(repo);
+    const config = JSON.parse(fs.readFileSync(path.join(repo.control, 'satellite-network-config.json'), 'utf8')) as never;
+    expect(affectedSites(ledger as never, config)).toEqual(['site-1', 'site-2', 'site-3']);
+    // The inputs preflight reads for a live redeploy: renderer build
+    // contract, live state and a non-null open entry. The freshness half of
+    // the contract needs a build record this leaf does not produce.
+    expect(ledgerBuildContract(ledger as never)).toBe('renderer');
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      const site = (ledger.sites as { site_id: string; current_state: string }[]).find((entry) => entry.site_id === siteId)!;
+      expect(site.current_state).toBe('live');
+      const entry = openCycleSite(ledger as never, siteId);
+      expect(entry).toBeDefined();
+      const entrySite = entry!.site as { baseline_revision?: string; baseline_dist_tree_hash?: string };
+      expect(entrySite.baseline_revision).toBe(sha256('rev-' + siteId));
+      expect(entrySite.baseline_dist_tree_hash).toBe(DEPLOYED_OUT);
+    }
+  });
+
+  test('receipt: write and no-write runs state the permanent withdrawal, planned ideas and next build targets', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    await republishAll(repo, ['site-1', 'site-2']);
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const written = JSON.parse(result.stdout) as {
+      withdrawn_url: string; withdrawal_effect: string; affected_sites: string[];
+      ideas: { site_id: string; idea_id: string }[]; not_covered: string[]; written: boolean;
+    };
+    expect(written.written).toBe(true);
+    expect(written.withdrawn_url).toBe(OLD_URL);
+    expect(written.withdrawal_effect).toContain('permanent');
+    expect(written.affected_sites).toEqual(['site-1', 'site-2']);
+    expect(written.ideas.map((entry) => entry.site_id)).toEqual(['site-1']);
+    expect(written.not_covered).not.toContain('site-2');
+
+    const rerun = await runOpener(repo, OLD_URL);
+    expect(rerun.code, rerun.stderr).toBe(0);
+    const quiet = JSON.parse(rerun.stdout) as {
+      withdrawn_url: string; withdrawal_effect: string; affected_sites: string[];
+      ideas: unknown[]; not_covered: string[]; written: boolean;
+    };
+    expect(quiet.written).toBe(false);
+    expect(quiet.withdrawn_url).toBe(OLD_URL);
+    expect(quiet.withdrawal_effect).toContain('permanent');
+    expect(quiet.affected_sites).toEqual(['site-1', 'site-2']);
+    expect(quiet.ideas).toEqual([]);
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      expect(quiet.not_covered).not.toContain(siteId);
+    }
+  });
+
+  test('docs: the header, runbook, liveness halt text and verify remedy name the command for live sites', () => {
+    const opener = fs.readFileSync(path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/predeploy-dilutor-swap.ts'), 'utf8');
+    const header = opener.slice(0, opener.indexOf('import '));
+    expect(header).toContain('live');
+
+    const runbook = fs.readFileSync(path.join(WORKTREE, '.claude/workspaces/seo/satellite-network/runbook.md'), 'utf8');
+    const swapPara = runbook.split('\n').find((line) => line.includes('predeploy_dilutor_swap'))!;
+    expect(swapPara).toContain('live');
+    expect(swapPara).toContain('/satellite-republish');
+    expect(swapPara).toContain('content-review');
+    const verifyPara = runbook.split('\n').find((line) => line.includes('`verify-network`'))!;
+    expect(verifyPara).toContain('predeploy-dilutor-swap.ts');
+    expect(verifyPara).not.toContain('publish cadence');
+
+    const liveness = fs.readFileSync(
+      path.join(WORKTREE, '.claude/skills/test-audit-satellite-network/subroutines/validation/check-dilutor-liveness.md'), 'utf8'
+    );
+    expect(liveness).toContain('predeploy-dilutor-swap.ts');
+    expect(liveness).not.toContain('run-drip-cadence` covers deployed networks');
+
+    const verify = fs.readFileSync(path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/verify-network.ts'), 'utf8');
+    expect(verify).not.toContain('publish cadence');
   });
 });
