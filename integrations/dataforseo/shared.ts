@@ -236,10 +236,15 @@ function loadTasks(ctx: IntegrationContext): Record<string, unknown>[] {
   return tasks;
 }
 
-async function writeManifest(outDir: string, name: string, manifest: Manifest): Promise<void> {
+async function writeManifest(
+  outDir: string,
+  name: string,
+  manifest: Manifest,
+  credentials: DataforseoCredentials
+): Promise<void> {
   const target = path.join(outDir, name);
   const tmp = `${target}.tmp`;
-  await fsp.writeFile(tmp, JSON.stringify(manifest, null, 2), 'utf8');
+  await fsp.writeFile(tmp, scrubSecrets(JSON.stringify(manifest, null, 2), credentials), 'utf8');
   await fsp.rename(tmp, target);
 }
 
@@ -294,7 +299,7 @@ export async function runPaidBatch(
     totals: { spent: 0, highest_single_cost: null, cost_state: 'exact' },
     tasks: rows
   };
-  await writeManifest(outDir, manifestName, manifest);
+  await writeManifest(outDir, manifestName, manifest, credentials);
 
   const totals = manifest.totals;
   let spent = 0;
@@ -321,14 +326,14 @@ export async function runPaidBatch(
   const charged = (): number => spent + nullCharges * (highest ?? 0);
 
   const label = (task: Record<string, unknown>): string =>
-    String(task.keyword ?? task.url ?? JSON.stringify(task));
+    scrubSecrets(String(task.keyword ?? task.url ?? JSON.stringify(task)), credentials);
 
   const settle = async (row: ManifestTaskRow): Promise<void> => {
     if (row.state === 'failed') {
       const signature = String(row.task_status ?? row.http_status ?? 'network');
       signatureCounts.set(signature, (signatureCounts.get(signature) ?? 0) + 1);
     }
-    await writeManifest(outDir, manifestName, manifest);
+    await writeManifest(outDir, manifestName, manifest, credentials);
   };
 
   const apiError = (params: {
@@ -345,7 +350,7 @@ export async function runPaidBatch(
         credentials
       ),
       url: params.url,
-      requestBody: params.requestBody,
+      requestBody: scrubSecrets(params.requestBody, credentials),
       httpStatus: params.httpStatus,
       taskStatus: params.taskStatus,
       responseBody: scrubSecrets(params.responseBody, credentials)
@@ -539,7 +544,7 @@ export async function runPaidBatch(
       break;
     }
   }
-  await writeManifest(outDir, manifestName, manifest);
+  await writeManifest(outDir, manifestName, manifest, credentials);
 
   if (batchError === null && (failed > 0 || skipped > 0)) {
     batchError = new DataforseoBatchError(
