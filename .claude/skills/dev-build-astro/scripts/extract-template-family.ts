@@ -112,6 +112,8 @@ interface CompositionSection {
   consumer?: string;
   conditional?: boolean;
   props?: Record<string, unknown>;
+  image?: unknown;
+  variant?: string;
   images?: unknown[];
   dataSource?: unknown;
   content_atoms?: Array<{ role?: string }>;

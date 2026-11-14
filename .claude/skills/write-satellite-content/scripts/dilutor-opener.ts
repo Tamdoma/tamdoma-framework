@@ -65,7 +65,7 @@ import {
 export interface SwapContext {
   networkId: string;
   artifactRoot: string;
-  config: SatelliteNetworkConfig;
+  config: SatelliteNetworkConfig & { dilutor_count_range: { min: number; max: number } };
   ledger: NetworkLedger;
   eligibility: EligibilityFile;
   eligibleByKey: Map<string, Set<string>>;
@@ -91,7 +91,7 @@ export interface SwapContext {
 
 export async function loadSwapContext(networkId: string): Promise<SwapContext> {
   const artifactRoot = networkArtifactRoot(networkId);
-  const config = await readSatelliteConfig(networkId);
+  const config = (await readSatelliteConfig(networkId)) as SatelliteNetworkConfig & { dilutor_count_range: { min: number; max: number } };
   const ledger = await readNetworkLedger(networkId);
   const eligibility = loadDilutorEligibility(join(artifactRoot, '00-network', 'dilutor-eligibility.json'));
   const citationsBytes = readFileSync(join(artifactRoot, '00-network', 'citations.json'));

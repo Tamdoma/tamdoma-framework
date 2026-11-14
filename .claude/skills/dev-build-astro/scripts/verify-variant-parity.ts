@@ -266,10 +266,11 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
       await ctx.tracing.stop({ path: path.join(opts.out, mode + '-main-trace.zip') });
       await ctx.close();
 
-      for (const [kind, ctxOpts] of [
+      const ctxVariants: [string, { reducedMotion: "reduce" } | { javaScriptEnabled: false }][] = [
         ['reduced-motion', { reducedMotion: 'reduce' as const }],
         ['js-off', { javaScriptEnabled: false }],
-      ]) {
+      ];
+      for (const [kind, ctxOpts] of ctxVariants) {
         const c = await browser.newContext({ viewport: VIEWPORT, ...ctxOpts });
         if (mode === 'forced-fallback' && kind === 'reduced-motion') await c.addInitScript(forceNoTimeline);
         await c.tracing.start({ screenshots: true, snapshots: true });

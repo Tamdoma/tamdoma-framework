@@ -39,10 +39,10 @@ interface SchemaPlan {
   routes: Record<string, { template: string; tokens: Record<string, string> }>;
 }
 
-const fail = (line: string): never => {
+function fail(line: string): never {
   process.stderr.write(line + '\n');
   process.exit(1);
-};
+}
 
 const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 

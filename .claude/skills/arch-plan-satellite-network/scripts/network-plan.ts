@@ -1109,7 +1109,7 @@ async function planSites(
   // so pool or naming-rule edits cannot move a deployed persona. The scan
   // runs before the preview so a bad recorded persona halts naming the site
   // even when the same run would die inside the draw.
-  const updateRun = (initialLedger.update_cycles ?? []).length > 0;
+  const updateRun = ((initialLedger.update_cycles as UpdateCycle[] | null | undefined) ?? []).length > 0;
   const keptPersonas = new Map<string, { doc: Persona; personaPath: string; personaLogPath: string }>();
   if (updateRun) {
     for (const configSite of config.sites) {
@@ -1166,7 +1166,7 @@ async function planSites(
     }
     tallySeeds.push({ site_id: configSite.site_id, urls: dilutorsUrlSet(doc) });
   }
-  const dilutorTally = projectedDilutorTally({ savedFiles: tallySeeds, cycles: initialLedger.update_cycles ?? [] });
+  const dilutorTally = projectedDilutorTally({ savedFiles: tallySeeds, cycles: (initialLedger.update_cycles as UpdateCycle[] | null | undefined) ?? [] });
 
   // Pass 1: every pool-dependent draw (persona cell, contact pair,
   // sitemap group draw with config-order record exclusions, per-page dilutor
@@ -1239,11 +1239,11 @@ async function planSites(
   // domain). A recorded input a site lacks (no persona file, no schema
   // binding) is a mismatch, never a pass.
   if (updateRun) {
-    const refuse = (siteId: string, detail: string): never => {
+    function refuse(siteId: string, detail: string): never {
       const error = new Error('HALT: PLAN_UPDATE_INPUT_REFUSED: ' + siteId + ': ' + detail) as Error & { planSiteId?: string };
       error.planSiteId = siteId;
       throw error;
-    };
+    }
     for (const siteId of affected) {
       try {
         const snapshot = await currentSnapshot(networkId, siteId);

@@ -84,9 +84,9 @@ const laneCheck = (logPath: string): boolean => {
   return decideSpecPath(normalized, ws, categories).allowed;
 };
 
-const fail = (msg: string): never => {
+function fail(msg: string): never {
   throw new Error('batch-lane: ' + msg);
-};
+}
 
 // output_dir resolves through the one resolver unit-outcomes owns: an
 // envelope key spelled with a trailing '/' resolves to the same folder as
@@ -422,9 +422,9 @@ const fit = (args: string[]): number => {
   return 0;
 };
 
-const parseJsonFile = (file: string): Unit => {
+const parseJsonFile = <T>(file: string): T => {
   try {
-    return JSON.parse(readFileSync(file, 'utf8')) as Unit;
+    return JSON.parse(readFileSync(file, 'utf8')) as T;
   } catch (err) {
     return fail('cannot parse ' + file + ': ' + (err instanceof Error ? err.message : String(err)));
   }
@@ -442,13 +442,13 @@ const repair = (args: string[]): number => {
   const gAbs = absPath(gfile);
 
   const { envelope, raw } = parseRepairsEnvelope(rAbs);
-  const gateHandoff: Unit = parseJsonFile(gAbs);
+  const gateHandoff = parseJsonFile<GateHandoffLike>(gAbs);
 
   const gateId = gateHandoff.id;
   if (envelope.gate_handoff_id !== jqRender(gateId)) {
     fail('GATE_HANDOFF_ID_MISMATCH:' + envelope.gate_handoff_id + ':' + jqRender(gateId));
   }
-  const receiptDirs = gateReceiptDirs(gateHandoff as GateHandoffLike);
+  const receiptDirs = gateReceiptDirs(gateHandoff);
   const receiptDir = dirname(rAbs);
   if (!receiptDirs.includes(receiptDir)) {
     fail('GATE_RECEIPT_UNBOUND:' + receiptDir + ':' + receiptDirs[0]);

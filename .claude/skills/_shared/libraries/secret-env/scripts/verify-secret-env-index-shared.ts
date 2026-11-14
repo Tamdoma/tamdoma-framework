@@ -3,18 +3,6 @@ import traverseModule from "@babel/traverse";
 import { isPackSecretEnvReference, isPlainRecord } from "../../../../../hooks/infrastructure/pack-manifest-shared";
 import type { IntegrationConfig } from "../../../../../../integrations/_internal/types";
 
-type BabelNode = {
-  type: string;
-  callee?: BabelNode;
-  arguments?: BabelNode[];
-  name?: string;
-  value?: string;
-};
-
-type BabelPath = {
-  node: BabelNode;
-};
-
 export type DeployAccountsYaml = {
   _schema_version: "1.0.0";
   accounts: Array<Record<string, string | DeployAccountEmdashYaml>>;
@@ -116,12 +104,12 @@ export function collectResolveSecretNamesFromSource(source: string, repoPath: st
   const ast = babelParser.parse(source, { sourceType: "unambiguous", plugins: ["jsx", "typescript"] });
   const names = new Set<string>();
   traverse(ast, {
-    CallExpression(pathRef: BabelPath) {
+    CallExpression(pathRef) {
       const node = pathRef.node;
       if (node.callee?.type !== "Identifier" || node.callee.name !== "resolveSecret") return;
       const firstArgument = node.arguments?.[0];
-      if (firstArgument?.type === "StringLiteral" && ENV_NAME_PATTERN.test(firstArgument.value ?? "")) {
-        names.add(firstArgument.value as string);
+      if (firstArgument?.type === "StringLiteral" && ENV_NAME_PATTERN.test(firstArgument.value)) {
+        names.add(firstArgument.value);
       }
     },
   });

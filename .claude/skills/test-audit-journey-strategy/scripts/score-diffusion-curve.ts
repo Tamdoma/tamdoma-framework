@@ -355,9 +355,9 @@ export const scoreDiffusionCurve = (
       : calibrationCheck(references);
   const outcome: ScorerOutcome = calibration.verdict === "pass"
     ? { state: "calibrated-pass", provenance: "modeled (semantic-mix)" }
-    : calibration.verdict === "fail"
-      ? { state: "calibrated-fail", provenance: "analyst/directional", demotion_reason: "calibration rank-order check failed" }
-      : { state: "demoted", provenance: "analyst/directional", demotion_reason: calibration.reason };
+    : "reason" in calibration
+      ? { state: "demoted", provenance: "analyst/directional", demotion_reason: calibration.reason }
+      : { state: "calibrated-fail", provenance: "analyst/directional", demotion_reason: "calibration rank-order check failed" };
   return {
     bundle_version: "1.0.0",
     scorer_version: SCORER_VERSION,

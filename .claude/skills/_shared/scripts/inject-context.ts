@@ -25,9 +25,9 @@ class CliError extends Error {
   }
 }
 
-const fail = (message: string): never => {
+function fail(message: string): never {
   throw new CliError(`inject-context: ${message}`, 1);
-};
+}
 
 const usage = (form: 'direct' | 'render'): never => {
   throw new CliError(

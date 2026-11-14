@@ -726,7 +726,7 @@ export async function applyOfferRoutes(
   return recordReceiptStep(evidenceDir, receipt, { name: "route_commit", status: "done", ids: [commit], at: new Date().toISOString() });
 }
 
-export async function runAddOfferRoutes(input: AddOfferSchemaInput): Promise<AddOfferReceipt> {
+export async function runAddOfferRoutes(input: Omit<AddOfferSchemaInput, "deployEvidenceDir">): Promise<AddOfferReceipt> {
   const api = createHubApi(input.siteUrl);
   const receipt = await readReceipt(input.evidenceDir, input.offerSlug, toSchemaSlug(input.offerSlug));
   requireDone(receipt, ["draft_entry", "entry_id"], "routes");
