@@ -882,3 +882,24 @@ test('B-F2 persists an unanswered attempt before waiting and retains it after re
   expect(manifest.tasks![0]!.state).toBe('answered');
   expect(manifest.totals!.cost_state).toBe('lower_bound');
 });
+
+test('B-F3 finalizes stopped batches and names the failed or capped task', async () => {
+  const cases: { mode: 'account' | 'identical' | 'cap'; states: string[]; name: string }[] = [
+    { mode: 'account', states: ['failed', 'skipped', 'skipped'], name: 'first keyword' },
+    { mode: 'identical', states: ['failed', 'failed', 'skipped'], name: 'first keyword' },
+    { mode: 'cap', states: ['answered', 'skipped', 'skipped'], name: 'second keyword' }
+  ];
+  for (const entry of cases) {
+    installRuntime(() => entry.mode === 'account' ? new Response('denied', { status: 402 }) :
+      entry.mode === 'identical' ? jsonResponse(200, failBody(40501)) : recordedResponse('serp-live.json'));
+    const out: string = makeOut();
+    const tasks = ['first keyword', 'second keyword', 'third keyword'].map((keyword) => ({ ...SERP_TASK, keyword }));
+    const error: Error = await expectThrow(
+      serp(makeCtx(paidArgs(tasks, { out, 'max-cost': entry.mode === 'cap' ? 0.002 : 1 }))), /.*/
+    );
+    expect(readManifest(out).tasks!.map((row) => row.state)).toEqual(entry.states);
+    expect(error.message).toContain(entry.name);
+    if (entry.mode === 'account') expect(error).toBeInstanceOf(DataforseoApiError);
+    if (entry.mode === 'cap') expect(error).toBeInstanceOf(DataforseoMaxCostError);
+  }
+});
