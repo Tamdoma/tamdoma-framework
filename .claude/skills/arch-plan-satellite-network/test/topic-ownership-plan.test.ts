@@ -132,14 +132,16 @@ test('criterion 1: an invalid ownership record (a config site without a row) sto
   expectRefusedBeforeWrite('TOPIC_OWNERSHIP_INVALID', 'site-3');
 });
 
-test('criterion 1: a not-live network with a recorded plan and no ownership record stops naming the route that has not arrived', async () => {
+test('criterion 1: a not-live network with a recorded plan and no ownership record stops naming the planned-network research invocation', async () => {
   stage();
   writeBoundOwnership(configPath, net00);
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   expect(readLedger().phase_log.some((entry) => entry.phase === 'network-plan' && entry.status === 'completed')).toBe(true);
   rmSync(join(net00, 'pools', 'topic-ownership.json'));
-  expectRefusedBeforeWrite('TOPIC_OWNERSHIP_MISSING', 'predeploy-topic-stock-refresh');
+  const stderr = expectRefusedBeforeWrite('TOPIC_OWNERSHIP_MISSING', 'build-pools.ts --pages plan');
+  expect(stderr).toContain('discovery/topic-ownership');
+  expect(stderr).not.toContain('predeploy-topic-stock-refresh');
 });
 
 test('criterion 1: a network with a deployed site is never asked for ownership; the plan halts as before (PLAN_NETWORK_LIVE)', async () => {

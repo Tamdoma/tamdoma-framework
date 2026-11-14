@@ -42,6 +42,7 @@ import { renderSiteSchema, type Sitemap } from '../scripts/schema-mapper';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import { previewSiteDraws } from '../../_shared/scripts/site-draws';
+import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
 
 const project = createTempProjectRoot('network-plan-');
 const networkId = 'network-plan-2026-q3';
@@ -4738,6 +4739,119 @@ describe('predeploy replan route', () => {
       await writeBuildRecord(siteRoot2, record2);
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
       await expect(assertRendererBuildFresh(siteRoot2, record2.dist_tree_hash, siteUrl2)).resolves.toBe(record2.dist_tree_hash);
+    }, { timeout: 300000 });
+
+    // predeploy-topic-stock-refresh criterion 4: the fitted replan (themed
+    // stock appended by prospective research, a hand-written judgment frozen
+    // by the owned build, fit and facts judged again under --pages plan) is
+    // the input; the existing forecast, content prep and build freshness
+    // steps redo only what it changed.
+    test('stock c4: after a fitted stock replan, forecast, content prep and build freshness redo changed pages and keep unchanged ones', async () => {
+      const configPath = await setupForecastNetwork();
+      await finishAllPages(['site-1', 'site-2']);
+      const net00 = join(artifactRoot, '00-network');
+      // build-pools reads the ledger beside the config: run it on the
+      // control-root copy of the same config bytes.
+      const researchConfig = join(controlRoot, 'satellite-network-config.json');
+      copyFileSync(configPath, researchConfig);
+
+      const builds = new Map<string, { hash: string; url: string; inputs: Record<string, string> }>();
+      for (const siteId of ['site-1', 'site-2']) {
+        const siteRoot = join(artifactRoot, siteId);
+        const distDir = join(siteRoot, '07-build', 'dist');
+        mkdirSync(join(distDir, 'assets'), { recursive: true });
+        writeFileSync(join(distDir, 'index.html'), '<html>built ' + siteId + '</html>');
+        const url = 'https://' + (readLedger().sites.find((site) => site.site_id === siteId)?.domain?.name ?? siteId + '.example');
+        const inputs = await currentBuildInputHashes(siteRoot);
+        const hash = await treeHash(distDir, []);
+        await writeBuildRecord(siteRoot, { _schema_version: '1.0.0', site_id: siteId, renderer_version: '1.20.0', site_url: url, dist_tree_hash: hash, input_hashes: inputs, built_at: NOW });
+        builds.set(siteId, { hash, url, inputs: inputs as unknown as Record<string, string> });
+      }
+      const briefHashes = (siteId: string): Map<string, string> => {
+        const dir = join(artifactRoot, siteId, '04-content', 'briefs');
+        const map = new Map<string, string>();
+        if (!existsSync(dir)) return map;
+        for (const name of readdirSync(dir)) if (name.endsWith('.json')) map.set(name.slice(0, -5), sha256(readFileSync(join(dir, name))));
+        return map;
+      };
+      const briefsBefore = new Map(['site-1', 'site-2'].map((siteId) => [siteId, briefHashes(siteId)]));
+
+      // Hand-written themed additions: one new topic hub group sized like
+      // the fixture's groups, route key copied from the frozen hub.
+      const frozen = JSON.parse(readFileSync(join(poolsDir, 'page-records.json'), 'utf8')) as { records: PageRecord[] };
+      const hub = frozen.records.find((entry) => entry.page_kind === 'topic_hub')!;
+      const childrenPerGroup = frozen.records.filter((entry) => entry.page_kind === 'article' && entry.group === hub.group).length;
+      const source = { source_url: 'https://stock.example.com/themed-hvac-research', observed_at: '2026-11-13' };
+      const words = ['ductless', 'zoning', 'airflow', 'humidity', 'filters', 'registers', 'returns', 'dampers', 'insulation', 'sealing'];
+      const additions = [
+        { subject: 'ductless mini split upkeep', title: 'Ductless Mini Split Upkeep', slug: 'ductless-mini-split-upkeep-hub', group: 'Ductless Systems', page_kind: 'topic_hub', route_key: hub.route_key, ...source },
+        ...Array.from({ length: childrenPerGroup }, (_v, index) => ({
+          subject: 'ductless ' + words[index] + ' care',
+          title: 'Ductless ' + words[index][0].toUpperCase() + words[index].slice(1) + ' Care',
+          slug: 'ductless-' + words[index] + '-care',
+          group: 'Ductless Systems',
+          page_kind: 'article',
+          route_key: frozen.records.find((entry) => entry.page_kind === 'article')!.route_key,
+          ...source
+        }))
+      ];
+      const observationsPath = join(net00, 'stock-observations.json');
+      writeJson(observationsPath, { network_id: networkId, name_topics: [], slug_pools: [], qa_questions: [], qa_topics: [], neighborhoods: [], qa_geo_scopes: [], page_records: additions, citations: [] });
+      const build = async (extra: string[]): Promise<{ code: number; stdout: string; stderr: string }> => {
+        let stdout = '';
+        let stderr = '';
+        const code = await buildPoolsMain(['--network-config', researchConfig, '--observations', observationsPath, '--output-dir', net00, '--pages', 'plan', ...extra], (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
+        return { code, stdout, stderr };
+      };
+      const plain = await build([]);
+      expect(plain.code, 'the plain prospective build passes: ' + plain.stderr).toBe(0);
+      const bindingLine = plain.stdout.split('\n').find((line) => line.startsWith('ownership binding: '));
+      expect(bindingLine, 'the plain prospective build prints the binding: ' + plain.stdout).toBeDefined();
+
+      // The themed judgment: the frozen rows, the new group to site-1, and
+      // site-1's first drawn hub left unowned so the replan moves pages.
+      const ownership = JSON.parse(readFileSync(join(poolsDir, 'topic-ownership.json'), 'utf8')) as { sites: TopicOwnershipRow[] };
+      const droppedHub = (loadSitemap(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json')).pages as Array<{ page_kind: string; record_id?: string }>)
+        .find((page) => page.page_kind === 'topic_hub')?.record_id as string;
+      expect(droppedHub, 'site-1 drew a topic hub').toBeDefined();
+      const rows = ownership.sites.map((row) => (row.site_id === 'site-1'
+        ? { ...row, record_ids: [...row.record_ids.filter((id) => id !== droppedHub), ...additions.map((entry) => entry.slug)] }
+        : row));
+      const judgmentsPath = join(net00, 'topic-ownership-judgments.json');
+      writeJson(judgmentsPath, { _schema_version: '1.0.0', binding: JSON.parse((bindingLine as string).slice('ownership binding: '.length)), sites: rows });
+      const owned = await build(['--ownership', judgmentsPath]);
+      expect(owned.code, 'the owned prospective build passes: ' + owned.stderr + owned.stdout).toBe(0);
+      await writeAllEligible(configPath, net00, ledgerPath, NOW_RERUN);
+
+      const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+      expect(sitemapPages('site-1').some((page) => (page as { record_id?: string }).record_id === droppedHub), 'the unowned hub leaves site-1').toBe(false);
+
+      const prep = await runPrep();
+      expect(prep.code, 'prep emits after the fitted replan, got ' + prep.stderr).toBe(0);
+      const emitted = emittedUnitIds();
+      let kept = 0;
+      for (const siteId of ['site-1', 'site-2']) {
+        const after = briefHashes(siteId);
+        const moved = [...after.entries()].filter(([slug, hash]) => briefsBefore.get(siteId)!.get(slug) !== hash).map(([slug]) => slug).sort();
+        const siteEmitted = emitted.filter((id) => id.startsWith(siteId + '/')).map((id) => id.split('/')[1]).sort();
+        expect(siteEmitted, siteId + ': content prep emits exactly the pages whose recorded input moved').toEqual(moved);
+        const redo = previewRedo(report, siteId);
+        expect(siteEmitted, siteId + ': the emit list equals the forecast').toEqual(redo.emit.map((path) => path.replace(new RegExp('^' + siteId + '/04-content/pages/'), '').replace(/\.md$/, '')).sort());
+        for (const rel of redo.del) expect(existsSync(join(artifactRoot, rel)), 'the dropped file is deleted: ' + rel).toBe(false);
+        kept += sitemapPages(siteId).filter((page) => !siteEmitted.includes(page.slug)).length;
+      }
+      expect(emitted.filter((id) => id.startsWith('site-1/')).length, 'the fitted replan redoes site-1 pages').toBeGreaterThan(0);
+      expect(kept, 'finished pages whose inputs did not change stay finished').toBeGreaterThan(0);
+
+      const freshness = async (siteId: string): Promise<string> => assertRendererBuildFresh(join(artifactRoot, siteId), builds.get(siteId)!.hash, builds.get(siteId)!.url).then(() => 'accepted', (error: Error) => error.message);
+      const site1 = await freshness('site-1');
+      expect(site1, 'site-1\'s pre-replan build is refused').toContain('STALE_BUILD_DETECTED');
+      expect(site1, 'the refusal names the changed sitemap').toContain('sitemap');
+      // site-2 draws no topic record: its hashed build inputs stay put and
+      // its earlier build stays accepted.
+      expect(await currentBuildInputHashes(join(artifactRoot, 'site-2')), 'site-2 build inputs unchanged by the fitted replan').toEqual(builds.get('site-2')!.inputs as never);
+      expect(await freshness('site-2'), 'site-2\'s earlier build stays accepted').toBe('accepted');
     }, { timeout: 300000 });
   });
 });
