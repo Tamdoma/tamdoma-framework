@@ -167,7 +167,8 @@ function settleOutcome(
       },
       phase_log: [...log.phase_log, { phase: "register", status: "failed", timestamp: now(), halt_reason: "CF_REGISTRATION_REJECTED" }],
     });
-    throw new DomainPurchaseHalt("CF_REGISTRATION_REJECTED", `The registrar workflow for ${log.domain} reached a non-success state.${error?.message ? ` Reason: ${error.message}` : ""}`, { site_id: log.site_id, domain: log.domain, error_code: error?.code ?? "", _purchase_run_id: log._purchase_run_id });
+    const cause = [error?.code, error?.message].filter((part): part is string => typeof part === "string" && part.length > 0).join(": ");
+    throw new DomainPurchaseHalt("CF_REGISTRATION_REJECTED", `The registrar workflow for ${log.domain} failed.${cause.length > 0 ? ` Cause: ${cause}.` : ""} The remaining sites of this run were not run. Next: review the cause, move 08-domain/purchase_log.json to 08-domain/superseded-${log.domain}-<utc>.json, rerun.`, { site_id: log.site_id, domain: log.domain, error_code: error?.code ?? "", _purchase_run_id: log._purchase_run_id });
   }
   if (outcome.kind === "action_required") {
     const action = typeof outcome.status.context.action === "string" ? outcome.status.context.action : "";
@@ -191,6 +192,22 @@ function settleOutcome(
   });
   const last = outcome.attempts.at(-1);
   throw new DomainPurchaseHalt("CF_REGISTRATION_PENDING", `The registration request for ${log.domain} is unconfirmed; the log stays registering and the next run reconciles it.`, { site_id: log.site_id, domain: log.domain, last_raw_state: String(last?.reply_state ?? last?.error ?? "unknown") });
+}
+
+// The recorded cause of a 'failed' log: the newest attempt whose raw reply
+// parses to state 'failed' carries the registrar's error object. Attempts
+// that do not parse are skipped; a log with no failed read reports null.
+function readFailedCause(log: LivePurchaseLog): { code: string | null; message: string | null } | null {
+  const attempts = log.registration_response?.attempts ?? [];
+  for (let index = attempts.length - 1; index >= 0; index -= 1) {
+    const parsed = parseRegistrationStatus(attempts[index].raw_reply);
+    if (parsed.ok && parsed.value.state === "failed") return parsed.value.error;
+  }
+  return null;
+}
+
+function failedOutcome(siteId: string, halt: DomainPurchaseHalt): SiteOutcome {
+  return { site_id: siteId, result: "failed", code: halt.code, message: halt.message, context: halt.context };
 }
 
 // Reconcile a live 'registering' log: the POST already happened on an earlier
@@ -316,6 +333,7 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
     "PURCHASE_LOG_OCCUPIED",
     "PURCHASE_COST_UNKNOWN",
     "CF_BILLING_CURRENCY_MISMATCH",
+    "CF_REGISTRATION_REJECTED",
     "NETWORK_TOTAL_SPEND_CAP_EXCEEDED",
     "SATELLITE_ILLEGAL_SITE_TRANSITION",
     "PURCHASE_CAPS_MISSING",
@@ -368,7 +386,14 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
 
         if (log !== null) {
           if (log.status === "failed") {
-            throw new DomainPurchaseHalt("CF_REGISTRATION_REJECTED", `The last recorded registration run for ${log.domain} failed and the log was not superseded.`, { site_id: site.site_id, domain: log.domain, _purchase_run_id: log._purchase_run_id });
+            // D3/D4: a stale 'failed' log is site-scoped: this site is
+            // recorded failed with the cause read back from the log, and
+            // the rest of the run proceeds.
+            const cause = readFailedCause(log);
+            const causeText = [cause?.code, cause?.message].filter((part): part is string => typeof part === "string" && part.length > 0).join(": ");
+            const halt = new DomainPurchaseHalt("CF_REGISTRATION_REJECTED", `The last recorded registration run for ${log.domain} failed and the log was not superseded. ${causeText.length > 0 ? causeText : "cause not recorded in this log"}. Next: review the cause, move 08-domain/purchase_log.json to 08-domain/superseded-${log.domain}-<utc>.json, rerun.`, { site_id: site.site_id, domain: log.domain, error_code: cause?.code ?? "", _purchase_run_id: log._purchase_run_id });
+            siteOutcomes.push(failedOutcome(site.site_id, halt));
+            continue;
           }
           if (log.status === "registered" || log.status === "zone_ready" || log.status === "domain_ready") {
             await markPurchased(site.site_id);
@@ -468,14 +493,14 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
           if (RUN_SCOPED_HALTS.has(error.code)) {
             // Run-scoped: record this site's failure, mark the rest not_run,
             // carry every outcome on the halt, and stop the run now.
-            siteOutcomes.push({ site_id: site.site_id, result: "failed", code: error.code, message: error.message, context: error.context });
+            siteOutcomes.push(failedOutcome(site.site_id, error));
             for (const rest of workSet.slice(workSet.indexOf(site) + 1)) {
               siteOutcomes.push({ site_id: rest.site_id, result: "not_run" });
             }
             error.site_outcomes = [...siteOutcomes];
             throw error;
           }
-          siteOutcomes.push({ site_id: site.site_id, result: "failed", code: error.code, message: error.message, context: error.context });
+          siteOutcomes.push(failedOutcome(site.site_id, error));
           continue;
         }
         throw error;
@@ -490,7 +515,10 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
 
   const unready = siteOutcomes.filter((o) => o.result === "failed").map((o) => o.site_id);
   if (unready.length > 0) {
-    const siteHalts = siteOutcomes.filter((o) => o.result === "failed").map((o) => `${o.site_id}: ${o.code ?? "UNKNOWN"}`).join("; ");
+    const siteHalts = siteOutcomes.filter((o) => o.result === "failed").map((o) => {
+      const errorCode = typeof o.context?.error_code === "string" && o.context.error_code.length > 0 ? ` (${o.context.error_code})` : "";
+      return `${o.site_id}: ${o.code ?? "UNKNOWN"}${errorCode}`;
+    }).join("; ");
     const halt = new DomainPurchaseHalt("NETWORK_INCOMPLETE", `Purchase finished with sites lacking a ready domain (${siteHalts}).`, { sites: unready.join(","), pending_count: unready.length, site_halts: siteHalts });
     halt.site_outcomes = siteOutcomes;
     throw halt;
