@@ -85,9 +85,9 @@ Cadence recommendation: 2-4 spoke articles per month per pillar.
 
 Two URL strategies depending on preference:
 
-**Strategy A -- Nested (recommended for clarity):**
+**Strategy A -- Resources hub:**
 - Pillar: `/resources/[pillar-slug]`
-- Spoke: `/resources/[pillar-slug]/[article-slug]`
+- Spoke: `/resources/[article-slug]`
 
 **Strategy B -- Flat (recommended for blogs):**
 - Pillar: `/blog/[pillar-slug]`
@@ -96,9 +96,9 @@ Two URL strategies depending on preference:
 | Page Type | Strategy A | Strategy B |
 |-----------|-----------|-----------|
 | Pillar | /resources/project-management | /blog/project-management-guide |
-| Spoke | /resources/project-management/scope-creep | /blog/how-to-manage-scope-creep |
+| Spoke | /resources/scope-creep | /blog/how-to-manage-scope-creep |
 
-Choose one strategy and apply consistently. Strategy A creates clearer topical clusters in URL structure. Strategy B is simpler but relies on internal linking alone for cluster signals.
+Choose one strategy and apply consistently. Both strategies rely on internal linking for cluster signals. URLs follow the URL Rule in `kit/contracts.md`.
 
 **pageType assignments:**
 - Pillar pages: pageType = RESOURCE

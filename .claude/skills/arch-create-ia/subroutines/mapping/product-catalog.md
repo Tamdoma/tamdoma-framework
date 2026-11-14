@@ -81,15 +81,14 @@ Assign each product to exactly one parent (category, subcategory, department or 
 
 ### ECOM-1f: Determine URL Strategy
 
-Choose between flat and hierarchical URL structures:
+One strategy for every catalog size, following the URL Rule in `kit/contracts.md`:
 
-| Strategy | Pattern | Best For | pageType |
-|----------|---------|----------|----------|
-| **Flat** | `/products/[slug]` | Small catalogs (< 50), simple navigation | PRODUCT |
-| **Hierarchical** | `/shop/[dept]/[cat]/[product]` | Large catalogs (500+), deep taxonomy | PRODUCT (products), CATEGORY (categories) |
-| **Hybrid** | `/shop/[cat]/[product]` | Medium catalogs (50-500), balanced depth | PRODUCT (products), CATEGORY (categories) |
+| Page | Pattern | pageType |
+|------|---------|----------|
+| Product | `/products/[slug]` | PRODUCT |
+| Department, category, subcategory | `/shop/[slug]` (unique slug per level) | CATEGORY |
 
-**Decision rule:** Match URL depth to taxonomy depth. Flat catalogs get flat URLs; deep catalogs get hierarchical URLs.
+Taxonomy hierarchy lives in breadcrumbs and navigation.
 
 ### ECOM-1g: Map Breadcrumb Trails
 

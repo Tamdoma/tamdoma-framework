@@ -13,7 +13,7 @@ National brands differ from local businesses:
 - **SEO Strategy**: Topical authority and content clusters (not geographic entity vectors)
 - **Page Types**: Solution, industry, resource/blog, case study (not location, service-area)
 - **Keywords**: `[solution]`, `[industry] + [solution]` (not `[service] in [city]`)
-- **IA Depth**: 3-4 levels, solution-first nav (not flat 2-level, location-first)
+- **IA Depth**: solution-first nav (not location-first); URLs follow the URL Rule in `kit/contracts.md`
 - **Content Model**: Content hub with pillar + spoke architecture (not static pages)
 - **Conversion**: Demo, trial, gated content, contact sales (not phone, form, walk-in)
 
@@ -34,7 +34,7 @@ Invoke `subroutines/mapping/solution-hierarchy.md`.
 - Identify 3-7 core solutions/products
 - Group solutions by buyer persona or problem area
 - Each solution becomes a dedicated page at `/solutions/[slug]`
-- Optional: sub-solution pages at `/solutions/[solution]/[feature]`
+- Optional: feature pages at `/solutions/[solution]-[feature]` when the page-or-section decision makes one
 
 ### NAT-B2B-2. Map Industry Verticals
 
@@ -52,7 +52,7 @@ Invoke `subroutines/mapping/content-hub.md`.
 - Identify 3-5 pillar topics (broad, high-volume keywords)
 - Map 5-10 spoke articles per pillar (long-tail keywords)
 - Pillar pages at `/resources/[pillar-slug]`
-- Spoke articles at `/resources/[pillar-slug]/[article-slug]` or `/blog/[slug]`
+- Spoke articles at `/resources/[slug]` or `/blog/[slug]`
 - Every spoke links back to its pillar; pillar links to all spokes
 
 ### NAT-B2B-4. Assign Template Types
@@ -96,7 +96,7 @@ Invoke `subroutines/mapping/content-hub.md`.
 Same as B2B but consumer-focused:
 - Pillar topics align with consumer pain points
 - Spoke articles are how-to guides, tips, comparisons
-- Content at `/blog/[slug]` or `/learn/[topic]/[slug]`
+- Content at `/blog/[slug]`
 
 ### NAT-B2C-3. Assign Template Types
 
@@ -126,14 +126,14 @@ Same as B2B but consumer-focused:
 
 ### 3. Create URL Structure
 
-Invoke `subroutines/structure/url-design.md` with `max_depth: 4`.
+Invoke `subroutines/structure/url-design.md`. URLs follow the URL Rule in `kit/contracts.md`.
 
 URL patterns:
 - `/solutions/[slug]` — solution pages
-- `/solutions/[solution]/[feature]` — sub-solution (3 levels)
+- `/solutions/[solution]-[feature]` — feature page
 - `/industries/[slug]` — industry pages
 - `/resources/[pillar]` — pillar pages
-- `/resources/[pillar]/[article]` — spoke articles (3 levels)
+- `/resources/[slug]` — spoke articles
 - `/blog/[slug]` — standalone blog posts
 - `/case-studies/[slug]` — case studies
 - `/pricing` — pricing page
@@ -152,7 +152,7 @@ Run through all validation items.
 ### Common
 - [ ] Architecture.md AND navigation.md created
 - [ ] Every page has exactly one template type
-- [ ] All URLs max 3 levels (exception: deep resource hierarchies = 4)
+- [ ] Every new URL follows the URL Rule in `kit/contracts.md`; kept live URLs stay unchanged
 - [ ] No duplicate URLs
 - [ ] Navigation.md URLs match architecture.md
 - [ ] Site Tree Diagram uses correct national emojis

@@ -24,7 +24,7 @@ The addon adds a **Shop section** to the existing IA. It does NOT replace the pr
 ### What Gets Added
 
 1. **Shop Hub Page** — `/shop` (CUSTOM type)
-2. **Product Pages** — `/shop/[category]/[product]` or `/products/[slug]` (🛒 PRODUCT)
+2. **Product Pages** — `/products/[slug]` (🛒 PRODUCT)
 3. **Category Pages** — `/shop/[category]` (📦 CATEGORY, only if 10+ products)
 4. **Minimal Checkout Flow** — `/cart`, `/checkout` (⚙️ FUNCTIONAL)
 5. **Policy Pages** — `/shipping`, `/returns` (📄 SECONDARY, if not already present)

@@ -41,10 +41,10 @@ project: [project-name]
 🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
 ├── 📂 Shop | /shop | CUSTOM | CUSTOM | "[head term or the hub's own keyword]"
 │   ├── 📦 [Department 1] | /shop/[dept-slug] | CATEGORY | CATEGORY | "[department keyword]"
-│   │   ├── 📦 [Category 1] | /shop/[dept]/[cat] | CATEGORY | CATEGORY | "[category keyword]"
+│   │   ├── 📦 [Category 1] | /shop/[cat-slug] | CATEGORY | CATEGORY | "[category keyword]"
 │   │   │   ├── 🛒 [Product] | /products/[slug] | PRODUCT | PRODUCT | "[product name]"
 │   │   │   └── 🛒 [Product] | /products/[slug] | PRODUCT | PRODUCT | "[product name]"
-│   │   └── 📦 [Category 2] | /shop/[dept]/[cat] | CATEGORY | CATEGORY | "[category keyword]"
+│   │   └── 📦 [Category 2] | /shop/[cat-slug] | CATEGORY | CATEGORY | "[category keyword]"
 │   └── 📦 [Department 2] | /shop/[dept-slug] | CATEGORY | CATEGORY | "[department keyword]"
 ├── 📂 Collections | /collections | CUSTOM | CUSTOM | "[collections keyword]"
 │   ├── 🏷️ [Collection 1] | /collections/[slug] | COLLECTION | COLLECTION | "[collection keyword]"
@@ -94,6 +94,6 @@ project: [project-name]
 ## Handoff Notes
 
 - **Completed:** [what was done]
-- **Decisions:** [catalog URL strategy (flat/hierarchical), collection strategy]
+- **Decisions:** [collection strategy]
 - **Content Strategy:** [buying guides and comparison pages planned]
 - **Open:** [questions or incomplete items]

@@ -13,7 +13,7 @@ Standalone e-commerce sites differ from local and national:
 - **SEO Strategy**: Product-focused keywords, category page authority, buying intent content
 - **Page Types**: Product, category, collection, buying guide, comparison, functional (cart/checkout/account)
 - **Keywords**: `[product name]`, `buy [product]`, `best [category] for [use case]`
-- **IA Depth**: 3-5 levels (department → category → subcategory → product)
+- **IA Depth**: taxonomy department → category → subcategory, shown in navigation and breadcrumbs; URLs follow the URL Rule in `kit/contracts.md`
 - **Content Model**: Product catalog + content-commerce hybrid (buying guides, comparisons)
 - **Conversion**: Add to cart, buy now, compare options
 
@@ -33,18 +33,13 @@ Invoke `subroutines/mapping/product-catalog.md`.
 
 Build the catalog taxonomy:
 - **Departments** (top level): 3-8 major product groupings
-  - URL: `/shop/[department]`
+  - URL: `/shop/[slug]`
 - **Categories** (second level): 3-10 per department
-  - URL: `/shop/[department]/[category]`
+  - URL: `/shop/[slug]` (unique slug, e.g. `/shop/camping-tents`)
 - **Subcategories** (optional third level): only if catalog is deep
-  - URL: `/shop/[department]/[category]/[subcategory]`
+  - URL: `/shop/[slug]` (unique slug)
 - **Products** (leaf level): individual product pages
-  - URL: `/products/[slug]` (flat) OR `/shop/[department]/[category]/[product]` (hierarchical)
-
-Decision: flat vs hierarchical product URLs depends on catalog size:
-- < 50 products: flat `/products/[slug]` recommended
-- 50-500 products: hierarchical under category
-- 500+ products: hierarchical with subcategories
+  - URL: `/products/[slug]`
 
 ### ECOM-2. Map Collection and Brand Pages
 
@@ -128,13 +123,12 @@ Follow Keyword Ownership in `kit/contracts.md`. Give each page the query it answ
 
 ### 3. Create URL Structure
 
-Invoke `subroutines/structure/url-design.md` with `max_depth: 5`.
+Invoke `subroutines/structure/url-design.md`. URLs follow the URL Rule in `kit/contracts.md`.
 
 E-commerce URL patterns:
 - `/shop` — Shop hub
-- `/shop/[department]` — Department page
-- `/shop/[department]/[category]` — Category page
-- `/products/[slug]` — Product page (flat) or `/shop/.../[product]` (hierarchical)
+- `/shop/[slug]` — Department, category or subcategory page (unique slug per level)
+- `/products/[slug]` — Product page
 - `/collections/[slug]` — Collection page
 - `/brands/[slug]` — Brand page
 - `/guides/[slug]` — Buying guide
@@ -160,7 +154,7 @@ Use e-commerce emoji set: 🛒 PRODUCT, 📦 CATEGORY, 🏷️ COLLECTION, 📖 
 ### Catalog Structure
 - [ ] Catalog taxonomy is consistent (no orphaned products)
 - [ ] Every category page answers a query that differs from each of its products; a product without such a category sits directly under its parent and is reachable from Shop
-- [ ] Product URLs are accessible and follow chosen pattern (flat or hierarchical)
+- [ ] Product URLs are `/products/[slug]`
 - [ ] Collections cross-link to product pages
 
 ### Keywords
