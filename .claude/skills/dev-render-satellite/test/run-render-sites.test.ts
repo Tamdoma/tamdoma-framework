@@ -55,8 +55,8 @@ const PACKAGE_RENDERERS = (() => {
 	return versions.filter((name) => !existsSync(join(dir, name, "modules.json")));
 })();
 const CURRENT_PACKAGE_RENDERER = RENDERER_VERSION;
-const PREVIOUS_RENDERER = PACKAGE_RENDERERS[PACKAGE_RENDERERS.length - 2] === RENDERER_VERSION
-	? PACKAGE_RENDERERS[PACKAGE_RENDERERS.length - 3]
+const PREVIOUS_RENDERER = PACKAGE_RENDERERS[PACKAGE_RENDERERS.length - 1] === RENDERER_VERSION
+	? PACKAGE_RENDERERS[PACKAGE_RENDERERS.length - 2]
 	: PACKAGE_RENDERERS[PACKAGE_RENDERERS.length - 1];
 const RUNS = mkdtempSync(join(tmpdir(), "render-sites-tests-"));
 const SEED = join(RUNS, "seed");
@@ -308,14 +308,17 @@ describe("dev-render-satellite e2e", () => {
 					/^logo\..*\.svg$/.test(name),
 				),
 			).toBe(false);
-			// scriptless-menu (#623): no inline script survives — every script
-			// on a current-renderer page is JSON-LD.
+			// scriptless-menu (#623): these fixture sites are pinned to frozen
+			// 1.11.3, whose bundle keeps its menu Escape handler — exactly one
+			// inline script survives on pinned output; every other script is
+			// JSON-LD.
 			const inlineScripts = [
 				...html.matchAll(
 					/<script(?![^>]*ld\+json)[^>]*>([\s\S]*?)<\/script>/gi,
 				),
 			];
-			expect(inlineScripts.length).toBe(0);
+			expect(inlineScripts.length).toBe(1);
+			expect(inlineScripts[0]?.[1]).toContain("menu.open = false");
 			expect(html).not.toContain('name="generator"');
 		}
 		// network comparison wrote its readiness artifact (criterion 2)
