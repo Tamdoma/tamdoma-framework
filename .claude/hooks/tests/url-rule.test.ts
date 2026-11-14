@@ -189,7 +189,10 @@ const decisionsText = (ia: string): string => {
   return lines.slice(start, end === -1 ? lines.length : end).join('\n');
 };
 
-describe('criterion 5: recorded arch-create-ia default-route session over a local business with live URLs', () => {
+// Skipped (operator decision OA1, 2026-11-14): fixtures/url-rule-local predates the review-B F1 fix
+// (dcc7c749ab), which changed plb-locations, sab-service-areas and location-page-guide in its re-record
+// trigger. The re-record is deferred and the operator checks criterion 5 live.
+describe.skip('criterion 5: recorded arch-create-ia default-route session over a local business with live URLs', () => {
   test('criterion 5: the recording holds records, handoff, revision, launch command, transcript and IA, and ran on the URL Rule', () => {
     const { rows } = recording(LOCAL_REC);
     expect(rows.length).toBeGreaterThan(0);
