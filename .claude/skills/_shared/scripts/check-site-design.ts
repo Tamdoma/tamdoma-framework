@@ -355,10 +355,7 @@ if (violations.length === 0) {
   const pkg = parsedPkg ?? parseSitePackage(readFileSync(join(packageDir, 'manifest.json'), 'utf8'));
   violations.push(...checkPackageRender(packageDir, pkg));
   if (unknownPinning !== undefined) {
-    violations.push({
-      rule: 'SITE_PACKAGE_PINNING',
-      detail: specPath + ': pinning ' + unknownPinning + ' is not sticky or static',
-    });
+    violations.push(new SitePackageViolation('SITE_PACKAGE_PINNING', specPath + ': pinning ' + unknownPinning + ' is not sticky or static'));
   }
   if (declaredPinning !== undefined) {
     violations.push(...checkPackagePinning(packageDir, pkg, declaredPinning));
