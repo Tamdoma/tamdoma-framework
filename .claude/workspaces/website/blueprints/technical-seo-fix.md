@@ -148,27 +148,6 @@ consumers:
 - Matching execution plan entry in `execution-plan.md`
 - Applied code change recorded in the execution log
 
-## Phase Contracts
-
-### Blocking
-
-| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
-|---|---|---|---|---|---|---|---|---|---|
-| `technical-seo-fix-discovery-review-handoff` | deliverable-discovery | review-and-plan | - | - | handoff-schema | hook | validate-handoff-schema | PCC-TSF-001 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `technical-seo-fix-review-apply-handoff` | review-and-plan | apply-approved-fixes | - | - | handoff-schema | hook | validate-handoff-schema | PCC-TSF-002 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `technical-seo-fix-apply-verify-remediation` | apply-approved-fixes | verify-applied-fixes | - | - | test-verify | verification-phase | verify-applied-fixes | PCC-TSF-003 | .claude/skills/test-verify/subroutines/verify/remediation-coverage.md |
-| `technical-seo-fix-verify-finalize-handoff` | verify-applied-fixes | consumption-finalize | - | - | handoff-schema | hook | validate-handoff-schema | PCC-TSF-004 | .claude/hooks/validation/validate-handoff-schema.ts |
-
-### Advisory
-
-| id | produced_by | consumed_by | reason_blocking_not_owned |
-|---|---|---|---|
-
-### No Blocking Cross-Phase Contract
-
-| phase | reason_no_blocking_contract |
-|---|---|
-
 ## Constraints
 
 - V1 targets Astro-based sites through `dev-build-astro` only

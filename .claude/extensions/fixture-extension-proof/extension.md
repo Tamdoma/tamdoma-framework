@@ -22,14 +22,6 @@ capture phase names `route: fixture-final`, which resolves to
 which resolves to `verify/invariant-adherence`; both subroutine files exist on
 disk under `.claude/skills/test-verify/subroutines/verify/`.
 
-## Phase Contracts
-
-### Coverage
-
-| produced_by | consumed_by |
-|---|---|
-| fixture-evidence-capture | fixture-evidence-review |
-
 ## Worked Derivation
 
 The effective sequence is a pure function of blueprint + registry + selected

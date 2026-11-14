@@ -47,48 +47,10 @@ function minimalContract(): string {
   ].join('\n');
 }
 
-function blueprintRows(): FixtureTree {
-  const row = '| `section-shape-alignment` | composition-maps | development-data-extraction | - | - | framework-verify | framework-verify-script | framework:verify | SCA-FIX-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |';
-  const content = [
-    '---',
-    'phases:',
-    '  - name: composition-maps',
-    '  - name: development-data-extraction',
-    '---',
-    '',
-    '## Phase Contracts',
-    '',
-    '### Blocking',
-    '',
-    '| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |',
-    '|---|---|---|---|---|---|---|---|---|---|',
-    row,
-    'Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.',
-    '',
-    '### Advisory',
-    '',
-    '| id | produced_by | consumed_by | reason_blocking_not_owned |',
-    '|---|---|---|---|',
-    '',
-    '### No Blocking Cross-Phase Contract',
-    '',
-    '| phase | reason_no_blocking_contract |',
-    '|---|---|'
-  ].join('\n');
-  return {
-    '.claude/workspaces/global/blueprints/_template.md': content,
-    '.claude/workspaces/website/blueprints/local-business-website.md': content,
-    '.claude/workspaces/website/blueprints/national-brand-website.md': content,
-    '.claude/workspaces/website/blueprints/ecommerce-website.md': content,
-    '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md': content
-  };
-}
-
 function fixtureTree(fixtureJson: string): FixtureTree {
   return {
     '.claude/skills/_shared/schemas/section-shape-contract.ts': minimalContract(),
-    '.claude/hooks/scripts/fixtures/section-shape-alignment/01-fixture/fixture.json': fixtureJson,
-    ...blueprintRows()
+    '.claude/hooks/scripts/fixtures/section-shape-alignment/01-fixture/fixture.json': fixtureJson
   };
 }
 
@@ -158,6 +120,27 @@ test('T04 report mode emits legacy flat-consumer findings from Astro templates',
   const report = scanRepo({ root, reportMode: true });
   expect(toExitCode(report) === 0, `Expected report-only exit 0, got ${toExitCode(report)}`).toBe(true);
   expect(report.legacy_findings.some((finding) => finding.kind === 'LEGACY_FLAT_CONSUMER'), 'Expected legacy flat-consumer finding').toBe(true);
+});
+
+test('T06 writer markdown mismatching its declared role is refused when the fixture does not expect it', () => {
+  const root = setupFixture({
+    '.claude/skills/_shared/schemas/section-shape-contract.ts': minimalContract(),
+    '.claude/hooks/scripts/fixtures/section-shape-alignment/01-mismatch/fixture.json': JSON.stringify({
+      name: 'writer-mismatch',
+      cases: [{
+        page: 'home',
+        sectionId: 'services',
+        declared_role: 'list-items',
+        writer_markdown: '### Services\n\nA paragraph about services with no list.'
+      }],
+      expected_violations: [],
+      expected_legacy_findings: []
+    })
+  });
+  const report = scanRepo({ root });
+  expect(toExitCode(report) === 1, `Expected exit 1, got ${toExitCode(report)}`).toBe(true);
+  expect(report.fixture_results.some((result) => result.observed_violations.includes('SECTION_SHAPE_MISMATCH')), `Expected fixture to observe SECTION_SHAPE_MISMATCH, got ${JSON.stringify(report.fixture_results)}`).toBe(true);
+  expect(report.violations.some((finding) => finding.kind === 'FIXTURE_EXPECTATION_MISMATCH'), `Expected FIXTURE_EXPECTATION_MISMATCH, got ${report.violations.map((finding) => finding.kind).join(', ')}`).toBe(true);
 });
 
 test('T05 CLI emits JSON', async () => {

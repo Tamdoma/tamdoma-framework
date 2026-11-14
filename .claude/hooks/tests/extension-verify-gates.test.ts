@@ -5,7 +5,6 @@ import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { readExtensionRegistry, validateExtensionManifest, type ExtensionDefinition, type ExtensionPhase } from '../infrastructure/extension-registry';
 import { composeEffectivePhases } from '../infrastructure/phase-actor';
-import { parseCoverageOnlyPhaseContracts, runPhaseContractsCoverageChecks, type CoverageFinding } from '../infrastructure/phase-contracts-coverage';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import { afterAll, expect, spyOn, test } from 'bun:test';
 
@@ -28,7 +27,7 @@ interface BlueprintInfo {
   extensionPoints: BlueprintExtensionPoint[];
 }
 
-type ExtensionVerifyCheck = 'attach-point' | 'extension-schema' | 'merge-conflict' | 'phase-contracts' | 'subroutine';
+type ExtensionVerifyCheck = 'attach-point' | 'extension-schema' | 'merge-conflict' | 'subroutine';
 
 interface ExtensionVerifyFinding {
   check: ExtensionVerifyCheck;
@@ -212,28 +211,6 @@ function attachPointFindings(root: string, blueprints: BlueprintInfo[], extensio
   return findings;
 }
 
-function phaseContractFindings(root: string, extension: ExtensionDefinition): ExtensionVerifyFinding[] {
-  const docPath = path.join(root, extension.docPath);
-  const markdownBody = fs.readFileSync(docPath, 'utf8');
-  const phases = extension.manifest.phases.map((phase) => ({
-    name: phase.name,
-    parallelWith: typeof phase['parallel-with'] === 'string' ? phase['parallel-with'] : null
-  }));
-  const parsed = parseCoverageOnlyPhaseContracts(docPath, root, markdownBody, phases);
-  const coverageFindings = [
-    ...parsed.findings,
-    ...runPhaseContractsCoverageChecks(root, docPath, parsed.report)
-  ];
-
-  return coverageFindings.map((finding: CoverageFinding) => ({
-    check: 'phase-contracts',
-    file: finding.path,
-    field: finding.line === null ? '## Phase Contracts' : `line ${finding.line}`,
-    extension_id: extension.id,
-    reason: `[${finding.kind}] ${finding.message}`
-  }));
-}
-
 function phaseSubroutineFindings(root: string, extension: ExtensionDefinition): ExtensionVerifyFinding[] {
   const findings: ExtensionVerifyFinding[] = [];
   for (let phaseIndex = 0; phaseIndex < extension.manifest.phases.length; phaseIndex++) {
@@ -349,7 +326,6 @@ function collectExtensionVerifyFindings(root: string): ExtensionVerifyFinding[] 
       reason: finding.reason
     })),
     ...attachPointFindings(root, blueprints, extensionIds),
-    ...registry.extensions.flatMap((extension) => phaseContractFindings(root, extension)),
     ...registry.extensions.flatMap((extension) => phaseSubroutineFindings(root, extension)),
     ...registry.extensions.flatMap((extension) => contributionTargetFindings(root, extension, blueprints)),
     ...mergeConflictFindings(root, blueprints, registry.extensions)
@@ -412,19 +388,12 @@ test('schema fixture proves manifest validation is blocking', () => {
 test('missing doc fixture reports structured schema finding without phase-contract read', () => {
   const findings = fixtureFindings('fail-missing-doc');
   expect(hasCheck(findings, 'extension-schema'), `expected schema findings, got ${JSON.stringify(findings, null, 2)}`).toBe(true);
-  expect(!hasCheck(findings, 'phase-contracts'), `expected no phase-contracts findings, got ${JSON.stringify(findings, null, 2)}`).toBe(true);
   expect(findings.some((finding) => (
     finding.extension_id === 'quality-audit'
     && finding.file.endsWith('.claude/extensions/quality-audit/extension.md')
     && finding.field === 'extension.md'
     && finding.reason.includes('extension.md doc is required')
   )), 'expected structured missing extension.md finding').toBe(true);
-});
-
-test('phase contracts fixture proves missing extension-internal coverage is blocking', () => {
-  const findings = fixtureFindings('fail-contracts');
-  expect(hasCheck(findings, 'phase-contracts'), `expected phase-contracts findings, got ${JSON.stringify(findings, null, 2)}`).toBe(true);
-  expect(findings.some((finding) => finding.reason.includes('unclassified-phase')), 'expected unclassified phase finding').toBe(true);
 });
 
 test('schema fixture rejects subroutines keys on phases and contributions', () => {

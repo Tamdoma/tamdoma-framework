@@ -4,7 +4,7 @@
  *
  * Usage: bun .claude/hooks/scripts/scan-section-shape-alignment.ts [--json] [--root <path>] [--report] [--help]
  *
- * Inputs: shared section-shape contract, component-map declarations, blueprint Phase Contracts rows, and scanner fixtures.
+ * Inputs: shared section-shape contract, component-map declarations, and scanner fixtures.
  * Outputs: deterministic section-shape alignment findings.
  * Exit codes: 0 clean or report-only legacy flat-consumer findings; 1 contract violations; 2 scanner errors.
  *
@@ -18,8 +18,6 @@
  * - COMPONENT_SHAPE_UNDECLARED: prevents a content-rendering component (comp-section-*, comp-block-*) without a
  *   consumes_shape list of known roles, so nothing ties it to the props it renders. Accepts layout components
  *   without consumes_shape.
- * - BLUEPRINT_ROW_MISSING: prevents a website or landing-page blueprint losing its section-shape-alignment Phase
- *   Contracts row or upkeep gate, so this scan stops running for that blueprint. Accepts other text around the row.
  * - FIXTURE_EXPECTATION_MISMATCH: prevents a scanner change that stops a fixture's expected findings firing, or makes
  *   new ones fire. Accepts findings in any order.
  * - LEGACY_FLAT_CONSUMER (report-only): reports a structured-role component template that still reads flat entry.*
@@ -41,7 +39,6 @@ type FindingKind =
   | 'SECTION_SHAPE_UNDECLARED'
   | 'SECTION_SHAPE_MISMATCH'
   | 'COMPONENT_SHAPE_UNDECLARED'
-  | 'BLUEPRINT_ROW_MISSING'
   | 'FIXTURE_EXPECTATION_MISMATCH'
   | 'LEGACY_FLAT_CONSUMER';
 
@@ -105,14 +102,6 @@ interface FixtureResult {
   observed_violations: FindingKind[];
   observed_legacy_findings: FindingKind[];
 }
-
-const BLUEPRINTS = [
-  '.claude/workspaces/global/blueprints/_template.md',
-  '.claude/workspaces/website/blueprints/local-business-website.md',
-  '.claude/workspaces/website/blueprints/national-brand-website.md',
-  '.claude/workspaces/website/blueprints/ecommerce-website.md',
-  '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md'
-] as const;
 
 const STRUCTURED_ROLES = new Set<SectionRole>([
   'list-items',
@@ -336,20 +325,6 @@ function validateContract(root: string): ScannerError[] {
     : [{ kind: 'missing_contract', message: `Expected 13 section-shape entries, got ${SECTION_SHAPE_VOCABULARY.length}`, path: contractPath, line: null }];
 }
 
-function validateBlueprintRows(root: string): Finding[] {
-  const findings: Finding[] = [];
-  for (const relPath of BLUEPRINTS) {
-    const filePath = path.join(root, relPath);
-    const content = readText(filePath);
-    if (!content.includes('section-shape-alignment') || !content.includes('.claude/hooks/scripts/scan-section-shape-alignment.ts')) {
-      findings.push(makeFinding(root, 'BLUEPRINT_ROW_MISSING', `${relPath} is missing the section-shape-alignment Phase Contracts row`, filePath));
-    } else if (!content.includes('meta-create-blueprint; meta-update-skill-subroutines')) {
-      findings.push(makeFinding(root, 'BLUEPRINT_ROW_MISSING', `${relPath} is missing the section-shape-alignment upkeep gate`, filePath));
-    }
-  }
-  return findings;
-}
-
 function walkFiles(dirPath: string, fileName: string): string[] {
   if (!fs.existsSync(dirPath)) return [];
   return fs.readdirSync(dirPath, { withFileTypes: true }).flatMap((entry) => {
@@ -471,7 +446,6 @@ export function scanRepo(options: ScanOptions = {}): ScanReport {
 
   const violations = [
     ...fixtureScan.violations,
-    ...(options.reportMode ? [] : validateBlueprintRows(root)),
     ...(options.reportMode ? [] : validateCompositionFixtures(root)),
     ...componentMapScan.violations
   ].sort((a, b) => a.path.localeCompare(b.path) || a.kind.localeCompare(b.kind));

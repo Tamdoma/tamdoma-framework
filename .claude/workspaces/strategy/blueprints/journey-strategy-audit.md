@@ -254,7 +254,7 @@ All `test-audit-journey-strategy` reach phases write under `.spec/workspaces/str
 
 ## Handoffs
 
-One output handoff per canon deliverable, in canon order. The set mirrors the 21 adjacent transitions in `## Phase Contracts` (Blocking) one-for-one.
+One output handoff per canon deliverable, in canon order. The set mirrors the 21 adjacent transitions.
 
 ### r0-intake-brief -> r0-harvest
 - The client brief is recorded and ready to seed harvesting of the client's owned surfaces.
@@ -322,50 +322,10 @@ One output handoff per canon deliverable, in canon order. The set mirrors the 21
 ## Constraints
 
 1. R0 runs autonomously after the client brief: every R0 producer phase (`r0-intake-brief` through `r0-substrate`) carries `checkpoint: false`. Enforced by this blueprint frontmatter.
-2. Canon order is preserved with no phase skipped or merged; each canon deliverable is its own producer phase so its handoff is visible to the verifier. The measured diffusion-curve phase sits at the R0→R1 boundary (`r0-substrate-verify` → `r0-diffusion-curve` → `r1-reach`) as its own producer phase inside that order. Enforced by this blueprint frontmatter and Phase Contracts.
+2. Canon order is preserved with no phase skipped or merged; each canon deliverable is its own producer phase so its handoff is visible to the verifier. The measured diffusion-curve phase sits at the R0→R1 boundary (`r0-substrate-verify` → `r0-diffusion-curve` → `r1-reach`) as its own producer phase inside that order. Enforced by this blueprint frontmatter.
 3. Each commitment gate sits verify-then-approve where a verifier intervenes: the R0 checkpoint is on `r0-substrate-verify` (not `r0-substrate`) and the commercial close is on `report-review` (not `report-build`). `r0-diffusion-curve` carries its gate on the producer with the machine verification bundle as the approval object — the deterministic scorer supplies the verify half, and the bundle format is verifier-ready so a future `test-verify` `diffusion-curve-coverage` route can carry the gate without changing the producer contract. Enforced by this blueprint frontmatter.
 4. The blueprint reuses the existing `validate-handoff-schema` hook for blocking handoff enforcement; no new hook is introduced. Enforced by `.claude/hooks/validation/validate-handoff-schema.ts`.
 5. Shared promotion is owned by the promoting subroutine at execution time, not declared in blueprint frontmatter. Enforced by `.claude/hooks/infrastructure/shared-promotion.ts` and the 09s skill contract.
-
-## Phase Contracts
-
-### Blocking
-
-| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
-|---|---|---|---|---|---|---|---|---|---|
-| `journey-strategy-audit-intake-harvest-handoff` | r0-intake-brief | r0-harvest | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-001 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-harvest-recon-handoff` | r0-harvest | r0-recon | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-002 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-recon-sweep-handoff` | r0-recon | r0-sweep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-003 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-sweep-keywords-handoff` | r0-sweep | r0-keywords | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-004 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-keywords-substrate-handoff` | r0-keywords | r0-substrate | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-005 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-substrate-verify-handoff` | r0-substrate | r0-substrate-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-006 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-reach-relevance-handoff` | r1-reach | r2-relevance-ia | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-008 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-relevance-relatability-handoff` | r2-relevance-ia | r3-relatability | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-009 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-relatability-manifesto-handoff` | r3-relatability | r4-resonance-manifesto | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-010 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-manifesto-identity-handoff` | r4-resonance-manifesto | r4-resonance-identity | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-011 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-identity-nurture-handoff` | r4-resonance-identity | r5-relationship-nurture | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-012 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-nurture-crm-handoff` | r5-relationship-nurture | r5-relationship-crm | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-013 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-crm-reliance-handoff` | r5-relationship-crm | r6-reliance | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-014 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-reliance-reality-pr-handoff` | r6-reliance | r7-reality-pr | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-015 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-reality-pr-reality-audit-handoff` | r7-reality-pr | r7-reality-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-016 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-reality-audit-report-build-handoff` | r7-reality-audit | report-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-017 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-report-build-verify-handoff` | report-build | report-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-018 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-report-verify-review-handoff` | report-verify | report-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-019 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-report-review-promote-handoff` | report-review | promote | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-020 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-substrate-verify-diffusion-curve-handoff` | r0-substrate-verify | r0-diffusion-curve | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-021 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-diffusion-curve-reach-handoff` | r0-diffusion-curve | r1-reach | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-022 | .claude/hooks/validation/validate-handoff-schema.ts |
-
-PCC-JSA-007 (the former direct `substrate-verify -> reach` transition) is retired by the `r0-diffusion-curve` insertion; its replacement rows carry the new ids PCC-JSA-021/PCC-JSA-022 so the existing 008–020 sequence never renumbers.
-
-### Advisory
-
-| id | produced_by | consumed_by | reason_blocking_not_owned |
-|---|---|---|---|
-
-### No Blocking Cross-Phase Contract
-
-| phase | reason_no_blocking_contract |
-|---|---|
 
 ## User Checkpoints
 

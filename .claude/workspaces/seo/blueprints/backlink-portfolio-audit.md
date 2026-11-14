@@ -216,27 +216,6 @@ The orchestrator binds run identity before every dispatch through `bun .claude/s
 12. `validation/source-citation-check` blocks folklore percentage ranges, unsupported claims, citation placeholder leakage, invented vendor-signal values, and missing caveat fields. Enforced by `validation/source-citation-check`.
 13. `finalize/promote-deliverable` promotes all nine mapped artifacts or restores the prior canonical target. Enforced by `finalize/promote-deliverable`, `scripts/promote-deliverable.ts`, and `scripts/verify-promotion-map.ts`.
 
-## Phase Contracts
-
-### Blocking
-
-| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
-|---|---|---|---|---|---|---|---|---|---|
-| `backlink-audit-preflight-pull-handoff` | backlink-preflight | backlink-pull | - | - | handoff-schema | hook | validate-handoff-schema | PCC-BPA-001 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `backlink-audit-pull-analysis-handoff` | backlink-pull | backlink-analysis | - | - | handoff-schema | hook | validate-handoff-schema | PCC-BPA-002 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `backlink-audit-analysis-review-handoff` | backlink-analysis | backlink-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-BPA-003 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `backlink-audit-review-promote-handoff` | backlink-review | backlink-promote | - | - | handoff-schema | hook | validate-handoff-schema | PCC-BPA-004 | .claude/hooks/validation/validate-handoff-schema.ts |
-
-### Advisory
-
-| id | produced_by | consumed_by | reason_blocking_not_owned |
-|---|---|---|---|
-
-### No Blocking Cross-Phase Contract
-
-| phase | reason_no_blocking_contract |
-|---|---|
-
 ## User Checkpoints
 
 1. After `backlink-preflight`: user approves proceeding from validated source, target, and justification state.

@@ -2,12 +2,8 @@
 /**
  * Contracts Verification
  *
- * Keeps generated framework contracts fresh and scans blueprint-authored
- * phase-boundary contract coverage. See .claude/docs/concepts.md for the
- * `## Phase Contracts` authoring discipline.
- *
- * The canonical evidence map in this file is intentionally brittle: moving a
- * central enforcement owner must update both the verifier and blueprint rows.
+ * Keeps generated framework contracts fresh and refuses blueprint or
+ * extension phases whose routed-skill routes are missing or undeclared.
  */
 
 import * as fs from 'fs';
@@ -17,16 +13,8 @@ import { extractFrontmatter, isFrontmatterError } from '../../hooks/infrastructu
 import {
   makeCoverageFinding,
   normalizePathForReport,
-  parsePhaseContractsCoverage,
-  runPhaseContractsCoverageChecks,
-  type AdvisoryRow,
-  type BlockingRow,
   type CoverageFinding,
-  type CoverageFindingKind,
-  type NoBlockingRow,
-  type ParsedPhaseContractsCoverage,
-  type PhaseContractsCoverageReport,
-  type PhaseInfo
+  type CoverageFindingKind
 } from '../../hooks/infrastructure/phase-contracts-coverage';
 import { collectSkillContracts, generateYaml, type ExistingDeps } from './generate-skill-deps';
 import { renderLogFactsContract } from '../../hooks/infrastructure/log-facts';
@@ -34,25 +22,7 @@ import { defaultRoot } from './shared-utils';
 import { appendLedgerLine, type LedgerEntry } from '../../hooks/infrastructure/block-ledger';
 import { spawnSync } from 'child_process';
 
-export type EnforcedBy =
-  | 'handoff-schema'
-  | 'hook'
-  | 'deterministic-deliverable-verification'
-  | 'skill-gate-script'
-  | 'test-verify'
-  | 'framework-verify';
-
-export type BlocksAtKind =
-  | 'phase'
-  | 'checkpoint'
-  | 'hook'
-  | 'verification-phase'
-  | 'skill-gate-script'
-  | 'framework-verify-script';
-
-export type { AdvisoryRow, BlockingRow, CoverageFinding, CoverageFindingKind, NoBlockingRow };
-export type BlueprintPhaseInfo = PhaseInfo;
-export type BlueprintCoverageReport = PhaseContractsCoverageReport;
+export type { CoverageFinding, CoverageFindingKind };
 
 export interface ContractsReport {
   skillDependencies: {
@@ -70,69 +40,6 @@ export interface ContractsReport {
   skillFrontmatter: string[];
   coverageFindings: CoverageFinding[];
 }
-
-const ENFORCED_BY_VALUES: EnforcedBy[] = [
-  'handoff-schema',
-  'hook',
-  'deterministic-deliverable-verification',
-  'skill-gate-script',
-  'test-verify',
-  'framework-verify'
-];
-
-const BLOCKS_AT_KIND_VALUES: BlocksAtKind[] = [
-  'phase',
-  'checkpoint',
-  'hook',
-  'verification-phase',
-  'skill-gate-script',
-  'framework-verify-script'
-];
-
-export const CANONICAL_EVIDENCE: Partial<Record<EnforcedBy, string>> = {
-  'handoff-schema': '.claude/hooks/validation/validate-handoff-schema.ts',
-  'deterministic-deliverable-verification': '.claude/workflow/orchestrator/verification.md'
-};
-
-const LOGICAL_SOURCE_ARTIFACT = /^handoff:[a-z][a-z0-9_]*(->[a-z][a-z0-9_]*)*$/;
-const LOGICAL_CONSUMER_ARTIFACT = /^runtime:[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
-
-export const CROSS_CHECK_MATRIX: Record<EnforcedBy, {
-  blocksAtKinds: BlocksAtKind[];
-  evidencePredicate: (repoRoot: string, evidence: string) => boolean;
-}> = {
-  'handoff-schema': {
-    blocksAtKinds: ['hook'],
-    evidencePredicate: (_repoRoot, evidence) => evidence === CANONICAL_EVIDENCE['handoff-schema']
-  },
-  hook: {
-    blocksAtKinds: ['hook'],
-    evidencePredicate: (_repoRoot, evidence) => evidence.startsWith('.claude/hooks/')
-  },
-  'deterministic-deliverable-verification': {
-    blocksAtKinds: ['phase', 'checkpoint'],
-    evidencePredicate: (_repoRoot, evidence) => evidence === CANONICAL_EVIDENCE['deterministic-deliverable-verification']
-  },
-  'skill-gate-script': {
-    blocksAtKinds: ['skill-gate-script'],
-    evidencePredicate: (_repoRoot, evidence) => (
-      /^\.claude\/skills\/[a-z][a-z0-9-]+\/(scripts|test)\//.test(evidence)
-      || /^\.claude\/workspaces\/[a-z][a-z0-9-]+\/[a-z][a-z0-9-]+\/scripts\//.test(evidence)
-      || /^integrations\/[a-z][a-z0-9-]+\/(commands\/)?[a-z][a-z0-9-]*\.ts$/.test(evidence)
-    )
-  },
-  'test-verify': {
-    blocksAtKinds: ['verification-phase'],
-    evidencePredicate: (_repoRoot, evidence) => evidence.startsWith('.claude/skills/test-verify/subroutines/verify/')
-  },
-  'framework-verify': {
-    blocksAtKinds: ['framework-verify-script'],
-    evidencePredicate: (repoRoot, evidence) => (
-      isFrameworkOwnedEvidence(evidence)
-      && collectFrameworkVerifyEvidence(repoRoot).has(evidence)
-    )
-  }
-};
 
 function nativePathForWarning(root: string, filePath: string): string {
   return path.relative(root, filePath);
@@ -808,28 +715,6 @@ function collectLiveSingularSubroutineReferences(root: string): string[] {
   return hits.sort((a, b) => a.localeCompare(b));
 }
 
-function readPhaseInfo(content: string): BlueprintPhaseInfo[] {
-  const fm = extractFrontmatter(content);
-  if (!fm || isFrontmatterError(fm) || !Array.isArray(fm.phases)) {
-    return [];
-  }
-
-  return fm.phases
-    .filter((value): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value))
-    .filter((value) => typeof value.name === 'string' && value.name.trim() !== '')
-    .map((value) => ({
-      name: String(value.name).trim(),
-      parallelWith: typeof value['parallel-with'] === 'string' && value['parallel-with'].trim() !== ''
-        ? value['parallel-with'].trim()
-        : null
-    }));
-}
-
-function readPhaseNames(content: string): Set<string> {
-  const phases = readPhaseInfo(content).map((phase) => phase.name);
-  return new Set(phases);
-}
-
 interface RoutePhaseRef {
   filePath: string;
   name: string;
@@ -959,35 +844,6 @@ export function discoverBlueprints(repoRoot: string = defaultRoot()): string[] {
     .sort((a, b) => normalizePathForReport(root, a).localeCompare(normalizePathForReport(root, b)));
 }
 
-function parseBlueprintCoverageWithFindings(blueprintPath: string, repoRoot: string): ParsedPhaseContractsCoverage {
-  const content = fs.readFileSync(blueprintPath, 'utf8');
-  return parsePhaseContractsCoverage(blueprintPath, repoRoot, content, readPhaseInfo(content));
-}
-
-export function parseBlueprintCoverage(blueprintPath: string, repoRoot: string = defaultRoot()): BlueprintCoverageReport {
-  return parseBlueprintCoverageWithFindings(blueprintPath, repoRoot).report;
-}
-
-function isEnforcedBy(value: string): value is EnforcedBy {
-  return (ENFORCED_BY_VALUES as string[]).includes(value);
-}
-
-function isBlocksAtKind(value: string): value is BlocksAtKind {
-  return (BLOCKS_AT_KIND_VALUES as string[]).includes(value);
-}
-
-function resolveRepoRelative(root: string, value: string): string {
-  return path.join(root, normalizeReportPath(value));
-}
-
-function pathExists(root: string, value: string): boolean {
-  return fs.existsSync(resolveRepoRelative(root, value));
-}
-
-function isFrameworkOwnedEvidence(evidence: string): boolean {
-  return evidence.startsWith('.claude/') || evidence.startsWith('integrations/');
-}
-
 function isStringRecord(value: unknown): value is Record<string, string> {
   return Boolean(value)
     && typeof value === 'object'
@@ -1042,177 +898,18 @@ export function collectFrameworkVerifyEvidence(repoRoot: string): Set<string> {
   return evidence;
 }
 
-function checkBlockingRows(root: string, filePath: string, report: BlueprintCoverageReport): CoverageFinding[] {
-  const findings: CoverageFinding[] = [];
-  for (const row of report.blocking) {
-    const enforcedBy = row.enforced_by;
-    const blocksAtKind = row.blocks_at_kind;
-    const evidence = normalizeReportPath(row.evidence);
-
-    if (!isEnforcedBy(enforcedBy)) {
-      findings.push(makeCoverageFinding(root, filePath, 'unknown-enforced-by', `Unknown enforced_by value: ${enforcedBy}`, row.sourceLine));
-    }
-    if (!isBlocksAtKind(blocksAtKind)) {
-      findings.push(makeCoverageFinding(root, filePath, 'unknown-blocks-at-kind', `Unknown blocks_at_kind value: ${blocksAtKind}`, row.sourceLine));
-    }
-    if (isEnforcedBy(enforcedBy) && isBlocksAtKind(blocksAtKind) && !CROSS_CHECK_MATRIX[enforcedBy].blocksAtKinds.includes(blocksAtKind)) {
-      findings.push(makeCoverageFinding(root, filePath, 'enforced-by-mismatch', `${enforcedBy} cannot block at ${blocksAtKind}`, row.sourceLine));
-    }
-    if (!pathExists(root, evidence)) {
-      findings.push(makeCoverageFinding(root, filePath, 'evidence-not-on-disk', `Evidence path does not resolve: ${evidence}`, row.sourceLine));
-    } else if (isEnforcedBy(enforcedBy) && !CROSS_CHECK_MATRIX[enforcedBy].evidencePredicate(root, evidence)) {
-      findings.push(makeCoverageFinding(root, filePath, 'evidence-predicate-fail', `Evidence path does not match ${enforcedBy}: ${evidence}`, row.sourceLine));
-    }
-    if (isEnforcedBy(enforcedBy) && CANONICAL_EVIDENCE[enforcedBy] !== undefined && evidence !== CANONICAL_EVIDENCE[enforcedBy]) {
-      findings.push(makeCoverageFinding(root, filePath, 'non-canonical-canonical-evidence', `Expected canonical evidence ${CANONICAL_EVIDENCE[enforcedBy]}, got ${evidence}`, row.sourceLine));
-    }
-
-    findings.push(...checkArtifactPair(root, filePath, row));
-  }
-
-  return findings;
-}
-
-function checkArtifactPair(root: string, filePath: string, row: BlockingRow): CoverageFinding[] {
-  const findings: CoverageFinding[] = [];
-  const source = normalizeReportPath(row.source_artifact);
-  const consumer = normalizeReportPath(row.consumer_artifact);
-  const sourceEmpty = source === '';
-  const consumerEmpty = consumer === '';
-  const sourceSentinel = source === '-';
-  const consumerSentinel = consumer === '-';
-  const sourceLogical = row.enforced_by === 'test-verify' && LOGICAL_SOURCE_ARTIFACT.test(source);
-  const consumerLogical = row.enforced_by === 'test-verify' && LOGICAL_CONSUMER_ARTIFACT.test(consumer);
-
-  if (sourceEmpty) {
-    findings.push(makeCoverageFinding(root, filePath, 'empty-artifact-cell', `source_artifact is empty for ${row.id}`, row.sourceLine));
-  }
-  if (consumerEmpty) {
-    findings.push(makeCoverageFinding(root, filePath, 'empty-artifact-cell', `consumer_artifact is empty for ${row.id}`, row.sourceLine));
-  }
-  if ((sourceSentinel && !consumerSentinel) || (!sourceSentinel && consumerSentinel)) {
-    findings.push(makeCoverageFinding(root, filePath, 'paired-artifact-mismatch', `source_artifact and consumer_artifact must both be non-empty paired states for ${row.id}: '-' must pair with '-', otherwise use repo paths or, on test-verify rows, handoff:/runtime: tokens`, row.sourceLine));
-  }
-  if (!sourceEmpty && !sourceSentinel && !sourceLogical && !pathExists(root, source)) {
-    findings.push(makeCoverageFinding(root, filePath, 'unresolved-source-artifact', `source_artifact must be a repo path, '-', or a test-verify handoff: token; does not resolve: ${source}`, row.sourceLine));
-  }
-  if (!consumerEmpty && !consumerSentinel && !consumerLogical && !pathExists(root, consumer)) {
-    findings.push(makeCoverageFinding(root, filePath, 'unresolved-consumer-artifact', `consumer_artifact must be a repo path, '-', or a test-verify runtime: token; does not resolve: ${consumer}`, row.sourceLine));
-  }
-
-  return findings;
-}
-
-function checkAdvisoryRows(root: string, filePath: string, report: BlueprintCoverageReport): CoverageFinding[] {
-  const findings: CoverageFinding[] = [];
-  for (const row of report.advisory) {
-    const reason = row.reason_blocking_not_owned;
-    const siblingOwned = /sibling|owner created by issue|P-draft-|I-draft-/i.test(reason);
-    if (!siblingOwned) continue;
-    if (!/owner created by issue [A-Za-z0-9-]+/.test(reason)) {
-      findings.push(makeCoverageFinding(root, filePath, 'sibling-advisory-missing-issue-slug', `Sibling advisory row lacks owner created by issue <slug>: ${row.id}`, row.sourceLine));
-    }
-    if (!/promotion criterion:/i.test(reason)) {
-      findings.push(makeCoverageFinding(root, filePath, 'sibling-advisory-missing-promotion-criterion', `Sibling advisory row lacks promotion criterion: ${row.id}`, row.sourceLine));
-    }
-  }
-  return findings;
-}
-
-function checkNoBlockingRows(root: string, filePath: string, report: BlueprintCoverageReport): CoverageFinding[] {
-  return report.noBlocking
-    .filter((row) => row.reason_no_blocking_contract.trim() === '')
-    .map((row) => makeCoverageFinding(root, filePath, 'no-blocking-row-missing-reason', `No-blocking row lacks reason for ${row.phase}`, row.sourceLine));
-}
-
-function checkParallelBarrierRows(root: string, filePath: string, report: BlueprintCoverageReport): CoverageFinding[] {
-  const barrierRows = report.blocking.filter((row) => (
-    row.enforced_by === 'deterministic-deliverable-verification'
-    && row.blocks_at_kind === 'phase'
-    && normalizeReportPath(row.evidence) === CANONICAL_EVIDENCE['deterministic-deliverable-verification']
-  ));
-  const phaseOrder = new Map(report.phases.map((phase, index) => [phase.name, index]));
-
-  function isDownstreamBarrierTarget(phase: BlueprintPhaseInfo, row: BlockingRow): boolean {
-    const producerIndex = phaseOrder.get(phase.name);
-    const siblingIndex = phase.parallelWith === null ? undefined : phaseOrder.get(phase.parallelWith);
-    const targetIndex = phaseOrder.get(row.blocks_at_target);
-    return producerIndex !== undefined
-      && siblingIndex !== undefined
-      && targetIndex !== undefined
-      && targetIndex > producerIndex
-      && targetIndex > siblingIndex;
-  }
-
-  return report.phases
-    .filter((phase) => phase.parallelWith !== null && report.phaseNames.has(phase.parallelWith))
-    .filter((phase) => !barrierRows.some((left) => (
-      left.produced_by === phase.name
-      && left.consumed_by === left.blocks_at_target
-      && isDownstreamBarrierTarget(phase, left)
-      && barrierRows.some((right) => (
-        right.produced_by === phase.parallelWith
-        && right.consumed_by === left.consumed_by
-        && right.blocks_at_target === left.blocks_at_target
-        && right.consumed_by === right.blocks_at_target
-      ))
-    )))
-    .map((phase) => makeCoverageFinding(
-      root,
-      filePath,
-      'parallel-barrier-missing',
-      `parallel-with phase ${phase.name} lacks paired deterministic-deliverable-verification barrier rows with ${phase.parallelWith}`,
-      null
-    ));
-}
-
-function checkDuplicateFailureCodes(root: string, rows: Array<{ filePath: string; row: BlockingRow }>): CoverageFinding[] {
-  const seen = new Map<string, { filePath: string; row: BlockingRow }>();
-  const findings: CoverageFinding[] = [];
-
-  for (const entry of rows) {
-    const code = entry.row.failure_code;
-    const previous = seen.get(code);
-    if (previous) {
-      findings.push(makeCoverageFinding(root, entry.filePath, 'duplicate-failure-code', `Duplicate failure_code ${code}; first seen in ${normalizePathForReport(root, previous.filePath)}:${previous.row.sourceLine}`, entry.row.sourceLine));
-    } else {
-      seen.set(code, entry);
-    }
-  }
-
-  return findings;
-}
-
 export function runBlueprintCoverageChecks(repoRoot: string = defaultRoot()): CoverageFinding[] {
   const root = path.resolve(repoRoot);
   const routeCache = new Map<string, RouteSkillInfo | null>();
-  const parsed = discoverBlueprints(root).map((blueprintPath) => {
-    const content = fs.readFileSync(blueprintPath, 'utf8');
-    return {
-      filePath: blueprintPath,
-      parsed: parsePhaseContractsCoverage(blueprintPath, root, content, readPhaseInfo(content)),
-      routePhases: readRoutePhases(blueprintPath, content)
-    };
-  });
   const routePhases = [
-    ...parsed.flatMap((entry) => entry.routePhases),
+    ...discoverBlueprints(root).flatMap((blueprintPath) => readRoutePhases(blueprintPath, fs.readFileSync(blueprintPath, 'utf8'))),
     ...discoverExtensionManifests(root).flatMap((manifestPath) => readExtensionManifestPhases(manifestPath))
   ];
-  const allBlockingRows = parsed.flatMap((entry) => (
-    entry.parsed.report.blocking.map((row) => ({ filePath: entry.filePath, row }))
-  ));
 
-  const findings = parsed.flatMap((entry) => [
-    ...entry.parsed.findings,
-    ...runPhaseContractsCoverageChecks(root, entry.filePath, entry.parsed.report),
-    ...checkBlockingRows(root, entry.filePath, entry.parsed.report),
-    ...checkAdvisoryRows(root, entry.filePath, entry.parsed.report),
-    ...checkNoBlockingRows(root, entry.filePath, entry.parsed.report),
-    ...checkParallelBarrierRows(root, entry.filePath, entry.parsed.report)
-  ]);
-  findings.push(...checkPhaseRoutes(root, routePhases, routeCache));
-  findings.push(...checkMockupPublicationRoute(root, routePhases, routeCache));
-  findings.push(...checkDuplicateFailureCodes(root, allBlockingRows));
+  const findings = [
+    ...checkPhaseRoutes(root, routePhases, routeCache),
+    ...checkMockupPublicationRoute(root, routePhases, routeCache)
+  ];
   return findings.sort((a, b) => (
     a.path.localeCompare(b.path)
     || (a.line || 0) - (b.line || 0)

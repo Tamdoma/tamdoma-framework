@@ -38,7 +38,7 @@ For `missing_phase_skill`, route to `meta-create-skill` with the needed skill na
 
 For `missing_phase_route`, route to `meta-update-skill-subroutines` with the canonical skill name, missing route name and inserted phase purpose. For `missing_phase_subroutine`, use an advisory spec skeleton shaped by `.claude/skills/meta-update-skill-subroutines/libraries/subroutine-spec-schema.md`.
 
-The spec skeleton is advisory input only. It must not pre-apply a consumer skill edit or bypass the target skill's Phase Contracts impact gate.
+The spec skeleton is advisory input only. It must not pre-apply a consumer skill edit.
 
 For `missing_contribution_target_phase`, route to `meta-create-extension` with the named candidate target blueprint and requested `contribution.target_phase`. Direct the operator to correct the candidate target blueprint input or target phase name, then rerun this skill. Do not edit the blueprint.
 
