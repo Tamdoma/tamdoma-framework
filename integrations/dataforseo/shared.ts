@@ -549,7 +549,15 @@ export async function runPaidBatch(
     try {
       await runTask(row);
     } catch (error) {
-      batchError ??= error instanceof DataforseoBatchError ? error : new DataforseoBatchError(String(error));
+      batchError ??= error instanceof DataforseoBatchError
+        ? error
+        : new DataforseoBatchError(scrubSecrets(String(error), credentials));
+      if (row.state === 'pending') {
+        row.state = 'failed';
+        row.error = batchError.message;
+        failed += 1;
+        failures.push(`${label(row.task)}: ${row.error}`);
+      }
       break;
     }
     const settled = rows.filter((entry) => entry.state !== 'pending').length;
@@ -559,6 +567,17 @@ export async function runPaidBatch(
       );
       break;
     }
+  }
+  if (batchError !== null) {
+    for (const row of rows) {
+      if (row.state === 'pending') {
+        row.state = 'skipped';
+        row.cost = 0;
+        row.error = batchError.message;
+        skipped += 1;
+      }
+    }
+    batchError.message = scrubSecrets(`${batchError.message}; ${failures.join('; ')}`, credentials);
   }
   await writeManifest(outDir, manifestName, manifest, credentials);
 
