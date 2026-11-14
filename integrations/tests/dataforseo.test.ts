@@ -134,15 +134,6 @@ function installRuntime(
   });
 }
 
-function routeByEndpoint(routes: Record<string, () => Response | Promise<Response> | Error>) {
-  return (url: string) => {
-    for (const [fragment, respond] of Object.entries(routes)) {
-      if (url.includes(fragment)) return respond();
-    }
-    return new Response('unrouted url', { status: 418 });
-  };
-}
-
 function dataforseoConfig(): IntegrationConfig {
   return {
     integration: 'dataforseo',
@@ -220,10 +211,6 @@ function readManifest(dir: string): {
   const names = manifestFiles(dir);
   expect(names).toHaveLength(1);
   return JSON.parse(fs.readFileSync(path.join(dir, names[0]!), 'utf8'));
-}
-
-function manifestFilesAll(dir: string): string[] {
-  return fs.readdirSync(dir).filter((name) => /^manifest-\d{8}T\d{6}\.\d{3}-[0-9a-f]{8}\.json$/.test(name));
 }
 
 function answerFiles(dir: string): string[] {
