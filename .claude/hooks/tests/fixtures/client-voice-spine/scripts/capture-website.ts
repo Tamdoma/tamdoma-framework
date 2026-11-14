@@ -767,18 +767,20 @@ function sectionBodyLines(lines: readonly string[], section: string): number[] {
 
 /**
  * Plants a cross-page repeat: the first sentence of a source body line (in
- * what-to-expect, then service-intro, then faq) with no digit, no capitalized
- * word past its first, no word of the source title and no occurrence in the
- * target, appended to the first body line of the target's what-to-expect.
+ * what-to-expect, then service-intro, then faq) of at least 8 words, with no
+ * digit, no capitalized word past its first, no word of the source title and
+ * no occurrence in any other writer page (`others`, the target among them),
+ * appended to the first body line of the target's what-to-expect.
  */
-export function plantRepeat(source: string, target: string, sourceTitle: string): { section: string; sentence: string; target: string } | null {
+export function plantRepeat(source: string, target: string, others: readonly string[], sourceTitle: string): { section: string; sentence: string; target: string } | null {
   const titleWords: ReadonlySet<string> = new Set(sourceTitle.toLowerCase().split(/\W+/).filter((w) => w !== ''));
   const qualifies = (sentence: string): boolean => {
     const words: string[] = sentence.split(/\s+/).map((w) => w.replace(/^\W+|\W+$/g, '')).filter((w) => w !== '');
-    return !/\d/.test(sentence)
+    return words.length >= 8
+      && !/\d/.test(sentence)
       && !words.slice(1).some((w) => /^[A-Z]/.test(w))
       && !sentence.toLowerCase().split(/\W+/).some((w) => titleWords.has(w))
-      && !target.includes(sentence);
+      && !others.some((page) => page.includes(sentence));
   };
   const sourceLines: string[] = source.split('\n');
   const targetLines: string[] = target.split('\n');
@@ -865,7 +867,8 @@ async function runRewrite(run: CaseRun): Promise<void> {
   const target = writer.units.find((u) => u.route === PLANT_TARGET_ROUTE && rewriteIds.includes(u.unit_id)) ?? fail('no rewrite unit at ' + PLANT_TARGET_ROUTE);
   const sourceSpec = yaml.load(fs.readFileSync(path.join(root, source.spec_path.slice(1)), 'utf8')) as { inputs: { seo: { title: string } } };
   const targetFile: string = path.join(root, CONTENT_REL, target.path);
-  const planted = plantRepeat(fs.readFileSync(path.join(root, CONTENT_REL, source.path), 'utf8'), fs.readFileSync(targetFile, 'utf8'), sourceSpec.inputs.seo.title)
+  const others: string[] = writer.units.filter((u) => u.unit_id !== source.unit_id).map((u) => fs.readFileSync(path.join(root, CONTENT_REL, u.path), 'utf8'));
+  const planted = plantRepeat(fs.readFileSync(path.join(root, CONTENT_REL, source.path), 'utf8'), fs.readFileSync(targetFile, 'utf8'), others, sourceSpec.inputs.seo.title)
     ?? fail('no plantable sentence from ' + source.path + ' for ' + target.path);
   writeText(targetFile, planted.target);
   run.plants = { unit: target.unit_id, source_unit: source.unit_id, section: planted.section, sentence: planted.sentence };
