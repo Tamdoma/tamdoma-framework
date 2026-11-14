@@ -834,3 +834,22 @@ describe('redaction (criterion 9)', () => {
     expect(serialized).not.toContain('Authorization');
   });
 });
+
+test('B-F1 redacts task credentials from initial manifests, API errors and task labels', async () => {
+  const task: Record<string, string | number> = { ...SERP_TASK, keyword: LOGIN, tag: `Basic ${BASIC}` };
+  for (const body of [topFailBody(40203), failBody(40501)]) {
+    const out: string = makeOut();
+    let initialManifest: string = '';
+    installRuntime(() => {
+      initialManifest = fs.readFileSync(path.join(out, manifestFiles(out)[0]!), 'utf8');
+      return jsonResponse(200, body);
+    });
+    const error: Error = await expectThrow(serp(makeCtx(paidArgs([task], { out }))), /40203|40501/);
+    const output: string = initialManifest + JSON.stringify(readManifest(out)) +
+      JSON.stringify(error, Object.getOwnPropertyNames(error));
+    expect(output).not.toContain(LOGIN);
+    expect(output).not.toContain(BASIC);
+    expect(output).toContain('[redacted]');
+    expect(calls[calls.length - 1]!.body).toEqual([task]);
+  }
+});
