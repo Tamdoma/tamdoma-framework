@@ -1500,10 +1500,13 @@ describe('deployed-dilutor-swap live repair', () => {
   // The three-live-site fixture: snapshots match each site's last 09-deploy
   // output; site-1 cites failed_url on two pages that share eligible
   // NEW_A/NEW_B; the citing site's dist is rebuilt since the snapshot.
+  // site-2's page-b does not link failed_url: the seed body would make it a
+  // body citer whose fit row lacks the URL (review B F1).
   async function liveFixture(repo: RepoFixture): Promise<void> {
     seedThreeSites(repo);
     writeSitemap(repo, 'site-1', [{ slug: 'page-a' }, { slug: 'page-d' }]);
     writePageFile(repo, 'site-1', 'page-d', 'article', CITING_BODY);
+    writePageFile(repo, 'site-2', 'page-b', 'article', 'Unrelated body.\n');
     writeCitations(repo, [
       { url: OLD_URL, title: 'Old' },
       { url: NEW_A, title: 'A' },
@@ -1550,6 +1553,26 @@ describe('deployed-dilutor-swap live repair', () => {
     const rerun = await runOpener(repo, OLD_URL);
     expect(rerun.code, rerun.stderr).toBe(0);
     expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBytes);
+  });
+
+  test('a live page whose body cites a URL its refreshed fit row dropped still gets a repair entry', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    // A fit refresh judges the current citation subset without rewriting
+    // page bodies: site-3's page-c still links OLD_URL although its row
+    // no longer offers it.
+    writePageFile(repo, 'site-3', 'page-c', 'article', CITING_BODY);
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    expect(cycle.sites.map((site) => site.site_id)).toEqual(['site-1', 'site-3']);
+    const site3 = cycle.sites[1];
+    expect(site3.baseline_revision).toBe(sha256('rev-site-3'));
+    expect(site3.baseline_dist_tree_hash).toBe(DEPLOYED_OUT);
+    expect(site3.ideas.length).toBe(1);
+    expect(site3.ideas[0].idea.replace_url).toBe(OLD_URL);
+    expect(site3.ideas[0].idea.slugs).toEqual(['page-c']);
+    expect(site3.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
   });
 
   test('placement: the idea appends into the citing site\'s open entry, keeping its baseline, hash and earlier ideas', async () => {
@@ -1948,7 +1971,7 @@ describe('deployed-dilutor-swap live repair', () => {
     expect(receipt.reshared).toEqual([]);
   });
 
-  test('a live pending with a group drained to empty halts the run naming the idea', async () => {
+  test('a live pending group drained to empty with no eligible replacement is the selector-exhaustion halt before the write', async () => {
     const repo = makeRepo();
     await liveFixture(repo);
     await republish(repo, 'site-2');
@@ -1961,10 +1984,57 @@ describe('deployed-dilutor-swap live repair', () => {
       ...ledger,
       withdrawn_dilutors: [{ url: W4, withdrawn_at: '2026-10-01T00:00:00Z', cycle_id: null }]
     });
+    // The group's fit row offers nothing beyond the withdrawn W4: the
+    // mutable pending re-enters the selector, exhausts, and halts like a
+    // fresh group — ledger keeps its byte-identical shape past the
+    // recorded withdrawal (review B F2).
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B], 'page-d': [OLD_URL, NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [W4] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
     const halted = await runOpener(repo, W4);
     expect(halted.code).not.toBe(0);
     expect(halted.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
-    expect(halted.stderr).toContain('pend-halt');
+    expect(halted.stderr).toContain('site-2 replace https://old.example/g');
+    expect(halted.stderr).toContain('pages=page-b');
+    const site2 = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
+    expect(site2.ideas[0].idea.candidate_urls).toEqual([W4]);
+  });
+
+  test('a mutable live group drained to empty re-enters the selector and takes the refreshed fit', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    // site-2's page-b cites OLD_URL and its row offers it: the first swap
+    // records a grouped pending on the site's open entry.
+    writePageFile(repo, 'site-2', 'page-b', 'article', CITING_BODY);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B], 'page-d': [OLD_URL, NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [OLD_URL, NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const first = await runOpener(repo, OLD_URL);
+    expect(first.code, first.stderr).toBe(0);
+    const site2 = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
+    expect(site2.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
+    // The fit refresh widens the group's row with NEW_C; the second swap
+    // withdraws the pending's only candidate, so it re-enters the
+    // selector and lands on NEW_C (review B F2's two-swap sequence).
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [NEW_A, NEW_B], 'page-d': [NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A, NEW_C] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const second = await runOpener(repo, NEW_A);
+    expect(second.code, second.stderr).toBe(0);
+    const site2After = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
+    expect(site2After.ideas[0].idea.candidate_urls).toEqual([NEW_C]);
   });
 
   test('a fixed live pending drained to empty is the post-write halt with the drain persisted', async () => {
