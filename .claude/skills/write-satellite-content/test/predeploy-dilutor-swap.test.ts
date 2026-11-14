@@ -1899,6 +1899,55 @@ describe('deployed-dilutor-swap live repair', () => {
     expect(site2.ideas[0].idea.candidate_urls).toEqual([]);
   });
 
+  test('a cadence idea drained to empty preserves a new repair group on the same live site', async () => {
+    const repo: RepoFixture = makeRepo();
+    await liveFixture(repo);
+    writePageFile(repo, 'site-2', 'page-b', 'article', 'Plain body.\n');
+    await republish(repo, 'site-1');
+    await seedPending(repo, 'site-1', {
+      kind: 'dilutor_refresh', idea_id: 'cadence-old', replace_url: OTHER_URL,
+      candidate_urls: [W4]
+    });
+    writePageFile(repo, 'site-3', 'page-c', 'article', 'See [W4](' + W4 + ').\n');
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' },
+      { url: NEW_C, title: 'C' },
+      { url: W4, title: 'W4' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B], 'page-d': [OLD_URL, NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [W4] }
+      }
+    });
+
+    const prior: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, W4);
+    expect(prior.code).toBe(1);
+    expect(prior.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    expect(lastCycle(repo).sites[0].ideas[0].idea.candidate_urls).toEqual([W4]);
+
+    const result: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const ideas: CycleSiteLike['ideas'] = lastCycle(repo).sites[0].ideas;
+    expect(ideas.map((entry) => entry.idea.replace_url)).toEqual([OTHER_URL, OLD_URL]);
+    expect(ideas[0].idea.candidate_urls).toEqual([]);
+    expect(ideas[1].idea.candidate_urls).toEqual([NEW_A, NEW_B]);
+    expect(ideas[1].idea.slugs).toEqual(['page-a', 'page-d']);
+    const receipt: {
+      ideas: { site_id: string; idea_id: string }[];
+      unreplanned: { site_id: string; idea_id: string; cadence: boolean }[];
+      reshared: { site_id: string; idea_id: string }[];
+    } = JSON.parse(result.stdout);
+    expect(receipt.ideas).toEqual([{ site_id: 'site-1', idea_id: ideas[1].idea.idea_id }]);
+    expect(receipt.unreplanned).toEqual([
+      { site_id: 'site-1', idea_id: 'cadence-old', replace_url: OTHER_URL, lost: [W4], cadence: true }
+    ]);
+    expect(receipt.reshared).toEqual([]);
+  });
+
   test('a live pending with a group drained to empty halts the run naming the idea', async () => {
     const repo = makeRepo();
     await liveFixture(repo);
