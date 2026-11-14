@@ -45,6 +45,15 @@ function fontFaceRules(faces: readonly StylesheetFontFace[]): string[] {
   });
 }
 
+/**
+ * Scriptless-menu focus guard (plan decision D2): an open menu or nav-group
+ * panel hides while keyboard focus sits outside its details so tabbed
+ * content stays uncovered. visibility, not display: the panel keeps its
+ * layout while its links leave the tab order.
+ */
+export const PANEL_FOCUS_GUARD_RULE =
+  'html:has(:focus-visible) :is(details.site-menu, details.site-nav-group)[open]:not(:focus-within) > ul { visibility: hidden; }';
+
 const SURFACES = ['base', 'card', 'elevated'] as const;
 const ROLES = ['body', 'heading', 'muted', 'link', 'inverse'] as const;
 
@@ -121,6 +130,7 @@ function packageStylesheetLines(
   lines.push('.site-logo { max-width: 100%; height: auto; }');
   lines.push('.site-menu > summary { list-style: none; cursor: pointer; }');
   lines.push('.site-menu > summary::-webkit-details-marker { display: none; }');
+  lines.push(PANEL_FOCUS_GUARD_RULE);
   // Renderer-injected photo wrapper (render-page bodyWithPhotos): default
   // geometry at zero specificity so any package rule replaces it.
   lines.push(':where(section[data-section][style]) { background-size: cover; background-position: center; padding: clamp(1.5rem, 4vw, 3rem); }');

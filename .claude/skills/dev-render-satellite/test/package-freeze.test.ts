@@ -183,9 +183,15 @@ describe('frozen RENDERER_VERSION bundle', () => {
 			expect(navLinks.length).toBeGreaterThan(0);
 			expect([...navLinks].sort()).toEqual([...menuLinks].sort());
 			expect(siteNav?.querySelectorAll('details.site-nav-group').length ?? 0).toBe(2);
-			const script = siteNav?.querySelector('script');
-			expect(script).not.toBeNull();
-			expect(script?.textContent ?? '').toContain('site-nav-group');
+			// scriptless-menu: every group carries the reserved name for native
+			// one-open; the nav holds no script of any kind.
+			const { NAV_GROUP_NAME } = (await import('../../_shared/libraries/site-design')) as unknown as {
+				NAV_GROUP_NAME: string;
+			};
+			for (const group of siteNav?.querySelectorAll('details.site-nav-group') ?? []) {
+				expect(group.getAttribute('name')).toBe(NAV_GROUP_NAME);
+			}
+			expect(siteNav?.querySelector('script')).toBeNull();
 		} finally {
 			rmSync(runRoot, { recursive: true, force: true });
 		}

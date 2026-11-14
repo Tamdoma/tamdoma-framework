@@ -17,6 +17,9 @@ import type { ContactFieldProfile } from '../../../workspaces/seo/satellite-netw
 
 export const SITE_PACKAGE_DIR = join('05-design-system', 'site-design');
 export const MANIFEST_VERSION = 2;
+// The one name every details.site-nav-group carries so groups open
+// exclusively by native details behaviour (scriptless-menu D3).
+export const NAV_GROUP_NAME = 'site-nav';
 export const THEME_MODES = ['light', 'dark', 'both'] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 export type PageKind = string;
@@ -183,7 +186,7 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_FONT_SHA: every font file\'s sha256 matches the manifest.',
     'SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.',
     'SITE_PACKAGE_MAIN: every template carries a <main> element for the skip-link target.',
-    'SITE_PACKAGE_HEADER: chrome\'s {{{nav}}} menu sits under a <header> element or an element carrying site-header or site-topbar, so the header measure can identify the chrome. The renderer also emits details.site-nav-group disclosures with a summary per group in {{{nav_links}}} — renderer-owned hooks a package may style.',
+    `SITE_PACKAGE_HEADER: chrome's {{{nav}}} menu sits under a <header> element or an element carrying site-header or site-topbar, so the header measure can identify the chrome. The renderer also emits details.site-nav-group disclosures carrying name="${NAV_GROUP_NAME}", a value reserved for the renderer, with a summary per group in {{{nav_links}}} — renderer-owned hooks a package may style.`,
     'SITE_PACKAGE_PINNING: the site spec\'s pinning value (sticky|static) binds the chrome header\'s position — a sticky spec needs a CSS rule giving the chrome\'s first <header> element or element carrying site-header or site-topbar position sticky or fixed, a static spec forbids such a rule, and a site root whose spec declares no pinning is not checked for it.',
     'SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.',
     'SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one bg-surface-<role> class and one text-role-<role> class (the semantic-carrier contract the audited contrast check enforces).',

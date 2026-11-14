@@ -15,6 +15,7 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -35,14 +36,28 @@ import {
 	CHAIN_SITE_PACKAGES,
 	chainRoot,
 	seedChain,
+	withChainRunRoot,
 	type Ctx as ChainCtx,
 } from "../../../workspaces/seo/satellite-network/test/run-fixture-network";
-import { RenderNetworkHalt, renderSites } from "../scripts/render-sites";
+import { RenderNetworkHalt, RENDERER_VERSION, renderSites } from "../scripts/render-sites";
 import { designPlanInputs } from "../../_shared/libraries/site-design";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
 const RUNNER = join(HERE, "render-fixture-run.ts");
+// The previous frozen package bundle: the pin a built site can carry into
+// the upgrade run (the running renderer's own version is RENDERER_VERSION).
+const PACKAGE_RENDERERS = (() => {
+	const dir = join(REPO, ".claude", "skills", "dev-render-satellite", "renderers");
+	const versions = readdirSync(dir)
+		.filter((name) => /^\d+\.\d+\.\d+$/.test(name) && existsSync(join(dir, name, "render.js")))
+		.sort((a, b) => Bun.semver.order(a, b));
+	return versions.filter((name) => !existsSync(join(dir, name, "modules.json")));
+})();
+const CURRENT_PACKAGE_RENDERER = RENDERER_VERSION;
+const PREVIOUS_RENDERER = PACKAGE_RENDERERS[PACKAGE_RENDERERS.length - 1] === RENDERER_VERSION
+	? PACKAGE_RENDERERS[PACKAGE_RENDERERS.length - 2]
+	: PACKAGE_RENDERERS[PACKAGE_RENDERERS.length - 1];
 const RUNS = mkdtempSync(join(tmpdir(), "render-sites-tests-"));
 const SEED = join(RUNS, "seed");
 afterAll(() => {
@@ -293,13 +308,16 @@ describe("dev-render-satellite e2e", () => {
 					/^logo\..*\.svg$/.test(name),
 				),
 			).toBe(false);
-			// The single sanctioned inline script is the menu Escape handler; every other script is JSON-LD.
+			// scriptless-menu (#623): these fixture sites are pinned to frozen
+			// 1.11.3, whose bundle keeps its menu Escape handler — exactly one
+			// inline script survives on pinned output; every other script is
+			// JSON-LD.
 			const inlineScripts = [
 				...html.matchAll(
 					/<script(?![^>]*ld\+json)[^>]*>([\s\S]*?)<\/script>/gi,
 				),
 			];
-			 expect(inlineScripts.length).toBe(1);
+			expect(inlineScripts.length).toBe(1);
 			expect(inlineScripts[0]?.[1]).toContain("menu.open = false");
 			expect(html).not.toContain('name="generator"');
 		}
@@ -1153,4 +1171,124 @@ describe("renderer version gating", () => {
 			expect(halt.message).toContain(Bun.version);
 		}
 	});
+});
+
+describe("scriptless-menu upgrade path", () => {
+	// Criterion 6: a package site recorded at the previous frozen renderer
+	// takes the new version when a renderer_upgrade intent names it, and an
+	// unlisted site in the same run keeps its pin — its dist still carries
+	// the 1.17.2 menu script while site-1's dist holds no non-JSON-LD script.
+	test("a renderer_upgrade intent moves a recorded site to the new version and leaves the unlisted pinned", async () => {
+		const base = makeRunRoot(mkdtempSync(join(tmpdir(), "scriptless-upgrade-")));
+		const ctx: ChainCtx & RunRoot = {
+			...base,
+			artifactRoot: join(base.runRoot, "seo", "satellite-network", CHAIN_NETWORK_ID),
+			controlRoot: join(base.runRoot, ".spec", "workspaces", "seo", "satellite-network", CHAIN_NETWORK_ID),
+			report: [],
+		};
+		linkOrSandboxClaude(ctx, REPO, null);
+		seedChain(ctx);
+		for (const siteId of ["site-1", "site-2"]) {
+			const siteRoot = join(chainRoot(ctx), siteId);
+			copyTree(join(CHAIN_SITE_PACKAGES, siteId), join(siteRoot, "05-design-system", "site-design"));
+			rmSync(join(siteRoot, "03-ia", "chrome-plan.json"), { force: true });
+			writeHomeDisplay(siteRoot, "Home " + siteId);
+			writeFileSync(
+				join(siteRoot, "05-design-system", "site-design", "plan-inputs.json"),
+				JSON.stringify(designPlanInputs(siteRoot)),
+			);
+			// Pre-state: both sites are recorded at the previous frozen
+			// version, so each resolves 1.17.2 without an upgrade line.
+			mkdirSync(join(siteRoot, "07-build"), { recursive: true });
+			writeFileSync(
+				join(siteRoot, "07-build", "build-record.json"),
+				JSON.stringify({
+					_schema_version: "1.0.0",
+					site_id: siteId,
+					renderer_version: PREVIOUS_RENDERER,
+					site_url: `https://${siteId}.fixture.test`,
+					dist_tree_hash: createHash("sha256").update(siteId + "-dist").digest("hex"),
+					input_hashes: Object.fromEntries(
+						[
+							"persona",
+							"sitemap",
+							"page_schema",
+							"link_plan",
+							"dilutors",
+							"content",
+							"weave_manifest",
+							"tokens",
+							"images",
+							"variant_assignment",
+						].map((key) => [key, createHash("sha256").update(siteId + "|" + key).digest("hex")]),
+					),
+					built_at: "2026-05-10T12:00:00.000Z",
+				}),
+			);
+		}
+		activateRunRoot(ctx);
+		const upgradePath = join(chainRoot(ctx), "00-network", "renderer-upgrade.json");
+		writeFileSync(
+			upgradePath,
+			JSON.stringify({ to_version: CURRENT_PACKAGE_RENDERER, site_ids: ["site-1"] }),
+		);
+		const evidenceDir = join(
+			REPO,
+			".claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/audit-evidence/v1",
+		);
+		try {
+			await withChainRunRoot(ctx, async () => {
+				// Recorded replay consumes the manifest's lighthouse pin, the
+				// same way chainRunBuild's recorded leg does. renderSites runs
+				// in-process so the dilutor-liveness stub answers its probes —
+				// chainRunBuild does the same for that reason.
+				const manifest = JSON.parse(
+					readFileSync(join(evidenceDir, "..", "manifest.json"), "utf8"),
+				) as { versions: { lighthouse: string } };
+				process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = manifest.versions.lighthouse;
+				const summary = await renderSites(CHAIN_NETWORK_ID, ["site-1", "site-2"], {
+					renderer_upgrade: { to_version: CURRENT_PACKAGE_RENDERER, site_ids: ["site-1"] },
+					frozen_time_iso: "2026-05-10T12:00:00.000Z",
+					audit_evidence_dir: evidenceDir,
+				});
+				expect(summary.sites.map((s) => s.siteId).sort()).toEqual(["site-1", "site-2"]);
+				for (const site of summary.sites) {
+					expect(site.auditStatus, site.siteId).toBe("pass");
+				}
+			});
+			const recordOf = (siteId: string): { renderer_version: string } =>
+				JSON.parse(
+					readFileSync(join(chainRoot(ctx), siteId, "07-build", "build-record.json"), "utf8"),
+				) as { renderer_version: string };
+			const distHtmlFiles = (siteId: string): string[] => {
+				const walk = (dir: string): string[] =>
+					readdirSync(dir).flatMap((name) => {
+						const abs = join(dir, name);
+						return statSync(abs).isDirectory()
+							? walk(abs)
+							: name.endsWith(".html")
+								? [abs]
+								: [];
+					});
+				return walk(join(chainRoot(ctx), siteId, "07-build", "dist"));
+			};
+			const nonJsonLd = (html: string): number =>
+				[...html.matchAll(/<script(?![^>]*ld\+json)[^>]*>/gi)].length;
+
+			// Listed site: renders at the new version, script-free everywhere.
+			expect(recordOf("site-1").renderer_version).toBe(CURRENT_PACKAGE_RENDERER);
+			for (const file of distHtmlFiles("site-1")) {
+				expect(nonJsonLd(readFileSync(file, "utf8")), file).toBe(0);
+			}
+			// Unlisted site: keeps the 1.17.2 pin and its menu script.
+			expect(recordOf("site-2").renderer_version).toBe(PREVIOUS_RENDERER);
+			const site2Index = readFileSync(
+				join(chainRoot(ctx), "site-2", "07-build", "dist", "index.html"),
+				"utf8",
+			);
+			expect(site2Index).toContain("menu.open = false");
+		} finally {
+			rmSync(base.runRoot, { recursive: true, force: true });
+		}
+	}, 300_000);
 });

@@ -1,9 +1,10 @@
 /**
- * Package chrome menu behaviour (renderer-package-cutover criterion 3):
- * the {{{nav}}} expansion keeps the trusted menu contract under model chrome —
- * native <details> open/close, Escape closes and returns focus to the summary
- * toggle, focus leaving the open menu closes it. Served over loopback at 360px
- * in headless Chromium, same harness as phone-chrome.test.ts.
+ * Package chrome menu (scriptless-menu, #623): the {{{nav}}} expansion is
+ * script-free — native <details> open/close only. Escape close and
+ * focus-leave close were given up by the menu-behavior decision; one-open
+ * for nav groups and the keyboard focus guard are covered in
+ * package-scriptless-menu.test.ts and package-nav-groups.test.ts. Served
+ * over loopback at 360px in headless Chromium.
  */
 
 import { describe, expect, test, beforeAll, afterAll } from 'bun:test';
@@ -18,7 +19,7 @@ const TEST_TIMEOUT_MS = 120000;
 
 // Minimal model-authored chrome fragment + the renderer's {{{nav}}} expansion,
 // emitted the way site-package-render splices them: model markup decides the
-// layout, the menu script travels inside the expansion.
+// layout, the expansion carries no script of its own.
 const navHtml = (await import('../scripts/site-package-render')).packageMenuHtml(
 	[
 		{ urlPath: '/', title: 'Home', depth: 0, children: [] },
@@ -51,25 +52,30 @@ afterAll(async () => {
 
 describe('package menu chrome', () => {
 	test(
-		'opens natively, Escape closes and returns focus, focus leaving closes',
+		'opens and closes natively on the summary toggle, no script in the markup',
 		async () => {
+			// The expansion itself is script-free (#623): the fixed string is
+			// the network fingerprint the leaf removes.
+			expect(navHtml).not.toContain('<script');
+
 			const origin = (server as { origin: string }).origin;
 			const page = await (browser as Browser).newPage({ viewport: { width: 360, height: 720 } });
 			await page.goto(origin + '/index.html');
 			const menu = page.locator('details.site-menu');
 			const summary = menu.locator('summary');
-			// Native open.
+			// Native open and toggle-close.
 			await summary.click();
 			expect(await menu.getAttribute('open')).not.toBeNull();
-			// Escape closes and returns focus to the summary.
-			await page.keyboard.press('Escape');
-			expect(await menu.getAttribute('open')).toBeNull();
-			expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('SUMMARY');
-			// Focus leaving the open menu closes it.
 			await summary.click();
+			expect(await menu.getAttribute('open')).toBeNull();
+			// Escape and focus leaving no longer close the menu (accepted
+			// losses of the menu-behavior decision).
+			await summary.click();
+			expect(await menu.getAttribute('open')).not.toBeNull();
+			await page.keyboard.press('Escape');
 			expect(await menu.getAttribute('open')).not.toBeNull();
 			await page.locator('main').click();
-			expect(await menu.getAttribute('open')).toBeNull();
+			expect(await menu.getAttribute('open')).not.toBeNull();
 			await page.close();
 		},
 		TEST_TIMEOUT_MS,
@@ -88,6 +94,8 @@ describe('package menu chrome', () => {
 			const menu = page.locator('details.site-menu');
 			await menu.locator('summary').click();
 			expect(await menu.getAttribute('open')).not.toBeNull();
+			await menu.locator('summary').click();
+			expect(await menu.getAttribute('open')).toBeNull();
 			await context.close();
 		},
 		TEST_TIMEOUT_MS,

@@ -95,6 +95,16 @@ describe('site package rules delivery', () => {
     expect(occurs(text, SITE_PACKAGE_RULES)).toBe(0);
   });
 
+  test('scriptless-menu criterion 8: the rules text names the reserved group name', async () => {
+    // The printed list reads the one exported constant the emitter uses,
+    // so the designer learns the exact value the renderer emits.
+    const { NAV_GROUP_NAME } = (await import('../../_shared/libraries/site-design')) as unknown as {
+      NAV_GROUP_NAME: string;
+    };
+    expect(SITE_PACKAGE_RULES).toContain('name="' + NAV_GROUP_NAME + '"');
+    expect(SITE_PACKAGE_RULES).toContain('reserved');
+  });
+
   test('no designer subroutine holds a copy of the list', () => {
     // Sentinels catch the rule lines no matter how the export drifts: an
     // exact-match check would pass against a stale copy.

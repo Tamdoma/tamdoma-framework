@@ -341,14 +341,18 @@ describe("criterion 4: on agreeing inputs the new release emits 1.16.0's dist by
 	test("two clones, one input set: dist trees are file-for-file identical", () => {
 		const ctx = newCtx("identity");
 		try {
-			releasePending();
+			// Frozen parity pair: this regression's "new release" is 1.17.2,
+			// the last version inside 1.16.0's byte contract. Later releases
+			// legitimately change dist bytes (1.17.3 removed the menu/nav
+			// scripts and added the focus-guard rule, #623).
+			const PARITY_VERSION = "1.17.2";
 			const siteRoot = stageSite1(ctx);
 			const cloneB = join(ctx.runRoot, "clone-b-site-1");
 			cpSync(siteRoot, cloneB, { recursive: true });
 			const url = `https://${OLD_HOST_S1}`;
 			const prev = runBundle(PREV_VERSION, siteRoot, "site-1", url);
 			expect(prev.status, prev.stderr).toBe(0);
-			const next = runBundle(NEW_VERSION, cloneB, "site-1", url);
+			const next = runBundle(PARITY_VERSION, cloneB, "site-1", url);
 			expect(next.status, next.stderr).toBe(0);
 			const prevFiles = walkFiles(distDirOf(siteRoot)).sort();
 			const nextFiles = walkFiles(distDirOf(cloneB)).sort();
