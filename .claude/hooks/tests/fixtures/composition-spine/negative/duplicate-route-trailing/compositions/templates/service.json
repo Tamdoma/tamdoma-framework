@@ -1,0 +1,19 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE",
+  "pages": [
+    "page-a",
+    "page-b",
+    "root-a",
+    "root-b"
+  ],
+  "chrome": {
+    "header": "site-header",
+    "footer": "site-footer",
+    "sidebar": null,
+    "breadcrumbs": null
+  },
+  "contentArea": {
+    "sections": []
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "input": {
+    "slug": "offer-b",
+    "variants": [
+      "a"
+    ],
+    "formsSourceRef": "/.spec/shared/business/integrations/formspark.yaml",
+    "reservedAt": "2026-10-01T09:00:00Z"
+  },
+  "seeds": {
+    "project/.page-map.json": "[{\"route\": \"/other/\", \"unit_id\": \"other\", \"data_file\": null, \"template\": null, \"sources\": [\"src/pages/other.astro\"]}]"
+  },
+  "expect": {
+    "ok": true,
+    "offers": [
+      {
+        "slug": "offer-b",
+        "reserved_at": "2026-10-01T09:00:00Z",
+        "folders": [
+          "src/offers/offer-b/",
+          "public/offers/offer-b/"
+        ],
+        "routes": [
+          "/offer-b",
+          "/offer-b/v/a",
+          "/offer-b/disclaimer",
+          "/offer-b/thank-you"
+        ],
+        "sitemap_urls": [
+          "/offer-b",
+          "/offer-b/v/a",
+          "/offer-b/disclaimer",
+          "/offer-b/privacy"
+        ],
+        "form_entries": [],
+        "forms_key_env": "FORM_ACCESS_KEY_OFFER_B",
+        "forms_source_ref": "/.spec/shared/business/integrations/formspark.yaml",
+        "optional_routes": [
+          "/offer-b/privacy"
+        ]
+      }
+    ]
+  }
+}

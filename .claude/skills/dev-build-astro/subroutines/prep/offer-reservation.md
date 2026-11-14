@@ -88,7 +88,7 @@ The script:
    - `forms_key_env`: `formsKeyEnvFor(offer_slug)` — `FORM_ACCESS_KEY_<OFFER_SLUG>`, offer_slug upper-cased with `-` to `_`. This exported function is the single env-name rule shared with forms-declaration.
    - `forms_source_ref`: `forms_source_ref` input verbatim
 2. Refuses when the offer_slug, any folder, or any route in `routes` or `optional_routes` is already reserved by another offer's entry in `offers.yaml`.
-3. Refuses when any folder exists under the project root or any route resolves to an existing page under `src/pages/` (built-site collision). A route resolves when `<route>.<ext>` or `<route>/index.<ext>` exists for `astro`, `md`, `mdx`, `ts`, `js`, `mts`, `mjs`, or `cjs`, covering both page files and endpoint sources.
+3. Refuses when any folder exists under the project root or any route resolves to an existing page under `src/pages/` or a `.page-map.json` route (built-site collision). A route resolves when `<route>.<ext>` or `<route>/index.<ext>` exists for `astro`, `md`, `mdx`, `ts`, `js`, `mts`, `mjs`, or `cjs`, covering both page files and endpoint sources, or when a `.page-map.json` entry's `route` equals it after trailing slashes are stripped.
 4. On success, appends the entry to `offers.yaml` at `/.spec/workspaces/<workspace>/deliverables/development/offers.yaml`, creating the file and directory when absent.
 
 ## Collision Halts
@@ -97,7 +97,7 @@ Every refusal names the colliding value and its owner, and leaves `offers.yaml` 
 
 - `HALT: OFFER_SLUG_COLLISION` — `offer_slug` already reserved by another offer.
 - `HALT: OFFER_FOLDER_COLLISION` — a reserved folder is already claimed by another offer or already exists in the project (e.g. `src/offers/<offer_slug>/`, `public/offers/<offer_slug>/`).
-- `HALT: OFFER_ROUTE_COLLISION` — a reserved route is already claimed by another offer or already resolves to a page or endpoint source under `src/pages/`.
+- `HALT: OFFER_ROUTE_COLLISION` — a reserved route is already claimed by another offer or already resolves to a page or endpoint source under `src/pages/` or a `.page-map.json` route.
 
 ## Output
 

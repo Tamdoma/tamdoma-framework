@@ -1,0 +1,21 @@
+units:
+  - unit_id: page-a
+    unit_type: service-page
+    path: content/page-a.md
+    route: /dup
+    status: complete
+  - unit_id: page-b
+    unit_type: service-page
+    path: content/page-b.md
+    route: /dup/
+    status: complete
+  - unit_id: root-a
+    unit_type: service-page
+    path: content/root-a.md
+    route: /
+    status: complete
+  - unit_id: root-b
+    unit_type: service-page
+    path: content/root-b.md
+    route: //
+    status: complete

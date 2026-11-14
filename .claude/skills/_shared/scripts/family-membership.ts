@@ -31,6 +31,7 @@ import * as yaml from 'js-yaml';
 import { fileExists } from './batch-size-fit';
 import { readLandingCensus } from '../libraries/landing-census';
 import { offerRoutes } from './offer-routes';
+import { routeKey } from './route-key';
 
 export type Producer = 'composer' | 'planner' | 'writer';
 
@@ -91,16 +92,18 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
     }
   }
 
-  const byRoute = new Map<string, string[]>();
+  const byRoute = new Map<string, { id: string; route: string }[]>();
   for (const u of units) {
     if (u.route === null) continue;
-    byRoute.set(u.route, [...(byRoute.get(u.route) ?? []), u.unit_id]);
+    const key = routeKey(u.route);
+    byRoute.set(key, [...(byRoute.get(key) ?? []), { id: u.unit_id, route: u.route }]);
   }
-  for (const [route, ids] of byRoute) {
-    if (ids.length < 2) continue;
-    const sorted = [...ids].sort();
+  for (const group of byRoute.values()) {
+    if (group.length < 2) continue;
+    const sorted = group.map((g) => g.id).sort();
+    const rawRoutes = [...new Set(group.map((g) => g.route))].sort();
     for (const id of sorted) {
-      errors.push(err('DUPLICATE_ROUTE', id, 'writer', 'route ' + route + ' is written by ' + sorted.join(' ')));
+      errors.push(err('DUPLICATE_ROUTE', id, 'writer', 'routes ' + rawRoutes.join(' ') + ' are written by ' + sorted.join(' ')));
     }
   }
 

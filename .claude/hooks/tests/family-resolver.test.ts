@@ -93,6 +93,13 @@ const NEGATIVES: { dir: string; errors: [string, string][] }[] = [
     dir: 'duplicate-route',
     errors: [['DUPLICATE_ROUTE', 'page-a'], ['DUPLICATE_ROUTE', 'page-b']],
   },
+  {
+    dir: 'duplicate-route-trailing',
+    errors: [
+      ['DUPLICATE_ROUTE', 'page-a'], ['DUPLICATE_ROUTE', 'page-b'],
+      ['DUPLICATE_ROUTE', 'root-a'], ['DUPLICATE_ROUTE', 'root-b'],
+    ],
+  },
   { dir: 'empty-family', errors: [['EMPTY_FAMILY', 'service']] },
 ];
 
@@ -104,6 +111,25 @@ for (const c of NEGATIVES) {
     expect(errors.map((e) => [e.error, e.unit])).toEqual(c.errors);
   });
 }
+
+test('duplicate-route-trailing detail names both raw routes', () => {
+  const r = check(path.join(fixtureRoot, 'negative', 'duplicate-route-trailing'));
+  expect(r.code).toBe(1);
+  const errors = parseErrors(r);
+  for (const e of errors.filter((x) => x.unit.startsWith('page-'))) {
+    expect(e.detail, 'detail names the trailing-slash route').toContain('/dup/');
+    expect(e.detail, 'detail names the bare route').toMatch(/\/dup(?![\w/])/);
+  }
+  for (const e of errors.filter((x) => x.unit.startsWith('root-'))) {
+    expect(e.detail, 'detail names the double-slash root').toContain('//');
+    expect(e.detail, 'detail names the bare root').toMatch(/\/(?!\w)/);
+  }
+});
+
+test('route forms that differ only in case, .html or /index are not folded', () => {
+  const r = check(path.join(fixtureRoot, 'route-forms-distinct'));
+  expect(r.code === 0, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+});
 
 test('unassigned-page fixture is also the markerless-404 case', () => {
   const r = check(path.join(fixtureRoot, 'negative', 'unassigned-page'));

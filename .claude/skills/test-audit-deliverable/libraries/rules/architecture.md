@@ -37,8 +37,8 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 - **Severity:** Medium if exceeded
 
 ### URL Depth
-- **Rule:** URLs max 2 levels (except combo pages = 3 levels allowed)
-- **Check:** Count forward slashes in URLs
+- **Rule:** URL depth follows the URL Rule in arch-create-ia `kit/contracts.md`: count the non-empty path segments of each route, at most 2. Routes the IA's decisions keep as existing live URLs are exempt.
+- **Check:** Count non-empty path segments per route, skip routes kept as existing live URLs.
 - **Severity:** High if exceeded
 
 ### PLB Navigation Order
