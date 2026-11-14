@@ -1582,7 +1582,9 @@ describe('stage 7: post-extraction function check', () => {
 // produced template route joins page-data entries by consumer ID.
 describe('stage 10: dev-assemble-batch recording', () => {
   const session = loadSession(STAGE10);
-  const page = fs.readFileSync(path.join(STAGE10, 'output', 'site', 'src', 'pages', 'services', '[...slug].astro'), 'utf8');
+  // Route file per family (build-routes Q1): the SERVICE family's root rest
+  // route file emits each member at its writer-manifest route.
+  const page = fs.readFileSync(path.join(STAGE10, 'output', 'site', 'src', 'pages', '[...service].astro'), 'utf8');
 
   test('records exactly one dev-assemble-batch dispatch', () => {
     expect(session.dispatches.length).toBe(1);
@@ -1617,6 +1619,28 @@ describe('stage 10: dev-assemble-batch recording', () => {
     const joined = [...page.matchAll(/data(?:\.([A-Za-z_$][\w$]*)|\[['"]([^'"]+)['"]\])/g)]
       .map((m) => m[1] ?? m[2]);
     expect(joined.sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
+  });
+
+  test('handoff names the root rest route file for the service family', () => {
+    const handoff = readJson(path.join(STAGE10, 'handoff.json'));
+    expect(handoff.work.items[0].output_path).toMatch(/\/site\/src\/pages\/\[\.\.\.service\]\.astro$/);
+  });
+
+  test('staged spec carries per-member writer routes', () => {
+    const spec = yaml.load(fs.readFileSync(path.join(STAGE10, 'inputs', 'service-template.spec.yaml'), 'utf8')) as { members: Array<{ unit_id: string; route: string }> };
+    expect(spec.members).toEqual([
+      { unit_id: 'plumbing', route: '/services/plumbing' },
+      { unit_id: 'drain-cleaning', route: '/services/drain-cleaning' },
+    ]);
+  });
+
+  test('output route file emits the writer-manifest routes under the service param', () => {
+    expect(page).toMatch(/getStaticPaths/);
+    expect(page).toMatch(/params:\s*\{\s*service\s*:/);
+    for (const route of ['services/plumbing', 'services/drain-cleaning']) expect(page).toContain(route);
+    expect(page).not.toMatch(/`\/?services\/\$\{/);
+    expect(page).toContain('../data/_approved/services/');
+    expect(page).not.toContain('../../data/');
   });
 
   test('recorded inputs carry consumer-keyed page-data for both pages', () => {
@@ -1916,7 +1940,6 @@ function spineBuild(): SpineBuild {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-stage11-'));
   fs.cpSync(STAGE11_SCAFFOLD, tmp, { recursive: true });
   fs.mkdirSync(path.join(tmp, 'src', 'data', '_approved', 'services'), { recursive: true });
-  fs.mkdirSync(path.join(tmp, 'src', 'pages', 'services'), { recursive: true });
   for (const slug of ['plumbing', 'drain-cleaning']) {
     const dataDest = path.join(tmp, 'src', 'data', '_approved', 'services', slug + '.json');
     fs.mkdirSync(path.dirname(dataDest), { recursive: true });
@@ -1925,10 +1948,11 @@ function spineBuild(): SpineBuild {
       dataDest,
     );
   }
-  const pageDest = path.join(tmp, 'src', 'pages', 'services', '[...slug].astro');
+  // Route file per family (build-routes Q1): the recorded root rest file.
+  const pageDest = path.join(tmp, 'src', 'pages', '[...service].astro');
   fs.mkdirSync(path.dirname(pageDest), { recursive: true });
   fs.copyFileSync(
-    path.join(STAGE10, 'output', 'site', 'src', 'pages', 'services', '[...slug].astro'),
+    path.join(STAGE10, 'output', 'site', 'src', 'pages', '[...service].astro'),
     pageDest,
   );
   fs.symlinkSync(REPO_NODE_MODULES, path.join(tmp, 'node_modules'));

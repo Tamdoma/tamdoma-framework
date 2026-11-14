@@ -265,3 +265,78 @@ test('documented location and combo routes keep distinct spec and output paths',
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// build-routes criterion 5: when any IA row carries a tree prefix, tree nesting
+// decides has_child_pages for every row (true exactly when the next tree row is
+// deeper, depth read by comparing prefix lengths), whatever heading holds the
+// tree. The inventory hub test above keeps URL descent for IAs with no tree.
+describe('tree IA: has_child_pages follows tree nesting (build-routes criterion 5)', () => {
+  const treeRows = (lines: readonly string[]): string => lines.join('\n');
+  const flags = (text: string): Record<string, boolean | null> => {
+    const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-tree-'));
+    const ia: string = path.join(dir, 'ia.md');
+    try {
+      fs.writeFileSync(ia, text);
+      const result: CliResult = run(ia, 'LOCAL');
+      expect(result.code, result.stderr).toBe(0);
+      return Object.fromEntries(pages(result).map((page) => [page.route, page.has_child_pages]));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const ROWS: readonly string[] = [
+    '🏠 Home | / | HOME | HOME | "kw"',
+    '├── 📂 Services | /services | CUSTOM | CUSTOM | "kw"',
+    '│   ├── 🔧 Bed Bugs | /bed-bugs | SERVICE | SERVICE | "kw"',
+    '│   └── 🔧 Ants | /ants | SERVICE | SERVICE | "kw"',
+    '├── 📍 Bed Bugs in Amherst | /bed-bugs/amherst-ny | SERVICE-LOCATION | SERVICE-LOCATION | "kw"',
+    '├── 📂 About | /about | CUSTOM | CUSTOM | "kw"',
+    '│   └── 📂 Our Team | /team | CUSTOM | CUSTOM | "kw"',
+    '└── 📄 Contact | /contact | SECONDARY | SECONDARY | "kw"',
+  ];
+  const EXPECTED: Readonly<Record<string, boolean>> = {
+    '/': true,
+    '/services': true,
+    '/bed-bugs': false,
+    '/ants': false,
+    '/bed-bugs/amherst-ny': false,
+    '/about': true,
+    '/team': false,
+    '/contact': false,
+  };
+
+  test('Page Hierarchy tree: the hub over root services is true, a root service beside its town row is false', () => {
+    expect(flags(['# IA', '', '## Page Hierarchy', '', '```', treeRows(ROWS), '```', ''].join('\n'))).toEqual(EXPECTED);
+  });
+
+  test('depth compares prefix lengths, never a fixed width', () => {
+    const narrow: string[] = ROWS.map((row) => row.replace(/── /g, '─ ').replace(/│ {3}/g, '│ '));
+    expect(narrow[2].startsWith('│ ├─ ')).toBe(true);
+    expect(flags(['# IA', '', '## Page Hierarchy', '', '```', treeRows(narrow), '```', ''].join('\n'))).toEqual(EXPECTED);
+  });
+
+  test('a tree under any heading decides by nesting', () => {
+    expect(flags(['# IA', '', '## Site Tree Diagram', '', '```', treeRows(ROWS), '```', ''].join('\n'))).toEqual(EXPECTED);
+  });
+
+  test('classify is unchanged on a tree IA', () => {
+    const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-tree-classify-'));
+    const ia: string = path.join(dir, 'ia.md');
+    try {
+      fs.writeFileSync(ia, ['## Page Hierarchy', '', '```', treeRows(ROWS), '```', ''].join('\n'));
+      const types: Record<string, string | null> = Object.fromEntries(pages(run(ia, 'LOCAL')).map((page) => [page.route, page.unit_type]));
+      expect(types).toEqual({
+        '/': 'core-homepage',
+        '/services': 'custom-page',
+        '/bed-bugs': 'service-page',
+        '/ants': 'service-page',
+        '/bed-bugs/amherst-ny': 'service-page',
+        '/about': 'core-about',
+        '/team': 'custom-page',
+        '/contact': 'core-contact',
+      });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
