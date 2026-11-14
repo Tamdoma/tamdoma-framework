@@ -33,7 +33,7 @@ src/
 
 **IMPORTANT: Data Granularity Rules**
 - One content file per output page route.
-- For dynamic route families (`/services/[slug]/`), one file per slug in a folder.
+- For dynamic route families (members at their IA routes), one file per slug in a folder.
 - NEVER create "template-level" aggregated bundles like `services.json` or `pages.json`.
 - NEVER create `index.ts` that re-exports all per-page modules (this re-creates a central bundle).
 
@@ -115,15 +115,15 @@ When `_navigation-spec.json` is available from compositions, navigation is hiera
             "header": "Residential",
             "headerClickable": false,
             "items": [
-              { "label": "Plumbing", "href": "/services/plumbing/" },
-              { "label": "Electrical", "href": "/services/electrical/" }
+              { "label": "Plumbing", "href": "/plumbing/" },
+              { "label": "Electrical", "href": "/electrical/" }
             ]
           },
           {
             "header": "Commercial",
             "headerClickable": false,
             "items": [
-              { "label": "HVAC", "href": "/services/hvac/" }
+              { "label": "HVAC", "href": "/hvac/" }
             ]
           }
         ]
@@ -140,8 +140,8 @@ When `_navigation-spec.json` is available from compositions, navigation is hiera
       {
         "heading": "Services",
         "links": [
-          { "label": "Plumbing", "href": "/services/plumbing/" },
-          { "label": "Electrical", "href": "/services/electrical/" }
+          { "label": "Plumbing", "href": "/plumbing/" },
+          { "label": "Electrical", "href": "/electrical/" }
         ]
       },
       {
