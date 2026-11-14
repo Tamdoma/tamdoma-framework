@@ -36,9 +36,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { load as loadYaml } from "js-yaml";
-import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
+import { readJsonFile, writeAtomic, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import { resolveSecret } from "../../_shared/libraries/secret-env";
 import { toSchemaSlug } from "../../dev-build-astro/kit/emdash/schema-slug";
+import type { RouteCollectionsRecord } from "../../dev-build-astro/kit/emdash/sitemap-builder";
 import { checkSelectOptions, readRegistryKeys } from "../../dev-build-astro/scripts/verify-emdash-seed";
 import type { ProjectDeployConfig } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import type { JoinPrepEvidence } from "../../dev-cf-workers-deploy/scripts/deploy-core";
@@ -629,6 +630,7 @@ export async function runAddOfferSchema(input: AddOfferSchemaInput): Promise<Add
 
 const ENTRY_IDS_FILE = path.join("src", "emdash", "entry-ids.json");
 const REGISTRY_FILE = path.join("src", "emdash", "block-registry.ts");
+const ROUTE_COLLECTIONS_FILE = path.join("src", "emdash", "route-collections.json");
 const ASTRO_CONFIG_FILE = "astro.config.mjs";
 const ROUTE_RULES_ANCHOR = "    '/sitemap.xml': { maxAge: 300, swr: 86400 },";
 const BUILD_ORIGIN_FILE = path.join("dist-static", ".build-origin.json");
@@ -703,6 +705,13 @@ export async function applyOfferRoutes(
   const registryFile = path.join(projectDir, REGISTRY_FILE);
   const registrySource = readFileSync(registryFile, "utf8");
   const registry = addRegistryEntries(registrySource, registryEntries, readRegistryKeys(registryFile));
+  const recordFile: string = path.join(projectDir, ROUTE_COLLECTIONS_FILE);
+  const record: RouteCollectionsRecord = await readJsonFile<RouteCollectionsRecord>(recordFile);
+  const collection: string = toSchemaSlug(offerSlug);
+  const rootCollections: RouteCollectionsRecord["parents"][string] = [
+    ...(record.parents[""] ?? []).filter((candidate): boolean => candidate.collection !== collection),
+    { collection, pattern: "/{slug}" },
+  ].sort((left, right): number => left.collection === "pages" ? -1 : right.collection === "pages" ? 1 : left.collection.localeCompare(right.collection));
   await writeOfferEntryId(projectDir, offerSlug, receipt);
   const routes = offerRouteWrites({
     slug: offerSlug,
@@ -715,11 +724,12 @@ export async function applyOfferRoutes(
     mkdirSync(path.dirname(path.join(projectDir, file)), { recursive: true });
     writeFileSync(path.join(projectDir, file), content);
   }
+  await writeAtomic(recordFile, JSON.stringify({ parents: { ...record.parents, "": rootCollections } }, null, 2) + "\n");
   addRouteRules(projectDir, routes.routeRules);
   if (registry !== registrySource) writeFileSync(registryFile, registry);
   const commit = await commitExactFiles({
     project_root: projectDir,
-    files: [...new Set([...routes.deletes, ...routes.writes.keys(), ASTRO_CONFIG_FILE, ENTRY_IDS_FILE, REGISTRY_FILE])],
+    files: [...new Set([...routes.deletes, ...routes.writes.keys(), ASTRO_CONFIG_FILE, ENTRY_IDS_FILE, REGISTRY_FILE, ROUTE_COLLECTIONS_FILE])],
     message: "Add " + offerSlug + " offer routes and entry id",
     dry_run: false,
   });
