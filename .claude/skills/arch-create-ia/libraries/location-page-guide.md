@@ -48,10 +48,10 @@ Even though the keyword targets the specific city, location page content should 
 
 ## When to Create SERVICE-LOCATION Pages
 
-If a specific service is highly competitive in a specific city, create a 3-level SERVICE-LOCATION page:
+If a specific service is highly competitive in a specific city, create a SERVICE-LOCATION page:
 
-`/services/{service}/{city}`
+`/{service}/{city}`
 
-**Example:** `/services/botox/summit-nj` for "botox Summit NJ"
+**Example:** `/botox/summit-nj` for "botox Summit NJ"
 
 Only create these for important services in competitive markets, not every combination.

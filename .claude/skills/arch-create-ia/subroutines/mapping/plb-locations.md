@@ -17,7 +17,7 @@ Invoke during PLB Branch (Steps PLB-1 through PLB-3) of arch-create-ia.
 | `service_categories` | array | Yes | 3-5 primary categories |
 | `services_per_location` | object | Yes | Services offered per location |
 | `competitive_services` | array | No | Services needing location-specific pages |
-| `category_hub_pages` | boolean | No | Default `false`. When true, create category hub pages at `/services/<category>` |
+| `category_hub_pages` | boolean | No | Default `false`. When true, create category hub pages at root `/<category>` |
 
 ## Process
 
@@ -49,20 +49,19 @@ When `category_hub_pages = false` (default):
 - Categories have no URLs
 - Categories do not appear in page counts or site tree diagram
 - Categories appear only in `navigation.md` as non-clickable headers
-- Each service becomes a page at `/services/[service-slug]` (flat structure)
+- Each service becomes a page at root `/[service-slug]`, nested under the Services hub in the tree
 
 When `category_hub_pages = true`:
-- Create category hub pages at `/services/[category-slug]` (CUSTOM template)
-- Services remain at `/services/[service-slug]` (flat URLs, NOT nested)
+- Create category hub pages at root `/[category-slug]` (CUSTOM template)
+- Services stay at root `/[service-slug]`, nested under the Services hub in the tree
 - Category pages ARE counted in CUSTOM total
 
-**Anti-pattern:** Do NOT create `/services/[category]/[service]` URLs. Services are always direct children of `/services` regardless of whether category hubs exist.
+**Anti-pattern:** Do not nest a service URL under a category or under `/services/`.
 
 ### PLB-3: Identify Important Services
 
 For competitive markets, create SERVICE-LOCATION pages:
-- Example: `/services/botox/summit-nj`
-- 3-level URL allowed for these combo pages
+- Example: `/botox/summit-nj`
 - Ask: "Are there important services needing location-specific pages?"
 
 ### Template Assignment
@@ -70,8 +69,8 @@ For competitive markets, create SERVICE-LOCATION pages:
 | Template | Purpose | Example URL | pageType |
 |----------|---------|-------------|----------|
 | LOCATION | Individual storefront | /locations/summit-nj | LOCATION |
-| SERVICE | Service description | /services/botox | SERVICE |
-| SERVICE-LOCATION | Service + city combo | /services/botox/summit-nj | SERVICE-LOCATION |
+| SERVICE | Service description | /botox | SERVICE |
+| SERVICE-LOCATION | Service + city combo | /botox/summit-nj | SERVICE-LOCATION |
 
 ### Keyword Assignment
 

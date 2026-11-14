@@ -37,7 +37,8 @@ project: [project-name]
 │   ├── 📍 [Location 1] | /locations/[slug] | LOCATION | LOCATION | "[business] in [city]"
 │   └── 📍 [Location 2] | /locations/[slug] | LOCATION | LOCATION | "[business] in [city]"
 ├── 📂 Services | /services | CUSTOM | CUSTOM | "[services keyword]"
-│   └── 🔧 [Service] | /services/[slug] | SERVICE | SERVICE | "[service keyword]"
+│   └── 🔧 [Service] | /[service-slug] | SERVICE | SERVICE | "[service keyword]"
+│       └── 🔧 [Service] in [City] | /[service-slug]/[city-slug] | SERVICE-LOCATION | SERVICE-LOCATION | "[service] [city]"
 ├── 📂 About | /about | CUSTOM | CUSTOM | -
 ├── 📂 Contact | /contact | CUSTOM | CUSTOM | -
 ├── 📄 Privacy Policy | /privacy | SECONDARY | SECONDARY | -

@@ -39,7 +39,8 @@ project: [project-name]
 │   ├── 📍 [County] | /service-areas/[county-slug] | SERVICE-AREA | SERVICE-AREA | "[business type] [county] ([base])"
 │   └── 📍 [County] | /service-areas/[county-slug] | SERVICE-AREA | SERVICE-AREA | "[business type] [county] ([base])"
 ├── 📂 Services | /services | CUSTOM | CUSTOM | "[services keyword]"
-│   └── 🔧 [Service] | /services/[slug] | SERVICE | SERVICE | "[service keyword]"
+│   └── 🔧 [Service] | /[service-slug] | SERVICE | SERVICE | "[service keyword]"
+│       └── 🔧 [Service] [County] | /[service-slug]/[county-slug] | SERVICE-AREA-COMBO | SERVICE-AREA-COMBO | "[service] [county] ([base])"
 ├── 📂 About | /about | CUSTOM | CUSTOM | -
 ├── 📂 Contact | /contact | CUSTOM | CUSTOM | -
 ├── 📄 Privacy Policy | /privacy | SECONDARY | SECONDARY | -

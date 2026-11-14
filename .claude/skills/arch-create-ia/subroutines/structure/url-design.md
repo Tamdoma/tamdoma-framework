@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Design URL hierarchy following SEO best practices and depth limits for all scopes.
+Design URLs following the URL Rule in `kit/contracts.md` and SEO slug practice for all scopes.
 
 ## When to Use
 
@@ -15,29 +15,14 @@ Invoke during Common Steps (Step 3) of the IA process for any scope.
 | `pages` | array | Yes | All pages from mapping phase |
 | `scope` | string | Yes | LOCAL, NATIONAL, or ECOMMERCE |
 | `business_type` | string | Conditional | PLB or SAB (required if scope=LOCAL) |
-| `max_depth` | number | No | Override max URL depth (default: per scope rules) |
 
 ## Process
 
 Routes are written in the form the project's URL policy serves (the `fileUrl` form — slash-free for the kit default `never`+`file`, root `/`); for an existing project, read the policy from `<project_root>/.build-published.json`.
 
-### URL Depth Rules by Scope
+### URL Rule
 
-**Local (max_depth: 2, exception: 3):**
-- `/locations/summit-nj` ✓ (2 levels)
-- `/services/botox` ✓ (2 levels)
-- `/services/botox/summit-nj` ✓ (3 levels — combo page exception)
-
-**National (max_depth: 3, exception: 4):**
-- `/solutions/project-management` ✓ (2 levels)
-- `/resources/productivity/remote-work-tips` ✓ (3 levels)
-- `/resources/productivity/guides/time-management` ✓ (4 levels — deep resource exception)
-
-**E-commerce (max_depth: 3, exception: 4-5):**
-- `/shop/electronics` ✓ (2 levels)
-- `/shop/electronics/laptops` ✓ (3 levels)
-- `/shop/electronics/laptops/gaming` ✓ (4 levels — deep catalog)
-- `/products/macbook-pro-16` ✓ (2 levels — flat product URL)
+Every new URL follows the URL Rule in `kit/contracts.md`.
 
 ### URL Format Guidelines
 
@@ -48,9 +33,9 @@ Routes are written in the form the project's URL policy serves (the `fileUrl` fo
 - No trailing numbers unless meaningful
 
 **Examples:**
-- `/services/laser-hair-removal` ✓
-- `/services/Laser_Hair_Removal` ✗
-- `/services/laser-hair-removal-1` ✗
+- `/laser-hair-removal` ✓
+- `/Laser_Hair_Removal` ✗
+- `/laser-hair-removal-1` ✗
 
 ### Hub Pages
 
@@ -71,35 +56,26 @@ Hub pages are CUSTOM template type.
 
 | Pattern | Example | Scope |
 |---------|---------|-------|
-| `/shop/[department]` | `/shop/electronics` | Department page |
-| `/shop/[dept]/[category]` | `/shop/electronics/laptops` | Category page |
-| `/products/[slug]` | `/products/macbook-pro-16` | Product (flat) |
-| `/shop/[dept]/[cat]/[product]` | `/shop/electronics/laptops/macbook-pro` | Product (hierarchical) |
+| `/shop/[slug]` | `/shop/laptops` | Taxonomy page (each level its own unique slug) |
+| `/products/[slug]` | `/products/macbook-pro-16` | Product |
 | `/collections/[slug]` | `/collections/summer-sale` | Collection page |
 | `/brands/[slug]` | `/brands/apple` | Brand page |
 | `/guides/[slug]` | `/guides/best-laptops-for-students` | Buying guide |
 | `/compare/[slug]` | `/compare/macbook-vs-thinkpad` | Comparison page |
 
 **Category Hub Pages (Only When `category_hub_pages = true` — Local scope):**
-- Create additional pages at `/services/[category-slug]` for each service category
+- Create additional pages at root `/[category-slug]` for each service category
 - These are CUSTOM template type
-- Services remain at `/services/[service-slug]` (not nested under category URLs)
+- Services stay at root `/[service-slug]` (not nested under category URLs)
 
 **Default Behavior (`category_hub_pages = false` — Local scope):**
-- No `/services/[category]` URLs exist
+- No category hub URLs exist
 - Categories are visual groupings on the `/services` hub page and in navigation
 - Categories are not pages and have no URLs
 
 ### URL Uniqueness
 
-Check for duplicates:
-```javascript
-const urls = pages.map(p => p.url);
-const duplicates = urls.filter((url, i) => urls.indexOf(url) !== i);
-if (duplicates.length > 0) {
-  throw new Error(`Duplicate URLs: ${duplicates.join(', ')}`);
-}
-```
+Each route appears once in the tree. Before writing, read the route column and give any repeated route its own slug.
 
 ### SEO Considerations
 
@@ -107,20 +83,17 @@ if (duplicates.length > 0) {
 - Keep URLs short but descriptive
 - Avoid stop words unless necessary
 - Match URL to page title intent
-- E-commerce: prefer shorter URLs for products (flat over deep hierarchical when catalog is small)
 
 ## Output
 
 Returns:
 - Complete URL list
-- URL depth verification (per scope rules)
 - Duplicate check results
 
 ## Validation
 
-- [ ] All URLs within max depth for scope
+- [ ] Every new URL follows the URL Rule in `kit/contracts.md`; kept live URLs stay unchanged
 - [ ] No duplicate URLs
 - [ ] All slugs lowercase with hyphens
 - [ ] Hub pages created for groupings
 - [ ] URLs match page intent
-- [ ] E-commerce: product URL strategy consistent (flat or hierarchical, not mixed)
