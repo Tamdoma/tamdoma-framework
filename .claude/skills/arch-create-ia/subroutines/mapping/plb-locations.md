@@ -56,11 +56,11 @@ When `category_hub_pages = true`:
 - Services stay at root `/[service-slug]`, nested under the Services hub in the tree
 - Category pages ARE counted in CUSTOM total
 
-**Anti-pattern:** Do not nest a service URL under a category or under `/services/`.
+**Anti-pattern:** Do not nest a new service URL under a category or under `/services/`. A kept live URL stays as the URL Rule in `kit/contracts.md` says.
 
 ### PLB-3: Identify Important Services
 
-For competitive markets, create SERVICE-LOCATION pages:
+For competitive markets, create SERVICE-LOCATION pages. URLs follow the URL Rule in `kit/contracts.md`:
 - Example: `/botox/summit-nj`
 - Ask: "Are there important services needing location-specific pages?"
 

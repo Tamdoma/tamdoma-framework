@@ -48,7 +48,7 @@ Even though the keyword targets the specific city, location page content should 
 
 ## When to Create SERVICE-LOCATION Pages
 
-If a specific service is highly competitive in a specific city, create a SERVICE-LOCATION page:
+If a specific service is highly competitive in a specific city, create a SERVICE-LOCATION page. Its URL follows the URL Rule in `kit/contracts.md`, usually:
 
 `/{service}/{city}`
 

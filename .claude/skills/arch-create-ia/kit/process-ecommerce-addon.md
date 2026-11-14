@@ -29,6 +29,8 @@ The addon adds a **Shop section** to the existing IA. It does NOT replace the pr
 4. **Minimal Checkout Flow** — `/cart`, `/checkout` (⚙️ FUNCTIONAL)
 5. **Policy Pages** — `/shipping`, `/returns` (📄 SECONDARY, if not already present)
 
+Shop URLs follow the URL Rule in `kit/contracts.md`.
+
 ### What Does NOT Change
 
 - Primary navigation structure stays as-is (local: locations-first; national: solutions-first)
