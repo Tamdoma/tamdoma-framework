@@ -33,7 +33,7 @@ import { existsSync, readFileSync, renameSync, rmSync, statSync } from "node:fs"
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { load as loadYaml } from "js-yaml";
-import { parse } from "node-html-parser";
+import { parse, type HTMLElement } from "node-html-parser";
 import { EMDASH_BASELINE } from "../../dev-build-astro/kit/astro-baseline.mjs";
 import { loadAnalyticsHeaders } from "../../dev-cf-workers-deploy/scripts/deploy-core";
 import { resolveEmdashAccount } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
@@ -138,7 +138,7 @@ function defaultRegistryPath(deployConfigPath: string): string | null {
 function extractConsentBanner(body: HTMLElement): HTMLElement | null {
   const markers = body.querySelectorAll("[data-consent-accept]");
   if (markers.length !== 1) return null;
-  let el = markers[0] as HTMLElement;
+  let el = markers[0];
   while (el.parentNode !== null && el.parentNode.tagName !== "BODY") {
     el = el.parentNode;
   }
