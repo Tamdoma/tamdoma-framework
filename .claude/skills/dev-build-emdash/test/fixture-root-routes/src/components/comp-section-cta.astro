@@ -1,0 +1,18 @@
+---
+/**
+ * Static cta block. Props in, static-shaped, shared with registry routes.
+ */
+interface Props {
+  headline?: string;
+  body?: string;
+  ctaText?: string;
+  ctaHref?: string;
+  [key: string]: unknown;
+}
+const { headline, body, ctaText, ctaHref } = Astro.props;
+---
+<section class="cta">
+  <h2>{headline}</h2>
+  {body && <p>{body}</p>}
+  {ctaText && ctaHref && <a href={ctaHref}>{ctaText}</a>}
+</section>

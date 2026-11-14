@@ -1,0 +1,95 @@
+---
+/**
+ * Rest route handler (src/pages/[...route].astro on rule-built
+ * conversions, which carry root rest route files instead of per-family
+ * [slug].astro copies).
+ *
+ * Splits the request path into a literal parent and the last segment,
+ * then tries the candidate collections recorded for that parent in
+ * route-collections.json order (pages first at root) until one returns
+ * an entry. The recursive tryEntry walk keeps the getEmDashEntry call
+ * outside any loop or callback (the query checker's FETCH_IN_LOOP rule).
+ * Loads the entry by slug, 404 when missing or when the entry is the
+ * recorded home entry, then renders blocks through the registry.
+ */
+
+import {
+  getEmDashEntry,
+  getMenuWithCacheHint,
+  getSeoMeta,
+  type StoredBlockValue,
+} from "emdash";
+
+import {
+  heroFromEntry,
+  menuToNavigation,
+  siteEntryToChrome,
+  type NavPanels,
+} from "../emdash/adapters";
+import entryIds from "../emdash/entry-ids.json";
+import routeCollections from "../emdash/route-collections.json";
+import { loadSiteSettings } from "../emdash/site-settings";
+import Layout from "../layouts/BaseLayout.astro";
+import Sections from "../components/Sections.astro";
+
+// Recorded rendering intent per menu item ID; the conversion fills this
+// from the source navigation spec (empty map renders every item as a
+// plain link or dropdown).
+const NAV_PANELS: NavPanels = {};
+
+type EntryResult = Awaited<ReturnType<typeof getEmDashEntry>> | null;
+
+const parts = (Astro.params.route ?? "").split("/").filter((part) => part.length > 0);
+const slug = parts.length === 0 ? "home" : (parts[parts.length - 1] as string);
+const parent = parts.slice(0, -1).join("/");
+const parents = (routeCollections as { parents?: Record<string, Array<{ collection: string; pattern: string }>> }).parents ?? {};
+const candidates = parents[parent] ?? [];
+
+async function tryEntry(index: number): Promise<EntryResult> {
+  if (index >= candidates.length) return null;
+  const candidate = candidates[index] as { collection: string; pattern: string };
+  const result = await getEmDashEntry(candidate.collection, slug);
+  if (result.error) throw result.error;
+  if (result.entry !== null && result.entry !== undefined) return result;
+  return tryEntry(index + 1);
+}
+
+const result = await tryEntry(0);
+const [site, primary, footer, settings] = await Promise.all([
+  getEmDashEntry("site", entryIds.site),
+  getMenuWithCacheHint("primary", { trailingSlash: "never" }),
+  getMenuWithCacheHint("footer", { trailingSlash: "never" }),
+  loadSiteSettings(["title", "seo"]),
+]);
+
+Astro.cache.set(result?.cacheHint ?? {});
+Astro.cache.set(site.cacheHint);
+Astro.cache.set(primary.cacheHint);
+Astro.cache.set(footer.cacheHint);
+Astro.cache.set(settings.cacheHint);
+
+if (site.error) throw site.error;
+if (!site.entry) throw new Error("rest route: no site entry for entryIds.site");
+const entry = result?.entry;
+if (!entry || entry.data.id === entryIds.home) {
+  return new Response("Not Found", { status: 404 });
+}
+
+const defaultOgImage = settings.values.seo?.defaultOgImage?.url;
+const seo = getSeoMeta(entry, {
+  siteTitle: settings.values.title,
+  path: Astro.url.pathname,
+  siteUrl: Astro.site?.origin,
+  ...(defaultOgImage === undefined ? {} : { defaultOgImage }),
+});
+
+const nav = primary.data ? menuToNavigation(primary.data, NAV_PANELS) : undefined;
+const footerNav = footer.data ? menuToNavigation(footer.data, {}) : undefined;
+const chrome = siteEntryToChrome(site.entry);
+const hero = heroFromEntry(entry);
+const blocks = entry.data.blocks as StoredBlockValue[] | undefined;
+---
+
+<Layout seo={seo} siteName={settings.values.title ?? ""} nav={nav} footerNav={footerNav} chrome={chrome}>
+  <Sections hero={hero} blocks={blocks} />
+</Layout>

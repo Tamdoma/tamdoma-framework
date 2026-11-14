@@ -1,0 +1,17 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "blog",
+  "pages": [
+    "hello-post"
+  ],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-body",
+        "shape": "body-prose",
+        "content_mapping": "story"
+      }
+    ]
+  }
+}

@@ -790,6 +790,61 @@ test("route-families staging refuses an SSR write when classification is broken"
   expect(existsSync(path.join(projectDir, "src", "middleware.ts"))).toBe(false);
 }, 60000);
 
+// emdash-routes criterion 1: on a rule-built site the three findings fire
+// from composition membership plus .page-map.json bindings, not family dirs.
+
+test("route-buckets refuses a templated SSR rest route before any write", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  await applyNegative(projectDir, "ROOT_SSR_FAMILY_TEMPLATED");
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("SSR_FAMILY_TEMPLATED");
+  expect(out).toContain("[...service].astro");
+  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+}, 60000);
+
+test("route-buckets flags a rest route bound to members of no template family", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  await applyNegative(projectDir, "ROOT_STATIC_FAMILY_NO_TEMPLATE");
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("STATIC_FAMILY_NO_TEMPLATE");
+  expect(out).toContain("[...press].astro");
+  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+}, 60000);
+
+test("route-buckets flags a template with no member bound in .page-map.json", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  await applyNegative(projectDir, "ROOT_TEMPLATE_NO_ROUTE");
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("TEMPLATE_NO_ROUTE");
+  expect(out).toContain("templates/blog.json");
+  // The bound service families must not fire the same finding: their
+  // pages[] members are bound in .page-map.json.
+  expect(out).not.toContain("TEMPLATE_NO_ROUTE inputs/composition-maps/templates/service.json");
+  expect(out).not.toContain("TEMPLATE_NO_ROUTE inputs/composition-maps/templates/service-location.json");
+  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+}, 60000);
+
+test("route-buckets refuses an SSR rest route it cannot prerender beside the handler", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  await applyNegative(projectDir, "ROOT_SSR_REST_CONFLICT");
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("SSR_REST_ROUTE_CONFLICT");
+  expect(out).toContain("[...product].astro");
+  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+}, 60000);
+
 test("conversion materializes the compiled Worker policy and exports its path", async () => {
   const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const writer: string = path.resolve(HERE, "../../_shared/libraries/csp/scripts/write-policy.ts");

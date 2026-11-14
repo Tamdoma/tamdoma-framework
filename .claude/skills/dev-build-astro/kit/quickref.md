@@ -66,10 +66,11 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 - `kit/emdash/pattern-emdash-image.astro` → `src/components/EmDashImage.astro` byte-unchanged: wrap EmDash `<Image>` with ImageValue + paired size + `priority` for the hero only; unwrap the adapter's `/_image` delivery `src` to its `href` so core transforms it once
 - `kit/emdash/pattern-emdash-home-route.astro` → `src/pages/index.astro`: home entry + site + menus + settings, cache-tagged in frontmatter; fill `NAV_PANELS`
 - `kit/emdash/pattern-emdash-entry-route.astro` → `src/pages/<prefix>/[slug].astro` per routable collection (or `src/pages/[slug].astro` for `/{slug}`); fill `[COLLECTION]` + `NAV_PANELS`
+- `kit/emdash/pattern-emdash-rest-route.astro` → `src/pages/[...route].astro` once on a rule-built conversion; replaces the entry-route copies and root `[slug].astro`, walks `route-collections.json` candidates per parent
 - `kit/emdash/pattern-emdash-offer-route.astro` → `src/pages/<offer-slug>.astro` per offer; fill `[OFFER_SLUG]` + `NAV_PANELS`
 - `kit/emdash/pattern-emdash-offer-variant-route.astro` → `src/pages/<offer-slug>/v/[variant].astro` per offer; fill `[OFFER_SLUG]` + `NAV_PANELS`; unknown variant 404s
 - `kit/emdash/pattern-emdash-404.astro` → `src/pages/404.astro`: real 404 with chrome, noindex, no canonical
-- `kit/emdash/pattern-emdash-sitemap-route.ts` → `src/pages/sitemap.xml.ts` byte-unchanged: one flat urlset walked via `getDb()`, tagged per collection
+- `kit/emdash/pattern-emdash-sitemap-route.ts` → `src/pages/sitemap.xml.ts` byte-unchanged: one flat urlset walked via `getDb()`, tagged per collection; entry paths resolve from `route-collections.json`
 - `kit/emdash/pattern-emdash-sitemap-collection-route.ts` → `src/pages/sitemap-[collection].xml.ts` byte-unchanged: 404 the per-collection sitemap index
 
 ### Pure modules (copied to `src/emdash/`, byte-unchanged)

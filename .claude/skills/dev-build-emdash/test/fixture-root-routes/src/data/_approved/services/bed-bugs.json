@@ -1,0 +1,46 @@
+{
+  "meta": {
+    "title": "Bed Bugs | Fixture Site",
+    "description": "Bed bug treatment"
+  },
+  "route": "/bed-bugs",
+  "featured": true,
+  "publish_date": "2026-08-15",
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero",
+    "eyebrow": "Locations",
+    "heading": "Bed Bugs",
+    "subheadline": "Bed bug treatment",
+    "body": "",
+    "ctaText": "About",
+    "ctaHref": "/about"
+  },
+  "story": {
+    "sectionId": "story",
+    "parseStatus": "structured",
+    "component": "comp-section-body",
+    "heading": "North story",
+    "body": "North town intro with unicode \u0161\u0111.\n\nSecond paragraph about the town.",
+    "blocks": [
+      {
+        "heading": "Facts",
+        "content": "Value metric: 100 jobs.",
+        "shape": "card-grid"
+      }
+    ]
+  },
+  "faq": {
+    "sectionId": "faq",
+    "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "heading": "North FAQ",
+    "items": [
+      {
+        "question": "Where?",
+        "answer": "North town answer."
+      }
+    ]
+  }
+}

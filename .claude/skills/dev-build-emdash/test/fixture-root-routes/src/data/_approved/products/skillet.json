@@ -1,0 +1,10 @@
+{
+  "meta": {
+    "title": "Skillet | Fixture Site",
+    "description": "Cast iron skillet product"
+  },
+  "route": "/products/skillet",
+  "title": "Skillet",
+  "description": "Static skillet product that stays out of EmDash.",
+  "price": "19.99"
+}

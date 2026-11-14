@@ -1,0 +1,17 @@
+{
+  "_schema_version": "1.0.0",
+  "accounts": [
+    {
+      "label": "tamdoma-primary",
+      "cf_account_id_env": "TEST_CF_ACCOUNT_ID",
+      "cf_api_token_env": "TEST_CF_API_TOKEN",
+      "github_owner": "fixture-owner",
+      "github_provider_account_id": "12345",
+      "workers_dev_subdomain": "fixture-subdomain",
+      "emdash": {
+        "email_sender_domain_env": "TEST_EMDASH_SENDER_DOMAIN",
+        "footer_label_env": "TEST_EMDASH_FOOTER_LABEL"
+      }
+    }
+  ]
+}

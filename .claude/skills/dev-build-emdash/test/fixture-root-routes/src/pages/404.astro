@@ -1,0 +1,56 @@
+---
+import '../styles/app.css';
+import Header from '../components/Header.astro';
+import MobileNav from '../components/MobileNav.astro';
+import Footer from '../components/Footer.astro';
+---
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg" />
+
+<title>Page not found</title>
+<script>window.dataLayer = window.dataLayer || [];function gtag(){window.dataLayer.push(arguments);}gtag('consent', 'default', { 'analytics_storage': 'granted', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</script>
+<script src="/gtm.js?id=GTM-FIXT01"></script>
+<script src="https://www.googletagmanager.com/gtm.js?id=GTM-FIXT01" async></script>
+</head>
+<body>
+<a href="#main-content">Skip to main content</a>
+<header><Header /><MobileNav /></header>
+<main id="main-content">
+<section class="py-16 px-4 text-center"><div class="max-w-[1200px] mx-auto">
+<h1>Page not found</h1>
+<p><a href="/">Back to the homepage</a></p>
+</div></section>
+</main>
+<footer><Footer /></footer>
+<!--
+      INLINE SCRIPT COMPLIANCE (MPA):
+
+      Scripts must:
+      1. Initialize on 'DOMContentLoaded'
+      2. Re-run on 'pageshow' when event.persisted is true (bfcache restore)
+      3. Tear down on 'pagehide'
+      4. Re-query DOM nodes (no stale references)
+      5. Use event delegation or prevent duplicate listeners
+    -->
+<script>
+      import { initMotion, teardownMotion } from "../scripts/motion-observer.js";
+
+      function init() {
+        initMotion();
+      }
+
+      document.addEventListener("DOMContentLoaded", init);
+      document.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+          init();
+        }
+      });
+      document.addEventListener("pagehide", teardownMotion);
+    </script>
+</body>
+</html>

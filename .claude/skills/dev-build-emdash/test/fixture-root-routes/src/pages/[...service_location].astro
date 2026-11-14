@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import bedBugsTown from '../data/_approved/service_locations/bed-bugs-town.json';
+import termitesTown from '../data/_approved/service_locations/termites-town.json';
+import printingTown from '../data/_approved/service_locations/printing-town.json';
+import CompHero from '../components/comp-hero.astro';
+import CompSectionBody from '../components/comp-section-body.astro';
+import CompSectionFaq from '../components/comp-section-faq.astro';
+export function getStaticPaths() {
+  return [
+    {params: {service_location: 'bed-bugs/amherst-ny'}},
+    {params: {service_location: 'services/termites/amherst-ny'}},
+    {params: {service_location: '3d-printing/amherst-ny'}},
+  ];
+}
+const slug = Astro.params.service_location;
+const data = slug === 'services/termites/amherst-ny' ? termitesTown : slug === '3d-printing/amherst-ny' ? printingTown : bedBugsTown;
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+<CompHero eyebrow={data.hero.eyebrow} heading={data.hero.heading} subheadline={data.hero.subheadline} body={data.hero.body} ctaText={data.hero.ctaText} ctaHref={data.hero.ctaHref} />
+<CompSectionBody heading={data.story.heading} body={data.story.body} blocks={data.story.blocks} />
+<CompSectionFaq heading={data.faq.heading} items={data.faq.items} />
+</BaseLayout>

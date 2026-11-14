@@ -1,0 +1,26 @@
+{
+  "$schema": "composition-v1",
+  "page": "/about",
+  "pageType": "CUSTOM",
+  "title": "About",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero",
+      "shape": "hero",
+      "content_source": "hero"
+    },
+    {
+      "order": 2,
+      "component": "comp-section-body",
+      "shape": "body-prose",
+      "content_source": "story"
+    },
+    {
+      "order": 3,
+      "component": "comp-contact-form",
+      "shape": "cta",
+      "content_source": "cta"
+    }
+  ]
+}

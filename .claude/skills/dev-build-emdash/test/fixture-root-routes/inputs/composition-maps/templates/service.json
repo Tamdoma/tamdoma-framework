@@ -1,0 +1,30 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": [
+    "bed-bugs",
+    "ants"
+  ],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero",
+        "shape": "hero",
+        "content_mapping": "hero"
+      },
+      {
+        "order": 2,
+        "component": "comp-section-body",
+        "shape": "body-prose",
+        "content_mapping": "story"
+      },
+      {
+        "order": 3,
+        "component": "comp-section-faq",
+        "shape": "faq",
+        "content_mapping": "faq"
+      }
+    ]
+  }
+}

@@ -78,6 +78,24 @@ describe('pattern-package.emdash.json', () => {
   });
 });
 
+// emdash-routes criterion 6 (fixed reference only): the sitemap route
+// resolves entry paths from route-collections.json alone; the
+// `/${collection}/{slug}` database-pattern fallback is gone.
+describe('emdash sitemap record resolution', () => {
+  const SITEMAP_PATTERN = path.join(
+    SKILL_ROOT,
+    'kit',
+    'emdash',
+    'pattern-emdash-sitemap-route.ts',
+  );
+
+  test('the pattern reads route-collections.json and has no collection-prefix fallback', () => {
+    const source = readFileSync(SITEMAP_PATTERN, 'utf8');
+    expect(source).toContain('route-collections.json');
+    expect(source).not.toContain('`/${collection}/{slug}`');
+  });
+});
+
 // emdash-header-parity criterion 8 (fixed references only; ownership prose
 // is judged by human review, not regexes): the kit docs name the generated
 // canonical host file the wrapper reads.

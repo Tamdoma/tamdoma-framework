@@ -1,0 +1,50 @@
+{
+  "$schema": "composition-v1",
+  "page": "/",
+  "pageType": "CUSTOM",
+  "title": "Home",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero",
+      "shape": "hero",
+      "content_source": "hero"
+    },
+    {
+      "order": 2,
+      "component": "comp-section-intro",
+      "shape": "section-intro",
+      "content_source": "intro"
+    },
+    {
+      "order": 3,
+      "component": "comp-section-body",
+      "shape": "body-prose",
+      "content_source": "story"
+    },
+    {
+      "order": 4,
+      "component": "comp-section-gallery",
+      "shape": "client-gallery",
+      "content_source": "gallery"
+    },
+    {
+      "order": 5,
+      "component": "comp-section-faq",
+      "shape": "faq",
+      "content_source": "faq"
+    },
+    {
+      "order": 6,
+      "component": "comp-contact-form",
+      "shape": "cta",
+      "content_source": "contact_form"
+    },
+    {
+      "order": 7,
+      "component": "comp-contact-form",
+      "shape": "cta",
+      "content_source": "cta"
+    }
+  ]
+}

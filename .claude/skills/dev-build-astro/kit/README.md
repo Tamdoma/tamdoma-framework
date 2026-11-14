@@ -417,6 +417,14 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 
 **When to use:** EmDash conversion, once per routable collection.
 
+### emdash/pattern-emdash-rest-route.astro
+
+**Purpose:** Rest route handler for rule-built conversions (sites whose families serve through root `src/pages/[...<param>].astro` files): splits the request path into literal parent and last segment, tries that parent's recorded candidate collections from `route-collections.json` in order with `getEmDashEntry` until one returns an entry, 404s on no hit or the recorded home entry, and renders blocks through the registry.
+
+**Usage:** Copy once to `./src/pages/[...route].astro` on a rule-built conversion; it replaces the per-family entry-route copies and the root `[slug].astro`. Bound non-storefront rest files are removed; a bound storefront rest file stays beside it with `prerender = true`.
+
+**When to use:** EmDash conversion of a rule-built site, once per project.
+
 ### emdash/pattern-emdash-offer-route.astro
 
 **Purpose:** Offer route: renders one offer entry resolved through `entryIds.offers[toSchemaSlug(slug)]`.
@@ -445,7 +453,7 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 
 **Purpose:** `/sitemap.xml` route: one flat urlset of every published indexable entry of every routable SEO collection plus static code routes, cursor-paged via `getDb()`, tagged with every walked collection's cache hint.
 
-**Usage:** Copy byte-unchanged to `./src/pages/sitemap.xml.ts`; reads `entry-ids.json` and `static-routes.json`.
+**Usage:** Copy byte-unchanged to `./src/pages/sitemap.xml.ts`; reads `entry-ids.json`, `route-collections.json` and `static-routes.json`.
 
 **When to use:** EmDash conversion, once per project.
 

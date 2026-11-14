@@ -869,7 +869,7 @@ function replacedFileFindings(projectDir: string, entryComponents: ReadonlyMap<s
     ...scan.families.filter((family): boolean => family.kind === "collection").map((family): { file: string; pattern: string; collection: string } => ({
       file: family.route,
       pattern: "pattern-emdash-entry-route.astro",
-      collection: family.slug,
+      collection: family.templateType ?? family.slug,
     })),
   ];
   for (const { file, pattern, collection } of replacements) {

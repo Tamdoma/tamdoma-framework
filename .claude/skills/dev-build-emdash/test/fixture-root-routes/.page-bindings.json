@@ -1,0 +1,77 @@
+[
+  {
+    "route": "/",
+    "unit_id": "home",
+    "data_file": "src/data/pages/home.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/pages/home.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/index.astro"
+    ]
+  },
+  {
+    "route": "/404",
+    "unit_id": null,
+    "data_file": null,
+    "template": null,
+    "sources": [
+      "src/pages/404.astro"
+    ]
+  },
+  {
+    "route": "/about",
+    "unit_id": "about",
+    "data_file": "src/data/pages/about.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/pages/about.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/about.astro"
+    ]
+  },
+  {
+    "route": "/categories/widgets",
+    "unit_id": "widgets",
+    "data_file": "src/data/categories/widgets.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/categories/widgets.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/categories/[slug].astro"
+    ]
+  },
+  {
+    "route": "/locations/north-town",
+    "unit_id": "north-town",
+    "data_file": "src/data/locations/north-town.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/locations/north-town.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/locations/[slug].astro"
+    ]
+  },
+  {
+    "route": "/locations/south-ville",
+    "unit_id": "south-ville",
+    "data_file": "src/data/locations/south-ville.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/locations/south-ville.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/locations/[slug].astro"
+    ]
+  },
+  {
+    "route": "/products/widget-a",
+    "unit_id": "widget-a",
+    "data_file": "src/data/products/widget-a.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/products/widget-a.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/products/[slug].astro"
+    ]
+  }
+]

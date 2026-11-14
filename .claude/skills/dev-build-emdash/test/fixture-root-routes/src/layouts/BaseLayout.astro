@@ -1,0 +1,35 @@
+---
+import '../styles/app.css';
+import Header from '../components/Header.astro';
+import MobileNav from '../components/MobileNav.astro';
+import Footer from '../components/Footer.astro';
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = '' } = Astro.props;
+const siteTitle = 'Fixture Site';
+const fullTitle = title + ' | ' + siteTitle;
+---
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+{description && <meta name="description" content={description} />}
+<link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg" />
+{Astro.site && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).href} />}
+<title>{fullTitle}</title>
+<script>window.dataLayer = window.dataLayer || [];function gtag(){window.dataLayer.push(arguments);}gtag('consent', 'default', { 'analytics_storage': 'denied', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</script>
+<script>document.addEventListener('consent_update', function (ev) { gtag('consent', 'update', ev.detail); });</script>
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-FIXT01');</script>
+<script src="/gtm.js?id=GTM-FIXT01"></script>
+</head>
+<body>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-FIXT01" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<a href="#main-content">Skip to main content</a>
+<header><Header /><MobileNav /></header>
+<main id="main-content"><slot /></main>
+<footer><Footer /></footer>
+</body>
+</html>

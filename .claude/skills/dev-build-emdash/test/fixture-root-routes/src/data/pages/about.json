@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "title": "About | Fixture Site",
+    "description": "Fixture static about page."
+  },
+  "route": "/about",
+  "featured": false,
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero",
+      "eyebrow": "Fixture",
+      "heading": "About hero heading",
+      "subheadline": "About subheadline.",
+      "body": "",
+      "ctaText": "Home",
+      "ctaHref": "/"
+    },
+    "story": {
+      "sectionId": "story",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "heading": "About story",
+      "body": "O nama: tekst s unicode znakovima čćžšđ.\n\nDrugi odlomak s povratkom na pocetnu.",
+      "blocks": [
+        {
+          "heading": "More",
+          "content": "- Top one\n  - Nested one\n- Top two",
+          "shape": "bullets"
+        }
+      ]
+    },
+    "cta": {
+      "sectionId": "cta",
+      "parseStatus": "structured",
+      "component": "comp-section-cta",
+      "headline": "Back home",
+      "body": "CTA body.",
+      "ctaText": "Home",
+      "ctaHref": "/"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "parents": {
+    "": [
+      { "collection": "pages", "pattern": "/{slug}" },
+      { "collection": "spring_sale", "pattern": "/{slug}" }
+    ],
+    "blog": [
+      { "collection": "blog", "pattern": "/blog/{slug}" }
+    ],
+    "locations": [
+      { "collection": "locations", "pattern": "/locations/{slug}" }
+    ]
+  }
+}

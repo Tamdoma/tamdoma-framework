@@ -25,6 +25,7 @@ Every route frontmatter loads the entry/site/menus/settings, calls `Astro.cache.
 
 - `pattern-emdash-home-route.astro` — `src/pages/index.astro`: renders the recorded home entry.
 - `pattern-emdash-entry-route.astro` — one copy per routable collection at its URL pattern; 404s unknown slugs and the recorded home entry.
+- `pattern-emdash-rest-route.astro` — `src/pages/[...route].astro` on rule-built conversions: one handler for every served collection, splitting the path into literal parent + last segment and walking the parent's `route-collections.json` candidates.
 - `pattern-emdash-offer-route.astro` — one copy per offer at `src/pages/<offer-slug>.astro`; resolves the entry via `entryIds.offers[toSchemaSlug(slug)]`.
 - `pattern-emdash-offer-variant-route.astro` — `src/pages/<offer-slug>/v/[variant].astro`: same entry plus approved copy from `src/offers/<slug>/variants`; unknown variants 404.
 - `pattern-emdash-404.astro` — `src/pages/404.astro`: real 404 with chrome, noindex, no canonical.
@@ -32,7 +33,7 @@ Every route frontmatter loads the entry/site/menus/settings, calls `Astro.cache.
 - `pattern-emdash-layout.astro` — renders the route's `SeoMeta`; canonical/og:url/twitter:url are SeoMeta-driven and emit whenever `seo.canonical` resolves (explicit canonical or `siteUrl + path`), including noindex entries. Only the 404 route, which passes `canonical: null`, emits none. Never touches the cache.
 - `pattern-emdash-sections.astro` — renders `blocks[]` (and `hero`) through the generated `block-registry.ts`; an unmapped block type fails the render loudly.
 - `pattern-emdash-image.astro` — the only way sections emit images: stored `ImageValue`, required alt, paired dimensions, `priority` on the hero image only.
-- `pattern-emdash-sitemap-route.ts` — `/sitemap.xml` on request: walks every routable SEO collection through `getDb()` in cursor pages, emits one flat urlset, tags the response with every walked collection's hint so a first publish purges it.
+- `pattern-emdash-sitemap-route.ts` — `/sitemap.xml` on request: walks every routable SEO collection through `getDb()` in cursor pages, resolves each entry's path from `route-collections.json` (the served-route record), emits one flat urlset, tags the response with every walked collection's hint so a first publish purges it.
 
 ## Helper modules
 
@@ -40,7 +41,7 @@ Used inside the patterns above:
 
 - `adapters.ts` — routes call `menuToNavigation`/`siteEntryToChrome`/`blockToSectionProps`/`heroFromEntry` to rebuild the static `src/data` prop shapes from EmDash values.
 - `site-settings.ts` — routes call `loadSiteSettings(keys)` instead of the package batch readers; returns values plus the `emdash:settings` hint to tag.
-- `sitemap-builder.ts` — the sitemap route's pure half: URL assembly, home-ID mapping, `SITEMAP_PARTIAL_WALK` on a short walk.
+- `sitemap-builder.ts` — the sitemap route's pure half: URL assembly, home-ID mapping, `entryPattern` over `route-collections.json`, `SITEMAP_PARTIAL_WALK` on a short walk.
 - `schema-slug.ts` — conversion and routes share `toSchemaSlug` to derive collection slugs from URL slugs.
 - `worker-redirects.ts` — the worker entry's matcher.
 - `local-dev.ts` — local dev sessions only: `startLocalEmDash` writes `.emdash/wrangler.local.jsonc` (local bindings, local `EMDASH_SITE_URL`) and runs `astro dev` against it, leaving deployed `wrangler.jsonc` byte-unchanged.

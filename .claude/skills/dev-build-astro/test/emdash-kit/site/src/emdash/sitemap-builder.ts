@@ -134,3 +134,24 @@ export function renderUrlset(urls: readonly string[], origin: string): string {
     "</urlset>",
   ].join("\n");
 }
+
+/** Served-route record written by the conversion: parent path -> candidates. */
+export interface RouteCollectionsRecord {
+  parents: Record<string, Array<{ collection: string; pattern: string }>>;
+}
+
+/** The collection's literal pattern, {slug} filled, or null for a non-canonical token. */
+export function entryPattern(
+  record: RouteCollectionsRecord,
+  collection: string,
+  slug: string,
+): string | null {
+  for (const candidates of Object.values(record.parents)) {
+    for (const candidate of candidates) {
+      if (candidate.collection !== collection) continue;
+      const path = candidate.pattern.replaceAll("{slug}", slug);
+      return path.includes("{") ? null : path;
+    }
+  }
+  return null;
+}

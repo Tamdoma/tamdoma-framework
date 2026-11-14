@@ -179,6 +179,7 @@ describe("routes", () => {
         "M\t" + ENTRY_IDS,
         "D\tsrc/pages/" + SECOND_OFFER + ".astro",
         "M\tsrc/emdash/block-registry.ts",
+        "M\tsrc/emdash/route-collections.json",
         "M\tsrc/pages/" + SECOND_OFFER + "/v/[variant].astro",
         "A\tsrc/pages/" + SECOND_OFFER + "/index.astro",
       ].sort(),

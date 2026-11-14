@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import skillet from '../data/_approved/products/skillet.json';
+export function getStaticPaths() {
+  return [{params: {product: 'products/skillet'}}];
+}
+const data = skillet;
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+<h1>{data.meta.title}</h1>
+<p>STATIC-PRODUCT-ROUTE {Astro.params.product}</p>
+</BaseLayout>
