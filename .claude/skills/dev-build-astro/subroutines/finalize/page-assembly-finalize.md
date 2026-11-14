@@ -337,7 +337,9 @@ assembly order; the writer sorts by `route` at build end.
    absent.
 
 At `astro:build:done` the writer reads `.page-bindings.json` and writes
-`.page-map.json` sorted by `route`.
+`.page-map.json` sorted by `route`. The writer throws `PAGE_MAP_BINDINGS_INVALID`
+when two bindings share a route for different owners, so `astro build` exits
+non-zero instead of shipping a missing page.
 
 ### Step 13: Install Section Content Reader
 

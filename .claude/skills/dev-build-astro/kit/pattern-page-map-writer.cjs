@@ -33,6 +33,28 @@ function assertEntryShape(entry, index) {
   }
 }
 
+// Same rule as _shared/scripts/route-key.ts, carried inline because this
+// file is copied into client sites where that path does not exist.
+function routeKey(route) {
+  const key = route.replace(/\/+$/, '');
+  return key === '' ? '/' : key;
+}
+
+function pageSources(entry) {
+  return Array.from(new Set(entry.sources.filter((source) => source.startsWith('src/pages/')))).sort();
+}
+
+function sameOwner(left, right) {
+  const leftPages = pageSources(left);
+  const rightPages = pageSources(right);
+  const samePages =
+    leftPages.length > 0 &&
+    leftPages.length === rightPages.length &&
+    leftPages.every((source, index) => source === rightPages[index]);
+  const unitIds = (left.unit_id === null ? 0 : 1) + (right.unit_id === null ? 0 : 1);
+  return samePages && unitIds <= 1;
+}
+
 function readBindings(projectRoot) {
   const bindingsPath = path.join(projectRoot, BINDINGS_FILE);
   let raw;
@@ -56,6 +78,24 @@ function readBindings(projectRoot) {
 
 function writePageMap(projectRoot) {
   const bindings = readBindings(projectRoot);
+  const byRoute = new Map();
+  for (const entry of bindings) {
+    const key = routeKey(entry.route);
+    const group = byRoute.get(key);
+    if (group === undefined) {
+      byRoute.set(key, [entry]);
+      continue;
+    }
+    const other = group.find((candidate) => !sameOwner(candidate, entry));
+    if (other !== undefined) {
+      throw bindingsInvalid(
+        'routes ' + other.route + ' and ' + entry.route + ' are bound by different owners (sources ' +
+          JSON.stringify(other.sources) + ' vs ' + JSON.stringify(entry.sources) + ', data files ' +
+          other.data_file + ' vs ' + entry.data_file + ')'
+      );
+    }
+    group.push(entry);
+  }
   const sorted = bindings
     .slice()
     .sort((left, right) => (left.route < right.route ? -1 : left.route > right.route ? 1 : 0))
@@ -73,6 +113,7 @@ function writePageMap(projectRoot) {
 
 writePageMap.writePageMap = writePageMap;
 writePageMap.readBindings = readBindings;
+writePageMap.routeKey = routeKey;
 
 module.exports = writePageMap;
 
