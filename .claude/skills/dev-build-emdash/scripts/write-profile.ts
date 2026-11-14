@@ -522,8 +522,8 @@ async function main(): Promise<void> {
     rmSync(aboutPath);
     removed.push(path.join("src", "pages", "about.astro"));
   }
-  // Bound route files the conversion replaces: non-storefront root rest
-  // files, template-bound dynamic files and bound custom page files.
+  // Bound family files replaced by the handler are removed after the new
+  // routes are written; dedicated custom files follow the kept-route flow.
   for (const rel of families.converterWrites) {
     if (!rel.startsWith("src/pages/") || !rel.endsWith(".astro")) continue;
     if (writes.has(rel)) continue;

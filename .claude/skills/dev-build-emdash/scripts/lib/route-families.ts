@@ -23,11 +23,11 @@
  * last segment. A family's root group, or its only group, keeps the
  * family slug; other buckets are family slug + "_" + the parent's
  * segments joined by "_", through toSchemaSlug once. Bound files of
- * converted families and bound custom page files are removed by the
- * conversion; bound storefront rest files (all templateless members'
- * data_file under products/categories dirs, an _approved/ segment
- * included) stay beside the SSR handler and are made prerendered; every
- * other root rest file is a finding.
+ * converted families are removed by the conversion; dedicated custom
+ * page files follow the kept-route flow. Bound storefront rest files (all
+ * templateless members' data_file under products/categories dirs, an
+ * _approved/ segment included) stay beside the SSR handler and are made
+ * prerendered; every other root rest file is a finding.
  *
  * SSR is read first from route frontmatter: `prerender = false`, an
  * unreadable route, or a `prerender` value the reader cannot evaluate
@@ -634,6 +634,7 @@ function scanRuleBuilt(
 ): RouteFamilyScan {
   const findings: FitFinding[] = [];
   const recorded = readConvertWrittenHashes(projectDir);
+  const pages = readPagesDecision(projectDir, pagesDir);
   const customPages = readCustomPages(compositionMapsDir);
   const membership = readMembership(compositionMapsDir);
   const pageMap = readRulePageMap(projectDir);
@@ -680,9 +681,8 @@ function scanRuleBuilt(
     byFile.set(member.file, list);
   }
 
-  // Non-dynamic bound files: pages-family and template-bound static pages
-  // are removed by the conversion (the handler serves their routes);
-  // unbound-kept files like contact.astro adapt below.
+  // Dedicated custom pages stay on the kept-route adaptation path while
+  // their entries still join the bucket plan.
   for (const member of typedMembers) {
     if (member.file === "" || isDynamicRouteFile(member.file)) continue;
     if (member.familyType === PAGES_MEMBER) {
@@ -759,13 +759,12 @@ function scanRuleBuilt(
     }
   }
 
-  // Buckets: literal-parent groups of converted members. A member lands
-  // when its bound file is removed, or when it binds no page file at all
-  // (the handler serves it directly).
-  const removable = new Set<string>([...convertedFiles, ...boundCustomFiles]);
+  // Buckets include converted members and custom entries whose dedicated
+  // page files may shadow the handler.
+  const bucketFiles = new Set<string>([...convertedFiles, ...boundCustomFiles]);
   const bucketMembers = typedMembers.filter((member) => {
     if (member.familyType === null || member.familyType === OFFER_MEMBER) return false;
-    return member.file === "" || removable.has(member.file) || ALWAYS_WRITTEN_SET.has(member.file);
+    return member.file === "" || bucketFiles.has(member.file) || ALWAYS_WRITTEN_SET.has(member.file);
   });
   const byFamilyParent = new Map<string, { familyType: string; parent: string; routes: BoundRoute[] }>();
   for (const member of bucketMembers) {
@@ -814,7 +813,7 @@ function scanRuleBuilt(
   const converterWrites = new Set<string>(ALWAYS_WRITTEN_PATHS);
   converterWrites.add("src/pages/[...route].astro");
   for (const file of convertedFiles) converterWrites.add(file);
-  for (const file of boundCustomFiles) converterWrites.add(file);
+  if (pages.aboutDropped) converterWrites.add("src/pages/about.astro");
   if (offerSlug !== null) {
     for (const file of offerRouteWrites({ slug: offerSlug, shape: "flat", staticOrigin: null }).writes.keys()) {
       converterWrites.add(file.split(path.sep).join("/"));
@@ -829,7 +828,7 @@ function scanRuleBuilt(
     buckets,
     ruleBuilt: true,
     pagesRouteWritten: false,
-    aboutDropped: boundCustomFiles.has("src/pages/about.astro"),
+    aboutDropped: pages.aboutDropped,
     converterWrites,
     skipDataImports: dataImportSkips(projectDir, pagesDir, converterWrites, adaptedRoutes, boundStorefrontFiles),
     adaptedRoutes,
