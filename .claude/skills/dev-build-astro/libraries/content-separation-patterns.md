@@ -14,7 +14,7 @@ src/
 │   ├── pages/              # Simple single pages
 │   │   ├── home.json       # Home page content
 │   │   └── about.json      # About page content
-│   ├── services/           # Route family: one file per slug
+│   ├── services/           # Family data: one file per member
 │   │   ├── _types.ts       # Shared types
 │   │   ├── _registry.ts    # Slug list + loader via import.meta.glob
 │   │   ├── plumbing-repair.ts
@@ -298,17 +298,25 @@ export async function loadServiceBySlug(slug: string) {
 }
 ```
 
-**Usage in [slug].astro:**
+**Usage in the family's root rest route file (`src/pages/[...service].astro`):**
 ```astro
 ---
-import { listServiceSlugs, loadServiceBySlug } from '../../data/services/_registry';
+import { loadServiceBySlug } from '../data/services/_registry';
 
-export async function getStaticPaths() {
-  return listServiceSlugs().map((slug) => ({ params: { slug } }));
+export function getStaticPaths() {
+  // Resolved members at their writer-manifest routes (page-assembly Named Template Types step 2).
+  const members = [
+    { unit_id: 'plumbing-repair', route: '/plumbing-repair' },
+    { unit_id: 'drain-cleaning', route: '/drain-cleaning' },
+  ];
+  return members.map(({ unit_id, route }) => ({
+    params: { service: route.replace(/^\/+|\/+$/g, '') },
+    props: { unit_id },
+  }));
 }
 
-const { slug } = Astro.params;
-const data = await loadServiceBySlug(slug);
+const { unit_id } = Astro.props;
+const data = await loadServiceBySlug(unit_id);
 ---
 ```
 
