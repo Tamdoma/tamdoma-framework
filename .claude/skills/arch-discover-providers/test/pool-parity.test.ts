@@ -35,6 +35,7 @@ import { networkPoolPaths, siteGeography, slugify } from '../../../workspaces/se
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
+import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 
 const NETWORK_ID = 'pool-parity-2026-q1';
 const NOW = '2026-10-18T00:00:00.000Z';
@@ -1196,9 +1197,10 @@ describe('predeploy topic stock refresh', () => {
   }
 
   function printedBinding(stdout: string): Record<string, string> {
-    const line = stdout.split('\n').find((entry) => entry.startsWith('ownership binding: '));
-    expect(line, 'the plain prospective build prints the binding, got: ' + stdout).toBeDefined();
-    return JSON.parse((line as string).slice('ownership binding: '.length)) as Record<string, string>;
+    // The binding is the last output: pretty-printed JSON after the label.
+    const at = stdout.indexOf('ownership binding: ');
+    expect(at, 'the plain prospective build prints the binding, got: ' + stdout).toBeGreaterThanOrEqual(0);
+    return JSON.parse(stdout.slice(at + 'ownership binding: '.length)) as Record<string, string>;
   }
 
   // The hand-written judgment over the candidate stock: each site owns its
@@ -1272,7 +1274,8 @@ describe('predeploy topic stock refresh', () => {
       const siteMatch = /^site (\S+)$/.exec(line);
       if (siteMatch !== null) {
         site = siteMatch[1];
-        reported.set(site, { added: [], dropped: [] });
+        // The content redo section repeats each site header.
+        if (!reported.has(site)) reported.set(site, { added: [], dropped: [] });
         continue;
       }
       const pageMatch = /^pages: (.*)$/.exec(line);
@@ -1287,6 +1290,9 @@ describe('predeploy topic stock refresh', () => {
 
   test('stock c1: prospective research then the predeploy replan rebuilds a never-deployed plan from owned stock with config, seeds and domains unchanged', async () => {
     await stagePlannedNetwork();
+    // The replan preview forecasts content redo, which reads each site's
+    // editorial direction (as setupForecastNetwork in network-plan.test.ts).
+    for (const siteId of SITE_IDS) writeDirectionForSite(artifactRoot, siteId);
     // The reported network predates ownership: no frozen record.
     rmSync(OWNERSHIP_PATH);
     const configBytes = readFileSync(configPath, 'utf8');
