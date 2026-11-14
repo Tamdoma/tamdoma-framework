@@ -3,7 +3,7 @@ name: dev-render-satellite
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Deterministic satellite-network site renderer. Renders site-design packages with upstream persona, sitemap, schema, content markdown and link plan into a static dist per site (zero-JS except one inline menu Escape/focus-leave handler), then runs the per-site audit. Rebuilds already-built pooled sites through their frozen renderer. Records site-render and network-build ledger receipts.
+  Deterministic satellite-network site renderer. Renders site-design packages with upstream persona, sitemap, schema, content markdown and link plan into a static dist per site (zero-JS), then runs the per-site audit. Rebuilds already-built pooled sites through their frozen renderer. Records site-render and network-build ledger receipts.
 model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
@@ -32,7 +32,7 @@ produces:
   - key: site_dist_path
     output_path_pattern: "/seo/satellite-network/[network_id]/[site_id]/07-build/dist"
     format: directory
-    description: "Rendered static site tree (zero-JS except one inline menu Escape/focus-leave handler)"
+    description: "Rendered static site tree (zero-JS)"
   - key: build_record_path
     output_path_pattern: "/seo/satellite-network/[network_id]/[site_id]/07-build/build-record.json"
     format: json
@@ -69,7 +69,7 @@ routes:
 
 Render each affected satellite site into a semantic-carrier static dist, run the shared per-site audit against it as-is, and leave ledger receipts (site-render per site, network-build for the batch). Site handoff shape stays compatible with the existing audit and deploy pipeline: sitemap.xml, robots.txt, JSON-LD payloads, and link-plan footer links all match what it reads.
 
-Renderer 1.12.0 uses the saved site-design package for every page's chrome and page-kind template. Package markup and CSS own header behaviour and menu layout. The renderer supplies the native `<details class="site-menu">` through `{{{nav}}}` — the ordered `nav_routes` selection in the required `04-content/chrome.json` emitted as nested lists — and an optional `{{{nav_links}}}` beside it emits `nav.site-nav` with one `<details class="site-nav-group">` disclosure per grouped entry plus a script keeping groups exclusive and closing them on Escape or focus leaving. The only other script besides JSON-LD is the menu's: Escape closes the menu and refocuses its toggle, and focus leaving closes it. Opening and toggle-closing work with JS disabled. Only already-built sites pinned below 1.12.0 use frozen pooled chrome and `03-ia/chrome-plan.json`; their `chrome.json` must not carry `nav_routes`.
+Renderer 1.12.0 uses the saved site-design package for every page's chrome and page-kind template. Package markup and CSS own header behaviour and menu layout. The renderer supplies the native `<details class="site-menu">` through `{{{nav}}}` — the ordered `nav_routes` selection in the required `04-content/chrome.json` emitted as nested lists — and an optional `{{{nav_links}}}` beside it emits `nav.site-nav` with one `<details class="site-nav-group">` disclosure per grouped entry. Groups stay one-open natively through the renderer-reserved group `name="site-nav"`, and the menu and groups carry no script. Only already-built sites pinned below 1.12.0 use frozen pooled chrome and `03-ia/chrome-plan.json`; their `chrome.json` must not carry `nav_routes`.
 
 ## Subroutines
 
@@ -143,7 +143,7 @@ New sites use 1.17.2. The renderer resolves every content-weaver JSON-LD $ref ma
 ## Validation Checklist
 
 - [ ] Every emitted page carries exactly one bg-surface ancestor and one text-role class per text element.
-- [ ] Only JSON-LD script tags plus the inline site-menu and site-nav Escape/focus-leave handlers are emitted.
+- [ ] Only JSON-LD script tags are emitted.
 - [ ] Stylesheet and logo assets exist under dist/assets/ with content-hash naming.
 - [ ] Package sites generate no pooled assignment, profile, chrome plan or catalog assets.
 - [ ] Package font files and licences land in dist/assets/fonts/; preload links match the faces marked first_screen.
