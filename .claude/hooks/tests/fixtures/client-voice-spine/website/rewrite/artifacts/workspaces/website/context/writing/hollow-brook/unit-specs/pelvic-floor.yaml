@@ -1,93 +1,86 @@
-unit_id: pelvic-floor
-unit_type: service-page
+unit_id: "pelvic-floor"
+unit_type: "service-page"
 content_origin: authored
-prep_run: website-rewrite-prep-001
-output_relpath: service-pages/pelvic-floor.md
-route: /services/pelvic-floor/
+prep_run: "website-rewrite-prep-001"
+output_relpath: "service-pages/pelvic-floor.md"
+route: "/services/pelvic-floor/"
+
 inputs:
   seo:
-    title: Pelvic Floor Therapy
-    description: Pelvic floor therapy for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery, in a private treatment room.
-    keywords:
-      - pelvic floor physical therapy summit
-      - postpartum pelvic floor therapy
-      - incontinence physical therapy
+    title: "Pelvic Floor Therapy"
+    description: "Pelvic floor therapy for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery, in a private treatment room."
+    keywords: ["pelvic floor physical therapy summit", "postpartum pelvic floor therapy", "incontinence physical therapy"]
+
   business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
+    name: "Hollow Brook Physical Therapy"
+    type: "PLB"
+    phone: "(908) 555-0142"
+    email: "hello@hollowbrookpt.example"
+    address: "41 Maple Street, Suite 2, Summit, NJ 07901"
+    hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
     year_founded: 2014
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    address: 41 Maple Street, Suite 2, Summit, NJ 07901
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    payment: Most commercial plans accepted. Self-pay is $145 per visit.
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
+      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
+      - "You see the same therapist from evaluation to discharge."
+      - "Most commercial plans are accepted, and self-pay is $145 per visit."
+
   team:
     people:
-      - display_name: Dana Kessler
-        aliases:
-          - Dana
-        credentials:
-          - PT
-          - DPT
-          - OCS (board-certified orthopaedic clinical specialist)
+      - display_name: "Dana Kessler"
+        aliases: ["Dana"]
+        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
         affiliations: []
-        role: Owner. Orthopaedics and sports.
-        source_note: team/overview.md; business/info.md
-      - display_name: Maya Ortiz
-        aliases:
-          - Maya
-        credentials:
-          - PT
-          - DPT
+        role: "Owner. Orthopaedics and sports."
+      - display_name: "Maya Ortiz"
+        aliases: ["Maya"]
+        credentials: ["PT", "DPT"]
         affiliations: []
-        role: Pelvic floor and vestibular
-        source_note: team/overview.md
-      - display_name: Sam Whitfield
-        aliases:
-          - Sam
+        role: "Pelvic floor and vestibular."
+      - display_name: "Sam Whitfield"
+        aliases: ["Sam"]
         credentials: []
         affiliations: []
-        role: Front desk and insurance
-        source_note: team/overview.md
+        role: "Front desk and insurance."
+
   voice:
-    sources:
-      - /.spec/shared/business/brand/voice.md
+    sources: ["/.spec/shared/business/brand/voice.md"]
     neutral_draft_approval: null
+
+  voc:
+    research_path: "/.spec/shared/business/voc/research.md"
+    no_customer_words_approval: null
+
   sections:
-    - hero
-    - service-intro
-    - what-to-expect
-    - faq
-    - cta
+    - "hero"
+    - "service-intro"
+    - "what-to-expect"
+    - "faq"
+    - "cta"
+
   content_research: null
+
   internal_links:
-    - to_route: /locations/summit/
-      anchor_text: our Summit clinic
-    - to_route: /services/sports-injury/
-      anchor_text: Sports Injury Rehabilitation
-    - to_route: /services/post-surgical-rehab/
-      anchor_text: Post-Surgical Rehabilitation
-    - to_route: /contact/
-      anchor_text: Contact Hollow Brook Physical Therapy
-  primary_service: Pelvic Floor Therapy
-  primary_location: Summit, NJ
-  next_step:
-    to_route: /contact/
-    description: Call or email the clinic to book a one-on-one visit in Summit, NJ.
-  service_facts:
-    - For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
-    - Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+    - to_route: "/locations/summit/"
+      anchor_text: "Visit our Summit clinic"
+    - to_route: "/contact/"
+      anchor_text: "Book a visit"
+
+  primary_service: "Pelvic Floor Therapy"
+  primary_location: "Summit, NJ"
   target_word_count: null
+
+  service_facts:
+    - "For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery."
+    - "Seen by Maya Ortiz, PT, DPT, in a private treatment room."
+
 source:
-  path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: Pelvic Floor Therapy | /services/pelvic-floor/ | SERVICE
+  path: "/.temp/website-inputs/rewrite/ia/ia.md"
+  section: "Page Inventory: Pelvic Floor Therapy | /services/pelvic-floor/"
   notes: null
+
+status: pending
+reason: null
+
 batch:
   batch_id: 1
   sequence: 2
-status: pending
-reason: null

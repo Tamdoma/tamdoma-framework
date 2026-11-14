@@ -2,69 +2,51 @@ rules:
   service_to_location: true
   location_to_services: true
 links:
-  - from_slug: homepage
-    to_route: /services/sports-injury/
-    anchor_text: Sports Injury Rehabilitation
-  - from_slug: homepage
-    to_route: /services/pelvic-floor/
-    anchor_text: Pelvic Floor Therapy
-  - from_slug: homepage
-    to_route: /services/post-surgical-rehab/
-    anchor_text: Post-Surgical Rehabilitation
-  - from_slug: homepage
-    to_route: /locations/summit/
-    anchor_text: our Summit clinic
-  - from_slug: homepage
-    to_route: /contact/
-    anchor_text: Contact Hollow Brook Physical Therapy
-  - from_slug: sports-injury
-    to_route: /locations/summit/
-    anchor_text: our Summit clinic
-  - from_slug: sports-injury
-    to_route: /services/pelvic-floor/
-    anchor_text: Pelvic Floor Therapy
-  - from_slug: sports-injury
-    to_route: /services/post-surgical-rehab/
-    anchor_text: Post-Surgical Rehabilitation
-  - from_slug: sports-injury
-    to_route: /contact/
-    anchor_text: Contact Hollow Brook Physical Therapy
-  - from_slug: pelvic-floor
-    to_route: /locations/summit/
-    anchor_text: our Summit clinic
-  - from_slug: pelvic-floor
-    to_route: /services/sports-injury/
-    anchor_text: Sports Injury Rehabilitation
-  - from_slug: pelvic-floor
-    to_route: /services/post-surgical-rehab/
-    anchor_text: Post-Surgical Rehabilitation
-  - from_slug: pelvic-floor
-    to_route: /contact/
-    anchor_text: Contact Hollow Brook Physical Therapy
-  - from_slug: post-surgical-rehab
-    to_route: /locations/summit/
-    anchor_text: our Summit clinic
-  - from_slug: post-surgical-rehab
-    to_route: /services/sports-injury/
-    anchor_text: Sports Injury Rehabilitation
-  - from_slug: post-surgical-rehab
-    to_route: /services/pelvic-floor/
-    anchor_text: Pelvic Floor Therapy
-  - from_slug: post-surgical-rehab
-    to_route: /contact/
-    anchor_text: Contact Hollow Brook Physical Therapy
-  - from_slug: summit
-    to_route: /services/sports-injury/
-    anchor_text: Sports Injury Rehabilitation
-  - from_slug: summit
-    to_route: /services/pelvic-floor/
-    anchor_text: Pelvic Floor Therapy
-  - from_slug: summit
-    to_route: /services/post-surgical-rehab/
-    anchor_text: Post-Surgical Rehabilitation
-  - from_slug: summit
-    to_route: /contact/
-    anchor_text: Contact Hollow Brook Physical Therapy
-  - from_slug: contact
-    to_route: /locations/summit/
-    anchor_text: our Summit clinic
+  - from_slug: "homepage"
+    to_route: "/services/sports-injury/"
+    anchor_text: "Sports injury rehabilitation"
+  - from_slug: "homepage"
+    to_route: "/services/pelvic-floor/"
+    anchor_text: "Pelvic floor therapy"
+  - from_slug: "homepage"
+    to_route: "/services/post-surgical-rehab/"
+    anchor_text: "Post-surgical rehabilitation"
+  - from_slug: "homepage"
+    to_route: "/locations/summit/"
+    anchor_text: "Our Summit clinic"
+  - from_slug: "homepage"
+    to_route: "/contact/"
+    anchor_text: "Contact the clinic"
+  - from_slug: "sports-injury"
+    to_route: "/locations/summit/"
+    anchor_text: "Visit our Summit clinic"
+  - from_slug: "sports-injury"
+    to_route: "/contact/"
+    anchor_text: "Book a visit"
+  - from_slug: "pelvic-floor"
+    to_route: "/locations/summit/"
+    anchor_text: "Visit our Summit clinic"
+  - from_slug: "pelvic-floor"
+    to_route: "/contact/"
+    anchor_text: "Book a visit"
+  - from_slug: "post-surgical-rehab"
+    to_route: "/locations/summit/"
+    anchor_text: "Visit our Summit clinic"
+  - from_slug: "post-surgical-rehab"
+    to_route: "/contact/"
+    anchor_text: "Book a visit"
+  - from_slug: "summit"
+    to_route: "/services/sports-injury/"
+    anchor_text: "Sports injury rehabilitation"
+  - from_slug: "summit"
+    to_route: "/services/pelvic-floor/"
+    anchor_text: "Pelvic floor therapy"
+  - from_slug: "summit"
+    to_route: "/services/post-surgical-rehab/"
+    anchor_text: "Post-surgical rehabilitation"
+  - from_slug: "summit"
+    to_route: "/contact/"
+    anchor_text: "Book a visit"
+  - from_slug: "contact"
+    to_route: "/locations/summit/"
+    anchor_text: "Our Summit clinic"

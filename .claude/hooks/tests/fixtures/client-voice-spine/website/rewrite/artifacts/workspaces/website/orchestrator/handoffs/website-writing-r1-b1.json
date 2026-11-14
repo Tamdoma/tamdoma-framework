@@ -19,7 +19,7 @@
   ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
-    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-09-website-writing-r1-b1.md"
+    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-14-website-writing-r1-b1.md"
   },
   "work": {
     "batchId": "b1",
@@ -31,7 +31,8 @@
         "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml",
         "source_paths": [
-          "/.spec/shared/business/brand/voice.md"
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
         ],
         "route": "/",
         "title": "Physical Therapy in Summit, NJ",
@@ -45,7 +46,8 @@
         "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md",
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml",
         "source_paths": [
-          "/.spec/shared/business/brand/voice.md"
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
         ],
         "route": "/services/sports-injury/",
         "title": "Sports Injury Rehabilitation",
@@ -59,7 +61,8 @@
         "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/pelvic-floor.md",
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/pelvic-floor.yaml",
         "source_paths": [
-          "/.spec/shared/business/brand/voice.md"
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
         ],
         "route": "/services/pelvic-floor/",
         "title": "Pelvic Floor Therapy",
@@ -73,7 +76,8 @@
         "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md",
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/post-surgical-rehab.yaml",
         "source_paths": [
-          "/.spec/shared/business/brand/voice.md"
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
         ],
         "route": "/services/post-surgical-rehab/",
         "title": "Post-Surgical Rehabilitation",
@@ -87,7 +91,8 @@
         "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md",
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml",
         "source_paths": [
-          "/.spec/shared/business/brand/voice.md"
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
         ],
         "route": "/locations/summit/",
         "title": "Physical Therapist in Summit, NJ",
@@ -101,7 +106,8 @@
         "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md",
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/contact.yaml",
         "source_paths": [
-          "/.spec/shared/business/brand/voice.md"
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
         ],
         "route": "/contact/",
         "title": "Contact Hollow Brook Physical Therapy",

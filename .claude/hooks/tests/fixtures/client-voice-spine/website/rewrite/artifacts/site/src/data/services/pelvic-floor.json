@@ -1,27 +1,23 @@
 {
+  "slug": "pelvic-floor",
+  "route": "/services/pelvic-floor/",
+  "pageType": "service",
   "meta": {
     "title": "Pelvic Floor Therapy",
     "description": "Pelvic floor therapy for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery, in a private treatment room."
   },
-  "slug": "pelvic-floor",
-  "route": "/services/pelvic-floor/",
-  "pageType": "service",
   "hero": {
     "sectionId": "hero",
     "parseStatus": "structured",
     "component": "comp-hero",
     "heading": "Pelvic Floor Therapy",
-    "subheadline": "Care for your pelvic floor, in a private room.",
-    "body": "Pelvic floor therapy in Summit, NJ for postpartum recovery, incontinence (leaking urine), pelvic pain and recovery after prostate surgery. You are seen by Maya Ortiz, PT, DPT, one-on-one.",
-    "ctaText": "Book a one-on-one visit",
+    "subheadline": "A private room. One therapist. Your full hour.",
+    "body": "Pelvic floor therapy in Summit, NJ for postpartum recovery, incontinence (leaking urine), pelvic pain and recovery after prostate surgery. You are seen by Maya Ortiz, PT, DPT, in a private treatment room.",
+    "ctaText": "Book a visit",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Care for your pelvic floor, in a private room.",
-        "shape": "paragraph"
-      },
-      {
-        "content": "Pelvic floor therapy in Summit, NJ for postpartum recovery, incontinence (leaking urine), pelvic pain and recovery after prostate surgery. You are seen by Maya Ortiz, PT, DPT, one-on-one.",
+        "content": "Pelvic floor therapy in Summit, NJ for postpartum recovery, incontinence (leaking urine), pelvic pain and recovery after prostate surgery. You are seen by Maya Ortiz, PT, DPT, in a private treatment room.",
         "shape": "paragraph"
       }
     ],
@@ -46,15 +42,19 @@
     "sectionId": "service-intro",
     "parseStatus": "structured",
     "component": "comp-section-content",
-    "heading": "What Is Pelvic Floor Therapy?",
     "headline": "What Is Pelvic Floor Therapy?",
+    "body": "Pelvic floor therapy is one-on-one physical therapy for pelvic floor concerns. Those concerns can be personal. We see you in a private treatment room, with a licensed physical therapist for the full hour.\n\nWe treat postpartum recovery, incontinence, pelvic pain and post-prostatectomy (after prostate surgery) recovery.\n\nMaya Ortiz, PT, DPT, leads pelvic floor care at the clinic.",
     "blocks": [
       {
-        "content": "Your pelvic floor is the group of muscles at the base of your pelvis. Pelvic floor therapy is physical therapy for problems with those muscles.",
+        "content": "Pelvic floor therapy is one-on-one physical therapy for pelvic floor concerns. Those concerns can be personal. We see you in a private treatment room, with a licensed physical therapist for the full hour.",
         "shape": "paragraph"
       },
       {
-        "content": "We see people for postpartum recovery, incontinence, pelvic pain and recovery after prostate surgery. Maya Ortiz, PT, DPT, treats pelvic floor problems in a private treatment room at [our Summit clinic](/locations/summit/).",
+        "content": "We treat postpartum recovery, incontinence, pelvic pain and post-prostatectomy (after prostate surgery) recovery.",
+        "shape": "paragraph"
+      },
+      {
+        "content": "Maya Ortiz, PT, DPT, leads pelvic floor care at the clinic.",
         "shape": "paragraph"
       }
     ]
@@ -63,40 +63,44 @@
     "sectionId": "what-to-expect",
     "parseStatus": "structured",
     "component": "comp-section-steps",
-    "heading": "What to Expect",
     "headline": "What to Expect",
     "items": [
       {
-        "title": "An evaluation",
-        "body": "You start with Maya in a private treatment room. We tell you what is going on and what it will take."
+        "title": "Evaluation",
+        "body": "You start with an evaluation. We tell you what's going on and what it will take."
       },
       {
-        "title": "One-on-one treatment",
-        "body": "Every visit is the full hour with a licensed physical therapist. No aides run your exercises and no one is double-booked."
+        "title": "One-on-one visits",
+        "body": "Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and you see the same therapist from evaluation to discharge."
       },
       {
-        "title": "The same therapist, start to finish",
-        "body": "You see the same therapist from evaluation to discharge."
+        "title": "A private treatment room",
+        "body": "You are seen in a private treatment room."
       }
     ],
+    "note": "Most commercial plans are accepted. Self-pay is $145 per visit.",
     "blocks": [
       {
-        "heading": "An evaluation",
-        "content": "You start with Maya in a private treatment room. We tell you what is going on and what it will take.",
-        "shape": "numbered-step",
-        "number": 1
+        "heading": "Evaluation",
+        "content": "You start with an evaluation. We tell you what's going on and what it will take.",
+        "shape": "numbered",
+        "step": 1
       },
       {
-        "heading": "One-on-one treatment",
-        "content": "Every visit is the full hour with a licensed physical therapist. No aides run your exercises and no one is double-booked.",
-        "shape": "numbered-step",
-        "number": 2
+        "heading": "One-on-one visits",
+        "content": "Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and you see the same therapist from evaluation to discharge.",
+        "shape": "numbered",
+        "step": 2
       },
       {
-        "heading": "The same therapist, start to finish",
-        "content": "You see the same therapist from evaluation to discharge.",
-        "shape": "numbered-step",
-        "number": 3
+        "heading": "A private treatment room",
+        "content": "You are seen in a private treatment room.",
+        "shape": "numbered",
+        "step": 3
+      },
+      {
+        "content": "Most commercial plans are accepted. Self-pay is $145 per visit.",
+        "shape": "paragraph"
       }
     ]
   },
@@ -104,46 +108,63 @@
     "sectionId": "faq",
     "parseStatus": "structured",
     "component": "comp-section-faq",
-    "heading": "Common Questions About Pelvic Floor Therapy",
     "headline": "Common Questions About Pelvic Floor Therapy",
     "items": [
       {
-        "question": "What do you treat?",
-        "answer": "Postpartum recovery, incontinence, pelvic pain and recovery after prostate surgery."
-      },
-      {
         "question": "Who will I see?",
-        "answer": "Maya Ortiz, PT, DPT."
+        "answer": "Maya Ortiz, PT, DPT, in a private treatment room."
       },
       {
-        "question": "Will my visit be private?",
-        "answer": "Yes. You are seen in a private treatment room."
+        "question": "What do you treat?",
+        "answer": "Postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery."
       },
       {
-        "question": "What does it cost in Summit?",
-        "answer": "Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk can answer insurance questions."
+        "question": "Is pelvic floor therapy only for new mothers?",
+        "answer": "No. Postpartum recovery is one of the concerns we treat. We also treat incontinence, pelvic pain and recovery after prostate surgery."
+      },
+      {
+        "question": "Will other patients be in the room?",
+        "answer": "You are seen in a private treatment room."
+      },
+      {
+        "question": "Do you take insurance?",
+        "answer": "We accept most commercial plans. Self-pay is $145 per visit. Call [(908) 555-0142](tel:+19085550142) with questions about your plan."
+      },
+      {
+        "question": "How long will it take?",
+        "answer": "It depends on your situation. We tell you what to expect after your evaluation, and we don't promise a cure."
       }
     ],
     "blocks": [
       {
-        "heading": "What do you treat?",
-        "content": "Postpartum recovery, incontinence, pelvic pain and recovery after prostate surgery.",
-        "shape": "faq-item"
-      },
-      {
         "heading": "Who will I see?",
-        "content": "Maya Ortiz, PT, DPT.",
-        "shape": "faq-item"
+        "content": "Maya Ortiz, PT, DPT, in a private treatment room.",
+        "shape": "qa"
       },
       {
-        "heading": "Will my visit be private?",
-        "content": "Yes. You are seen in a private treatment room.",
-        "shape": "faq-item"
+        "heading": "What do you treat?",
+        "content": "Postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.",
+        "shape": "qa"
       },
       {
-        "heading": "What does it cost in Summit?",
-        "content": "Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk can answer insurance questions.",
-        "shape": "faq-item"
+        "heading": "Is pelvic floor therapy only for new mothers?",
+        "content": "No. Postpartum recovery is one of the concerns we treat. We also treat incontinence, pelvic pain and recovery after prostate surgery.",
+        "shape": "qa"
+      },
+      {
+        "heading": "Will other patients be in the room?",
+        "content": "You are seen in a private treatment room.",
+        "shape": "qa"
+      },
+      {
+        "heading": "Do you take insurance?",
+        "content": "We accept most commercial plans. Self-pay is $145 per visit. Call [(908) 555-0142](tel:+19085550142) with questions about your plan.",
+        "shape": "qa"
+      },
+      {
+        "heading": "How long will it take?",
+        "content": "It depends on your situation. We tell you what to expect after your evaluation, and we don't promise a cure.",
+        "shape": "qa"
       }
     ]
   },
@@ -151,18 +172,13 @@
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "heading": "Book Your Visit",
     "headline": "Book Your Visit",
-    "body": "Call (908) 555-0142 or email hello@hollowbrookpt.example to book a one-on-one visit in Summit, NJ.\n\nAlso see [Sports Injury Rehabilitation](/services/sports-injury/) and [Post-Surgical Rehabilitation](/services/post-surgical-rehab/).",
-    "ctaText": "Contact Hollow Brook Physical Therapy",
+    "body": "Call [(908) 555-0142](tel:+19085550142) or [Book a visit](/contact/). [Visit our Summit clinic](/locations/summit/) at 41 Maple Street, Suite 2.",
+    "ctaText": "Book a visit",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Call (908) 555-0142 or email hello@hollowbrookpt.example to book a one-on-one visit in Summit, NJ.",
-        "shape": "paragraph"
-      },
-      {
-        "content": "Also see [Sports Injury Rehabilitation](/services/sports-injury/) and [Post-Surgical Rehabilitation](/services/post-surgical-rehab/).",
+        "content": "Call [(908) 555-0142](tel:+19085550142) or [Book a visit](/contact/). [Visit our Summit clinic](/locations/summit/) at 41 Maple Street, Suite 2.",
         "shape": "paragraph"
       }
     ]

@@ -1,20 +1,13 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-rewrite-prep-rewrite.md
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-14-hollow-brook-rewrite-prep-rewrite.md
 
-I ran the prep route in rewrite mode for `sports-injury` and `summit`. I did not write the pages themselves, since that is the later batch step. I did not run `batch-lane.ts fit`, because the batch assignments did not change.
+- **`sports-injury.yaml`:** I added the Maple Street Run Lab line to `inputs.service_facts`. It is copied from `services/sports-injury.md`.
+- **`summit.yaml`:** I added `location_details.saturday_walk_in`, copied from `locations/summit/info.md`. `hours` is unchanged because the walk-in falls inside Saturday 8:00-12:00.
+- **Spec bookkeeping:** both specs now carry `prep_run: website-rewrite-prep-002`. Their `batch:` blocks are unchanged.
+- **Untouched files:** the other four specs, `internal-links.yaml` and `_batch-assignments.yaml`.
+- **`manifest.yaml`:** I added a top-level `rewrite` mark (`unit_ids: [sports-injury, summit]`, `prep_run: website-rewrite-prep-002`). `units[]` and `batching` are unchanged. The dispatch set for `batch-lane.ts rewrite --units` is `sports-injury,summit`.
+- **Checks:** `batch-lane.ts fit` exited 0. `map-unit-types.ts` maps both ids to existing IA rows. `check-voc-research.ts` returned `usable`.
 
-- **sports-injury spec:** `service_facts` now names the Maple Street Run Lab, the clinic's return-to-run program, with graded treadmill runs and a video gait review before discharge.
-- **summit spec:** a new `location_details.saturday_walk_in` field records the Saturday Walk-in Screening. It runs 8:00 to 10:00 within Saturday hours and offers free 15-minute injury screens with no appointment needed. The Saturday 8:00-12:00 hours are unchanged.
-- **Specs:** both re-specced units carry `prep_run: website-rewrite-prep-002`. The other four specs still carry `-001`, and their `seo` blocks, `batch` blocks, `internal-links.yaml` and `_batch-assignments.yaml` are untouched.
-- **Manifest:** it has a new top-level `rewrite: { unit_ids: [sports-injury, summit], prep_run: website-rewrite-prep-002 }`. `units[]` and `batching` are unchanged.
-- **Voice sources:** unchanged. `voice.md` is the only source because there is no `approved-copy.md`, so there was no `REWRITE_SOURCES_CHANGED` halt.
-
-The log lists three open gaps for the writer:
-- The records don't say how many Run Lab sessions a runner needs.
-- They don't say whether the walk-in screening leads into a booked visit.
-- The Summit H1 still renders as just "Summit".
-
-Changed files, under `/.spec/workspaces/website/`:
-- `context/writing/hollow-brook/unit-specs/sports-injury.yaml`
-- `context/writing/hollow-brook/unit-specs/summit.yaml`
-- `deliverables/writing/pages/hollow-brook/manifest.yaml`
+Two things to know:
+- **No area facts:** `facts/local.md` is missing, so `summit` has no `area_facts` for its `areas-served` section. Fixing that needs `write-research-voc` (local route) and a re-prep of `summit`.
+- **Source-path check:** the manifest `source_paths` also lists `voc/research.md`, while spec `voice.sources` lists only `voice.md`. I compared the voice entries only and treated them as equal. A strict comparison would halt with `REWRITE_SOURCES_CHANGED`.

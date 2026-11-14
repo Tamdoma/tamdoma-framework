@@ -1,85 +1,83 @@
-unit_id: contact
-unit_type: core-contact
+unit_id: "contact"
+unit_type: "core-contact"
 content_origin: authored
-prep_run: website-rewrite-prep-001
-output_relpath: core-pages/contact.md
-route: /contact/
+prep_run: "website-rewrite-prep-001"
+output_relpath: "core-pages/contact.md"
+route: "/contact/"
+
 inputs:
   seo:
-    title: Contact Hollow Brook Physical Therapy
-    description: Call (908) 555-0142 or email the clinic to book a one-on-one visit in Summit, NJ.
-    keywords:
-      - contact hollow brook physical therapy
-      - book physical therapy summit
+    title: "Contact Hollow Brook Physical Therapy"
+    description: "Call (908) 555-0142 or email the clinic to book a one-on-one visit in Summit, NJ."
+    keywords: ["contact hollow brook physical therapy", "book physical therapy summit"]
+
   business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
+    name: "Hollow Brook Physical Therapy"
+    type: "PLB"
+    phone: "(908) 555-0142"
+    email: "hello@hollowbrookpt.example"
+    address: "41 Maple Street, Suite 2, Summit, NJ 07901"
+    hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
     year_founded: 2014
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    address: 41 Maple Street, Suite 2, Summit, NJ 07901
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    payment: Most commercial plans accepted. Self-pay is $145 per visit.
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
+      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
+      - "You see the same therapist from evaluation to discharge."
+      - "Most commercial plans are accepted, and self-pay is $145 per visit."
+
   team:
     people:
-      - display_name: Dana Kessler
-        aliases:
-          - Dana
-        credentials:
-          - PT
-          - DPT
-          - OCS (board-certified orthopaedic clinical specialist)
+      - display_name: "Dana Kessler"
+        aliases: ["Dana"]
+        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
         affiliations: []
-        role: Owner. Orthopaedics and sports.
-        source_note: team/overview.md; business/info.md
-      - display_name: Maya Ortiz
-        aliases:
-          - Maya
-        credentials:
-          - PT
-          - DPT
+        role: "Owner. Orthopaedics and sports."
+      - display_name: "Maya Ortiz"
+        aliases: ["Maya"]
+        credentials: ["PT", "DPT"]
         affiliations: []
-        role: Pelvic floor and vestibular
-        source_note: team/overview.md
-      - display_name: Sam Whitfield
-        aliases:
-          - Sam
+        role: "Pelvic floor and vestibular."
+      - display_name: "Sam Whitfield"
+        aliases: ["Sam"]
         credentials: []
         affiliations: []
-        role: Front desk and insurance
-        source_note: team/overview.md
+        role: "Front desk and insurance."
+
   voice:
-    sources:
-      - /.spec/shared/business/brand/voice.md
+    sources: ["/.spec/shared/business/brand/voice.md"]
     neutral_draft_approval: null
+
+  voc:
+    research_path: "/.spec/shared/business/voc/research.md"
+    no_customer_words_approval: null
+
   sections:
-    - hero
-    - contact-methods
-    - visit-info
+    - "hero"
+    - "contact-methods"
+    - "visit-info"
+
   content_research: null
+
   internal_links:
-    - to_route: /locations/summit/
-      anchor_text: our Summit clinic
-  primary_location: Summit, NJ
-  next_step:
-    description: Call or email the clinic to book a one-on-one visit in Summit, NJ.
-  phone: (908) 555-0142
-  email: hello@hollowbrookpt.example
-  address: 41 Maple Street, Suite 2, Summit, NJ 07901
-  hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-  parking: Free lot behind the building, entrance on Maple Street.
-  transit: Two blocks from Summit train station.
+    - to_route: "/locations/summit/"
+      anchor_text: "Our Summit clinic"
+
+  phone: "(908) 555-0142"
+  email: "hello@hollowbrookpt.example"
+  address: "41 Maple Street, Suite 2, Summit, NJ 07901"
+  hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
+  parking: "Free lot behind the building, entrance on Maple Street"
+  primary_service: null
+  primary_location: "Summit, NJ"
   target_word_count: null
+
 source:
-  path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: Contact | /contact/ | CONTACT
+  path: "/.temp/website-inputs/rewrite/ia/ia.md"
+  section: "Page Inventory: Contact | /contact/"
   notes: null
+
+status: pending
+reason: null
+
 batch:
   batch_id: 1
   sequence: 5
-status: pending
-reason: null

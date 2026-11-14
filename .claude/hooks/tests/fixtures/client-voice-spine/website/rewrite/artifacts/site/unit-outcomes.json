@@ -12,40 +12,46 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r1-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/pages/homepage.json": "3a433e410ce20c21f6f85145c37f55d4875da7b38faac5c25ad1c61129920328"
+            "/website/hollow-brook-site/src/data/pages/homepage.json": "a7ffb7b956bc031a61f2084f2e82d07c80c5ba669414f90240747ccde49fd20a"
           },
-          "input_revision": "sha256:3d72c2d758c3b69dfda172c3a1e48bdd3e1d96c3522de0f7560fe247afc23a62",
+          "input_revision": "sha256:7d0e4efbfb29aba86d77b60628f2be41d161d821080f47e5aeac6b13ab29431e",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r1-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/pages/homepage.json"
             ],
             "findings": [
-              "services-overview block headings were markdown links in the writer source. Stored as plain heading text plus an href field so {heading} does not render literal markdown."
+              "cta: no button in writer content. ctaText 'contact the clinic' and ctaHref '/contact/' taken from the body link.",
+              "services-overview: H3 headings carried markdown links. Link targets stored in block href, heading text stored plain.",
+              "testimonials: attribution source is unconfirmed per writer handoff notes. Extracted verbatim."
             ]
           },
-          "recorded_at": "2026-10-09T08:04:50.951Z",
+          "recorded_at": "2026-11-14T11:11:43.671Z",
+          "log_fingerprint": "3cfa748edc1a75eeaa348065943b6ce7ef86918196523f6c19c23e67d01707a2",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/pages/homepage.json": "3a433e410ce20c21f6f85145c37f55d4875da7b38faac5c25ad1c61129920328"
+                "/website/hollow-brook-site/src/data/pages/homepage.json": "a7ffb7b956bc031a61f2084f2e82d07c80c5ba669414f90240747ccde49fd20a"
               },
-              "input_revision": "sha256:3d72c2d758c3b69dfda172c3a1e48bdd3e1d96c3522de0f7560fe247afc23a62",
+              "input_revision": "sha256:7d0e4efbfb29aba86d77b60628f2be41d161d821080f47e5aeac6b13ab29431e",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/pages/homepage.json"
                 ],
                 "findings": [
-                  "services-overview block headings were markdown links in the writer source. Stored as plain heading text plus an href field so {heading} does not render literal markdown."
+                  "cta: no button in writer content. ctaText 'contact the clinic' and ctaHref '/contact/' taken from the body link.",
+                  "services-overview: H3 headings carried markdown links. Link targets stored in block href, heading text stored plain.",
+                  "testimonials: attribution source is unconfirmed per writer handoff notes. Extracted verbatim."
                 ]
               },
-              "recorded_at": "2026-10-09T08:04:50.951Z"
+              "recorded_at": "2026-11-14T11:11:43.671Z",
+              "log_fingerprint": "3cfa748edc1a75eeaa348065943b6ce7ef86918196523f6c19c23e67d01707a2"
             }
           ]
         },
@@ -56,64 +62,68 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r2-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/services/sports-injury.json": "f2dca28115508e86073d49e2f9bd01628d75343a9a04abbe569c9645ae01eb36"
+            "/website/hollow-brook-site/src/data/services/sports-injury.json": "c67ec117bb0c5f2326c2f8a1754287b1340c8576ddab21fcd13a6ec0f97e2c64"
           },
-          "input_revision": "sha256:33b84c1ec6d1815b97500662e2f69a901e4162ec8e2253b9bb9362b15641baa3",
+          "input_revision": "sha256:c47d501c03f3a269d09766e2bd634718f706151f1a56726f7f901c4852e0ce86",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r2-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r2-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/services/sports-injury.json"
             ],
             "findings": [
-              "meta.title and meta.description set verbatim from meta-lookup for /services/sports-injury/. Values match the prior file, so no META_PLAN_OVERRIDE.",
-              "Existing file's hero images block dropped: the services composition declares no images and the writer spec carries none.",
-              "what-to-expect has four H3 units (same therapist, return-to-sport testing, Run Lab, cost and insurance). comp-section-steps takes them as ordered items. The writer text has no strict sequence, so this is a form question for the owning agent.",
-              "cta spec has no button label. ctaText uses the writer link text 'Contact Hollow Brook Physical Therapy' and ctaHref /contact/. The body also carries that link inline."
+              "Re-extracted from the writer spec verbatim. Prior data had paraphrased copy, a rewritten what-to-expect (3 items plus note) and FAQ (6 items), and a rewritten cta headline; all replaced with spec text.",
+              "Dropped prior hero images/image fields: the services template declares no image slots and no assignment-manifest entry was in the allowed inputs.",
+              "what-to-expect item titles keep the writer's trailing period (bold lead sentence, number stripped)."
             ]
           },
-          "recorded_at": "2026-10-09T08:07:59.357Z",
+          "recorded_at": "2026-11-14T11:16:35.328Z",
+          "log_fingerprint": "a524b14de344e7ef316c6da53682ca1ed2b55341ef63935e0c7d33bf97a1fa8e",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/services/sports-injury.json": "7dd60d79dfee4438b777b88e50f713b28ed86359c8270920d66f802a7f89f9e4"
+                "/website/hollow-brook-site/src/data/services/sports-injury.json": "e0c6f09c438a3d60cd23e49c2a481b58494153ddeeb15c41176119a768e7e2a8"
               },
-              "input_revision": "sha256:7a39c018083456eb98afcb0910415942e5a31922331d28e6d110b3090db86b23",
+              "input_revision": "sha256:1c8372c0adf6d2d4dda51e808683c28e5c7f05c8e7cdffc9d1b9ba789745b4c4",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/services/sports-injury.json"
                 ],
-                "findings": []
+                "findings": [
+                  "what-to-expect: bold-lead step numbers stored as block step, not in item titles. Trailing cost line stored as steps note.",
+                  "cta: ctaText 'Book a visit' and ctaHref '/contact/' taken from the body link."
+                ]
               },
-              "recorded_at": "2026-10-09T08:04:50.951Z"
+              "recorded_at": "2026-11-14T11:11:43.671Z",
+              "log_fingerprint": "3cfa748edc1a75eeaa348065943b6ce7ef86918196523f6c19c23e67d01707a2"
             },
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r2-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/services/sports-injury.json": "f2dca28115508e86073d49e2f9bd01628d75343a9a04abbe569c9645ae01eb36"
+                "/website/hollow-brook-site/src/data/services/sports-injury.json": "c67ec117bb0c5f2326c2f8a1754287b1340c8576ddab21fcd13a6ec0f97e2c64"
               },
-              "input_revision": "sha256:33b84c1ec6d1815b97500662e2f69a901e4162ec8e2253b9bb9362b15641baa3",
+              "input_revision": "sha256:c47d501c03f3a269d09766e2bd634718f706151f1a56726f7f901c4852e0ce86",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r2-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r2-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/services/sports-injury.json"
                 ],
                 "findings": [
-                  "meta.title and meta.description set verbatim from meta-lookup for /services/sports-injury/. Values match the prior file, so no META_PLAN_OVERRIDE.",
-                  "Existing file's hero images block dropped: the services composition declares no images and the writer spec carries none.",
-                  "what-to-expect has four H3 units (same therapist, return-to-sport testing, Run Lab, cost and insurance). comp-section-steps takes them as ordered items. The writer text has no strict sequence, so this is a form question for the owning agent.",
-                  "cta spec has no button label. ctaText uses the writer link text 'Contact Hollow Brook Physical Therapy' and ctaHref /contact/. The body also carries that link inline."
+                  "Re-extracted from the writer spec verbatim. Prior data had paraphrased copy, a rewritten what-to-expect (3 items plus note) and FAQ (6 items), and a rewritten cta headline; all replaced with spec text.",
+                  "Dropped prior hero images/image fields: the services template declares no image slots and no assignment-manifest entry was in the allowed inputs.",
+                  "what-to-expect item titles keep the writer's trailing period (bold lead sentence, number stripped)."
                 ]
               },
-              "recorded_at": "2026-10-09T08:07:59.357Z"
+              "recorded_at": "2026-11-14T11:16:35.328Z",
+              "log_fingerprint": "a524b14de344e7ef316c6da53682ca1ed2b55341ef63935e0c7d33bf97a1fa8e"
             }
           ]
         },
@@ -124,36 +134,44 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r1-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/services/pelvic-floor.json": "9c96c544fac06a05fab2fd3323f468258f516a44ccb97935a9c941142f82d758"
+            "/website/hollow-brook-site/src/data/services/pelvic-floor.json": "f030f6c971d301ef2301737ed0c4868aca26dec763cec2f9c792f6191167b30c"
           },
-          "input_revision": "sha256:49de1a62e4cb4e6053261e9465954715df76eac51906f6306ed3983f20702e6b",
+          "input_revision": "sha256:c04646efcd1defa73f6344dea2ecf69646b413a3fdf2fc5bcedebb0d1ef498c8",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r1-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/services/pelvic-floor.json"
             ],
-            "findings": []
+            "findings": [
+              "what-to-expect: bold-lead step numbers stored as block step, not in item titles. Trailing cost line stored as steps note.",
+              "cta: ctaText 'Book a visit' and ctaHref '/contact/' taken from the body link."
+            ]
           },
-          "recorded_at": "2026-10-09T08:04:50.951Z",
+          "recorded_at": "2026-11-14T11:11:43.671Z",
+          "log_fingerprint": "3cfa748edc1a75eeaa348065943b6ce7ef86918196523f6c19c23e67d01707a2",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/services/pelvic-floor.json": "9c96c544fac06a05fab2fd3323f468258f516a44ccb97935a9c941142f82d758"
+                "/website/hollow-brook-site/src/data/services/pelvic-floor.json": "f030f6c971d301ef2301737ed0c4868aca26dec763cec2f9c792f6191167b30c"
               },
-              "input_revision": "sha256:49de1a62e4cb4e6053261e9465954715df76eac51906f6306ed3983f20702e6b",
+              "input_revision": "sha256:c04646efcd1defa73f6344dea2ecf69646b413a3fdf2fc5bcedebb0d1ef498c8",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/services/pelvic-floor.json"
                 ],
-                "findings": []
+                "findings": [
+                  "what-to-expect: bold-lead step numbers stored as block step, not in item titles. Trailing cost line stored as steps note.",
+                  "cta: ctaText 'Book a visit' and ctaHref '/contact/' taken from the body link."
+                ]
               },
-              "recorded_at": "2026-10-09T08:04:50.951Z"
+              "recorded_at": "2026-11-14T11:11:43.671Z",
+              "log_fingerprint": "3cfa748edc1a75eeaa348065943b6ce7ef86918196523f6c19c23e67d01707a2"
             }
           ]
         },
@@ -164,36 +182,44 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r1-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json": "2c61f519816d67717b5fff5de7628f48a48066112892ca639c6bdaca37ea6768"
+            "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json": "0f76ae6018715c51be6f27c70e315bd298636484ee205aad6f3da21541440a4f"
           },
-          "input_revision": "sha256:823b28efd42ac7a2ca743df4fdec02a62b5f9ed97fbe2ae5c1e0758806c8e2b3",
+          "input_revision": "sha256:b8e4800a5dc7bc486c4ca34abc036d3fa2ab38bd0a2bbfdbedc90e63967f2e10",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r1-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json"
             ],
-            "findings": []
+            "findings": [
+              "what-to-expect: bold-lead step numbers stored as block step, not in item titles. Trailing cost line stored as steps note.",
+              "cta: ctaText 'Book a visit' and ctaHref '/contact/' taken from the body link."
+            ]
           },
-          "recorded_at": "2026-10-09T08:04:50.951Z",
+          "recorded_at": "2026-11-14T11:11:43.671Z",
+          "log_fingerprint": "3cfa748edc1a75eeaa348065943b6ce7ef86918196523f6c19c23e67d01707a2",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json": "2c61f519816d67717b5fff5de7628f48a48066112892ca639c6bdaca37ea6768"
+                "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json": "0f76ae6018715c51be6f27c70e315bd298636484ee205aad6f3da21541440a4f"
               },
-              "input_revision": "sha256:823b28efd42ac7a2ca743df4fdec02a62b5f9ed97fbe2ae5c1e0758806c8e2b3",
+              "input_revision": "sha256:b8e4800a5dc7bc486c4ca34abc036d3fa2ab38bd0a2bbfdbedc90e63967f2e10",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json"
                 ],
-                "findings": []
+                "findings": [
+                  "what-to-expect: bold-lead step numbers stored as block step, not in item titles. Trailing cost line stored as steps note.",
+                  "cta: ctaText 'Book a visit' and ctaHref '/contact/' taken from the body link."
+                ]
               },
-              "recorded_at": "2026-10-09T08:04:50.951Z"
+              "recorded_at": "2026-11-14T11:11:43.671Z",
+              "log_fingerprint": "3cfa748edc1a75eeaa348065943b6ce7ef86918196523f6c19c23e67d01707a2"
             }
           ]
         },
@@ -204,66 +230,68 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r2-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/locations/summit.json": "c4d4a8e30ab8b0acc20c022cbe1615c1d2e181d076bb21ab11bf010b0542d797"
+            "/website/hollow-brook-site/src/data/locations/summit.json": "7668cacdd5cd2bed5ca5f2955af354b60c426d5abf4566d435b7f73862e57bda"
           },
-          "input_revision": "sha256:e1acb705f8713bbed5e30d6f6e28fe12ef58f4e12679572e5d34d386c2d1698d",
+          "input_revision": "sha256:d8ea5a2d49c57afc882b02e4f748779b5a2c8f008af93ef2aaddbfe85b1bde97",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r2-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r2-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/locations/summit.json"
             ],
             "findings": [
-              "meta.title and meta.description set verbatim from meta-lookup for /locations/summit/. Values match the prior file, so no META_PLAN_OVERRIDE.",
-              "Existing file's hero images block dropped: the locations composition declares no images and the writer spec carries none.",
-              "location-details hours kept as a table block with columns and rows arrays, plus the markdown table in content. Address and contact kept as a structured contact block.",
-              "The insurance and self-pay line after the services list has no heading, so it is a separate paragraph block.",
-              "areas-served H2 intro paragraph is stored in the entry body. H3 area notes are blocks."
+              "Re-extracted from the writer spec verbatim. Prior data had paraphrased hero, reformatted hours (am/pm), invented areas-served and cta copy; all replaced with spec text.",
+              "Dropped prior hero images/image fields: the locations template declares no image slots and no assignment-manifest entry was in the allowed inputs.",
+              "Saturday Walk-in Screening and Our Services in Summit H3s kept as blocks inside location-details. Areas-served lead paragraph kept as a heading-less block ahead of the Getting here and Cost H3 blocks."
             ]
           },
-          "recorded_at": "2026-10-09T08:07:59.357Z",
+          "recorded_at": "2026-11-14T11:16:35.328Z",
+          "log_fingerprint": "a524b14de344e7ef316c6da53682ca1ed2b55341ef63935e0c7d33bf97a1fa8e",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/locations/summit.json": "6a20457223138c1c4c2bc44f67b13c08cfa91d93fa0cf70d3312b77acae04614"
+                "/website/hollow-brook-site/src/data/locations/summit.json": "b5bd5896b55d02897c7fcb04dbd06248fbc1062e80e99c83b12ee55689453f95"
               },
-              "input_revision": "sha256:d362ab1d5bfeb4ac526def776bab378f5a1903bc23f40bcc08f0aa13401a94fe",
+              "input_revision": "sha256:8af17b139a5c3911b9546ae4db3f025d02b32fd75af88299902a252addbd1c79",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/locations/summit.json"
                 ],
-                "findings": []
+                "findings": [
+                  "location-details: hours table stored as structured table plus markdown content. Services list stored as items with a closing paragraph.",
+                  "cta: ctaText 'Book a visit' and ctaHref '/contact/' taken from the body link."
+                ]
               },
-              "recorded_at": "2026-10-09T08:04:50.951Z"
+              "recorded_at": "2026-11-14T11:11:43.671Z",
+              "log_fingerprint": "3cfa748edc1a75eeaa348065943b6ce7ef86918196523f6c19c23e67d01707a2"
             },
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r2-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/locations/summit.json": "c4d4a8e30ab8b0acc20c022cbe1615c1d2e181d076bb21ab11bf010b0542d797"
+                "/website/hollow-brook-site/src/data/locations/summit.json": "7668cacdd5cd2bed5ca5f2955af354b60c426d5abf4566d435b7f73862e57bda"
               },
-              "input_revision": "sha256:e1acb705f8713bbed5e30d6f6e28fe12ef58f4e12679572e5d34d386c2d1698d",
+              "input_revision": "sha256:d8ea5a2d49c57afc882b02e4f748779b5a2c8f008af93ef2aaddbfe85b1bde97",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r2-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r2-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/locations/summit.json"
                 ],
                 "findings": [
-                  "meta.title and meta.description set verbatim from meta-lookup for /locations/summit/. Values match the prior file, so no META_PLAN_OVERRIDE.",
-                  "Existing file's hero images block dropped: the locations composition declares no images and the writer spec carries none.",
-                  "location-details hours kept as a table block with columns and rows arrays, plus the markdown table in content. Address and contact kept as a structured contact block.",
-                  "The insurance and self-pay line after the services list has no heading, so it is a separate paragraph block.",
-                  "areas-served H2 intro paragraph is stored in the entry body. H3 area notes are blocks."
+                  "Re-extracted from the writer spec verbatim. Prior data had paraphrased hero, reformatted hours (am/pm), invented areas-served and cta copy; all replaced with spec text.",
+                  "Dropped prior hero images/image fields: the locations template declares no image slots and no assignment-manifest entry was in the allowed inputs.",
+                  "Saturday Walk-in Screening and Our Services in Summit H3s kept as blocks inside location-details. Areas-served lead paragraph kept as a heading-less block ahead of the Getting here and Cost H3 blocks."
                 ]
               },
-              "recorded_at": "2026-10-09T08:07:59.357Z"
+              "recorded_at": "2026-11-14T11:16:35.328Z",
+              "log_fingerprint": "a524b14de344e7ef316c6da53682ca1ed2b55341ef63935e0c7d33bf97a1fa8e"
             }
           ]
         },
@@ -274,36 +302,44 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r1-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/pages/contact.json": "f780cd7256536acde383ab6785083f13db91f8c5906cdda6848091e3a2c5a81f"
+            "/website/hollow-brook-site/src/data/pages/contact.json": "35793e00c423e96812ee6b589ec4bb56c4e0d9a2ab8e05af3872f649fe74718d"
           },
-          "input_revision": "sha256:dec2ef989f5123a278b178b912bfa62e6b4599b856f48e68deb41f531b75c65e",
+          "input_revision": "sha256:75f4990d606e1845e8f7ce2716d51af1f01efc71802b5837b465dbab55dd3a39",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r1-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/pages/contact.json"
             ],
-            "findings": []
+            "findings": [
+              "hero: ctaText 'Call (908) 555-0142' and ctaHref 'tel:+19085550142' from the writer CTA link.",
+              "visit-info: hours table stored as structured table plus markdown content."
+            ]
           },
-          "recorded_at": "2026-10-09T08:04:50.951Z",
+          "recorded_at": "2026-11-14T11:11:43.671Z",
+          "log_fingerprint": "3cfa748edc1a75eeaa348065943b6ce7ef86918196523f6c19c23e67d01707a2",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/pages/contact.json": "f780cd7256536acde383ab6785083f13db91f8c5906cdda6848091e3a2c5a81f"
+                "/website/hollow-brook-site/src/data/pages/contact.json": "35793e00c423e96812ee6b589ec4bb56c4e0d9a2ab8e05af3872f649fe74718d"
               },
-              "input_revision": "sha256:dec2ef989f5123a278b178b912bfa62e6b4599b856f48e68deb41f531b75c65e",
+              "input_revision": "sha256:75f4990d606e1845e8f7ce2716d51af1f01efc71802b5837b465dbab55dd3a39",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-10-09-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/pages/contact.json"
                 ],
-                "findings": []
+                "findings": [
+                  "hero: ctaText 'Call (908) 555-0142' and ctaHref 'tel:+19085550142' from the writer CTA link.",
+                  "visit-info: hours table stored as structured table plus markdown content."
+                ]
               },
-              "recorded_at": "2026-10-09T08:04:50.951Z"
+              "recorded_at": "2026-11-14T11:11:43.671Z",
+              "log_fingerprint": "3cfa748edc1a75eeaa348065943b6ce7ef86918196523f6c19c23e67d01707a2"
             }
           ]
         }

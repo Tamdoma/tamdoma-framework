@@ -1,0 +1,60 @@
+{
+  "$schema": "handoff-v1",
+  "id": "website-extract-r2-b1",
+  "mode": "blueprint",
+  "skill": "dev-extract-batch",
+  "objective": "# Objective\n\nFIXTURE: extraction objective for the website-lane rewrite capture (capture-website.ts --case rewrite).\n\nExtract every unit the batch handoff carries into its output_path data file and\nwrite the batch log to outputs.log_path.\n",
+  "blueprint": "local-business-website",
+  "phase": "development-data-extraction",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/website/hollow-brook-site/manifest.yaml",
+    "batch_assignments_path": "/.spec/workspaces/website/context/development/hollow-brook/_content-batch-assignments.yaml",
+    "output_path": "/website/hollow-brook-site/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/website/hollow-brook-site/",
+    "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-14-website-extract-r2-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "services-sports-injury",
+        "unit_type": "page",
+        "path": "/website/hollow-brook-site/src/data/services/sports-injury.json",
+        "spec_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md",
+        "context_paths": [
+          "/.temp/website-inputs/rewrite/extraction/composition-maps/templates/services.json",
+          "/.temp/website-inputs/rewrite/extraction/component-library/heroes/Hero.astro",
+          "/.temp/website-inputs/rewrite/extraction/component-library/sections/SectionContent.astro",
+          "/.temp/website-inputs/rewrite/extraction/component-library/sections/SectionSteps.astro",
+          "/.temp/website-inputs/rewrite/extraction/component-library/sections/SectionFaq.astro",
+          "/.temp/website-inputs/rewrite/extraction/component-library/sections/SectionCta.astro",
+          "/website/hollow-brook-site/src/data/shared/meta-lookup.json"
+        ],
+        "output_path": "/website/hollow-brook-site/src/data/services/sports-injury.json"
+      },
+      {
+        "unit_id": "locations-summit",
+        "unit_type": "page",
+        "path": "/website/hollow-brook-site/src/data/locations/summit.json",
+        "spec_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md",
+        "context_paths": [
+          "/.temp/website-inputs/rewrite/extraction/composition-maps/templates/locations.json",
+          "/.temp/website-inputs/rewrite/extraction/component-library/heroes/Hero.astro",
+          "/.temp/website-inputs/rewrite/extraction/component-library/sections/SectionContent.astro",
+          "/.temp/website-inputs/rewrite/extraction/component-library/sections/SectionCta.astro",
+          "/website/hollow-brook-site/src/data/shared/meta-lookup.json"
+        ],
+        "output_path": "/website/hollow-brook-site/src/data/locations/summit.json"
+      }
+    ]
+  }
+}

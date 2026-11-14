@@ -1,28 +1,24 @@
 {
+  "slug": "contact",
+  "route": "/contact/",
+  "pageType": "CUSTOM",
   "meta": {
     "title": "Contact Hollow Brook Physical Therapy",
     "description": "Call (908) 555-0142 or email the clinic to book a one-on-one visit in Summit, NJ."
   },
-  "slug": "contact",
-  "route": "/contact/",
-  "pageType": "CUSTOM",
   "sections": {
     "hero": {
       "sectionId": "hero",
       "parseStatus": "structured",
       "component": "comp-hero",
       "heading": "Contact Hollow Brook Physical Therapy",
-      "subheadline": "Tell us what hurts and what you want back.",
-      "body": "Call or email the clinic to book a one-on-one visit in Summit, NJ.",
+      "subheadline": "Call or email to book your visit.",
+      "body": "Every visit is one-on-one with a licensed physical therapist for the full hour. Sam Whitfield at the front desk can help with insurance questions.",
       "ctaText": "Call (908) 555-0142",
       "ctaHref": "tel:+19085550142",
       "blocks": [
         {
-          "content": "Tell us what hurts and what you want back.",
-          "shape": "paragraph"
-        },
-        {
-          "content": "Call or email the clinic to book a one-on-one visit in Summit, NJ.",
+          "content": "Every visit is one-on-one with a licensed physical therapist for the full hour. Sam Whitfield at the front desk can help with insurance questions.",
           "shape": "paragraph"
         }
       ],
@@ -47,23 +43,22 @@
       "sectionId": "contact-methods",
       "parseStatus": "structured",
       "component": "comp-section-content",
-      "heading": "How to Reach Us",
-      "headline": "How to Reach Us",
+      "headline": "Call or Email",
       "blocks": [
         {
           "heading": "Phone",
           "content": "[(908) 555-0142](tel:+19085550142)",
-          "shape": "paragraph"
+          "shape": "prose"
         },
         {
           "heading": "Email",
           "content": "[hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)",
-          "shape": "paragraph"
+          "shape": "prose"
         },
         {
-          "heading": "Insurance questions",
-          "content": "Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance.",
-          "shape": "paragraph"
+          "heading": "Insurance and cost",
+          "content": "Most commercial plans are accepted. Self-pay is $145 per visit.",
+          "shape": "prose"
         }
       ]
     },
@@ -71,32 +66,42 @@
       "sectionId": "visit-info",
       "parseStatus": "structured",
       "component": "comp-section-content",
-      "heading": "Visiting Us in Summit",
-      "headline": "Visiting Us in Summit",
+      "headline": "Visit the Clinic",
       "blocks": [
         {
           "heading": "Address",
-          "content": "41 Maple Street, Suite 2, Summit, NJ 07901",
-          "shape": "labeled-fact"
+          "content": "41 Maple Street, Suite 2, Summit, NJ 07901. See [Our Summit clinic](/locations/summit/).",
+          "shape": "prose"
         },
         {
           "heading": "Hours",
-          "content": "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00",
-          "shape": "labeled-fact"
+          "content": "| Day | Hours |\n|-----|-------|\n| Monday to Thursday | 7:00 am to 7:00 pm |\n| Friday | 7:00 am to 3:00 pm |\n| Saturday | 8:00 am to 12:00 pm |",
+          "shape": "table",
+          "table": {
+            "columns": [
+              "Day",
+              "Hours"
+            ],
+            "rows": [
+              {
+                "Day": "Monday to Thursday",
+                "Hours": "7:00 am to 7:00 pm"
+              },
+              {
+                "Day": "Friday",
+                "Hours": "7:00 am to 3:00 pm"
+              },
+              {
+                "Day": "Saturday",
+                "Hours": "8:00 am to 12:00 pm"
+              }
+            ]
+          }
         },
         {
           "heading": "Parking",
-          "content": "Free lot behind the building, entrance on Maple Street.",
-          "shape": "labeled-fact"
-        },
-        {
-          "heading": "Transit",
-          "content": "Two blocks from Summit train station.",
-          "shape": "labeled-fact"
-        },
-        {
-          "content": "Read more about [our Summit clinic](/locations/summit/).",
-          "shape": "paragraph"
+          "content": "Free lot behind the building. The entrance is on Maple Street.",
+          "shape": "prose"
         }
       ]
     }

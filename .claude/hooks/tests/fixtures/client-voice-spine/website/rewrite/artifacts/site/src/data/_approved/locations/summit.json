@@ -1,27 +1,23 @@
 {
+  "slug": "summit",
+  "route": "/locations/summit/",
+  "pageType": "location",
   "meta": {
     "title": "Physical Therapist in Summit, NJ",
     "description": "Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building."
   },
-  "slug": "summit",
-  "route": "/locations/summit/",
-  "pageType": "location",
   "hero": {
     "sectionId": "hero",
     "parseStatus": "structured",
     "component": "comp-hero",
     "heading": "Summit",
-    "subheadline": "Two blocks from Summit train station, with free parking behind the building.",
-    "body": "Sports injury rehabilitation, pelvic floor therapy and post-surgical rehabilitation at 41 Maple Street, with a licensed physical therapist for the full hour.",
-    "ctaText": "Book a visit in Summit",
+    "subheadline": "Physical therapy two blocks from Summit train station.",
+    "body": "We offer post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy. Every visit is one-on-one with a licensed physical therapist for the full hour.",
+    "ctaText": "Book a visit",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Two blocks from Summit train station, with free parking behind the building.",
-        "shape": "paragraph"
-      },
-      {
-        "content": "Sports injury rehabilitation, pelvic floor therapy and post-surgical rehabilitation at 41 Maple Street, with a licensed physical therapist for the full hour.",
+        "content": "We offer post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy. Every visit is one-on-one with a licensed physical therapist for the full hour.",
         "shape": "paragraph"
       }
     ]
@@ -30,75 +26,69 @@
     "sectionId": "location-details",
     "parseStatus": "structured",
     "component": "comp-section-content",
-    "heading": "Visit Hollow Brook Physical Therapy in Summit",
-    "headline": "Visit Hollow Brook Physical Therapy in Summit",
+    "headline": "Our Summit Clinic",
     "blocks": [
       {
-        "heading": "Address and contact",
-        "content": "41 Maple Street, Suite 2, Summit, NJ 07901\n\nPhone: [(908) 555-0142](tel:+19085550142)\nEmail: [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)",
-        "shape": "contact",
-        "address": "41 Maple Street, Suite 2, Summit, NJ 07901",
-        "phone": {
-          "label": "(908) 555-0142",
-          "href": "tel:+19085550142"
-        },
-        "email": {
-          "label": "hello@hollowbrookpt.example",
-          "href": "mailto:hello@hollowbrookpt.example"
-        }
+        "heading": "Address",
+        "content": "41 Maple Street, Suite 2, Summit, NJ 07901",
+        "shape": "prose"
+      },
+      {
+        "heading": "Phone",
+        "content": "[(908) 555-0142](tel:+19085550142)",
+        "shape": "prose"
       },
       {
         "heading": "Hours",
-        "content": "| Day | Hours |\n|-----|-------|\n| Monday to Thursday | 7:00 to 19:00 |\n| Friday | 7:00 to 15:00 |\n| Saturday | 8:00 to 12:00 |",
+        "content": "| Day | Hours |\n|-----|-------|\n| Monday to Thursday | 7:00-19:00 |\n| Friday | 7:00-15:00 |\n| Saturday | 8:00-12:00 |",
         "shape": "table",
-        "columns": ["Day", "Hours"],
-        "rows": [
-          {
-            "Day": "Monday to Thursday",
-            "Hours": "7:00 to 19:00"
-          },
-          {
-            "Day": "Friday",
-            "Hours": "7:00 to 15:00"
-          },
-          {
-            "Day": "Saturday",
-            "Hours": "8:00 to 12:00"
-          }
-        ]
+        "table": {
+          "columns": [
+            "Day",
+            "Hours"
+          ],
+          "rows": [
+            {
+              "Day": "Monday to Thursday",
+              "Hours": "7:00-19:00"
+            },
+            {
+              "Day": "Friday",
+              "Hours": "7:00-15:00"
+            },
+            {
+              "Day": "Saturday",
+              "Hours": "8:00-12:00"
+            }
+          ]
+        }
       },
       {
         "heading": "Saturday Walk-in Screening",
-        "content": "Saturday Walk-in Screening runs from 8:00 to 10:00, within our Saturday hours. These are free 15-minute injury screens, and you do not need an appointment.",
-        "shape": "paragraph"
+        "content": "Saturdays from 8:00 to 10:00, within our Saturday hours, we offer free 15-minute injury screens. No appointment needed.",
+        "shape": "prose"
       },
       {
-        "heading": "Getting here",
-        "content": "We are two blocks from Summit train station. There is a free lot behind the building, with the entrance on Maple Street.",
-        "shape": "paragraph"
-      },
-      {
-        "heading": "Services at this clinic",
-        "content": "- [Sports Injury Rehabilitation](/services/sports-injury/)\n- [Pelvic Floor Therapy](/services/pelvic-floor/)\n- [Post-Surgical Rehabilitation](/services/post-surgical-rehab/)",
+        "heading": "Our Services in Summit",
+        "content": "- [Sports injury rehabilitation](/services/sports-injury/)\n- [Pelvic floor therapy](/services/pelvic-floor/)\n- [Post-surgical rehabilitation](/services/post-surgical-rehab/)\n- Vestibular and balance therapy",
         "shape": "list",
         "items": [
           {
-            "label": "Sports Injury Rehabilitation",
+            "text": "Sports injury rehabilitation",
             "href": "/services/sports-injury/"
           },
           {
-            "label": "Pelvic Floor Therapy",
+            "text": "Pelvic floor therapy",
             "href": "/services/pelvic-floor/"
           },
           {
-            "label": "Post-Surgical Rehabilitation",
+            "text": "Post-surgical rehabilitation",
             "href": "/services/post-surgical-rehab/"
+          },
+          {
+            "text": "Vestibular and balance therapy"
           }
         ]
-      },
-      {
-        "content": "Most commercial plans are accepted. Self-pay is $145 per visit.",
-        "shape": "paragraph"
       }
     ]
   },
@@ -106,29 +96,21 @@
     "sectionId": "areas-served",
     "parseStatus": "structured",
     "component": "comp-section-content",
-    "heading": "Serving Summit and Nearby Towns",
-    "headline": "Serving Summit and Nearby Towns",
-    "body": "Summit is home to the clinic. People also come to us from nearby towns.",
+    "headline": "Serving Summit",
     "blocks": [
       {
-        "heading": "New Providence",
-        "content": "Many of our post-surgical patients come from New Providence.",
+        "content": "Patients come to us from Summit, New Providence, Chatham, Berkeley Heights and Madison. Hollow Brook Physical Therapy was founded in 2014. You see the same therapist from evaluation to discharge, and no aides run your exercises.",
         "shape": "paragraph"
       },
       {
-        "heading": "Chatham",
-        "content": "We see runners and youth athletes from Chatham.",
-        "shape": "paragraph"
+        "heading": "Getting here",
+        "content": "Parking is free in the lot behind the building. The entrance is on Maple Street.",
+        "shape": "prose"
       },
       {
-        "heading": "Berkeley Heights",
-        "content": "We see older adults from Berkeley Heights, and the clinic runs a balance program.",
-        "shape": "paragraph"
-      },
-      {
-        "heading": "Madison",
-        "content": "Madison sends us pelvic floor referrals.",
-        "shape": "paragraph"
+        "heading": "Cost",
+        "content": "We accept most commercial plans. Self-pay is $145 per visit.",
+        "shape": "prose"
       }
     ]
   },
@@ -136,14 +118,17 @@
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "heading": "Book a Visit in Summit",
-    "headline": "Book a Visit in Summit",
-    "body": "Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact Hollow Brook Physical Therapy](/contact/) online.",
-    "ctaText": "Contact Hollow Brook Physical Therapy",
+    "headline": "Book Your First Visit",
+    "body": "Tell us what is going on. We will tell you what it will take.\n\n[Book a visit](/contact/) or call [(908) 555-0142](tel:+19085550142).",
+    "ctaText": "Book a visit",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact Hollow Brook Physical Therapy](/contact/) online.",
+        "content": "Tell us what is going on. We will tell you what it will take.",
+        "shape": "paragraph"
+      },
+      {
+        "content": "[Book a visit](/contact/) or call [(908) 555-0142](tel:+19085550142).",
         "shape": "paragraph"
       }
     ]

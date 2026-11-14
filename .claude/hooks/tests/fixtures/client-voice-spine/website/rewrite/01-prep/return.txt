@@ -1,15 +1,2 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-rewrite-prep.md
-
-The prep route is done. All six unit specs and the manifest are written. `batch-lane.ts fit` passed (`batch=1 pages=3 size=71279`), so the candidate was published as `_batch-assignments.yaml`.
-
-- **Units:** homepage, sports-injury, pelvic-floor, post-surgical-rehab, summit, contact, all in one batch.
-- **Voice:** there is no `approved-copy.md`, so every spec's only voice source is `/.spec/shared/business/brand/voice.md`.
-- **Homepage sections:** I used the home wireframe's section list instead of `null`, because the wireframe is the section authority and the composition map uses the same sections.
-- **Records:** the saved records don't contain the two changes the objective describes (a return-to-run program and a Saturday walk-in session). The specs carry only what the files say, and nothing was invented.
-- **Contact page gap:** no record says what happens after a patient calls or emails, which the contact wireframe asks for.
-- **Other gaps:** the location H1 renders as the bare "Summit", and vestibular therapy has no IA page. The log has the full list.
-
-Paths are under `.spec/workspaces/website/`:
-- `context/writing/hollow-brook/unit-specs/` (specs, `internal-links.yaml`, `_batch-assignments.yaml`)
-- `deliverables/writing/pages/hollow-brook/manifest.yaml`
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-14-hollow-brook-rewrite-prep.md

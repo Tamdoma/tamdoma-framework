@@ -1,27 +1,23 @@
 {
+  "slug": "post-surgical-rehab",
+  "route": "/services/post-surgical-rehab/",
+  "pageType": "service",
   "meta": {
     "title": "Post-Surgical Rehabilitation",
     "description": "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery, following your surgeon's protocol."
   },
-  "slug": "post-surgical-rehab",
-  "route": "/services/post-surgical-rehab/",
-  "pageType": "service",
   "hero": {
     "sectionId": "hero",
     "parseStatus": "structured",
     "component": "comp-hero",
     "heading": "Post-Surgical Rehabilitation",
-    "subheadline": "Get moving again after surgery, on your surgeon's plan.",
-    "body": "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery in Summit, NJ. One licensed therapist, one-on-one, for the full hour.",
-    "ctaText": "Book a one-on-one visit",
+    "subheadline": "Get back on the stairs after surgery.",
+    "body": "Rehab after joint replacement, ACL reconstruction (surgery to rebuild a knee ligament), rotator cuff repair and spinal surgery in Summit, NJ. We follow your surgeon's protocol, and every visit is one-on-one with the same licensed physical therapist.",
+    "ctaText": "Book a visit",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Get moving again after surgery, on your surgeon's plan.",
-        "shape": "paragraph"
-      },
-      {
-        "content": "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery in Summit, NJ. One licensed therapist, one-on-one, for the full hour.",
+        "content": "Rehab after joint replacement, ACL reconstruction (surgery to rebuild a knee ligament), rotator cuff repair and spinal surgery in Summit, NJ. We follow your surgeon's protocol, and every visit is one-on-one with the same licensed physical therapist.",
         "shape": "paragraph"
       }
     ],
@@ -46,15 +42,19 @@
     "sectionId": "service-intro",
     "parseStatus": "structured",
     "component": "comp-section-content",
-    "heading": "What Is Post-Surgical Rehabilitation?",
     "headline": "What Is Post-Surgical Rehabilitation?",
+    "body": "Post-surgical rehabilitation is physical therapy after an operation. It helps you rebuild movement and strength.\n\nWe treat patients after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.\n\nDana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), coordinates with your surgeon's protocol. She sends progress notes after each re-evaluation.",
     "blocks": [
       {
-        "content": "Post-surgical rehabilitation is physical therapy after an operation. It helps you rebuild strength and movement while following your surgeon's protocol.",
+        "content": "Post-surgical rehabilitation is physical therapy after an operation. It helps you rebuild movement and strength.",
         "shape": "paragraph"
       },
       {
-        "content": "We see people after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana Kessler, PT, DPT, a board-certified orthopaedic clinical specialist (OCS), coordinates with your surgeon's protocol at [our Summit clinic](/locations/summit/).",
+        "content": "We treat patients after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.",
+        "shape": "paragraph"
+      },
+      {
+        "content": "Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), coordinates with your surgeon's protocol. She sends progress notes after each re-evaluation.",
         "shape": "paragraph"
       }
     ]
@@ -63,40 +63,54 @@
     "sectionId": "what-to-expect",
     "parseStatus": "structured",
     "component": "comp-section-steps",
-    "heading": "What to Expect",
     "headline": "What to Expect",
     "items": [
       {
-        "title": "An evaluation",
-        "body": "You start with your therapist. We tell you what is going on and what it will take."
+        "title": "Evaluation",
+        "body": "You start with an evaluation. We tell you what's going on and what it will take."
       },
       {
-        "title": "Regular one-on-one visits",
-        "body": "A typical plan is 2 visits per week for 8 to 12 weeks. Every visit is the full hour with the same licensed therapist. No aides run your exercises and no one is double-booked."
+        "title": "A plan that follows your surgeon",
+        "body": "We coordinate with your surgeon's protocol. A typical plan is 2 visits per week for 8 to 12 weeks."
       },
       {
-        "title": "Updates to your surgeon",
-        "body": "Dana sends progress notes after each re-evaluation."
+        "title": "One-on-one visits",
+        "body": "Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and you see the same therapist from evaluation to discharge."
+      },
+      {
+        "title": "Progress notes to your surgeon",
+        "body": "After each re-evaluation, we send progress notes."
       }
     ],
+    "note": "Most commercial plans are accepted. Self-pay is $145 per visit.",
     "blocks": [
       {
-        "heading": "An evaluation",
-        "content": "You start with your therapist. We tell you what is going on and what it will take.",
-        "shape": "numbered-step",
-        "number": 1
+        "heading": "Evaluation",
+        "content": "You start with an evaluation. We tell you what's going on and what it will take.",
+        "shape": "numbered",
+        "step": 1
       },
       {
-        "heading": "Regular one-on-one visits",
-        "content": "A typical plan is 2 visits per week for 8 to 12 weeks. Every visit is the full hour with the same licensed therapist. No aides run your exercises and no one is double-booked.",
-        "shape": "numbered-step",
-        "number": 2
+        "heading": "A plan that follows your surgeon",
+        "content": "We coordinate with your surgeon's protocol. A typical plan is 2 visits per week for 8 to 12 weeks.",
+        "shape": "numbered",
+        "step": 2
       },
       {
-        "heading": "Updates to your surgeon",
-        "content": "Dana sends progress notes after each re-evaluation.",
-        "shape": "numbered-step",
-        "number": 3
+        "heading": "One-on-one visits",
+        "content": "Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and you see the same therapist from evaluation to discharge.",
+        "shape": "numbered",
+        "step": 3
+      },
+      {
+        "heading": "Progress notes to your surgeon",
+        "content": "After each re-evaluation, we send progress notes.",
+        "shape": "numbered",
+        "step": 4
+      },
+      {
+        "content": "Most commercial plans are accepted. Self-pay is $145 per visit.",
+        "shape": "paragraph"
       }
     ]
   },
@@ -104,55 +118,54 @@
     "sectionId": "faq",
     "parseStatus": "structured",
     "component": "comp-section-faq",
-    "heading": "Common Questions About Post-Surgical Rehabilitation",
     "headline": "Common Questions About Post-Surgical Rehabilitation",
     "items": [
       {
-        "question": "Which surgeries do you rehab?",
+        "question": "Which surgeries do you treat?",
         "answer": "Joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery."
       },
       {
-        "question": "How long will rehab take?",
-        "answer": "A typical plan is 2 visits per week for 8 to 12 weeks. Your plan follows your surgeon's protocol, so yours may differ."
-      },
-      {
-        "question": "Will you work with my surgeon?",
+        "question": "Will you follow my surgeon's instructions?",
         "answer": "Yes. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation."
       },
       {
-        "question": "Will I see the same therapist every time?",
-        "answer": "Yes. You see the same therapist from evaluation to discharge."
+        "question": "How long will rehab take?",
+        "answer": "A typical plan is 2 visits per week for 8 to 12 weeks. We tell you what to expect after your evaluation, and we don't promise a cure or a quick fix."
       },
       {
-        "question": "What does it cost in Summit?",
-        "answer": "Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk can answer insurance questions."
+        "question": "Will an aide run my exercises?",
+        "answer": "No. Every visit is one-on-one with a licensed physical therapist for the full hour, and you see the same therapist from evaluation to discharge."
+      },
+      {
+        "question": "Do you take insurance?",
+        "answer": "We accept most commercial plans. Self-pay is $145 per visit. Call [(908) 555-0142](tel:+19085550142) with questions about your plan."
       }
     ],
     "blocks": [
       {
-        "heading": "Which surgeries do you rehab?",
+        "heading": "Which surgeries do you treat?",
         "content": "Joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.",
-        "shape": "faq-item"
+        "shape": "qa"
+      },
+      {
+        "heading": "Will you follow my surgeon's instructions?",
+        "content": "Yes. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation.",
+        "shape": "qa"
       },
       {
         "heading": "How long will rehab take?",
-        "content": "A typical plan is 2 visits per week for 8 to 12 weeks. Your plan follows your surgeon's protocol, so yours may differ.",
-        "shape": "faq-item"
+        "content": "A typical plan is 2 visits per week for 8 to 12 weeks. We tell you what to expect after your evaluation, and we don't promise a cure or a quick fix.",
+        "shape": "qa"
       },
       {
-        "heading": "Will you work with my surgeon?",
-        "content": "Yes. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation.",
-        "shape": "faq-item"
+        "heading": "Will an aide run my exercises?",
+        "content": "No. Every visit is one-on-one with a licensed physical therapist for the full hour, and you see the same therapist from evaluation to discharge.",
+        "shape": "qa"
       },
       {
-        "heading": "Will I see the same therapist every time?",
-        "content": "Yes. You see the same therapist from evaluation to discharge.",
-        "shape": "faq-item"
-      },
-      {
-        "heading": "What does it cost in Summit?",
-        "content": "Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk can answer insurance questions.",
-        "shape": "faq-item"
+        "heading": "Do you take insurance?",
+        "content": "We accept most commercial plans. Self-pay is $145 per visit. Call [(908) 555-0142](tel:+19085550142) with questions about your plan.",
+        "shape": "qa"
       }
     ]
   },
@@ -160,18 +173,13 @@
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "heading": "Book Your Visit",
     "headline": "Book Your Visit",
-    "body": "Call (908) 555-0142 or email hello@hollowbrookpt.example to book a one-on-one visit in Summit, NJ.\n\nAlso see [Sports Injury Rehabilitation](/services/sports-injury/) and [Pelvic Floor Therapy](/services/pelvic-floor/).",
-    "ctaText": "Contact Hollow Brook Physical Therapy",
+    "body": "Call [(908) 555-0142](tel:+19085550142) or [Book a visit](/contact/). [Visit our Summit clinic](/locations/summit/) at 41 Maple Street, Suite 2.",
+    "ctaText": "Book a visit",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Call (908) 555-0142 or email hello@hollowbrookpt.example to book a one-on-one visit in Summit, NJ.",
-        "shape": "paragraph"
-      },
-      {
-        "content": "Also see [Sports Injury Rehabilitation](/services/sports-injury/) and [Pelvic Floor Therapy](/services/pelvic-floor/).",
+        "content": "Call [(908) 555-0142](tel:+19085550142) or [Book a visit](/contact/). [Visit our Summit clinic](/locations/summit/) at 41 Maple Street, Suite 2.",
         "shape": "paragraph"
       }
     ]

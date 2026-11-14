@@ -1,0 +1,18 @@
+{
+  "session_id": "8a284986-fc11-4d25-bd51-fb18463ed601",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-898b454c-run-HrIkgO-selected-page-rewrite-64fP8L-rewrite-sonnet-5-5-high-consumer/8a284986-fc11-4d25-bd51-fb18463ed601.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "a1e665ed-5d58-4f25-8108-31b4fa1f6884",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a7a43f076f819f5fc",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-898b454c-run-HrIkgO-selected-page-rewrite-64fP8L-rewrite-sonnet-5-5-high-consumer/8a284986-fc11-4d25-bd51-fb18463ed601/subagents/agent-a7a43f076f819f5fc.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-14-hollow-brook-rewrite-prep-rewrite.md\n\n- **`sports-injury.yaml`:** I added the Maple Street Run Lab line to `inputs.service_facts`. It is copied from `services/sports-injury.md`.\n- **`summit.yaml`:** I added `location_details.saturday_walk_in`, copied from `locations/summit/info.md`. `hours` is unchanged because the walk-in falls inside Saturday 8:00-12:00.\n- **Spec bookkeeping:** both specs now carry `prep_run: website-rewrite-prep-002`. Their `batch:` blocks are unchanged.\n- **Untouched files:** the other four specs, `internal-links.yaml` and `_batch-assignments.yaml`.\n- **`manifest.yaml`:** I added a top-level `rewrite` mark (`unit_ids: [sports-injury, summit]`, `prep_run: website-rewrite-prep-002`). `units[]` and `batching` are unchanged. The dispatch set for `batch-lane.ts rewrite --units` is `sports-injury,summit`.\n- **Checks:** `batch-lane.ts fit` exited 0. `map-unit-types.ts` maps both ids to existing IA rows. `check-voc-research.ts` returned `usable`.\n\nTwo things to know:\n- **No area facts:** `facts/local.md` is missing, so `summit` has no `area_facts` for its `areas-served` section. Fixing that needs `write-research-voc` (local route) and a re-prep of `summit`.\n- **Source-path check:** the manifest `source_paths` also lists `voc/research.md`, while spec `voice.sources` lists only `voice.md`. I compared the voice entries only and treated them as equal. A strict comparison would halt with `REWRITE_SOURCES_CHANGED`.",
+  "background_tasks": [],
+  "session_crons": []
+}
