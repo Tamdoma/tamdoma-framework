@@ -1,16 +1,25 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "forceConsistentCasingInFileNames": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    "allowJs": true,
+    "allowImportingTsExtensions": true,
+    "types": ["bun"]
   },
   "include": [
     ".claude/skills/**/*.ts",
     ".claude/shared/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".claude/**/*.test.ts",
+    ".claude/**/test/**",
+    ".claude/**/tests/**",
+    ".claude/**/fixtures/**",
+    ".claude/skills/dev-build-astro/kit/**"
   ]
 }
