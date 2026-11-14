@@ -13,21 +13,24 @@ Map write-content pages into the review: where the copy is, whose voice it is, w
 
 ## Process
 
-1. Group pages into batches by their frontmatter `page_type`, up to 8 siblings per batch. When the handoff carries a unit selection, resolve each unit id to its page through `manifest.yaml` beside the pages dir (`units[].path`) and batch only those pages; pass `--units <selection ids>` to SKILL.md Step 3's `record` command and the Exit `check` command below. Record once before editing, at Step 3.
-2. Review each batch per SKILL.md Step 4.
-3. Keep byte-identical:
+1. Group pages into batches by their frontmatter `page_type`, up to 8 siblings per batch. When the `unit_ids` input is set, resolve each id to its page through `manifest.yaml` beside the pages dir (`units[].path`) and batch only those pages; pass `--units <unit_ids>` to SKILL.md Step 3's `record` command and the Exit `check` command below. Record once before editing, at Step 3.
+2. When `unit_ids` is set, the comparison set is the selected pages plus the untouched pages of the same frontmatter `page_type`. Untouched pages are read-only page text, read however you choose, Grep included. They are not review targets and do not get the four questions. When a selected page repeats an untouched page, change the selected page and leave the untouched page as it is. A repeat whose removal would empty a section is rewritten, not just deleted.
+3. Review each batch per SKILL.md Step 4.
+4. On this lane this rule takes precedence over SKILL.md Step 4's repeat rule. Across pages, these are not repeat defects: a sentence stating that page's own `state: known` purchase fact, the hero CTA line (its wording may still change) and the spec's internal link. Approved spans and a legal page's legal source text are never removed as repeats. Repeats within one page, and every other repeat, stay under SKILL.md Step 4.
+5. An `## Edits` row that removes a cross-page repeat names, in its reason, the page where the passage stays.
+6. Keep byte-identical:
    - the frontmatter block
    - every `<!-- section: id -->` marker, in order
    - the single `<!-- METADATA -->` delimiter
    - every approved span, in both block and inline form, including its markers
-4. Never edit the page title in frontmatter or in the meta mapping.
-5. Check each local outside number, date or name on a page against that page's own `area_facts` entries. Correct a wrong one to the entry or remove it. A spec with no `area_facts` key has no area entries, so that page's local claims are backed only by business records.
-6. Check every address, credential, price and service availability against business records, never an area entry. The `## Edits` source cites the business record path.
-7. On a product page, compare every `inputs.purchase_facts` entry with `state: known` against the visible copy before `<!-- METADATA -->`, by meaning. A fact the copy omits is a `record`-lens edit inserting the entry's `value` wording; a passage that contradicts the entry is a `record`-lens edit corrected to the entry's `value`; a passage that states it in equivalent words passes untouched. An entry with `state: not_applicable` requires nothing. The `## Edits` source cites the unit spec's `inputs.product_record_path`.
-8. A hero H1 is correct when it equals its source field under "Hero H1 canonical sources" in `.claude/skills/write-content/kit/contracts.md`. The unit spec's `seo.title` is never the H1 source.
+7. Never edit the page title in frontmatter or in the meta mapping.
+8. Check each local outside number, date or name on a page against that page's own `area_facts` entries. Correct a wrong one to the entry or remove it. A spec with no `area_facts` key has no area entries, so that page's local claims are backed only by business records.
+9. Check every address, credential, price and service availability against business records, never an area entry. The `## Edits` source cites the business record path.
+10. On a product page, compare every `inputs.purchase_facts` entry with `state: known` against the visible copy before `<!-- METADATA -->`, by meaning. A fact the copy omits is a `record`-lens edit inserting the entry's `value` wording; a passage that contradicts the entry is a `record`-lens edit corrected to the entry's `value`; a passage that states it in equivalent words passes untouched. An entry with `state: not_applicable` requires nothing. The `## Edits` source cites the unit spec's `inputs.product_record_path`.
+11. A hero H1 is correct when it equals its source field under "Hero H1 canonical sources" in `.claude/skills/write-content/kit/contracts.md`. The unit spec's `seo.title` is never the H1 source.
 
 ## Exit
 
 ```bash
-bun .claude/skills/write-review-copy/scripts/check-review-edit.ts check website <outputs.deliverable_dir> <log_path stem>.before.json [--units <selection ids>]
+bun .claude/skills/write-review-copy/scripts/check-review-edit.ts check website <outputs.deliverable_dir> <log_path stem>.before.json [--units <unit_ids>]
 ```
