@@ -120,7 +120,8 @@ function topFailBody(topStatus: number): string {
 }
 
 function installRuntime(
-  handler: (url: string, init?: RequestInit) => Response | Promise<Response> | Error
+  handler: (url: string, init?: RequestInit) => Response | Promise<Response> | Error,
+  extra: Partial<{ now: () => Date; nonce: () => string }> = {}
 ): void {
   setDataforseoRuntimeForTests({
     fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -140,8 +141,18 @@ function installRuntime(
     }) as typeof fetch,
     sleep: async (ms: number) => {
       sleeps.push(ms);
-    }
+    },
+    ...extra
   });
+}
+
+function guardRuntime(
+  extra: Partial<{ now: () => Date; nonce: () => string }> = {}
+): void {
+  installRuntime(
+    (url) => new Error(`no-network guard reached, refusing real request to ${url}`),
+    extra
+  );
 }
 
 function dataforseoConfig(): IntegrationConfig {
@@ -308,6 +319,7 @@ describe('doctor (criterion 1)', () => {
   });
 
   test('each missing credential name is a finding and makes no network call', async () => {
+    guardRuntime();
     const noPassword = await doctor(
       makeCtx({}, { apiKey: null, missingCredentialEnv: 'DATAFORSEO_PASSWORD', envValues: { DATAFORSEO_LOGIN: LOGIN } })
     );
@@ -332,6 +344,7 @@ describe('doctor (criterion 1)', () => {
 
 describe('paid command refusals before any network call (criterion 3)', () => {
   test('a task field outside the endpoint allowed list is refused by name', async () => {
+    guardRuntime();
     for (const [command, task, badField] of [
       [serp, { ...SERP_TASK, bogus_field: 1 }, 'bogus_field'],
       [serp, { ...SERP_TASK, enable_javascript: true }, 'enable_javascript'],
@@ -348,12 +361,14 @@ describe('paid command refusals before any network call (criterion 3)', () => {
   });
 
   test('the same task twice in one list is refused, key order aside', async () => {
+    guardRuntime();
     const reversed = Object.fromEntries(Object.entries(SERP_TASK).reverse());
     await expectInputError(serp(makeCtx(paidArgs([SERP_TASK, reversed]))), /same task twice|duplicate|fingerprint/i);
     expect(fingerprintTask(SERP_TASK)).toBe(fingerprintTask(reversed));
   });
 
   test('a missing or non-existent --out is refused', async () => {
+    guardRuntime();
     const fileAsOut = writeInput([SERP_TASK]);
     const businessTask = { keyword: 'cid:1' };
     for (const [command, task, extra, pattern] of [
@@ -370,6 +385,7 @@ describe('paid command refusals before any network call (criterion 3)', () => {
   });
 
   test('a missing --input or malformed list is refused', async () => {
+    guardRuntime();
     await expectInputError(serp(makeCtx({ out: makeOut(), 'max-cost': 1 })), /--input/);
     const badFile = writeInput([SERP_TASK]);
     fs.writeFileSync(badFile, '{"not":"a list"}', 'utf8');
@@ -379,6 +395,7 @@ describe('paid command refusals before any network call (criterion 3)', () => {
   });
 
   test('a missing --max-cost is refused', async () => {
+    guardRuntime();
     for (const [command, extra] of [
       [serp, { 'max-cost': undefined }],
       [contentParsing, { 'max-cost': true }],
@@ -392,6 +409,7 @@ describe('paid command refusals before any network call (criterion 3)', () => {
   });
 
   test('a missing credential name is refused before any call', async () => {
+    guardRuntime();
     for (const command of [serp, contentParsing, businessInfo] as const) {
       const err = await expectThrow(
         command(makeCtx(paidArgs([SERP_TASK]), { envValues: { DATAFORSEO_PASSWORD: PASSWORD } })),
@@ -406,7 +424,7 @@ describe('paid command refusals before any network call (criterion 3)', () => {
     const out = makeOut();
     const occupied = 'manifest-20990101T000000.000-deadbeef.json';
     fs.writeFileSync(path.join(out, occupied), '{"held":true}', 'utf8');
-    setDataforseoRuntimeForTests({
+    guardRuntime({
       now: () => new Date('2099-01-01T00:00:00.000Z'),
       nonce: () => 'deadbeef'
     });
@@ -581,6 +599,7 @@ describe('locations (criterion 8)', () => {
   });
 
   test('a missing --country is refused before any call', async () => {
+    guardRuntime();
     await expectInputError(locations(makeCtx({ out: makeOut() })), /country/i);
   });
 });
