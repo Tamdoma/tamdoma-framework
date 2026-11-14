@@ -938,3 +938,23 @@ test('B-F4 concurrent invocations preserve the first saved answer and record the
   expect(manifests.map((manifest) => manifest.tasks[0]!.state).sort()).toEqual(['answered', 'failed']);
   expect(manifests.every((manifest) => manifest.totals.spent === recordedBody('serp-live.json').cost)).toBe(true);
 });
+
+test('A-F1 locations refuses API error envelopes and malformed JSON without saving an answer', async () => {
+  const bodies: { body: string; status: number | null }[] = [
+    { body: topFailBody(40501), status: 40501 },
+    { body: failBody(40501, 0), status: 40501 },
+    { body: `invalid JSON ${LOGIN}`, status: null }
+  ];
+  for (const entry of bodies) {
+    const out: string = makeOut();
+    installRuntime(() => jsonResponse(200, entry.body));
+    const error: Error = await expectThrow(locations(makeCtx({ country: 'gbr', out })), /locations/i);
+    expect(error).toBeInstanceOf(DataforseoApiError);
+    const apiError: DataforseoApiError = error as DataforseoApiError;
+    expect(apiError.httpStatus).toBe(200);
+    expect(apiError.taskStatus).toBe(entry.status);
+    expect(apiError.url).toBe(`${API_HOST}/${API_VERSION}/serp/google/locations/gbr`);
+    expect(apiError.responseBody).not.toContain(LOGIN);
+    expect(fs.readdirSync(out)).toEqual([]);
+  }
+});
