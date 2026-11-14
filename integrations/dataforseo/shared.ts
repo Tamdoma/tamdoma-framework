@@ -622,7 +622,7 @@ export async function dataforseoFetch(
   method: 'GET' | 'POST',
   endpoint: string,
   body?: unknown
-): Promise<{ status: number; body: string }> {
+): Promise<{ url: string; status: number; body: string }> {
   const runtime = getDataforseoRuntime();
   const credentials = dataforseoCredentials(ctx);
   const url = `${API_HOST}/${API_VERSION}/${endpoint}`;
@@ -636,5 +636,5 @@ export async function dataforseoFetch(
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
   });
   const text = await response.text();
-  return { status: response.status, body: scrubSecrets(text, credentials) };
+  return { url: scrubSecrets(url, credentials), status: response.status, body: scrubSecrets(text, credentials) };
 }
