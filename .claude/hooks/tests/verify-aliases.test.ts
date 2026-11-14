@@ -282,6 +282,42 @@ function runsOnlyDeletedFiles(body: string, tree: TreeAccess): boolean {
   return targets.length > 0 && targets.every((target) => !tree.isFile(target));
 }
 
+// A base tsc step an approved leaf retired is exempt when the whole-tree
+// skills:typecheck project is still a framework:verify step and the
+// tsconfig it runs includes every surviving file the retired step named,
+// so a script list or a narrowed include still surfaces as a missing name.
+function skillsTypecheckInClosure(manifest: PackageManifest, closureRoot: string): boolean {
+  return (manifest.scripts['skills:typecheck'] ?? '') === 'tsc --noEmit -p tsconfig.skills.json'
+    && effectiveSteps(manifest, closureRoot).has('skills:typecheck');
+}
+
+function tscFileArgs(body: string): string[] {
+  return body
+    .split('&&')
+    .map((segment) => segment.trim().split(/\s+/))
+    .filter((tokens) => tokens[0] === 'tsc')
+    .flatMap((tokens) => tokens.slice(1))
+    .filter((token) => !token.startsWith('-') && token.includes('/'))
+    .map((token) => normalizeTestArg(token));
+}
+
+function retiredUnderSkillsTypecheck(
+  baseManifest: PackageManifest,
+  name: string,
+  currentManifest: PackageManifest,
+  closureRoot: string,
+  tree: TreeAccess,
+): boolean {
+  if (name === 'skills:typecheck' || !skillsTypecheckInClosure(currentManifest, closureRoot)) return false;
+  const targets = tscFileArgs(script(baseManifest, name)).filter((target) => tree.isFile(target));
+  if (targets.length === 0) return false;
+  const tsconfig = JSON.parse(
+    fs.readFileSync(path.join(sourceRoot, 'tsconfig.skills.json'), 'utf8'),
+  ) as { include?: string[] };
+  const includes = tsconfig.include ?? [];
+  return targets.every((target) => includes.some((pattern) => new Bun.Glob(pattern).match(target)));
+}
+
 function coreCoverage(manifest: PackageManifest, coreRoot: string, tree: TreeAccess): Map<string, string[]> {
   const coverage = new Map<string, string[]>();
   for (const name of effectiveSteps(manifest, coreRoot)) {
@@ -403,7 +439,8 @@ test('framework:verify closure preserves fast steps, base verify files and base 
   for (const name of effectiveSteps(base, 'framework:verify')) {
     if (fileCoveredScripts.has(name)) continue;
     if (!(name in current.scripts)) {
-      if (!runsOnlyDeletedFiles(script(base, name), tree)) missingNames.push(name);
+      if (!runsOnlyDeletedFiles(script(base, name), tree)
+        && !retiredUnderSkillsTypecheck(base, name, current, 'framework:verify', tree)) missingNames.push(name);
     } else if (isCompositionAlias(script(current, name))) {
       missingNames.push(...[...effectiveSteps(current, name)].filter((step) => !reached.has(step)));
     } else if (!reached.has(name)) {
