@@ -26,7 +26,8 @@ export interface ContentForecast {
 }
 
 export async function forecastContent(networkId: string, opts?: { planRoot?: string; ledger?: NetworkLedger }): Promise<ContentForecast> {
-  const plan = await planRun(networkId, opts);
+  // The read-only forecast also answers a site content-prep has not reached.
+  const plan = await planRun(networkId, { ...opts, directionOptional: true });
   // siteGeos is keyed in config.sites order (planRun inserts per config site).
   const siteIds = [...plan.siteGeos.keys()];
   if (plan.smellFailures.length > 0) {
