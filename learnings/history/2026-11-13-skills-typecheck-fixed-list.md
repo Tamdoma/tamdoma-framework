@@ -15,3 +15,5 @@ Leaf keyword-duplicates (base `a6f4f7379a`, head `9f9fcb0f10`) added `.claude/sk
 A new skill script is not type-checked by `framework:verify:cheap` unless it is appended to the `skills:typecheck` list. Either add it to the list in the same leaf or record a direct `tsc --strict` run. A glob over `.claude/skills/**/*.ts` (or a check that every skill `.ts` is listed) would stop the mechanism.
 
 Report: https://github.com/Tamdoma/tamdoma-framework/issues/621
+
+Applied 2026-11-14 by package.json (skills:typecheck): skills:typecheck runs tsc -p tsconfig.skills.json, whose include covers every .claude/skills/**/*.ts script
