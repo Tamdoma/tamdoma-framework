@@ -287,7 +287,8 @@ describe('doctor (criterion 1)', () => {
     expect(serialized).not.toContain(LOGIN);
     expect(serialized).not.toContain(BASIC);
     expect(serialized).not.toContain('"tasks"');
-    expect(serialized).not.toContain('42.804242,');
+    expect(serialized).not.toContain('"result"');
+    expect(serialized).not.toContain('"money"');
     expect(serialized).not.toMatch(/"statistics"/);
     expect(calls).toHaveLength(1);
     expect(calls[0]!.url).toBe(`${API_HOST}/${API_VERSION}/appendix/user_data`);
@@ -344,14 +345,15 @@ describe('paid command refusals before any network call (criterion 3)', () => {
 
   test('a missing or non-existent --out is refused', async () => {
     const fileAsOut = writeInput([SERP_TASK]);
-    for (const [command, extra, pattern] of [
-      [serp, { out: path.join(makeOut(), 'never-made') }, /--out/i],
-      [contentParsing, { out: fileAsOut }, /--out/i],
-      [businessInfo, {}, /--out/],
-      [locations, {}, /--out|country/]
+    const businessTask = { keyword: 'cid:1' };
+    for (const [command, task, extra, pattern] of [
+      [serp, SERP_TASK, { out: path.join(makeOut(), 'never-made') }, /--out/i],
+      [contentParsing, CONTENT_TASK, { out: fileAsOut }, /--out/i],
+      [businessInfo, businessTask, { out: undefined }, /--out/],
+      [locations, SERP_TASK, {}, /--out|country/]
     ] as const) {
       await expectInputError(
-        command(makeCtx(paidArgs([SERP_TASK], extra as PaidArgs))),
+        command(makeCtx(paidArgs([task], extra as PaidArgs))),
         pattern
       );
     }
@@ -394,6 +396,10 @@ describe('paid command refusals before any network call (criterion 3)', () => {
     const out = makeOut();
     const occupied = 'manifest-20990101T000000.000-deadbeef.json';
     fs.writeFileSync(path.join(out, occupied), '{"held":true}', 'utf8');
+    setDataforseoRuntimeForTests({
+      now: () => new Date('2099-01-01T00:00:00.000Z'),
+      nonce: () => 'deadbeef'
+    });
     const args = paidArgs([SERP_TASK], { out });
     const err = await expectThrow(serp(makeCtx(args)), /manifest/i);
     expect(err).toBeInstanceOf(DataforseoInputError);
@@ -746,7 +752,7 @@ describe('cost cap (criteria 5 and 6)', () => {
       { ...SERP_TASK, keyword: 'keeps failing' }
     ];
     const err = await expectThrow(
-      serp(makeCtx(paidArgs(tasks, { 'max-cost': 0.003 }))),
+      serp(makeCtx(paidArgs(tasks, { 'max-cost': 0.005 }))),
       /max.?cost|cap|failed/i
     );
     expect(err).toBeInstanceOf(DataforseoMaxCostError);
