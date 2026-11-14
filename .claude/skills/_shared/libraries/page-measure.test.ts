@@ -1256,36 +1256,21 @@ test("bcOk does not replay a mutating op whose reply was lost post-dispatch", as
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// package-chrome-measure: renderer 1.12.0 package chrome measured through
-// renderer-owned hooks only. The package menu markup below is byte-identical
-// to what dev-render-satellite/scripts/site-package-render.ts packageMenuHtml
-// (:145-176) emits — details.site-menu > summary, a bare <ul> (no <nav>
-// wrapper), and the self-locating script — dropped into model-authored
-// chrome (header.masthead, a utility link before the brand). Pooled parity
-// stays on FIXTURE_HTML plus the 1.11.x brand/strapline variant.
+// package-chrome-measure: renderer 1.12.0+ package chrome measured through
+// renderer-owned hooks only. PKG_MENU is the emitter itself — a test reads
+// the source, never keeps a hand copy (scriptless-menu LR-5, standing
+// design). Pooled parity stays on FIXTURE_HTML plus the 1.11.x
+// brand/strapline variant.
 // ---------------------------------------------------------------------------
 
-const PKG_MENU =
-  '<details class="site-menu"><summary><span class="menu-icon"></span><span class="menu-label">Menu</span></summary>' +
-  "<ul>" +
-  '<li><a class="text-role-link" href="/services">Services</a></li>' +
-  '<li><a class="text-role-link" href="/about">About</a></li>' +
-  '<li><a class="text-role-link" href="/contact">Contact</a></li>' +
-  "</ul></details><script>(function () {" +
-  "var menu = document.currentScript.previousElementSibling;" +
-  "if (!menu) return;" +
-  'document.addEventListener("keydown", function (event) {' +
-  'if (event.key !== "Escape" || !menu.open) return;' +
-  "menu.open = false;" +
-  'var button = menu.querySelector("summary");' +
-  "if (button) button.focus();" +
-  "});" +
-  'menu.addEventListener("focusout", function (event) {' +
-  "if (!menu.open) return;" +
-  "var next = event.relatedTarget;" +
-  "if (next === null || !menu.contains(next)) menu.open = false;" +
-  "});" +
-  "})();</script>";
+const PKG_MENU = (await import("../../dev-render-satellite/scripts/site-package-render")).packageMenuHtml(
+  [
+    { urlPath: "/services", title: "Services", depth: 0, children: [] },
+    { urlPath: "/about", title: "About", depth: 0, children: [] },
+    { urlPath: "/contact", title: "Contact", depth: 0, children: [] },
+  ],
+  "Menu",
+);
 
 const PKG_HEADER = (brand: string): string =>
   '<header class="masthead">' +

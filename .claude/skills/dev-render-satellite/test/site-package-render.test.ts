@@ -249,11 +249,15 @@ describe('site-package render', () => {
 			expect(menu?.querySelectorAll('details.site-nav-group').length ?? 0).toBe(0);
 			expect(menu?.querySelectorAll('ul ul a').length ?? 0).toBe(2);
 
-			// Group behaviour rides the renderer's own script: it exists
-			// exactly because groups exist and it is not the package's.
-			const script = siteNav?.querySelector('script');
-			expect(script).not.toBeNull();
-			expect(script?.text ?? '').toContain('site-nav-group');
+			// scriptless-menu: group one-open is native through the shared
+			// reserved name; the nav holds no script of any kind.
+			const { NAV_GROUP_NAME } = (await import('../../_shared/libraries/site-design')) as unknown as {
+				NAV_GROUP_NAME: string;
+			};
+			for (const group of siteNav?.querySelectorAll('details.site-nav-group') ?? []) {
+				expect(group.getAttribute('name')).toBe(NAV_GROUP_NAME);
+			}
+			expect(siteNav?.querySelector('script')).toBeNull();
 			expect(readDist(ctx, 'site-1', 'index.html')).not.toContain('{{{nav');
 		} finally {
 			cleanup();

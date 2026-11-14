@@ -17,7 +17,9 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	readdirSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -37,6 +39,11 @@ import {
 	writeHomeDisplay,
 	writeJson,
 } from './fixture-ctx';
+// Lazy named import: the constant is this leaf's product change — an eager
+// static import of a missing export would blank the whole file's tests.
+const { NAV_GROUP_NAME } = (await import('../../_shared/libraries/site-design')) as unknown as {
+	NAV_GROUP_NAME: string;
+};
 import {
 	chainRoot,
 	seedChain,
@@ -325,10 +332,23 @@ describe('grouped site nav', () => {
 			'/plumbing-installation-services/poets-square',
 			'/water-heater-services/iron-horse',
 		]);
-		// The renderer-owned group script rides the nav.
-		const script = siteNav?.querySelector('script');
-		expect(script).not.toBeNull();
-		expect(script?.text ?? '').toContain('site-nav-group');
+		// scriptless-menu criteria 1+2: every group carries the shared
+		// renderer-reserved name for native one-open, and no page of the dist
+		// holds a <script> other than JSON-LD (the nav script is gone).
+		for (const group of groups) {
+			expect(group.getAttribute('name')).toBe(NAV_GROUP_NAME);
+		}
+		const distDir = join(siteRoot, '07-build', 'dist');
+		const htmlFiles = (dir: string): string[] =>
+			readdirSync(dir).flatMap((name) => {
+				const abs = join(dir, name);
+				return statSync(abs).isDirectory() ? htmlFiles(abs) : name.endsWith('.html') ? [abs] : [];
+			});
+		for (const file of htmlFiles(distDir)) {
+			const html = readFileSync(file, 'utf8');
+			const nonJsonLd = [...html.matchAll(/<script(?![^>]*ld\+json)[^>]*>/gi)];
+			expect(nonJsonLd.length, file + ' carries no non-JSON-LD script').toBe(0);
+		}
 	});
 
 	test('criterion 4: a flat selection renders identical lists to 1.13.5', () => {
@@ -352,7 +372,7 @@ describe('grouped site nav', () => {
 		expect(fragments[NEXT_VERSION].nav).not.toContain('<script');
 	});
 
-	test('criterion 5: the emitted script drives Escape, focus-leave and one-open', async () => {
+	test('criterion 5: groups open exclusively through the shared name with no script', async () => {
 		const site = inputs(
 			['/a', '/a/b', '/c', '/c/d', '/e'],
 			[page('/a', null), page('/a/b', '/a'), page('/c', null), page('/c/d', '/c'), page('/e', null)],
@@ -373,13 +393,13 @@ describe('grouped site nav', () => {
 			await groups.nth(0).locator('summary').click();
 			expect(await groups.nth(0).getAttribute('open')).not.toBeNull();
 
-			// Escape closes and focus returns to the summary.
-			await page.keyboard.press('Escape');
+			// Escape and focus leaving no longer close the group (scriptless-menu
+			// decision 5, accepted losses); the summary toggle does.
+			await groups.nth(0).locator('summary').click();
 			expect(await groups.nth(0).getAttribute('open')).toBeNull();
-			expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('SUMMARY');
 
-			// Opening the second group closes the first (one open at a time).
-			// The toggle event is queued as a task, so wait for it to dispatch.
+			// Opening the second group closes the first through the shared
+			// name — native exclusivity, no script.
 			await groups.nth(0).locator('summary').click();
 			await groups.nth(1).locator('summary').click();
 			await page.waitForFunction(
@@ -389,9 +409,9 @@ describe('grouped site nav', () => {
 			expect(await groups.nth(0).getAttribute('open')).toBeNull();
 			expect(await groups.nth(1).getAttribute('open')).not.toBeNull();
 
-			// Focus leaving the nav closes the open group.
+			// Focus leaving the nav leaves the group open (accepted loss).
 			await page.locator('#elsewhere').focus();
-			expect(await groups.nth(1).getAttribute('open')).toBeNull();
+			expect(await groups.nth(1).getAttribute('open')).not.toBeNull();
 			await page.close();
 		} finally {
 			await server.close();

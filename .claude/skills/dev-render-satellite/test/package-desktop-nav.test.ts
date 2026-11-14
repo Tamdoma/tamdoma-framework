@@ -317,4 +317,24 @@ describe('desktop nav measure on the frozen package render', () => {
 			cleanup();
 		}
 	}, 240000);
+
+	test('scriptless-menu criterion 9: rendered-review captures pass on the script-free output', async () => {
+		// The menu-open capture at 390px reports the last link visible and
+		// the nav-groups capture at 1440px reports zero hidden links — the
+		// focus guard never trips inside a capture (LR-4, measured here on
+		// real new-version output).
+		const dist = renderSite1('review-captures', RENDERER_VERSION, true);
+		const browser = await pageMeasure.launchIsolatedBrowser();
+		const server = await serveStatic(dist, null);
+		try {
+			const menu = await pageMeasure.captureMenuOpen(browser, server.origin + '/', 390, 844, null);
+			expect(menu.last_link_visible).toBe(true);
+			const groups = await pageMeasure.captureNavGroupsOpen(browser, server.origin + '/', 1440, 800, null);
+			expect(groups.hidden_links).toBe(0);
+		} finally {
+			await server.close();
+			await pageMeasure.closeBrowser(browser);
+			cleanup();
+		}
+	}, 240000);
 });
