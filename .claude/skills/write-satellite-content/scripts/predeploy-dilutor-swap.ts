@@ -219,24 +219,36 @@ export async function main(args: string[]): Promise<number> {
   const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
   const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
   const { byIndex, exhausted } = selectSwapCandidates(ideas, pendingBySite, plan.tally);
-  if (exhausted.length > 0) {
+  // The raw fit count is the subtracted eligible list plus the URLs
+  // withdrawal took from every page in the group.
+  const exhaustDetail = (entry: (typeof exhausted)[number], blockers: ReadonlyMap<number, string>): string => {
+    const lost = [...ctx.withdrawn].filter((url) =>
+      entry.idea.slugs.every((slug) => (ctx.withdrawnByKey.get(entry.idea.site_id + '/' + slug) ?? []).includes(url))
+    );
+    const blockedBy = blockers.get(ideas.indexOf(entry.idea));
+    return entry.idea.site_id + ' replace ' + entry.idea.replace_url +
+      ' eligible_on_citing_pages=' + String(entry.counts.eligible_on_citing_pages + lost.length) +
+      ' after_linked=' + String(entry.counts.after_linked) +
+      ' after_cap=' + String(entry.counts.after_cap) +
+      ' after_reserved=' + String(entry.counts.after_reserved) +
+      ' pages=' + entry.idea.slugs.join(',') +
+      (lost.length === 0 ? '' : ' withdrawn=' + lost.join(',')) +
+      (blockedBy === undefined ? '' : ' blocked_by=' + blockedBy);
+  };
+  // An exhausted existing live pending routes through the write path so
+  // the ledger keeps its drained list before the unreplanned halt names
+  // it (criterion 3's persisted-drain contract). Every other exhaustion —
+  // fresh groups and never-deployed pendings — halts before the write
+  // with only the withdrawal recorded.
+  const exhaustedIndexes = new Set(
+    exhausted.map((entry) => ideas.indexOf(entry.idea)).filter((index) => index >= 0)
+  );
+  const pendingExhausted = new Set(
+    [...exhaustedIndexes].filter((index) => ideas[index].pending !== undefined && ctx.deployed.has(ideas[index].site_id))
+  );
+  if (exhausted.length > 0 && pendingExhausted.size === 0) {
     const blockers = singleBlockers(ideas, pendingBySite, plan.tally, plan.fixed);
-    halt('PREDEPLOY_NO_CANDIDATES', exhausted.map((entry) => {
-      // The raw fit count is the subtracted eligible list plus the URLs
-      // withdrawal took from every page in the group.
-      const lost = [...ctx.withdrawn].filter((url) =>
-        entry.idea.slugs.every((slug) => (ctx.withdrawnByKey.get(entry.idea.site_id + '/' + slug) ?? []).includes(url))
-      );
-      const blockedBy = blockers.get(ideas.indexOf(entry.idea));
-      return entry.idea.site_id + ' replace ' + entry.idea.replace_url +
-        ' eligible_on_citing_pages=' + String(entry.counts.eligible_on_citing_pages + lost.length) +
-        ' after_linked=' + String(entry.counts.after_linked) +
-        ' after_cap=' + String(entry.counts.after_cap) +
-        ' after_reserved=' + String(entry.counts.after_reserved) +
-        ' pages=' + entry.idea.slugs.join(',') +
-        (lost.length === 0 ? '' : ' withdrawn=' + lost.join(',')) +
-        (blockedBy === undefined ? '' : ' blocked_by=' + blockedBy);
-    }).join('; '));
+    halt('PREDEPLOY_NO_CANDIDATES', exhausted.map((entry) => exhaustDetail(entry, blockers)).join('; '));
   }
   if (!needsSwapWrite(ctx, ideas, byIndex, pendingSites)) {
     process.stdout.write(JSON.stringify({
@@ -260,6 +272,7 @@ export async function main(args: string[]): Promise<number> {
   const rewrites: ReshareRewrite[] = [];
   const planned = new Map<string, PlannedRefresh[]>();
   for (const [index, idea] of ideas.entries()) {
+    if (exhaustedIndexes.has(index)) continue;
     const candidateUrls = byIndex.get(index)!;
     if (idea.pending !== undefined) {
       rewrites.push({
@@ -317,12 +330,20 @@ export async function main(args: string[]): Promise<number> {
     },
   });
   // Cadence entries (live slugs-less pendings drained to none) are resolved
-  // by content-review, not this halt.
+  // by content-review, not this halt. Exhausted entries that could not land
+  // an append still name their counts here once the drain is persisted.
   const unreplanned = receipt.unreplanned.filter((entry) => !entry.cadence);
-  if (unreplanned.length > 0) {
-    halt('PREDEPLOY_NO_CANDIDATES', unreplanned.map((entry) =>
-      entry.site_id + '/' + entry.idea_id + ' replace ' + entry.replace_url + ' lost=' + entry.lost.join(',')
-    ).join('; '));
+  const unreplannedPairs = new Set(unreplanned.map((entry) => entry.site_id + '\u0000' + entry.replace_url));
+  const freshDetail = pendingExhausted.size === 0 ? '' : exhausted
+    .filter((entry) => !unreplannedPairs.has(entry.idea.site_id + '\u0000' + entry.idea.replace_url))
+    .map((entry) => exhaustDetail(entry, singleBlockers(ideas, pendingBySite, plan.tally, plan.fixed)))
+    .join('; ');
+  if (unreplanned.length > 0 || freshDetail !== '') {
+    halt('PREDEPLOY_NO_CANDIDATES', [
+      ...unreplanned.map((entry) =>
+        entry.site_id + '/' + entry.idea_id + ' replace ' + entry.replace_url + ' lost=' + entry.lost.join(',')),
+      ...(freshDetail === '' ? [] : [freshDetail]),
+    ].join('; '));
   }
 
   process.stdout.write(JSON.stringify({
