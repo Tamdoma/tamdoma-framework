@@ -2030,6 +2030,43 @@ describe('deployed-dilutor-swap live repair', () => {
     expect(site1After.ideas[0].idea.candidate_urls).toEqual([]);
   });
 
+  test('an exhausted live group drains beside a healthy pending and halts consistently on retry', async () => {
+    const repo: RepoFixture = makeRepo();
+    await liveFixture(repo);
+    writePageFile(repo, 'site-2', 'page-b', 'article', 'See [Old Two](' + OLD2_URL + ').\n');
+    writeCitations(repo, [
+      { url: OLD_URL, title: 'Old' },
+      { url: OLD2_URL, title: 'Old Two' },
+      { url: NEW_A, title: 'A' },
+      { url: NEW_B, title: 'B' }
+    ]);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A], 'page-d': [OLD_URL, NEW_A] },
+        'site-2': { home: [NEW_A], 'page-b': [OLD2_URL, NEW_B] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const first: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, OLD_URL);
+    expect(first.code, first.stderr).toBe(0);
+    const second: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, OLD2_URL);
+    expect(second.code, second.stderr).toBe(0);
+    expect(lastCycle(repo).sites.map((site) => site.ideas[0].idea.candidate_urls)).toEqual([[NEW_A], [NEW_B]]);
+    const healthy: CycleSiteLike = lastCycle(repo).sites[1];
+
+    const halted: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, NEW_A);
+    expect(halted.code).toBe(1);
+    expect(halted.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    expect(lastCycle(repo).sites[0].ideas[0].idea.candidate_urls).toEqual([]);
+    expect(lastCycle(repo).sites[1]).toEqual(healthy);
+
+    const bytes: string = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+    const retried: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, NEW_A);
+    expect(retried.code).toBe(1);
+    expect(retried.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(bytes);
+  });
+
   test('a mutable live group drained to empty re-enters the selector and takes the refreshed fit', async () => {
     const repo = makeRepo();
     await liveFixture(repo);
