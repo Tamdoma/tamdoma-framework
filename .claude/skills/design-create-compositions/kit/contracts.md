@@ -284,8 +284,8 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
             "header": "Residential",
             "headerClickable": false,
             "items": [
-              { "label": "Plumbing", "href": "/services/plumbing" },
-              { "label": "Electrical", "href": "/services/electrical" }
+              { "label": "Plumbing", "href": "/plumbing" },
+              { "label": "Electrical", "href": "/electrical" }
             ]
           }
         ]
@@ -315,8 +315,8 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
       {
         "heading": "Services",
         "links": [
-          { "label": "Plumbing", "href": "/services/plumbing" },
-          { "label": "Electrical", "href": "/services/electrical" },
+          { "label": "Plumbing", "href": "/plumbing" },
+          { "label": "Electrical", "href": "/electrical" },
           { "label": "Privacy Settings", "href": null, "action": "consent-open" }
         ]
       }

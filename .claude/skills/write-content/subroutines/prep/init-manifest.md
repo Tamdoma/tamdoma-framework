@@ -132,7 +132,7 @@ units:
     path: service-pages/[slug].md
     spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
     source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]"]
-    route: /services/[slug]
+    route: /[slug]
     title: "[Service] in [Location]"
     status: pending
     batch_id: 3

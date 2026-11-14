@@ -87,7 +87,7 @@ status: draft
 business: [Business Name]
 page_type: service
 slug: [service-slug]
-route: /services/[service-slug]
+route: /[service-slug]
 target_location: [Location]
 ---
 
