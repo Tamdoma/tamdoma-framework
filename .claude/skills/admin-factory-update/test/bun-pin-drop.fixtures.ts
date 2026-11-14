@@ -7,6 +7,8 @@
 // ffmpeg-static's trusted install script delivers its binary, and
 // `bun run framework:update --check` starts and exits 0 on system bun.
 // Real npm registry and binary downloads; free, no identity (design F1).
+// This fixture requires full framework history: the pinned commits must
+// resolve, so a shallow checkout reports SKIP instead of running.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -19,11 +21,12 @@ import {
   assertCommitDelta,
   assertMarker,
   assertOwnedMatchesRelease,
+  cloneSharedFramework,
   git,
   ownedFiles,
-  publishRelease,
+  publishFixtureRelease,
+  requirePinned,
   runRunnerWithGenesis,
-  WORKTREE_ROOT,
 } from "./fixture-harness";
 
 const NL: string = String.fromCharCode(10);
@@ -56,32 +59,22 @@ const spawn = (cmd: readonly string[], cwd: string): { exitCode: number; stdout:
   };
 };
 
-// Framework clone of the live worktree: the old release chain ends at the
-// published release on origin/release; a local release ref carries it as
-// publishRelease's chain parent.
-git(tmpRoot, ["clone", "-q", WORKTREE_ROOT, frameworkDir]);
-git(frameworkDir, ["config", "user.email", "fixtures@example.com"]);
-git(frameworkDir, ["config", "user.name", "Fixture Runner"]);
-git(frameworkDir, ["config", "commit.gpgsign", "false"]);
-// A fresh clone carries every object of the worktree but no remote-
-// tracking refs; the recorded release commit is present by SHA. A shallow
-// clone lacks it and fails loudly here with a named error.
-if (git(frameworkDir, ["cat-file", "-t", PUBLISHED_RELEASE]) !== "commit") {
-  throw new Error("published release object missing from this clone (shallow checkout?): " + PUBLISHED_RELEASE);
-}
+// Framework clone of the live worktree via --shared: the clone borrows
+// the worktree's object store, so the pinned commits resolve only when
+// the checkout carries full history — a shallow checkout reports SKIP.
+cloneSharedFramework(frameworkDir, "HEAD");
+requirePinned(frameworkDir, [PUBLISHED_RELEASE, RELEASE_GENESIS]);
 const publishedRelease: string = PUBLISHED_RELEASE;
+// A local release ref carries the published release as the chain parent.
 git(frameworkDir, ["update-ref", "refs/heads/release", publishedRelease]);
-// publishRelease builds refs/heads/release from local branch main: point
-// main at the cloned leaf head (the clone checks out the worktree branch).
-git(frameworkDir, ["checkout", "-qB", "main", "HEAD"]);
-const leafRelease: string = publishRelease(frameworkDir);
+const leafRelease: string = publishFixtureRelease(frameworkDir);
 if (leafRelease === publishedRelease) {
   throw new Error("fixture setup wrong: leaf release equals the published release (leaf head carries no change over the published release)");
 }
 
 // Consumer at the published release, marker tracked as an updater commit,
 // broken-state install with --ignore-scripts.
-git(tmpRoot, ["clone", "-q", frameworkDir, consumerDir]);
+git(tmpRoot, ["clone", "-q", "--shared", frameworkDir, consumerDir]);
 git(consumerDir, ["checkout", "-q", "--detach", publishedRelease]);
 git(consumerDir, ["config", "user.email", "fixtures@example.com"]);
 git(consumerDir, ["config", "user.name", "Fixture Runner"]);

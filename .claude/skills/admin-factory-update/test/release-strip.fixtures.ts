@@ -6,9 +6,11 @@
 // Criterion 1 (release-strip): a release built from a framework commit
 // holding the release workflow, issues/ and one other workflow file
 // drops the first two, keeps the third, leaves the checkout unchanged.
-// Criterion 2 (workflow-step): the publish step's own `run` line, taken
-// from the live workflow file, is the shared builder and produces a
-// correct release in a package-free repo with a bare origin.
+// Criterion 2 (workflow-shape): in a framework checkout the publish
+// step's `run` line in the live workflow file is exactly the shared
+// builder invocation; in an installed consumer the section skips.
+// Criterion 2b (builder-check): the shared builder invocation produces
+// a correct release in a package-free repo with a bare origin.
 // Criterion 3 (installed-copy-removed, hand-deleted-copy): a consumer
 // carrying the marker plus an unedited installed copy loses it on the
 // next update; a consumer that deleted it by hand updates with no local
@@ -42,9 +44,17 @@ const BUILDER_REL = ".claude/skills/admin-factory-update/scripts/release-build.t
 const BOT_NAME = "github-actions[bot]";
 const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
 const NOOP_LINE = "release already matches main without issues/";
+const EXPECTED_RUN = "bun " + BUILDER_REL;
 
 type WorkflowStep = { name?: string; uses?: string; run?: string; env?: Record<string, string> };
 type WorkflowDoc = { jobs?: { publish?: { steps?: WorkflowStep[] } } };
+
+class SectionSkip extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SectionSkip";
+  }
+}
 
 const failures: string[] = [];
 
@@ -53,6 +63,10 @@ const section = (name: string, fn: () => void): void => {
     fn();
     process.stdout.write("PASS " + name + NL);
   } catch (error) {
+    if (error instanceof Error && error.name === "SectionSkip") {
+      process.stdout.write("SKIP " + name + ": " + error.message.slice(0, 300) + NL);
+      return;
+    }
     const message: string = error instanceof Error ? error.message : String(error);
     failures.push(name + ": " + message);
     process.stdout.write("FAIL " + name + ": " + message.slice(0, 300) + NL);
@@ -94,22 +108,32 @@ const releaseStrip = (): void => {
   }
 };
 
-// --- Criterion 2: the workflow's publish step runs the shared builder ---
+// --- Criterion 2: the workflow's publish step names the shared builder ---
 
-const workflowStep = (): void => {
+const workflowShape = (): void => {
+  if (existsSync(path.join(WORKTREE_ROOT, MARKER))) {
+    throw new SectionSkip("installed consumer: " + WORKFLOW_REL + " is not part of the installed release");
+  }
   const workflowAbs = path.join(WORKTREE_ROOT, WORKFLOW_REL);
+  if (!existsSync(workflowAbs)) {
+    throw new Error(WORKFLOW_REL + " missing in a framework checkout");
+  }
   const doc = yamlLoad(readFileSync(workflowAbs, "utf8")) as WorkflowDoc;
   const steps: WorkflowStep[] = (doc.jobs === undefined ? undefined : doc.jobs.publish === undefined ? undefined : doc.jobs.publish.steps) ?? [];
   const step = steps.find((s) => s.run !== undefined && s.run.includes("Publish") === false && (s.name ?? "").startsWith("Publish"));
   assert(step !== undefined && step.run !== undefined, "publish step with a run command not found in " + WORKFLOW_REL);
   const runCmd: string = (step as WorkflowStep).run as string;
   const runLines = runCmd.split(NL).map((l) => l.trim()).filter((l) => l.length > 0);
-  assert(runLines.length === 1 && runLines[0] === "bun " + BUILDER_REL, "publish step run is not exactly `bun " + BUILDER_REL + "`: " + JSON.stringify(runCmd));
+  assert(runLines.length === 1 && runLines[0] === EXPECTED_RUN, "publish step run is not exactly `" + EXPECTED_RUN + "`: " + JSON.stringify(runCmd));
   const plumbing = ["read-tree", "write-tree", "commit-tree", "update-index"];
   for (const word of plumbing) {
     assert(!runCmd.includes(word), "publish step still runs git plumbing inline: " + word);
   }
+};
 
+// --- Criterion 2b: the shared builder invocation produces a correct release ---
+
+const builderCheck = (): void => {
   // Disposable framework repo + bare origin, no installed packages.
   const builderAbs = path.join(WORKTREE_ROOT, BUILDER_REL);
   assert(existsSync(builderAbs), "shared builder missing at " + BUILDER_REL);
@@ -124,8 +148,7 @@ const workflowStep = (): void => {
     git(repo, ["config", "commit.gpgsign", "false"]);
     writeFile(repo, "package.json", JSON.stringify({ name: "fixture-framework", private: true }) + NL);
     writeFile(repo, "issues/note.md", "# Framework note" + NL);
-    mkdirSync(path.dirname(path.join(repo, WORKFLOW_REL)), { recursive: true });
-    copyFileSync(workflowAbs, path.join(repo, WORKFLOW_REL));
+    writeFile(repo, WORKFLOW_REL, "name: release branch" + NL);
     writeFile(repo, KEEP_WORKFLOW_REL, "name: ci checks" + NL);
     mkdirSync(path.dirname(path.join(repo, BUILDER_REL)), { recursive: true });
     copyFileSync(builderAbs, path.join(repo, BUILDER_REL));
@@ -139,7 +162,7 @@ const workflowStep = (): void => {
 
     const runStep = (): string => {
       try {
-        return execFileSync("sh", ["-c", runCmd], {
+        return execFileSync("sh", ["-c", EXPECTED_RUN], {
           cwd: repo,
           env: { ...process.env, GITHUB_SHA: mainSha },
           encoding: "utf8",
@@ -237,7 +260,8 @@ const handDeletedCopy = (): void => {
 };
 
 section("release-strip", releaseStrip);
-section("workflow-step", workflowStep);
+section("workflow-shape", workflowShape);
+section("builder-check", builderCheck);
 section("installed-copy-removed", installedCopyRemoved);
 section("hand-deleted-copy", handDeletedCopy);
 
