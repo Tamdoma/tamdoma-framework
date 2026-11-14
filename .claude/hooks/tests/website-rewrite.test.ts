@@ -198,6 +198,7 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
     fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root(), 'node_modules'));
     copyInto(path.join(websiteRoot, 'business'), '.spec/shared/business');
     copyInto(path.join(INPUTS, 'rewrite', 'saved-source'), '.spec/shared/business');
+    copyInto(path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/research/build/01-research/research-after.md'), '.spec/shared/business/voc/research.md');
     copyInto(INPUTS, '.temp/website-inputs');
     copyInto(recordedRel(SPEC_DIR_REL), SPEC_DIR_REL);
     copyInto(recordedRel(CONTENT_REL), CONTENT_REL);

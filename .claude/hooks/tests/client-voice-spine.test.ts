@@ -1265,6 +1265,7 @@ describe('stage 3: prep', () => {
       fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root, 'node_modules'));
       copyInto(WEB_BUSINESS_FIXTURE, '.spec/shared/business');
       copyInto(SAVED_SOURCE, '.spec/shared/business');
+      copyInto(path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/research/build/01-research/research-after.md'), '.spec/shared/business/voc/research.md');
       copyInto(path.join(websiteRoot, 'inputs'), '.temp/website-inputs');
       copyInto(rec(REC_WS, WEB_SPEC_DIR), WEB_WS_REL + '/' + WEB_SPEC_DIR);
       copyInto(rec(REC_WS, WEB_CONTENT_DIR), WEB_WS_REL + '/' + WEB_CONTENT_DIR);
