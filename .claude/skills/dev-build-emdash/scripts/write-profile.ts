@@ -57,7 +57,7 @@ import {
 } from "./lib/convert-shared";
 import { CodedError } from "./lib/offer-content";
 import { escapeJsString, offerRouteWrites, pinSiteUrl } from "./lib/offer-routes";
-import { existingRouteIsSsr, rewriteStaticRoute, scanRouteFamilies } from "./lib/route-families";
+import { ensurePrerender, existingRouteIsSsr, rewriteStaticRoute, scanRouteFamilies } from "./lib/route-families";
 import { recordStep, resetStepRecords, writeRemovedPaths } from "./lib/step-record";
 import { fileURLToPath } from "node:url";
 
@@ -416,20 +416,31 @@ async function main(): Promise<void> {
   const entryPattern = kit("pattern-emdash-entry-route.astro");
   const aboutPath = path.join(projectDir, "src", "pages", "about.astro");
   const dropAbout = families.aboutDropped;
-  if (families.pagesRouteWritten) {
-    const oneLevel = pinSiteUrl(entryPattern, staticOrigin)
-      .replaceAll("../../emdash/", "../emdash/")
-      .replaceAll("../../layouts/", "../layouts/")
-      .replaceAll("../../components/", "../components/")
-      .replaceAll("[COLLECTION]", "pages");
-    put(path.join("src", "pages", "[slug].astro"), oneLevel);
-    routeRules.push("    '/[slug]': { maxAge: 300, swr: 86400 }, // pages");
-  }
+  if (families.ruleBuilt) {
+    // Rule-built conversions replace every bound dynamic route file with
+    // the one SSR handler that walks route-collections.json per parent.
+    const restRoute = pinSiteUrl(kit("pattern-emdash-rest-route.astro"), staticOrigin);
+    put(path.join("src", "pages", "[...route].astro"), restRoute);
+    for (const parent of [...new Set(families.buckets.map((bucket) => bucket.parent))].sort()) {
+      const pattern = parent === "" ? "/[slug]" : "/" + parent + "/[slug]";
+      routeRules.push("    '" + pattern + "': { maxAge: 300, swr: 86400 }, // " + (parent === "" ? "root entries" : parent));
+    }
+  } else {
+    if (families.pagesRouteWritten) {
+      const oneLevel = pinSiteUrl(entryPattern, staticOrigin)
+        .replaceAll("../../emdash/", "../emdash/")
+        .replaceAll("../../layouts/", "../layouts/")
+        .replaceAll("../../components/", "../components/")
+        .replaceAll("[COLLECTION]", "pages");
+      put(path.join("src", "pages", "[slug].astro"), oneLevel);
+      routeRules.push("    '/[slug]': { maxAge: 300, swr: 86400 }, // pages");
+    }
 
-  for (const family of families.families) {
-    if (family.kind !== "collection") continue;
-    put(family.route, pinSiteUrl(entryPattern, staticOrigin).replaceAll("[COLLECTION]", family.slug));
-    routeRules.push("    '/" + family.dir + "/[slug]': { maxAge: 300, swr: 86400 }, // " + family.dir);
+    for (const family of families.families) {
+      if (family.kind !== "collection") continue;
+      put(family.route, pinSiteUrl(entryPattern, staticOrigin).replaceAll("[COLLECTION]", family.slug));
+      routeRules.push("    '/" + family.dir + "/[slug]': { maxAge: 300, swr: 86400 }, // " + family.dir);
+    }
   }
 
   if (args.offerSlug !== null) {
@@ -470,8 +481,12 @@ async function main(): Promise<void> {
   for (const rel of families.adaptedRoutes) {
     const abs = path.join(projectDir, rel);
     const current = writes.has(rel) ? (writes.get(rel) as string) : readFileSync(abs, "utf8");
-    const rewritten = rewriteStaticRoute(current, abs, projectDir, siteTitle, staticOrigin);
-    if (rewritten !== null) put(rel, rewritten);
+    // A bound storefront rest route stays beside the SSR handler, so it
+    // must opt out of server rendering: prerender = true comes first,
+    // then the usual kept-route rewrite adapts its chrome imports.
+    const pinned = ensurePrerender(current);
+    const rewritten = rewriteStaticRoute(pinned, abs, projectDir, siteTitle, staticOrigin);
+    put(rel, rewritten ?? pinned);
   }
 
   const headers = await loadAnalyticsHeaders(path.resolve(args.analyticsConfig));
@@ -503,9 +518,19 @@ async function main(): Promise<void> {
     await writeFile(abs, content);
     written.push(rel);
   }
-  if (dropAbout) {
+  if (dropAbout && existsSync(aboutPath) && !writes.has("src/pages/about.astro")) {
     rmSync(aboutPath);
     removed.push(path.join("src", "pages", "about.astro"));
+  }
+  // Bound route files the conversion replaces: non-storefront root rest
+  // files, template-bound dynamic files and bound custom page files.
+  for (const rel of families.converterWrites) {
+    if (!rel.startsWith("src/pages/") || !rel.endsWith(".astro")) continue;
+    if (writes.has(rel)) continue;
+    const abs = path.join(projectDir, rel);
+    if (!existsSync(abs)) continue;
+    rmSync(abs);
+    removed.push(rel.split(path.sep).join("/"));
   }
 
   const distDir = path.join(projectDir, "dist");

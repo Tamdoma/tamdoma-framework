@@ -8,7 +8,9 @@
  * request-locals db handle, which anonymous visitors do not get). Each
  * collection is walked in cursor pages; buildSitemapUrls throws
  * SITEMAP_PARTIAL_WALK when a walk comes back short of the collection's
- * published count. Noindex entries are dropped from the walked pages by
+ * published count. Entry paths resolve from route-collections.json, the
+ * served-route record the conversion wrote; a collection absent from the
+ * record emits no URLs. Noindex entries are dropped from the walked pages by
  * an _emdash_seo ID lookup batched with the counts: the list loader
  * never selects _emdash_seo (the SEO fold runs on the single-entry path
  * only), so walked data.seo is always absent and the builder's own
@@ -26,12 +28,15 @@ import { getDb } from "emdash/runtime";
 import { sql } from "kysely";
 
 import entryIds from "../emdash/entry-ids.json";
+import routeCollections from "../emdash/route-collections.json";
 import {
   buildSitemapUrls,
+  entryPattern,
   isCanonicalLocal,
   renderUrlset,
   sitemapCacheHint,
   type CollectionPage,
+  type RouteCollectionsRecord,
   type SitemapEntry,
 } from "../emdash/sitemap-builder";
 import staticRoutesJson from "../emdash/static-routes.json";
@@ -68,19 +73,17 @@ async function walkCollection(
   return [page, ...(await walkCollection(collection, expectedCount, result.nextCursor))];
 }
 
-/** Canonical path for one entry, or null when it is non-canonical. */
+/** Canonical path for one entry, resolved from the served-route record. */
 function resolveEntryPath(
-  urlPattern: string | null,
+  record: RouteCollectionsRecord,
   collection: string,
   entry: SitemapEntry,
 ): string | null {
   const slug = entry.data.slug;
   if (typeof slug !== "string" || slug.length === 0) return null;
-  const pattern = urlPattern ?? `/${collection}/{slug}`;
-  const path = pattern.replaceAll("{slug}", slug);
   // Patterns with tokens this route does not resolve (e.g. {year}) are
   // non-canonical here and drop out of the sitemap.
-  return path.includes("{") ? null : path;
+  return entryPattern(record, collection, slug);
 }
 
 export const GET: APIRoute = async (context) => {
@@ -88,7 +91,7 @@ export const GET: APIRoute = async (context) => {
 
   const collections = await db
     .selectFrom("_emdash_collections")
-    .select(["slug", "url_pattern"])
+    .select("slug")
     .where("has_seo", "=", 1)
     .where("routable", "=", 1)
     .execute();
@@ -137,9 +140,7 @@ export const GET: APIRoute = async (context) => {
     )
   ).flat();
 
-  const patterns = new Map(
-    collections.map((col) => [col.slug, col.url_pattern] as const),
-  );
+  const record = routeCollections as RouteCollectionsRecord;
 
   const origin = context.site?.origin;
   if (!origin) {
@@ -165,11 +166,7 @@ export const GET: APIRoute = async (context) => {
       const rendered =
         entry.data.id === entryIds.home
           ? "/"
-          : resolveEntryPath(
-              patterns.get(page.collection) ?? null,
-              page.collection,
-              entry,
-            );
+          : resolveEntryPath(record, page.collection, entry);
       return rendered !== null && isCanonicalLocal(canonical, origin, rendered);
     });
     dropped.set(
@@ -184,8 +181,7 @@ export const GET: APIRoute = async (context) => {
 
   const urls = buildSitemapUrls(
     pages,
-    (collection, entry) =>
-      resolveEntryPath(patterns.get(collection) ?? null, collection, entry),
+    (collection, entry) => resolveEntryPath(record, collection, entry),
     staticRoutesJson.routes,
     entryIds.home,
   );

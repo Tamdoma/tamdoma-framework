@@ -463,16 +463,43 @@ async function main(): Promise<void> {
     await writeFile(path.join(projectPath, "src", "emdash", "entry-ids.json"), JSON.stringify(entryIds, null, 2) + "\n");
 
     const records: Array<{ route: string; data_file: string; collection: string; entry_id: string; blocks: Array<{ key: string; section_id: string }> }> = [];
+    // Route resolution reads the same served-route record the handler and
+    // sitemap use: parent path -> ordered collection candidates.
+    const recordPath = path.join(projectPath, "src", "emdash", "route-collections.json");
+    const routeCollections = existsSync(recordPath)
+      ? (JSON.parse(readFileSync(recordPath, "utf8")) as { parents?: Record<string, Array<{ collection: string; pattern: string }>> })
+      : { parents: {} };
+    const recordParents = routeCollections.parents ?? {};
+    const resolveRecord = (route: string): { collection: string; slug: string } | null => {
+      const trimmed = route.replace(/^\/+/, "").replace(/\/+$/, "");
+      if (trimmed === "") {
+        return (recordParents[""] ?? []).some((c) => c.collection === "pages") ? { collection: "pages", slug: "home" } : null;
+      }
+      const idx = trimmed.lastIndexOf("/");
+      const parent = idx < 0 ? "" : trimmed.slice(0, idx);
+      const slug = idx < 0 ? trimmed : trimmed.slice(idx + 1);
+      for (const candidate of recordParents[parent] ?? []) {
+        if (seedDataByKey.has(candidate.collection + "/" + slug)) {
+          return { collection: candidate.collection, slug };
+        }
+      }
+      return null;
+    };
     for (const entry of pageMap) {
       const dataFile = entry.data_file;
       if (typeof dataFile !== "string") continue;
       let collection = "";
       let slug = "";
-      if (dataFile.startsWith("src/data/pages/") && dataFile.endsWith(".json")) {
+      const viaRecord = resolveRecord(entry.route);
+      if (viaRecord !== null) {
+        collection = viaRecord.collection;
+        slug = viaRecord.slug;
+      } else if (dataFile.startsWith("src/data/pages/") && dataFile.endsWith(".json")) {
         collection = "pages";
         slug = path.basename(dataFile, ".json");
       } else if (dataFile.startsWith("src/data/") && dataFile.endsWith(".json")) {
-        const family = dataFile.slice("src/data/".length).split("/")[0] as string;
+        const parts = dataFile.slice("src/data/".length).split("/");
+        const family = (parts[0] === "_approved" ? parts[1] : parts[0]) as string;
         // The fill seed's collections are the classification result: a data
         // family without a collection (storefront, kept SSR) maps no entry.
         if (!slugToId.has(toSchemaSlug(family))) continue;
@@ -501,6 +528,7 @@ async function main(): Promise<void> {
       const items = await listCollection(origin, token, collection.slug);
       const offerSlug = (items[0] as ContentItem).slug ?? collection.slug.replace(/_/g, "-");
       const route = "/" + offerSlug;
+      if (records.some((record) => record.route === route)) continue;
       const dataFile = "src/offers/" + offerSlug + "/data/pages/" + offerSlug + ".json";
       const blocks = liveBlocks.map((block: unknown, index: number) => {
         const key = isRecord(block) && typeof block["_key"] === "string" ? (block["_key"] as string) : "block-" + String(index + 1);

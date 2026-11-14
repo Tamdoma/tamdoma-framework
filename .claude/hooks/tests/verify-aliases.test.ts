@@ -421,6 +421,10 @@ test('framework:verify closure preserves fast steps, base verify files and base 
   const allowedOrphans = new Set([
     // prereq-fails: env-presence-only smoke check, out of test:cf-pages-deploy (D8)
     '.claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts',
+    // emdash-routes: conversion tests run under test:emdash-conversion,
+    // which no framework:verify step reaches (D16)
+    '.claude/skills/dev-build-emdash/test/route-buckets.test.ts',
+    '.claude/skills/dev-build-emdash/test/served-rest-routes.test.ts',
   ]);
   const orphaned = findOrphaned(new Set([...baseCoverage.keys()].filter((file) => tree.isFile(file) && !allowedOrphans.has(file))), new Set(currentCoverage.keys()));
 

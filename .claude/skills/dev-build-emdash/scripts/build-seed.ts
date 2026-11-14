@@ -250,6 +250,10 @@ async function main(): Promise<void> {
   const scan = scanRouteFamilies(projectDir, mapsDir, args.offerSlug);
   const collectionSlugs = new Set(scan.families.filter((family) => family.kind === "collection").map((family) => family.slug));
   const storefrontSlugs = new Set(scan.families.filter((family) => family.kind === "storefront").map((family) => family.slug));
+  const buckets = [...scan.buckets];
+  if (args.offerSlug !== null) {
+    buckets.push({ collection: toSchemaSlug(args.offerSlug), pattern: "/{slug}", parent: "", templateType: null, offer: true, routes: [] });
+  }
   const offerPage = args.offerSlug === null ? null : "/" + args.offerSlug;
   const offerCustom = offerPage === null ? undefined : customs.find((c) => c.comp.page === offerPage);
   if (offerPage !== null && offerCustom === undefined) {
@@ -270,18 +274,39 @@ async function main(): Promise<void> {
   for (const { file, comp } of pageCustoms) pageSections.push(...toSections(comp.sections, "custom/" + file));
   const pagePlan = mapSectionsToSchema({ collection: "pages", urlPattern: "/{slug}", group: null, sections: pageSections, blockMap, labels });
 
-  const familyPlans: Array<{ name: string; plan: CollectionSchemaPlan; file: string }> = [];
-  for (const template of templates) {
-    if (!collectionSlugs.has(template.templateType)) continue;
+  // Buckets carry the collection list: legacy mode one bucket per family
+  // dir, rule-built mode one per literal-parent group. The template file
+  // and field plan are looked up by the bucket's owning templateType.
+  const templateByType = new Map<string, (typeof templates)[number]>();
+  for (const template of templates) templateByType.set(template.templateType, template);
+  const plansByType = new Map<string, { plan: CollectionSchemaPlan; file: string; rawType: string }>();
+  const planForType = (type: string): { plan: CollectionSchemaPlan; file: string; rawType: string } => {
+    const existing = plansByType.get(type);
+    if (existing !== undefined) return existing;
+    const template = templateByType.get(type) ?? [...templates].find((t) => t.templateType.toLowerCase() === type);
+    if (template === undefined) {
+      throw new CodedError("TEMPLATE_NO_ROUTE", "no template composition for bucket templateType " + JSON.stringify(type));
+    }
+    const rawType = template.templateType;
+    const file = "templates/" + rawType + ".json";
     const plan = mapSectionsToSchema({
-      collection: template.templateType,
-      urlPattern: "/" + template.templateType + "/{slug}",
+      collection: rawType,
+      urlPattern: "/" + rawType + "/{slug}",
       group: null,
-      sections: toSections(template.sections, "templates/" + template.templateType + ".json"),
+      sections: toSections(template.sections, file),
       blockMap,
       labels,
     });
-    familyPlans.push({ name: template.templateType, plan, file: "templates/" + template.templateType + ".json" });
+    const entry = { plan, file, rawType };
+    plansByType.set(type, entry);
+    return entry;
+  };
+
+  const familyPlans: Array<{ name: string; plan: CollectionSchemaPlan; file: string; bucket: (typeof buckets)[number] }> = [];
+  for (const bucket of buckets) {
+    if (bucket.offer || bucket.templateType === null || bucket.templateType === "pages") continue;
+    const { plan, file, rawType } = planForType(bucket.templateType);
+    familyPlans.push({ name: rawType, plan, file, bucket });
   }
 
   let offerPlan: CollectionSchemaPlan | null = null;
@@ -318,9 +343,28 @@ async function main(): Promise<void> {
   });
 
   const collections: Record<string, unknown>[] = [];
-  collections.push(toCollection(pagePlan, singularFor("pages", pagePlan.collection.label, labels), [kindField]));
-  for (const { name, plan } of familyPlans) collections.push(toCollection(plan, singularFor(name, plan.collection.label, labels), []));
-  if (offerPlan !== null && args.offerSlug !== null) collections.push(toCollection(offerPlan, singularFor(args.offerSlug, offerPlan.collection.label, labels), []));
+  const toBucketCollection = (bucket: (typeof buckets)[number]): Record<string, unknown> => {
+    if (bucket.offer) {
+      if (offerPlan === null || args.offerSlug === null) throw new CodedError("OFFER_COMPOSITION_MISSING", "no offer plan for bucket " + bucket.collection);
+      const base = toCollection(offerPlan, singularFor(args.offerSlug, offerPlan.collection.label, labels), []);
+      // The seed keeps the offer's literal urlPattern; the record's
+      // /{slug} row is the handler/sitemap candidate, not the schema.
+      return { ...base, slug: bucket.collection };
+    }
+    if (bucket.templateType === "pages") {
+      const base = toCollection(pagePlan, singularFor(bucket.collection, pagePlan.collection.label, labels), [kindField]);
+      return { ...base, slug: bucket.collection, urlPattern: bucket.pattern };
+    }
+    const { plan, rawType } = planForType(bucket.templateType as string);
+    const base = toCollection(plan, singularFor(rawType, plan.collection.label, labels), []);
+    return { ...base, slug: bucket.collection, urlPattern: bucket.pattern };
+  };
+  const orderedBuckets = [...buckets].sort((a, b) => {
+    if (a.collection === "pages") return -1;
+    if (b.collection === "pages") return 1;
+    return a.collection.localeCompare(b.collection);
+  });
+  for (const bucket of orderedBuckets) collections.push(toBucketCollection(bucket));
   collections.push({
     slug: "site",
     label: labelFor(labels, "site"),
@@ -351,9 +395,10 @@ async function main(): Promise<void> {
   }
 
   const content: Record<string, unknown[]> = {};
-  const pageEntries: unknown[] = [];
-  for (const { file, comp } of pageCustoms) {
-    const slug = comp.page === "/" ? "home" : comp.page.slice(1);
+  const compByPage = new Map<string, { file: string; comp: CustomComposition }>();
+  for (const { file, comp } of pageCustoms) compByPage.set(comp.page, { file, comp });
+
+  const pageEntryFor = (file: string, comp: CustomComposition, slug: string): unknown => {
     const doc = pageDataDocs.get(comp.page) as Record<string, unknown>;
     const dataSections = (doc["sections"] ?? {}) as Record<string, unknown>;
     const kindRaw = doc["kind"];
@@ -361,22 +406,67 @@ async function main(): Promise<void> {
     if (kindRaw !== undefined && typeof kindRaw !== "string") {
       (entry.data as Record<string, unknown>)["kind"] = kindRaw;
     }
-    pageEntries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
-  }
-  content["pages"] = pageEntries;
+    return { id: entry.id, slug: entry.slug, status: "published", data: entry.data };
+  };
 
-  for (const { name, plan, file } of familyPlans) {
+  const sectionsByType = new Map<string, CompositionSection[]>();
+  const sectionsForType = (rawType: string): CompositionSection[] => {
+    const existing = sectionsByType.get(rawType);
+    if (existing !== undefined) return existing;
+    const sections = loadTemplateSections(mapsDir, rawType);
+    sectionsByType.set(rawType, sections);
+    return sections;
+  };
+
+  for (const bucket of buckets) {
+    if (bucket.offer) continue;
+    const entries: unknown[] = [];
+    if (bucket.templateType === "pages") {
+      for (const route of bucket.routes) {
+        const item = compByPage.get(route.route);
+        if (item === undefined) {
+          throw new CodedError("PAGE_MAP_MISSING", "no custom composition for bucket route " + route.route);
+        }
+        entries.push(pageEntryFor(item.file, item.comp, route.slug));
+      }
+    } else {
+      const { plan, rawType } = planForType(bucket.templateType as string);
+      for (const route of bucket.routes) {
+        if (route.dataFile === null) continue;
+        const doc = JSON.parse(readFileSync(path.join(projectDir, route.dataFile), "utf8")) as Record<string, unknown>;
+        const entry = buildPageEntry(ctx, plan, sectionsForType(rawType), doc, doc, route.slug, "templates/" + rawType + ".json", null);
+        entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
+      }
+    }
+    content[bucket.collection] = entries;
+  }
+
+  // Legacy page-map rows seed family content by data dir the old way: the
+  // rule-built rows above already covered their routes, so this loop only
+  // fills collections whose bucket carried no route list.
+  for (const { name, plan, file, bucket } of familyPlans) {
+    if (bucket.routes.length > 0) continue;
     const dataDir = path.join(projectDir, "src", "data", name);
     const entries: unknown[] = [];
     if (existsSync(dataDir)) {
       for (const dataFile of readdirSync(dataDir).filter((f) => f.endsWith(".json")).sort()) {
         const slug = dataFile.slice(0, -5);
         const doc = JSON.parse(readFileSync(path.join(dataDir, dataFile), "utf8")) as Record<string, unknown>;
-        const entry = buildPageEntry(ctx, plan, loadTemplateSections(mapsDir, name), doc, doc, slug, file, null);
+        const entry = buildPageEntry(ctx, plan, sectionsForType(name), doc, doc, slug, file, null);
         entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
       }
     }
-    content[plan.collection.slug] = entries;
+    content[bucket.collection] = entries;
+  }
+
+  // Legacy page-map rows seed the pages collection from custom
+  // compositions; rule-built buckets already filled theirs per route.
+  if (!scan.ruleBuilt) {
+    const pageEntries: unknown[] = [];
+    for (const { file, comp } of pageCustoms) {
+      pageEntries.push(pageEntryFor(file, comp, comp.page === "/" ? "home" : comp.page.slice(1)));
+    }
+    content["pages"] = pageEntries;
   }
 
   if (offerPlan !== null && args.offerSlug !== null) {
@@ -576,10 +666,36 @@ async function main(): Promise<void> {
   }
 
   const staticRoutes: string[] = [];
-  for (const entry of pageMap) {
-    if (typeof entry.route !== "string" || typeof entry.data_file !== "string") continue;
-    const family = dataFamily(entry.data_file);
-    if (family !== null && storefrontSlugs.has(toSchemaSlug(family))) staticRoutes.push(entry.route);
+  if (scan.ruleBuilt) {
+    for (const family of scan.families) {
+      if (family.kind === "storefront") staticRoutes.push(...family.routes);
+    }
+    staticRoutes.sort();
+  } else {
+    for (const entry of pageMap) {
+      if (typeof entry.route !== "string" || typeof entry.data_file !== "string") continue;
+      const family = dataFamily(entry.data_file);
+      if (family !== null && storefrontSlugs.has(toSchemaSlug(family))) staticRoutes.push(entry.route);
+    }
+  }
+
+  const recordParents: Record<string, Array<{ collection: string; pattern: string }>> = {};
+  for (const bucket of buckets) {
+    const list = recordParents[bucket.parent] ?? [];
+    list.push({ collection: bucket.collection, pattern: bucket.pattern });
+    recordParents[bucket.parent] = list;
+  }
+  for (const list of Object.values(recordParents)) {
+    list.sort((a, b) => {
+      if (a.collection === "pages") return -1;
+      if (b.collection === "pages") return 1;
+      return a.collection.localeCompare(b.collection);
+    });
+  }
+  const routeCollections: { parents: Record<string, Array<{ collection: string; pattern: string }>> } = { parents: {} };
+  if (recordParents[""] !== undefined) routeCollections.parents[""] = recordParents[""];
+  for (const parent of Object.keys(recordParents).filter((p) => p !== "").sort()) {
+    routeCollections.parents[parent] = recordParents[parent] as Array<{ collection: string; pattern: string }>;
   }
 
   const mediaImages = offerMediaPlan(ctx);
@@ -588,6 +704,7 @@ async function main(): Promise<void> {
     [path.join("seed", "seed.json"), JSON.stringify(setupSeed, null, 2) + "\n"],
     [path.join(".emdash", "seed.json"), JSON.stringify(fillSeed, null, 2) + "\n"],
     [path.join("src", "emdash", "static-routes.json"), JSON.stringify({ routes: staticRoutes }, null, 2) + "\n"],
+    [path.join("src", "emdash", "route-collections.json"), JSON.stringify(routeCollections, null, 2) + "\n"],
     [path.join("src", "emdash", "worker-redirects.json"), JSON.stringify({ version: 1, rules: workerRules }, null, 2) + "\n"],
     [path.join("src", "emdash", "redirect-sources.json"), JSON.stringify({ version: 1, sources: redirectSourceRows }, null, 2) + "\n"],
     [path.join(".emdash", "media-plan.json"), JSON.stringify({ version: 1, images: mediaImages }, null, 2) + "\n"],
@@ -620,10 +737,11 @@ async function main(): Promise<void> {
   console.log("build-seed: ok");
 }
 
-/** The src/data/<family>/ segment of a page-map data file, or null when it names no family. */
+/** The src/data/<family>/ segment of a page-map data file, or null when it names no family; an _approved/ segment is skipped. */
 function dataFamily(dataFile: string): string | null {
   const parts = dataFile.split("/");
   if (parts[0] !== "src" || parts[1] !== "data" || parts.length < 3) return null;
+  if (parts[2] === "_approved") return parts[3] ?? null;
   return parts[2] as string;
 }
 
