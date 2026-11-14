@@ -130,6 +130,14 @@ test("static pages and the offer route answer as before", async () => {
   expect(offer.body).toContain("Spring Sale");
 });
 
+test("a dedicated custom page keeps its original body after conversion", async () => {
+  const team = await get("/about/team");
+  expect(team.status).toBe(200);
+  expect(team.body).toContain("Dedicated deep custom page.");
+  expect(readFileSync(path.join(projectDir, "src/pages/about/team.astro"), "utf8"))
+    .toContain("Dedicated deep custom page.");
+}, 120000);
+
 test("the storefront rest file serves /products/skillet from its kept static route", async () => {
   const res = await get("/products/skillet");
   expect(res.status).toBe(200);
