@@ -1971,7 +1971,7 @@ describe('deployed-dilutor-swap live repair', () => {
     expect(receipt.reshared).toEqual([]);
   });
 
-  test('a live pending group drained to empty with no eligible replacement is the selector-exhaustion halt before the write', async () => {
+  test('a live pending group drained to empty with no eligible replacement persists its drain before halting', async () => {
     const repo = makeRepo();
     await liveFixture(repo);
     await republish(repo, 'site-2');
@@ -1985,9 +1985,8 @@ describe('deployed-dilutor-swap live repair', () => {
       withdrawn_dilutors: [{ url: W4, withdrawn_at: '2026-10-01T00:00:00Z', cycle_id: null }]
     });
     // The group's fit row offers nothing beyond the withdrawn W4: the
-    // mutable pending re-enters the selector, exhausts, and halts like a
-    // fresh group — ledger keeps its byte-identical shape past the
-    // recorded withdrawal (review B F2).
+    // mutable pending re-enters the selector, exhausts, and the run
+    // persists its drained list before halting (criterion 3; review B F4).
     writeEligibility(repo, {
       pages: {
         'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B], 'page-d': [OLD_URL, NEW_A, NEW_B] },
@@ -1998,10 +1997,37 @@ describe('deployed-dilutor-swap live repair', () => {
     const halted = await runOpener(repo, W4);
     expect(halted.code).not.toBe(0);
     expect(halted.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
-    expect(halted.stderr).toContain('site-2 replace https://old.example/g');
-    expect(halted.stderr).toContain('pages=page-b');
+    expect(halted.stderr).toContain('site-2/pend-halt');
     const site2 = lastCycle(repo).sites.find((site) => site.site_id === 'site-2')!;
-    expect(site2.ideas[0].idea.candidate_urls).toEqual([W4]);
+    expect(site2.ideas[0].idea.candidate_urls).toEqual([]);
+  });
+
+  test('a swap-made grouped live pending drained by a later swap persists its empty list before halting', async () => {
+    const repo = makeRepo();
+    await liveFixture(repo);
+    // Both pending and withdrawal come from real swap runs (review B F4):
+    // the first swap creates the grouped pending holding only NEW_A, the
+    // second withdraws NEW_A and must persist the drained [] before the
+    // halt, not just the withdrawal.
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A], 'page-d': [OLD_URL, NEW_A] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const first = await runOpener(repo, OLD_URL);
+    expect(first.code, first.stderr).toBe(0);
+    const site1 = lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!;
+    expect(site1.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
+    const halted = await runOpener(repo, NEW_A);
+    expect(halted.code).not.toBe(0);
+    expect(halted.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
+    const ledger = readLedger(repo);
+    const withdrawn = ledger.withdrawn_dilutors as { url: string }[];
+    expect(withdrawn.map((entry) => entry.url)).toEqual([OLD_URL, NEW_A]);
+    const site1After = lastCycle(repo).sites.find((site) => site.site_id === 'site-1')!;
+    expect(site1After.ideas[0].idea.candidate_urls).toEqual([]);
   });
 
   test('a mutable live group drained to empty re-enters the selector and takes the refreshed fit', async () => {
