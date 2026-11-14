@@ -354,8 +354,11 @@ async function stage10(): Promise<void> {
     // just-staged inputs into the consumer so its REC_REL/stage-10/inputs
     // handoff paths resolve.
     seedStage10Consumer(ROOT, CONSUMER);
+    // The capture child must not read the test that judges it (lesson 2026-10-08).
+    fs.rmSync(path.join(CONSUMER, '.claude', 'hooks', 'tests', 'composition-spine.test.ts'), { force: true });
+    fs.rmSync(path.join(CONSUMER, '.claude', 'hooks', 'tests', 'build-routes.test.ts'), { force: true });
 
-    const outPageRel = SPINE_TMP + '/site/src/pages/services/[...slug].astro';
+    const outPageRel = SPINE_TMP + '/site/src/pages/[...service].astro';
     const logRel = SPINE_TMP + '/logs/dev-assemble-batch-b1.log.md';
     const item = {
       unit_id: 'service-template',
@@ -374,7 +377,7 @@ async function stage10(): Promise<void> {
       id: 'spine-assembly-b1',
       mode: 'direct',
       skill: 'dev-assemble-batch',
-      objective: 'Assemble the SERVICE template route for the composition-spine fixture family. Page-data entries are keyed by consumer ID (service-body, trust-stats, service-extras, cta): place each entry in its declared composition section by joining data[consumerId], and gate service-extras behind a presence check (drain-cleaning has no service-extras entry). Render every entry field as visible markup with no silent omissions: blocks headings and content, items service/price pairs, table rows cells, gallery images as figure/img/figcaption elements showing their captions, stats value/label pairs, and all CTA fields (headline, body, ctaText, ctaHref). Render stored entry fields directly; never substitute a derived helper for a stored field. Inline the resolved member list inside getStaticPaths (no shared module-level constants); the route must survive astro build code-splitting. Read each member page-data JSON directly (import statements against ../../data/_approved/services/<slug>.json, never astro:content getCollection — the project has no content collections). Wrap the route in BaseLayout from ../../layouts/BaseLayout.astro and render each section through the matching component in ../../components/sections/ (SectionContent, SectionStats, SectionCta).',
+      objective: 'Assemble the SERVICE family\'s root rest route file for the composition-spine fixture family. Emit each member at its route from the spec\'s members list (the writer-manifest routes). Page-data entries are keyed by consumer ID (service-body, trust-stats, service-extras, cta): place each entry in its declared composition section by joining data[consumerId], and gate service-extras behind a presence check (drain-cleaning has no service-extras entry). Render every entry field as visible markup with no silent omissions: blocks headings and content, items service/price pairs, table rows cells, gallery images as figure/img/figcaption elements showing their captions, stats value/label pairs, and all CTA fields (headline, body, ctaText, ctaHref). Render stored entry fields directly; never substitute a derived helper for a stored field. Inline the resolved member list inside getStaticPaths (no shared module-level constants); the route must survive astro build code-splitting. Read each member page-data JSON directly (import statements against ../data/_approved/services/<slug>.json, never astro:content getCollection — the project has no content collections). Wrap the route in BaseLayout from ../layouts/BaseLayout.astro and render each section through the matching component in ../components/sections/ (SectionContent, SectionStats, SectionCta).',
       inputs: {
         batch_id: 1,
         manifest_path: REC_REL + '/stage-10/inputs/manifest.yaml',
@@ -395,7 +398,7 @@ async function stage10(): Promise<void> {
 
     const produced = path.join(CONSUMER, outPageRel);
     if (!fs.existsSync(produced)) fail('worker did not write ' + produced);
-    copyFile(produced, path.join(recDir, 'output', 'site', 'src', 'pages', 'services', '[...slug].astro'));
+    copyFile(produced, path.join(recDir, 'output', 'site', 'src', 'pages', '[...service].astro'));
     const log = path.join(CONSUMER, logRel);
     if (fs.existsSync(log)) copyFile(log, path.join(recDir, 'output', 'log.md'));
     writeJson(path.join(recDir, 'meta.json'), {
@@ -406,7 +409,7 @@ async function stage10(): Promise<void> {
       revision_hint: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
       launch: { ...LAUNCH, prompt },
     });
-    console.log('stage-10 captured: ' + path.join(recDir, 'output', 'site', 'src', 'pages', 'services', '[...slug].astro'));
+    console.log('stage-10 captured: ' + path.join(recDir, 'output', 'site', 'src', 'pages', '[...service].astro'));
   } finally {
     consumer.dispose();
   }

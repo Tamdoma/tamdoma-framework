@@ -4,5 +4,5 @@ status: in_progress
 units:
   - unit_id: service-template
     unit_type: page
-    path: src/pages/services/[...slug].astro
+    path: src/pages/[...service].astro
     status: pending
