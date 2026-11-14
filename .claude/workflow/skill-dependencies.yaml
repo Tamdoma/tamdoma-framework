@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-11-12'
+last_updated: '2026-11-14'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -314,7 +314,7 @@ input_producers:
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence.md
     producer_skill: write-draft-landing-copy
   site_dist_path:
-    description: Rendered static site tree (zero-JS except one inline menu Escape/focus-leave handler)
+    description: Rendered static site tree (zero-JS)
     format: directory
     output_path_pattern: /seo/satellite-network/[network_id]/[site_id]/07-build/dist
     producer_skill: dev-render-satellite
