@@ -1339,6 +1339,32 @@ describe('predeploy topic stock refresh', () => {
     expect(ledgerAfter.sites.map((site) => [site.site_id, site.domain]), 'domains unchanged').toEqual(ledgerBefore.sites.map((site) => [site.site_id, site.domain]));
   }, { timeout: 300000 });
 
+  test('stock c1: a planned network paused before content-prep (no editorial direction) previews the replan with each changed site\'s whole sitemap as content redo', async () => {
+    await stagePlannedNetwork();
+    rmSync(OWNERSHIP_PATH);
+    for (const siteId of SITE_IDS) {
+      expect(existsSync(join(artifactRoot, siteId, '04-content', 'editorial-direction.json')), siteId + ' has no editorial direction before content-prep').toBe(false);
+    }
+    await prospectiveRefresh();
+    await writeAllEligible(configPath, net00, ledgerPath, NOW_REPLAN, 'plan');
+
+    const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_REPLAN, preview: true });
+    const emits = new Map<string, string[]>();
+    let site: string | null = null;
+    for (const line of report.split('\n')) {
+      const siteMatch = /^site (\S+)$/.exec(line);
+      if (siteMatch !== null) { site = siteMatch[1]; continue; }
+      const emitMatch = /^emit (\S+)$/.exec(line);
+      if (site !== null && emitMatch !== null) emits.set(site, [...(emits.get(site) ?? []), emitMatch[1]]);
+    }
+    expect(emits.size, 'the preview forecasts content redo for the changed sites: ' + report).toBeGreaterThan(0);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_REPLAN });
+    for (const [siteId, paths] of emits) {
+      const slugs = paths.map((path) => path.replace(new RegExp('^' + siteId + '/04-content/pages/'), '').replace(/\.md$/, '')).sort();
+      expect(slugs, siteId + ': nothing is finished, so the whole sitemap emits').toEqual(sitemapOf(siteId).pages.map((page) => page.slug).sort());
+    }
+  }, { timeout: 300000 });
+
   test('stock c2: a repeat prospective run gives byte-identical pool and ownership files, and a different value for an existing id keeps the existing value', async () => {
     await stagePlannedNetwork();
     rmSync(OWNERSHIP_PATH);
