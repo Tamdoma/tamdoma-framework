@@ -55,8 +55,10 @@ import {
   loadTopicOwnership,
   TOPIC_OWNERSHIP_FILENAME,
   TopicOwnershipStop,
+  type OwnershipBinding,
   type TopicOwnership
 } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
+import { networkLiveStatus } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
 
 declare const Bun: { argv: string[] };
 
@@ -409,6 +411,70 @@ function checkObservationsNonEmpty(observations: ObservationsFile): void {
   if (total === 0) schemaInvalid('observations file is empty: every pool array plus citations has zero entries');
 }
 
+// The page-records stock after appending additions to existing (frozen)
+// records: each addition gets the value checks, the merged set the slug and
+// title uniqueness and group minimums. Existing records pass through as frozen.
+function checkedPageRecords(existing: PageRecord[], additions: PageRecordObservation[]): PageRecord[] {
+  const entryError = (entry: string, rule: string): never => schemaInvalid(`${entry}: ${rule}`);
+  const bans = loadPoolSmellBans();
+  const records: PageRecord[] = [...existing];
+  for (const entry of additions) {
+    try {
+      assertValidPageRecord({ ...entry, record_id: entry.slug }, bans);
+    } catch (error) {
+      entryError('page_records ' + (error as PageRecordError).detail, 'record value check failed');
+    }
+    if (!(RECORD_PAGE_KINDS as readonly string[]).includes(entry.page_kind)) {
+      entryError(`page_records ${entry.slug} ${entry.page_kind}`, 'page_kind is not a record page kind');
+    }
+    if (entry.route_key !== 'default' && !(BRAND_ARCHETYPES as readonly string[]).includes(entry.route_key)) {
+      entryError(`page_records ${entry.slug} route_key ${entry.route_key}`, 'route_key is not default or a BRAND_ARCHETYPES entry');
+    }
+    records.push({
+      record_id: entry.slug,
+      subject: entry.subject,
+      title: entry.title,
+      slug: entry.slug,
+      group: entry.group,
+      page_kind: entry.page_kind,
+      route_key: entry.route_key
+    });
+  }
+  const seenSlugs = new Map<string, string>();
+  const seenTitles = new Map<string, string>();
+  const parentGroups = { topic_hub: new Set<string>(), topn_list: new Set<string>() };
+  const childGroups = { article: new Map<string, { count: number; slug: string }>(), comparison: new Map<string, { count: number; slug: string }>() };
+  for (const entry of records) {
+    const slugKey = entry.slug.toLowerCase();
+    if (seenSlugs.has(slugKey)) entryError(`page_records ${entry.slug}`, `record slug duplicates ${seenSlugs.get(slugKey)} case-insensitively`);
+    seenSlugs.set(slugKey, entry.slug);
+    const titleKey = entry.title.toLowerCase();
+    if (seenTitles.has(titleKey)) entryError(`page_records ${entry.slug}`, `record title duplicates ${seenTitles.get(titleKey)} case-insensitively`);
+    seenTitles.set(titleKey, entry.title);
+    if (entry.page_kind === 'topic_hub' || entry.page_kind === 'topn_list') parentGroups[entry.page_kind].add(entry.group);
+    if (entry.page_kind === 'article' || entry.page_kind === 'comparison') {
+      const bucket = childGroups[entry.page_kind];
+      const group = bucket.get(entry.group);
+      if (group === undefined) bucket.set(entry.group, { count: 1, slug: entry.slug });
+      else group.count += 1;
+    }
+  }
+  for (const [childKind, { parent, min }] of Object.entries(GROUP_MINIMUMS)) {
+    const children = childGroups[childKind as keyof typeof childGroups];
+    const parents = parentGroups[parent as keyof typeof parentGroups];
+    for (const [group, { count, slug }] of children) {
+      if (!parents.has(group)) {
+        entryError(`page_records ${slug}`, `group ${group} names no ${parent} record group (dangling group)`);
+      }
+    }
+    for (const group of parents) {
+      const have = children.get(group)?.count ?? 0;
+      if (have < min) entryError(`page_records ${group}`, `group ${group} has ${have} ${childKind} records below minimum ${min}`);
+    }
+  }
+  return records;
+}
+
 function buildFiles(observations: ObservationsFile, outputDir: string, niche: string): Map<string, PoolFile> {
   const files = new Map<string, PoolFile>();
   const poolsDir = join(outputDir, 'pools');
@@ -531,60 +597,7 @@ function buildFiles(observations: ObservationsFile, outputDir: string, niche: st
   geoFile('neighborhoods', 'neighborhoods', 'neighborhoods', geoGroups(observations.neighborhoods));
   geoFile('qa-geo-scopes', 'qa-geo-scopes', 'scopes', geoGroups(observations.qa_geo_scopes));
 
-  const bans = loadPoolSmellBans();
-  const records: PageRecord[] = [];
-  const seenSlugs = new Map<string, string>();
-  const seenTitles = new Map<string, string>();
-  const parentGroups = { topic_hub: new Set<string>(), topn_list: new Set<string>() };
-  const childGroups = { article: new Map<string, { count: number; slug: string }>(), comparison: new Map<string, { count: number; slug: string }>() };
-  for (const entry of observations.page_records) {
-    try {
-      assertValidPageRecord({ ...entry, record_id: entry.slug }, bans);
-    } catch (error) {
-      entryError('page_records ' + (error as PageRecordError).detail, 'record value check failed');
-    }
-    if (!(RECORD_PAGE_KINDS as readonly string[]).includes(entry.page_kind)) {
-      entryError(`page_records ${entry.slug} ${entry.page_kind}`, 'page_kind is not a record page kind');
-    }
-    if (entry.route_key !== 'default' && !(BRAND_ARCHETYPES as readonly string[]).includes(entry.route_key)) {
-      entryError(`page_records ${entry.slug} route_key ${entry.route_key}`, 'route_key is not default or a BRAND_ARCHETYPES entry');
-    }
-    const slugKey = entry.slug.toLowerCase();
-    if (seenSlugs.has(slugKey)) entryError(`page_records ${entry.slug}`, `record slug duplicates ${seenSlugs.get(slugKey)} case-insensitively`);
-    seenSlugs.set(slugKey, entry.slug);
-    const titleKey = entry.title.toLowerCase();
-    if (seenTitles.has(titleKey)) entryError(`page_records ${entry.slug}`, `record title duplicates ${seenTitles.get(titleKey)} case-insensitively`);
-    seenTitles.set(titleKey, entry.title);
-    if (entry.page_kind === 'topic_hub' || entry.page_kind === 'topn_list') parentGroups[entry.page_kind].add(entry.group);
-    if (entry.page_kind === 'article' || entry.page_kind === 'comparison') {
-      const bucket = childGroups[entry.page_kind];
-      const group = bucket.get(entry.group);
-      if (group === undefined) bucket.set(entry.group, { count: 1, slug: entry.slug });
-      else group.count += 1;
-    }
-    records.push({
-      record_id: entry.slug,
-      subject: entry.subject,
-      title: entry.title,
-      slug: entry.slug,
-      group: entry.group,
-      page_kind: entry.page_kind,
-      route_key: entry.route_key
-    });
-  }
-  for (const [childKind, { parent, min }] of Object.entries(GROUP_MINIMUMS)) {
-    const children = childGroups[childKind as keyof typeof childGroups];
-    const parents = parentGroups[parent as keyof typeof parentGroups];
-    for (const [group, { count, slug }] of children) {
-      if (!parents.has(group)) {
-        entryError(`page_records ${slug}`, `group ${group} names no ${parent} record group (dangling group)`);
-      }
-    }
-    for (const group of parents) {
-      const have = children.get(group)?.count ?? 0;
-      if (have < min) entryError(`page_records ${group}`, `group ${group} has ${have} ${childKind} records below minimum ${min}`);
-    }
-  }
+  const records = checkedPageRecords([], observations.page_records);
   const recordsPath = join(poolsDir, 'page-records.json');
   files.set(recordsPath, {
     path: recordsPath,
@@ -987,15 +1000,28 @@ function runRecordedBuild(
   stdout: (chunk: string) => void
 ): number {
   const citationsPath = join(outputDir, 'citations.json');
+  const merged = mergedCitations(observations, outputDir);
+  if (merged === null) {
+    stdout('citations.json unchanged: no new citations\n');
+    return 0;
+  }
+  const tmpPath = `${citationsPath}.tmp-${process.pid}`;
+  writeFileSync(tmpPath, stableJsonForHash(merged.body as JsonValue), 'utf8');
+  renameSync(tmpPath, citationsPath);
+  stdout(`wrote ${citationsPath}\n`);
+  return 0;
+}
+
+// The frozen citations.json with accepted new citation observations
+// appended, checked; null when every observed citation is already frozen.
+function mergedCitations(observations: ObservationsFile, outputDir: string): PoolFile | null {
+  const citationsPath = join(outputDir, 'citations.json');
   const frozen = readPoolFile(citationsPath, { path: citationsPath, need: 0, kind: 'citations', label: 'citations.json' });
   checkPoolFile(frozen, 'FROZEN_POOLS_INVALID');
   const frozenUrls = new Set((frozen.body.citations as Array<{ url: string }>).map((entry) => entry.url.toLowerCase()));
   const fresh = observations.citations.filter((entry) => !frozenUrls.has(entry.url.toLowerCase()));
   assertCitationsAccepted({ ...observations, citations: fresh });
-  if (fresh.length === 0) {
-    stdout('citations.json unchanged: no new citations\n');
-    return 0;
-  }
+  if (fresh.length === 0) return null;
   const added = citationsPoolFile(outputDir, fresh);
   const merged: PoolFile = {
     ...frozen,
@@ -1011,11 +1037,7 @@ function runRecordedBuild(
   };
   checkPoolFile(merged, 'POOLS_SCHEMA_INVALID');
   assertPoolsSmellClean([merged], outputDir);
-  const tmpPath = `${citationsPath}.tmp-${process.pid}`;
-  writeFileSync(tmpPath, stableJsonForHash(merged.body as JsonValue), 'utf8');
-  renameSync(tmpPath, citationsPath);
-  stdout(`wrote ${citationsPath}\n`);
-  return 0;
+  return merged;
 }
 
 interface CliArgs {
@@ -1064,26 +1086,187 @@ function parseArgs(argv: string[]): CliArgs {
   };
 }
 
+const STOCK_NAMES = ['page-records.json', 'qa-topics.json', 'qa-questions.json'] as const;
+type StockName = (typeof STOCK_NAMES)[number];
+// A topic stock file as a write would leave it: its exact bytes and body.
+interface StagedStockFile {
+  bytes: string;
+  body: JsonObject;
+}
+type StagedStock = Record<StockName, StagedStockFile>;
+
+// The binding an ownership record over the staged stock must carry; equals
+// frozenStockBinding once the staged bytes are written.
+function stagedBinding(seedHash: string, stock: StagedStock): OwnershipBinding {
+  return {
+    config_sha256: seedHash,
+    page_records_sha256: sha256(stock['page-records.json'].bytes),
+    qa_topics_sha256: sha256(stock['qa-topics.json'].bytes),
+    qa_questions_sha256: sha256(stock['qa-questions.json'].bytes)
+  };
+}
+
 // Loads the --ownership input and binds it to the draw seed hash and the
-// staged stock bodies (the bytes the build is about to write), before any write.
-function bindStagedOwnership(path: string, config: NetworkConfig, seedHash: string, files: Map<string, PoolFile>, outputDir: string): TopicOwnership {
-  // buildFiles always stages the three stock files.
-  const body = (name: string): JsonObject => (files.get(join(outputDir, 'pools', name)) as PoolFile).body;
-  const records = body('page-records.json');
-  const topics = body('qa-topics.json');
-  const questions = body('qa-questions.json');
+// staged stock (the bytes the build is about to write), before any write.
+function bindStagedOwnership(path: string, config: NetworkConfig, seedHash: string, stock: StagedStock): TopicOwnership {
+  const records = stock['page-records.json'].body;
+  const topics = stock['qa-topics.json'].body;
+  const questions = stock['qa-questions.json'].body;
   return bindTopicOwnership(loadTopicOwnership(path), path, {
-    binding: {
-      config_sha256: seedHash,
-      page_records_sha256: sha256(stableJsonForHash(records)),
-      qa_topics_sha256: sha256(stableJsonForHash(topics)),
-      qa_questions_sha256: sha256(stableJsonForHash(questions))
-    },
+    binding: stagedBinding(seedHash, stock),
     siteIds: config.sites.map((site) => site.site_id),
     recordIds: (records.records as Array<{ record_id: string }>).map((entry) => entry.record_id),
     qaTopics: topics.topics as string[],
     questionSlugs: (questions.questions as Array<{ slug: string }>).map((entry) => entry.slug)
   });
+}
+
+function writeFileAtomic(path: string, bytes: string, stdout: (chunk: string) => void): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const tmpPath = `${path}.tmp-${process.pid}`;
+  writeFileSync(tmpPath, bytes, 'utf8');
+  renameSync(tmpPath, path);
+  stdout(`wrote ${path}\n`);
+}
+
+// Runs the build-mode parity gate over candidate bytes (paths relative to the
+// 00-network dir) materialized under a scratch artifact root, so the shared
+// preview resolves the exact set a write would commit.
+async function scratchGate(
+  candidate: Map<string, string>,
+  config: NetworkConfig,
+  networkConfig: string,
+  outputDir: string,
+  ledgerPath: string,
+  ownership: TopicOwnership,
+  stdout: (chunk: string) => void
+): Promise<number> {
+  const scratch = mkdtempSync(join(tmpdir(), 'pool-parity-'));
+  try {
+    for (const [path, bytes] of candidate) {
+      const target = join(scratch, '00-network', path);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, bytes, 'utf8');
+    }
+    const providersPath = join(outputDir, 'providers.json');
+    if (existsSync(providersPath)) copyFileSync(providersPath, join(scratch, '00-network', 'providers.json'));
+    for (const site of config.sites) {
+      for (const file of ['01-persona/persona.json', '03-ia/sitemap.json']) {
+        const source = join(dirname(outputDir), site.site_id, file);
+        if (existsSync(source)) {
+          const target = join(scratch, site.site_id, file);
+          mkdirSync(dirname(target), { recursive: true });
+          copyFileSync(source, target);
+        }
+      }
+    }
+    return await parityGate({
+      mode: 'build',
+      configRaw: config,
+      networkConfig,
+      outputDir,
+      artifactRoot: scratch,
+      ledgerPath,
+      pages: 'plan',
+      stdout,
+      ownership
+    });
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// One observation list split against the frozen ids: an entry whose id the
+// stock already holds is kept as frozen, the rest append in source order.
+function splitAdditions<T>(file: StockName, entries: T[], frozenIds: string[], idOf: (entry: T) => string): { additions: T[]; lines: string[] } {
+  const known = new Set(frozenIds.map((id) => id.toLowerCase()));
+  return {
+    additions: entries.filter((entry) => !known.has(idOf(entry).toLowerCase())),
+    lines: entries.map((entry) => `${known.has(idOf(entry).toLowerCase()) ? 'keep' : 'append'} ${file} ${idOf(entry)}\n`)
+  };
+}
+
+// predeploy-topic-stock-refresh: a recorded, not-live network's --pages plan
+// research appends sourced topical additions (page records, QA topics, QA
+// questions) to the frozen stock; every other pool file stays as frozen. A
+// plain build writes nothing and prints the candidate binding for the
+// ownership step; an owned build writes the candidate stock, new citations
+// and the ownership record only after the prospective draw fills (C).
+async function runProspectiveBuild(
+  observations: ObservationsFile,
+  config: NetworkConfig,
+  args: CliArgs,
+  seedHash: string,
+  ledgerPath: string,
+  stdout: (chunk: string) => void
+): Promise<number> {
+  const poolsDir = join(args.outputDir, 'pools');
+  const frozenBytes = Object.fromEntries(STOCK_NAMES.map((name) => [name, readFileSync(join(poolsDir, name), 'utf8')])) as Record<StockName, string>;
+  const frozen = Object.fromEntries(STOCK_NAMES.map((name) => [name, JSON.parse(frozenBytes[name]) as JsonObject])) as Record<StockName, JsonObject>;
+  const frozenRecords = frozen['page-records.json'].records as unknown as PageRecord[];
+  const records = splitAdditions('page-records.json', observations.page_records,
+    frozenRecords.flatMap((entry) => [entry.slug, entry.record_id]), (entry) => entry.slug);
+  const topics = splitAdditions('qa-topics.json', observations.qa_topics, frozen['qa-topics.json'].topics as string[], (entry) => entry.value);
+  const questions = splitAdditions('qa-questions.json', observations.qa_questions,
+    (frozen['qa-questions.json'].questions as unknown as QuestionRecord[]).map((entry) => entry.slug), (entry) => entry.slug);
+
+  const appended = (name: StockName, items: JsonValue[], sources: string[]): JsonObject | null => {
+    const body = frozen[name];
+    const key = name === 'page-records.json' ? 'records' : name === 'qa-topics.json' ? 'topics' : 'questions';
+    return items.length === 0 ? null : {
+      ...body,
+      [key]: [...(body[key] as JsonValue[]), ...items],
+      sources: [...new Set([...(body.sources as string[]), ...sources])]
+    };
+  };
+  const changedBodies: Record<StockName, JsonObject | null> = {
+    'page-records.json': records.additions.length === 0 ? null : {
+      ...frozen['page-records.json'],
+      records: checkedPageRecords(frozenRecords, records.additions) as unknown as JsonValue,
+      sources: [...new Set([...(frozen['page-records.json'].sources as string[]), ...sourcesOf(records.additions)])]
+    },
+    'qa-topics.json': appended('qa-topics.json', topics.additions.map((entry) => entry.value), sourcesOf(topics.additions)),
+    'qa-questions.json': appended('qa-questions.json',
+      questions.additions.map(({ question, slug, group }) => ({ question, slug, group })), sourcesOf(questions.additions))
+  };
+  const changed: PoolFile[] = STOCK_NAMES.flatMap((name) => {
+    const body = changedBodies[name];
+    if (body === null) return [];
+    const def = name === 'page-records.json' ? 'page-records' : name === 'qa-topics.json' ? 'qa-topics' : 'qa-questions';
+    const arrayKey = name === 'page-records.json' ? 'records' : name === 'qa-topics.json' ? 'topics' : 'questions';
+    return [{ path: join(poolsDir, name), def, arrayKey, itemSourced: false, label: name, body }];
+  });
+  for (const file of changed) checkPoolFile(file, 'POOLS_SCHEMA_INVALID');
+  assertPoolsSmellClean(changed, args.outputDir);
+  const stock = Object.fromEntries(STOCK_NAMES.map((name) => {
+    const body = changedBodies[name];
+    return [name, body === null ? { bytes: frozenBytes[name], body: frozen[name] } : { bytes: stableJsonForHash(body as JsonValue), body }];
+  })) as StagedStock;
+  // The forecast-era fixtures carry no citation observations; then the
+  // frozen citations.json is neither read nor written.
+  const citations = observations.citations.length === 0 ? null : mergedCitations(observations, args.outputDir);
+
+  for (const line of [...records.lines, ...topics.lines, ...questions.lines]) stdout(line);
+  if (args.ownership === undefined) {
+    stdout(`ownership binding: ${stableJsonForHash(stagedBinding(seedHash, stock) as unknown as JsonValue)}\n`);
+    return 0;
+  }
+  const ownership = bindStagedOwnership(args.ownership, config, seedHash, stock);
+  const candidate = new Map<string, string>(readdirSync(poolsDir, { recursive: true })
+    .map((entry) => join('pools', String(entry)))
+    .filter((path) => statSync(join(args.outputDir, path)).isFile())
+    .map((path) => [path, readFileSync(join(args.outputDir, path), 'utf8')]));
+  const citationsPath = join(args.outputDir, 'citations.json');
+  if (existsSync(citationsPath)) candidate.set('citations.json', readFileSync(citationsPath, 'utf8'));
+  for (const name of STOCK_NAMES) candidate.set(join('pools', name), stock[name].bytes);
+  if (citations !== null) candidate.set('citations.json', stableJsonForHash(citations.body as JsonValue));
+  const gate = await scratchGate(candidate, config, args.networkConfig, args.outputDir, ledgerPath, ownership, stdout);
+  if (gate !== 0) return gate;
+
+  for (const file of changed) writeFileAtomic(file.path, stock[basename(file.path) as StockName].bytes, stdout);
+  if (citations !== null) writeFileAtomic(citationsPath, stableJsonForHash(citations.body as JsonValue), stdout);
+  writeFileAtomic(join(poolsDir, TOPIC_OWNERSHIP_FILENAME), stableJsonForHash(ownership as unknown as JsonValue), stdout);
+  return 0;
 }
 
 function readJsonFile(path: string): unknown {
@@ -1134,6 +1317,13 @@ export async function main(
       schemaInvalid(`observations network_id ${observations.network_id} does not match config ${config.network_id}`);
     }
     checkObservationsNonEmpty(observations);
+    // B7: the planned-network arm splits on the shared live test, never on
+    // a missing ownership file; live networks and maintenance stay
+    // citations-only.
+    if (recorded && args.pages === 'plan' &&
+      !(await networkLiveStatus(config.network_id, config, preLedger as NetworkLedger, dirname(args.outputDir))).live) {
+      return await runProspectiveBuild(observations, config, args, seedHash, ledgerPath, stdout);
+    }
     if (recorded) {
       if (args.ownership !== undefined) {
         throw new HaltError('TOPIC_OWNERSHIP_INVALID', `${args.ownership}: the plan froze pools/; ownership is accepted only before the plan is recorded`);
@@ -1158,49 +1348,20 @@ export async function main(
     }
 
     assertPoolsSmellClean([...files.values()], args.outputDir);
-    const ownership = args.ownership === undefined ? undefined : bindStagedOwnership(args.ownership, config, seedHash, files, args.outputDir);
+    // buildFiles always stages the three stock files.
+    const staged = Object.fromEntries(STOCK_NAMES.map((name) => {
+      const body = (files.get(join(args.outputDir, 'pools', name)) as PoolFile).body;
+      return [name, { bytes: stableJsonForHash(body as JsonValue), body }];
+    })) as StagedStock;
+    const ownership = args.ownership === undefined ? undefined : bindStagedOwnership(args.ownership, config, seedHash, staged);
 
     // Parity gate, with --ownership only (a plain build is a stock freeze
-    // the ownership step judges next): the candidate bytes materialized under
-    // a scratch artifact root so the shared preview resolves the exact set a
-    // write would commit.
+    // the ownership step judges next). The build-mode gate certifies the
+    // prospective draw the plan will emit.
     if (ownership !== undefined) {
-      const scratch = mkdtempSync(join(tmpdir(), 'pool-parity-'));
-      try {
-        for (const file of files.values()) {
-          const target = join(scratch, '00-network', relative(args.outputDir, file.path));
-          mkdirSync(dirname(target), { recursive: true });
-          writeFileSync(target, stableJsonForHash(file.body as JsonValue), 'utf8');
-        }
-        const providersPath = join(args.outputDir, 'providers.json');
-        if (existsSync(providersPath)) copyFileSync(providersPath, join(scratch, '00-network', 'providers.json'));
-        for (const site of config.sites) {
-          for (const file of ['01-persona/persona.json', '03-ia/sitemap.json']) {
-            const source = join(dirname(args.outputDir), site.site_id, file);
-            if (existsSync(source)) {
-              const target = join(scratch, site.site_id, file);
-              mkdirSync(dirname(target), { recursive: true });
-              copyFileSync(source, target);
-            }
-          }
-        }
-        // The build-mode gate only runs before the plan is recorded: it
-        // certifies the prospective draw the plan will emit.
-        const gate = await parityGate({
-          mode: 'build',
-          configRaw: config,
-          networkConfig: args.networkConfig,
-          outputDir: args.outputDir,
-          artifactRoot: scratch,
-          ledgerPath,
-          pages: 'plan',
-          stdout,
-          ownership
-        });
-        if (gate !== 0) return gate;
-      } finally {
-        rmSync(scratch, { recursive: true, force: true });
-      }
+      const candidate = new Map([...files.values()].map((file) => [relative(args.outputDir, file.path), stableJsonForHash(file.body as JsonValue)]));
+      const gate = await scratchGate(candidate, config, args.networkConfig, args.outputDir, ledgerPath, ownership, stdout);
+      if (gate !== 0) return gate;
     }
 
     mkdirSync(args.outputDir, { recursive: true });

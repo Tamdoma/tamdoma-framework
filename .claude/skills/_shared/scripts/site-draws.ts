@@ -791,7 +791,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         qaTopics: stock('qa-topics.json').topics as string[],
         questionSlugs: (stock('qa-questions.json').questions as Array<{ slug: string }>).map((entry) => entry.slug)
       }, isPlanRecorded(args.ledger)
-        ? 'the research route for a planned network arrives with predeploy-topic-stock-refresh'
+        ? 'run arch-discover-providers build-pools.ts --pages plan with --output-dir ' + join(artifact_root, '00-network') + ' per its discovery/topic-ownership step for a planned network: the plain build prints the binding, the owned build (--ownership) writes pools/topic-ownership.json'
         : 'run arch-discover-providers on the finalize route with output_path ' + join(artifact_root, '00-network') + '; its discovery/topic-ownership step writes pools/topic-ownership.json');
     }
     return ownership === undefined ? undefined : ownedRow(ownership, siteId);
