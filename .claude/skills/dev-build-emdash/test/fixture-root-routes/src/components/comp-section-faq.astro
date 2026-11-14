@@ -1,0 +1,26 @@
+---
+/**
+ * Static faq block. Props in, static-shaped, shared with registry routes.
+ */
+interface FaqItem {
+  question?: string;
+  answer?: string;
+}
+interface Props {
+  heading?: string;
+  items?: FaqItem[];
+  [key: string]: unknown;
+}
+const { heading, items = [] } = Astro.props;
+---
+<section class="faq py-8 px-4" data-animate>
+  <div class="max-w-[1200px] mx-auto">
+    {heading && <h2>{heading}</h2>}
+    {items.map((item) => (
+      <div class="faq-item">
+        {item.question && <h3 class="faq-question">{item.question}</h3>}
+        {item.answer && <p class="faq-answer">{item.answer}</p>}
+      </div>
+    ))}
+  </div>
+</section>

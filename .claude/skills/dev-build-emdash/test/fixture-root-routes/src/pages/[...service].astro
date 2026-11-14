@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import bedBugs from '../data/_approved/services/bed-bugs.json';
+import ants from '../data/_approved/services/ants.json';
+import CompHero from '../components/comp-hero.astro';
+import CompSectionBody from '../components/comp-section-body.astro';
+import CompSectionFaq from '../components/comp-section-faq.astro';
+export function getStaticPaths() {
+  return [{params: {service: 'bed-bugs'}}, {params: {service: 'ants'}}];
+}
+const slug = Astro.params.service;
+const data = slug === 'ants' ? ants : bedBugs;
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+<CompHero eyebrow={data.hero.eyebrow} heading={data.hero.heading} subheadline={data.hero.subheadline} body={data.hero.body} ctaText={data.hero.ctaText} ctaHref={data.hero.ctaHref} />
+<CompSectionBody heading={data.story.heading} body={data.story.body} blocks={data.story.blocks} />
+<CompSectionFaq heading={data.faq.heading} items={data.faq.items} />
+</BaseLayout>

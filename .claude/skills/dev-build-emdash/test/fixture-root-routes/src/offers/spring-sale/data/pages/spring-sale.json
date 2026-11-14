@@ -1,0 +1,28 @@
+{
+  "meta": {
+    "title": "Spring Sale | Fixture Site",
+    "description": "Spring sale offer page."
+  },
+  "route": "/spring-sale",
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero",
+      "eyebrow": "Offer",
+      "heading": "Spring Sale",
+      "subheadline": "Limited spring offer.",
+      "body": "",
+      "ctaText": "Claim",
+      "ctaHref": "/spring-sale"
+    },
+    "story": {
+      "sectionId": "story",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "heading": "Offer details",
+      "body": "Offer body with unicode proljeće.\n\nSecond paragraph.",
+      "blocks": []
+    }
+  }
+}

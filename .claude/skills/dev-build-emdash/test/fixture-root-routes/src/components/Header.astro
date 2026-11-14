@@ -1,0 +1,15 @@
+---
+import navigation from '../data/shared/navigation.json';
+const items = navigation.desktop.items;
+---
+<nav aria-label="Primary">
+<ul>
+{items.map((item) => (
+  item.type === 'link' || item.type === 'cta' ? (
+    <li><a href={item.href}>{item.label}</a></li>
+  ) : (
+    <li><span>{item.label}</span></li>
+  )
+))}
+</ul>
+</nav>

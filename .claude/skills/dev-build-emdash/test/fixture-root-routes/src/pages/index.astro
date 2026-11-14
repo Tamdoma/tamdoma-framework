@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import data from '../data/pages/home.json';
+import CompHero from '../components/comp-hero.astro';
+import CompSectionIntro from '../components/comp-section-intro.astro';
+import CompSectionBody from '../components/comp-section-body.astro';
+import CompSectionGallery from '../components/comp-section-gallery.astro';
+import CompSectionFaq from '../components/comp-section-faq.astro';
+import CompContactForm from '../components/comp-contact-form.astro';
+const hero = data.sections.hero;
+const intro = data.sections.intro;
+const story = data.sections.story;
+const gallery = data.sections.gallery;
+const faq = data.sections.faq;
+const contactForm = data.sections.contact_form;
+const cta = data.sections.cta;
+const galleryImages = gallery.images.map((img) => ({ slot: img.slot, mediaPath: { src: img.media_path, alt: img.media_path_alt } }));
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+<CompHero eyebrow={hero.eyebrow} heading={hero.heading} subheadline={hero.subheadline} body={hero.body} ctaText={hero.ctaText} ctaHref={hero.ctaHref} />
+<CompSectionIntro heading={intro.heading} body={intro.body} />
+<CompSectionBody heading={story.heading} body={story.body} blocks={story.blocks} />
+<CompSectionGallery images={galleryImages} items={gallery.items} blocks={gallery.blocks} disclaimer={gallery.disclaimer} />
+<CompSectionFaq heading={faq.heading} items={faq.items} />
+<CompContactForm headline={contactForm.headline} body={contactForm.body} ctaText={contactForm.ctaText} ctaHref={contactForm.ctaHref} />
+<CompContactForm headline={cta.headline} body={cta.body} ctaText={cta.ctaText} ctaHref={cta.ctaHref} />
+</BaseLayout>

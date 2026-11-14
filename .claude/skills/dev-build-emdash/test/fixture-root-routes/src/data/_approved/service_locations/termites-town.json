@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "title": "Termites Amherst | Fixture Site",
+    "description": "Termite treatment in Amherst NY"
+  },
+  "route": "/services/termites/amherst-ny",
+  "featured": false,
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero",
+    "eyebrow": "Locations",
+    "heading": "Termites Amherst",
+    "subheadline": "Termite treatment in Amherst NY",
+    "body": "",
+    "ctaText": "About",
+    "ctaHref": "/about"
+  },
+  "story": {
+    "sectionId": "story",
+    "parseStatus": "structured",
+    "component": "comp-section-body",
+    "heading": "South story",
+    "body": "South ville intro.",
+    "blocks": [
+      {
+        "heading": "List",
+        "content": "- Alpha\n  - Alpha nested\n- Beta",
+        "shape": "bullets"
+      }
+    ]
+  },
+  "faq": {
+    "sectionId": "faq",
+    "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "heading": "South FAQ",
+    "items": [
+      {
+        "question": "When?",
+        "answer": "South answer referencing home."
+      }
+    ]
+  }
+}

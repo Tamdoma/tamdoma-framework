@@ -1,0 +1,40 @@
+$schema: analytics-config-v1
+created: "2026-09-30"
+project_slug: fixture-static-site
+mode: plan
+api_mode: disabled
+container:
+  type: gtm
+  public_id_sink:
+    path: src/data/analytics.public.json
+    key: gtm_container_id
+  load:
+    strategy: async
+    inject: head
+analytics:
+  ga4:
+    enabled: true
+  clarity:
+    enabled: false
+goals: []
+privacy:
+  consent:
+    mode: external_cmp
+    default: denied
+    regions: [eu]
+tracking:
+  page_views:
+    enabled: true
+    spa_mode: false
+  custom_events: []
+security:
+  csp_contributions:
+    - producer: analytics
+      origin: analytics-config
+      directive: default-src
+      source: self
+      request_kind: none
+      applicability: production
+  csp_posture:
+    script_src_inline: true
+    style_src_inline: true

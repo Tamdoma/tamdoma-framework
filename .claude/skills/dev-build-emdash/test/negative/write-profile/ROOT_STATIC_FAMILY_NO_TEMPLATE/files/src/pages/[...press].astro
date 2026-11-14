@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+export function getStaticPaths() {
+  return [{params: {press: 'press/release-one'}}];
+}
+const slug = Astro.params.press;
+---
+<BaseLayout title="Press" description="Press releases">
+<h1>Press: {slug}</h1>
+</BaseLayout>

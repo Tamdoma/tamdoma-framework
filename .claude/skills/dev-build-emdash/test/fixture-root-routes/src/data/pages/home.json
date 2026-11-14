@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "title": "Home | Fixture Site",
+    "description": "Fixture static home page for conversion tests."
+  },
+  "route": "/",
+  "featured": true,
+  "archived": false,
+  "publish_date": "2026-09-01",
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero",
+      "eyebrow": "Fixture",
+      "heading": "Home hero heading",
+      "subheadline": "Home hero subheadline with unicode čćžšđ.",
+      "body": "Hero body first paragraph.\n\nHero body second paragraph about the site.",
+      "ctaText": "About us",
+      "ctaHref": "/about"
+    },
+    "intro": {
+      "sectionId": "intro",
+      "parseStatus": "structured",
+      "component": "comp-section-intro",
+      "heading": "Intro heading",
+      "body": "Prvi odlomak s dijakritikom: čćžšđ ĆČŽŠĐ.\n\nDrugi odlomak s unutarnjom i vanjskom poveznicom."
+    },
+    "story": {
+      "sectionId": "story",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "heading": "Story heading",
+      "body": "Story body intro.",
+      "blocks": [
+        {
+          "heading": "Table block",
+          "content": "Col1 Col2 shows A B and C D.",
+          "shape": "table"
+        },
+        {
+          "heading": "List block",
+          "content": "- Item 1\n  - Nested 1a\n  - Nested 1b\n- Item 2\n  - Nested 2a",
+          "shape": "bullets"
+        }
+      ]
+    },
+    "gallery": {
+      "sectionId": "gallery",
+      "parseStatus": "structured",
+      "component": "comp-section-gallery",
+      "images": [
+        {
+          "slot": "main",
+          "media_path": "/images/gallery-1.jpg",
+          "media_path_alt": "Gallery image alt text"
+        },
+        {
+          "slot": "secondary",
+          "media_path": "/images/gallery-2.jpg",
+          "media_path_alt": "Gallery image alt text"
+        }
+      ],
+      "items": [
+        {
+          "title": "Project one",
+          "description": "Gallery item description referencing about."
+        }
+      ],
+      "blocks": [],
+      "disclaimer": ""
+    },
+    "faq": {
+      "sectionId": "faq",
+      "parseStatus": "structured",
+      "component": "comp-section-faq",
+      "heading": "FAQ heading",
+      "items": [
+        {
+          "question": "What is this?",
+          "answer": "First answer paragraph with unicode žš.\n\nSecond answer paragraph."
+        }
+      ]
+    },
+    "contact_form": {
+      "sectionId": "contact_form",
+      "parseStatus": "structured",
+      "component": "comp-contact-form",
+      "headline": "Contact us",
+      "body": "Form intro text.",
+      "ctaText": "Send message",
+      "ctaHref": "/about",
+      "form_id": "test-form-123"
+    },
+    "cta": {
+      "sectionId": "cta",
+      "parseStatus": "structured",
+      "component": "comp-section-cta",
+      "headline": "CTA headline",
+      "body": "CTA body text.",
+      "ctaText": "Read about",
+      "ctaHref": "/about"
+    }
+  },
+  "fixture_notes": "Check-5 shape anchors only, never rendered: inline [about link](/about), a table | Col1 | Col2 |\n| --- | --- |\n| A | B |, and a nested\n  - list item."
+}

@@ -1,0 +1,22 @@
+---
+/**
+ * Static hero section. Props in, static-shaped, shared with registry routes.
+ */
+interface Props {
+  eyebrow?: string;
+  heading?: string;
+  subheadline?: string;
+  body?: string;
+  ctaText?: string;
+  ctaHref?: string;
+  [key: string]: unknown;
+}
+const { eyebrow, heading, subheadline, body, ctaText, ctaHref } = Astro.props;
+---
+<section class="hero">
+  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  {heading && <h1>{heading}</h1>}
+  {subheadline && <p class="subheadline">{subheadline}</p>}
+  {body && <p class="hero-body">{body}</p>}
+  {ctaText && ctaHref && <a class="hero-cta" href={ctaHref}>{ctaText}</a>}
+</section>

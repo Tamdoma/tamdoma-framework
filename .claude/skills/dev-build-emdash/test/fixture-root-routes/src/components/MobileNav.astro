@@ -1,0 +1,17 @@
+---
+import navigation from '../data/shared/navigation.json';
+const items = navigation.desktop.items;
+---
+<nav aria-label="Mobile">
+<ul>
+{items.map((item) => (
+  <li>
+    {item.type === 'link' || item.type === 'cta' ? (
+      <a href={item.href}>{item.label}</a>
+    ) : (
+      <details><summary>{item.label}</summary></details>
+    )}
+  </li>
+))}
+</ul>
+</nav>

@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import bedBugs from '../data/_approved/services/bed-bugs.json';
+export const prerender = false;
+const slug = Astro.params.service;
+const data = bedBugs;
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+<h1>{data.meta.title}</h1>
+</BaseLayout>

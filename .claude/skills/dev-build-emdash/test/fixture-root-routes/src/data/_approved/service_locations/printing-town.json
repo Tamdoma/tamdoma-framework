@@ -1,0 +1,46 @@
+{
+  "meta": {
+    "title": "3D Printing Amherst | Fixture Site",
+    "description": "3D printing service in Amherst NY"
+  },
+  "route": "/3d-printing/amherst-ny",
+  "featured": true,
+  "publish_date": "2026-08-15",
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero",
+    "eyebrow": "Locations",
+    "heading": "3D Printing Amherst",
+    "subheadline": "3D printing service in Amherst NY",
+    "body": "",
+    "ctaText": "About",
+    "ctaHref": "/about"
+  },
+  "story": {
+    "sectionId": "story",
+    "parseStatus": "structured",
+    "component": "comp-section-body",
+    "heading": "North story",
+    "body": "North town intro with unicode \u0161\u0111.\n\nSecond paragraph about the town.",
+    "blocks": [
+      {
+        "heading": "Facts",
+        "content": "Value metric: 100 jobs.",
+        "shape": "card-grid"
+      }
+    ]
+  },
+  "faq": {
+    "sectionId": "faq",
+    "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "heading": "North FAQ",
+    "items": [
+      {
+        "question": "Where?",
+        "answer": "North town answer."
+      }
+    ]
+  }
+}

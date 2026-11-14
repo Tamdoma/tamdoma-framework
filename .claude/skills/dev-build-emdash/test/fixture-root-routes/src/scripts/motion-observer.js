@@ -1,0 +1,75 @@
+/* global document, window, IntersectionObserver, getComputedStyle */
+
+const motionSelector = '[data-animate]';
+const visibleClass = 'motion-visible';
+const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
+const armedAttribute = 'data-motion-armed';
+
+let activeObserver = null;
+
+function staggerStepMs() {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--motion-stagger-step').trim();
+  const match = /^(\d+(?:\.\d+)?)(ms|s)$/.exec(raw);
+  if (!match) return 0;
+  return Number(match[1]) * (match[2] === 's' ? 1000 : 1);
+}
+
+function normalizeDelay(value, index, stepMs) {
+  if (value) {
+    return /^\d+(\.\d+)?$/.test(value) ? `${Number(value) * 1000}ms` : value;
+  }
+
+  return `${index * stepMs}ms`;
+}
+
+function revealElement(element) {
+  element.classList.add(visibleClass);
+}
+
+export function initMotion() {
+  teardownMotion();
+
+  const armed = [];
+  try {
+    const elements = Array.from(document.querySelectorAll(motionSelector));
+    if (window.matchMedia(reducedMotionQuery).matches) {
+      elements.forEach(revealElement);
+      return;
+    }
+
+    const stepMs = staggerStepMs();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries
+          .filter((entry) => entry.isIntersecting)
+          .forEach((entry) => {
+            revealElement(entry.target);
+            observer.unobserve(entry.target);
+          });
+      },
+      { rootMargin: '0px 0px -10% 0px', threshold: 0.1 }
+    );
+    activeObserver = observer;
+
+    elements.forEach((element, index) => {
+      element.setAttribute(armedAttribute, '');
+      armed.push(element);
+      element.style.setProperty('--motion-delay', normalizeDelay(element.dataset.delay, index, stepMs));
+      observer.observe(element);
+    });
+  } catch (error) {
+    armed.forEach((element) => element.removeAttribute(armedAttribute));
+    throw error;
+  }
+}
+
+export function teardownMotion() {
+  document.querySelectorAll(motionSelector).forEach((element) => {
+    element.removeAttribute(armedAttribute);
+    element.style.removeProperty('--motion-delay');
+  });
+  if (activeObserver) {
+    activeObserver.disconnect();
+    activeObserver = null;
+  }
+}

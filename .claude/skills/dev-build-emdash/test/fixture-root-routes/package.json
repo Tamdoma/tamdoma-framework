@@ -1,0 +1,29 @@
+{
+  "name": "fixture-static-site",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "astro": "7.3.3",
+    "@astrojs/svelte": "9.0.1",
+    "svelte": "5.57.0",
+    "@astrojs/sitemap": "3.7.4",
+    "sharp": "0.35.4",
+    "tailwindcss": "4.3.3",
+    "@tailwindcss/vite": "4.3.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.10",
+    "typescript": "6.0.3",
+    "wrangler": "4.143.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

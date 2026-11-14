@@ -1,0 +1,47 @@
+{
+  "version": "1.0.0",
+  "origin": "https://fixture-static.test",
+  "route_patterns": [
+    "/",
+    "/about",
+    "/locations/[slug]",
+    "/products/[slug]",
+    "/categories/[slug]"
+  ],
+  "entries": [
+    {
+      "source": "/old-about",
+      "disposition": "redirect",
+      "target": "/about",
+      "reason": "Old about page moved to /about"
+    },
+    {
+      "source": "/old-services",
+      "disposition": "merged",
+      "target": "/about",
+      "reason": "Services content merged into /about"
+    },
+    {
+      "source": "/old.html",
+      "disposition": "redirect",
+      "target": "/about",
+      "reason": "Legacy static page moved to /about"
+    },
+    {
+      "source": "/partner",
+      "disposition": "external",
+      "target": "https://example.com/partner",
+      "reason": "Partner content moved off site"
+    },
+    {
+      "source": "/about",
+      "disposition": "live-route"
+    },
+    {
+      "source": "/admin",
+      "disposition": "excluded",
+      "confirmed": true,
+      "reason": "Admin area never public"
+    }
+  ]
+}

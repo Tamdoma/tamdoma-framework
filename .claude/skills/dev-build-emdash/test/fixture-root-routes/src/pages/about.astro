@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import data from '../data/pages/about.json';
+import CompHero from '../components/comp-hero.astro';
+import CompSectionBody from '../components/comp-section-body.astro';
+import CompSectionCta from '../components/comp-section-cta.astro';
+const hero = data.sections.hero;
+const story = data.sections.story;
+const cta = data.sections.cta;
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+<CompHero eyebrow={hero.eyebrow} heading={hero.heading} subheadline={hero.subheadline} body={hero.body} ctaText={hero.ctaText} ctaHref={hero.ctaHref} />
+<CompSectionBody heading={story.heading} body={story.body} blocks={story.blocks} />
+<CompSectionCta headline={cta.headline} body={cta.body} ctaText={cta.ctaText} ctaHref={cta.ctaHref} />
+</BaseLayout>
