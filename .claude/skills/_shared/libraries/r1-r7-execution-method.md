@@ -161,7 +161,7 @@ Named template type — Project-defined (e.g., SERVICE, LOCATION, PRODUCT, CATEG
 
   Homepage, About, Pricing, 404, and local Contact pages are `CUSTOM`; dynamic route pages take the named template type matching their TYPE; legal pages are `SECONDARY`; when uncertain, `CUSTOM`. The named TYPE registry per scope: Local — `HOME, CUSTOM, LOCATION, SERVICE-AREA, SERVICE, SERVICE-LOCATION, SERVICE-AREA-COMBO, SECONDARY`; National — `HOME, CUSTOM, SOLUTION, INDUSTRY, RESOURCE, SECONDARY`; E-commerce — `HOME, CUSTOM, PRODUCT, CATEGORY, COLLECTION, BUYING-GUIDE, COMPARISON, FUNCTIONAL, SECONDARY`.
 - **Content-hub model** (pillar-spoke): a broad pillar is the hub for a topic cluster; 3–5 pillars, 5–10 spokes each (target 7–8). Every spoke links to its pillar (non-negotiable); the pillar links to all spokes. One primary keyword per page to avoid cannibalization.
-- **URL depth**: Local 2 levels (SERVICE-LOCATION / SERVICE-AREA-COMBO may reach 3); National 3 (deep resource hierarchies 4); E-commerce 3 (deep catalogs 4–5).
+- **URL depth**: follows the URL Rule in arch-create-ia `kit/contracts.md`.
 - **Geo-hierarchy** (SAB): pages target one geo level up from the physical base — the county, not the city — with the base in parentheses: `[service] [county] ([base location])`. One SERVICE-AREA page per county, home county first.
 
 **Keyword-format rules (by scope and page type):**

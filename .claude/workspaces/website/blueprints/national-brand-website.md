@@ -705,7 +705,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Key Differences from Local:**
 - Solution-first navigation (not location-first)
 - Content hub architecture (pillar + spoke pages)
-- Deeper URL hierarchy (3-4 levels vs 2-3)
+- Solution, industry and resource hubs, with URLs per the URL Rule in arch-create-ia `kit/contracts.md`
 - Industry vertical pages alongside solution pages
 - Resource/blog section architecture
 

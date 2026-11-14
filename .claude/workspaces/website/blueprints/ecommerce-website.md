@@ -716,7 +716,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 3. `mapping/product-catalog` -- builds catalog taxonomy (departments -> categories -> products)
 4. `mapping/commerce-pages` -- defines functional pages (cart, checkout, account)
 5. `mapping/buying-guides` -- plans content-commerce pages (guides, comparisons)
-6. `structure/url-design` -- URL hierarchy (max 3-5 levels for deep catalog)
+6. `structure/url-design` -- URLs per the URL Rule in arch-create-ia `kit/contracts.md`
 7. `output/site-tree-diagram` -- ASCII tree with e-commerce emojis
 
 **Key Differences from National:**
@@ -724,7 +724,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Catalog taxonomy architecture (departments -> categories -> subcategories)
 - Commerce functional pages (cart, checkout, account, wishlist, order tracking)
 - Content-commerce integration (buying guides link to products)
-- Deeper URL hierarchy (3-5 levels for large catalogs vs 3-4)
+- Catalog depth lives in taxonomy, breadcrumbs and navigation, not the URL path (the URL Rule in arch-create-ia `kit/contracts.md`)
 - Faceted navigation considerations for category pages
 - Canonical URL strategy for product variants (color, size)
 
