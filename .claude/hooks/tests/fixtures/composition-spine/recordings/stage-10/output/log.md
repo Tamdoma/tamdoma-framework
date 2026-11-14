@@ -7,12 +7,10 @@ units:
   - unit_id: service-template
     result: done
     outputs:
-      - .temp/proof-34b/spine/site/src/pages/services/[...slug].astro
-    findings:
-      - "Component prop/slot interfaces for BaseLayout, SectionContent, SectionStats, SectionCta were not readable in this batch; route passes background and renders content as slot children."
-      - "Gallery img width/height (800x600) are placeholder dimensions; no stored dimensions exist in page data."
+      - .temp/proof-34b/spine/site/src/pages/[...service].astro
+    findings: []
 inventory:
-  - .temp/proof-34b/spine/site/src/pages/services/[...slug].astro
+  - .temp/proof-34b/spine/site/src/pages/[...service].astro
 local_plans:
   - phases/page-assembly
 ---
@@ -23,26 +21,25 @@ Turns: 2 (no lookup rounds).
 
 ## service-template
 
-Route: `src/pages/services/[...slug].astro`. Branch: named template family SERVICE, legacy mode (no `content_atoms`).
+Root rest route `src/pages/[...service].astro`, param `service` (family key `service`). Members inlined inside `getStaticPaths`: plumbing at `/services/plumbing`, drain-cleaning at `/services/drain-cleaning`. Page data imported directly from `../data/_approved/services/<slug>.json` and passed as props. No content collections, no module-level member constants.
 
-- Members inlined in `getStaticPaths`: plumbing, drain-cleaning (from composition `pages[]`). Data read by static import from `../../data/_approved/services/<slug>.json`. No `astro:content`.
-- Sections in composition order, joined by consumer ID `data[consumerId]`:
-  1. `service-body` -> SectionContent (base): blocks heading/content via `sectionParts` + `md()`, items service/price pairs, table rows/cells.
-  2. `trust-stats` -> SectionStats (card): stored `stats` value/label pairs, blocks (empty) via `sectionParts`.
-  3. `service-extras` -> SectionContent (base), gated on presence (absent on drain-cleaning): blocks, images as figure/img/figcaption with captions.
-  4. `cta` -> SectionCta (elevated): headline, body (`md()`), ctaText, ctaHref, blocks.
-- Excluded metadata keys: `sectionId`, `parseStatus`, `component`.
-- Wrapped in BaseLayout; title from first service-body block heading, description from cta body (no `meta` in data).
+Sections in composition order, joined by consumer ID on `data[consumerId]`:
 
-## Unrendered keys
+1. `service-body` via SectionContent (background base): blocks heading + content, items service/price, rows cells.
+2. `trust-stats` via SectionStats (background card): stored `stats` value/label pairs from page data, blocks (empty).
+3. `service-extras` via SectionContent (background base), gated on presence (absent on drain-cleaning): blocks, plus images as figure/img/figcaption with caption, slot and source as data attributes.
+4. `cta` via SectionCta (background elevated): headline, body, ctaText, ctaHref, plus blocks.
 
-None.
+Block access goes through `sectionParts` from `src/utils/section-content.ts`. Prose renders through `md()`, table cells through `mdInline()`.
 
-## Bindings
+Bindings:
 
-- route `/services/plumbing/`, data_file `src/data/_approved/services/plumbing.json`, template `src/layouts/BaseLayout.astro`, sources sorted: layout, data, route file.
-- route `/services/drain-cleaning/`, data_file `src/data/_approved/services/drain-cleaning.json`, template `src/layouts/BaseLayout.astro`, sources sorted: layout, data, route file.
+- `{route: /services/plumbing, data_file: src/data/_approved/services/plumbing.json, template: src/layouts/BaseLayout.astro, sources: [src/data/_approved/services/plumbing.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro], unit_id: plumbing}`
+- `{route: /services/drain-cleaning, data_file: src/data/_approved/services/drain-cleaning.json, template: src/layouts/BaseLayout.astro, sources: [src/data/_approved/services/drain-cleaning.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro], unit_id: drain-cleaning}`
 
-## Not verified
+Assumptions (component sources were not in the read set):
 
-No `astro build` run in this batch. Component interfaces and `sectionParts` return shape were assumed (`{heading, content}`), not read.
+- SectionContent, SectionStats and SectionCta accept a `background` prop and render the default slot. Section markup is passed as slot children.
+- BaseLayout is called with no props. The page data has no `meta` entry to supply a title.
+
+Unrendered keys: none. `sectionId`, `parseStatus` and `component` are metadata.

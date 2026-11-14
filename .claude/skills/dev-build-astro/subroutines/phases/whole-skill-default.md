@@ -156,7 +156,7 @@ Documentation only; execute the process below inline.
 
 **Membership branching** (classes come from `family-membership.ts check`, never from `pageType`):
 - Resolved `custom` members -> read composition JSON from `composition_maps_path/custom/[slug].json`, use specified components in specified order. **Each CUSTOM page gets its own `.astro` file.**
-- Resolved members of a named template family -> read template composition from `composition_maps_path/templates/[type].json`, use `[slug].astro` with Content Collections emitting exactly that family's `pages[]` members
+- Resolved members of a named template family -> read template composition from `composition_maps_path/templates/[type].json`, write the family's root rest route file per Named Template Types step 2 in the [page-assembly subroutine](page-assembly.md), emitting exactly that family's `pages[]` members at their writer-manifest routes
 - Resolved `secondary` members -> prose wrapper (minimal chrome + markdown content)
 
 > **VIOLATION: CUSTOM pages in slug routes.** NEVER use `[slug].astro` or `[...slug].astro` for CUSTOM pages. Each CUSTOM page has a unique composition and MUST receive a dedicated page file. Collapsing CUSTOM pages into a shared dynamic route causes data key mismatches, empty sections, and rendering failures. See the Page File Strategy Gate in the [page-assembly subroutine](page-assembly.md). Enforced by Check 18 in the architecture verifier.
@@ -385,7 +385,7 @@ units:
   - unit_id: exhaust-fan-installation
     unit_type: service-page
     path: service-pages/exhaust-fan-installation.md
-    route: /services/exhaust-fan-installation
+    route: /exhaust-fan-installation
     status: complete
 ```
 
@@ -567,15 +567,22 @@ export interface ServicePageContent {
 
 ```typescript
 // src/data/services/_registry.ts
-// MEMBERS is the family's resolved member unit_ids — the template
-// composition's pages[] via family-membership.ts check. Folder globs and
-// data files never add members.
-const MEMBERS = ['exhaust-fan-installation', 'lighting-installation'];
+// MEMBERS is the family's resolved members — the template composition's
+// pages[] via family-membership.ts check — each with its writer-manifest
+// route. Folder globs and data files never add members.
+const MEMBERS: Array<{ slug: string; route: string }> = [
+  { slug: 'exhaust-fan-installation', route: '/exhaust-fan-installation' },
+  { slug: 'lighting-installation', route: '/lighting-installation' },
+];
 
 const modules = import.meta.glob('./*.ts');
 
 export function listServiceSlugs(): string[] {
-  return [...MEMBERS].sort();
+  return MEMBERS.map((m) => m.slug).sort();
+}
+
+export function listServiceRoutes(): Array<{ slug: string; route: string }> {
+  return [...MEMBERS].sort((a, b) => a.slug.localeCompare(b.slug));
 }
 
 export async function loadServiceBySlug(slug: string) {
@@ -919,15 +926,20 @@ When rendering service pages with writer content (from Phase 4C), use the regist
 
 ```astro
 ---
-import Layout from '../../layouts/Layout.astro';
-import { listServiceSlugs, loadServiceBySlug } from '../../data/services/_registry';
+// src/pages/[...service].astro
+import Layout from '../layouts/Layout.astro';
+import { listServiceRoutes, loadServiceBySlug } from '../data/services/_registry';
+import serviceRoutes from '../data/shared/service-family-routes.json';
 
-export async function getStaticPaths() {
-  // Resolved member list only — never enumerate the data folder.
-  return listServiceSlugs().map((slug) => ({ params: { slug } }));
+export function getStaticPaths() {
+  // Resolved members at their writer-manifest routes — never enumerate the data folder.
+  return listServiceRoutes().map(({ slug, route }) => ({
+    params: { service: route.replace(/^\/+|\/+$/g, '') },
+    props: { slug },
+  }));
 }
 
-const { slug } = Astro.params;
+const { slug } = Astro.props;
 const service = await loadServiceBySlug(slug);
 ---
 
@@ -1044,9 +1056,9 @@ const service = await loadServiceBySlug(slug);
       <div class="container-section">
         <h2 class="heading-display text-2xl text-role-heading mb-6">Related Services</h2>
         <div class="flex flex-wrap gap-4">
-          {service.relatedServices.map((slug) => (
-            <a href={`/services/${slug}`} class="btn-secondary px-4 py-2">
-              {slug.replace(/-/g, ' ')}
+          {serviceRoutes.filter((r) => service.relatedServices.includes(r.slug)).map((r) => (
+            <a href={r.href} class="btn-secondary px-4 py-2">
+              {r.label}
             </a>
           ))}
         </div>
@@ -1067,7 +1079,7 @@ After assembling ALL pages in Phase 10, audit data key render coverage:
    - Confirm each remaining key is referenced in the page template's component props
    - Flag any orphan key as a blocking issue
 
-2. For each **dynamic-route template page** (`[slug].astro`, `[...slug].astro`):
+2. For each **dynamic-route template page** (`[...<param>].astro`):
    - Enumerate all slugs from the registry (`listServiceSlugs()` or equivalent)
    - For each slug, resolve its data module and enumerate render-eligible keys
    - Confirm each key is referenced in the shared template's component render calls

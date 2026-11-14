@@ -1,0 +1,18 @@
+{
+  "session_id": "3a7383bd-e26f-415c-b595-bde6eb71d162",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/3a7383bd-e26f-415c-b595-bde6eb71d162.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-action",
+  "prompt_id": "470f6cbb-9c4a-492a-b718-68b5bf3616cf",
+  "permission_mode": "auto",
+  "agent_id": "a4b99f033571dee91",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/3a7383bd-e26f-415c-b595-bde6eb71d162/subagents/agent-a4b99f033571dee91.jsonl",
+  "last_assistant_message": "DONE\nLog: .temp/proof-34b/spine/logs/dev-assemble-batch-b1.log.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

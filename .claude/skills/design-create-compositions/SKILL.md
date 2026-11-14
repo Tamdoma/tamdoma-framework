@@ -314,8 +314,8 @@ When `navigation.md` exists alongside the IA deliverable (checked in Step 2), pr
             "header": "Residential",
             "headerClickable": false,
             "items": [
-              { "label": "Plumbing", "href": "/services/plumbing" },
-              { "label": "Electrical", "href": "/services/electrical" }
+              { "label": "Plumbing", "href": "/plumbing" },
+              { "label": "Electrical", "href": "/electrical" }
             ]
           }
         ]
@@ -332,7 +332,7 @@ When `navigation.md` exists alongside the IA deliverable (checked in Step 2), pr
       {
         "heading": "Services",
         "links": [
-          { "label": "Plumbing", "href": "/services/plumbing" }
+          { "label": "Plumbing", "href": "/plumbing" }
         ]
       }
     ]

@@ -19,7 +19,7 @@ type UnitType =
   | 'case-study-page' | 'resource-page' | 'product-page' | 'category-page'
   | 'buying-guide' | 'comparison-page' | 'commerce-functional' | 'custom-page';
 
-export type IaRow = { name: string; route: string; type: string; keyword: string };
+export type IaRow = { name: string; route: string; type: string; keyword: string; prefix: string };
 export type MappedPage = {
   unit_id: string;
   route: string;
@@ -107,7 +107,8 @@ export function parseIaRows(text: string): IaRow[] {
   }
   for (const line of candidates) {
     if (!line.includes('|')) continue;
-    const body = line.replace(/^[\s│├└─-]+/, '');
+    const prefix = line.match(/^[\s│├└─-]*/)![0];
+    const body = line.slice(prefix.length);
     const fields = body.split('|').map((field) => field.trim());
     if (fields.length < 4 || !fields[1].startsWith('/')) continue;
     // Legend/format rows repeat the column syntax (e.g. 'Line format: Page Name | /url/ | TYPE | ...').
@@ -116,7 +117,7 @@ export function parseIaRows(text: string): IaRow[] {
     const key = `${fields[1]} ${fields[2]}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    rows.push({ name, route: fields[1], type: fields[2], keyword: fields[4] ?? '' });
+    rows.push({ name, route: fields[1], type: fields[2], keyword: fields[4] ?? '', prefix });
   }
   return rows;
 }
@@ -147,6 +148,12 @@ export function classify(row: IaRow, scope: Scope, hasEcommerce: boolean): UnitT
   return typed?.unitType ?? null;
 }
 
+const TREE_MARK = /[│├└─]/;
+
+const childFlags = (rows: readonly IaRow[]): boolean[] => rows.some((row) => TREE_MARK.test(row.prefix))
+  ? rows.map((row, index) => index + 1 < rows.length && rows[index + 1].prefix.length > row.prefix.length)
+  : rows.map((row) => rows.some((other) => other !== row && strictDescendant(row.route, other.route)));
+
 export function mapRows(rows: readonly IaRow[], scope: Scope, hasEcommerce: boolean): MappedPage[] {
   const ids: Map<string, string> = new Map();
   const used: Set<string> = new Set();
@@ -162,7 +169,8 @@ export function mapRows(rows: readonly IaRow[], scope: Scope, hasEcommerce: bool
     ids.set(row.route, id);
     used.add(id);
   }
-  return rows.map((row): MappedPage => {
+  const children: boolean[] = childFlags(rows);
+  return rows.map((row, index): MappedPage => {
     const unitType = classify(row, scope, hasEcommerce);
     const id: string = ids.get(row.route)!;
     return {
@@ -172,7 +180,7 @@ export function mapRows(rows: readonly IaRow[], scope: Scope, hasEcommerce: bool
       unit_type: unitType,
       output_relpath: unitType === null ? null : `${OUTPUT_DIRS[unitType]}/${id}.md`,
       page_title: unitType === null ? null : row.name,
-      has_child_pages: unitType === null ? null : rows.some((other) => other !== row && strictDescendant(row.route, other.route)),
+      has_child_pages: unitType === null ? null : children[index],
     };
   });
 }

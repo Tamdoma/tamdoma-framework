@@ -343,7 +343,7 @@ unit_type: "service-page"     # or location-page, core-homepage, etc.
 content_origin: authored       # authored or preserved
 prep_run: "[prep handoff id]"
 output_relpath: "service-pages/[slug].md"
-route: "/services/[slug]"
+route: "/[slug]"
 
 inputs:
   # SEO metadata (from meta-mapping.md lookup)
@@ -396,7 +396,7 @@ inputs:
   internal_links:
     - to_route: "/locations/[slug]"
       anchor_text: "[suggested text]"
-    - to_route: "/services/[related]"
+    - to_route: "/[related]"
       anchor_text: "[suggested text]"
 
   # Page-specific (from IA)

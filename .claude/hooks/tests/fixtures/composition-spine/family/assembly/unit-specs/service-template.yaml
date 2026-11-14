@@ -1,6 +1,10 @@
 unit_id: service-template
 unit_type: page
-route: /services/<slug>/
+members:
+  - unit_id: plumbing
+    route: /services/plumbing
+  - unit_id: drain-cleaning
+    route: /services/drain-cleaning
 title: SERVICE template family route
 inputs:
   template_type: SERVICE

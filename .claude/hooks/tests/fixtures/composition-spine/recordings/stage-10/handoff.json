@@ -3,7 +3,7 @@
   "id": "spine-assembly-b1",
   "mode": "direct",
   "skill": "dev-assemble-batch",
-  "objective": "Assemble the SERVICE template route for the composition-spine fixture family. Page-data entries are keyed by consumer ID (service-body, trust-stats, service-extras, cta): place each entry in its declared composition section by joining data[consumerId], and gate service-extras behind a presence check (drain-cleaning has no service-extras entry). Render every entry field as visible markup with no silent omissions: blocks headings and content, items service/price pairs, table rows cells, gallery images as figure/img/figcaption elements showing their captions, stats value/label pairs, and all CTA fields (headline, body, ctaText, ctaHref). Render stored entry fields directly; never substitute a derived helper for a stored field. Inline the resolved member list inside getStaticPaths (no shared module-level constants); the route must survive astro build code-splitting. Read each member page-data JSON directly (import statements against ../../data/_approved/services/<slug>.json, never astro:content getCollection — the project has no content collections). Wrap the route in BaseLayout from ../../layouts/BaseLayout.astro and render each section through the matching component in ../../components/sections/ (SectionContent, SectionStats, SectionCta).",
+  "objective": "Assemble the SERVICE family's root rest route file for the composition-spine fixture family. Emit each member at its route from the spec's members list (the writer-manifest routes). Page-data entries are keyed by consumer ID (service-body, trust-stats, service-extras, cta): place each entry in its declared composition section by joining data[consumerId], and gate service-extras behind a presence check (drain-cleaning has no service-extras entry). Render every entry field as visible markup with no silent omissions: blocks headings and content, items service/price pairs, table rows cells, gallery images as figure/img/figcaption elements showing their captions, stats value/label pairs, and all CTA fields (headline, body, ctaText, ctaHref). Render stored entry fields directly; never substitute a derived helper for a stored field. Inline the resolved member list inside getStaticPaths (no shared module-level constants); the route must survive astro build code-splitting. Read each member page-data JSON directly (import statements against ../data/_approved/services/<slug>.json, never astro:content getCollection — the project has no content collections). Wrap the route in BaseLayout from ../layouts/BaseLayout.astro and render each section through the matching component in ../components/sections/ (SectionContent, SectionStats, SectionCta).",
   "inputs": {
     "batch_id": 1,
     "manifest_path": ".claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/inputs/manifest.yaml",
@@ -27,8 +27,8 @@
         "unit_id": "service-template",
         "unit_type": "page",
         "spec_path": ".claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/inputs/service-template.spec.yaml",
-        "path": ".temp/proof-34b/spine/site/src/pages/services/[...slug].astro",
-        "output_path": ".temp/proof-34b/spine/site/src/pages/services/[...slug].astro",
+        "path": ".temp/proof-34b/spine/site/src/pages/[...service].astro",
+        "output_path": ".temp/proof-34b/spine/site/src/pages/[...service].astro",
         "composition_path": ".claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/inputs/composition.json",
         "data_files": [
           ".claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/inputs/page-data/services/plumbing.json",

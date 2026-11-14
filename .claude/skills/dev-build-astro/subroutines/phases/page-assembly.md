@@ -137,7 +137,7 @@ Choose each page's file — root, dedicated, or dynamic — from its `url` and i
 |------|---------------|-------------------|
 | `url` is `/` (IA TYPE `HOME`) | Dedicated file | `src/pages/index.astro` |
 | Resolved `custom` member | Dedicated file per page | `src/pages/<url-path>.astro` |
-| Resolved member of a named template family (`SERVICE`, `LOCATION`, etc.) | Dynamic route | `src/pages/<collection>/[...slug].astro` with `getStaticPaths` |
+| Resolved member of a named template family (`SERVICE`, `LOCATION`, etc.) | Dynamic route, one root rest route file per family | `src/pages/[...<param>].astro` with `getStaticPaths` (param per Named Template Types step 2) |
 | Resolved `secondary` member | Dedicated file per page | `src/pages/<url-path>.astro` |
 
 **Pre-assembly checklist:**
@@ -237,8 +237,12 @@ For each template type:
 **No residual-key fallback:** Render only sections declared in `contentArea.sections` (plus valid conditional handling). Any additional render-eligible data key not referenced by the resolved composition is an orphan-key violation and must be reported, not auto-rendered.
 
 1. **Read template composition JSON** from `composition_maps_path/templates/[type].json` — its `pages[]` array is the resolved member list for this family
-2. **Create a dynamic route** at `src/pages/[collection]/[...slug].astro` whose `getStaticPaths` emits exactly the resolved members
-3. **Use Content Collections** for the data layer (defined in 5.1a), scoped to the resolved members — a data file for a unit absent from `pages[]` never produces a route. Collections load from the approved mirror (`src/data/_approved/<family>/`), never the working tree
+2. **Create a root rest route file** at `src/pages/[...<param>].astro`, one family per route file, whose `getStaticPaths` emits exactly the resolved members at their own routes:
+   - `<param>` is the family key `family-membership.ts check` prints (the template composition's `templateType`, lowercased) with every character outside `[A-Za-z0-9]` replaced by `_`. Example: `service-location` gives `[...service_location].astro`. Astro refuses a hyphen in a param name, which is why hyphens become `_`.
+   - Assign params over the family keys in sorted order. A param already taken gets the first free numeric suffix from 2 (`service_location2`).
+   - `getStaticPaths` inlines the family's resolved members (template composition `pages[]`) as `{ unit_id, route }` pairs. `route` is that unit's writer-manifest `route` (`loadWriterManifest`). Each entry returns `params: { <param>: <route without leading and trailing slashes> }`, so `/bed-bugs/amherst-ny` gives `bed-bugs/amherst-ny`.
+   - Page data loads by `unit_id` from the approved mirror.
+3. **Use Content Collections** for the data layer (defined in 5.1a), scoped to the resolved members — a data file for a unit absent from `pages[]` never produces a route. Collections load from the approved mirror (`src/data/_approved/<family>/`), never the working tree. Collection names and `src/data/<family>/` folder names are data names and say nothing about routes.
 4. **Render chrome zones** from template composition's `chrome` object
 5. **Render content area sections** from template composition's `contentArea.sections`:
    - **Legacy mode** (when `content_atoms` is absent): render the section `component` as a full-section renderer, passing the full section data (`data[consumerId]`) as props. This is the existing behavior.
@@ -253,7 +257,7 @@ For each template type:
    - **Interaction with Steps 6-7:** atom rendering happens inside Step 5. Step 6 `conditional` checks gate the section as a whole (`data[consumerId]` exists). Step 7 overflow applies to the wrapper section as a whole, not to individual atoms.
 6. **Handle conditional sections** — check if content exists before rendering
 7. **Apply overflow handling** — For content area sections with overflow triggers, apply the Overflow Implementation Pattern from Principle 6 using the resolved strategy.
-8. **Record one binding per collection entry** — for every entry `getStaticPaths` emits, append a `{route, data_file, template, sources, unit_id}` binding to the batch result: `route` from the entry slug under the collection route prefix, `data_file` the entry's data file, `template` the imported layout `.astro` or null, `sources` the dynamic route file plus the entry's data file and the template (non-null only, sorted), and `unit_id` the collection entry's member unit id.
+8. **Record one binding per collection entry** — for every entry `getStaticPaths` emits, append a `{route, data_file, template, sources, unit_id}` binding to the batch result: `route` the member's writer-manifest route verbatim (never derived from a collection prefix), `data_file` the entry's data file, `template` the imported layout `.astro` or null, `sources` the root rest route file plus the entry's data file and the template (non-null only, sorted), and `unit_id` the collection entry's member unit id.
 
 **Vocabulary Contract (MANDATORY for TypeScript composition systems):**
 
@@ -284,7 +288,7 @@ export function validateSections(data: ServicePageSections, slug: string): strin
 Use in the template (one lookup call, no switch/case):
 ```astro
 ---
-import { getSectionData, validateSections } from '../../data/services/_section-map';
+import { getSectionData, validateSections } from '../data/services/_section-map';
 
 const missing = validateSections(data, slug);
 if (missing.length > 0) {
@@ -306,23 +310,27 @@ const heroData = getSectionData(data, 'hero');
 
 ```astro
 ---
-import { getCollection } from 'astro:content';
+// src/pages/[...service].astro — family key `service`
+import { getEntry } from 'astro:content';
 import ServiceLayout from '../layouts/ServiceLayout.astro';
-// ... component imports from template composition
+// ... component imports from template composition, e.g. '../components/sections/HeroService.astro'
 
-// Resolved member unit_ids from the template composition's pages[] —
-// folder and data-file scans never add routes.
-const MEMBERS = ['services-plumbing', 'services-electrical', 'services-hvac'];
-
-export async function getStaticPaths() {
-  const services = await getCollection('services', ({ slug }) => MEMBERS.includes(slug));
-  return services.map(entry => ({
-    params: { slug: entry.slug },
-    props: { entry },
+export function getStaticPaths() {
+  // Resolved members from the template composition's pages[], each with its
+  // writer-manifest route. Folder and data-file scans never add routes.
+  const members = [
+    { unit_id: 'plumbing', route: '/plumbing' },
+    { unit_id: 'electrical', route: '/electrical' },
+    { unit_id: 'hvac', route: '/hvac' },
+  ];
+  return members.map(({ unit_id, route }) => ({
+    params: { service: route.replace(/^\/+|\/+$/g, '') },
+    props: { unit_id },
   }));
 }
 
-const { entry } = Astro.props;
+const { unit_id } = Astro.props;
+const entry = await getEntry('services', unit_id);
 const data = entry.data;
 ---
 <ServiceLayout>
@@ -334,12 +342,12 @@ const data = entry.data;
 
 ```astro
 ---
-import SectionSpecialtyBody from '../../components/sections/SectionSpecialtyBody.astro';
-import SectionLabel from '../../components/blocks/SectionLabel.astro';
-import SectionHeading from '../../components/blocks/SectionHeading.astro';
-import ContentBody from '../../components/sections/ContentBody.astro';
-import CalloutBox from '../../components/blocks/CalloutBox.astro';
-import { sectionParts } from '../../utils/section-content';
+import SectionSpecialtyBody from '../components/sections/SectionSpecialtyBody.astro';
+import SectionLabel from '../components/blocks/SectionLabel.astro';
+import SectionHeading from '../components/blocks/SectionHeading.astro';
+import ContentBody from '../components/sections/ContentBody.astro';
+import CalloutBox from '../components/blocks/CalloutBox.astro';
+import { sectionParts } from '../utils/section-content';
 
 const blocks = sectionParts(data['specialty-body']);
 const introBlocks = blocks.filter((block) => block.shape === 'section-intro');
