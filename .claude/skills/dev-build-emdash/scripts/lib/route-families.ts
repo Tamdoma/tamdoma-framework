@@ -421,7 +421,7 @@ function readKeptRoutes(projectDir: string, pagesDir: string, converterWrites: R
 }
 
 /** Paths importFindings must not flag: converter writes, storefront files, adapted and SSR routes. */
-function dataImportSkips(projectDir: string, pagesDir: string, converterWrites: ReadonlySet<string>, adaptedRoutes: readonly string[], boundStorefrontFiles: readonly string[]): Set<string> {
+function dataImportSkips(projectDir: string, pagesDir: string, converterWrites: ReadonlySet<string>, adaptedRoutes: readonly string[], boundStorefrontFiles: Iterable<string>): Set<string> {
   const skip = new Set<string>(converterWrites);
   for (const name of STATIC_FAMILIES) {
     for (const file of listFilesRecursive(path.join(pagesDir, name))) skip.add(toRepoRelativePosix(projectDir, file));
