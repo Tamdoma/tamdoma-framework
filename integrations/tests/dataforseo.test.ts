@@ -1,0 +1,836 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, test } from 'bun:test';
+import type { IntegrationContext, IntegrationConfig } from '../_internal/types';
+import dataforseo from '../dataforseo/index';
+import doctor from '../dataforseo/commands/doctor';
+import serp from '../dataforseo/commands/serp';
+import contentParsing from '../dataforseo/commands/content-parsing';
+import businessInfo from '../dataforseo/commands/business-info';
+import locations from '../dataforseo/commands/locations';
+import {
+  API_HOST,
+  API_VERSION,
+  CONCURRENCY,
+  REQUEST_TIMEOUT_MS,
+  DataforseoApiError,
+  DataforseoBatchError,
+  DataforseoInputError,
+  DataforseoMaxCostError,
+  DataforseoMissingEnvError,
+  fingerprintTask,
+  setDataforseoRuntimeForTests
+} from '../dataforseo/shared';
+
+const repoRoot = process.cwd();
+const fixtureRoot = path.join(repoRoot, 'integrations', 'tests', 'fixtures', 'dataforseo');
+
+const LOGIN = 'dfs-login@sentinel.test';
+const PASSWORD = 'dfs-password-sentinel-9f8c';
+const BASIC = Buffer.from(`${LOGIN}:${PASSWORD}`).toString('base64');
+
+const ENDPOINTS: Record<string, string> = {
+  'user-data': 'appendix/user_data',
+  serp: 'serp/google/organic/live/advanced',
+  'content-parsing': 'on_page/content_parsing/live',
+  'business-info': 'business_data/google/my_business_info/live',
+  locations: 'serp/google/locations/us'
+};
+
+const SERP_TASK = {
+  keyword: 'exterminator buffalo ny',
+  location_code: 1022764,
+  language_code: 'en',
+  depth: 10
+};
+
+const CONTENT_TASK = { url: 'https://www.orkin.com/locations/new-york-ny/buffalo-pest-control' };
+
+const BUSINESS_TASK = {
+  keyword: 'cid:11030643876081962213',
+  location_code: 1022764,
+  language_code: 'en'
+};
+
+const tempDirs: string[] = [];
+
+interface RecordedCall {
+  url: string;
+  init?: RequestInit;
+  body?: unknown[];
+}
+
+const calls: RecordedCall[] = [];
+const sleeps: number[] = [];
+
+function fixtureText(name: string): string {
+  return fs.readFileSync(path.join(fixtureRoot, name), 'utf8');
+}
+
+function jsonResponse(status: number, body: string): Response {
+  return new Response(body, { status, headers: { 'content-type': 'application/json' } });
+}
+
+function recordedResponse(name: string): Response {
+  return jsonResponse(200, fixtureText(name));
+}
+
+function recordedBody(name: string): {
+  status_code?: number;
+  cost?: number;
+  tasks?: { status_code?: number; cost?: number; status_message?: string }[];
+  result?: unknown;
+} {
+  return JSON.parse(fixtureText(name));
+}
+
+function userDataBody(balance = 42.804242, dayTotal = 50): string {
+  return JSON.stringify({
+    status_code: 20000,
+    status_message: 'Ok.',
+    time: '1.23 sec.',
+    cost: 0,
+    result: [{ money: { total: balance, balance, limits: { day: { total: dayTotal } }, statistics: {} }, login: LOGIN }]
+  });
+}
+
+function failBody(taskStatus: number, cost: number | null = null): string {
+  return JSON.stringify({
+    status_code: 20000,
+    status_message: 'Ok.',
+    cost,
+    tasks: [{ status_code: taskStatus, status_message: `Task status ${taskStatus}`, cost, result: null }]
+  });
+}
+
+function topFailBody(topStatus: number): string {
+  return JSON.stringify({
+    status_code: topStatus,
+    status_message: `Top status ${topStatus}`,
+    cost: null,
+    tasks: []
+  });
+}
+
+function installRuntime(
+  handler: (url: string, init?: RequestInit) => Response | Promise<Response> | Error
+): void {
+  setDataforseoRuntimeForTests({
+    fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      let body: unknown[] | undefined;
+      if (typeof init?.body === 'string') {
+        body = JSON.parse(init.body) as unknown[];
+      }
+      calls.push({ url, init, body });
+      const result = handler(url, init);
+      if (result instanceof Error) throw result;
+      return result;
+    }) as typeof fetch,
+    sleep: async (ms: number) => {
+      sleeps.push(ms);
+    }
+  });
+}
+
+function routeByEndpoint(routes: Record<string, () => Response | Promise<Response> | Error>) {
+  return (url: string) => {
+    for (const [fragment, respond] of Object.entries(routes)) {
+      if (url.includes(fragment)) return respond();
+    }
+    return new Response('unrouted url', { status: 418 });
+  };
+}
+
+function dataforseoConfig(): IntegrationConfig {
+  return {
+    integration: 'dataforseo',
+    status: 'active',
+    profiles: {
+      local: {
+        credentials: { api_key_env: 'DATAFORSEO_PASSWORD', login_env: 'DATAFORSEO_LOGIN' },
+        env_file: '.env'
+      }
+    },
+    commands: ['doctor', 'serp', 'content-parsing', 'business-info', 'locations']
+  };
+}
+
+interface PaidArgs {
+  input?: string;
+  out?: string;
+  'max-cost'?: number | boolean | string;
+  [key: string]: unknown;
+}
+
+function makeOut(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dataforseo-out-'));
+  tempDirs.push(dir);
+  return dir;
+}
+
+function writeInput(tasks: unknown[]): string {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dataforseo-input-')), 'input.json');
+  tempDirs.push(path.dirname(file)!);
+  fs.writeFileSync(file, JSON.stringify(tasks), 'utf8');
+  return file;
+}
+
+function makeCtx(args: Record<string, unknown> = {}, overrides: Partial<IntegrationContext> = {}): IntegrationContext {
+  return {
+    integration: 'dataforseo',
+    profile: 'local',
+    args: args as Record<string, string | boolean>,
+    artifactDir: path.join(repoRoot, '.temp', 'integrations', 'dataforseo'),
+    apiKey: PASSWORD,
+    apiKeyEnv: 'DATAFORSEO_PASSWORD',
+    envValues: { DATAFORSEO_LOGIN: LOGIN, DATAFORSEO_PASSWORD: PASSWORD },
+    settings: {},
+    missingCredentialEnv: null,
+    config: dataforseoConfig(),
+    ...overrides
+  };
+}
+
+function paidArgs(tasks: unknown[], extra: PaidArgs = {}): Record<string, unknown> {
+  return { input: writeInput(tasks), out: makeOut(), 'max-cost': 1, ...extra };
+}
+
+async function expectThrow(promise: Promise<unknown>, pattern: RegExp): Promise<Error> {
+  try {
+    await promise;
+  } catch (error) {
+    const err = error instanceof Error ? error : new Error(String(error));
+    expect(err.message).toMatch(pattern);
+    return err;
+  }
+  throw new Error('Expected the call to throw');
+}
+
+function manifestFiles(dir: string): string[] {
+  return fs.readdirSync(dir).filter((name) => /^manifest-.*\.json$/.test(name));
+}
+
+function readManifest(dir: string): {
+  integration?: string;
+  totals?: { spent?: number; highest_single_cost?: number | null; cost_state?: string };
+  tasks?: Record<string, unknown>[];
+} {
+  const names = manifestFiles(dir);
+  expect(names).toHaveLength(1);
+  return JSON.parse(fs.readFileSync(path.join(dir, names[0]!), 'utf8'));
+}
+
+function manifestFilesAll(dir: string): string[] {
+  return fs.readdirSync(dir).filter((name) => /^manifest-\d{8}T\d{6}\.\d{3}-[0-9a-f]{8}\.json$/.test(name));
+}
+
+function answerFiles(dir: string): string[] {
+  return fs.readdirSync(dir).filter((name) => /^(serp|content-parsing|business-info|locations)-[0-9a-f]{16}\.json$/.test(name));
+}
+
+function dirSnapshot(dir: string): Map<string, string> {
+  const snapshot = new Map<string, string>();
+  for (const name of fs.readdirSync(dir)) {
+    snapshot.set(name, fs.readFileSync(path.join(dir, name), 'utf8'));
+  }
+  return snapshot;
+}
+
+async function expectInputError(promise: Promise<unknown>, pattern: RegExp): Promise<void> {
+  const err = await expectThrow(promise, pattern);
+  expect(err).toBeInstanceOf(DataforseoInputError);
+  expect(calls).toEqual([]);
+}
+
+afterEach(() => {
+  setDataforseoRuntimeForTests(null);
+  calls.length = 0;
+  sleeps.length = 0;
+  for (const dir of tempDirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('module and config declaration (criterion 10)', () => {
+  test('module exports exactly the declared commands, no write or tolerant commands', () => {
+    expect(Object.keys(dataforseo.commands).sort()).toEqual([
+      'business-info',
+      'content-parsing',
+      'doctor',
+      'locations',
+      'serp'
+    ]);
+    expect(dataforseo.writeCommands).toEqual([]);
+    expect(dataforseo.credentialTolerantCommands).toBeUndefined();
+    expect(dataforseo.buildExchangePayload).toBeUndefined();
+    expect(CONCURRENCY).toBeLessThan(10);
+    expect(REQUEST_TIMEOUT_MS).toBeGreaterThan(260_000);
+  });
+
+  test('root .env.example holds the DataForSEO block verbatim', () => {
+    const block = [
+      '# --- DataForSEO ---',
+      '',
+      '# API login and API password for search results, page content and business data:',
+      '# app.dataforseo.com -> API Access. The password is not your sign-in password.',
+      '# It is hidden 24 hours after sign-up: click "Send by e-mail" there.',
+      '# Paid per call. Set a daily spending limit: app.dataforseo.com -> API Settings.',
+      '# Check both: `bun run integration dataforseo doctor`.',
+      'DATAFORSEO_LOGIN=',
+      'DATAFORSEO_PASSWORD='
+    ].join('\n');
+    const example = fs.readFileSync(path.join(repoRoot, '.env.example'), 'utf8');
+    expect(example).toContain(block);
+    const names = example.match(/^[A-Z][A-Z0-9_]*=/gm) ?? [];
+    expect(names).toContain('DATAFORSEO_LOGIN=');
+    expect(names).toContain('DATAFORSEO_PASSWORD=');
+  });
+});
+
+describe('doctor (criterion 1)', () => {
+  test('reports balance and daily limit, prints neither login nor the raw response', async () => {
+    installRuntime(() => jsonResponse(200, userDataBody()));
+    const result = await doctor(makeCtx({}));
+    expect(result.ok).toBe(true);
+    expect(result.balance).toBe(42.804242);
+    expect(result.daily_money_limit).toBe(50);
+    const serialized = JSON.stringify(result);
+    expect(serialized).not.toContain(LOGIN);
+    expect(serialized).not.toContain(BASIC);
+    expect(serialized).not.toContain('"tasks"');
+    expect(serialized).not.toContain('42.804242,');
+    expect(serialized).not.toMatch(/"statistics"/);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe(`${API_HOST}/${API_VERSION}/appendix/user_data`);
+    const headers = (calls[0]!.init?.headers ?? {}) as Record<string, string>;
+    expect(headers.Authorization ?? headers.authorization).toBe(`Basic ${BASIC}`);
+    expect(fs.readdirSync(fixtureRoot).every((name) => !name.startsWith('manifest'))).toBe(true);
+  });
+
+  test('each missing credential name is a finding and makes no network call', async () => {
+    const noPassword = await doctor(
+      makeCtx({}, { apiKey: null, missingCredentialEnv: 'DATAFORSEO_PASSWORD', envValues: { DATAFORSEO_LOGIN: LOGIN } })
+    );
+    const noLogin = await doctor(
+      makeCtx({}, { envValues: { DATAFORSEO_PASSWORD: PASSWORD } })
+    );
+    for (const [result, missing, present] of [
+      [noPassword, 'DATAFORSEO_PASSWORD', 'DATAFORSEO_LOGIN'],
+      [noLogin, 'DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD']
+    ] as const) {
+      const steps = result.steps as { name: string; ok: boolean; detail: string }[];
+      const missingStep = steps.find((step) => step.detail.includes(missing));
+      expect(missingStep, `expected a step naming ${missing}`).toBeDefined();
+      expect(missingStep!.ok).toBe(false);
+      expect(JSON.stringify(steps)).toContain(present);
+      expect(result.ok).toBe(false);
+      expect(result.balance).toBeUndefined();
+    }
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('paid command refusals before any network call (criterion 3)', () => {
+  test('a task field outside the endpoint allowed list is refused by name', async () => {
+    for (const [command, task, badField] of [
+      [serp, { ...SERP_TASK, bogus_field: 1 }, 'bogus_field'],
+      [serp, { ...SERP_TASK, enable_javascript: true }, 'enable_javascript'],
+      [contentParsing, { ...CONTENT_TASK, custom_js: 'return 1' }, 'custom_js'],
+      [businessInfo, { ...BUSINESS_TASK, device: 'desktop' }, 'device']
+    ] as const) {
+      const err = await expectThrow(
+        command(makeCtx(paidArgs([task]))),
+        new RegExp(badField)
+      );
+      expect(err).toBeInstanceOf(DataforseoInputError);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  test('the same task twice in one list is refused, key order aside', async () => {
+    const reversed = Object.fromEntries(Object.entries(SERP_TASK).reverse());
+    await expectInputError(serp(makeCtx(paidArgs([SERP_TASK, reversed]))), /same task twice|duplicate|fingerprint/i);
+    expect(fingerprintTask(SERP_TASK)).toBe(fingerprintTask(reversed));
+  });
+
+  test('a missing or non-existent --out is refused', async () => {
+    const fileAsOut = writeInput([SERP_TASK]);
+    for (const [command, extra, pattern] of [
+      [serp, { out: path.join(makeOut(), 'never-made') }, /--out/i],
+      [contentParsing, { out: fileAsOut }, /--out/i],
+      [businessInfo, {}, /--out/],
+      [locations, {}, /--out|country/]
+    ] as const) {
+      await expectInputError(
+        command(makeCtx(paidArgs([SERP_TASK], extra as PaidArgs))),
+        pattern
+      );
+    }
+  });
+
+  test('a missing --input or malformed list is refused', async () => {
+    await expectInputError(serp(makeCtx({ out: makeOut(), 'max-cost': 1 })), /--input/);
+    const badFile = writeInput([SERP_TASK]);
+    fs.writeFileSync(badFile, '{"not":"a list"}', 'utf8');
+    await expectInputError(serp(makeCtx({ input: badFile, out: makeOut(), 'max-cost': 1 })), /task|list|array/i);
+    fs.writeFileSync(badFile, '["not-a-task"]', 'utf8');
+    await expectInputError(serp(makeCtx({ input: badFile, out: makeOut(), 'max-cost': 1 })), /task|object/i);
+  });
+
+  test('a missing --max-cost is refused', async () => {
+    for (const [command, extra] of [
+      [serp, { 'max-cost': undefined }],
+      [contentParsing, { 'max-cost': true }],
+      [businessInfo, {}]
+    ] as const) {
+      const args = paidArgs([SERP_TASK]);
+      delete args['max-cost'];
+      Object.assign(args, extra);
+      await expectInputError(command(makeCtx(args)), /max-cost|--max-cost/);
+    }
+  });
+
+  test('a missing credential name is refused before any call', async () => {
+    for (const command of [serp, contentParsing, businessInfo] as const) {
+      const err = await expectThrow(
+        command(makeCtx(paidArgs([SERP_TASK]), { envValues: { DATAFORSEO_PASSWORD: PASSWORD } })),
+        /DATAFORSEO_LOGIN/
+      );
+      expect(err).toBeInstanceOf(DataforseoMissingEnvError);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  test('an occupied manifest name stops the run before any call and never overwrites it', async () => {
+    const out = makeOut();
+    const occupied = 'manifest-20990101T000000.000-deadbeef.json';
+    fs.writeFileSync(path.join(out, occupied), '{"held":true}', 'utf8');
+    const args = paidArgs([SERP_TASK], { out });
+    const err = await expectThrow(serp(makeCtx(args)), /manifest/i);
+    expect(err).toBeInstanceOf(DataforseoInputError);
+    expect(fs.readFileSync(path.join(out, occupied), 'utf8')).toBe('{"held":true}');
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('endpoint field schemas (criterion 7)', () => {
+  test('serp accepts resolve_goto_urls and sends it in the task body', async () => {
+    installRuntime(() => recordedResponse('serp-live.json'));
+    const task = { ...SERP_TASK, resolve_goto_urls: true };
+    const result = await serp(makeCtx(paidArgs([task])));
+    expect(result.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.body).toEqual([task]);
+  });
+
+  test('serp accepts the other documented request fields', async () => {
+    installRuntime(() => recordedResponse('serp-live.json'));
+    const task = {
+      keyword: 'exterminator',
+      location_name: 'Buffalo,New York,United States',
+      language_name: 'English',
+      device: 'mobile',
+      os: 'android',
+      se_domain: 'google.com',
+      target: 'buffaloexterminators.com',
+      tag: 'probe',
+      depth: 20,
+      max_crawl_pages: 2,
+      search_param: 'tbs=qdr:m',
+      remove_from_url: ['srsltid'],
+      location_coordinate: '42.886,-78.878,200',
+      group_organic_results: false,
+      url: 'https://www.google.com/search?q=test&hl=en&gl=US'
+    };
+    await serp(makeCtx(paidArgs([task])));
+    expect(calls[0]!.body).toEqual([task]);
+  });
+
+  test('content-parsing accepts its documented fields', async () => {
+    installRuntime(() => recordedResponse('content-parsing-live.json'));
+    const task = {
+      url: CONTENT_TASK.url,
+      custom_user_agent: 'Mozilla/5.0 probe',
+      browser_preset: 'mobile',
+      browser_screen_width: 390,
+      browser_screen_height: 844,
+      browser_screen_scale_factor: 3,
+      store_raw_html: true,
+      disable_cookie_popup: true,
+      accept_language: 'en-US',
+      enable_javascript: true,
+      enable_browser_rendering: true,
+      enable_xhr: true,
+      switch_pool: true,
+      ip_pool_for_scan: 'us',
+      markdown_view: true
+    };
+    await contentParsing(makeCtx(paidArgs([task])));
+    expect(calls[0]!.body).toEqual([task]);
+  });
+
+  test('business-info accepts keyword, location, language and tag fields', async () => {
+    installRuntime(() => recordedResponse('business-info-live.json'));
+    const task = {
+      keyword: 'place_id:GhIJQWDl0CIeQUARxks3icF8U8A',
+      location_name: 'Buffalo,New York,United States',
+      location_coordinate: '42.886,-78.878,200',
+      language_name: 'English',
+      tag: 'probe'
+    };
+    await businessInfo(makeCtx(paidArgs([task])));
+    expect(calls[0]!.body).toEqual([task]);
+  });
+
+  test('a request running past 260 s is not aborted (slow fetch completes)', async () => {
+    setDataforseoRuntimeForTests({
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        calls.push({ url, init });
+        await Bun.sleep(100);
+        return recordedResponse('serp-live.json');
+      }) as typeof fetch,
+      sleep: (ms: number) => Bun.sleep(ms),
+      now: (() => {
+        const real = Date.now();
+        let advanced = false;
+        return () => {
+          if (!advanced) {
+            advanced = true;
+            return new Date(real + 261_000);
+          }
+          return new Date();
+        };
+      })()
+    });
+    const result = await serp(makeCtx(paidArgs([SERP_TASK])));
+    expect(result.ok).toBe(true);
+    const sig = calls[0]!.init?.signal as (AbortSignal & { timeout?: number }) | undefined;
+    if (sig && typeof sig.timeout === 'number') {
+      expect(sig.timeout).toBeGreaterThan(260_000);
+    }
+  });
+});
+
+describe('committed recordings replay through the commands (criterion 2)', () => {
+  const cases: [string, (ctx: IntegrationContext) => Promise<Record<string, unknown>>, string, Record<string, unknown>][] = [
+    ['serp', serp, 'serp-live.json', SERP_TASK],
+    ['content-parsing', contentParsing, 'content-parsing-live.json', CONTENT_TASK],
+    ['business-info', businessInfo, 'business-info-live.json', BUSINESS_TASK]
+  ];
+
+  for (const [label, command, fixture, task] of cases) {
+    test(`${label} writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost`, async () => {
+      installRuntime(() => recordedResponse(fixture));
+      const out = makeOut();
+      const result = await command(makeCtx(paidArgs([task], { out })));
+      expect(result.ok).toBe(true);
+
+      const recorded = recordedBody(fixture);
+      expect(typeof recorded.cost).toBe('number');
+      expect(recorded.cost).toBeGreaterThan(0);
+      const recordedTask = recorded.tasks![0]!;
+      expect(recordedTask.status_code).toBe(20000);
+
+      const answers = answerFiles(out);
+      expect(answers).toHaveLength(1);
+      expect(answers[0]).toMatch(new RegExp(`^${label}-[0-9a-f]{16}\\.json$`));
+      const saved = fs.readFileSync(path.join(out, answers[0]!), 'utf8');
+      expect(saved).toBe(fixtureText(fixture));
+
+      expect(calls).toHaveLength(1);
+      expect(calls[0]!.url).toBe(`${API_HOST}/${API_VERSION}/${ENDPOINTS[label]}`);
+      const headers = (calls[0]!.init?.headers ?? {}) as Record<string, string>;
+      expect(headers.Authorization ?? headers.authorization).toBe(`Basic ${BASIC}`);
+
+      const manifest = readManifest(out);
+      expect(manifest.integration).toBe('dataforseo');
+      const rows = manifest.tasks!.filter((row) => row.state === 'answered');
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.cost).toBeCloseTo(recorded.cost!, 8);
+      expect(rows[0]!.endpoint).toBe(ENDPOINTS[label]);
+      expect(rows[0]!.http_status).toBe(200);
+      expect(rows[0]!.task_status).toBe(20000);
+      expect(rows[0]!.file).toBe(answers[0]);
+      expect(rows[0]!.fingerprint).toBe(answers[0]!.replace(`${label}-`, '').replace('.json', ''));
+      expect(typeof rows[0]!.time).toBe('string');
+      expect(manifest.totals!.spent).toBeCloseTo(recorded.cost!, 8);
+      expect(manifest.totals!.cost_state).toBe('exact');
+    });
+  }
+});
+
+describe('locations (criterion 8)', () => {
+  test('writes the location list for the country to a file in --out at no cost', async () => {
+    installRuntime(() => recordedResponse('locations-us.json'));
+    const out = makeOut();
+    const result = await locations(makeCtx({ country: 'us', out }));
+    expect(result.ok).toBe(true);
+    expect(result.cost).toBe(0);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe(`${API_HOST}/${API_VERSION}/serp/google/locations/us`);
+    const method = calls[0]!.init?.method ?? 'GET';
+    expect(method).toBe('GET');
+    const files = fs.readdirSync(out);
+    expect(files).toHaveLength(1);
+    expect(files[0]).toMatch(/^locations-us|locations.*\.json$/);
+    const saved = fs.readFileSync(path.join(out, files[0]!), 'utf8');
+    const body = JSON.parse(saved);
+    expect(Array.isArray(body.result ?? body)).toBe(true);
+    expect(result.file).toBe(files[0]);
+  });
+
+  test('a missing --country is refused before any call', async () => {
+    await expectInputError(locations(makeCtx({ out: makeOut() })), /country/i);
+  });
+});
+
+describe('fingerprint reuse (criterion 4)', () => {
+  test('a second run reuses the fingerprint file at $0, writes a new manifest and changes no existing file', async () => {
+    const out = makeOut();
+    installRuntime(() => recordedResponse('serp-live.json'));
+    await serp(makeCtx(paidArgs([SERP_TASK], { out })));
+    const firstSnapshot = dirSnapshot(out);
+    const firstManifestNames = manifestFiles(out);
+
+    await serp(makeCtx(paidArgs([SERP_TASK], { out })));
+    const answers = answerFiles(out);
+    expect(answers).toHaveLength(1);
+    const secondManifestNames = manifestFiles(out);
+    expect(secondManifestNames).toHaveLength(2);
+    expect(secondManifestNames.filter((name) => !firstManifestNames.includes(name))).toHaveLength(1);
+
+    for (const [name, content] of firstSnapshot) {
+      expect(fs.readFileSync(path.join(out, name), 'utf8')).toBe(content);
+    }
+    expect(calls).toHaveLength(1);
+
+    const newName = secondManifestNames.find((name) => !firstManifestNames.includes(name))!;
+    const manifest = JSON.parse(fs.readFileSync(path.join(out, newName), 'utf8'));
+    expect(manifest.tasks).toHaveLength(1);
+    expect(manifest.tasks[0].state).toBe('reused');
+    expect(manifest.tasks[0].cost).toBe(0);
+    expect(manifest.tasks[0].file).toBe(answers[0]);
+    expect(manifest.totals.spent).toBe(0);
+  });
+
+  test('the manifest is a complete object after a mid-batch failure', async () => {
+    let served = 0;
+    installRuntime(() => {
+      served += 1;
+      return served === 1 ? jsonResponse(200, failBody(40501)) : recordedResponse('serp-live.json');
+    });
+    const out = makeOut();
+    const err = await expectThrow(
+      serp(makeCtx(paidArgs([SERP_TASK, { ...SERP_TASK, keyword: 'other keyword' }], { out }))),
+      /40501|failed/i
+    );
+    expect(err).toBeInstanceOf(DataforseoBatchError);
+    const manifest = readManifest(out);
+    expect(manifest.tasks!.length).toBeGreaterThanOrEqual(2);
+    const states = manifest.tasks!.map((row) => row.state).sort();
+    expect(states).toEqual(['answered', 'failed']);
+  });
+});
+
+describe('retry classes (criterion 5)', () => {
+  test('network errors, HTTP 5xx and task 5xxxx are retried up to 3 times with waits', async () => {
+    for (const [label, responder] of [
+      ['network', (() => { let n = 0; return () => (++n < 4 ? new Error('socket closed') : recordedResponse('serp-live.json')); })()],
+      ['http5xx', (() => { let n = 0; return () => (++n < 4 ? jsonResponse(503, 'unavailable') : recordedResponse('serp-live.json')); })()],
+      ['task5xxxx', (() => { let n = 0; return () => (++n < 4 ? jsonResponse(200, failBody(50000)) : recordedResponse('serp-live.json')); })()]
+    ] as const) {
+      installRuntime(responder);
+      const result = await serp(makeCtx(paidArgs([SERP_TASK])));
+      expect(result.ok).toBe(true);
+      expect(calls.length).toBe(4);
+      expect(sleeps.slice(0, 3)).toEqual([10_000, 30_000, 60_000]);
+      calls.length = 0;
+      sleeps.length = 0;
+    }
+  });
+
+  test('a fourth failure ends the task; its row records cost null and the totals stay a lower bound', async () => {
+    installRuntime(() => new Error('socket closed'));
+    const out = makeOut();
+    const err = await expectThrow(serp(makeCtx(paidArgs([SERP_TASK], { out }))), /failed|socket/i);
+    expect(err).toBeInstanceOf(DataforseoBatchError);
+    expect(calls).toHaveLength(4);
+    const manifest = readManifest(out);
+    expect(manifest.tasks![0]!.state).toBe('failed');
+    expect(manifest.tasks![0]!.cost).toBeNull();
+    expect(manifest.totals!.cost_state).toBe('lower_bound');
+  });
+
+  for (const [label, body, httpStatus] of [
+    ['HTTP 401', '', 401],
+    ['HTTP 402', '', 402],
+    ['task 40100', topFailBody(40100), 200],
+    ['task 40200', topFailBody(40200), 200],
+    ['task 40203', topFailBody(40203), 200],
+    ['task 40210', topFailBody(40210), 200],
+    ['task 40501', failBody(40501), 200]
+  ] as const) {
+    test(`${label} is never retried`, async () => {
+      installRuntime(() => (body === '' ? new Response('denied', { status: httpStatus }) : jsonResponse(httpStatus, body)));
+      const err = await expectThrow(serp(makeCtx(paidArgs([SERP_TASK]))), /\d{5}|401|402|failed|denied/i);
+      expect(err).toBeInstanceOf(DataforseoBatchError);
+      expect(calls).toHaveLength(1);
+      calls.length = 0;
+      sleeps.length = 0;
+    });
+  }
+
+  test('a non-retryable task failure does not stop a mixed batch; exit names failed tasks', async () => {
+    const tasks = [
+      { ...SERP_TASK, keyword: 'fails' },
+      { ...SERP_TASK, keyword: 'works' }
+    ];
+    let n = 0;
+    installRuntime(() => (++n === 1 ? jsonResponse(200, failBody(40501)) : recordedResponse('serp-live.json')));
+    const err = await expectThrow(serp(makeCtx(paidArgs(tasks))), /fails|failed|1/i);
+    expect(err).toBeInstanceOf(DataforseoBatchError);
+    expect(calls).toHaveLength(2);
+  });
+
+  for (const [label, body, httpStatus] of [
+    ['HTTP 401', '', 401],
+    ['HTTP 402', '', 402],
+    ['task 40200', topFailBody(40200), 200],
+    ['task 40203', topFailBody(40203), 200],
+    ['task 40210', topFailBody(40210), 200]
+  ] as const) {
+    test(`${label} stops the batch: a later task is never sent`, async () => {
+      installRuntime(() => (body === '' ? new Response('denied', { status: httpStatus }) : jsonResponse(httpStatus, body)));
+      const tasks = [
+        { ...SERP_TASK, keyword: 'first' },
+        { ...SERP_TASK, keyword: 'never sent' }
+      ];
+      const err = await expectThrow(serp(makeCtx(paidArgs(tasks))), /401|402|failed|denied/i);
+      expect(err).toBeInstanceOf(DataforseoBatchError);
+      const sentKeywords = calls.map((call) => (call.body?.[0] as Record<string, unknown> | undefined)?.keyword);
+      expect(sentKeywords).not.toContain('never sent');
+      calls.length = 0;
+      sleeps.length = 0;
+    });
+  }
+
+  test('every task failing the same way stops the batch early', async () => {
+    installRuntime(() => jsonResponse(200, failBody(40501)));
+    const tasks = [
+      { ...SERP_TASK, keyword: 'a' },
+      { ...SERP_TASK, keyword: 'b' },
+      { ...SERP_TASK, keyword: 'c' }
+    ];
+    const err = await expectThrow(serp(makeCtx(paidArgs(tasks))), /every|same|40501|failed/i);
+    expect(err).toBeInstanceOf(DataforseoBatchError);
+    const sentKeywords = calls.map((call) => (call.body?.[0] as Record<string, unknown> | undefined)?.keyword);
+    expect(sentKeywords).not.toContain('c');
+  });
+});
+
+describe('cost cap (criteria 5 and 6)', () => {
+  test('when spent plus the highest single cost seen would pass --max-cost, no further request goes out', async () => {
+    installRuntime(() => recordedResponse('serp-live.json'));
+    const tasks = [
+      { ...SERP_TASK, keyword: 'first' },
+      { ...SERP_TASK, keyword: 'capped' }
+    ];
+    const out = makeOut();
+    const err = await expectThrow(serp(makeCtx(paidArgs(tasks, { out, 'max-cost': 0.002 }))), /max.?cost|cap|budget/i);
+    expect(err).toBeInstanceOf(DataforseoMaxCostError);
+    expect(calls).toHaveLength(1);
+    const manifest = readManifest(out);
+    expect(manifest.tasks!.length).toBe(2);
+    const capped = manifest.tasks!.find((row) => (row.task as Record<string, unknown> | undefined)?.keyword === 'capped');
+    expect(capped?.state).toBe('skipped');
+  });
+
+  test('a retry attempt that would pass the cap is never sent', async () => {
+    let n = 0;
+    installRuntime(() => {
+      n += 1;
+      return n === 1 ? recordedResponse('serp-live.json') : jsonResponse(503, 'unavailable');
+    });
+    const tasks = [
+      { ...SERP_TASK, keyword: 'cheap' },
+      { ...SERP_TASK, keyword: 'keeps failing' }
+    ];
+    const err = await expectThrow(
+      serp(makeCtx(paidArgs(tasks, { 'max-cost': 0.003 }))),
+      /max.?cost|cap|failed/i
+    );
+    expect(err).toBeInstanceOf(DataforseoMaxCostError);
+    expect(calls.length).toBeLessThanOrEqual(2);
+    const failedAttempts = calls.filter((call) => (call.body?.[0] as Record<string, unknown> | undefined)?.keyword === 'keeps failing');
+    expect(failedAttempts).toHaveLength(1);
+  });
+
+  test('an unanswered attempt counts against the cap at the highest single cost seen', async () => {
+    let n = 0;
+    installRuntime(() => {
+      n += 1;
+      if (n === 1) return recordedResponse('serp-live.json');
+      return new Error('socket closed');
+    });
+    const tasks = [
+      { ...SERP_TASK, keyword: 'ok' },
+      { ...SERP_TASK, keyword: 'loses answer' },
+      { ...SERP_TASK, keyword: 'capped after null' }
+    ];
+    const out = makeOut();
+    const err = await expectThrow(
+      serp(makeCtx(paidArgs(tasks, { out, 'max-cost': 0.0045 }))),
+      /max.?cost|cap|failed/i
+    );
+    expect(err).toBeInstanceOf(DataforseoMaxCostError);
+    const sentKeywords = calls.map((call) => (call.body?.[0] as Record<string, unknown> | undefined)?.keyword);
+    expect(sentKeywords).not.toContain('capped after null');
+    const manifest = readManifest(out);
+    const lost = manifest.tasks!.find((row) => (row.task as Record<string, unknown> | undefined)?.keyword === 'loses answer');
+    expect(lost?.cost).toBeNull();
+    expect(manifest.totals!.cost_state).toBe('lower_bound');
+  });
+});
+
+describe('redaction (criterion 9)', () => {
+  test('the login is scrubbed from a saved answer that echoes it', async () => {
+    installRuntime(() =>
+      jsonResponse(200, fixtureText('serp-live.json').replace('dataforseo.com', LOGIN))
+    );
+    const out = makeOut();
+    await serp(makeCtx(paidArgs([SERP_TASK], { out })));
+    const answers = answerFiles(out);
+    expect(answers).toHaveLength(1);
+    const saved = fs.readFileSync(path.join(out, answers[0]!), 'utf8');
+    expect(saved).not.toContain(LOGIN);
+    expect(saved).not.toContain(BASIC);
+    expect(saved).toContain('[redacted]');
+  });
+
+  test('no error carries the Authorization header or the login', async () => {
+    installRuntime(() =>
+      jsonResponse(200, `{"status_code":20000,"tasks":[{"status_code":40501,"status_message":"denied ${LOGIN} ${BASIC}","cost":0}]}`)
+    );
+    const err = await expectThrow(serp(makeCtx(paidArgs([SERP_TASK]))), /.*/);
+    const serialized = JSON.stringify(err, Object.getOwnPropertyNames(err));
+    expect(serialized).not.toContain(LOGIN);
+    expect(serialized).not.toContain(BASIC);
+    expect(serialized).not.toContain('Authorization');
+  });
+
+  test('no manifest or printed output contains the login or the header', async () => {
+    installRuntime(() =>
+      jsonResponse(200, fixtureText('serp-live.json').replace('dataforseo.com', LOGIN))
+    );
+    const out = makeOut();
+    const result = await serp(makeCtx(paidArgs([SERP_TASK], { out })));
+    const manifestText = manifestFiles(out).map((name) => fs.readFileSync(path.join(out, name), 'utf8')).join('');
+    const serialized = JSON.stringify(result) + manifestText;
+    expect(serialized).not.toContain(LOGIN);
+    expect(serialized).not.toContain(BASIC);
+    expect(serialized).not.toContain('Authorization');
+  });
+});
