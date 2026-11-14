@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 import type { IntegrationConfig, IntegrationModule, IntegrationRegistryEntry } from './types';
 import { loadIntegrationConfig } from './config';
 
+const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+
 function isIntegrationDir(entry: Dirent): boolean {
   return entry.isDirectory() && !entry.name.startsWith('_') && entry.name !== 'docs' && entry.name !== 'tests';
 }
@@ -72,7 +74,7 @@ function validateModuleShape(slug: string, moduleValue: unknown, config: Integra
   if (moduleRecord.integration !== slug) {
     throw new Error(`${slug}: module.integration must match directory name`);
   }
-  if (!moduleRecord.commands || typeof moduleRecord.commands !== 'object' || Array.isArray(moduleRecord.commands)) {
+  if (!isRecord(moduleRecord.commands)) {
     throw new Error(`${slug}: module.commands must be an object`);
   }
   if (
@@ -82,11 +84,11 @@ function validateModuleShape(slug: string, moduleValue: unknown, config: Integra
     throw new Error(`${slug}: module.writeCommands must be a string array`);
   }
 
-  validateDeclaredCommands(slug, moduleRecord.commands as Record<string, unknown>, config.commands ?? []);
+  validateDeclaredCommands(slug, moduleRecord.commands, config.commands ?? []);
 
   validateCommandArray(slug, 'artifactScopedCommands', moduleRecord.artifactScopedCommands, moduleRecord.commands);
   validateCommandArray(slug, 'credentialTolerantCommands', moduleRecord.credentialTolerantCommands, moduleRecord.commands);
-  validateCommandPreparerMap(slug, moduleRecord.preSessionCommandPreparers, moduleRecord.commands as Record<string, unknown>);
+  validateCommandPreparerMap(slug, moduleRecord.preSessionCommandPreparers, moduleRecord.commands);
 
   if (config.auth) {
     if (typeof moduleRecord.buildExchangePayload !== 'function') {
@@ -104,7 +106,7 @@ function validateModuleShape(slug: string, moduleValue: unknown, config: Integra
     throw new Error(`${slug}: module.resolveArtifactId must be a function when provided`);
   }
 
-  return moduleRecord as IntegrationModule;
+  return moduleValue as IntegrationModule;
 }
 
 export async function loadRegistry(repoRoot: string): Promise<Record<string, IntegrationRegistryEntry>> {

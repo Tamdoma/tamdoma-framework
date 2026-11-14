@@ -17,7 +17,7 @@ const main = (): void => {
   if (manifest === undefined) throw new PriorDisavowError("usage", "required: --manifest <path>");
   const dir = priorDisavowDir(manifest);
   const meta = recordPriorUpload(manifest);
-  process.stdout.write(`${JSON.stringify({ status: "ok", place: dir, ...meta })}\n`);
+  process.stdout.write(`${JSON.stringify({ place: dir, ...meta })}\n`);
 };
 
 try {
