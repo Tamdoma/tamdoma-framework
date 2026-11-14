@@ -321,7 +321,7 @@ export async function main(args: string[]): Promise<number> {
       const ideas = planned.get(siteId) ?? [];
       if (ideas.length === 0) return [];
       const lockedWithdrawn = new Set((current.withdrawn_dilutors ?? []).map((entry) => entry.url));
-      const cycles = (current.update_cycles as { sites: { site_id: string; state: string; ideas: { idea: UpdateIdea; outcome: { status: string } }[] }[] } | null | undefined) ?? [];
+      const cycles = (current.update_cycles as UpdateCycle[] | null | undefined) ?? [];
       const entry = cycles.flatMap((cycle) => cycle.sites).find((site) => site.site_id === siteId && site.state === 'open');
       const existingIdeas = entry === undefined ? [] : entry.ideas;
       return ideas

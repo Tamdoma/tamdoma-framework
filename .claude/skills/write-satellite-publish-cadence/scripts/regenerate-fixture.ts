@@ -205,7 +205,10 @@ for (const siteId of baselineSites) {
       weave_manifest: createHash("sha256").update(readFileSync(`${siteRoot}/04-content/weave-manifest.json`)).digest("hex"),
       tokens: "",
       images: "",
-      variant_assignment: ""
+      variant_assignment: "",
+      chrome: "",
+      chrome_plan: "",
+      design: ""
     },
     built_at: now
   });
