@@ -696,10 +696,11 @@ export function collectPendingSwapIdeas(
             replace_url: entry.idea.replace_url,
             urls: subtracted,
           };
-          // Live-site rules: a slugs-less pending is always fixed, and a
-          // slugs pending drained to no candidate halts instead of
-          // re-entering the selector.
-          if (live && (entry.idea.slugs === undefined || subtracted.length === 0)) {
+          // Live-site rule: a slugs-less (cadence) pending is always
+          // fixed. Grouped pendings follow the never-deployed rule — a
+          // mutable list drained to no candidate re-enters the selector
+          // on the group's current fit rows.
+          if (live && entry.idea.slugs === undefined) {
             fixed.push(fixedEntry);
             continue;
           }

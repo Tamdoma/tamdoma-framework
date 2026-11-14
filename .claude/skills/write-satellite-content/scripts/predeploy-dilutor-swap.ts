@@ -79,15 +79,12 @@ export async function main(args: string[]): Promise<number> {
   // url. The new-idea loop uses it for failed_url; collectPendingSwapIdeas
   // calls citingPagesFor for a mutable pending without slugs, where it must
   // reproduce the universe a fresh group would use for that replace_url.
-  // A live citing page must also carry the URL in its raw
-  // (pre-subtraction) eligibility row — the swap repairs a recorded fit,
-  // not a stray link. The raw row is the subtracted set plus the URLs
-  // withdrawal removed, so an already-withdrawn URL still counts its live
-  // citers on rerun. Never-deployed pages keep the body-link rule.
+  // Live and never-deployed sites share the body-link rule: a fit refresh
+  // freezes the row without rewriting page bodies, so a live page can cite
+  // a URL its current row no longer offers.
   const citingSlugsFor = (ctx: SwapContext) => (siteId: string, url: string): { slug: string; links: Set<string> }[] => {
     const sitemap = ctx.sitemaps.get(siteId);
     if (sitemap === undefined) return [];
-    const live = ctx.deployed.has(siteId);
     const citing: { slug: string; links: Set<string> }[] = [];
     for (const page of sitemap.pages) {
       // A sitemap page without a written page file links nothing.
@@ -99,12 +96,8 @@ export async function main(args: string[]): Promise<number> {
         ).map((link) => link.target_url)
       );
       if (!links.has(url)) continue;
-      const eligible = ctx.eligibleByKey.get(siteId + '/' + page.slug);
-      if (eligible === undefined) halt('PREDEPLOY_FIT_PAGE_MISSING', siteId + '/' + page.slug);
-      if (live) {
-        const raw = new Set(eligible);
-        for (const lost of ctx.withdrawnByKey.get(siteId + '/' + page.slug) ?? []) raw.add(lost);
-        if (!raw.has(url)) continue;
+      if (ctx.eligibleByKey.get(siteId + '/' + page.slug) === undefined) {
+        halt('PREDEPLOY_FIT_PAGE_MISSING', siteId + '/' + page.slug);
       }
       citing.push({ slug: page.slug, links });
     }
