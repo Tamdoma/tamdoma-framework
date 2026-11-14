@@ -74,9 +74,11 @@ import {
   cleanup as cleanupEvidence,
   CONSUMER_TOKEN,
   fail,
+  lastAssistantText,
   log,
   mergeAvailableModels,
   PARENT,
+  readTranscript,
   record,
   recordSession,
   REPLAY_TEST_RELS,
@@ -880,8 +882,9 @@ async function runRewrite(run: CaseRun): Promise<void> {
   const reviewLogRel: string = (handoff as { outputs: { log_path: string } }).outputs.log_path.slice(1);
   if (!fs.existsSync(path.join(root, reviewLogRel))) fail('review wrote no log at ' + reviewLogRel);
   const reviewLog = yaml.load(fs.readFileSync(path.join(root, reviewLogRel), 'utf8').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') as { result?: string } | undefined;
-  if (!review.claude_result.includes('DONE') || reviewLog?.result !== 'DONE') {
-    fail('review did not finish DONE: log result ' + String(reviewLog?.result) + ', session result ' + review.claude_result);
+  const reviewReturn: string = lastAssistantText(readTranscript(review.record.dispatches[0].child_transcript_path));
+  if (!reviewReturn.includes('DONE') || reviewLog?.result !== 'DONE') {
+    fail('review did not finish DONE: log result ' + String(reviewLog?.result) + ', child return ' + reviewReturn);
   }
   run.scripts.push(runBun(run.consumer, 'check-review-edit check', checkArgv('check')));
   run.snapshots['post-review'] = snapshot(root);
