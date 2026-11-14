@@ -245,6 +245,10 @@ function loadTasks(ctx: IntegrationContext): Record<string, unknown>[] {
   return tasks;
 }
 
+function serializeManifest(manifest: Manifest, credentials: DataforseoCredentials): string {
+  return scrubSecrets(JSON.stringify(manifest, null, 2), credentials);
+}
+
 async function writeManifest(
   outDir: string,
   name: string,
@@ -253,7 +257,7 @@ async function writeManifest(
 ): Promise<void> {
   const target = path.join(outDir, name);
   const tmp = `${target}.tmp`;
-  await fsp.writeFile(tmp, scrubSecrets(JSON.stringify(manifest, null, 2), credentials), 'utf8');
+  await fsp.writeFile(tmp, serializeManifest(manifest, credentials), 'utf8');
   await fsp.rename(tmp, target);
 }
 
@@ -290,10 +294,6 @@ export async function runPaidBatch(
   }
 
   const manifestName = `manifest-${manifestStamp(runtime.now())}-${runtime.nonce()}.json`;
-  if (fs.existsSync(path.join(outDir, manifestName))) {
-    throw new DataforseoInputError(`manifest name ${manifestName} is already taken in ${outDir}`);
-  }
-
   const rows: ManifestTaskRow[] = tasks.map((task, index) => ({
     task,
     endpoint: spec.endpoint,
@@ -309,7 +309,16 @@ export async function runPaidBatch(
     totals: { spent: 0, highest_single_cost: null, cost_state: 'exact' },
     tasks: rows
   };
-  await writeManifest(outDir, manifestName, manifest, credentials);
+  try {
+    await fsp.writeFile(path.join(outDir, manifestName), serializeManifest(manifest, credentials), {
+      encoding: 'utf8', flag: 'wx'
+    });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    throw new DataforseoInputError(
+      scrubSecrets(`manifest name ${manifestName} is already taken in ${outDir}`, credentials)
+    );
+  }
 
   const totals = manifest.totals;
   let spent = 0;
@@ -530,14 +539,14 @@ export async function runPaidBatch(
       }
 
       await recordAttempt(row, bodyCost, { http_status: response.status, task_status: taskStatus ?? undefined });
+      row.cost = bodyCost;
+      await fsp.writeFile(filePath, scrubSecrets(bodyText, credentials), { encoding: 'utf8', flag: 'wx' });
       row.state = 'answered';
       row.file = fileName;
       row.time = runtime.now().toISOString();
       row.http_status = response.status;
       row.task_status = taskStatus ?? undefined;
-      row.cost = bodyCost;
       answered += 1;
-      await fsp.writeFile(filePath, scrubSecrets(bodyText, credentials), 'utf8');
       await settle(row);
       return;
     }
