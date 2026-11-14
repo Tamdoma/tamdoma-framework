@@ -91,7 +91,13 @@ function userDataBody(balance = 42.804242, dayTotal = 50): string {
     status_message: 'Ok.',
     time: '1.23 sec.',
     cost: 0,
-    result: [{ money: { total: balance, balance, limits: { day: { total: dayTotal } }, statistics: {} }, login: LOGIN }]
+    tasks: [{
+      id: 'x',
+      status_code: 20000,
+      status_message: 'Ok.',
+      cost: 0,
+      result: [{ login: LOGIN, money: { total: balance, balance, limits: { day: { total: dayTotal } }, statistics: {} } }]
+    }]
   });
 }
 
@@ -571,7 +577,8 @@ describe('locations (criterion 8)', () => {
     expect(files[0]).toMatch(/^locations-us|locations.*\.json$/);
     const saved = fs.readFileSync(path.join(out, files[0]!), 'utf8');
     const body = JSON.parse(saved);
-    expect(Array.isArray(body.result ?? body)).toBe(true);
+    const rows = body.result ?? body.tasks?.[0]?.result ?? body;
+    expect(Array.isArray(rows)).toBe(true);
     expect(result.file).toBe(files[0]);
   });
 
@@ -791,7 +798,7 @@ describe('cost cap (criteria 5 and 6)', () => {
 describe('redaction (criterion 9)', () => {
   test('the login is scrubbed from a saved answer that echoes it', async () => {
     installRuntime(() =>
-      jsonResponse(200, fixtureText('serp-live.json').replace('dataforseo.com', LOGIN))
+      jsonResponse(200, fixtureText('serp-live.json').replace('google.com', LOGIN))
     );
     const out = makeOut();
     await serp(makeCtx(paidArgs([SERP_TASK], { out })));
@@ -816,7 +823,7 @@ describe('redaction (criterion 9)', () => {
 
   test('no manifest or printed output contains the login or the header', async () => {
     installRuntime(() =>
-      jsonResponse(200, fixtureText('serp-live.json').replace('dataforseo.com', LOGIN))
+      jsonResponse(200, fixtureText('serp-live.json').replace('google.com', LOGIN))
     );
     const out = makeOut();
     const result = await serp(makeCtx(paidArgs([SERP_TASK], { out })));

@@ -2,7 +2,8 @@ import type { IntegrationCommand, IntegrationCommandResult } from '../../_intern
 import { dataforseoFetch } from '../shared';
 
 interface UserDataBody {
-  result?: { money?: { balance?: number; limits?: { day?: { total?: number } } } }[];
+  status_code?: number;
+  tasks?: { result?: { money?: { balance?: number; limits?: { day?: { total?: number } } } }[] }[];
 }
 
 const doctor: IntegrationCommand = async (ctx): Promise<IntegrationCommandResult> => {
@@ -64,7 +65,7 @@ const doctor: IntegrationCommand = async (ctx): Promise<IntegrationCommandResult
   } catch (error) {
     throw new Error(`dataforseo doctor: appendix/user_data returned unparseable JSON: ${(error as Error).message}`);
   }
-  const money = parsed.result?.[0]?.money;
+  const money = parsed.tasks?.[0]?.result?.[0]?.money;
   const balance = typeof money?.balance === 'number' ? money.balance : null;
   const daily = typeof money?.limits?.day?.total === 'number' ? money.limits.day.total : null;
   if (balance === null || daily === null) {
