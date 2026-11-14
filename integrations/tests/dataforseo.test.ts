@@ -853,3 +853,32 @@ test('B-F1 redacts task credentials from initial manifests, API errors and task 
     expect(calls[calls.length - 1]!.body).toEqual([task]);
   }
 });
+
+test('B-F2 persists an unanswered attempt before waiting and retains it after retry success', async () => {
+  const out: string = makeOut();
+  let attempt: number = 0;
+  setDataforseoRuntimeForTests({
+    fetch: (async () => {
+      attempt += 1;
+      if (attempt === 1) throw new Error('socket closed');
+      return recordedResponse('serp-live.json');
+    }) as typeof fetch,
+    sleep: async () => {
+      const manifest = readManifest(out);
+      expect(manifest.tasks![0]!.attempts).toBeDefined();
+      const recorded = manifest.tasks![0]!.attempts as { cost: number | null }[];
+      expect(recorded.map((entry) => entry.cost)).toEqual([null]);
+      expect(manifest.totals!.cost_state).toBe('lower_bound');
+    }
+  });
+  const result = await serp(makeCtx(paidArgs([SERP_TASK], { out })));
+  expect(result.ok).toBe(true);
+  expect(attempt).toBe(2);
+  const manifest = readManifest(out);
+  const recorded = manifest.tasks![0]!.attempts as { cost: number | null; time: string; error?: string }[];
+  expect(recorded.map((entry) => entry.cost)).toEqual([null, recordedBody('serp-live.json').cost!]);
+  expect(recorded.every((entry) => typeof entry.time === 'string')).toBe(true);
+  expect(recorded[0]!.error).toContain('socket closed');
+  expect(manifest.tasks![0]!.state).toBe('answered');
+  expect(manifest.totals!.cost_state).toBe('lower_bound');
+});
