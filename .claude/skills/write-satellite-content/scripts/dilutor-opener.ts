@@ -974,7 +974,8 @@ export async function recordSwapIdeas(
           next = addOpenCycleSite(next, last.cycle_id, row);
         }
         const drainedOut = drainedEmpty.filter((record) =>
-          record.site_id === siteId && !replannedPairs.has(siteId + '/' + record.replace_url)
+          record.site_id === siteId && !replannedPairs.has(siteId + '/' + record.replace_url) &&
+          (record.slugs !== undefined || !ctx.deployed.has(siteId))
         );
         const appending = drainedOut.length === 0
           ? ideas
