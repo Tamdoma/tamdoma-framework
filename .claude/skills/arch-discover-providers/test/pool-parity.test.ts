@@ -35,6 +35,7 @@ import { networkPoolPaths, siteGeography, slugify } from '../../../workspaces/se
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
+import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 
 const NETWORK_ID = 'pool-parity-2026-q1';
 const NOW = '2026-10-18T00:00:00.000Z';
@@ -1091,4 +1092,377 @@ describe('replan-fit-selection', () => {
     expect(pairPages('04-content/link-plan.json'), 'the rebuilt link-plan covers the emitted sitemap in order').toEqual(emitted2);
     expect(pairPages('04-content/dilutors.json'), 'the rebuilt dilutors cover the emitted sitemap in order').toEqual(emitted2);
   });
+});
+
+// predeploy-topic-stock-refresh: a planned, never-deployed network takes
+// themed topic stock and a frozen ownership record through prospective
+// research (build-pools --pages plan), then the predeploy replan rebuilds
+// its plan. The judged stages replay hand-written judgments, labelled as
+// such: the themed additions below stand in for a research session's
+// appended observations and the ownership rows for its judgment. No model
+// call runs.
+describe('predeploy topic stock refresh', () => {
+  const NOW_REPLAN = '2026-11-13T00:00:00.000Z';
+  const STOCK_FILES = ['page-records.json', 'qa-topics.json', 'qa-questions.json'];
+  const OWNERSHIP_PATH = join(net00, 'pools', 'topic-ownership.json');
+  const JUDGMENTS_PATH = join(net00, 'topic-ownership-judgments.json');
+  const OBSERVATIONS_PATH = join(net00, 'pool-observations.json');
+  const SITE_IDS = ['site-1', 'site-2', 'site-3', 'site-4'];
+  const TOPIC_KINDS = new Set(['topic_hub', 'article', 'topn_list', 'comparison', 'topic_cluster', 'question_detail']);
+  const SOURCE = { source_url: 'https://stock.example.com/themed-plumbing-research', observed_at: '2026-11-13' };
+
+  interface RecordObservation { subject: string; title: string; slug: string; group: string; page_kind: string; route_key: string; source_url: string; observed_at: string }
+  interface QuestionObservation { question: string; slug: string; group: string; source_url: string; observed_at: string }
+  interface Observations { network_id: string; page_records: RecordObservation[]; qa_topics: Array<{ value: string; source_url: string; observed_at: string }>; qa_questions: QuestionObservation[]; citations: unknown[] }
+  interface Row { site_id: string; record_ids: string[]; qa_topics: string[]; qa_question_slugs: string[] }
+  interface SitemapPage { slug: string; page_kind: string; record_id?: string; group?: string }
+  interface StockIds { records: string[]; topics: string[]; questions: string[] }
+
+  const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
+  const sitemapOf = (siteId: string): { seed: string; pages: SitemapPage[] } => readJson(join(artifactRoot, siteId, '03-ia', 'sitemap.json'));
+
+  async function runBuild(extra: string[]): Promise<CliResult> {
+    let stdout = '';
+    let stderr = '';
+    const code = await buildPoolsMain(
+      ['--network-config', configPath, '--observations', OBSERVATIONS_PATH, '--output-dir', net00, '--pages', 'plan', ...extra],
+      (chunk) => { stdout += chunk; },
+      (chunk) => { stderr += chunk; }
+    );
+    return { code, stdout, stderr };
+  }
+
+  // A generated recorded plan of a never-deployed network: the real pool
+  // build, init, ownership, fit and plan over the fixture network.
+  async function stagePlannedNetwork(): Promise<void> {
+    stage();
+    expect((await buildPools()).code, 'pool build must succeed').toBe(0);
+    await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+    writeBoundOwnership(configPath, net00);
+    await writeAllEligible(configPath, net00, ledgerPath, NOW);
+    expect(await planError(), 'the recorded plan must commit').toBeNull();
+  }
+
+  function stockIds(): StockIds {
+    const pools = join(net00, 'pools');
+    return {
+      records: readJson<{ records: Array<{ record_id: string }> }>(join(pools, 'page-records.json')).records.map((entry) => entry.record_id),
+      topics: readJson<{ topics: string[] }>(join(pools, 'qa-topics.json')).topics,
+      questions: readJson<{ questions: Array<{ slug: string }> }>(join(pools, 'qa-questions.json')).questions.map((entry) => entry.slug)
+    };
+  }
+
+  function nonTopicPoolBytes(): Map<string, string> {
+    const bytes = treeBytes(join(net00, 'pools'));
+    for (const name of [...STOCK_FILES, 'topic-ownership.json']) bytes.delete(name);
+    return bytes;
+  }
+
+  // Hand-written themed additions a research session appends at the end of
+  // pool-observations.json: one new topic hub group with its articles, one
+  // top-N list group with its comparisons, one QA topic with its questions.
+  // Route keys copy the frozen records of the same kind so the drawing site
+  // can take them.
+  function themedAdditions(obs: Observations): { records: RecordObservation[]; topics: string[]; questions: QuestionObservation[] } {
+    const routeOf = (kind: string): string => (obs.page_records.find((entry) => entry.page_kind === kind) as RecordObservation).route_key;
+    const record = (kind: string, group: string, slug: string, title: string, subject: string): RecordObservation =>
+      ({ subject, title, slug, group, page_kind: kind, route_key: routeOf(kind), ...SOURCE });
+    const records = [
+      record('topic_hub', 'Water Softeners', 'water-softener-care-hub', 'Water Softener Care', 'home water softener upkeep'),
+      record('article', 'Water Softeners', 'refilling-softener-salt', 'Refilling Softener Salt', 'softener salt refills'),
+      record('article', 'Water Softeners', 'cleaning-a-brine-tank', 'Cleaning a Brine Tank', 'brine tank cleaning'),
+      record('article', 'Water Softeners', 'testing-hard-water-at-home', 'Testing Hard Water at Home', 'home hard water testing'),
+      record('topn_list', 'Softener Installers', 'water-softener-installers', 'Water Softener Installers Nearby', 'softener installation providers'),
+      record('comparison', 'Softener Installers', 'salt-vs-salt-free-softeners', 'Salt vs Salt Free Softeners', 'softener type comparison'),
+      record('comparison', 'Softener Installers', 'rental-vs-owned-softeners', 'Rental vs Owned Softeners', 'softener ownership comparison')
+    ];
+    const topic = 'Water Softening';
+    const questions = [
+      'How often should a water softener be regenerated?',
+      'Does a water softener raise sodium in drinking water?',
+      'What size water softener does a family of four need?',
+      'Can a water softener remove iron from well water?'
+    ].map((question) => ({ question, slug: slugify(question), group: topic, ...SOURCE }));
+    return { records, topics: [topic], questions };
+  }
+
+  function appendAdditions(): { records: RecordObservation[]; topics: string[]; questions: QuestionObservation[] } {
+    const obs = readJson<Observations>(OBSERVATIONS_PATH);
+    const added = themedAdditions(obs);
+    obs.page_records.push(...added.records);
+    obs.qa_topics.push(...added.topics.map((value) => ({ value, ...SOURCE })));
+    obs.qa_questions.push(...added.questions);
+    writeFileSync(OBSERVATIONS_PATH, JSON.stringify(obs, null, 2) + '\n');
+    return added;
+  }
+
+  function printedBinding(stdout: string): Record<string, string> {
+    // The binding is the last output: pretty-printed JSON after the label.
+    const at = stdout.indexOf('ownership binding: ');
+    expect(at, 'the plain prospective build prints the binding, got: ' + stdout).toBeGreaterThanOrEqual(0);
+    return JSON.parse(stdout.slice(at + 'ownership binding: '.length)) as Record<string, string>;
+  }
+
+  // The hand-written judgment over the candidate stock: each site owns its
+  // whole kind (the fixture's one site per kind), except the first topic hub
+  // site-3 drew under the old plan, which the themed judgment leaves unowned.
+  function themedRows(candidate: StockIds): { rows: Row[]; unowned: string } {
+    const kinds = new Map(readJson<{ records: Array<{ record_id: string; page_kind: string }> }>(join(net00, 'pools', 'page-records.json')).records
+      .map((entry) => [entry.record_id, entry.page_kind]));
+    for (const entry of readJson<Observations>(OBSERVATIONS_PATH).page_records) {
+      if (!kinds.has(entry.slug)) kinds.set(entry.slug, entry.page_kind);
+    }
+    const unowned = sitemapOf('site-3').pages.find((page) => page.page_kind === 'topic_hub')?.record_id as string;
+    expect(unowned, 'site-3 drew a topic hub under the old plan').toBeDefined();
+    const ofKinds = (list: string[]): string[] => candidate.records.filter((id) => list.includes(kinds.get(id) as string));
+    return {
+      unowned,
+      rows: [
+        { site_id: 'site-1', record_ids: [], qa_topics: [], qa_question_slugs: [] },
+        { site_id: 'site-2', record_ids: ofKinds(['topn_list', 'comparison']), qa_topics: [], qa_question_slugs: [] },
+        { site_id: 'site-3', record_ids: ofKinds(['topic_hub', 'article']).filter((id) => id !== unowned), qa_topics: [], qa_question_slugs: [] },
+        { site_id: 'site-4', record_ids: [], qa_topics: candidate.topics, qa_question_slugs: candidate.questions }
+      ]
+    };
+  }
+
+  function writeJudgments(binding: Record<string, string>, rows: Row[]): void {
+    writeFileSync(JUDGMENTS_PATH, JSON.stringify({ _schema_version: '1.0.0', binding, sites: rows }, null, 2) + '\n');
+  }
+
+  // The prospective refresh up to the frozen ownership: themed additions,
+  // the plain build (binding only), the judgment, the owned build.
+  async function prospectiveRefresh(): Promise<{ before: StockIds; added: ReturnType<typeof appendAdditions>; unowned: string; rows: Row[] }> {
+    const before = stockIds();
+    const added = appendAdditions();
+    const poolsBefore = treeBytes(join(net00, 'pools'));
+    const plain = await runBuild([]);
+    expect(plain.code, 'the plain prospective build passes: ' + plain.stderr).toBe(0);
+    expect(treeBytes(join(net00, 'pools')), 'the plain prospective build writes no pool file').toEqual(poolsBefore);
+    expect(existsSync(OWNERSHIP_PATH), 'the plain prospective build freezes no ownership').toBe(false);
+    const candidate: StockIds = {
+      records: [...before.records, ...added.records.map((entry) => entry.slug)],
+      topics: [...before.topics, ...added.topics],
+      questions: [...before.questions, ...added.questions.map((entry) => entry.slug)]
+    };
+    const { rows, unowned } = themedRows(candidate);
+    writeJudgments(printedBinding(plain.stdout), rows);
+    const owned = await runBuild(['--ownership', JUDGMENTS_PATH]);
+    expect(owned.code, 'the owned prospective build passes: ' + owned.stderr + owned.stdout).toBe(0);
+    return { before, added, unowned, rows };
+  }
+
+  function topicalOwnershipViolations(rows: Row[]): string[] {
+    const violations: string[] = [];
+    for (const row of rows) {
+      for (const page of sitemapOf(row.site_id).pages.filter((entry) => TOPIC_KINDS.has(entry.page_kind))) {
+        const [list, id] = page.page_kind === 'topic_cluster'
+          ? [row.qa_topics, page.group as string]
+          : page.page_kind === 'question_detail'
+            ? [row.qa_question_slugs, page.slug]
+            : [row.record_ids, page.record_id as string];
+        if (!list.includes(id)) violations.push(row.site_id + ' ' + page.page_kind + ' ' + id + ' is not owned');
+      }
+    }
+    return violations;
+  }
+
+  function previewPageDiffs(report: string): Map<string, { added: string[]; dropped: string[] }> {
+    const reported = new Map<string, { added: string[]; dropped: string[] }>();
+    let site: string | null = null;
+    for (const line of report.split('\n')) {
+      const siteMatch = /^site (\S+)$/.exec(line);
+      if (siteMatch !== null) {
+        site = siteMatch[1];
+        // The content redo section repeats each site header.
+        if (!reported.has(site)) reported.set(site, { added: [], dropped: [] });
+        continue;
+      }
+      const pageMatch = /^pages: (.*)$/.exec(line);
+      if (site === null || pageMatch === null || pageMatch[1] === 'unchanged') continue;
+      for (const token of pageMatch[1].split(' ')) {
+        if (token.startsWith('+')) (reported.get(site) as { added: string[] }).added.push(token.slice(1));
+        if (token.startsWith('-')) (reported.get(site) as { dropped: string[] }).dropped.push(token.slice(1));
+      }
+    }
+    return reported;
+  }
+
+  test('stock c1: prospective research then the predeploy replan rebuilds a never-deployed plan from owned stock with config, seeds and domains unchanged', async () => {
+    await stagePlannedNetwork();
+    // The replan preview forecasts content redo, which reads each site's
+    // editorial direction (as setupForecastNetwork in network-plan.test.ts).
+    for (const siteId of SITE_IDS) writeDirectionForSite(artifactRoot, siteId);
+    // The reported network predates ownership: no frozen record.
+    rmSync(OWNERSHIP_PATH);
+    const configBytes = readFileSync(configPath, 'utf8');
+    const ledgerBefore = readJson<{ config_hash: string; sites: Array<{ site_id: string; domain?: unknown }> }>(ledgerPath);
+    const seedsBefore = SITE_IDS.map((siteId) => sitemapOf(siteId).seed);
+    const otherPoolsBefore = nonTopicPoolBytes();
+    const pagesBefore = new Map(SITE_IDS.map((siteId) => [siteId, sitemapOf(siteId).pages.map((page) => page.slug)]));
+
+    const { before, added, unowned, rows } = await prospectiveRefresh();
+
+    expect(nonTopicPoolBytes(), 'non-topic pool files stay byte-identical').toEqual(otherPoolsBefore);
+    const after = stockIds();
+    expect(after.records.slice(0, before.records.length), 'existing record ids keep their order').toEqual(before.records);
+    expect(after.records.slice(before.records.length), 'record additions append in source order').toEqual(added.records.map((entry) => entry.slug));
+    expect(after.topics, 'QA topics append in source order').toEqual([...before.topics, ...added.topics]);
+    expect(after.questions, 'QA questions append in source order').toEqual([...before.questions, ...added.questions.map((entry) => entry.slug)]);
+    expect(existsSync(OWNERSHIP_PATH), 'the owned build freezes the ownership record').toBe(true);
+
+    // Dilutor fit and topic facts judged again for the new pages (--pages
+    // plan, hand-written all-eligible judgments through the producers).
+    await writeAllEligible(configPath, net00, ledgerPath, NOW_REPLAN, 'plan');
+    const preflight = await checkPools('plan');
+    expect(preflight.code, 'the prospective preflight passes once fit and facts bind: ' + preflight.stdout + preflight.stderr).toBe(0);
+
+    const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_REPLAN, preview: true });
+    const previewed = previewPageDiffs(report);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_REPLAN });
+
+    for (const siteId of SITE_IDS) {
+      const setBefore = new Set(pagesBefore.get(siteId));
+      const setAfter = new Set(sitemapOf(siteId).pages.map((page) => page.slug));
+      const diff = previewed.get(siteId);
+      expect(diff, 'the preview lists ' + siteId).toBeDefined();
+      expect([...(diff as { added: string[] }).added].sort(), siteId + ': preview added pages match the written plan').toEqual([...setAfter].filter((slug) => !setBefore.has(slug)).sort());
+      expect([...(diff as { dropped: string[] }).dropped].sort(), siteId + ': preview dropped pages match the written plan').toEqual([...setBefore].filter((slug) => !setAfter.has(slug)).sort());
+    }
+    expect(topicalOwnershipViolations(rows), 'each site draws topic pages only from its owned set').toEqual([]);
+    expect(sitemapOf('site-3').pages.some((page) => page.record_id === unowned), 'the unowned old hub leaves site-3').toBe(false);
+
+    expect(readFileSync(configPath, 'utf8'), 'config bytes unchanged').toBe(configBytes);
+    const ledgerAfter = readJson<{ config_hash: string; sites: Array<{ site_id: string; domain?: unknown }> }>(ledgerPath);
+    expect(ledgerAfter.config_hash, 'config hash unchanged').toBe(ledgerBefore.config_hash);
+    expect(SITE_IDS.map((siteId) => sitemapOf(siteId).seed), 'site seeds unchanged').toEqual(seedsBefore);
+    expect(ledgerAfter.sites.map((site) => [site.site_id, site.domain]), 'domains unchanged').toEqual(ledgerBefore.sites.map((site) => [site.site_id, site.domain]));
+  }, { timeout: 300000 });
+
+  test('stock c1: a planned network paused before content-prep (no editorial direction) previews the replan with each changed site\'s whole sitemap as content redo', async () => {
+    await stagePlannedNetwork();
+    rmSync(OWNERSHIP_PATH);
+    for (const siteId of SITE_IDS) {
+      expect(existsSync(join(artifactRoot, siteId, '04-content', 'editorial-direction.json')), siteId + ' has no editorial direction before content-prep').toBe(false);
+    }
+    await prospectiveRefresh();
+    await writeAllEligible(configPath, net00, ledgerPath, NOW_REPLAN, 'plan');
+
+    const report = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_REPLAN, preview: true });
+    const emits = new Map<string, string[]>();
+    let site: string | null = null;
+    for (const line of report.split('\n')) {
+      const siteMatch = /^site (\S+)$/.exec(line);
+      if (siteMatch !== null) { site = siteMatch[1]; continue; }
+      const emitMatch = /^emit (\S+)$/.exec(line);
+      if (site !== null && emitMatch !== null) emits.set(site, [...(emits.get(site) ?? []), emitMatch[1]]);
+    }
+    expect(emits.size, 'the preview forecasts content redo for the changed sites: ' + report).toBeGreaterThan(0);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_REPLAN });
+    for (const [siteId, paths] of emits) {
+      const slugs = paths.map((path) => path.replace(new RegExp('^' + siteId + '/04-content/pages/'), '').replace(/\.md$/, '')).sort();
+      expect(slugs, siteId + ': nothing is finished, so the whole sitemap emits').toEqual(sitemapOf(siteId).pages.map((page) => page.slug).sort());
+    }
+  }, { timeout: 300000 });
+
+  test('stock c2: a repeat prospective run gives byte-identical pool and ownership files, and a different value for an existing id keeps the existing value', async () => {
+    await stagePlannedNetwork();
+    rmSync(OWNERSHIP_PATH);
+    await prospectiveRefresh();
+    const frozen = treeBytes(join(net00, 'pools'));
+
+    const plainAgain = await runBuild([]);
+    expect(plainAgain.code, 'the repeat plain build passes: ' + plainAgain.stderr).toBe(0);
+    const ownedAgain = await runBuild(['--ownership', JUDGMENTS_PATH]);
+    expect(ownedAgain.code, 'the repeat owned build passes: ' + ownedAgain.stderr).toBe(0);
+    expect(treeBytes(join(net00, 'pools')), 'a repeat run gives byte-identical pool and ownership files').toEqual(frozen);
+
+    // An addition carrying a different value for an existing id.
+    const records = readJson<{ records: Array<{ slug: string; title: string }> }>(join(net00, 'pools', 'page-records.json')).records;
+    const questions = readJson<{ questions: Array<{ slug: string; question: string; group: string }> }>(join(net00, 'pools', 'qa-questions.json')).questions;
+    const obs = readJson<Observations>(OBSERVATIONS_PATH);
+    const existingRecord = obs.page_records.find((entry) => entry.slug === records[0].slug) as RecordObservation;
+    obs.page_records.push({ ...existingRecord, title: 'Rewritten Existing Record Title', subject: 'rewritten existing subject' });
+    obs.qa_questions.push({ question: 'A rewritten existing question?', slug: questions[0].slug, group: questions[0].group, ...SOURCE });
+    writeFileSync(OBSERVATIONS_PATH, JSON.stringify(obs, null, 2) + '\n');
+
+    const plainConflict = await runBuild([]);
+    expect(plainConflict.code, 'the plain build with a conflicting addition passes: ' + plainConflict.stderr).toBe(0);
+    expect(printedBinding(plainConflict.stdout), 'a conflicting addition leaves the candidate stock unchanged').toEqual(readJson<{ binding: Record<string, string> }>(OWNERSHIP_PATH).binding);
+    const ownedConflict = await runBuild(['--ownership', JUDGMENTS_PATH]);
+    expect(ownedConflict.code, 'the owned build with a conflicting addition passes: ' + ownedConflict.stderr).toBe(0);
+    expect(treeBytes(join(net00, 'pools')), 'the existing values stay in place').toEqual(frozen);
+    expect(readJson<{ records: Array<{ title: string }> }>(join(net00, 'pools', 'page-records.json')).records[0].title).toBe(records[0].title);
+  }, { timeout: 300000 });
+
+  async function liveCitationsOnly(makeLive: () => Promise<void>): Promise<void> {
+    await stagePlannedNetwork();
+    rmSync(OWNERSHIP_PATH);
+    await makeLive();
+    appendAdditions();
+    const obs = readJson<Observations>(OBSERVATIONS_PATH);
+    obs.citations.push(NEW_CITATION);
+    writeFileSync(OBSERVATIONS_PATH, JSON.stringify(obs, null, 2) + '\n');
+    const poolsBefore = treeBytes(join(net00, 'pools'));
+    const plansBefore = artifactTreeBytes();
+    const citationsBefore = readJson<{ citations: Array<{ url: string }> }>(join(net00, 'citations.json')).citations.map((entry) => entry.url);
+
+    const built = await runBuild([]);
+    expect(built.code, 'live --pages plan research passes citations-only: ' + built.stderr).toBe(0);
+    expect(treeBytes(join(net00, 'pools')), 'pools/ stays byte-identical on a live network').toEqual(poolsBefore);
+    expect(existsSync(OWNERSHIP_PATH), 'no ownership record is needed or written').toBe(false);
+    expect(artifactTreeBytes(), 'every saved plan stays unchanged').toEqual(plansBefore);
+    const citationsAfter = readJson<{ citations: Array<{ url: string }> }>(join(net00, 'citations.json')).citations.map((entry) => entry.url);
+    expect(citationsAfter, 'the new citation appends').toEqual([...citationsBefore, NEW_CITATION.url]);
+  }
+
+  test('stock c3: with a deployed site, --pages plan research stays citations-only with no ownership record', async () => {
+    await liveCitationsOnly(async () => {
+      await updateNetworkLedger(ledgerPath, (ledger) => ({
+        ...ledger,
+        phase_log: [...ledger.phase_log, {
+          phase: '09-deploy', site_id: 'site-1', started_at: NOW, completed_at: NOW, status: 'completed',
+          input_hash: 'e'.repeat(64), output_hash: 'f'.repeat(64), deliverables: [], error: null
+        }]
+      }));
+    });
+  }, { timeout: 300000 });
+
+  test('stock c3: with an unresolved deploy attempt, --pages plan research stays citations-only with no ownership record', async () => {
+    await liveCitationsOnly(async () => {
+      const pending = join(artifactRoot, 'site-2', '09-deploy', 'deploy_pending.json');
+      mkdirSync(join(artifactRoot, 'site-2', '09-deploy'), { recursive: true });
+      writeFileSync(pending, JSON.stringify({ site_id: 'site-2' }) + '\n');
+    });
+  }, { timeout: 300000 });
+
+  test('stock c5: merged stock that cannot fill a site\'s prospective draw refuses POOL_DRAWS_FAILED and writes no pool file or ownership', async () => {
+    await stagePlannedNetwork();
+    rmSync(OWNERSHIP_PATH);
+    const before = stockIds();
+    const added = appendAdditions();
+    const plain = await runBuild([]);
+    expect(plain.code, 'the plain prospective build passes: ' + plain.stderr).toBe(0);
+    const candidate: StockIds = {
+      records: [...before.records, ...added.records.map((entry) => entry.slug)],
+      topics: [...before.topics, ...added.topics],
+      questions: [...before.questions, ...added.questions.map((entry) => entry.slug)]
+    };
+    // The themed judgment gives site-3 its hubs but no article.
+    const articles = new Set(added.records.filter((entry) => entry.page_kind === 'article').map((entry) => entry.slug));
+    const pageKinds = new Map(readJson<{ records: Array<{ record_id: string; page_kind: string }> }>(join(net00, 'pools', 'page-records.json')).records.map((entry) => [entry.record_id, entry.page_kind]));
+    const { rows } = themedRows(candidate);
+    const short = rows.map((row) => (row.site_id === 'site-3'
+      ? { ...row, record_ids: row.record_ids.filter((id) => !articles.has(id) && pageKinds.get(id) !== 'article') }
+      : row));
+    writeJudgments(printedBinding(plain.stdout), short);
+    const netBefore = treeBytes(net00);
+
+    const refused = await runBuild(['--ownership', JUDGMENTS_PATH]);
+    expect(refused.code, 'the owned build refuses: ' + refused.stdout).toBe(1);
+    expect(refused.stderr).toContain('POOL_DRAWS_FAILED');
+    expect(refused.stderr).toMatch(/site-3: \S+.* page_kind article need \d+ have \d+/);
+    expect(treeBytes(net00), 'every pool file, citations and the ownership record stay byte-identical').toEqual(netBefore);
+    expect(existsSync(OWNERSHIP_PATH), 'no ownership record is frozen').toBe(false);
+  }, { timeout: 300000 });
 });

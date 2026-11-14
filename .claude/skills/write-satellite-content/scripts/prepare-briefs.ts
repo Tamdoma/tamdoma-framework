@@ -216,7 +216,7 @@ interface SiteInputs {
   linkPlanBySlug: Map<string, LinkPlanPageEntry>;
   dilutorsBySlug: Map<string, { url: string; title: string }[]>;
   persona: Persona;
-  direction: DirectionDoc;
+  direction: DirectionDoc | undefined;
   geography: DossierGeography | null;
   allowlist: string[];
   suppliedFacts: SuppliedFacts | undefined;
@@ -236,6 +236,7 @@ function siteInputs(
   suppliedFacts: SuppliedFacts | undefined,
   config: SatelliteNetworkConfig,
   windowsBySlug: Map<string, RankedWindow>,
+  directionOptional: boolean,
   resolve: (absPath: string) => string = (absPath) => absPath
 ): SiteInputs {
   suppliedFacts = normalizeSuppliedFacts(suppliedFacts);
@@ -244,7 +245,10 @@ function siteInputs(
   const linkPlan: LinkPlanDoc = loadLinkPlan(resolve(join(siteRoot, '04-content', 'link-plan.json')));
   const dilutors: DilutorsDoc = loadDilutors(resolve(join(siteRoot, '04-content', 'dilutors.json')));
   const persona = loadPersona(resolve(join(siteRoot, '01-persona', 'persona.json')));
-  const direction = loadDirection(resolve(join(siteRoot, '04-content', 'editorial-direction.json')));
+  const directionPath = resolve(join(siteRoot, '04-content', 'editorial-direction.json'));
+  // A forecast may run before content-prep writes the direction: the site
+  // has nothing finished yet, so its briefs carry no direction block.
+  const direction = directionOptional && !existsSync(directionPath) ? undefined : loadDirection(directionPath);
   const geography = dossier.geographies.find((g) => g.target_city === targetCity) ?? null;
   const citationsPath = resolve(join(artifactRoot, '00-network', 'citations.json'));
   const citations = existsSync(citationsPath) ? readPlanCitations(citationsPath) : [];
@@ -758,7 +762,7 @@ export interface PlannedRun {
 // Compute half of the run: every read main performs plus the request
 // identity, staged as data. A plan performs no filesystem write, no ledger
 // mutation and no output; apply reproduces today's order byte for byte.
-export async function planRun(networkId: string, opts?: { planRoot?: string; ledger?: NetworkLedger }): Promise<PlannedRun> {
+export async function planRun(networkId: string, opts?: { planRoot?: string; ledger?: NetworkLedger; directionOptional?: boolean }): Promise<PlannedRun> {
   const artifactRoot = networkArtifactRoot(networkId);
   const controlRoot = networkControlRoot(networkId);
   const relBase = 'seo/satellite-network/' + networkId;
@@ -875,7 +879,7 @@ export async function planRun(networkId: string, opts?: { planRoot?: string; led
     const geo = siteGeos.get(siteId);
     if (!geo) continue;
     const siteRootAbs = join(artifactRoot, siteId);
-    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, geo.suppliedFacts, config, windowsBySite.get(siteId) ?? new Map(), resolve);
+    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, geo.suppliedFacts, config, windowsBySite.get(siteId) ?? new Map(), opts?.directionOptional === true, resolve);
     const cycle = openCycleSite(ledger, siteId);
 
     // An open site the last cycle left with no ideas and no build output

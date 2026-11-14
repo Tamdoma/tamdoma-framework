@@ -19,7 +19,7 @@ bun scripts/build-pools.ts \
   --output-dir <output_path>
 ```
 
-It writes `pools/` plus `citations.json`, skips the draw gate, and prints `ownership binding: <JSON>`. Copy that JSON exactly into the judgments file as `binding`. A halt here surfaces verbatim and follows `finalize/build-pools-file`.
+It writes `pools/` plus `citations.json`, skips the draw gate, and prints `ownership binding: <JSON>`. On a planned network (plan recorded, never deployed) pass `--pages plan` on this command and on step 3: the plain build then writes nothing and prints `append`/`keep` lines plus the binding of the frozen stock with the new observation entries appended. Judge that candidate stock (the frozen pools plus the `append` entries), then replan per the runbook's Rework section. Copy that JSON exactly into the judgments file as `binding`. A halt here surfaces verbatim and follows `finalize/build-pools-file`.
 
 2. Judgment. Make one pass over the whole network, never one site at a time. Read every config site's `persona_angle` and `target_keywords` together. These two fields define the site's theme. `working_title` and the domain are context only. Then read the frozen stock: `pools/page-records.json` (`record_id`, `page_kind`, `group`, `title`), `pools/qa-topics.json` and `pools/qa-questions.json`. Assign records by these rules:
    - Read each theme broadly. A site's area is its named subjects plus closely related subjects in the same subject or service family, problem area or audience. A record need not repeat any persona or keyword word. A knee, hip and shoulder site may own elbow, ankle and sports-injury joint pages. A PRP and prolotherapy site may own other regenerative injection pages.
