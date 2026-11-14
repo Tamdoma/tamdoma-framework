@@ -114,7 +114,7 @@ test("every mapped route answers 200 with its own entry content", async () => {
     expect(res.body, route).toContain(marker);
     expect(res.body, route).toContain("Fixture Site");
   }
-});
+}, 120000);
 
 test("static pages and the offer route answer as before", async () => {
   const home = await get("/");

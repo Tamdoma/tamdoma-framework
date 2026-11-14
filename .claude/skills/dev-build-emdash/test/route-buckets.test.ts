@@ -143,7 +143,9 @@ test("route-buckets conversion writes the handler, removes rest files, keeps the
   expect(patterns.get("service_location_services_termites")).toBe("/services/termites/{slug}");
   expect(patterns.get("service_location_3d_printing")).toBe("/3d-printing/{slug}");
   expect(patterns.get("pages_about")).toBe("/about/{slug}");
-  expect(patterns.get("spring_sale")).toBe("/{slug}");
+  // The seed keeps the offer's literal urlPattern (the existing
+  // build-seed contract); the record's /{slug} row is the candidate.
+  expect(patterns.get("spring_sale")).toBe("/spring-sale");
 
   const fill = JSON.parse(readFileSync(path.join(projectDir, ".emdash", "seed.json"), "utf8")) as {
     content: Record<string, Array<{ slug?: string }>>;
