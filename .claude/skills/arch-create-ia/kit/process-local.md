@@ -22,20 +22,21 @@ Count physical locations. Determine if single or multi-location.
 Group services into 3-5 categories. Each service becomes a page.
 
 **Category Pages Rule:**
-- When `category_hub_pages = false` (default): Categories are **navigation groupings only**. No `/services/<category>` URLs are created. Services are direct children of `/services`.
-- When `category_hub_pages = true`: Create category hub pages at `/services/<category>`. Services remain at `/services/<service>` (flat URLs, not nested under categories).
+- When `category_hub_pages = false` (default): Categories are **navigation groupings only**. No category hub URLs are created.
+- When `category_hub_pages = true`: Create category hub pages at root per the URL Rule in `kit/contracts.md`.
+- Services sit at root per the URL Rule and nest under the Services hub in the tree.
 
 ### PLB-3. Identify Important Services
 
 Ask: "Are there important services needing location-specific pages?"
-Create SERVICE-LOCATION pages for competitive markets (3-level URLs).
+Create SERVICE-LOCATION pages for competitive markets.
 
 ### PLB-4. Assign Template Types
 
 - **CUSTOM**: Locations hub, Services hub, About, Contact (5-7 max; exception: if `category_hub_pages = true`, category hubs also count as CUSTOM and may exceed 7)
 - **LOCATION**: Individual location pages (physical storefronts)
 - **SERVICE**: Individual service pages
-- **SERVICE-LOCATION**: Service + city combo (3-level URL)
+- **SERVICE-LOCATION**: Service + city combo
 - **SECONDARY**: Privacy, Terms
 
 ### PLB-5. Assign Target Keywords
@@ -72,20 +73,21 @@ See `libraries/geo-hierarchy-guide.md` for full rules.
 Group services into 3-5 categories. Each service becomes a page.
 
 **Category Pages Rule:**
-- When `category_hub_pages = false` (default): Categories are **navigation groupings only**. No `/services/<category>` URLs are created. Services are direct children of `/services`.
-- When `category_hub_pages = true`: Create category hub pages at `/services/<category>`. Services remain at `/services/<service>` (flat URLs, not nested under categories).
+- When `category_hub_pages = false` (default): Categories are **navigation groupings only**. No category hub URLs are created.
+- When `category_hub_pages = true`: Create category hub pages at root per the URL Rule in `kit/contracts.md`.
+- Services sit at root per the URL Rule and nest under the Services hub in the tree.
 
 ### SAB-4. Identify Important Services
 
 Ask: "Are there services needing area-specific pages?"
-Create SERVICE-AREA-COMBO pages for competitive markets (3-level URLs).
+Create SERVICE-AREA-COMBO pages for competitive markets.
 
 ### SAB-5. Assign Template Types
 
 - **CUSTOM**: Service Areas hub, Services hub, About, Contact (5-7 max; exception: if `category_hub_pages = true`, category hubs also count as CUSTOM and may exceed 7)
 - **SERVICE-AREA**: County/region pages
 - **SERVICE**: Individual service pages
-- **SERVICE-AREA-COMBO**: Service + county combo (3-level URL)
+- **SERVICE-AREA-COMBO**: Service + county combo
 - **SECONDARY**: Privacy, Terms
 
 ### SAB-6. Assign Target Keywords
@@ -113,7 +115,7 @@ Service Areas come **before** Services in navigation.
 ### 3. Create URL Structure
 
 Invoke `subroutines/structure/url-design.md`.
-All URLs max 2 levels except combo pages (3 levels allowed).
+Every URL follows the URL Rule in `kit/contracts.md`.
 
 ### 4. Build Tree Diagram
 
@@ -132,7 +134,7 @@ Run through all validation items from `kit/contracts.md` before completion.
 - [ ] Both architecture.md AND navigation.md created
 - [ ] All frontmatter fields populated
 - [ ] Every page has exactly one template type
-- [ ] All URLs max 2 levels (exception: combo pages = 3 levels)
+- [ ] Every new URL follows the URL Rule in `kit/contracts.md`; kept live URLs stay unchanged
 - [ ] No duplicate URLs
 - [ ] CUSTOM pages <= 7 (exception: may exceed if `category_hub_pages = true`)
 - [ ] Every page has sections listed
@@ -144,7 +146,7 @@ Run through all validation items from `kit/contracts.md` before completion.
 - [ ] Home page uses 🏠 with HOME type (not CUSTOM)
 
 ### Category Hub Validation
-- [ ] If `category_hub_pages = false`: No `/services/<category>` URLs exist
+- [ ] If `category_hub_pages = false`: no category hub URLs exist
 - [ ] If `category_hub_pages = false`: Categories do not appear in the site tree diagram
 - [ ] If `category_hub_pages = false`: Service URLs are flat
 - [ ] If `category_hub_pages = true`: Category hub pages exist and are counted in CUSTOM total

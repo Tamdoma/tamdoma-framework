@@ -72,7 +72,7 @@ Each scope's keyword patterns live in its process file (`kit/process-local.md`, 
 3. **National: no content hub** — National sites need pillar-spoke architecture
 4. **E-commerce: flat product listing** — Products need category hierarchy
 5. **Addon: shop displacing primary nav** — Shop is additive, not primary
-6. **All scopes: duplicate URLs** — Run uniqueness check before finalizing
+6. **All scopes: duplicate URLs** — each route appears once in the tree. Read the route column before finalizing and fix any repeat.
 
 ## When To Load Full Libraries
 

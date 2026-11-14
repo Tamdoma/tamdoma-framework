@@ -17,13 +17,15 @@ Evaluate the website's structure for optimal crawlability and user navigation.
 | No special characters | Check for %20, etc. | Check route definitions | Medium |
 
 **Good URL Examples:**
-- `/services/plumbing/drain-cleaning`
-- `/blog/2024/how-to-fix-leaky-faucet`
+- `/plumbing/drain-cleaning`
+- `/blog/how-to-fix-leaky-faucet`
 
 **Bad URL Examples:**
 - `/page.php?id=123&cat=4`
-- `/Services/PLUMBING/Drain%20Cleaning`
+- `/Plumbing/Drain%20Cleaning`
 - `/p/12345`
+
+Path depth follows the IA's URL Rule (arch-create-ia `kit/contracts.md`).
 
 ### Internal Linking
 
@@ -59,8 +61,8 @@ Evaluate the website's structure for optimal crawlability and user navigation.
 **Calculating Click Depth:**
 - Level 1: Homepage (/)
 - Level 2: /services, /about
-- Level 3: /services/plumbing
-- Level 4: /services/plumbing/drain-cleaning
+- Level 3: /plumbing
+- Level 4: /plumbing/drain-cleaning
 - Level 5+: Flag for review
 
 ## Evidence Collection
@@ -81,9 +83,9 @@ For architecture issues:
 - **Issue:** 3 service pages have no internal links pointing to them
 - **Evidence:**
   ```
-  /services/emergency-repair (0 incoming links)
-  /services/water-heater-install (0 incoming links)
-  /services/gas-line-repair (0 incoming links)
+  /emergency-repair (0 incoming links)
+  /water-heater-install (0 incoming links)
+  /gas-line-repair (0 incoming links)
   ```
 - **Impact:** Search engines may not discover these pages; users can't navigate to them
 - **Recommendation:** Add links from main services page and relevant content

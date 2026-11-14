@@ -35,6 +35,10 @@ const PAGE_TYPE_WORDS: ReadonlySet<string> = new Set([
 
 const read = (abs: string): string => fs.readFileSync(abs, 'utf8');
 
+const segments = (route: string): string[] => route.split('/').filter((part: string): boolean => part !== '');
+
+const routeKey = (route: string): string => '/' + segments(route).join('/');
+
 const treeRows = (markdown: string): TreeRow[] =>
   markdown.split('\n')
     .map((line: string): string => line.replace(/^[\s│├└─\-*]+/u, '').replace(/^[^\p{L}\p{N}[]+\s*/u, ''))
@@ -115,7 +119,31 @@ describe('criterion 1: recorded arch-create-ia e-commerce run', () => {
     const head: string = queryKey(catalog().head_term);
     const holders: TreeRow[] = indexable(ia()).filter((row: TreeRow): boolean => queryKey(row.keyword) === head);
     expect(holders.map((row: TreeRow): string => row.url), 'rows holding head term ' + head).toHaveLength(1);
-    expect(['/', '/shop/']).toContain(holders[0].url);
+    expect(['/', '/shop']).toContain(routeKey(holders[0].url));
+  });
+});
+
+describe('url-rule criterion 7: the re-recorded e-commerce run follows the URL Rule', () => {
+  const ia = (): TreeRow[] => treeRows(read(path.join(REC, 'output', 'ia.md')));
+
+  test('url-rule criterion 7: the session loaded the URL Rule', () => {
+    const transcript: string = read(path.join(REC, 'transcript-child.jsonl'));
+    expect(transcript.includes('## URL Rule'), 'the session did not load the URL Rule').toBe(true);
+    expect(transcript.includes('URL Depth Rules'), 'the session loaded the old URL Depth Rules').toBe(false);
+  });
+
+  test('url-rule criterion 7: every route has at most 2 segments', () => {
+    expect(ia().filter((row: TreeRow): boolean => segments(row.url).length > 2).map((row: TreeRow): string => row.url)).toEqual([]);
+  });
+
+  test('url-rule criterion 7: products sit at /products/<slug> and taxonomy at /shop/<slug>', () => {
+    const rows: TreeRow[] = ia();
+    const off = (type: string, pattern: RegExp): string[] => rows.filter((row: TreeRow): boolean => row.type === type)
+      .filter((row: TreeRow): boolean => !pattern.test(routeKey(row.url))).map((row: TreeRow): string => row.url);
+    expect(rows.some((row: TreeRow): boolean => row.type === 'PRODUCT'), 'no PRODUCT row').toBe(true);
+    expect(rows.some((row: TreeRow): boolean => row.type === 'CATEGORY'), 'no CATEGORY row').toBe(true);
+    expect(off('PRODUCT', /^\/products\/[^/]+$/), 'PRODUCT rows off /products/<slug>').toEqual([]);
+    expect(off('CATEGORY', /^\/shop\/[^/]+$/), 'CATEGORY rows off /shop/<slug>').toEqual([]);
   });
 });
 

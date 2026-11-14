@@ -29,7 +29,7 @@ Multi-brand retailer that resells others' products (Amazon-style):
 
 **Nav patterns:** Shop by Category, Brands, Deals, New Arrivals, Account
 **Key page types:** Category pages, Brand pages, Product detail pages, Comparison pages
-**URL pattern:** `/shop/[category]/[product]`
+**URL pattern:** see the URL Rule in `kit/contracts.md`
 
 ### DTC (Direct-to-Consumer)
 
@@ -42,7 +42,7 @@ Own-brand manufacturer selling directly (Warby Parker-style):
 
 **Nav patterns:** Shop, Our Story, Reviews, Materials/Process, Account
 **Key page types:** Product pages (rich), Brand story, Process/materials, Lookbook/gallery
-**URL pattern:** `/shop/[product]` or `/products/[product]`
+**URL pattern:** see the URL Rule in `kit/contracts.md`
 
 ### Marketplace
 
@@ -55,7 +55,7 @@ Platform connecting sellers and buyers (Etsy-style):
 
 **Nav patterns:** Browse, Categories, Seller Hub, How It Works, Account
 **Key page types:** Seller profile pages, Category browse, Search results, Trust/safety pages
-**URL pattern:** `/shop/[seller]/[product]` or `/c/[category]`
+**URL pattern:** see the URL Rule in `kit/contracts.md`
 
 ### B2B Commerce
 
@@ -68,7 +68,7 @@ Wholesale portal for business purchasing (Grainger-style):
 
 **Nav patterns:** Products, Industries, Solutions, Account/Orders, Request Quote
 **Key page types:** Product catalog, Spec sheets, Industry solutions, Account dashboard
-**URL pattern:** `/products/[category]/[product]`
+**URL pattern:** see the URL Rule in `kit/contracts.md`
 
 ### Detection Flow
 

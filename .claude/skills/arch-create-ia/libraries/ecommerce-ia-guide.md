@@ -92,13 +92,13 @@ Category pages often rank better than individual product pages for generic keywo
 
 ```
 INDEXABLE (separate URLs):
-/shoes/running              ← category page
-/shoes/running/trail        ← subcategory page
+/shop/running-shoes              ← category page
+/shop/trail-running-shoes        ← subcategory page
 
 NOT INDEXABLE (parameters):
-/shoes/running?color=red    ← filter (noindex, canonical to /shoes/running)
-/shoes/running?size=10      ← filter (noindex, canonical to /shoes/running)
-/shoes/running?sort=price   ← sort (noindex, canonical to /shoes/running)
+/shop/running-shoes?color=red    ← filter (noindex, canonical to /shop/running-shoes)
+/shop/running-shoes?size=10      ← filter (noindex, canonical to /shop/running-shoes)
+/shop/running-shoes?sort=price   ← sort (noindex, canonical to /shop/running-shoes)
 ```
 
 **Exception:** If a filter combination has significant search volume (e.g., "red running shoes"), consider making it a proper category or collection with its own URL.

@@ -212,7 +212,7 @@ routes:
 | `mapping/sab-service-areas` | Map service areas and service hierarchy for Service Area Businesses. | Invoke during SAB Branch (Steps SAB-1 through SAB-4) of arch-create-ia. | yes | base_location, service_areas, service_categories, services_per_category, competitive_services | Returns: - Base location identified |
 | `mapping/solution-hierarchy` | Build solution hierarchy for national brand IA, mapping solutions or products to personas, URLs, and cross-links. | Invoke after detection/business-model confirms `scope = NATIONAL` and business model is identified. | yes | solutions, target_personas, business_model | Returns: - Solution hierarchy (3-7 core solutions with optional sub-solutions) |
 | `output/site-tree-diagram` | Build complete ASCII site tree diagram for IA deliverable. Supports all scopes. | Invoke during Common Steps (Step 4) of any IA process scope. | yes | pages, scope, business_type | Returns complete ASCII tree diagram string. |
-| `structure/url-design` | Design URL hierarchy following SEO best practices and depth limits for all scopes. | Invoke during Common Steps (Step 3) of the IA process for any scope. | yes | pages, scope, business_type, max_depth, /locations/summit-nj | Returns: - Complete URL list |
+| `structure/url-design` | Design URLs following the URL Rule and SEO slug practice for all scopes. | Invoke during Common Steps (Step 3) of the IA process for any scope. | yes | pages, scope, business_type | Returns: - Complete URL list |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing IA artifact edits. | A bounded structural IA change is requested without rerunning discovery and mapping. | yes | ia_path | affected_files |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
@@ -288,7 +288,7 @@ Load `kit/quickref.md` for the decision tree, then:
 
 Follow the loaded process kit steps. Each kit contains its own step numbering, mapping subroutines, template assignment, and validation checklist.
 
-Reference `kit/contracts.md` for template type registry, emoji legend, URL depth rules, and navigation ordering rules.
+Reference `kit/contracts.md` for template type registry, emoji legend, URL Rule, and navigation ordering rules.
 
 ### Step 3.5: Assign pageType Classifications
 

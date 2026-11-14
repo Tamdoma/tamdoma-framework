@@ -1,5 +1,5 @@
 ---
-created: 2026-11-13
+created: 2026-11-14
 skill: arch-create-ia
 business-type: ecommerce
 status: draft
@@ -8,63 +8,59 @@ project: emberline-ironworks
 
 # Emberline Ironworks — Navigation
 
-All URLs match `architecture.md`. Non-clickable headers have no URL, are not pages, and do not appear in page counts or breadcrumbs.
+Clickable items show `→ /url`. Items marked `(header - no link)` group links only. They have no URL, are not pages and do not appear in the site tree. Breadcrumbs skip them.
 
-## Primary Nav
+## Primary Navigation (Desktop)
 
 1. Home → /
-2. Shop (dropdown) → /shop/
-   - Dutch Ovens → /shop/dutch-ovens/
-     - 5.5 Qt Cast Iron Dutch Oven → /products/5-5-qt-cast-iron-dutch-oven/
-     - 7 Qt Cast Iron Dutch Oven → /products/7-qt-cast-iron-dutch-oven/
-     - 3.5 Qt Enameled Dutch Oven → /products/3-5-qt-enameled-dutch-oven/
-   - 10-Inch Cast Iron Skillet → /products/10-inch-cast-iron-skillet/
-   - Reversible Grill Griddle → /products/reversible-grill-griddle/
-   - Cast Iron Care → /shop/care/
-     - Cast Iron Seasoning Oil → /products/cast-iron-seasoning-oil/
-     - Chainmail Scrubber → /products/chainmail-scrubber/
-3. Guides (dropdown):
-   - GUIDES (header - no link)
-     - How to Choose a Cast Iron Skillet → /guides/how-to-choose-a-cast-iron-skillet/
-     - Enameled vs Bare Cast Iron Dutch Oven → /compare/enameled-vs-bare-cast-iron-dutch-oven/
-4. About → /about/
+2. Shop (dropdown):
+   - Shop All → /shop
+   - COOKWARE (header - no link)
+     - 10-Inch Cast Iron Skillet → /products/10-inch-cast-iron-skillet
+     - Reversible Grill Griddle → /products/reversible-grill-griddle
+   - Dutch Ovens → /shop/dutch-ovens
+     - 5.5 Qt Cast Iron Dutch Oven → /products/5-5-qt-cast-iron-dutch-oven
+     - 7 Qt Cast Iron Dutch Oven → /products/7-qt-cast-iron-dutch-oven
+     - 3.5 Qt Enameled Dutch Oven → /products/3-5-qt-enameled-dutch-oven
+   - Cast Iron Care → /shop/cast-iron-care
+     - Cast Iron Seasoning Oil → /products/cast-iron-seasoning-oil
+     - Chainmail Scrubber → /products/chainmail-scrubber
+3. Guides (dropdown trigger - no link):
+   - How to Choose a Cast Iron Skillet → /guides/how-to-choose-a-cast-iron-skillet
+   - Enameled vs Bare Cast Iron Dutch Oven → /compare/enameled-vs-bare-cast-iron-dutch-oven
+4. About → /about
 
-No Collections/Brands or Deals items: the store has no collections, one brand and no sale section.
+## Utility Navigation (Top Right)
 
-## Utility Nav (top right)
+- Search (site search field, not a page)
+- Order Tracking → /order-tracking
+- Cart (icon with item count) → /cart
 
-- Search (site search, no page)
-- Order Tracking → /order-tracking/
-- Cart (icon with item count) → /cart/
+No account or wishlist icons. The store has no customer accounts.
 
-No account or wishlist icons (`has_accounts: false`, `has_wishlist: false`). Checkout → /checkout/ is reached from the Cart page button, not from nav.
+## Checkout Access
 
-## Footer Nav
+- Checkout → /checkout is reached from the Cart page button. It is not in any menu.
 
-- SHOP (header - no link)
-  - Shop All → /shop/
-  - Dutch Ovens → /shop/dutch-ovens/
-  - 10-Inch Cast Iron Skillet → /products/10-inch-cast-iron-skillet/
-  - Reversible Grill Griddle → /products/reversible-grill-griddle/
-  - Cast Iron Care → /shop/care/
-- CUSTOMER SERVICE (header - no link)
-  - Contact → /contact/
-  - FAQ → /faq/
-  - Order Tracking → /order-tracking/
-  - Shipping → /shipping/
-  - Returns → /returns/
-- COMPANY (header - no link)
-  - About → /about/
-  - How to Choose a Cast Iron Skillet → /guides/how-to-choose-a-cast-iron-skillet/
-  - Enameled vs Bare Cast Iron Dutch Oven → /compare/enameled-vs-bare-cast-iron-dutch-oven/
-- LEGAL (header - no link)
-  - Privacy Policy → /privacy/
-  - Terms of Service → /terms/
-- Social links (external, no pages)
+## Mobile Navigation
 
-## Reachability
+- Header: logo, search icon, cart icon, menu button.
+- Drawer with accordions:
+  1. Shop (accordion): Shop All, COOKWARE (header - no link) with the skillet and griddle, Dutch Ovens with its 3 products, Cast Iron Care with its 2 products
+  2. Guides (accordion trigger - no link): the guide and the comparison
+  3. About
+  4. Order Tracking
 
-| Page | Reached From |
-|------|--------------|
-| All 23 pages except Checkout | Primary, utility or footer nav |
-| Checkout | Cart page |
+## Footer Navigation
+
+| Shop | Help | Company | Legal |
+|------|------|---------|-------|
+| Shop All → /shop | FAQ → /faq | About → /about | Privacy Policy → /privacy |
+| Dutch Ovens → /shop/dutch-ovens | Shipping → /shipping | | Terms of Service → /terms |
+| Cast Iron Care → /shop/cast-iron-care | Returns → /returns | | |
+| How to Choose a Cast Iron Skillet → /guides/how-to-choose-a-cast-iron-skillet | Order Tracking → /order-tracking | | |
+| Enameled vs Bare Cast Iron Dutch Oven → /compare/enameled-vs-bare-cast-iron-dutch-oven | Contact → /contact | | |
+
+## Page Reachability
+
+Every page in the site tree is linked from the primary, utility or footer navigation, except Checkout, which is reached from Cart.

@@ -17,7 +17,7 @@ Invoke during SAB Branch (Steps SAB-1 through SAB-4) of arch-create-ia.
 | `service_categories` | array | Yes | 3-5 primary categories |
 | `services_per_category` | object | Yes | Services by category |
 | `competitive_services` | array | No | Services needing area-specific pages |
-| `category_hub_pages` | boolean | No | Default `false`. When true, create category hub pages at `/services/<category>` |
+| `category_hub_pages` | boolean | No | Default `false`. When true, create category hub pages at root `/<category>` |
 
 ## Process
 
@@ -68,28 +68,27 @@ When `category_hub_pages = false` (default):
 - Categories have no URLs
 - Categories do not appear in page counts or site tree diagram
 - Categories appear only in `navigation.md` as non-clickable headers
-- Each service becomes a page at `/services/[service-slug]` (flat structure)
+- Each service becomes a page at root `/[service-slug]`, nested under the Services hub in the tree
 
 When `category_hub_pages = true`:
-- Create category hub pages at `/services/[category-slug]` (CUSTOM template)
-- Services remain at `/services/[service-slug]` (flat URLs, NOT nested)
+- Create category hub pages at root `/[category-slug]` (CUSTOM template)
+- Services stay at root `/[service-slug]`, nested under the Services hub in the tree
 - Category pages ARE counted in CUSTOM total
 
-**Anti-pattern:** Do NOT create `/services/[category]/[service]` URLs. Services are always direct children of `/services` regardless of whether category hubs exist.
+**Anti-pattern:** Do not nest a new service URL under a category or under `/services/`. A kept live URL stays as the URL Rule in `kit/contracts.md` says.
 
 ### SAB-4: Identify Important Services
 
-For competitive markets, create SERVICE-AREA-COMBO pages:
-- Example: `/services/drain-cleaning/somerset-county`
-- 3-level URL allowed for these combo pages
+For competitive markets, create SERVICE-AREA-COMBO pages. URLs follow the URL Rule in `kit/contracts.md`:
+- Example: `/drain-cleaning/somerset-county`
 
 ### Template Assignment
 
 | Template | Purpose | Example URL | pageType |
 |----------|---------|-------------|----------|
 | SERVICE-AREA | County/region page | /service-areas/somerset-county | SERVICE-AREA |
-| SERVICE | Service description | /services/drain-cleaning | SERVICE |
-| SERVICE-AREA-COMBO | Service + county | /services/drain-cleaning/somerset-county | SERVICE-AREA-COMBO |
+| SERVICE | Service description | /drain-cleaning | SERVICE |
+| SERVICE-AREA-COMBO | Service + county | /drain-cleaning/somerset-county | SERVICE-AREA-COMBO |
 
 ### Keyword Assignment
 

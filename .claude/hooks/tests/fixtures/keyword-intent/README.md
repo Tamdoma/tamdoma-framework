@@ -9,7 +9,7 @@ One real `arch-create-ia` e-commerce session (leaf keyword-intent, criterion 1).
 - `meta.json`: framework revision, date, Claude version, launch command, cwd, models, session id, transcript paths, cost.
 - `result.json`: the `claude -p --output-format json` stdout.
 - `transcript-child.jsonl`: the forked arch-create-ia child transcript.
-- `output/`: the IA deliverable (`ia.md`, written as `architecture.md`) and its navigation companion, byte for byte as the session wrote them. Never hand-patched. No log: the handoff's undated `log_path` was refused by `validate-spec-path.ts` (logs need `[YYYY-MM-DD]-[task].md`), so the session wrote the IA but not the log.
+- `output/`: the IA deliverable (`ia.md`) and its navigation companion, byte for byte as the session wrote them, plus the log when written. Never hand-patched. The handoff's `log_path` is dated (`2026-11-14-keyword-intent.md`) because `validate-spec-path.ts` refuses undated log names (logs need `[YYYY-MM-DD]-[task].md`).
 
 ## Capture
 

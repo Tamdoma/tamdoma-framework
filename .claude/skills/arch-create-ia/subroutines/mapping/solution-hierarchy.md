@@ -53,13 +53,13 @@ Grouping strategies:
 Decide if solutions need feature-level sub-pages:
 - If a solution has 4+ distinct features worth targeting keywords for, create sub-pages
 - Sub-pages live under their parent solution
-- Keep depth to max 2 page levels (solution > feature); URLs stay within 3 segments (`/solutions/[solution]/[feature]`)
+- Feature page URLs join the parent and feature slugs (`/solutions/[parent-slug]-[feature-slug]`) and follow the URL Rule in `kit/contracts.md`
 
 ```
 /solutions/campaign-analytics
-├── /solutions/campaign-analytics/attribution
-├── /solutions/campaign-analytics/reporting
-└── /solutions/campaign-analytics/ab-testing
+├── /solutions/campaign-analytics-attribution
+├── /solutions/campaign-analytics-reporting
+└── /solutions/campaign-analytics-ab-testing
 ```
 
 ### Step 4: Map Cross-Links
@@ -79,7 +79,7 @@ Identify natural connections between solutions:
 | B2B2C | `/solutions/[slug]` (partner) + `/products/[slug]` (consumer) | /solutions/partner-api | SOLUTION |
 | D2C | `/products/[slug]` | /products/classic-frame | SOLUTION |
 
-Sub-solutions: `/solutions/[parent-slug]/[feature-slug]` — pageType = SOLUTION (same as parent)
+Sub-solutions: `/solutions/[parent-slug]-[feature-slug]` — pageType = SOLUTION (same as parent)
 
 ### Keyword Assignment
 
@@ -108,4 +108,4 @@ Returns:
 - [ ] Cross-links mapped between complementary solutions
 - [ ] URLs assigned following business model pattern
 - [ ] Keywords assigned per page
-- [ ] Max URL depth of 3 segments maintained (e.g. `/solutions/[solution]/[feature]`)
+- [ ] Every URL follows the URL Rule in `kit/contracts.md`

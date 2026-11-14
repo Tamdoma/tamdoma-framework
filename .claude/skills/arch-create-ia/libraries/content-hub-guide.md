@@ -141,20 +141,22 @@ Rank spokes by:
 
 ## URL Structure Options
 
-### Hierarchical (Recommended for Content-Heavy Sites)
+URLs follow the URL Rule in `kit/contracts.md`. Pillars are hub pages at the same level as their spokes.
+
+### Resources Hub (Recommended for Content-Heavy Sites)
 ```
-/resources/[pillar-slug]                     ← Pillar page
-/resources/[pillar-slug]/[spoke-slug]        ← Spoke article
+/resources/[pillar-slug]   ← Pillar page
+/resources/[spoke-slug]    ← Spoke article
 ```
 **Example:**
 ```
 /resources/home-security
-/resources/home-security/best-wireless-cameras
-/resources/home-security/diy-vs-professional
+/resources/best-wireless-cameras
+/resources/diy-vs-professional
 ```
 
-**Pros:** Clear hierarchy, URL signals topic relationship
-**Cons:** Longer URLs, harder to reorganize later
+**Pros:** Keeps evergreen resources apart from news, easy to reorganize
+**Cons:** URL does not show relationship, relies on internal links
 
 ### Flat (Recommended for Blog-Centric Sites)
 ```
@@ -172,7 +174,7 @@ Rank spokes by:
 **Cons:** URL does not show relationship, relies entirely on internal links
 
 ### Decision Rule
-- If you have 3+ pillars with 7+ spokes each, use **hierarchical**
+- If you have 3+ pillars with 7+ spokes each, use the **resources hub**
 - If you have a small blog with mixed content, use **flat**
 
 ## Common Mistakes
