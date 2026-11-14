@@ -5,8 +5,8 @@
  * (framework #390). A manifest whose repo-absolute output_dir ends in '/'
  * goes through the real batch-lane.ts CLI and the real unit-outcome
  * evaluator: emitted item paths and deliverable_dir carry no '//', the
- * reader reports finished units complete, rewrite emits clean paths with
- * resolved sibling_heroes, and relative, empty and repo-absolute keys without
+ * reader reports finished units complete, rewrite emits clean paths and no
+ * sibling_heroes key, and relative, empty and repo-absolute keys without
  * a trailing slash emit the same paths as before.
  */
 
@@ -195,7 +195,7 @@ test('unit-outcome reader reports every unit complete for the trailing-slash man
   expect(report.unfinished_clean).toEqual([]);
 });
 
-test('rewrite emits no // item paths and resolves sibling_heroes', () => {
+test('rewrite emits no // item paths and no sibling_heroes key', () => {
   const dir = LANE + '/rewrite';
   const { manifestRel, assignmentsRel } = writeLane(dir, '/' + dir + '/', UNITS);
   for (const u of UNITS) {
@@ -211,12 +211,7 @@ test('rewrite emits no // item paths and resolves sibling_heroes', () => {
   for (const p of itemPaths(handoffs[0].items)) {
     expect(p, 'item path carries //').not.toContain('//');
   }
-  const heroes = (item as Record<string, unknown>).sibling_heroes as { unit_id: string; route: string; text: string }[];
-  expect(heroes).toEqual([
-    { unit_id: 'u2', route: '/services/u2/', text: heroText('U2') },
-    { unit_id: 'u3', route: '/services/u3/', text: heroText('U3') },
-  ]);
-  expect(JSON.stringify(heroes)).not.toContain('//');
+  expect('sibling_heroes' in (item as Record<string, unknown>)).toBe(false);
 });
 
 test('unchanged resolution: relative, empty and repo-absolute output_dir emit the same unit paths', () => {
