@@ -13,12 +13,14 @@ export const SETUP_HALT_CODES = [
 
 export type SetupHaltCode = (typeof SETUP_HALT_CODES)[number];
 
+export type SetupHaltContext = Record<string, string | number | boolean | null | undefined | string[]>;
+
 export class SetupHalt extends Error {
   readonly code: SetupHaltCode;
   readonly phase: string;
-  readonly context: Record<string, string | number | boolean | null>;
+  readonly context: SetupHaltContext;
 
-  constructor(code: SetupHaltCode, message: string, phase: string, context: Record<string, string | number | boolean | null> = {}) {
+  constructor(code: SetupHaltCode, message: string, phase: string, context: SetupHaltContext = {}) {
     super(`${code}: ${message}`);
     this.name = "SetupHalt";
     this.code = code;
@@ -27,11 +29,11 @@ export class SetupHalt extends Error {
   }
 }
 
-export const halt = (
+export function halt(
   code: SetupHaltCode,
   message: string,
   phase: string,
-  context: Record<string, string | number | boolean | null> = {},
-): never => {
+  context: SetupHaltContext = {},
+): never {
   throw new SetupHalt(code, message, phase, context);
-};
+}
