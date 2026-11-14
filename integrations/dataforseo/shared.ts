@@ -151,6 +151,14 @@ function manifestStamp(now: Date): string {
   );
 }
 
+interface ManifestAttempt {
+  time: string;
+  cost: number | null;
+  http_status?: number;
+  task_status?: number;
+  error?: string;
+}
+
 interface ManifestTaskRow {
   task: Record<string, unknown>;
   endpoint: string;
@@ -161,6 +169,7 @@ interface ManifestTaskRow {
   http_status?: number;
   task_status?: number;
   cost: number | null;
+  attempts: ManifestAttempt[];
   error?: string;
   reused?: boolean;
 }
@@ -290,7 +299,8 @@ export async function runPaidBatch(
     endpoint: spec.endpoint,
     fingerprint: fingerprints[index]!,
     state: 'pending',
-    cost: null
+    cost: null,
+    attempts: []
   }));
   const manifest: Manifest = {
     integration: ctx.integration,
@@ -312,7 +322,11 @@ export async function runPaidBatch(
   const failures: string[] = [];
   const signatureCounts = new Map<string, number>();
 
-  const recordAttempt = (cost: number | null): void => {
+  const recordAttempt = async (
+    row: ManifestTaskRow,
+    cost: number | null,
+    detail: Omit<ManifestAttempt, 'time' | 'cost'>
+  ): Promise<void> => {
     if (cost !== null) {
       spent += cost;
       highest = highest === null ? cost : Math.max(highest, cost);
@@ -322,6 +336,8 @@ export async function runPaidBatch(
     totals.spent = spent;
     totals.highest_single_cost = highest;
     totals.cost_state = nullCharges > 0 ? 'lower_bound' : 'exact';
+    row.attempts.push({ time: runtime.now().toISOString(), cost, ...detail });
+    await writeManifest(outDir, manifestName, manifest, credentials);
   };
   const charged = (): number => spent + nullCharges * (highest ?? 0);
 
@@ -399,7 +415,7 @@ export async function runPaidBatch(
         });
         bodyText = await response.text();
       } catch (error) {
-        recordAttempt(null);
+        await recordAttempt(row, null, { error: `network ${scrubSecrets((error as Error).message, credentials)}` });
         if (attempt < RETRY_WAITS_MS.length) {
           console.warn({
             event: 'dataforseo_retry',
@@ -429,7 +445,7 @@ export async function runPaidBatch(
       const bodyCost = parsed && typeof parsed.cost === 'number' ? parsed.cost : null;
 
       if (response.status === 401 || response.status === 402) {
-        recordAttempt(bodyCost);
+        await recordAttempt(row, bodyCost, { http_status: response.status });
         row.state = 'failed';
         row.cost = bodyCost;
         row.http_status = response.status;
@@ -440,7 +456,7 @@ export async function runPaidBatch(
         throw apiError({ url, requestBody, httpStatus: response.status, taskStatus: null, responseBody: bodyText });
       }
       if (response.status >= 500) {
-        recordAttempt(bodyCost);
+        await recordAttempt(row, bodyCost, { http_status: response.status });
         if (attempt < RETRY_WAITS_MS.length) {
           console.warn({
             event: 'dataforseo_retry',
@@ -462,7 +478,7 @@ export async function runPaidBatch(
         return;
       }
       if (response.status >= 300 || parsed === null) {
-        recordAttempt(bodyCost);
+        await recordAttempt(row, bodyCost, { http_status: response.status });
         row.state = 'failed';
         row.cost = bodyCost;
         row.http_status = response.status;
@@ -481,7 +497,7 @@ export async function runPaidBatch(
 
       if (failingStatus !== null) {
         const retryable = failingStatus >= 50000;
-        recordAttempt(bodyCost);
+        await recordAttempt(row, bodyCost, { http_status: response.status, task_status: failingStatus });
         if (retryable && attempt < RETRY_WAITS_MS.length) {
           console.warn({
             event: 'dataforseo_retry',
@@ -513,13 +529,13 @@ export async function runPaidBatch(
         return;
       }
 
+      await recordAttempt(row, bodyCost, { http_status: response.status, task_status: taskStatus ?? undefined });
       row.state = 'answered';
       row.file = fileName;
       row.time = runtime.now().toISOString();
       row.http_status = response.status;
       row.task_status = taskStatus ?? undefined;
       row.cost = bodyCost;
-      recordAttempt(bodyCost);
       answered += 1;
       await fsp.writeFile(filePath, scrubSecrets(bodyText, credentials), 'utf8');
       await settle(row);
