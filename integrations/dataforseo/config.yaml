@@ -1,0 +1,16 @@
+integration: dataforseo
+status: active
+
+profiles:
+  local:
+    credentials:
+      api_key_env: DATAFORSEO_PASSWORD
+      login_env: DATAFORSEO_LOGIN
+    env_file: .env
+
+commands:
+  - doctor
+  - serp
+  - content-parsing
+  - business-info
+  - locations
