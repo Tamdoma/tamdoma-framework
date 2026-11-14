@@ -1,0 +1,20 @@
+{
+  "input": {
+    "slug": "offer-b",
+    "variants": [
+      "a"
+    ],
+    "formsSourceRef": "/.spec/shared/business/integrations/formspark.yaml",
+    "reservedAt": "2026-10-01T09:00:00Z"
+  },
+  "seeds": {
+    "project/.page-map.json": "[{\"route\": \"/offer-b/\", \"unit_id\": \"bed-bugs\", \"data_file\": null, \"template\": null, \"sources\": [\"src/pages/[...service].astro\"]}]"
+  },
+  "expect": {
+    "ok": false,
+    "kind": "route",
+    "value": "/offer-b",
+    "owner": "built-site",
+    "messageIncludes": "OFFER_ROUTE_COLLISION"
+  }
+}

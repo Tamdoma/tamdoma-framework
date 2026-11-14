@@ -1,0 +1,26 @@
+units:
+  - unit_id: page-a-upper
+    unit_type: service-page
+    path: content/page-a-upper.md
+    route: /A
+    status: complete
+  - unit_id: page-a-lower
+    unit_type: service-page
+    path: content/page-a-lower.md
+    route: /a
+    status: complete
+  - unit_id: page-a-html
+    unit_type: service-page
+    path: content/page-a-html.md
+    route: /a.html
+    status: complete
+  - unit_id: page-a-index
+    unit_type: service-page
+    path: content/page-a-index.md
+    route: /a/index
+    status: complete
+  - unit_id: page-solo
+    unit_type: service-page
+    path: content/page-solo.md
+    route: /solo/
+    status: complete
