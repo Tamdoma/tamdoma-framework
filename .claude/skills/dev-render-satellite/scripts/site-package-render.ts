@@ -23,6 +23,7 @@ import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonica
 import { findBodyH1s } from "../../../shared/satellite-markdown/body-h1";
 import {
 	checkPackageRender,
+	NAV_GROUP_NAME,
 	parseSitePackage,
 	SITE_PACKAGE_DIR,
 	sitePackageToTokensYaml,
@@ -187,7 +188,9 @@ function packageNavLinksItemsHtml(nav: NavEntry[]): string {
 				)
 				.join("");
 			return (
-				'<li><details class="site-nav-group"><summary>' +
+				'<li><details class="site-nav-group" name="' +
+				NAV_GROUP_NAME +
+				'"><summary>' +
 				esc(entry.title) +
 				"</summary><ul>" +
 				items +
@@ -199,77 +202,28 @@ function packageNavLinksItemsHtml(nav: NavEntry[]): string {
 
 /**
  * The optional chrome-only desktop nav: the grouped selection as disclosure
- * groups plus, iff at least one group exists, the self-locating script that
- * keeps groups exclusive and closes them on Escape or focus leaving the nav.
+ * groups, script-free — a fixed inline script string is a network
+ * fingerprint (#623), and the shared renderer-reserved group name keeps
+ * groups exclusive natively. Escape/focus-leave closing is an accepted loss.
  */
 export function packageNavLinksHtml(nav: NavEntry[]): string {
-	const items = packageNavLinksItemsHtml(nav);
-	const script = nav.some((entry) => entry.children.length > 0)
-		? "<script>(function () {" +
-			"var nav = document.currentScript.parentElement;" +
-			"if (!nav) return;" +
-			'nav.addEventListener("toggle", function (event) {' +
-			"var group = event.target;" +
-			'if (!group.open) return;' +
-			'var others = nav.querySelectorAll("details.site-nav-group[open]");' +
-			"for (var index = 0; index < others.length; index += 1) {" +
-			"var other = others[index];" +
-			"if (other !== group) other.open = false;" +
-			"}" +
-			"}, true);" +
-			'document.addEventListener("keydown", function (event) {' +
-			'if (event.key !== "Escape") return;' +
-			'var open = nav.querySelectorAll("details.site-nav-group[open]");' +
-			"if (open.length === 0) return;" +
-			"var closedBy = null;" +
-			"for (var index = 0; index < open.length; index += 1) {" +
-			"var group = open[index];" +
-			"group.open = false;" +
-			"if (closedBy === null || group.contains(event.target)) closedBy = group;" +
-			"}" +
-			'var button = closedBy.querySelector("summary");' +
-			"if (button) button.focus();" +
-			"});" +
-			'nav.addEventListener("focusout", function (event) {' +
-			"var next = event.relatedTarget;" +
-			"if (next !== null && nav.contains(next)) return;" +
-			'var open = nav.querySelectorAll("details.site-nav-group[open]");' +
-			"for (var index = 0; index < open.length; index += 1) open[index].open = false;" +
-			"});" +
-			"})();</script>"
-		: "";
-	return '<nav class="site-nav"><ul>' + items + "</ul>" + script + "</nav>";
+	return '<nav class="site-nav"><ul>' + packageNavLinksItemsHtml(nav) + "</ul></nav>";
 }
 
 /**
  * The one labelled site menu under model chrome: native <details> so opening
- * needs no JS, plus the sanctioned self-locating script — Escape closes and
- * refocuses the summary, focus leaving closes without moving focus. Layout
- * is model-owned; the renderer keeps only this markup and behaviour.
+ * needs no JS, and no script tail — a fixed inline script string is a
+ * network fingerprint (#623); Escape/focus-leave closing is an accepted
+ * loss. Layout is model-owned; the renderer keeps only this markup.
  */
 export function packageMenuHtml(nav: NavEntry[], menuLabel: string): string {
-	const items = packageMenuItemsHtml(nav);
 	return (
 		'<details class="site-menu"><summary><span class="menu-icon"></span><span class="menu-label">' +
 		esc(menuLabel) +
 		"</span></summary>" +
 		"<ul>" +
-		items +
-		"</ul></details><script>(function () {" +
-		"var menu = document.currentScript.previousElementSibling;" +
-		"if (!menu) return;" +
-		'document.addEventListener("keydown", function (event) {' +
-		'if (event.key !== "Escape" || !menu.open) return;' +
-		"menu.open = false;" +
-		'var button = menu.querySelector("summary");' +
-		"if (button) button.focus();" +
-		"});" +
-		'menu.addEventListener("focusout", function (event) {' +
-		"if (!menu.open) return;" +
-		"var next = event.relatedTarget;" +
-		"if (next === null || !menu.contains(next)) menu.open = false;" +
-		"});" +
-		"})();</script>"
+		packageMenuItemsHtml(nav) +
+		"</ul></details>"
 	);
 }
 
