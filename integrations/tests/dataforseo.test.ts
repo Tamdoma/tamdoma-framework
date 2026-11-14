@@ -903,3 +903,38 @@ test('B-F3 finalizes stopped batches and names the failed or capped task', async
     if (entry.mode === 'cap') expect(error).toBeInstanceOf(DataforseoMaxCostError);
   }
 });
+
+test('B-F4 concurrent invocations preserve the first saved answer and record the losing paid attempt', async () => {
+  const out: string = makeOut();
+  const args: Record<string, unknown> = paidArgs([SERP_TASK], { out });
+  const gates: { promise: Promise<Response>; resolve: (value: Response) => void }[] = [
+    Promise.withResolvers<Response>(), Promise.withResolvers<Response>()
+  ];
+  const arrived: { promise: Promise<void>; resolve: () => void } = Promise.withResolvers<void>();
+  let dispatched: number = 0;
+  setDataforseoRuntimeForTests({
+    fetch: (async () => {
+      const gate = gates[dispatched]!;
+      dispatched += 1;
+      if (dispatched === 2) arrived.resolve();
+      return gate.promise;
+    }) as typeof fetch
+  });
+  const first: ReturnType<typeof serp> = serp(makeCtx(args));
+  const second: ReturnType<typeof serp> = serp(makeCtx(args));
+  const settled = Promise.allSettled([first, second]);
+  await arrived.promise;
+  gates[0]!.resolve(recordedResponse('serp-live.json'));
+  await Promise.race([first, second]);
+  const file: string = answerFiles(out)[0]!;
+  const saved: string = fs.readFileSync(path.join(out, file), 'utf8');
+  gates[1]!.resolve(jsonResponse(200, JSON.stringify({ ...recordedBody('serp-live.json'), time: 'second capture' })));
+  const results = await settled;
+  expect(fs.readFileSync(path.join(out, file), 'utf8')).toBe(saved);
+  expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+  const manifests = manifestFiles(out).map((name) => JSON.parse(fs.readFileSync(path.join(out, name), 'utf8')) as {
+    totals: { spent: number }; tasks: { state: string; cost: number | null }[];
+  });
+  expect(manifests.map((manifest) => manifest.tasks[0]!.state).sort()).toEqual(['answered', 'failed']);
+  expect(manifests.every((manifest) => manifest.totals.spent === recordedBody('serp-live.json').cost)).toBe(true);
+});
