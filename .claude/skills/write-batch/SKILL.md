@@ -70,8 +70,6 @@ Everything you need is above. The injected context carries the parent's quickref
 
 **Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the writer brief. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. When a repair item flags text inside an approved marker or an approved-copy exact-wording line on the page, leave that text byte-identical and add a `## Approved-text conflicts` section to the log naming the unit, the passage, the flagged item and the approval source. No verification re-read.
 
-A unit that carries `sibling_heroes` is a rewrite. It uses create-mode reads, and its page repeats no passage of any sibling's hero `text`. Add a `## Rewritten units` section to the log listing, per rewrite unit, its `spec_path`, every path read for it, and each sibling's `unit_id` with its hero `text` verbatim.
-
 Read every `source_paths` entry whole when the unit carries it. These are the unit's voice sources, then its customer-words research file, in order, and they are the only business-folder files you read. Never read or write the manifest, batch assignments, other business-folder files, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
 Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section. Leave `local_plans` out: the injected unit and repair sections belong to write-content, not to write-batch subroutines.
