@@ -6,7 +6,7 @@
       "n": 1,
       "name": "records",
       "mode": "real",
-      "provenance": "business-facts-records: build-gbp-profiles.ts and check-business-facts.ts on the Buffalo business-info recordings (integrations/tests/fixtures/dataforseo/business-info-buffalo-exterminators-*.json, captured 2026-11-15), the saved SERP and Google Ads location lists, and the two synthetic business folders"
+      "provenance": "business-facts-records: build-gbp-profiles.ts and check-business-facts.ts on the Buffalo business-info recordings (integrations/tests/fixtures/dataforseo/business-info-buffalo-exterminators-*.json, captured 2026-11-15), the saved SERP and Google Ads location lists, and the two synthetic business folders; trust-facts-record: build-trust-facts.ts on the hand-written buffalo/trust-confirmation.yaml (public old-site claims) and check-business-facts.ts on facts/trust.yaml in all three folders"
     }
   ]
 }

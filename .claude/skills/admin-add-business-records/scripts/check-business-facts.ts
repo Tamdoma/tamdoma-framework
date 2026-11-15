@@ -1,4 +1,5 @@
-// Checks the business facts records under <business>/facts/.
+// Checks the business facts records under <business>/facts/: gbp-profiles.yaml, services.yaml,
+// market.yaml and trust.yaml. Each present file is checked; only gbp-profiles.yaml can be required.
 //
 // Usage: bun check-business-facts.ts --business <dir> --scope local|national|ecommerce --serp-list <file> --ads-list <file>
 // Exit 0 printing `ok`, then one line per file checked.
@@ -11,10 +12,12 @@ import {
   GBP_FILE,
   MARKET_FILE,
   SERVICES_FILE,
+  TRUST_FILE,
   checkGbpProfiles,
   checkMarketFacts,
   factsFileExists,
   parseServicesFacts,
+  parseTrustFacts,
   readFactsYaml,
   readLocationLists,
   type LocationLists
@@ -28,7 +31,8 @@ const isScope = (value: string | undefined): value is Scope => (SCOPES as readon
 const CHECKS: { file: string; run: (businessDir: string, lists: LocationLists) => void }[] = [
   { file: GBP_FILE, run: (dir: string, lists: LocationLists) => void checkGbpProfiles(readFactsYaml(dir, GBP_FILE), lists) },
   { file: SERVICES_FILE, run: (dir: string) => void parseServicesFacts(readFactsYaml(dir, SERVICES_FILE)) },
-  { file: MARKET_FILE, run: (dir: string, lists: LocationLists) => void checkMarketFacts(readFactsYaml(dir, MARKET_FILE), lists) }
+  { file: MARKET_FILE, run: (dir: string, lists: LocationLists) => void checkMarketFacts(readFactsYaml(dir, MARKET_FILE), lists) },
+  { file: TRUST_FILE, run: (dir: string) => void parseTrustFacts(readFactsYaml(dir, TRUST_FILE)) }
 ];
 
 export function checkBusinessFacts(businessDir: string, scope: Scope, lists: LocationLists): string[] {

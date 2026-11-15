@@ -1,0 +1,11 @@
+# Synthetic fixture: an invented business for framework tests, not a real client.
+licences:
+  - Registered IRS reporting agent for every client's payroll tax filings
+insurance:
+  - Errors and omissions insurance
+guarantees:
+  - We pay any payroll tax penalty caused by our own filing error
+pricing_stance: Per-employee monthly pricing, published on the pricing page
+disclosures:
+  - text: Ledgerline Payroll is not a law firm or CPA firm, and nothing on this site is tax or legal advice.
+    page_types: [SOLUTION, INDUSTRY, RESOURCE]

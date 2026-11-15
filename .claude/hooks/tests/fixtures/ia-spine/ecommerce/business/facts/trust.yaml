@@ -1,0 +1,7 @@
+# Synthetic fixture: an invented business for framework tests, not a real client.
+guarantees:
+  - 30-day returns on unopened tea
+pricing_stance: Prices shown in US dollars, with no hidden fees at checkout
+disclosures:
+  - text: These statements have not been evaluated by the Food and Drug Administration. This product is not intended to diagnose, treat, cure, or prevent any disease.
+    page_types: [PRODUCT, CATEGORY]

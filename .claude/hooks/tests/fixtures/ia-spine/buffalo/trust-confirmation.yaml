@@ -1,0 +1,28 @@
+# Hand-written operator confirmation of the trust claims found on the old
+# buffaloexterminators.com site (public pages only). Each candidate is marked
+# confirmed or not; build-trust-facts.ts saves only the confirmed ones.
+candidates:
+  - fact: licences
+    text: State-certified and licensed pest control operator
+    source: old buffaloexterminators.com about page, public
+    confirmed: true
+  - fact: insurance
+    text: Insured pest control operator
+    source: old buffaloexterminators.com about page, public
+    confirmed: true
+  - fact: guarantees
+    text: 100% service commitment
+    source: old buffaloexterminators.com about page, public
+    confirmed: true
+  - fact: guarantees
+    text: Written service warranty
+    source: old buffaloexterminators.com homepage, public
+    confirmed: false
+  - fact: guarantees
+    text: Bed bug services guaranteed 100%
+    source: old buffaloexterminators.com bed bug page, public
+    confirmed: false
+  - fact: pricing_stance
+    text: Free estimate with a customized treatment plan after an onsite inspection
+    source: old buffaloexterminators.com about page, public
+    confirmed: true
