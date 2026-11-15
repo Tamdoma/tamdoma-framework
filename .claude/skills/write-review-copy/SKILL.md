@@ -36,6 +36,9 @@ inputs:
     - key: voc_research_path
       type: path
       description: "Voice-of-customer research, read when the file exists"
+    - key: unit_ids
+      type: array
+      description: "Route website only: the unit ids whose pages the review may edit; omitted means the whole pages dir"
 routes:
   default:
     - lanes/website

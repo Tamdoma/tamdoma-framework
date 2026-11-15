@@ -67,7 +67,7 @@ P.L., Berkeley Heights
 <!-- section: cta -->
 ## Ready to Get Started?
 
-Call (908) 555-0142 or [Contact the clinic](/contact/) to book. We are open Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00.
+Call (908) 555-0142 or [Contact the clinic](/contact/) to book.
 
 Find us at [Our Summit clinic](/locations/summit/). New to physical therapy? Read our [Patient resources](/new-patients/) first.
 

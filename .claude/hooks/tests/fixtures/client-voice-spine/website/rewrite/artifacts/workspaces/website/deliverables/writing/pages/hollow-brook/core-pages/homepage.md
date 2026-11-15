@@ -1,5 +1,5 @@
 ---
-created: 2026-10-09
+created: 2026-11-15
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -14,36 +14,38 @@ target_location: "Summit, NJ"
 
 The same therapist, the whole hour, every visit.
 
-One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge.
+Physical therapy in Summit, NJ, one-on-one with a licensed physical therapist. You see the same therapist from evaluation to discharge.
 
-[Call or email to book a visit](/contact/)
+[Contact us](/contact/)
 
 <!-- section: what-makes-us-different -->
-## Why People Choose Hollow Brook
+## One Therapist. No Hand-Offs.
 
-### One-on-one for the full hour
-Every visit is with a licensed physical therapist for the full hour. No aides run your exercises. No one is double-booked.
+### The whole hour is yours
+Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises. No double-booking.
 
-### The same therapist, start to finish
-You see the same therapist from evaluation to discharge. Hollow Brook has been in Summit since 2014. Dana Kessler, PT, DPT, is the owner and a board-certified orthopaedic clinical specialist (OCS). Maya Ortiz, PT, DPT, treats pelvic floor and vestibular (inner ear and balance) problems.
+### The same therapist from start to finish
+You see the same therapist from your evaluation to your discharge. Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), founded the practice in 2014 and works in orthopaedics and sports. Maya Ortiz, PT, DPT, works in pelvic floor and vestibular care. Sam Whitfield runs the front desk and handles insurance.
 
-### Plain costs
-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions.
+### Plans and prices you can check
+Most commercial plans are accepted. Self-pay is $145 per visit. Call and Sam will tell you where your plan stands.
 
 <!-- section: services-overview -->
-## Our Services
-
-### [Sports Injury Rehabilitation](/services/sports-injury/)
-Running injuries, tennis and golf elbow, ankle sprains and hamstring strains. We include return-to-sport testing before discharge.
-
-### [Pelvic Floor Therapy](/services/pelvic-floor/)
-For postpartum recovery, incontinence (leaking urine), pelvic pain and recovery after prostate surgery. You are seen by Maya Ortiz, PT, DPT, in a private treatment room.
+## Care for Your Recovery
 
 ### [Post-Surgical Rehabilitation](/services/post-surgical-rehab/)
-Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation.
+Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
+
+### [Sports Injury Rehabilitation](/services/sports-injury/)
+Running injuries, tennis and golf elbow, ankle sprains and hamstring strains. Care includes return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners.
+
+### [Pelvic Floor Therapy](/services/pelvic-floor/)
+For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. You are seen by Maya in a private treatment room.
+
+Find us at [Our Summit clinic](/locations/summit/).
 
 <!-- section: testimonials -->
-## What Patients Say
+## What Our Patients Say
 
 > I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.
 
@@ -58,18 +60,16 @@ J.T., Chatham
 P.L., Berkeley Heights
 
 <!-- section: cta -->
-## Book a One-on-One Visit
+## Tell Us What You Want to Get Back To
 
-Call (908) 555-0142 or email hello@hollowbrookpt.example. We are at 41 Maple Street, Suite 2, in Summit, NJ, and you can read more about [our Summit clinic](/locations/summit/).
+Call (908) 555-0142 or email hello@hollowbrookpt.example. We'll tell you what's going on and what it will take.
 
-Hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00.
-
-[Contact Hollow Brook Physical Therapy](/contact/)
+[Call (908) 555-0142](tel:9085550142) · [Email us](mailto:hello@hollowbrookpt.example) · [Contact us](/contact/)
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, what-makes-us-different, services-overview, testimonials, cta.
-- Decisions: H1 is the business name per the render-ready contract. Voice follows brand/voice.md: short, plain sentences, no guarantees. Testimonials copied word for word from the spec. Vestibular is not linked because no IA page exists for it.
-- Open: none.
+- Decisions: H1 is the business name. Testimonials are used as recorded in the spec, with the spec's attribution. No competitor or forum quote appears on the page. VOC objections (hand-offs to aides, cost) shaped the headings and the plans-and-prices block.
+- Open: the spec's services list has no vestibular and balance therapy, though the Summit location lists it. Not mentioned on this page.

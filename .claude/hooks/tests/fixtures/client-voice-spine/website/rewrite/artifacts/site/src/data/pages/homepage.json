@@ -9,21 +9,21 @@
   "sections": {
     "hero": {
       "sectionId": "hero",
-      "parseStatus": "structured",
       "component": "comp-hero",
+      "parseStatus": "structured",
       "heading": "Hollow Brook Physical Therapy",
       "subheadline": "The same therapist, the whole hour, every visit.",
-      "body": "One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge.",
-      "ctaText": "Call or email to book a visit",
+      "body": "Physical therapy in Summit, NJ, one-on-one with a licensed physical therapist. You see the same therapist from evaluation to discharge.",
+      "ctaText": "Contact us",
       "ctaHref": "/contact/",
       "blocks": [
         {
           "content": "The same therapist, the whole hour, every visit.",
-          "shape": "paragraph"
+          "shape": "prose"
         },
         {
-          "content": "One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge.",
-          "shape": "paragraph"
+          "content": "Physical therapy in Summit, NJ, one-on-one with a licensed physical therapist. You see the same therapist from evaluation to discharge.",
+          "shape": "prose"
         }
       ],
       "images": [
@@ -45,61 +45,62 @@
     },
     "what-makes-us-different": {
       "sectionId": "what-makes-us-different",
-      "parseStatus": "structured",
       "component": "comp-section-content",
-      "heading": "Why People Choose Hollow Brook",
-      "headline": "Why People Choose Hollow Brook",
+      "parseStatus": "structured",
+      "headline": "One Therapist. No Hand-Offs.",
       "blocks": [
         {
-          "heading": "One-on-one for the full hour",
-          "content": "Every visit is with a licensed physical therapist for the full hour. No aides run your exercises. No one is double-booked.",
-          "shape": "paragraph"
+          "heading": "The whole hour is yours",
+          "content": "Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises. No double-booking.",
+          "shape": "heading-body"
         },
         {
-          "heading": "The same therapist, start to finish",
-          "content": "You see the same therapist from evaluation to discharge. Hollow Brook has been in Summit since 2014. Dana Kessler, PT, DPT, is the owner and a board-certified orthopaedic clinical specialist (OCS). Maya Ortiz, PT, DPT, treats pelvic floor and vestibular (inner ear and balance) problems.",
-          "shape": "paragraph"
+          "heading": "The same therapist from start to finish",
+          "content": "You see the same therapist from your evaluation to your discharge. Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), founded the practice in 2014 and works in orthopaedics and sports. Maya Ortiz, PT, DPT, works in pelvic floor and vestibular care. Sam Whitfield runs the front desk and handles insurance.",
+          "shape": "heading-body"
         },
         {
-          "heading": "Plain costs",
-          "content": "Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions.",
-          "shape": "paragraph"
+          "heading": "Plans and prices you can check",
+          "content": "Most commercial plans are accepted. Self-pay is $145 per visit. Call and Sam will tell you where your plan stands.",
+          "shape": "heading-body"
         }
       ]
     },
     "services-overview": {
       "sectionId": "services-overview",
-      "parseStatus": "structured",
       "component": "comp-section-content",
-      "heading": "Our Services",
-      "headline": "Our Services",
+      "parseStatus": "structured",
+      "headline": "Care for Your Recovery",
       "blocks": [
         {
+          "heading": "Post-Surgical Rehabilitation",
+          "headingHref": "/services/post-surgical-rehab/",
+          "content": "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.",
+          "shape": "heading-body"
+        },
+        {
           "heading": "Sports Injury Rehabilitation",
-          "href": "/services/sports-injury/",
-          "content": "Running injuries, tennis and golf elbow, ankle sprains and hamstring strains. We include return-to-sport testing before discharge.",
-          "shape": "paragraph"
+          "headingHref": "/services/sports-injury/",
+          "content": "Running injuries, tennis and golf elbow, ankle sprains and hamstring strains. Care includes return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners.",
+          "shape": "heading-body"
         },
         {
           "heading": "Pelvic Floor Therapy",
-          "href": "/services/pelvic-floor/",
-          "content": "For postpartum recovery, incontinence (leaking urine), pelvic pain and recovery after prostate surgery. You are seen by Maya Ortiz, PT, DPT, in a private treatment room.",
-          "shape": "paragraph"
+          "headingHref": "/services/pelvic-floor/",
+          "content": "For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. You are seen by Maya in a private treatment room.",
+          "shape": "heading-body"
         },
         {
-          "heading": "Post-Surgical Rehabilitation",
-          "href": "/services/post-surgical-rehab/",
-          "content": "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation.",
-          "shape": "paragraph"
+          "content": "Find us at [Our Summit clinic](/locations/summit/).",
+          "shape": "prose"
         }
       ]
     },
     "testimonials": {
       "sectionId": "testimonials",
-      "parseStatus": "structured",
       "component": "comp-section-testimonials",
-      "heading": "What Patients Say",
-      "headline": "What Patients Say",
+      "parseStatus": "structured",
+      "headline": "What Our Patients Say",
       "items": [
         {
           "quote": "I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.",
@@ -134,21 +135,30 @@
     },
     "cta": {
       "sectionId": "cta",
-      "parseStatus": "structured",
       "component": "comp-section-cta",
-      "heading": "Book a One-on-One Visit",
-      "headline": "Book a One-on-One Visit",
-      "body": "Call (908) 555-0142 or email hello@hollowbrookpt.example. We are at 41 Maple Street, Suite 2, in Summit, NJ, and you can read more about [our Summit clinic](/locations/summit/).\n\nHours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00.",
-      "ctaText": "Contact Hollow Brook Physical Therapy",
-      "ctaHref": "/contact/",
-      "blocks": [
+      "parseStatus": "structured",
+      "headline": "Tell Us What You Want to Get Back To",
+      "body": "Call (908) 555-0142 or email hello@hollowbrookpt.example. We'll tell you what's going on and what it will take.",
+      "ctaText": "Call (908) 555-0142",
+      "ctaHref": "tel:9085550142",
+      "links": [
         {
-          "content": "Call (908) 555-0142 or email hello@hollowbrookpt.example. We are at 41 Maple Street, Suite 2, in Summit, NJ, and you can read more about [our Summit clinic](/locations/summit/).",
-          "shape": "paragraph"
+          "text": "Call (908) 555-0142",
+          "href": "tel:9085550142"
         },
         {
-          "content": "Hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00.",
-          "shape": "paragraph"
+          "text": "Email us",
+          "href": "mailto:hello@hollowbrookpt.example"
+        },
+        {
+          "text": "Contact us",
+          "href": "/contact/"
+        }
+      ],
+      "blocks": [
+        {
+          "content": "Call (908) 555-0142 or email hello@hollowbrookpt.example. We'll tell you what's going on and what it will take.",
+          "shape": "prose"
         }
       ]
     }

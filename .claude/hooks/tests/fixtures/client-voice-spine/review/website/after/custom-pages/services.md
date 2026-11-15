@@ -33,10 +33,10 @@ Each kind of care we offer has its own page with the detail for that situation. 
 ## How Care Works at Every Visit
 
 ### One therapist, the whole hour
-You spend the full hour one-on-one with a licensed physical therapist. No aides run your exercises, and no one else is booked into your time. You see the same therapist from evaluation to discharge.
+No aides run your exercises, and no one else is booked into your time.
 
-### When and where
-We are open Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00. Find directions and parking at [Our Summit clinic](/locations/summit/). First time here? Read our [Patient resources](/new-patients/).
+### Where to find us
+Find directions and parking at [Our Summit clinic](/locations/summit/). First time here? Read our [Patient resources](/new-patients/).
 
 <!-- section: cta -->
 ## Ready to Book?

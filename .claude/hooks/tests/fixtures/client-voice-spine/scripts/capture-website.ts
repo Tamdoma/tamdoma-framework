@@ -22,8 +22,11 @@
  *   rewrite  create run of the writer and extraction lanes (prep, write-batch,
  *            dev-extract-batch, FIXTURE finalize write-back, approved save,
  *            render), then the saved-source edits and a selected-page rewrite of
- *            sports-injury and summit through both lanes with sync --units, with
- *            sha256 snapshots before and after. Runs alone,
+ *            sports-injury and summit through the writer lane with sync --units,
+ *            a post-sync snapshot, a planted cross-page repeat from pelvic-floor
+ *            into sports-injury, a write-review-copy route website review of the
+ *            writer dispatch set (check-review-edit record/check --units), then
+ *            the extraction rewrite, with sha256 snapshots before and after. Runs alone,
  *            under its own evidence root.
  *   ecommerce
  *            the ecommerce-website prep on the granite-run-supply product
@@ -71,9 +74,11 @@ import {
   cleanup as cleanupEvidence,
   CONSUMER_TOKEN,
   fail,
+  lastAssistantText,
   log,
   mergeAvailableModels,
   PARENT,
+  readTranscript,
   record,
   recordSession,
   REPLAY_TEST_RELS,
@@ -93,7 +98,7 @@ import {
   type SessionSpec,
   type WorkspaceTarget,
 } from './capture-shared';
-import { reviewHandoff } from './capture-review';
+import { LANE_CONFIG, reviewHandoff } from './capture-review';
 
 // Kept-evidence root: a fresh mkdtemp under os.tmpdir() resolved in main.
 // Failure evidence lands inside it, so the root survives as the failure holder.
@@ -153,6 +158,12 @@ const EXTRACT_ASSIGNMENTS_REL = WS_REL + '/context/development/' + PROJECT + '/_
 const EXTRACT_LOG_DIR_REL = WS_REL + '/logs/development/dev-extract-batch';
 const REWRITE_INPUTS_REL = INPUTS_REL + '/rewrite';
 const REWRITE_ROUTES: readonly string[] = ['/services/sports-injury/', '/locations/summit/'];
+const REWRITE_REVIEW_REL = HANDOFF_DIR_REL + '/review-website-001.json';
+const REWRITE_BEFORE_RECORD_REL = WS_REL + '/logs/writing/check-review-edit/rewrite-before.json';
+const REWRITE_REVIEW_WRITER_REL = HANDOFF_DIR_REL + '/website-writing-r2-b1.json';
+const PLANT_SOURCE_ROUTE = '/services/pelvic-floor/';
+const PLANT_TARGET_ROUTE = '/services/sports-injury/';
+const PLANT_SECTIONS: readonly string[] = ['what-to-expect', 'service-intro', 'faq'];
 
 export const TARGET: WorkspaceTarget = { workspace: WORKSPACE, blueprint: BLUEPRINT };
 
@@ -212,6 +223,7 @@ interface CaseRun {
   snapshots: Record<string, Record<string, string>>;
   command?: string;
   ecommerce?: EcomRecording;
+  plants?: { unit: string; source_unit: string; section: string; sentence: string };
 }
 
 // ---------------------------------------------------------------------------
@@ -738,6 +750,58 @@ function extractRewriteIds(consumer: string, rewriteIds: readonly string[]): str
   return ids;
 }
 
+const SECTION_END = /^<!-- (section: \S+|\/section|METADATA) -->$/;
+const isBodyLine = (line: string): boolean => {
+  const text: string = line.trim();
+  return text !== '' && !/^<!--.*-->$/.test(text) && !/^(#|\*\*|-|\|)/.test(text);
+};
+
+// Line indexes of the body lines in one `<!-- section: <id> -->` section.
+function sectionBodyLines(lines: readonly string[], section: string): number[] {
+  const start: number = lines.findIndex((line) => line.trim() === '<!-- section: ' + section + ' -->');
+  if (start === -1) return [];
+  const rest: number = lines.slice(start + 1).findIndex((line) => SECTION_END.test(line.trim()));
+  const end: number = rest === -1 ? lines.length : start + 1 + rest;
+  return lines.map((_, index) => index).filter((index) => index > start && index < end && isBodyLine(lines[index]));
+}
+
+/**
+ * Plants a cross-page repeat: the first sentence of a source body line with no
+ * digit, no capitalized word past its first and no word of the source title,
+ * absent from the target. Sections are searched what-to-expect, service-intro,
+ * faq, then every other source section in page order. A sentence on no other
+ * writer page (`others`, the target among them) wins; otherwise the first one
+ * shared with another page. It is appended to the first body line of the
+ * target's what-to-expect, or of its first section with a body line.
+ */
+export function plantRepeat(source: string, target: string, others: readonly string[], sourceTitle: string): { section: string; sentence: string; target: string } | null {
+  const titleWords: ReadonlySet<string> = new Set(sourceTitle.toLowerCase().split(/\W+/).filter((w) => w !== ''));
+  const qualifies = (sentence: string): boolean => {
+    const words: string[] = sentence.split(/\s+/).map((w) => w.replace(/^\W+|\W+$/g, '')).filter((w) => w !== '');
+    return !/\d/.test(sentence)
+      && !words.slice(1).some((w) => /^[A-Z]/.test(w))
+      && !sentence.toLowerCase().split(/\W+/).some((w) => titleWords.has(w))
+      && !target.includes(sentence);
+  };
+  const sectionIds = (lines: readonly string[]): string[] =>
+    lines.map((line) => line.trim().match(/^<!-- section: (\S+) -->$/)?.[1]).filter((id): id is string => id !== undefined);
+  const sourceLines: string[] = source.split('\n');
+  const targetLines: string[] = target.split('\n');
+  const anchor: number | undefined = ['what-to-expect', ...sectionIds(targetLines)].flatMap((id) => sectionBodyLines(targetLines, id))[0];
+  if (anchor === undefined) return null;
+  const sections: string[] = [...PLANT_SECTIONS, ...sectionIds(sourceLines).filter((id) => !PLANT_SECTIONS.includes(id))];
+  const candidates: Array<{ section: string; sentence: string }> = sections.flatMap((section) =>
+    sectionBodyLines(sourceLines, section)
+      .map((index) => sourceLines[index].trim().match(/^.*?[.?!](?=\s|$)/)?.[0])
+      .filter((sentence): sentence is string => sentence !== undefined && qualifies(sentence))
+      .map((sentence) => ({ section, sentence })),
+  );
+  const pick = candidates.find((c) => !others.some((page) => page.includes(c.sentence))) ?? candidates[0];
+  if (pick === undefined) return null;
+  const planted: string[] = targetLines.map((line, i) => (i === anchor ? line + ' ' + pick.sentence : line));
+  return { section: pick.section, sentence: pick.sentence, target: planted.join('\n') };
+}
+
 // FIXTURE finalize write-back (plan I6): the image-prop-wiring Step 5 shape
 // (images[] plus the single-image alias) on each extracted page's hero entry,
 // so the rewrite runs on finalized JSON whose extraction records are voided.
@@ -793,12 +857,45 @@ async function runRewrite(run: CaseRun): Promise<void> {
     BATCH_LANE, 'rewrite', ...writerArgs('2', REWRITE_INPUTS_REL + '/objective.md'), '--units', rewriteIds.join(','),
   ]);
   run.scripts.push(rewrite);
-  await runSlots(run, 'rewrite', handoffFilesFrom(rewrite, root), 'write-batch', 'content-writing');
+  const rewriteHandoffs: string[] = handoffFilesFrom(rewrite, root);
+  await runSlots(run, 'rewrite', rewriteHandoffs, 'write-batch', 'content-writing');
   run.scripts.push(runBun(run.consumer, 'batch-lane sync rewrite', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml', '--units', rewriteIds.join(',')]));
 
   const recreate = runBun(run.consumer, 'batch-lane create after rewrite', [BATCH_LANE, 'create', ...writerArgs('3', INPUTS_REL + '/writer-objective.md')]);
   run.scripts.push(recreate);
   if (recreate.stdout.trim() !== '') fail('batch-lane create after the rewrite printed handoffs: ' + recreate.stdout);
+  run.snapshots['post-sync'] = snapshot(root);
+
+  // Plant a cross-page repeat from untouched pelvic-floor into sports-injury.
+  const writer = yaml.load(fs.readFileSync(path.join(root, CONTENT_REL, 'manifest.yaml'), 'utf8')) as { units: Array<ManifestUnit & { spec_path: string }> };
+  const source = writer.units.find((u) => u.route === PLANT_SOURCE_ROUTE) ?? fail('no writer manifest row at ' + PLANT_SOURCE_ROUTE);
+  const target = writer.units.find((u) => u.route === PLANT_TARGET_ROUTE && rewriteIds.includes(u.unit_id)) ?? fail('no rewrite unit at ' + PLANT_TARGET_ROUTE);
+  const sourceSpec = yaml.load(fs.readFileSync(path.join(root, source.spec_path.slice(1)), 'utf8')) as { inputs: { seo: { title: string } } };
+  const targetFile: string = path.join(root, CONTENT_REL, target.path);
+  const others: string[] = writer.units.filter((u) => u.unit_id !== source.unit_id).map((u) => fs.readFileSync(path.join(root, CONTENT_REL, u.path), 'utf8'));
+  const planted = plantRepeat(fs.readFileSync(path.join(root, CONTENT_REL, source.path), 'utf8'), fs.readFileSync(targetFile, 'utf8'), others, sourceSpec.inputs.seo.title)
+    ?? fail('no plantable sentence from ' + source.path + ' for ' + target.path);
+  writeText(targetFile, planted.target);
+  run.plants = { unit: target.unit_id, source_unit: source.unit_id, section: planted.section, sentence: planted.sentence };
+
+  // write-review-copy route website on the writer dispatch set.
+  const checkArgv = (command: 'record' | 'check'): string[] => [CHECK_REVIEW_EDIT, command, 'website', CONTENT_REL, REWRITE_BEFORE_RECORD_REL, '--units', rewriteIds.join(',')];
+  fs.mkdirSync(path.join(root, path.dirname(REWRITE_BEFORE_RECORD_REL)), { recursive: true });
+  run.scripts.push(runBun(run.consumer, 'check-review-edit record', checkArgv('record')));
+  if (!rewriteHandoffs.includes(REWRITE_REVIEW_WRITER_REL)) fail('batch-lane rewrite emitted no ' + REWRITE_REVIEW_WRITER_REL + ': ' + JSON.stringify(rewriteHandoffs));
+  const reviewLane = { ...LANE_CONFIG.website, writerHandoffRel: REWRITE_REVIEW_WRITER_REL, extraInputs: { business_data_path: abs(BUSINESS_REL) + '/', unit_ids: rewriteIds } };
+  const handoff: JsonObject = reviewHandoff(reviewLane, root, 'website', REWRITE_REVIEW_REL);
+  const review: SessionOutcome = await runSession(run.consumer, { label: 'review', skill: REVIEW_SKILL, pinSkill: REVIEW_SKILL, phase: 'content-writing-review', handoffRel: REWRITE_REVIEW_REL, handoff });
+  run.outcomes.push(review);
+  const reviewLogRel: string = (handoff as { outputs: { log_path: string } }).outputs.log_path.slice(1);
+  if (!fs.existsSync(path.join(root, reviewLogRel))) fail('review wrote no log at ' + reviewLogRel);
+  const reviewLog = yaml.load(fs.readFileSync(path.join(root, reviewLogRel), 'utf8').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') as { result?: string } | undefined;
+  const reviewReturn: string = lastAssistantText(readTranscript(review.record.dispatches[0].child_transcript_path));
+  if (!reviewReturn.includes('DONE') || reviewLog?.result !== 'DONE') {
+    fail('review did not finish DONE: log result ' + String(reviewLog?.result) + ', child return ' + reviewReturn);
+  }
+  run.scripts.push(runBun(run.consumer, 'check-review-edit check', checkArgv('check')));
+  run.snapshots['post-review'] = snapshot(root);
 
   const extractIds: string[] = extractRewriteIds(root, rewriteIds);
   const extractRewrite = runBun(run.consumer, 'batch-lane rewrite extract', [
@@ -1046,6 +1143,7 @@ export function writeRecording(dir: string, run: CaseRun, recordBusiness = false
   const ecom = run.ecommerce;
   if (ecom?.review !== undefined) fs.cpSync(ecom.review.stageDir, path.join(dir, 'review'), { recursive: true });
   if (ecom?.verdict !== undefined) writeText(path.join(dir, 'verdict.md'), ecom.verdict);
+  if (run.plants !== undefined) writeJson(path.join(dir, 'plants.json'), run.plants);
 }
 
 async function runCase(run: CaseRun, caseName: CaseName, options: EcomOptions = NO_ECOM_OPTIONS): Promise<void> {

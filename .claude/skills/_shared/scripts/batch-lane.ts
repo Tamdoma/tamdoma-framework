@@ -44,7 +44,7 @@ import { gateReceiptDirs, type GateHandoffLike } from './gate-repairs';
 import {
   batchHandoffJson,
   createBatchItems,
-  rewriteBatchItems,
+  batchItems,
   fileExists,
   fitSlot,
   probeFit,
@@ -354,7 +354,7 @@ const selectUnits = (manifest: Unit, unitIds: string[]): Set<string> => {
 // before any item is built or handoff written.
 const rewriteItemsFor = (unitIds: string[]): ItemsFor => (manifest, _manifestDir, outdirRel) => {
   const selected = selectUnits(manifest, unitIds);
-  return (b) => rewriteBatchItems(b, manifest, outdirRel, selected);
+  return (b) => batchItems(b, manifest, outdirRel, selected);
 };
 
 const rewrite = (args: string[]): number => {

@@ -29,10 +29,10 @@ We work with Summit High School athletes and adult recreational runners. Dana Ke
 ## What to Expect From Sports Injury Rehabilitation
 
 **1. Evaluation**
-Your therapist starts with an evaluation. They tell you what is going on and what it will take to get you back.
+Your first visit is an evaluation with your therapist. They tell you what is going on and what it will take to get you back.
 
 **2. One-on-one treatment**
-Each visit is the full hour, one-on-one with the same therapist.
+Each visit is the full hour, one-on-one, with the same therapist from evaluation to discharge.
 
 **3. Return-to-sport testing**
 Before discharge, you do return-to-sport testing. You leave knowing where you stand.
@@ -40,14 +40,11 @@ Before discharge, you do return-to-sport testing. You leave knowing where you st
 <!-- section: faq -->
 ## Common Questions About Sports Injury Rehabilitation
 
-**Will I see the same therapist at every visit?**
-Yes. You see the same therapist from evaluation to discharge.
-
 **Will an aide run my exercises?**
-No. You spend the full hour one-on-one with a licensed physical therapist, with no aides and no double-booking.
+No. There are no aides running exercises and no double-booking.
 
 **How will I know I am ready to go back to my sport?**
-You do return-to-sport testing before discharge.
+The decision to go back is based on a test, not a guess.
 
 **Do you take my insurance?**
 We accept most commercial plans. Self-pay is $145 per visit. Call (908) 555-0142 and Sam Whitfield, who runs our front desk and insurance, can help.

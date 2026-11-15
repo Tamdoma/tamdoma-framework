@@ -15,16 +15,13 @@ inputs:
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
-    year_founded: 2014
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    address: 41 Maple Street, Suite 2, Summit, NJ 07901
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    payment: Most commercial plans accepted. Self-pay is $145 per visit.
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
       - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
+    year_founded: 2014
   team:
     people:
       - display_name: Dana Kessler
@@ -36,7 +33,7 @@ inputs:
           - OCS (board-certified orthopaedic clinical specialist)
         affiliations: []
         role: Owner. Orthopaedics and sports.
-        source_note: team/overview.md; business/info.md
+        source_note: team/overview.md; credential expansion from business/info.md
       - display_name: Maya Ortiz
         aliases:
           - Maya
@@ -44,19 +41,22 @@ inputs:
           - PT
           - DPT
         affiliations: []
-        role: Pelvic floor and vestibular
+        role: Pelvic floor and vestibular.
         source_note: team/overview.md
       - display_name: Sam Whitfield
         aliases:
           - Sam
         credentials: []
         affiliations: []
-        role: Front desk and insurance
+        role: Front desk and insurance.
         source_note: team/overview.md
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
   sections:
     - hero
     - what-makes-us-different
@@ -72,39 +72,43 @@ inputs:
     - to_route: /services/post-surgical-rehab/
       anchor_text: Post-Surgical Rehabilitation
     - to_route: /locations/summit/
-      anchor_text: our Summit clinic
+      anchor_text: Our Summit clinic
     - to_route: /contact/
-      anchor_text: Contact Hollow Brook Physical Therapy
+      anchor_text: Contact us
   primary_location: Summit, NJ
-  value_proposition: One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge.
-  next_step:
-    to_route: /contact/
-    description: Call or email the clinic to book a one-on-one visit in Summit, NJ.
-  service_facts:
-    - to_route: /services/sports-injury/
+  services:
+    - name: Sports Injury Rehabilitation
+      route: /services/sports-injury/
       facts:
-        - Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
+        - Running injuries, tennis and golf elbow, ankle sprains, hamstring strains.
         - Includes return-to-sport testing before discharge.
-    - to_route: /services/pelvic-floor/
+        - The clinic works with Summit High School athletes and adult recreational runners.
+    - name: Pelvic Floor Therapy
+      route: /services/pelvic-floor/
       facts:
         - For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
         - Seen by Maya Ortiz, PT, DPT, in a private treatment room.
-    - to_route: /services/post-surgical-rehab/
+    - name: Post-Surgical Rehabilitation
+      route: /services/post-surgical-rehab/
       facts:
         - Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
         - Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation.
+        - 'Typical plan: 2 visits per week for 8 to 12 weeks.'
   testimonials:
     - quote: I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.
       attribution: R.M., New Providence
+      source_path: /.spec/shared/business/customers/testimonials.md
     - quote: Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.
       attribution: J.T., Chatham
+      source_path: /.spec/shared/business/customers/testimonials.md
     - quote: The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear.
       attribution: P.L., Berkeley Heights
+      source_path: /.spec/shared/business/customers/testimonials.md
   target_word_count: null
 source:
   path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: Home | / | HOME
-  notes: Vestibular and balance therapy has no IA page. Link only routes listed in internal_links.
+  section: 'Page Inventory: Home'
+  notes: null
 batch:
   batch_id: 1
   sequence: 0

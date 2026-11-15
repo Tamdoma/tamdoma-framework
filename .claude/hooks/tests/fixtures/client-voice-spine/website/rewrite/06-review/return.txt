@@ -1,0 +1,21 @@
+I reviewed both pages and fixed 11 problems in place: 9 on sports-injury and 2 on summit. The structure check passed with exit 0 after the edits. Neither page has approved text, so there are no conflicts.
+
+**sports-injury**
+1. I removed a stray line copied from the pelvic-floor page: "These can be hard things to talk about."
+2. I removed five passages that said the same thing twice on the page: four FAQ answers and the "Cost and insurance" block. Each fact still appears once.
+3. I rewrote two passages that matched the untouched sibling service pages almost word for word. The facts are unchanged.
+4. I narrowed the video gait review description to what the business record says. The record does not say the review is done with the patient.
+5. I gave Sam his full name and role, because the block that introduced him was removed.
+
+**summit**
+1. The "areas served" section only repeated the address, train and parking lines, and it named no towns. I rewrote it to list the five towns in `geo-areas.md`.
+2. I split a sentence about Dana Kessler that had a confusing double "and".
+
+The two record changes this rewrite was for are on the pages and correct: the Maple Street Run Lab and the Saturday walk-in screening.
+
+The sports-injury FAQ is now down to two questions. The records don't yet hold facts that would support more questions without repeating the page. I noted this in the log's Handoff Notes.
+
+The log hook rejected my first draft because it listed `units`. This handoff has no `work.items`, so I left that key out.
+
+DONE
+Log: <consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-15-hollow-brook-content-writing-review.md

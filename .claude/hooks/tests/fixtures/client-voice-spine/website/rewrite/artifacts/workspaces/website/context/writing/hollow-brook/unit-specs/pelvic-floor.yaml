@@ -15,16 +15,12 @@ inputs:
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
-    year_founded: 2014
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    address: 41 Maple Street, Suite 2, Summit, NJ 07901
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    payment: Most commercial plans accepted. Self-pay is $145 per visit.
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
       - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
   team:
     people:
       - display_name: Dana Kessler
@@ -36,7 +32,7 @@ inputs:
           - OCS (board-certified orthopaedic clinical specialist)
         affiliations: []
         role: Owner. Orthopaedics and sports.
-        source_note: team/overview.md; business/info.md
+        source_note: team/overview.md; credential expansion from business/info.md
       - display_name: Maya Ortiz
         aliases:
           - Maya
@@ -44,19 +40,22 @@ inputs:
           - PT
           - DPT
         affiliations: []
-        role: Pelvic floor and vestibular
+        role: Pelvic floor and vestibular.
         source_note: team/overview.md
       - display_name: Sam Whitfield
         aliases:
           - Sam
         credentials: []
         affiliations: []
-        role: Front desk and insurance
+        role: Front desk and insurance.
         source_note: team/overview.md
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
   sections:
     - hero
     - service-intro
@@ -66,25 +65,19 @@ inputs:
   content_research: null
   internal_links:
     - to_route: /locations/summit/
-      anchor_text: our Summit clinic
-    - to_route: /services/sports-injury/
-      anchor_text: Sports Injury Rehabilitation
-    - to_route: /services/post-surgical-rehab/
-      anchor_text: Post-Surgical Rehabilitation
+      anchor_text: Our Summit clinic
     - to_route: /contact/
-      anchor_text: Contact Hollow Brook Physical Therapy
+      anchor_text: Contact us
   primary_service: Pelvic Floor Therapy
   primary_location: Summit, NJ
-  next_step:
-    to_route: /contact/
-    description: Call or email the clinic to book a one-on-one visit in Summit, NJ.
   service_facts:
     - For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
     - Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+  service_record_path: /.spec/shared/business/services/pelvic-floor.md
   target_word_count: null
 source:
   path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: Pelvic Floor Therapy | /services/pelvic-floor/ | SERVICE
+  section: 'Page Inventory: Pelvic Floor Therapy'
   notes: null
 batch:
   batch_id: 1

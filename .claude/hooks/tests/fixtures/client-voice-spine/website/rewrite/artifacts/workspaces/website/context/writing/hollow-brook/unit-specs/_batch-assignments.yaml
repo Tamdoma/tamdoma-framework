@@ -13,8 +13,3 @@ batches:
       - summit
       - contact
     unit_count: 6
-rounds:
-  - round_number: 1
-    batch_ids:
-      - 1
-    units_in_round: 6

@@ -536,10 +536,10 @@ async function runPinTest(packet: Record<ReviewLane, LanePlants>, lanes: readonl
   return runs.every((run) => run.ran) ? 0 : 1;
 }
 
-function writeMeta(laneDir: string, consumer: ReplayConsumer, lane: ReviewLane, pin: Pin, outcomes: SessionOutcome[]): void {
+function writeMeta(laneDir: string, consumer: ReplayConsumer, lane: ReviewLane, pin: Pin, outcomes: SessionOutcome[], command: string): void {
   writeJson(path.join(laneDir, 'meta.json'), {
     lane,
-    capture_command: 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record',
+    capture_command: command,
     source_revision: consumer.revision,
     recorded_at: new Date().toISOString(),
     pin,
@@ -558,7 +558,7 @@ function writeMeta(laneDir: string, consumer: ReplayConsumer, lane: ReviewLane, 
   });
 }
 
-async function runRecord(lanes: readonly ReviewLane[]): Promise<number> {
+async function runRecord(lanes: readonly ReviewLane[], command: string): Promise<number> {
   const pin: Pin = declaredPin(ROOT, REVIEW_SKILL);
   const label: string = pinLabel(pin);
   const consumer: ReplayConsumer = await prepareConsumer(path.join(EVIDENCE_ROOT, 'record-' + label), null);
@@ -571,7 +571,7 @@ async function runRecord(lanes: readonly ReviewLane[]): Promise<number> {
       keepFailure(EVIDENCE_ROOT, laneDir, label, lane, asError(thrown));
       throw thrown;
     }
-    writeMeta(laneDir, consumer, lane, pin, run.outcomes);
+    writeMeta(laneDir, consumer, lane, pin, run.outcomes, command);
     const fixtureDir: string = path.join(REVIEW_RECORDING_ROOT, lane);
     fs.rmSync(fixtureDir, { recursive: true, force: true });
     fs.cpSync(laneDir, fixtureDir, { recursive: true });
@@ -586,7 +586,8 @@ async function main(): Promise<number> {
   const caseName: string | null = argValue(args, '--case');
   const packet: string | null = argValue(args, '--packet');
   const evidenceFlag: string | null = argValue(args, '--evidence-root');
-  const laneArg: string[] = (argValue(args, '--lanes') ?? LANES.join(',')).split(',');
+  const lanesFlag: string | null = argValue(args, '--lanes');
+  const laneArg: string[] = (lanesFlag ?? LANES.join(',')).split(',');
   const lanes: ReviewLane[] = LANES.filter((lane) => laneArg.includes(lane));
   if (caseName === 'cleanup') {
     if (evidenceFlag === null) {
@@ -605,8 +606,9 @@ async function main(): Promise<number> {
   log('evidence root: ' + EVIDENCE_ROOT);
   let status = 0;
   try {
-    if (caseName === 'record') status = await runRecord(lanes);
-    else if (packet !== null && lanes.length === laneArg.length) status = await runPinTest(readPacket(path.resolve(packet)), lanes);
+    if (caseName === 'record') {
+      status = await runRecord(lanes, 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record' + (lanesFlag === null ? '' : ' --lanes ' + lanesFlag));
+    } else if (packet !== null && lanes.length === laneArg.length) status = await runPinTest(readPacket(path.resolve(packet)), lanes);
     else {
       console.error(USAGE);
       return 2;

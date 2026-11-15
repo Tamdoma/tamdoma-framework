@@ -5,82 +5,61 @@
   },
   "slug": "summit",
   "route": "/locations/summit/",
-  "pageType": "location",
+  "pageType": "TEMPLATE",
+  "templateType": "locations",
   "hero": {
     "sectionId": "hero",
-    "parseStatus": "structured",
     "component": "comp-hero",
+    "parseStatus": "structured",
     "heading": "Summit",
-    "subheadline": "Two blocks from Summit train station, with free parking behind the building.",
-    "body": "Sports injury rehabilitation, pelvic floor therapy and post-surgical rehabilitation at 41 Maple Street, with a licensed physical therapist for the full hour.",
-    "ctaText": "Book a visit in Summit",
+    "subheadline": "Physical therapy two blocks from Summit train station.",
+    "body": "Hollow Brook Physical Therapy offers post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy at one clinic on Maple Street. Every visit is one-on-one with a licensed physical therapist for the full hour.",
+    "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Two blocks from Summit train station, with free parking behind the building.",
-        "shape": "paragraph"
+        "content": "Physical therapy two blocks from Summit train station.",
+        "shape": "prose"
       },
       {
-        "content": "Sports injury rehabilitation, pelvic floor therapy and post-surgical rehabilitation at 41 Maple Street, with a licensed physical therapist for the full hour.",
-        "shape": "paragraph"
+        "content": "Hollow Brook Physical Therapy offers post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy at one clinic on Maple Street. Every visit is one-on-one with a licensed physical therapist for the full hour.",
+        "shape": "prose"
       }
     ]
   },
   "location-details": {
     "sectionId": "location-details",
-    "parseStatus": "structured",
     "component": "comp-section-content",
-    "heading": "Visit Hollow Brook Physical Therapy in Summit",
-    "headline": "Visit Hollow Brook Physical Therapy in Summit",
+    "parseStatus": "structured",
+    "headline": "Find Us in Summit",
     "blocks": [
       {
-        "heading": "Address and contact",
-        "content": "41 Maple Street, Suite 2, Summit, NJ 07901\n\nPhone: [(908) 555-0142](tel:+19085550142)\nEmail: [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)",
-        "shape": "contact",
-        "address": "41 Maple Street, Suite 2, Summit, NJ 07901",
-        "phone": {
-          "label": "(908) 555-0142",
-          "href": "tel:+19085550142"
-        },
-        "email": {
-          "label": "hello@hollowbrookpt.example",
-          "href": "mailto:hello@hollowbrookpt.example"
-        }
-      },
-      {
-        "heading": "Hours",
-        "content": "| Day | Hours |\n|-----|-------|\n| Monday to Thursday | 7:00 to 19:00 |\n| Friday | 7:00 to 15:00 |\n| Saturday | 8:00 to 12:00 |",
-        "shape": "table",
-        "columns": ["Day", "Hours"],
-        "rows": [
-          {
-            "Day": "Monday to Thursday",
-            "Hours": "7:00 to 19:00"
-          },
-          {
-            "Day": "Friday",
-            "Hours": "7:00 to 15:00"
-          },
-          {
-            "Day": "Saturday",
-            "Hours": "8:00 to 12:00"
-          }
-        ]
-      },
-      {
-        "heading": "Saturday Walk-in Screening",
-        "content": "Saturday Walk-in Screening runs from 8:00 to 10:00, within our Saturday hours. These are free 15-minute injury screens, and you do not need an appointment.",
-        "shape": "paragraph"
+        "heading": "Address and phone",
+        "content": "41 Maple Street, Suite 2, Summit, NJ 07901\n\nPhone: [(908) 555-0142](tel:+19085550142)",
+        "shape": "heading-body"
       },
       {
         "heading": "Getting here",
-        "content": "We are two blocks from Summit train station. There is a free lot behind the building, with the entrance on Maple Street.",
-        "shape": "paragraph"
+        "content": "We are two blocks from Summit train station. Parking is free in the lot behind the building, with the entrance on Maple Street.",
+        "shape": "heading-body"
       },
       {
-        "heading": "Services at this clinic",
-        "content": "- [Sports Injury Rehabilitation](/services/sports-injury/)\n- [Pelvic Floor Therapy](/services/pelvic-floor/)\n- [Post-Surgical Rehabilitation](/services/post-surgical-rehab/)",
-        "shape": "list",
+        "heading": "Hours",
+        "headers": ["Day", "Hours"],
+        "rows": [
+          ["Monday to Thursday", "7:00 am to 7:00 pm"],
+          ["Friday", "7:00 am to 3:00 pm"],
+          ["Saturday", "8:00 am to 12:00 pm"]
+        ],
+        "shape": "table"
+      },
+      {
+        "heading": "Saturday Walk-in Screening",
+        "content": "Every Saturday from 8:00 to 10:00 am we offer free 15-minute injury screens. No appointment is needed. If something hurts and you are not sure what to do about it, come in.",
+        "shape": "heading-body"
+      },
+      {
+        "heading": "Our services in Summit",
         "items": [
           {
             "label": "Sports Injury Rehabilitation",
@@ -93,58 +72,40 @@
           {
             "label": "Post-Surgical Rehabilitation",
             "href": "/services/post-surgical-rehab/"
+          },
+          {
+            "label": "Vestibular and balance therapy"
           }
-        ]
-      },
-      {
-        "content": "Most commercial plans are accepted. Self-pay is $145 per visit.",
-        "shape": "paragraph"
+        ],
+        "content": "You see the same therapist from evaluation to discharge. We accept most commercial plans, and self-pay is $145 per visit.",
+        "shape": "list"
       }
     ]
   },
   "areas-served": {
     "sectionId": "areas-served",
-    "parseStatus": "structured",
     "component": "comp-section-content",
-    "heading": "Serving Summit and Nearby Towns",
+    "parseStatus": "structured",
     "headline": "Serving Summit and Nearby Towns",
-    "body": "Summit is home to the clinic. People also come to us from nearby towns.",
     "blocks": [
       {
-        "heading": "New Providence",
-        "content": "Many of our post-surgical patients come from New Providence.",
-        "shape": "paragraph"
-      },
-      {
-        "heading": "Chatham",
-        "content": "We see runners and youth athletes from Chatham.",
-        "shape": "paragraph"
-      },
-      {
-        "heading": "Berkeley Heights",
-        "content": "We see older adults from Berkeley Heights, and the clinic runs a balance program.",
-        "shape": "paragraph"
-      },
-      {
-        "heading": "Madison",
-        "content": "Madison sends us pelvic floor referrals.",
-        "shape": "paragraph"
+        "content": "From our clinic in Summit, we see patients from Summit, New Providence, Chatham, Berkeley Heights and Madison.",
+        "shape": "prose"
       }
     ]
   },
   "cta": {
     "sectionId": "cta",
-    "parseStatus": "structured",
     "component": "comp-section-cta",
-    "heading": "Book a Visit in Summit",
-    "headline": "Book a Visit in Summit",
-    "body": "Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact Hollow Brook Physical Therapy](/contact/) online.",
-    "ctaText": "Contact Hollow Brook Physical Therapy",
+    "parseStatus": "structured",
+    "headline": "Book a Visit",
+    "body": "Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). Dana Kessler, our owner, is a board-certified orthopaedic clinical specialist. She and our team will tell you what is going on and what it will take.",
+    "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also [Contact Hollow Brook Physical Therapy](/contact/) online.",
-        "shape": "paragraph"
+        "content": "Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). Dana Kessler, our owner, is a board-certified orthopaedic clinical specialist. She and our team will tell you what is going on and what it will take.",
+        "shape": "prose"
       }
     ]
   }

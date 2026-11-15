@@ -1,5 +1,5 @@
 ---
-created: 2026-10-09
+created: 2026-11-15
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -12,41 +12,42 @@ target_location: "Summit, NJ"
 <!-- section: hero -->
 # Contact Hollow Brook Physical Therapy
 
-Tell us what hurts and what you want back.
+Call us and book a one-on-one visit in Summit, NJ.
 
-Call or email the clinic to book a one-on-one visit in Summit, NJ.
+Every visit is with a licensed physical therapist for the full hour. You see the same therapist from evaluation to discharge.
 
-[Call (908) 555-0142](tel:+19085550142)
+[Call (908) 555-0142](tel:9085550142)
 
 <!-- section: contact-methods -->
-## How to Reach Us
+## Ways to Reach Us
 
 ### Phone
-[(908) 555-0142](tel:+19085550142)
+[(908) 555-0142](tel:9085550142)
 
 ### Email
 [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
-### Insurance questions
-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance.
+### Insurance and cost
+Sam Whitfield runs the front desk and handles insurance. Most commercial plans are accepted. Self-pay is $145 per visit.
 
 <!-- section: visit-info -->
-## Visiting Us in Summit
+## Visiting the Clinic
 
-**Address:** 41 Maple Street, Suite 2, Summit, NJ 07901
+### Address
+41 Maple Street, Suite 2, Summit, NJ 07901. See [Our Summit clinic](/locations/summit/) for the full page.
 
-**Hours:** Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+### Hours
+- Monday to Thursday: 7:00-19:00
+- Friday: 7:00-15:00
+- Saturday: 8:00-12:00
 
-**Parking:** Free lot behind the building, entrance on Maple Street.
-
-**Transit:** Two blocks from Summit train station.
-
-Read more about [our Summit clinic](/locations/summit/).
+### Parking
+Free lot behind the building, entrance on Maple Street.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, contact-methods, visit-info.
-- Decisions: H1 is the conventional contact title, which matches the spec title. The CTA is the phone link because the spec's next step has no route. No contact form is described because the records have none.
+- Decisions: H1 follows the core-contact template ("Contact" plus the business name), matching the spec's SEO title. The contract's canonical source for this H1 is the bare business name. Reviewer to confirm. The spec has no contact form, so none is mentioned. No response-time claim is made.
 - Open: none.

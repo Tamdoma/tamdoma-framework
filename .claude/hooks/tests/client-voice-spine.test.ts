@@ -1213,7 +1213,7 @@ describe('stage 3: prep', () => {
     const TOKEN = 'Maple Street Run Lab';
     const SAVED_SOURCE: string = path.join(websiteRoot, 'inputs', 'rewrite', 'saved-source');
     const SITE_REL = 'website/hollow-brook-site';
-    interface RewriteItem { unit_id: string; spec_path: string; source_paths: string[]; sibling_heroes: { unit_id: string; text: string }[] }
+    interface RewriteItem { unit_id: string; spec_path: string; source_paths: string[] }
     interface RewriteHandoff { work: { items: RewriteItem[] }; outputs: { log_path: string } }
     interface ExtractUnit { unit_id: string; path: string; spec_path: string }
     let project: TempProjectRoot;
@@ -1265,6 +1265,7 @@ describe('stage 3: prep', () => {
       fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root, 'node_modules'));
       copyInto(WEB_BUSINESS_FIXTURE, '.spec/shared/business');
       copyInto(SAVED_SOURCE, '.spec/shared/business');
+      copyInto(path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/research/build/01-research/research-after.md'), '.spec/shared/business/voc/research.md');
       copyInto(path.join(websiteRoot, 'inputs'), '.temp/website-inputs');
       copyInto(rec(REC_WS, WEB_SPEC_DIR), WEB_WS_REL + '/' + WEB_SPEC_DIR);
       copyInto(rec(REC_WS, WEB_CONTENT_DIR), WEB_WS_REL + '/' + WEB_CONTENT_DIR);
@@ -1301,21 +1302,6 @@ describe('stage 3: prep', () => {
       const emitted: RewriteItem[] = fs.readdirSync(path.join(project.root, '.temp/spine-rewrite'))
         .flatMap((name) => readJson<RewriteHandoff>(path.join(project.root, '.temp/spine-rewrite', name)).work.items);
       expect(emitted).toEqual([recordedItem()]);
-    });
-
-    test('link 2: the worker log lists the unit with its spec, reads and sibling heroes', () => {
-      const item: RewriteItem = recordedItem();
-      const handoff = recordedHandoffs().find((h) => h.work.items.some((i) => i.unit_id === unit().unit_id)) as RewriteHandoff;
-      const log: string = fs.readFileSync(recAbs(handoff.outputs.log_path), 'utf8');
-      const start: number = log.indexOf('\n## Rewritten units\n');
-      expect(start, 'log has a ## Rewritten units section').toBeGreaterThan(-1);
-      const rest: string = log.slice(start + 1);
-      const next: number = rest.slice(1).search(/^## /m);
-      const listed: string = rest.slice(0, next === -1 ? undefined : next + 1).replace(/\s+/g, ' ');
-      expect(item.sibling_heroes.length).toBeGreaterThan(0);
-      for (const text of [unit().unit_id, item.spec_path, ...item.source_paths, ...item.sibling_heroes.flatMap((h) => [h.unit_id, h.text])]) {
-        expect(listed).toContain(text.replace(/\s+/g, ' ').trim());
-      }
     });
 
     test('link 3: the recorded extracted JSON carries the token', () => {
@@ -1874,6 +1860,11 @@ const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void 
 };
 
 describe('stage 5: review', () => {
+  test('review/website meta records the real capture invocation, with --lanes website', () => {
+    const meta = readJson<{ capture_command: string }>(reviewRecorded('website', 'meta.json'));
+    expect(meta.capture_command).toBe('bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record --lanes website');
+  });
+
   for (const lane of REVIEW_LANES) {
     describe(lane + ' lane (recorded write-review-copy run on planted stage-4 copy)', () => {
       const plants: LanePlants = REVIEW_PLANTS[lane];

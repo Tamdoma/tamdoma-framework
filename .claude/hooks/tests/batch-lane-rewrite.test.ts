@@ -4,7 +4,8 @@
  * Runs the real batch-lane.ts CLI against a 6-unit write-content writer
  * manifest whose units are all recorded complete and current. Covers the
  * rewrite subcommand: selection filtering, selection refusals, create's
- * untouched emitted set, item parity with create, sibling_heroes rules, and a
+ * untouched emitted set, item parity with create on siblings that open with a
+ * section other than hero, item size independent of sibling count, and a
  * top-level rewrite key leaving the request id unchanged. Also covers
  * sync --units on the recorded website rewrite extraction state after an
  * image-prop-wiring Step 5 write-back on an untouched page.
@@ -67,12 +68,32 @@ const rel = (p: string): string => path.relative(scratch.root, p);
 // absolute ref resolves identically in both.
 const rootRef = (abs: string): string => abs;
 
-function manifestText(dir: string, withRoutes: boolean, extra: string): string {
+// A product page opening with product-title, no hero section.
+const productPageText = (u: FixtureUnit): string => [
+  '---',
+  'title: ' + u.title,
+  '---',
+  '',
+  '<!-- section: product-title -->',
+  '# ' + u.title,
+  '<!-- /section -->',
+  '',
+  '<!-- section: details -->',
+  'Details for ' + u.title + '.',
+  '<!-- /section -->',
+  '',
+].join('\n');
+
+const EXTRA_SIBLINGS: FixtureUnit[] = ['a', 'b', 'c'].map((k) => ({
+  unit_id: 'extra-' + k, route: '/services/extra-' + k + '/', unit_type: 'service-page', title: 'Extra ' + k.toUpperCase(),
+}));
+
+function manifestText(dir: string, withRoutes: boolean, extra: string, units: FixtureUnit[] = UNITS): string {
   return [
     'blueprint: test-blueprint',
     'output_dir: out',
     'units:',
-    ...UNITS.flatMap((u) => [
+    ...units.flatMap((u) => [
       '- unit_id: ' + u.unit_id,
       '  unit_type: ' + u.unit_type,
       ...(withRoutes ? ['  route: ' + u.route] : []),
@@ -177,11 +198,6 @@ function removeRecords(f: Fixture, ids: string[]): void {
   fs.writeFileSync(storeAbs, JSON.stringify(store, null, 2) + '\n');
 }
 
-const sibling = (id: string): { unit_id: string; route: string; text: string } => {
-  const u = UNITS.find((x) => x.unit_id === id) as FixtureUnit;
-  return { unit_id: u.unit_id, route: u.route, text: heroText(u) };
-};
-
 fs.rmSync(fixtureRoot, { recursive: true, force: true });
 
 test('1: rewrite emits exactly the selected units and leaves other pages byte-identical', () => {
@@ -222,59 +238,34 @@ test('3: create emits nothing until 2 records are removed, then exactly those 2'
   expect(itemsOf(f, 'h2').map((i) => i.unit_id).sort()).toEqual(['contact', 'pelvic-floor']);
 });
 
-test('4: a rewrite item without sibling_heroes deep-equals the create item', () => {
+test('4: siblings opening with product-title: rewrite exits 0 and its item deep-equals the create item', () => {
   const f = buildFixture('parity');
+  for (const u of UNITS.filter((x) => x.unit_id === 'pelvic-floor' || x.unit_id === 'post-surgical-rehab')) {
+    fs.writeFileSync(f.pageAbs(u.unit_id), productPageText(u));
+  }
   const rw = lane(f, 'rewrite', 'hr', ['--units', 'sports-injury']);
   expect(rw.code, rw.stderr).toBe(0);
-  const rewriteItem = { ...itemFor(itemsOf(f, 'hr'), 'sports-injury') };
-  expect('sibling_heroes' in rewriteItem).toBe(true);
-  delete rewriteItem.sibling_heroes;
+  const rewriteItem = itemFor(itemsOf(f, 'hr'), 'sports-injury');
   removeRecords(f, ['sports-injury']);
   const cr = lane(f, 'create', 'hc', []);
   expect(cr.code, cr.stderr).toBe(0);
   expect(rewriteItem).toEqual(itemFor(itemsOf(f, 'hc'), 'sports-injury'));
 });
 
-test('5a: sibling_heroes lists route-parent siblings, excludes selected units, and is [] for root and lone units', () => {
-  const f = buildFixture('siblings');
-  const r = lane(f, 'rewrite', 'h', ['--units', 'sports-injury,summit,homepage']);
-  expect(r.code, r.stderr).toBe(0);
-  const items = itemsOf(f, 'h');
-  expect(itemFor(items, 'sports-injury').sibling_heroes).toEqual([sibling('pelvic-floor'), sibling('post-surgical-rehab')]);
-  expect(itemFor(items, 'summit').sibling_heroes).toEqual([]);
-  expect(itemFor(items, 'homepage').sibling_heroes).toEqual([]);
-
-  const r2 = lane(f, 'rewrite', 'h2', ['--units', 'sports-injury,pelvic-floor']);
+test('5: the rewrite item size stays the same when more unselected siblings share the route parent', () => {
+  const f = buildFixture('size');
+  const r1 = lane(f, 'rewrite', 'h1', ['--units', 'sports-injury']);
+  expect(r1.code, r1.stderr).toBe(0);
+  const before = JSON.stringify(itemFor(itemsOf(f, 'h1'), 'sports-injury')).length;
+  for (const u of EXTRA_SIBLINGS) {
+    fs.writeFileSync(path.join(f.dir, 'specs', u.unit_id + '.yaml'), 'unit_id: ' + u.unit_id + '\n');
+    fs.writeFileSync(f.pageAbs(u.unit_id), pageText(u, true));
+  }
+  fs.writeFileSync(f.manifestAbs, manifestText(f.dir, true, '', [...UNITS, ...EXTRA_SIBLINGS]));
+  fs.appendFileSync(path.join(f.dir, 'assignments.yaml'), '- batch_id: 3\n  unit_ids: [' + EXTRA_SIBLINGS.map((u) => u.unit_id).join(', ') + ']\n');
+  const r2 = lane(f, 'rewrite', 'h2', ['--units', 'sports-injury']);
   expect(r2.code, r2.stderr).toBe(0);
-  const items2 = itemsOf(f, 'h2');
-  expect(itemFor(items2, 'sports-injury').sibling_heroes).toEqual([sibling('post-surgical-rehab')]);
-  expect(itemFor(items2, 'pelvic-floor').sibling_heroes).toEqual([sibling('post-surgical-rehab')]);
-});
-
-test('5b: a sibling page without a hero section fails with SIBLING_HERO_MISSING', () => {
-  const f = buildFixture('no-hero');
-  fs.writeFileSync(f.pageAbs('pelvic-floor'), pageText(UNITS[2], false));
-  const r = lane(f, 'rewrite', 'h', ['--units', 'sports-injury']);
-  expect(r.code !== 0, 'must exit non-zero: ' + r.stdout).toBe(true);
-  expect(r.stderr).toContain('SIBLING_HERO_MISSING:pelvic-floor');
-  expect(emitted(f, 'h')).toEqual([]);
-});
-
-test('5c: a sibling whose page file is missing is skipped', () => {
-  const f = buildFixture('no-page');
-  fs.rmSync(f.pageAbs('post-surgical-rehab'));
-  const r = lane(f, 'rewrite', 'h', ['--units', 'sports-injury']);
-  expect(r.code, r.stderr).toBe(0);
-  expect(itemFor(itemsOf(f, 'h'), 'sports-injury').sibling_heroes).toEqual([sibling('pelvic-floor')]);
-});
-
-test('5d: units without route get no sibling_heroes key', () => {
-  const f = buildFixture('no-route', false);
-  const r = lane(f, 'rewrite', 'h', ['--units', 'sports-injury,summit']);
-  expect(r.code, r.stderr).toBe(0);
-  const items = itemsOf(f, 'h');
-  expect(items.length).toBe(2);
-  for (const item of items) expect('sibling_heroes' in item, String(item.unit_id)).toBe(false);
+  expect(JSON.stringify(itemFor(itemsOf(f, 'h2'), 'sports-injury')).length).toBe(before);
 });
 
 test('6: a top-level rewrite key leaves requestIdFor unchanged and create emits nothing', () => {

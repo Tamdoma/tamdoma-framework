@@ -1,10 +1,15 @@
 blueprint: local-business-website
 project: hollow-brook
-created: '2026-10-09'
-updated: '2026-10-09T08:07:00Z'
+created: '2026-11-15'
+updated: '2026-11-15T01:12:51Z'
 skill: write-content
 status: in_progress
 total_units: 6
+rewrite:
+  unit_ids:
+    - sports-injury
+    - summit
+  prep_run: website-rewrite-prep-002
 batching:
   parallel_max: 5
   total_batches: 1
@@ -15,6 +20,7 @@ units:
     spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml
     source_paths:
       - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /
     title: Physical Therapy in Summit, NJ
     status: complete
@@ -26,6 +32,7 @@ units:
     spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml
     source_paths:
       - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /services/sports-injury/
     title: Sports Injury Rehabilitation
     status: complete
@@ -37,6 +44,7 @@ units:
     spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/pelvic-floor.yaml
     source_paths:
       - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /services/pelvic-floor/
     title: Pelvic Floor Therapy
     status: complete
@@ -48,6 +56,7 @@ units:
     spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/post-surgical-rehab.yaml
     source_paths:
       - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /services/post-surgical-rehab/
     title: Post-Surgical Rehabilitation
     status: complete
@@ -59,6 +68,7 @@ units:
     spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml
     source_paths:
       - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /locations/summit/
     title: Physical Therapist in Summit, NJ
     status: complete
@@ -70,13 +80,9 @@ units:
     spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/contact.yaml
     source_paths:
       - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /contact/
     title: Contact Hollow Brook Physical Therapy
     status: complete
     batch_id: 1
     batch_sequence: 5
-rewrite:
-  unit_ids:
-    - sports-injury
-    - summit
-  prep_run: website-rewrite-prep-002

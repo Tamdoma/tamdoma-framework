@@ -1,0 +1,18 @@
+{
+  "session_id": "6df23bb9-46d3-48d5-9e3a-548b462916ba",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-rewrite-copy-review-evidence-selected-page-rewrite-WkwzHr-rewrite-sonnet-5-5-high-consumer/6df23bb9-46d3-48d5-9e3a-548b462916ba.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "77e10941-ddf3-41ef-a3da-124f2fffe7bd",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "add99c946c5a27a0a",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-rewrite-copy-review-evidence-selected-page-rewrite-WkwzHr-rewrite-sonnet-5-5-high-consumer/6df23bb9-46d3-48d5-9e3a-548b462916ba/subagents/agent-add99c946c5a27a0a.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-15-hollow-brook-rewrite-prep.md\n\nThe prep route ran and produced six unit specs, the link map and the manifest. `batch-lane.ts fit` passed, so `_batch-assignments.yaml` is published. I did not run `log-facts unresolved` on the log.\n\n- **Units:** homepage, sports-injury, pelvic-floor, post-surgical-rehab, summit and contact. All six sit in one batch, and all are pending in the manifest.\n- **Files:** the specs, `internal-links.yaml` and `_batch-assignments.yaml` are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`. The manifest is at `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.\n- **Voice and customer words:** there is no `approved-copy.md`, so voice comes from `voice.md` alone. The VOC research file is usable.\n\n**Flags for you:**\n1. **No area facts for the `summit` location page.** `facts/local.md` does not exist, so Step 5b was skipped and the `areas-served` section has no sourced text on nearby towns. The writer may not read `geo-areas.md`. Run the `write-research-voc` local route, then re-prep `summit` in rewrite mode.\n2. **Homepage `sections` is the HOME wireframe list, not `null`.** Step 2.6 and Step 3 make wireframes the section authority. The existing homepage composition map also uses those exact section ids. The `kit/contracts.md` and `units/core-homepage.md` text says `null`. If you want `null`, change that one spec.\n3. **Extra spec fields beyond the contract tables.** Writers may not read business files, so I added phone and email, service facts, homepage testimonials and services, and parking and transit. The log lists each one.\n4. **Unit id mismatch with the extraction manifest.** `.temp/website-inputs/rewrite/site/manifest.yaml` uses `services-<slug>` ids. The mapping script gives `<slug>`, for example `sports-injury`. I used the script's ids and left the extraction manifest alone.",
+  "background_tasks": [],
+  "session_crons": []
+}

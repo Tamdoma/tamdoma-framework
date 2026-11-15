@@ -1,0 +1,17 @@
+{
+  "session_id": "887d25b4-a912-4f90-bcc5-99edcbb33d69",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-rewrite-copy-review-evidence-copy-review-step-6yo6h2-record-opus55-medium-consumer/887d25b4-a912-4f90-bcc5-99edcbb33d69.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "eb0d85b9-d814-4b0b-b69c-b5690d59c7bc",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_use_id": "toolu_01RAZi4ivbJCGA8n1EMvUKgG"
+}
