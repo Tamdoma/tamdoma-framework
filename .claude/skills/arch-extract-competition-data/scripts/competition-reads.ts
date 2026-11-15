@@ -314,7 +314,7 @@ export function buildRead(read: PlannedRead, kind: ReadKind, outcome: ReadOutcom
     ...(read.uule === undefined ? {} : { uule: read.uule }),
     kind,
     location_honored: kind === 'city' && outcome.status === 'ok',
-    ...(outcome.status === 'ok' && outcome.footer !== undefined ? { footer: outcome.footer.split(' - ')[0]! } : {}),
+    ...(outcome.status === 'ok' && outcome.footer !== undefined ? { footer: outcome.footer.split(/\s-\s/)[0]! } : {}),
     status: outcome.status,
     ...(outcome.status === 'failed' ? { failure: outcome.failure } : {}),
     read_at: readAt,
