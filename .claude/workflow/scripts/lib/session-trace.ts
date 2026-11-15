@@ -24,7 +24,7 @@ const POSTTOOL_GRACE_MS = 15_000;
 // flush lag. A pretool still missing its posttool past this grace is a
 // blocked or dropped call: skip it instead of burning the child budget.
 
-export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean; allowedTools?: string[]; env?: Record<string, string>; maxBudgetUsd?: string }
+export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean; allowedTools?: string[]; env?: Record<string, string>; maxBudgetUsd?: string; chrome?: boolean; timeoutMs?: number }
 
 export interface SkillDispatchRecord {
   session_id: string; skill: string; handoff_path: string; tool_use_id: string; agent_id: string;
@@ -79,7 +79,7 @@ async function posttoolLanded(filePath: string): Promise<boolean> {
   return true;
 }
 
-async function runSession(argv: string[], cwd: string, env?: Record<string, string>): Promise<{ stdout: string; stderr: string; exitCode: number; timedOut: boolean }> {
+async function runSession(argv: string[], cwd: string, env?: Record<string, string>, timeoutMs: number = SESSION_TIMEOUT_MS): Promise<{ stdout: string; stderr: string; exitCode: number; timedOut: boolean }> {
   // stdout/stderr go to files, not pipes: a piped reader stalls forever when
   // any grandchild inherits the write end, and the session output is small
   // enough that a file is simpler. The wait polls proc.exitCode and falls
@@ -97,7 +97,7 @@ async function runSession(argv: string[], cwd: string, env?: Record<string, stri
     env: { ...process.env, ...(env ?? {}), TAMDOMA_CAPTURE_HOOK_STDIN: '1', TAMDOMA_CAPTURE_DIR: path.join(cwd, '.temp') },
   });
   let timedOut = false;
-  const deadline = Date.now() + SESSION_TIMEOUT_MS;
+  const deadline = Date.now() + timeoutMs;
   try {
     while (proc.exitCode === null) {
       let state: string | null = null;
@@ -173,6 +173,7 @@ export function buildArgv(launch: SkillLaunch): string[] {
     launch.prompt,
   ];
   if (launch.maxBudgetUsd !== undefined) argv.push('--max-budget-usd', launch.maxBudgetUsd);
+  if (launch.chrome === true) argv.push('--chrome');
   if (launch.skipPermissions === false) {
     argv.push('--allowedTools', ...(launch.allowedTools ?? ['Skill']));
   } else {
@@ -187,7 +188,7 @@ export function buildArgv(launch: SkillLaunch): string[] {
 // lane) watch captures themselves while done keeps running.
 export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<SkillLaunchHandle> {
   const argv = buildArgv(launch);
-  const running = runSession(argv, launch.consumer, launch.env);
+  const running = runSession(argv, launch.consumer, launch.env, launch.timeoutMs);
   const done = (async (): Promise<SessionRecord> => {
   const { stdout, stderr, exitCode, timedOut } = await running;
   if (timedOut || exitCode !== 0) throw sessionExitError({ stdout, stderr, exitCode, timedOut });

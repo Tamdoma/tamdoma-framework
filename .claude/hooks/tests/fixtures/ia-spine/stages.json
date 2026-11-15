@@ -13,6 +13,12 @@
       "name": "phrases",
       "mode": "real",
       "provenance": "keyword-research-skill: plan-keywords.ts, cut-ideas.ts, check-groups.ts, build-phrases.ts and merge-office.ts run real on the recorded keyword-ideas and search-volume answers and the recorded term groups of one arch-research-keywords run per route (phrases/<case>/), plus the search-volume recording committed by dataforseo-keyword-commands"
+    },
+    {
+      "n": 3,
+      "name": "reads",
+      "mode": "real",
+      "provenance": "competition-read-skill: plan-reads.ts and report-reads.ts run real on the saved reads of one arch-extract-competition-data run per case in the operator's Chrome (reads/<case>/, recorded by scripts/capture-reads.ts), two back-to-back Buffalo runs for stability; save-page.ts runs on hand-written page outputs for the footer, CAPTCHA and targeted cases"
     }
   ]
 }
