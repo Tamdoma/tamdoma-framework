@@ -1779,7 +1779,7 @@ describe('stage 3: reads', () => {
 
     const crowded = readYaml<Phrases>(phrasesOf('buffalo'));
     const office = crowded.offices[0]!;
-    const extra: ServicePhrase[] = Array.from({ length: 8 }, (_, n: number) => ({ service: `extra-${n}`, head_term: `extra pest ${n}`, volume: 1, unknown_volume: false, terms: [`extra pest ${n}`] }));
+    const extra: ServicePhrase[] = Array.from({ length: 16 }, (_, n: number) => ({ service: `extra-${n}`, head_term: `extra pest ${n}`, volume: 1, unknown_volume: false, terms: [`extra pest ${n}`] }));
     office.services.push(...extra);
     crowded.pages.push(...extra.map((service: ServicePhrase) => ({ page: `city/buffalo/${service.service}`, queries: [service.head_term] })));
     const crowdedFile = path.join(tempDir('crowded'), 'phrases.yaml');
