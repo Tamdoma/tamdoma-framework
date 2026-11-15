@@ -1,9 +1,20 @@
 PASS
-coverage_basis: scope=census; surface=every required section on all 6 manifest pages plus every person/credential/affiliation surface on the reviewed copy; renditions=written markdown deliverables and /.spec/shared/business/ evidence records
-- [check-writing-pages.ts] Exited 0 with `{"findings":[]}` across all 6 manifest pages.
-- [unit-specs/*.yaml `inputs.sections`] Every listed section has real copy on homepage, contact, sports-injury and summit. The services and new-patients pages have `sections: null`, and their sections are filled in.
-- [team/overview.md:3-5, business/info.md:13, services/sports-injury.md:3, customers/testimonials.md:5-7] Every name, credential and affiliation on the pages matches a business record: Dana Kessler (PT, DPT, OCS), Maya Ortiz (PT, DPT), Sam Whitfield (no credential), Summit High School, and the testimonial attributions.
-- [phase comparison] The review edited the same files in place, so both phases have the same set of names. Nothing differs.
-- [repairs] `findings.json` has verdict pass, and `repairs.json` was written with `repairs: []`. Both are in `/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/`.
-- [log] `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-10-20-hollow-brook-content-writing-verify-reviewed.md`
-- [not a finding] The approved text at homepage.md:33 gives a $135 self-pay price, but business/info.md:24 says $145. This check doesn't cover prices, so it doesn't affect the verdict. The review log already lists it as an open item for the owner to confirm.
+coverage_basis: scope=census; surface=every required unit-spec section on all 6 manifest pages plus every person/credential/affiliation surface on the reviewed pages; renditions=written content deliverable markdown and business evidence records
+- [check-writing-pages.ts] Exited 0 with `{"findings":[]}` for `/.spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json`.
+- [sections] Every required section is present and has real copy:
+  - homepage: 5/5 (`homepage.yaml:66-71`)
+  - sports-injury: 5/5 (`sports-injury.yaml:66-71`)
+  - summit: 4/4 (`summit.yaml:65-69`)
+  - contact: 3/3 (`contact.yaml:65-68`)
+  - services and new-patients have `sections: null` in their specs. Both pages have the standard custom-page sections.
+- [proper nouns] Every name resolves to the business records:
+  - Dana Kessler, PT, DPT, OCS (`info.md:13`, `team/overview.md:3`)
+  - Maya Ortiz, PT, DPT (`team/overview.md:4`)
+  - Sam Whitfield, front desk only (`team/overview.md:5`)
+  - Summit High School (`services/sports-injury.md:3`)
+  - The testimonial initials (`customers/testimonials.md:5-7`)
+- [phase comparison] The draft named Sam Whitfield as "PT, DPT" for pelvic floor on the homepage. The review changed that to Maya Ortiz. No name is left without a record.
+- [repairs] `run-dir` returned `.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/`. `findings.json` was written with verdict pass, and emit wrote `repairs.json` with 0 units.
+- [outside these checks] The approved homepage line says self-pay is $135 (`homepage.md:33`), but `business/info.md:24` says $145. Price is not part of the name check, so it is not a finding. The review log already flags it for the owner to decide.
+
+The log is at `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-15-hollow-brook-content-writing-verify-reviewed.md`.

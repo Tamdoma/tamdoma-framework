@@ -27,7 +27,7 @@ Book a one-on-one visit in Summit, NJ. You see the same licensed physical therap
 [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
 ### Insurance questions
-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield runs the front desk and handles insurance.
+Sam Whitfield runs the front desk and handles insurance.
 
 ### Hours
 

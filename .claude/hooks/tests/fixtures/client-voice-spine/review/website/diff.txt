@@ -1,5 +1,5 @@
 diff --git 1/before/core-pages/contact.md 2/after/core-pages/contact.md
-index 7cc1ba437..904d7ec19 100644
+index 7cc1ba4..437869a 100644
 --- 1/before/core-pages/contact.md
 +++ 2/after/core-pages/contact.md
 @@ -9,7 +9,7 @@ route: "/contact/"
@@ -11,7 +11,7 @@ index 7cc1ba437..904d7ec19 100644
  
  Your hour with one therapist starts with one call.
  
-@@ -26,9 +26,6 @@ Book a one-on-one visit in Summit, NJ. You see the same licensed physical therap
+@@ -26,11 +26,8 @@ Book a one-on-one visit in Summit, NJ. You see the same licensed physical therap
  ### Email
  [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
  
@@ -19,10 +19,13 @@ index 7cc1ba437..904d7ec19 100644
 -Free lot behind the building, entrance on Maple Street.
 -
  ### Insurance questions
- Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield runs the front desk and handles insurance.
+-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield runs the front desk and handles insurance.
++Sam Whitfield runs the front desk and handles insurance.
+ 
+ ### Hours
  
 diff --git 1/before/core-pages/homepage.md 2/after/core-pages/homepage.md
-index 5c79bde12..dcd379467 100644
+index 5c79bde..31660d5 100644
 --- 1/before/core-pages/homepage.md
 +++ 2/after/core-pages/homepage.md
 @@ -13,7 +13,7 @@ route: "/"
@@ -43,44 +46,52 @@ index 5c79bde12..dcd379467 100644
  
  ### Vestibular and balance therapy
  For dizziness, vertigo (including BPPV) and fall risk in older adults. Vestibular means the inner ear and balance system. Your first visit includes a balance assessment.
+@@ -67,7 +67,7 @@ P.L., Berkeley Heights
+ <!-- section: cta -->
+ ## Ready to Get Started?
+ 
+-Call (908) 555-0142 or [Contact the clinic](/contact/) to book. We are open Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00.
++Call (908) 555-0142 or [Contact the clinic](/contact/) to book.
+ 
+ Find us at [Our Summit clinic](/locations/summit/). New to physical therapy? Read our [Patient resources](/new-patients/) first.
+ 
 diff --git 1/before/custom-pages/new-patients.md 2/after/custom-pages/new-patients.md
-index c37c72da0..0b10dd6bf 100644
+index c37c72d..3b2a836 100644
 --- 1/before/custom-pages/new-patients.md
 +++ 2/after/custom-pages/new-patients.md
-@@ -20,7 +20,7 @@ Here is what to expect at Hollow Brook Physical Therapy: who you see, how long y
- <!-- section: intro -->
- ## Your First Visit
- 
--Your first visit is an evaluation with a licensed physical therapist. You see that same therapist from evaluation to discharge. Each visit is the full hour, one-on-one.
-+Your first visit is an evaluation with a licensed physical therapist. You see that same therapist from evaluation to discharge.
- 
- This page is for anyone thinking about physical therapy in Summit, NJ, including people referred by a surgeon or primary care doctor.
- 
-@@ -31,7 +31,7 @@ This page is for anyone thinking about physical therapy in Summit, NJ, including
+@@ -30,9 +30,6 @@ This page is for anyone thinking about physical therapy in Summit, NJ, including
+ ### Who you will see
  Dana Kessler, PT, DPT, OCS, owns the clinic. She is a board-certified orthopaedic clinical specialist focused on orthopaedics and sports. Maya Ortiz, PT, DPT, focuses on pelvic floor and vestibular care. Sam Whitfield runs the front desk and handles insurance.
  
- ### How long each visit is
+-### How long each visit is
 -The full hour, one-on-one. No aides run your exercises, and no one else is booked into your time.
-+The full hour, one-on-one.
- 
+-
  ### If you are recovering from surgery
  Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
+ 
 diff --git 1/before/custom-pages/services.md 2/after/custom-pages/services.md
-index 77aaf4257..50573faa1 100644
+index 77aaf42..9a484e5 100644
 --- 1/before/custom-pages/services.md
 +++ 2/after/custom-pages/services.md
-@@ -35,9 +35,6 @@ Each kind of care we offer has its own page with the detail for that situation.
+@@ -33,13 +33,10 @@ Each kind of care we offer has its own page with the detail for that situation.
+ ## How Care Works at Every Visit
+ 
  ### One therapist, the whole hour
- You spend the full hour one-on-one with a licensed physical therapist. No aides run your exercises, and no one else is booked into your time. You see the same therapist from evaluation to discharge.
+-You spend the full hour one-on-one with a licensed physical therapist. No aides run your exercises, and no one else is booked into your time. You see the same therapist from evaluation to discharge.
++No aides run your exercises, and no one else is booked into your time.
  
 -### Cost and insurance
 -Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield runs the front desk and handles insurance.
 -
- ### When and where
- We are open Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00. Find directions and parking at [Our Summit clinic](/locations/summit/). First time here? Read our [Patient resources](/new-patients/).
+-### When and where
+-We are open Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00. Find directions and parking at [Our Summit clinic](/locations/summit/). First time here? Read our [Patient resources](/new-patients/).
++### Where to find us
++Find directions and parking at [Our Summit clinic](/locations/summit/). First time here? Read our [Patient resources](/new-patients/).
  
+ <!-- section: cta -->
+ ## Ready to Book?
 diff --git 1/before/location-pages/summit.md 2/after/location-pages/summit.md
-index 4c71c392b..a6bd61f37 100644
+index 4c71c39..a6bd61f 100644
 --- 1/before/location-pages/summit.md
 +++ 2/after/location-pages/summit.md
 @@ -30,6 +30,7 @@ Hollow Brook Physical Therapy offers post-surgical rehabilitation, sports injury
@@ -92,7 +103,7 @@ index 4c71c392b..a6bd61f37 100644
  - Pelvic floor therapy
  - Vestibular and balance therapy
 diff --git 1/before/service-pages/sports-injury.md 2/after/service-pages/sports-injury.md
-index 659e858c8..d698f4108 100644
+index 659e858..f74b8c2 100644
 --- 1/before/service-pages/sports-injury.md
 +++ 2/after/service-pages/sports-injury.md
 @@ -23,18 +23,16 @@ One licensed physical therapist works with you for the whole hour in Summit, NJ,
@@ -108,21 +119,31 @@ index 659e858c8..d698f4108 100644
  
  **1. Evaluation**
 -A comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes. They tell you what is going on and what it will take to get you back.
-+Your therapist starts with an evaluation. They tell you what is going on and what it will take to get you back.
++Your first visit is an evaluation with your therapist. They tell you what is going on and what it will take to get you back.
  
  **2. One-on-one treatment**
 -Each visit is the full hour with the same therapist, shared with two other patients. No aides run your exercises, and no one else is booked into your time.
-+Each visit is the full hour, one-on-one with the same therapist.
++Each visit is the full hour, one-on-one, with the same therapist from evaluation to discharge.
  
  **3. Return-to-sport testing**
  Before discharge, you do return-to-sport testing. You leave knowing where you stand.
-@@ -51,9 +49,6 @@ No. You spend the full hour one-on-one with a licensed physical therapist, with
- **How will I know I am ready to go back to my sport?**
- You do return-to-sport testing before discharge.
+@@ -42,17 +40,11 @@ Before discharge, you do return-to-sport testing. You leave knowing where you st
+ <!-- section: faq -->
+ ## Common Questions About Sports Injury Rehabilitation
  
+-**Will I see the same therapist at every visit?**
+-Yes. You see the same therapist from evaluation to discharge.
+-
+ **Will an aide run my exercises?**
+-No. You spend the full hour one-on-one with a licensed physical therapist, with no aides and no double-booking.
++No. There are no aides running exercises and no double-booking.
+ 
+ **How will I know I am ready to go back to my sport?**
+-You do return-to-sport testing before discharge.
+-
 -**Which injuries do you treat?**
 -Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
--
++The decision to go back is based on a test, not a guess.
+ 
  **Do you take my insurance?**
  We accept most commercial plans. Self-pay is $145 per visit. Call (908) 555-0142 and Sam Whitfield, who runs our front desk and insurance, can help.
- 

@@ -20,7 +20,7 @@ Here is what to expect at Hollow Brook Physical Therapy: who you see, how long y
 <!-- section: intro -->
 ## Your First Visit
 
-Your first visit is an evaluation with a licensed physical therapist. You see that same therapist from evaluation to discharge.
+Your first visit is an evaluation with a licensed physical therapist. You see that same therapist from evaluation to discharge. Each visit is the full hour, one-on-one.
 
 This page is for anyone thinking about physical therapy in Summit, NJ, including people referred by a surgeon or primary care doctor.
 
@@ -29,9 +29,6 @@ This page is for anyone thinking about physical therapy in Summit, NJ, including
 
 ### Who you will see
 Dana Kessler, PT, DPT, OCS, owns the clinic. She is a board-certified orthopaedic clinical specialist focused on orthopaedics and sports. Maya Ortiz, PT, DPT, focuses on pelvic floor and vestibular care. Sam Whitfield runs the front desk and handles insurance.
-
-### How long each visit is
-The full hour, one-on-one.
 
 ### If you are recovering from surgery
 Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
