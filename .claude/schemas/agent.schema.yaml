@@ -1,5 +1,5 @@
 name: agent-schema
-version: "2.0.2"
+version: "2.0.3"
 description: Validates agent.md frontmatter with semantic description format
 
 required_fields:
@@ -40,4 +40,4 @@ fields:
 
   model:
     type: enum
-    values: ["opus", "sonnet", "haiku"]
+    values: ["opus", "sonnet", "haiku", "claude-haiku-5-5"]
