@@ -1,13 +1,13 @@
 {
-  "duration_api_ms": 134418,
+  "duration_api_ms": 144903,
   "stop_reason": "end_turn",
-  "session_id": "2140ae5b-b2e6-44ae-9d50-37714a1101bb",
-  "total_cost_usd": 0.8218318,
+  "session_id": "fcda8b38-647b-4db4-9641-b9a00ce3a63f",
+  "total_cost_usd": 0.8424492,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 21217,
+    "cache_creation_input_tokens": 21125,
     "cache_read_input_tokens": 45460,
-    "output_tokens": 399,
+    "output_tokens": 440,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 21217,
+      "ephemeral_1h_input_tokens": 21125,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 294,
+        "output_tokens": 335,
         "cache_read_input_tokens": 32920,
-        "cache_creation_input_tokens": 837,
+        "cache_creation_input_tokens": 745,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 837
+          "ephemeral_1h_input_tokens": 745
         },
         "type": "message"
       }
@@ -40,31 +40,31 @@
   "modelUsage": {
     "claude-sonnet-5-5": {
       "inputTokens": 4,
-      "outputTokens": 399,
+      "outputTokens": 440,
       "cacheReadInputTokens": 45460,
-      "cacheCreationInputTokens": 21217,
+      "cacheCreationInputTokens": 21125,
       "webSearchRequests": 0,
-      "costUSD": 0.093412,
+      "costUSD": 0.093454,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
       "thinkingTokens": 0,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 21217,
+      "cacheCreationEphemeral1hInputTokens": 21125,
       "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     },
     "claude-opus-5-5": {
-      "inputTokens": 27,
-      "outputTokens": 12315,
-      "cacheReadInputTokens": 708884,
-      "cacheCreationInputTokens": 68047,
+      "inputTokens": 21,
+      "outputTokens": 14845,
+      "cacheReadInputTokens": 487506,
+      "cacheCreationInputTokens": 70902,
       "webSearchRequests": 0,
-      "costUSD": 0.7284198,
+      "costUSD": 0.7489952000000001,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 5042,
-      "cacheCreationEphemeral5mInputTokens": 68047,
+      "thinkingTokens": 5108,
+      "cacheCreationEphemeral5mInputTokens": 70902,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
@@ -104,14 +104,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "Keyword research finished with every check passing.\n\n- **Output:** `/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`, 73 pages.\n- **Log:** `/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-15-buffalo-keyword-research.md`\n\n**F1.** The area line reads `New York,United States 21167`, the whole state rather than the Buffalo office. The keyword ideas still used each office's own location code.\n\n**F3.** The ants head term is \"carpenter ant control\" (170 searches), not \"ant control\". To use the broader term, move the carpenter-ant terms out of the ants group in `groups.yaml`.\n\n**F4.** The script refused the region \"Buffalo Niagara\" because it contains the office city. It also couldn't match the town \"North Buffalo (Buffalo)\".",
-  "ttft_ms": 1485,
+  "result": "DONE. The keyword research ran and wrote `/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`.\n\nCheck these before information architecture:\n1. The area line is the whole state (`New York,United States 21167`), not Buffalo. Keyword ideas were still pulled per office (Buffalo, Niagara Falls, Sanborn).\n2. Buffalo's ants head term is \"carpenter ant control\" (170), not the record phrase \"ant control\".\n3. Buffalo's bed-bugs head term has `unknown_volume: true`.\n4. The Buffalo Niagara region was refused because it contains the office city. The town North Buffalo (Buffalo) did not resolve.\n\nThe file has 73 pages and the homepage term is \"pest control\". The run cost $0 because it reused saved DataForSEO answers.\n\nLog: `/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-15-buffalo-keyword-research.md`",
+  "ttft_ms": 1638,
   "type": "result",
-  "duration_ms": 136139,
-  "uuid": "89b01769-d5b2-4eb2-9ba8-1f2704f7dda3",
-  "ttft_stream_ms": 970,
-  "time_to_request_ms": 79,
-  "first_content_frame_ms": 970,
+  "duration_ms": 146452,
+  "uuid": "a0345cbe-2e35-43db-a5e0-5d68cc96fefe",
+  "ttft_stream_ms": 1129,
+  "time_to_request_ms": 72,
+  "first_content_frame_ms": 1129,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-11-25T10:02:54.606Z"

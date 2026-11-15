@@ -34,6 +34,7 @@ offices:
           - ant exterminator cost
           - ant exterminator price
           - ant fumigation
+          - ant hill removal
           - ant removal
           - ant removal near me
           - ant removal service
@@ -79,6 +80,7 @@ offices:
           - average cost of bed bug treatment
           - average cost of exterminating bed bugs
           - average price for bed bug extermination
+          - bat bug extermination
           - bed bug control company
           - bed bug control cost
           - bed bug control near me
@@ -118,7 +120,6 @@ offices:
           - bedbugs exterminator near me
           - bedbugs treatment cost
           - best bed bug exterminator near me
-          - best bedbug treatment
           - best exterminator for bed bugs near me
           - best pest control for bed bugs near me
           - exterminator near me bed bugs
@@ -163,6 +164,7 @@ offices:
           - bee exterminator cost
           - bee exterminator near me cost
           - bee exterminator prices
+          - bee handler
           - bee hive removal
           - bee hive removal price
           - bee hive removal service
@@ -354,11 +356,13 @@ offices:
           - best rodent control near me
           - residential rodent control
           - rodent control companies near me
+          - vole control
           - 24 hour rodent control
           - 24 hour rodent control near me
           - 24 hour rodent removal
           - affordable rodent control
           - best rodent control service
+          - chipmunk extermination
           - mice and rat exterminator
           - mice rat extermination
           - mouse rat extermination
@@ -449,6 +453,7 @@ offices:
           - 24 hour ant
           - ant and spider pest control
           - ant control in yard
+          - ant hill removal
           - ant removal service
       - service: bed-bugs
         head_term: bed bug exterminator
@@ -476,6 +481,7 @@ offices:
           - average cost of bed bug treatment
           - average cost of exterminating bed bugs
           - average price for bed bug extermination
+          - bat bug extermination
           - bed bug control company
           - bed bug control cost
           - bed bug control near me
@@ -523,7 +529,6 @@ offices:
           - bedbugs exterminator near me
           - bedbugs treatment cost
           - best bed bug exterminator near me
-          - best bedbug treatment
           - best exterminator for bed bugs near me
           - best pest control for bed bugs near me
           - exterminator near me bed bugs
@@ -559,6 +564,7 @@ offices:
           - bee exterminator near me
           - bee exterminator near me cost
           - bee exterminator prices
+          - bee handler
           - bee hive removal
           - bee hive removal near me
           - bee hive removal price
@@ -751,6 +757,7 @@ offices:
           - affordable rodent control
           - best rodent control near me
           - best rodent control service
+          - chipmunk extermination
           - exterminator for rodents near me
           - exterminator rodents near me
           - mice and rat exterminator
@@ -770,6 +777,7 @@ offices:
           - rodent control services near me
           - rodent exterminator
           - rodent pest control
+          - vole control
           - 24 hour rodent removal
       - service: ticks
         head_term: tick exterminator
@@ -851,6 +859,7 @@ offices:
           - ant control in yard
           - ant control service near me
           - ant fumigation
+          - ant hill removal
           - ant removal
           - ant removal service
           - ant treatment for home
@@ -918,7 +927,6 @@ offices:
           - bed bug thermal treatment cost
           - bed bugs control services near me
           - best bed bug exterminator near me
-          - best bedbug treatment
           - best exterminator for bed bugs near me
           - best pest control for bed bugs near me
           - 24 hour bed bug exterminator
@@ -930,6 +938,7 @@ offices:
           - average cost of bed bug treatment
           - average cost of exterminating bed bugs
           - average price for bed bug extermination
+          - bat bug extermination
           - bed bug control company
           - bed bug cost
           - bed bug elimination
@@ -997,6 +1006,7 @@ offices:
           - bee control cost
           - bee control services
           - bee exterminator prices
+          - bee handler
           - bee hive removal price
           - bee killers near me
           - bee nest removal cost
@@ -1152,6 +1162,7 @@ offices:
         unknown_volume: true
         terms:
           - best rodent control near me
+          - chipmunk extermination
           - exterminator for rodents near me
           - exterminator rodents near me
           - mice and rat exterminator
@@ -1171,6 +1182,7 @@ offices:
           - rodent control services near me
           - rodent exterminator
           - rodent pest control
+          - vole control
           - 24 hour rodent control
           - residential rodent control
           - 24 hour rodent control near me

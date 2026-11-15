@@ -14,6 +14,7 @@ assignments:
   - ant exterminator near me
   - ant exterminator price
   - ant fumigation
+  - ant hill removal
   - ant pest control
   - ant pest control near me
   - ant removal
@@ -43,6 +44,7 @@ assignments:
   - average cost of bed bug treatment
   - average cost of exterminating bed bugs
   - average price for bed bug extermination
+  - bat bug extermination
   - bed bug control
   - bed bug control company
   - bed bug control cost
@@ -101,7 +103,6 @@ assignments:
   - bedbugs exterminator near me
   - bedbugs treatment cost
   - best bed bug exterminator near me
-  - best bedbug treatment
   - best exterminator for bed bugs near me
   - best pest control for bed bugs near me
   - exterminator near me bed bugs
@@ -135,6 +136,7 @@ assignments:
   - bee exterminator near me
   - bee exterminator near me cost
   - bee exterminator prices
+  - bee handler
   - bee hive removal
   - bee hive removal near me
   - bee hive removal price
@@ -297,6 +299,7 @@ assignments:
   - affordable rodent control
   - best rodent control near me
   - best rodent control service
+  - chipmunk extermination
   - exterminator for rodents near me
   - exterminator rodents near me
   - mice and rat exterminator
@@ -317,6 +320,7 @@ assignments:
   - rodent control services near me
   - rodent exterminator
   - rodent pest control
+  - vole control
   ticks:
   - pest control for ticks in house
   - tick exterminator
@@ -355,530 +359,522 @@ assignments:
   - yellow jacket nest removal
 unfit:
 - term: 24 7 pest control
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: 24 7 pest control near me
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: 24 hour emergency pest control
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: 24 hour pest control
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: 24 hour pest control near me
-  reason: general pest control term, not one offering
-- term: 3beeguys bee removal
-  reason: brand term
-- term: a1 bed bug exterminator
-  reason: brand term
-- term: ace hardware ant killer
-  reason: brand term
-- term: advanced bed bug & pest services
-  reason: brand term
+  reason: general pest control, names no single offering
 - term: all bugs exterminator
-  reason: general pest control term, not one offering
-- term: all for ants
-  reason: DIY product term, not a service search
-- term: all natural ant killer
-  reason: DIY product term, not a service search
-- term: amazon ant killer
-  reason: brand term
-- term: amdro ant killer
-  reason: brand term
-- term: amdro fire ant killer
-  reason: brand term
-- term: amdro for ants
-  reason: brand term
-- term: ant and cockroach killer
-  reason: DIY product term, not a service search
-- term: ant and roach killer
-  reason: DIY product term, not a service search
-- term: ant and termite killer
-  reason: DIY product term, not a service search
-- term: ant b gon liquid
-  reason: brand term
-- term: ant baits
-  reason: DIY product term, not a service search
-- term: ant barrier
-  reason: DIY product term, not a service search
-- term: ant bed killer
-  reason: DIY product term, not a service search
-- term: ant bug
-  reason: identification term, not a service search
-- term: ant colony killer
-  reason: DIY product term, not a service search
-- term: ant defense
-  reason: DIY product term, not a service search
-- term: ant dust
-  reason: DIY product term, not a service search
-- term: ant dust killer
-  reason: DIY product term, not a service search
-- term: ant hill inside
-  reason: informational term about the problem, not a service search
-- term: ant hill inside house
-  reason: informational term about the problem, not a service search
-- term: ant hill killer
-  reason: DIY product term, not a service search
-- term: ant hill removal
-  reason: informational term about the problem, not a service search
-- term: ant hills all over yard
-  reason: informational term about the problem, not a service search
-- term: ant hills in lawn
-  reason: informational term about the problem, not a service search
-- term: ant hills in yard
-  reason: informational term about the problem, not a service search
-- term: ant holes in ground
-  reason: informational term about the problem, not a service search
-- term: ant in bed
-  reason: informational term about the problem, not a service search
-- term: ant infestation
-  reason: informational term about the problem, not a service search
-- term: ant infestation at home
-  reason: informational term about the problem, not a service search
-- term: ant infestation in bathroom
-  reason: informational term about the problem, not a service search
-- term: ant infestation in house
-  reason: informational term about the problem, not a service search
-- term: ant infestation in kitchen
-  reason: informational term about the problem, not a service search
-- term: ant infestation in yard
-  reason: informational term about the problem, not a service search
-- term: ant insect
-  reason: identification term, not a service search
-- term: ant insecticide
-  reason: DIY product term, not a service search
-- term: ant killer
-  reason: DIY product term, not a service search
-- term: ant killer for grass
-  reason: DIY product term, not a service search
-- term: ant killer for home
-  reason: DIY product term, not a service search
-- term: ant killer for house
-  reason: DIY product term, not a service search
-- term: ant killer for inside house
-  reason: DIY product term, not a service search
-- term: ant killer for lawns
-  reason: DIY product term, not a service search
-- term: ant killer for vegetable garden
-  reason: DIY product term, not a service search
-- term: ant killer for yard
-  reason: DIY product term, not a service search
-- term: ant killer indoor
-  reason: DIY product term, not a service search
-- term: ant killer indoor pet safe
-  reason: DIY product term, not a service search
-- term: ant killer near me
-  reason: DIY product term, not a service search
-- term: ant killer outdoor
-  reason: DIY product term, not a service search
-- term: ant killer outdoor pet safe
-  reason: DIY product term, not a service search
-- term: ant liquid
-  reason: DIY product term, not a service search
-- term: ant mounds in lawn
-  reason: informational term about the problem, not a service search
-- term: ant mounds in yard
-  reason: informational term about the problem, not a service search
-- term: ant nest in house
-  reason: informational term about the problem, not a service search
-- term: ant nest killer
-  reason: DIY product term, not a service search
-- term: ant paste
-  reason: DIY product term, not a service search
-- term: ant pile killer
-  reason: DIY product term, not a service search
-- term: ant prevention
-  reason: informational term about the problem, not a service search
-- term: ant problem
-  reason: informational term about the problem, not a service search
-- term: ant problem in home
-  reason: informational term about the problem, not a service search
-- term: ant problem in house
-  reason: informational term about the problem, not a service search
-- term: ant problem in kitchen
-  reason: informational term about the problem, not a service search
-- term: ant rid
-  reason: DIY product term, not a service search
-- term: ant roach and spider killer
-  reason: DIY product term, not a service search
-- term: ant solution
-  reason: DIY product term, not a service search
-- term: ant stop
-  reason: DIY product term, not a service search
-- term: ants all over house
-  reason: informational term about the problem, not a service search
-- term: ants bug
-  reason: identification term, not a service search
-- term: ants coming into house
-  reason: informational term about the problem, not a service search
-- term: ants deterrent
-  reason: DIY product term, not a service search
-- term: ants in attic
-  reason: informational term about the problem, not a service search
-- term: ants in backyard
-  reason: informational term about the problem, not a service search
-- term: ants in bathroom
-  reason: informational term about the problem, not a service search
-- term: ants in bedroom
-  reason: informational term about the problem, not a service search
-- term: ants in cupboard
-  reason: informational term about the problem, not a service search
-- term: ants in garden
-  reason: informational term about the problem, not a service search
-- term: ants in garden bed
-  reason: informational term about the problem, not a service search
-- term: ants in garden soil
-  reason: informational term about the problem, not a service search
-- term: ants in grass
-  reason: informational term about the problem, not a service search
-- term: ants in home
-  reason: informational term about the problem, not a service search
-- term: ants in house
-  reason: informational term about the problem, not a service search
-- term: ants in house in spring
-  reason: informational term about the problem, not a service search
-- term: ants in kitchen
-  reason: informational term about the problem, not a service search
-- term: ants in kitchen and bathroom
-  reason: informational term about the problem, not a service search
-- term: ants in lawn
-  reason: informational term about the problem, not a service search
-- term: ants in my bathroom
-  reason: informational term about the problem, not a service search
-- term: ants in my bed
-  reason: informational term about the problem, not a service search
-- term: ants in my bedroom
-  reason: informational term about the problem, not a service search
-- term: ants in my garden
-  reason: informational term about the problem, not a service search
-- term: ants in my house
-  reason: informational term about the problem, not a service search
-- term: ants in my kitchen
-  reason: informational term about the problem, not a service search
-- term: ants in my lawn
-  reason: informational term about the problem, not a service search
-- term: ants in my vegetable garden
-  reason: informational term about the problem, not a service search
-- term: ants in my walls
-  reason: informational term about the problem, not a service search
-- term: ants in raised garden bed
-  reason: informational term about the problem, not a service search
-- term: ants in sugar
-  reason: informational term about the problem, not a service search
-- term: ants in walls
-  reason: informational term about the problem, not a service search
-- term: ants in walls of house
-  reason: informational term about the problem, not a service search
-- term: ants in wood
-  reason: informational term about the problem, not a service search
-- term: ants in yard
-  reason: informational term about the problem, not a service search
-- term: ants in your house
-  reason: informational term about the problem, not a service search
-- term: ants inside
-  reason: informational term about the problem, not a service search
-- term: ants inside house
-  reason: informational term about the problem, not a service search
-- term: ants invading home
-  reason: informational term about the problem, not a service search
-- term: ants killer home depot
-  reason: brand term
-- term: ants on kitchen counter
-  reason: informational term about the problem, not a service search
-- term: argentine ants
-  reason: identification term, not a service search
+  reason: general pest control, names no single offering
 - term: average cost of bug extermination
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: backyard bug control
-  reason: general pest control term, not one offering
-- term: bat bug extermination
-  reason: pest the business does not list as an offering
-- term: bed bug orkin
-  reason: brand term
-- term: bed bug treatment options
-  reason: informational term about the problem, not a service search
-- term: bee and wasp nest
-  reason: informational term about the problem, not a service search
-- term: bee handler
-  reason: identification term, not a service search
-- term: bee hive in house wall
-  reason: informational term about the problem, not a service search
-- term: bee problem
-  reason: informational term about the problem, not a service search
-- term: bee wasp nest
-  reason: informational term about the problem, not a service search
-- term: beebees pest control
-  reason: brand term
-- term: best ant
-  reason: identification term, not a service search
-- term: best ant baits
-  reason: DIY product term, not a service search
-- term: best ant deterrent
-  reason: DIY product term, not a service search
-- term: best ant killer
-  reason: DIY product term, not a service search
-- term: best ant killer indoor
-  reason: DIY product term, not a service search
-- term: best ant killer indoor and outdoor
-  reason: DIY product term, not a service search
-- term: best bed bug prevention
-  reason: informational term about the problem, not a service search
-- term: best carpenter ant killer
-  reason: DIY product term, not a service search
-- term: best home ant killer
-  reason: DIY product term, not a service search
-- term: best insecticide for mosquito control
-  reason: DIY product term, not a service search
-- term: best outdoor ant killer
-  reason: DIY product term, not a service search
-- term: best rat deterrent
-  reason: DIY product term, not a service search
-- term: best rodenticide for mice
-  reason: DIY product term, not a service search
-- term: best thing to get rid of mice
-  reason: informational term about the problem, not a service search
-- term: best thing to kill ants
-  reason: informational term about the problem, not a service search
-- term: best way to catch a rat
-  reason: DIY product term, not a service search
-- term: best way to exterminate bed bugs
-  reason: informational term about the problem, not a service search
-- term: best way to exterminate cockroaches
-  reason: informational term about the problem, not a service search
-- term: best way to exterminate fleas
-  reason: informational term about the problem, not a service search
-- term: best way to exterminate mice
-  reason: informational term about the problem, not a service search
-- term: best way to exterminate rats
-  reason: informational term about the problem, not a service search
-- term: best way to exterminate roaches
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of a beehive
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of a yellow jacket nest
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of ants
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of ants in house
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of ants in kitchen
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of ants in your house
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of bees
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of bees nest
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of bees nest in ground
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of ground wasps
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of mice
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of mice in home
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of mice in house
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of mice in your home
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of mice in your house
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of mouse in house
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of rats
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of rats in the house
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of rodents in home
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of small wasp nest
-  reason: informational term about the problem, not a service search
-- term: best way to get rid of yellow jackets
-  reason: informational term about the problem, not a service search
-- term: best way to kill ants
-  reason: informational term about the problem, not a service search
-- term: best way to kill ants in house
-  reason: informational term about the problem, not a service search
-- term: best way to kill ants outside
-  reason: informational term about the problem, not a service search
-- term: best way to kill mice
-  reason: informational term about the problem, not a service search
-- term: best way to kill mouse
-  reason: informational term about the problem, not a service search
-- term: best way to kill rats
-  reason: informational term about the problem, not a service search
-- term: best way to kill rats outside
-  reason: informational term about the problem, not a service search
-- term: best way to kill sugar ants
-  reason: informational term about the problem, not a service search
-- term: best way to remove bees
-  reason: informational term about the problem, not a service search
-- term: best way to rid house of mice
-  reason: informational term about the problem, not a service search
-- term: black and orange ant
-  reason: identification term, not a service search
-- term: black ant infestation
-  reason: informational term about the problem, not a service search
-- term: black ant killer
-  reason: DIY product term, not a service search
-- term: black ants
-  reason: identification term, not a service search
-- term: black ants in house
-  reason: identification term, not a service search
-- term: black garden ants
-  reason: identification term, not a service search
-- term: black small ants in house
-  reason: identification term, not a service search
+  reason: general pest control, names no single offering
 - term: bug experts
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: bug extermination services
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: bug exterminator companies
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: bug exterminator near me
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: bug exterminator prices
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: bug spraying company near me
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: bugs control near me
-  reason: general pest control term, not one offering
-- term: carpenter ant baits
-  reason: DIY product term, not a service search
-- term: carpenter ant infestation
-  reason: informational term about the problem, not a service search
-- term: carpenter ant killer
-  reason: DIY product term, not a service search
-- term: carpenter ants
-  reason: identification term, not a service search
-- term: carpenter ants in bathroom
-  reason: informational term about the problem, not a service search
-- term: carpenter ants in home
-  reason: informational term about the problem, not a service search
-- term: carpenter ants in house
-  reason: informational term about the problem, not a service search
-- term: chipmunk extermination
-  reason: pest the business does not list as an offering
-- term: cost of mosquito joe
-  reason: brand term
-- term: diatomaceous earth for mice
-  reason: DIY product term, not a service search
-- term: eliminate hornets nest
-  reason: informational term about the problem, not a service search
-- term: eliminating wasp nest
-  reason: informational term about the problem, not a service search
+  reason: general pest control, names no single offering
 - term: exterminator bugs near me
-  reason: general pest control term, not one offering
+  reason: general pest control, names no single offering
 - term: exterminator for bugs near me
-  reason: general pest control term, not one offering
-- term: fire ants
-  reason: identification term, not a service search
-- term: flying carpenter ants
-  reason: identification term, not a service search
-- term: flying termite
-  reason: pest the business does not list as an offering
-- term: get rid of ants
-  reason: informational term about the problem, not a service search
-- term: get rid of bees
-  reason: informational term about the problem, not a service search
-- term: get rid of chipmunk
-  reason: pest the business does not list as an offering
-- term: get rid of mosquitoes in yard
-  reason: informational term about the problem, not a service search
-- term: get rid of mud dauber nest
-  reason: informational term about the problem, not a service search
-- term: get rid of rats fast
-  reason: informational term about the problem, not a service search
-- term: get rid of wasps
-  reason: informational term about the problem, not a service search
-- term: ghost ants
-  reason: identification term, not a service search
-- term: giant black ants
-  reason: identification term, not a service search
-- term: ground bees get rid of
-  reason: informational term about the problem, not a service search
-- term: large ants
-  reason: identification term, not a service search
-- term: large ants in house
-  reason: identification term, not a service search
-- term: large black ants in house
-  reason: identification term, not a service search
-- term: liquid ant baits
-  reason: DIY product term, not a service search
-- term: liquid ant killer
-  reason: DIY product term, not a service search
-- term: little ants in house
-  reason: identification term, not a service search
-- term: little black ants
-  reason: identification term, not a service search
-- term: little black ants in house
-  reason: identification term, not a service search
-- term: mice mouse rat
-  reason: identification term, not a service search
-- term: mice repellents
-  reason: DIY product term, not a service search
-- term: mouse repellents
-  reason: DIY product term, not a service search
-- term: natural ant deterrent
-  reason: DIY product term, not a service search
-- term: natural mice repellents
-  reason: DIY product term, not a service search
-- term: norway rat
-  reason: identification term, not a service search
-- term: norwegian rat
-  reason: identification term, not a service search
-- term: odorous house ants
-  reason: identification term, not a service search
+  reason: general pest control, names no single offering
+- term: 3beeguys bee removal
+  reason: brand or competitor name
+- term: a1 bed bug exterminator
+  reason: brand or competitor name
+- term: advanced bed bug & pest services
+  reason: brand or competitor name
+- term: bed bug orkin
+  reason: brand or competitor name
+- term: beebees pest control
+  reason: brand or competitor name
+- term: cost of mosquito joe
+  reason: brand or competitor name
 - term: orkin wasp removal
-  reason: brand term
+  reason: brand or competitor name
 - term: orkin wasp removal cost
-  reason: brand term
-- term: pavement ants
-  reason: identification term, not a service search
-- term: pet safe outdoor ant killer
-  reason: DIY product term, not a service search
-- term: pharaoh ants
-  reason: identification term, not a service search
-- term: rat deterrent
-  reason: DIY product term, not a service search
-- term: rat infestation
-  reason: informational term about the problem, not a service search
-- term: rat killers
-  reason: DIY product term, not a service search
-- term: rats and mice
-  reason: identification term, not a service search
-- term: rats and mouses
-  reason: identification term, not a service search
-- term: rats in my house
-  reason: informational term about the problem, not a service search
-- term: rats under decking
-  reason: informational term about the problem, not a service search
-- term: removing a bald faced hornet nest
-  reason: informational term about the problem, not a service search
-- term: removing a honey bee nest
-  reason: informational term about the problem, not a service search
-- term: rodent
-  reason: identification term, not a service search
-- term: roof rats
-  reason: identification term, not a service search
-- term: small ants
-  reason: identification term, not a service search
-- term: small black ants
-  reason: identification term, not a service search
-- term: sugar ants
-  reason: identification term, not a service search
+  reason: brand or competitor name
 - term: terro ant killer
-  reason: brand term
+  reason: brand or competitor name
 - term: terro ant killer liquid
-  reason: brand term
+  reason: brand or competitor name
 - term: terro liquid ant baits
-  reason: brand term
-- term: tiny ants in home
-  reason: identification term, not a service search
-- term: tiny ants in house
-  reason: identification term, not a service search
-- term: tiny black ants
-  reason: identification term, not a service search
+  reason: brand or competitor name
+- term: amdro ant killer
+  reason: brand or competitor name
+- term: amdro fire ant killer
+  reason: brand or competitor name
+- term: amdro for ants
+  reason: brand or competitor name
+- term: ace hardware ant killer
+  reason: brand or competitor name
+- term: amazon ant killer
+  reason: brand or competitor name
+- term: ants killer home depot
+  reason: brand or competitor name
+- term: all for ants
+  reason: DIY product shopping, not a service
+- term: all natural ant killer
+  reason: DIY product shopping, not a service
+- term: ant and cockroach killer
+  reason: DIY product shopping, not a service
+- term: ant and roach killer
+  reason: DIY product shopping, not a service
+- term: ant and termite killer
+  reason: DIY product shopping, not a service
+- term: ant b gon liquid
+  reason: DIY product shopping, not a service
+- term: ant baits
+  reason: DIY product shopping, not a service
+- term: ant barrier
+  reason: DIY product shopping, not a service
+- term: ant bed killer
+  reason: DIY product shopping, not a service
+- term: ant colony killer
+  reason: DIY product shopping, not a service
+- term: ant defense
+  reason: DIY product shopping, not a service
+- term: ant dust
+  reason: DIY product shopping, not a service
+- term: ant dust killer
+  reason: DIY product shopping, not a service
+- term: ant hill killer
+  reason: DIY product shopping, not a service
+- term: ant insecticide
+  reason: DIY product shopping, not a service
+- term: ant killer
+  reason: DIY product shopping, not a service
+- term: ant killer for grass
+  reason: DIY product shopping, not a service
+- term: ant killer for home
+  reason: DIY product shopping, not a service
+- term: ant killer for house
+  reason: DIY product shopping, not a service
+- term: ant killer for inside house
+  reason: DIY product shopping, not a service
+- term: ant killer for lawns
+  reason: DIY product shopping, not a service
+- term: ant killer for vegetable garden
+  reason: DIY product shopping, not a service
+- term: ant killer for yard
+  reason: DIY product shopping, not a service
+- term: ant killer indoor
+  reason: DIY product shopping, not a service
+- term: ant killer indoor pet safe
+  reason: DIY product shopping, not a service
+- term: ant killer near me
+  reason: DIY product shopping, not a service
+- term: ant killer outdoor
+  reason: DIY product shopping, not a service
+- term: ant killer outdoor pet safe
+  reason: DIY product shopping, not a service
+- term: ant liquid
+  reason: DIY product shopping, not a service
+- term: ant nest killer
+  reason: DIY product shopping, not a service
+- term: ant paste
+  reason: DIY product shopping, not a service
+- term: ant pile killer
+  reason: DIY product shopping, not a service
+- term: ant rid
+  reason: DIY product shopping, not a service
+- term: ant roach and spider killer
+  reason: DIY product shopping, not a service
+- term: ant stop
+  reason: DIY product shopping, not a service
+- term: best ant
+  reason: DIY product shopping, not a service
+- term: best ant baits
+  reason: DIY product shopping, not a service
+- term: best ant deterrent
+  reason: DIY product shopping, not a service
+- term: best ant killer
+  reason: DIY product shopping, not a service
+- term: best ant killer indoor
+  reason: DIY product shopping, not a service
+- term: best ant killer indoor and outdoor
+  reason: DIY product shopping, not a service
+- term: best carpenter ant killer
+  reason: DIY product shopping, not a service
+- term: best home ant killer
+  reason: DIY product shopping, not a service
+- term: best outdoor ant killer
+  reason: DIY product shopping, not a service
+- term: best insecticide for mosquito control
+  reason: DIY product shopping, not a service
+- term: best rat deterrent
+  reason: DIY product shopping, not a service
+- term: best rodenticide for mice
+  reason: DIY product shopping, not a service
+- term: carpenter ant baits
+  reason: DIY product shopping, not a service
+- term: carpenter ant killer
+  reason: DIY product shopping, not a service
+- term: diatomaceous earth for mice
+  reason: DIY product shopping, not a service
+- term: liquid ant baits
+  reason: DIY product shopping, not a service
+- term: liquid ant killer
+  reason: DIY product shopping, not a service
+- term: mice repellents
+  reason: DIY product shopping, not a service
+- term: mouse repellents
+  reason: DIY product shopping, not a service
+- term: natural ant deterrent
+  reason: DIY product shopping, not a service
+- term: natural mice repellents
+  reason: DIY product shopping, not a service
+- term: pet safe outdoor ant killer
+  reason: DIY product shopping, not a service
+- term: rat deterrent
+  reason: DIY product shopping, not a service
+- term: rat killers
+  reason: DIY product shopping, not a service
+- term: ants deterrent
+  reason: DIY product shopping, not a service
+- term: best bedbug treatment
+  reason: DIY product shopping, not a service
+- term: black ant killer
+  reason: DIY product shopping, not a service
+- term: ant prevention
+  reason: informational how-to, not a service search
+- term: ant solution
+  reason: informational how-to, not a service search
+- term: best bed bug prevention
+  reason: informational how-to, not a service search
+- term: bed bug treatment options
+  reason: informational how-to, not a service search
+- term: best thing to get rid of mice
+  reason: informational how-to, not a service search
+- term: best thing to kill ants
+  reason: informational how-to, not a service search
+- term: best way to catch a rat
+  reason: informational how-to, not a service search
+- term: best way to exterminate bed bugs
+  reason: informational how-to, not a service search
+- term: best way to exterminate cockroaches
+  reason: informational how-to, not a service search
+- term: best way to exterminate fleas
+  reason: informational how-to, not a service search
+- term: best way to exterminate mice
+  reason: informational how-to, not a service search
+- term: best way to exterminate rats
+  reason: informational how-to, not a service search
+- term: best way to exterminate roaches
+  reason: informational how-to, not a service search
+- term: best way to get rid of a beehive
+  reason: informational how-to, not a service search
+- term: best way to get rid of a yellow jacket nest
+  reason: informational how-to, not a service search
+- term: best way to get rid of ants
+  reason: informational how-to, not a service search
+- term: best way to get rid of ants in house
+  reason: informational how-to, not a service search
+- term: best way to get rid of ants in kitchen
+  reason: informational how-to, not a service search
+- term: best way to get rid of ants in your house
+  reason: informational how-to, not a service search
+- term: best way to get rid of bees
+  reason: informational how-to, not a service search
+- term: best way to get rid of bees nest
+  reason: informational how-to, not a service search
+- term: best way to get rid of bees nest in ground
+  reason: informational how-to, not a service search
+- term: best way to get rid of ground wasps
+  reason: informational how-to, not a service search
+- term: best way to get rid of mice
+  reason: informational how-to, not a service search
+- term: best way to get rid of mice in home
+  reason: informational how-to, not a service search
+- term: best way to get rid of mice in house
+  reason: informational how-to, not a service search
+- term: best way to get rid of mice in your home
+  reason: informational how-to, not a service search
+- term: best way to get rid of mice in your house
+  reason: informational how-to, not a service search
+- term: best way to get rid of mouse in house
+  reason: informational how-to, not a service search
+- term: best way to get rid of rats
+  reason: informational how-to, not a service search
+- term: best way to get rid of rats in the house
+  reason: informational how-to, not a service search
+- term: best way to get rid of rodents in home
+  reason: informational how-to, not a service search
+- term: best way to get rid of small wasp nest
+  reason: informational how-to, not a service search
+- term: best way to get rid of yellow jackets
+  reason: informational how-to, not a service search
+- term: best way to kill ants
+  reason: informational how-to, not a service search
+- term: best way to kill ants in house
+  reason: informational how-to, not a service search
+- term: best way to kill ants outside
+  reason: informational how-to, not a service search
+- term: best way to kill mice
+  reason: informational how-to, not a service search
+- term: best way to kill mouse
+  reason: informational how-to, not a service search
+- term: best way to kill rats
+  reason: informational how-to, not a service search
+- term: best way to kill rats outside
+  reason: informational how-to, not a service search
+- term: best way to kill sugar ants
+  reason: informational how-to, not a service search
+- term: best way to remove bees
+  reason: informational how-to, not a service search
+- term: best way to rid house of mice
+  reason: informational how-to, not a service search
+- term: eliminate hornets nest
+  reason: informational how-to, not a service search
+- term: eliminating wasp nest
+  reason: informational how-to, not a service search
+- term: get rid of ants
+  reason: informational how-to, not a service search
+- term: get rid of bees
+  reason: informational how-to, not a service search
+- term: get rid of chipmunk
+  reason: informational how-to, not a service search
+- term: get rid of mosquitoes in yard
+  reason: informational how-to, not a service search
+- term: get rid of mud dauber nest
+  reason: informational how-to, not a service search
+- term: get rid of rats fast
+  reason: informational how-to, not a service search
+- term: get rid of wasps
+  reason: informational how-to, not a service search
+- term: ground bees get rid of
+  reason: informational how-to, not a service search
+- term: removing a bald faced hornet nest
+  reason: informational how-to, not a service search
+- term: removing a honey bee nest
+  reason: informational how-to, not a service search
 - term: trapping a mouse
-  reason: DIY product term, not a service search
+  reason: informational how-to, not a service search
 - term: trapping mice
-  reason: DIY product term, not a service search
-- term: vole control
-  reason: pest the business does not list as an offering
+  reason: informational how-to, not a service search
+- term: ant bug
+  reason: problem description or pest identification, not a service search
+- term: ant hill inside
+  reason: problem description or pest identification, not a service search
+- term: ant hill inside house
+  reason: problem description or pest identification, not a service search
+- term: ant hills all over yard
+  reason: problem description or pest identification, not a service search
+- term: ant hills in lawn
+  reason: problem description or pest identification, not a service search
+- term: ant hills in yard
+  reason: problem description or pest identification, not a service search
+- term: ant holes in ground
+  reason: problem description or pest identification, not a service search
+- term: ant in bed
+  reason: problem description or pest identification, not a service search
+- term: ant infestation
+  reason: problem description or pest identification, not a service search
+- term: ant infestation at home
+  reason: problem description or pest identification, not a service search
+- term: ant infestation in bathroom
+  reason: problem description or pest identification, not a service search
+- term: ant infestation in house
+  reason: problem description or pest identification, not a service search
+- term: ant infestation in kitchen
+  reason: problem description or pest identification, not a service search
+- term: ant infestation in yard
+  reason: problem description or pest identification, not a service search
+- term: ant insect
+  reason: problem description or pest identification, not a service search
+- term: ant mounds in lawn
+  reason: problem description or pest identification, not a service search
+- term: ant mounds in yard
+  reason: problem description or pest identification, not a service search
+- term: ant nest in house
+  reason: problem description or pest identification, not a service search
+- term: ant problem
+  reason: problem description or pest identification, not a service search
+- term: ant problem in home
+  reason: problem description or pest identification, not a service search
+- term: ant problem in house
+  reason: problem description or pest identification, not a service search
+- term: ant problem in kitchen
+  reason: problem description or pest identification, not a service search
+- term: ants all over house
+  reason: problem description or pest identification, not a service search
+- term: ants bug
+  reason: problem description or pest identification, not a service search
+- term: ants coming into house
+  reason: problem description or pest identification, not a service search
+- term: ants in attic
+  reason: problem description or pest identification, not a service search
+- term: ants in backyard
+  reason: problem description or pest identification, not a service search
+- term: ants in bathroom
+  reason: problem description or pest identification, not a service search
+- term: ants in bedroom
+  reason: problem description or pest identification, not a service search
+- term: ants in cupboard
+  reason: problem description or pest identification, not a service search
+- term: ants in garden
+  reason: problem description or pest identification, not a service search
+- term: ants in garden bed
+  reason: problem description or pest identification, not a service search
+- term: ants in garden soil
+  reason: problem description or pest identification, not a service search
+- term: ants in grass
+  reason: problem description or pest identification, not a service search
+- term: ants in home
+  reason: problem description or pest identification, not a service search
+- term: ants in house
+  reason: problem description or pest identification, not a service search
+- term: ants in house in spring
+  reason: problem description or pest identification, not a service search
+- term: ants in kitchen
+  reason: problem description or pest identification, not a service search
+- term: ants in kitchen and bathroom
+  reason: problem description or pest identification, not a service search
+- term: ants in lawn
+  reason: problem description or pest identification, not a service search
+- term: ants in my bathroom
+  reason: problem description or pest identification, not a service search
+- term: ants in my bed
+  reason: problem description or pest identification, not a service search
+- term: ants in my bedroom
+  reason: problem description or pest identification, not a service search
+- term: ants in my garden
+  reason: problem description or pest identification, not a service search
+- term: ants in my house
+  reason: problem description or pest identification, not a service search
+- term: ants in my kitchen
+  reason: problem description or pest identification, not a service search
+- term: ants in my lawn
+  reason: problem description or pest identification, not a service search
+- term: ants in my vegetable garden
+  reason: problem description or pest identification, not a service search
+- term: ants in my walls
+  reason: problem description or pest identification, not a service search
+- term: ants in raised garden bed
+  reason: problem description or pest identification, not a service search
+- term: ants in sugar
+  reason: problem description or pest identification, not a service search
+- term: ants in walls
+  reason: problem description or pest identification, not a service search
+- term: ants in walls of house
+  reason: problem description or pest identification, not a service search
+- term: ants in wood
+  reason: problem description or pest identification, not a service search
+- term: ants in yard
+  reason: problem description or pest identification, not a service search
+- term: ants in your house
+  reason: problem description or pest identification, not a service search
+- term: ants inside
+  reason: problem description or pest identification, not a service search
+- term: ants inside house
+  reason: problem description or pest identification, not a service search
+- term: ants invading home
+  reason: problem description or pest identification, not a service search
+- term: ants on kitchen counter
+  reason: problem description or pest identification, not a service search
+- term: argentine ants
+  reason: problem description or pest identification, not a service search
+- term: bee and wasp nest
+  reason: problem description or pest identification, not a service search
+- term: bee hive in house wall
+  reason: problem description or pest identification, not a service search
+- term: bee problem
+  reason: problem description or pest identification, not a service search
+- term: bee wasp nest
+  reason: problem description or pest identification, not a service search
+- term: black and orange ant
+  reason: problem description or pest identification, not a service search
+- term: black ant infestation
+  reason: problem description or pest identification, not a service search
+- term: black ants
+  reason: problem description or pest identification, not a service search
+- term: black ants in house
+  reason: problem description or pest identification, not a service search
+- term: black garden ants
+  reason: problem description or pest identification, not a service search
+- term: black small ants in house
+  reason: problem description or pest identification, not a service search
+- term: carpenter ant infestation
+  reason: problem description or pest identification, not a service search
+- term: carpenter ants
+  reason: problem description or pest identification, not a service search
+- term: carpenter ants in bathroom
+  reason: problem description or pest identification, not a service search
+- term: carpenter ants in home
+  reason: problem description or pest identification, not a service search
+- term: carpenter ants in house
+  reason: problem description or pest identification, not a service search
+- term: fire ants
+  reason: problem description or pest identification, not a service search
+- term: flying carpenter ants
+  reason: problem description or pest identification, not a service search
+- term: ghost ants
+  reason: problem description or pest identification, not a service search
+- term: giant black ants
+  reason: problem description or pest identification, not a service search
+- term: large ants
+  reason: problem description or pest identification, not a service search
+- term: large ants in house
+  reason: problem description or pest identification, not a service search
+- term: large black ants in house
+  reason: problem description or pest identification, not a service search
+- term: little ants in house
+  reason: problem description or pest identification, not a service search
+- term: little black ants
+  reason: problem description or pest identification, not a service search
+- term: little black ants in house
+  reason: problem description or pest identification, not a service search
+- term: mice mouse rat
+  reason: problem description or pest identification, not a service search
+- term: norway rat
+  reason: problem description or pest identification, not a service search
+- term: norwegian rat
+  reason: problem description or pest identification, not a service search
+- term: odorous house ants
+  reason: problem description or pest identification, not a service search
+- term: pavement ants
+  reason: problem description or pest identification, not a service search
+- term: pharaoh ants
+  reason: problem description or pest identification, not a service search
+- term: rat infestation
+  reason: problem description or pest identification, not a service search
+- term: rats and mice
+  reason: problem description or pest identification, not a service search
+- term: rats and mouses
+  reason: problem description or pest identification, not a service search
+- term: rats in my house
+  reason: problem description or pest identification, not a service search
+- term: rats under decking
+  reason: problem description or pest identification, not a service search
+- term: rodent
+  reason: problem description or pest identification, not a service search
+- term: roof rats
+  reason: problem description or pest identification, not a service search
+- term: small ants
+  reason: problem description or pest identification, not a service search
+- term: small black ants
+  reason: problem description or pest identification, not a service search
+- term: sugar ants
+  reason: problem description or pest identification, not a service search
+- term: tiny ants in home
+  reason: problem description or pest identification, not a service search
+- term: tiny ants in house
+  reason: problem description or pest identification, not a service search
+- term: tiny black ants
+  reason: problem description or pest identification, not a service search
+- term: flying termite
+  reason: termites, another service the business does not list
