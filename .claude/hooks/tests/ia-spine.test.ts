@@ -25,6 +25,15 @@
  *   arch-research-keywords run per route (phrases/<case>/)
  * - hand-written edge inputs (null volumes, several countries, a market read_place, a targeted
  *   office merge) run the same scripts with no model run
+ *
+ * Stage 3, reads (competition-read-skill):
+ * - plan-reads.ts rebuilds each recorded reads plan from the committed phrases, and report-reads.ts
+ *   rebuilds each recorded report from the saved reads of one arch-extract-competition-data run per
+ *   case in the operator's Chrome (reads/<case>/)
+ * - two back-to-back Buffalo runs are compared for stability; national and e-commerce reads carry no
+ *   place and no browser location
+ * - hand-written page outputs run save-page.ts for the footer check, the CAPTCHA stop and the
+ *   targeted re-plan with no model run
  */
 
 import * as fs from 'fs';
@@ -32,7 +41,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
-import { load } from 'js-yaml';
+import { dump, load } from 'js-yaml';
 import type { IntegrationConfig, IntegrationContext } from '../../../integrations/_internal/types';
 import keywordIdeas from '../../../integrations/dataforseo/commands/keyword-ideas';
 import locations from '../../../integrations/dataforseo/commands/locations';
@@ -1574,5 +1583,302 @@ describe('stage 2: phrases', () => {
     expect(readYaml<Plan>(path.join(out, 'plan.yaml')).offices.map((entry: PlanOffice) => entry.office)).toEqual([office]);
     const tasks = JSON.parse(fs.readFileSync(path.join(out, 'ideas-tasks.json'), 'utf8')) as IdeasTask[];
     expect(tasks.map((task: IdeasTask) => task.location_code)).toEqual([1023197]);
+  });
+});
+
+const CR_SKILL = path.join(ROOT, '.claude', 'skills', 'arch-extract-competition-data');
+const CR_SCRIPTS = path.join(CR_SKILL, 'scripts');
+const READS = path.join(FIXTURES, 'reads');
+const READER_AGENT = 'arch-competition-reader';
+
+type ReadKind = 'city' | 'area';
+type ReadCase = 'buffalo' | 'buffalo-rerun' | 'national' | 'ecommerce';
+type PlannedRead = { id: string; query: string; place: string; uule?: string; office: string; bucket: 'service' | 'town'; pages: string[]; urls: { p1: string; p2: string } };
+type UnreadRead = { id: string; query: string; place: string; pages: string[]; reason: string };
+type ReadsPlan = { kind: ReadKind; reads: PlannedRead[]; unread: UnreadRead[] };
+type SavedResult = { position: number; page: 1 | 2; host: string; path: string };
+type SavedRead = {
+  id: string;
+  query: string;
+  place: string;
+  uule?: string;
+  kind: ReadKind;
+  location_honored: boolean;
+  footer?: string;
+  status: 'ok' | 'failed';
+  failure?: string;
+  read_at: string;
+  pages: string[];
+  results: SavedResult[];
+};
+type ReadsReport = {
+  kind: ReadKind;
+  planned: number;
+  ok: number;
+  failed: number;
+  skipped: number;
+  unread: number;
+  stop: { read: string; page: number; at: string } | null;
+  skipped_pages: Record<string, number>;
+  unread_pages: Record<string, number>;
+  reads: { id: string; file: string; status: 'ok' | 'failed'; failure?: string; pages: string[] }[];
+};
+type TranscriptBlock = { type: string; id?: string; name?: string; input?: Record<string, unknown>; tool_use_id?: string; content?: unknown };
+type TranscriptLine = { type?: string; message?: { role?: string; content?: TranscriptBlock[] | string } };
+
+const READ_CASES: Record<ReadCase, { phrases: CaseName; kind: ReadKind }> = {
+  buffalo: { phrases: 'buffalo', kind: 'city' },
+  'buffalo-rerun': { phrases: 'buffalo', kind: 'city' },
+  national: { phrases: 'national', kind: 'area' },
+  ecommerce: { phrases: 'ecommerce', kind: 'area' }
+};
+
+const phrasesOf = (name: CaseName): string => recorded(name, 'phrases.yaml');
+const readRun = (name: ReadCase): string => path.join(READS, name, 'run');
+const cr = (script: string, args: string[], input = ''): Run => {
+  const result = spawnSync('bun', [path.join(CR_SCRIPTS, script), ...args], { cwd: ROOT, encoding: 'utf8', input });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+};
+const rawPage = (links: string[], footer?: string): string => JSON.stringify(footer === undefined ? { r: links } : { r: links, f: footer });
+const links = (tag: string, page: number): string[] => [1, 2, 3].map((n: number) => `www.${tag}-${page}-${n}.com/`);
+const placeFooter = (place: string): string => `${place.split(',')[0]}, ${place.split(',')[1]} - Based on your past activity`;
+const normalized = (result: SavedResult): string => `${result.host.replace(/^www\./, '')}${result.path}`.replace(/\/$/, '');
+const savedReads = (run: string): SavedRead[] =>
+  fs.readdirSync(path.join(run, 'reads')).filter((file: string) => file.endsWith('.yaml')).sort().map((file: string) => readYaml<SavedRead>(path.join(run, 'reads', file)));
+const readFiles = (run: string): Map<string, string> =>
+  new Map(fs.readdirSync(path.join(run, 'reads')).map((file: string) => [file, fs.readFileSync(path.join(run, 'reads', file), 'utf8')]));
+const transcriptLines = (name: ReadCase): TranscriptLine[] =>
+  fs.readFileSync(path.join(READS, name, 'session', 'transcript-child.jsonl'), 'utf8').split('\n').filter((line: string) => line !== '').map((line: string) => JSON.parse(line) as TranscriptLine);
+const blocksOf = (line: TranscriptLine): TranscriptBlock[] => (Array.isArray(line.message?.content) ? line.message.content : []);
+
+function planRun(phrases: string, kind: ReadKind): { run: string; plan: ReadsPlan; stdout: string } {
+  const runDir = tempDir('reads');
+  const planned = cr('plan-reads.ts', ['--phrases', phrases, '--kind', kind, '--run', runDir]);
+  expect(planned.status, planned.stderr).toBe(0);
+  return { run: runDir, plan: readYaml<ReadsPlan>(path.join(runDir, 'reads-plan.yaml')), stdout: planned.stdout };
+}
+
+function savePage(runDir: string, id: string, page: 1 | 2, raw: string): Run {
+  return cr('save-page.ts', ['--run', runDir, '--read', id, '--page', String(page)], raw);
+}
+
+function saveRead(runDir: string, read: PlannedRead, footer: string): void {
+  for (const page of [1, 2] as const) {
+    const saved = savePage(runDir, read.id, page, rawPage(links(read.id, page), footer));
+    expect(saved.status, saved.stderr).toBe(0);
+  }
+}
+
+function toRead(stdout: string): string[] {
+  return stdout.split('\n').filter((line: string) => line.startsWith('to-read ')).map((line: string) => line.slice('to-read '.length).trim()).sort();
+}
+
+describe('stage 3: reads', () => {
+  test('stages.json lists the reads stage as real (criterion 7)', () => {
+    const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
+    expect(table.stages[2]).toMatchObject({ n: 3, name: 'reads', mode: 'real' });
+  });
+
+  test('each recorded case: plan-reads rebuilds the recorded reads plan from the committed phrases, every saved read parses, and report-reads rebuilds the recorded report (criterion 7)', () => {
+    for (const [name, spec] of Object.entries(READ_CASES) as [ReadCase, { phrases: CaseName; kind: ReadKind }][]) {
+      const recordedPlan = readYaml<ReadsPlan>(path.join(readRun(name), 'reads-plan.yaml'));
+      const { run: runDir, plan: rebuilt } = planRun(phrasesOf(spec.phrases), spec.kind);
+      expect(rebuilt, `${name}: recorded reads plan is current`).toEqual(recordedPlan);
+      fs.cpSync(path.join(readRun(name), 'reads'), path.join(runDir, 'reads'), { recursive: true });
+      const reported = cr('report-reads.ts', ['--run', runDir]);
+      expect(reported.status, `${name}: ${reported.stderr}`).toBe(0);
+      expect(readYaml<ReadsReport>(path.join(runDir, 'report.yaml')), `${name}: recorded report is current`).toEqual(
+        readYaml<ReadsReport>(path.join(readRun(name), 'report.yaml'))
+      );
+    }
+  });
+
+  test('Buffalo: two fresh runs in one sitting share at least 7 of each read\'s top 8 results, and an office-town read\'s footer names the town (criterion 2)', () => {
+    const first = readYaml<ReadsReport>(path.join(readRun('buffalo'), 'report.yaml'));
+    const second = readYaml<ReadsReport>(path.join(readRun('buffalo-rerun'), 'report.yaml'));
+    for (const report of [first, second]) {
+      expect(report).toMatchObject({ kind: 'city', skipped: 0, stop: null });
+    }
+    expect(second.reads.map((read) => read.id)).toEqual(first.reads.map((read) => read.id));
+    expect(second.reads.map((read) => read.status)).toEqual(first.reads.map((read) => read.status));
+
+    const a = new Map(savedReads(readRun('buffalo')).map((read: SavedRead) => [read.id, read]));
+    const b = new Map(savedReads(readRun('buffalo-rerun')).map((read: SavedRead) => [read.id, read]));
+    const lastFirst = [...a.values()].map((read: SavedRead) => Date.parse(read.read_at)).reduce((x: number, y: number) => Math.max(x, y));
+    const secondTimes = [...b.values()].map((read: SavedRead) => Date.parse(read.read_at));
+    expect(Math.min(...secondTimes), 'rerun starts after run 1 ends (fresh)').toBeGreaterThan(lastFirst);
+    expect(Math.max(...secondTimes) - lastFirst, 'one sitting').toBeLessThan(2 * 60 * 60 * 1000);
+
+    const okInBoth = [...a.keys()].filter((id: string) => a.get(id)!.status === 'ok' && b.get(id)?.status === 'ok');
+    expect(okInBoth.length).toBeGreaterThan(0);
+    for (const id of okInBoth) {
+      const top = (read: SavedRead): string[] => read.results.slice(0, 8).map(normalized);
+      const [x, y] = [top(a.get(id)!), top(b.get(id)!)];
+      const shared = x.filter((entry: string) => y.includes(entry)).length;
+      expect(shared, `${id}: ${x.join(' ')} | ${y.join(' ')}`).toBeGreaterThanOrEqual(Math.min(8, x.length, y.length) - 1);
+    }
+
+    const phrases = readYaml<Phrases>(phrasesOf('buffalo'));
+    const townPlaces = new Map(phrases.towns.map((town: TownPhrase) => [town.read_place, town.town]));
+    const townReads = [...a.values()].filter((read: SavedRead) => read.status === 'ok' && townPlaces.has(read.place));
+    expect(townReads.some((read: SavedRead) => (read.footer ?? '').includes(townPlaces.get(read.place)!)), 'an ok town read footer names the town').toBe(true);
+
+    const plan = readYaml<ReadsPlan>(path.join(readRun('buffalo'), 'reads-plan.yaml'));
+    const buffaloTowns = plan.reads.filter((read: PlannedRead) => read.office === 'buffalo-ny' && read.bucket === 'town');
+    expect(buffaloTowns.length, 'town reads per office follow the settings limit').toBe(12);
+    expect(plan.unread.filter((read: UnreadRead) => read.reason === 'town_limit').length).toBe(3);
+
+    for (const name of ['buffalo', 'buffalo-rerun'] as const) {
+      for (const line of transcriptLines(name)) {
+        const batches = blocksOf(line).filter((block: TranscriptBlock) => block.type === 'tool_use' && block.name === 'mcp__claude-in-chrome__browser_batch');
+        expect(batches.length, `${name}: one browser batch per message`).toBeLessThanOrEqual(1);
+        for (const batch of batches) {
+          expect((JSON.stringify(batch.input).match(/"navigate"/g) ?? []).length, `${name}: one search per batch`).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  test('a CAPTCHA keeps saved reads, the report counts skipped reads per page, and the targeted route plans only the missing reads (criterion 3)', () => {
+    const { run: runDir, plan } = planRun(phrasesOf('buffalo'), 'city');
+    const [r1, r2, r3, bad, blocked] = plan.reads;
+    for (const read of [r1!, r2!, r3!]) saveRead(runDir, read, placeFooter(read.place));
+    const failed = savePage(runDir, bad!.id, 1, rawPage(links(bad!.id, 1), 'Phoenix, Arizona - From your IP address'));
+    expect(failed.status, failed.stderr).toBe(0);
+    expect(savePage(runDir, blocked!.id, 1, rawPage(links(blocked!.id, 1), placeFooter(blocked!.place))).status).toBe(0);
+    const stopped = savePage(runDir, blocked!.id, 2, JSON.stringify({ b: 1 }));
+    expect(stopped.status, stopped.stderr).toBe(3);
+    expect(stopped.stdout).toContain('STOP');
+    expect(cr('next-read.ts', ['--run', runDir]).stdout).toContain('STOP');
+
+    const before = readFiles(runDir);
+    expect(before.size).toBe(4);
+    const saved = new Set([r1!.id, r2!.id, r3!.id, bad!.id]);
+    const reported = cr('report-reads.ts', ['--run', runDir]);
+    expect(reported.status, reported.stderr).toBe(0);
+    const report = readYaml<ReadsReport>(path.join(runDir, 'report.yaml'));
+    expect(report).toMatchObject({ planned: plan.reads.length, ok: 3, failed: 1, skipped: plan.reads.length - 4, unread: plan.unread.length });
+    expect(report.stop?.read).toBe(blocked!.id);
+    const expectedPages: Record<string, number> = {};
+    for (const read of plan.reads.filter((entry: PlannedRead) => !saved.has(entry.id))) {
+      for (const page of read.pages) expectedPages[page] = (expectedPages[page] ?? 0) + 1;
+    }
+    expect(report.skipped_pages).toEqual(expectedPages);
+
+    const cleared = cr('clear-stop.ts', ['--run', runDir]);
+    expect(cleared.status, cleared.stderr).toBe(0);
+    expect(cleared.stdout).toContain('kind: city');
+    const replanned = cr('plan-reads.ts', ['--phrases', phrasesOf('buffalo'), '--kind', 'city', '--run', runDir]);
+    expect(replanned.status, replanned.stderr).toBe(0);
+    const missing = plan.reads.filter((read: PlannedRead) => !saved.has(read.id)).map((read: PlannedRead) => read.id).sort();
+    expect(toRead(replanned.stdout)).toEqual(missing);
+    expect(missing).toContain(blocked!.id);
+    expect(missing).not.toContain(bad!.id);
+    expect(readFiles(runDir)).toEqual(before);
+    expect(cr('next-read.ts', ['--run', runDir]).stdout).not.toContain('STOP');
+
+    const crowded = readYaml<Phrases>(phrasesOf('buffalo'));
+    const office = crowded.offices[0]!;
+    const extra: ServicePhrase[] = Array.from({ length: 8 }, (_, n: number) => ({ service: `extra-${n}`, head_term: `extra pest ${n}`, volume: 1, unknown_volume: false, terms: [`extra pest ${n}`] }));
+    office.services.push(...extra);
+    crowded.pages.push(...extra.map((service: ServicePhrase) => ({ page: `city/buffalo/${service.service}`, queries: [service.head_term] })));
+    const crowdedFile = path.join(tempDir('crowded'), 'phrases.yaml');
+    fs.writeFileSync(crowdedFile, dump(crowded));
+    const { run: crowdedRun, plan: crowdedPlan } = planRun(crowdedFile, 'city');
+    expect(crowdedPlan.unread.some((read: UnreadRead) => read.reason === 'service_limit')).toBe(true);
+    expect(cr('report-reads.ts', ['--run', crowdedRun]).status).toBe(0);
+    const crowdedReport = readYaml<ReadsReport>(path.join(crowdedRun, 'report.yaml'));
+    expect(crowdedReport.skipped, 'unread reads are not skipped').toBe(crowdedPlan.reads.length);
+    for (const read of crowdedPlan.unread.filter((entry: UnreadRead) => entry.reason === 'service_limit')) {
+      for (const page of read.pages) expect(crowdedReport.unread_pages[page], page).toBeGreaterThan(0);
+    }
+  });
+
+  test('a city read whose footer names another place is saved failed with no footer text; the read place\'s footer saves ok (criterion 4)', () => {
+    const { run: runDir, plan } = planRun(phrasesOf('buffalo'), 'city');
+    const read = plan.reads.find((entry: PlannedRead) => entry.place === 'Buffalo,New York,United States' && entry.query === 'bed bug exterminator')!;
+    expect(read, 'Buffalo office-city read of bed bug exterminator is planned').toBeDefined();
+    const fileOf = path.join(runDir, 'reads', `${read.id}.yaml`);
+    const attempt = (p1: string, p2: string | null): SavedRead => {
+      fs.rmSync(path.join(runDir, 'reads'), { recursive: true, force: true });
+      fs.rmSync(path.join(runDir, 'pending'), { recursive: true, force: true });
+      expect(savePage(runDir, read.id, 1, rawPage(links('a', 1), p1)).status).toBe(0);
+      if (p2 !== null) expect(savePage(runDir, read.id, 2, rawPage(links('a', 2), p2)).status).toBe(0);
+      return readYaml<SavedRead>(fileOf);
+    };
+    const phoenix = 'Phoenix, Arizona - From your IP address';
+    for (const saved of [attempt(phoenix, null), attempt('Buffalo, New York - From your IP address', phoenix)]) {
+      expect(saved).toMatchObject({ status: 'failed', failure: 'FOOTER_MISMATCH', location_honored: false });
+      expect('footer' in saved).toBe(false);
+      expect(JSON.stringify(saved)).not.toContain('Phoenix');
+    }
+    expect(attempt('Buffalo, New York - From your IP address', 'Buffalo, New York - From your IP address')).toMatchObject({
+      status: 'ok',
+      location_honored: true,
+      footer: 'Buffalo, New York',
+      uule: read.uule
+    });
+    expect(attempt('Buffalo, NY - Based on your past activity', 'Buffalo, NY - Based on your past activity').status).toBe('ok');
+  });
+
+  test('national and e-commerce reads carry no uule, location_honored false and no browser location (criterion 5)', () => {
+    for (const name of ['national', 'ecommerce'] as const) {
+      const area = readYaml<Phrases>(phrasesOf(name)).area.name;
+      const reads = savedReads(readRun(name));
+      expect(reads.length, name).toBeGreaterThan(0);
+      for (const read of reads) {
+        expect('uule' in read || 'footer' in read, `${name} ${read.id}`).toBe(false);
+        expect(read).toMatchObject({ kind: 'area', location_honored: false, place: area });
+      }
+      expect(readYaml<ReadsReport>(path.join(readRun(name), 'report.yaml'))).toMatchObject({ kind: 'area', skipped: 0, stop: null });
+      const browserCalls = new Set<string>();
+      for (const line of transcriptLines(name)) {
+        for (const block of blocksOf(line)) {
+          if (block.type === 'tool_use' && (block.name ?? '').startsWith('mcp__claude-in-chrome__')) browserCalls.add(block.id!);
+          if (block.type === 'tool_result' && browserCalls.has(block.tool_use_id!)) {
+            expect(/\\"f\\"\s*:/.test(JSON.stringify(block.content)), `${name}: area page output holds no footer`).toBe(false);
+          }
+        }
+      }
+      expect(browserCalls.size, `${name}: the child browsed`).toBeGreaterThan(0);
+    }
+
+    const { run: runDir, plan } = planRun(phrasesOf('national'), 'area');
+    expect(plan.reads.every((read: PlannedRead) => !('uule' in read) && !read.urls.p1.includes('uule='))).toBe(true);
+    const read = plan.reads[0]!;
+    expect(savePage(runDir, read.id, 1, rawPage(links('n', 1), 'Phoenix, Arizona - From your IP address')).status).toBe(0);
+    const saved = readYaml<SavedRead>(path.join(runDir, 'reads', `${read.id}.yaml`));
+    expect(saved).toMatchObject({ status: 'failed', failure: 'RAW_INVALID', location_honored: false });
+    expect(JSON.stringify(saved)).not.toContain('Phoenix');
+    expect(cr('plan-reads.ts', ['--phrases', phrasesOf('buffalo'), '--kind', 'area', '--run', tempDir('mismatch')]).stderr).toContain('ROUTE_MISMATCH');
+    expect(cr('plan-reads.ts', ['--phrases', phrasesOf('national'), '--kind', 'city', '--run', tempDir('mismatch')]).stderr).toContain('ROUTE_MISMATCH');
+  });
+
+  test('the competition-research phase sits after keyword-research and before information-architecture in all three website blueprints and validates (criterion 6)', () => {
+    const skill = extractFrontmatter(fs.readFileSync(path.join(CR_SKILL, 'SKILL.md'), 'utf8')) as {
+      model: string;
+      agent: string;
+      context: string;
+      routes: Record<string, string[]>;
+    };
+    expect(skill).toMatchObject({ model: 'claude-haiku-5-5', agent: READER_AGENT, context: 'fork' });
+    expect(Object.keys(skill.routes).sort()).toEqual(['default', 'ecommerce', 'national-brand', 'targeted']);
+    const blueprints: Record<string, string> = {
+      'local-business-website': 'default',
+      'national-brand-website': 'national-brand',
+      'ecommerce-website': 'ecommerce'
+    };
+    for (const [name, route] of Object.entries(blueprints)) {
+      const file = path.join(ROOT, '.claude', 'workspaces', 'website', 'blueprints', `${name}.md`);
+      const content = fs.readFileSync(file, 'utf8');
+      const phases = (extractFrontmatter(content) as { phases: { name: string; skill?: string; route?: string; checkpoint?: boolean }[] }).phases;
+      const at = (phase: string): number => phases.findIndex((entry) => entry.name === phase);
+      expect(at('competition-research'), name).toBe(at('keyword-research') + 1);
+      expect(at('competition-research'), name).toBeLessThan(at('information-architecture'));
+      expect(phases[at('competition-research')]).toMatchObject({ skill: 'arch-extract-competition-data', route, checkpoint: false });
+      expect(skill.routes[route], `${name} route ${route} declared`).toBeDefined();
+      const validated = validateYamlFrontmatter(file, content);
+      expect(validated.allowed, `${name}: ${validated.message}`).toBe(true);
+    }
   });
 });
