@@ -177,7 +177,7 @@ function buildOffice(index: number, offices: OfficeInput[], listings: Listing[],
     },
     listing,
     stops,
-    settled: confirmed ? `place_id confirmed by operator${reasons.length > 0 ? ` (${reasons.join('; ')})` : ''}` : 'listing identifiers match the record'
+    settled: stops.length > 0 ? 'place_id confirmation required' : confirmed ? `place_id confirmed by operator${reasons.length > 0 ? ` (${reasons.join('; ')})` : ''}` : 'listing identifiers match the record'
   };
 }
 
@@ -225,8 +225,8 @@ if (import.meta.main) {
     if (stops.length > 0) console.error(stops.join('\n'));
     const profiles: GbpProfiles = { offices: built.map((entry: Built) => entry.office) };
     checkGbpProfiles(profiles, readLocationLists(resolveRepoPathField(serpList), resolveRepoPathField(adsList)));
-    if (stops.length > 0) process.exit(1);
     console.error(built.map(summary).join('\n'));
+    if (stops.length > 0) process.exit(1);
     process.stdout.write(dump(profiles));
   } catch (error) {
     if (!(error instanceof BusinessFactsError || error instanceof BuildError)) throw error;
