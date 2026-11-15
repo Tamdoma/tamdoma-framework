@@ -264,7 +264,9 @@ export function parseRaw(raw: string): Raw {
     throw new RawShapeError(`${where}: ${detail}`);
   };
   try {
-    const json: Yaml = JSON.parse(raw);
+    // javascript_tool may show the returned string still JSON-quoted; unwrap that one level.
+    const shown: Yaml = JSON.parse(raw);
+    const json: Yaml = typeof shown === 'string' ? JSON.parse(shown) : shown;
     if (isRecord(json) && json.b === 1) return { type: 'blocked' };
     const page = RAW_SHAPE(json, '', bad);
     return { type: 'page', links: page.r, footer: page.f };
