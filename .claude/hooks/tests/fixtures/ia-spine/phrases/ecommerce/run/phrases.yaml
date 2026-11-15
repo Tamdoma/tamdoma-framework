@@ -14,10 +14,10 @@ offices:
           - black tea
           - black tea for chai
           - black tea blends
-          - decaf black tea
-          - decaffeinated black tea
           - loose leaf black tea
           - chinese black tea
+          - black tea iced tea
+          - iced black tea
       - service: green-tea
         head_term: green tea
         volume: 135000
@@ -25,19 +25,14 @@ offices:
         terms:
           - green tea
           - green tea green tea
+          - green tea and matcha
           - green tea japanese
-          - decaf green tea
-          - decaffeinated green tea
           - loose leaf green tea
           - best green tea
           - best green tea to drink
           - good green tea
-          - organic green tea
-          - teagreen
           - green tea chinese
           - green tea leaves
-          - green tea bags
-          - green tea tea bags
           - best green tea brand
       - service: assam
         head_term: assam
@@ -61,15 +56,6 @@ offices:
           - earl gray te
           - earl gray tea
           - earl grey
-          - decaf earl gray
-          - decaf earl grey
-          - decaf earl grey tea
-          - decaffeinated earl grey tea
-          - earl gray decaf tea
-          - earl gray tea decaf
-          - earl gray tea bags
-          - earl grey tea bags
-          - earl grey teabag
           - earl gray loose leaf tea
           - earl gray tea loose leaf
           - earl grey loose leaf tea
@@ -110,16 +96,11 @@ offices:
           - uji matcha
           - best matcha
           - matcha tea powder
-          - organic matcha
           - green tea powder
           - ceremonial matcha powder
           - matcha leaves
           - matcha tea leaves
           - premium matcha
-          - decaf matcha
-          - decaf matcha green tea
-          - decaffeinated matcha
-          - organic matcha powder
           - unsweetened matcha powder
           - japanese matcha powder
 homepage:
