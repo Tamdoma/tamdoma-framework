@@ -1,0 +1,7 @@
+# Hand-written operator confirmation: Buffalo and Sanborn share phone 716-800-2847,
+# so the operator confirms each place id against the GBP dashboard.
+offices:
+  buffalo-ny:
+    place_id: ChIJs1WF1tt80G0RbtlXTVjq0pc
+  sanborn-ny:
+    place_id: ChIJC1rJs2Bj04kRrj0aPmFfn_U

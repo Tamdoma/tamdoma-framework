@@ -1,0 +1,23 @@
+offices:
+  - name: buffalo-ny
+    place_id: ChIJs1WF1tt80G0RbtlXTVjq0pc
+    phone: "+1716-800-2847"
+    primary_category: Pest control service
+    secondary_categories: []
+    office_type: plb
+    read_place: Buffalo,New York,United States
+  - name: niagara-falls-ny
+    place_id: ChIJ3a5HS-inX4YRMlaEWHsHPAE
+    phone: "+1716-247-4090"
+    primary_category: Pest control service
+    secondary_categories: []
+    office_type: plb
+    read_place: Niagara Falls,New York,United States
+  - name: sanborn-ny
+    place_id: ChIJC1rJs2Bj04kRrj0aPmFfn_U
+    phone: "+1716-800-2847"
+    primary_category: Pest control service
+    secondary_categories:
+      - Service establishment
+    office_type: sab
+    read_place: Sanborn,New York,United States

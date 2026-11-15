@@ -28,13 +28,23 @@ const validateResponse: ValidateFunction<LocationsResponse> = new Ajv().compile<
   }
 });
 
+const LISTS: Record<string, { endpoint: string; filePrefix: string }> = {
+  serp: { endpoint: 'serp/google/locations', filePrefix: 'locations' },
+  ads: { endpoint: 'keywords_data/google_ads/locations', filePrefix: 'locations-ads' }
+};
+
 const locations: IntegrationCommand = async (ctx): Promise<IntegrationCommandResult> => {
   const country = ctx.args.country;
   if (typeof country !== 'string' || country.trim() === '') {
     throw new DataforseoInputError('Missing required --country <country>');
   }
   const outDir = requireOutDir(ctx);
-  const endpoint = `serp/google/locations/${encodeURIComponent(country.trim())}`;
+  const listName = ctx.args.list ?? 'serp';
+  const list = typeof listName === 'string' && Object.hasOwn(LISTS, listName) ? LISTS[listName] : undefined;
+  if (list === undefined) {
+    throw new DataforseoInputError(`--list must be one of ${Object.keys(LISTS).join('|')}: ${String(listName)}`);
+  }
+  const endpoint = `${list.endpoint}/${encodeURIComponent(country.trim())}`;
   const { url, status, body } = await dataforseoFetch(ctx, 'GET', endpoint);
   const failure = (message: string, taskStatus: number | null): DataforseoApiError => new DataforseoApiError({
     message: `locations request failed: ${message}`,
@@ -64,7 +74,7 @@ const locations: IntegrationCommand = async (ctx): Promise<IntegrationCommandRes
   if (task?.status_code !== 20000 || task.result === null) {
     throw failure(`task status ${task?.status_code ?? 'missing location list'}`, task?.status_code ?? null);
   }
-  const fileName = `locations-${country.trim()}.json`;
+  const fileName = `${list.filePrefix}-${country.trim()}.json`;
   const filePath = path.join(outDir, fileName);
   try {
     await fsp.writeFile(filePath, body, { encoding: 'utf8', flag: 'wx' });

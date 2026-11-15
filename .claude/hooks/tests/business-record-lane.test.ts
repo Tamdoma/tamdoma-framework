@@ -241,6 +241,39 @@ test('halt.md and the handoff contract document the lane', () => {
   expect(schemaDoc).toContain(LANE_SKILL);
 });
 
+// ------------------------------------------- business-facts-records criterion 7
+
+test('past info-gathering, a missing gbp-profiles.yaml halts and the lane creates it through the same check', () => {
+  const { spawnSync } = require('child_process') as typeof import('child_process');
+  const check = path.join(sourceRoot, '.claude/skills/admin-add-business-records/scripts/check-business-facts.ts');
+  const listArgs = [
+    '--serp-list', path.join(sourceRoot, 'integrations/tests/fixtures/dataforseo/locations-us.json'),
+    '--ads-list', path.join(sourceRoot, '.claude/hooks/tests/fixtures/ia-spine/recordings/locations-ads-us.json')
+  ];
+  const businessDir = path.join(tempRoot, '.spec/shared/business');
+  const runCheck = () => spawnSync('bun', [check, '--business', businessDir, '--scope', 'local', ...listArgs], { cwd: sourceRoot, encoding: 'utf8' });
+
+  const halted = runCheck();
+  expect(halted.status, 'check halts without the record: ' + halted.stdout + halted.stderr).toBe(1);
+  expect(halted.stderr).toContain('MISSING_BUSINESS_DATA');
+  expect(halted.stderr).toContain('facts/gbp-profiles.yaml');
+
+  const record = '/.spec/shared/business/facts/gbp-profiles.yaml';
+  const handoff = '/.spec/orchestrator/handoffs/add-gbp-profiles.json';
+  writeTemp(handoff.slice(1), handoffJson(LANE_SKILL, [record], '/.spec/workspaces/website/logs/administration/admin-add-business-records/2026-11-15-gbp-profiles.md'));
+  expect(dispatchHandoff(LANE_SKILL, handoff).exitCode, 'gbp-profiles lane dispatch admitted').toBe(0);
+  const content = fs.readFileSync(path.join(sourceRoot, '.claude/hooks/tests/fixtures/ia-spine/buffalo/business/facts/gbp-profiles.yaml'), 'utf8');
+  const write = runWrite(record.slice(1), content, 'lane-agent-gbp');
+  expect(write.exitCode, 'lane Write creates facts/gbp-profiles.yaml: ' + write.stderr.slice(0, 400)).toBe(0);
+  writeTemp(record.slice(1), content);
+
+  const passed = runCheck();
+  expect(passed.status, 'check passes on the created record: ' + passed.stderr).toBe(0);
+
+  const halt = fs.readFileSync(path.join(sourceRoot, '.claude/workflow/orchestrator/halt.md'), 'utf8');
+  expect(halt).toContain('facts/gbp-profiles.yaml');
+});
+
 afterAll(() => {
   project.cleanup();
 });

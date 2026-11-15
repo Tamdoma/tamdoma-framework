@@ -1,0 +1,210 @@
+{
+    "version": "0.1.20261103",
+    "status_code": 20000,
+    "status_message": "Ok.",
+    "time": "4.9350 sec.",
+    "cost": 0.0054,
+    "tasks_count": 1,
+    "tasks_error": 0,
+    "tasks": [
+        {
+            "id": "11151939-2778-0572-0000-940e6a9b84e8",
+            "status_code": 20000,
+            "status_message": "Ok.",
+            "time": "4.7253 sec.",
+            "cost": 0.0054,
+            "result_count": 1,
+            "path": [
+                "v3",
+                "business_data",
+                "google",
+                "my_business_info",
+                "live"
+            ],
+            "data": {
+                "api": "business_data",
+                "function": "my_business_info",
+                "se": "google",
+                "keyword": "Buffalo Exterminators Sanborn",
+                "location_name": "Sanborn,New York,United States",
+                "language_code": "en",
+                "tag": "sanborn-ny",
+                "se_type": "my_business_info",
+                "device": "desktop",
+                "os": "windows"
+            },
+            "result": [
+                {
+                    "keyword": "Buffalo Exterminators Sanborn",
+                    "se_domain": "google.com",
+                    "location_code": 1023340,
+                    "language_code": "en",
+                    "check_url": "https:\/\/www.google.com\/maps?cid=17698969931847712174&hl=en&gl=US",
+                    "datetime": "2026-11-15 19:39:54 +00:00",
+                    "item_types": [
+                        "google_business_info"
+                    ],
+                    "items_count": 1,
+                    "items": [
+                        {
+                            "type": "google_business_info",
+                            "rank_group": 1,
+                            "rank_absolute": 1,
+                            "position": "left",
+                            "title": "Buffalo Exterminators - Sanborn",
+                            "original_title": null,
+                            "description": "This location serves Sanborn, NY, and local areas. Locally owned and operated with locations in Erie and Niagara Counties. Buffalo Pest Control combines the best-certified pesticide applicators with the best products to ensure you receive the best BUFFALO PEST CONTROL service to protect your family, home, and property from pest invasions.",
+                            "category": "Pest control service",
+                            "category_ids": null,
+                            "additional_categories": [
+                                "Service establishment"
+                            ],
+                            "cid": "17698969931847712174",
+                            "feature_id": "0x89d36360b3c95a0b:0xf59f5f613e1a3dae",
+                            "address": null,
+                            "address_info": {
+                                "borough": null,
+                                "address": null,
+                                "city": null,
+                                "zip": null,
+                                "region": null,
+                                "country_code": null
+                            },
+                            "place_id": "ChIJC1rJs2Bj04kRrj0aPmFfn_U",
+                            "phone": "+1716-800-2847",
+                            "url": "https:\/\/buffaloexterminators.com\/locations\/sanborn-ny\/",
+                            "contact_url": null,
+                            "contributor_url": "https:\/\/maps.google.com\/maps\/contrib\/114672047800142298814",
+                            "book_online_url": null,
+                            "domain": "buffaloexterminators.com",
+                            "logo": "https:\/\/lh5.googleusercontent.com\/-5l8lFJp-DBo\/AAAAAAAAAAI\/AAAAAAAAAAA\/dJUiowbjyig\/s44-p-k-no-ns-nd\/photo.jpg",
+                            "main_image": null,
+                            "total_photos": null,
+                            "snippet": null,
+                            "latitude": 42.896239099999995,
+                            "longitude": -78.864442,
+                            "is_claimed": true,
+                            "questions_and_answers_count": null,
+                            "attributes": null,
+                            "place_topics": {
+                                "ants": 2
+                            },
+                            "rating": {
+                                "rating_type": "Max5",
+                                "value": 5,
+                                "votes_count": 14,
+                                "rating_max": null
+                            },
+                            "hotel_rating": null,
+                            "price_level": null,
+                            "rating_distribution": {
+                                "1": 0,
+                                "2": 0,
+                                "3": 0,
+                                "4": 0,
+                                "5": 14
+                            },
+                            "people_also_search": null,
+                            "work_time": {
+                                "work_hours": {
+                                    "timetable": {
+                                        "sunday": [
+                                            {
+                                                "open": {
+                                                    "hour": 0,
+                                                    "minute": 0
+                                                },
+                                                "close": {
+                                                    "hour": 24,
+                                                    "minute": 0
+                                                }
+                                            }
+                                        ],
+                                        "monday": [
+                                            {
+                                                "open": {
+                                                    "hour": 0,
+                                                    "minute": 0
+                                                },
+                                                "close": {
+                                                    "hour": 24,
+                                                    "minute": 0
+                                                }
+                                            }
+                                        ],
+                                        "tuesday": [
+                                            {
+                                                "open": {
+                                                    "hour": 0,
+                                                    "minute": 0
+                                                },
+                                                "close": {
+                                                    "hour": 24,
+                                                    "minute": 0
+                                                }
+                                            }
+                                        ],
+                                        "wednesday": [
+                                            {
+                                                "open": {
+                                                    "hour": 0,
+                                                    "minute": 0
+                                                },
+                                                "close": {
+                                                    "hour": 24,
+                                                    "minute": 0
+                                                }
+                                            }
+                                        ],
+                                        "thursday": [
+                                            {
+                                                "open": {
+                                                    "hour": 0,
+                                                    "minute": 0
+                                                },
+                                                "close": {
+                                                    "hour": 24,
+                                                    "minute": 0
+                                                }
+                                            }
+                                        ],
+                                        "friday": [
+                                            {
+                                                "open": {
+                                                    "hour": 0,
+                                                    "minute": 0
+                                                },
+                                                "close": {
+                                                    "hour": 24,
+                                                    "minute": 0
+                                                }
+                                            }
+                                        ],
+                                        "saturday": [
+                                            {
+                                                "open": {
+                                                    "hour": 0,
+                                                    "minute": 0
+                                                },
+                                                "close": {
+                                                    "hour": 24,
+                                                    "minute": 0
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "current_status": "open"
+                                }
+                            },
+                            "popular_times": null,
+                            "local_business_links": null,
+                            "is_directory_item": false,
+                            "directory": null,
+                            "services": null
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

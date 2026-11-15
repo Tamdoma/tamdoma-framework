@@ -1,0 +1,24 @@
+# Record step input: one entry per office, copied from business/locations/<name>/info.md.
+# response is the saved business-info answer for that office, relative to this file.
+offices:
+  - name: buffalo-ny
+    phone: "716-800-2847"
+    website: https://buffaloexterminators.com/locations/buffalo-ny/
+    street_number: "567"
+    zip: "14210"
+    city_place: Buffalo,New York,United States
+    response: ../../../../../../integrations/tests/fixtures/dataforseo/business-info-buffalo-exterminators-buffalo-ny.json
+  - name: niagara-falls-ny
+    phone: "716-247-4090"
+    website: https://buffaloexterminators.com/locations/niagara-falls-ny/
+    street_number: "1207"
+    zip: "14304"
+    city_place: Niagara Falls,New York,United States
+    response: ../../../../../../integrations/tests/fixtures/dataforseo/business-info-buffalo-exterminators-niagara-falls-ny.json
+  - name: sanborn-ny
+    phone: "716-800-2847"
+    website: https://buffaloexterminators.com/locations/sanborn-ny/
+    street_number: "3224"
+    zip: "14132"
+    city_place: Sanborn,New York,United States
+    response: ../../../../../../integrations/tests/fixtures/dataforseo/business-info-buffalo-exterminators-sanborn-ny.json
