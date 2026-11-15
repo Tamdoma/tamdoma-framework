@@ -14,3 +14,5 @@ commands:
   - content-parsing
   - business-info
   - locations
+  - keyword-ideas
+  - search-volume
