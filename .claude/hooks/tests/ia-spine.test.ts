@@ -721,6 +721,19 @@ describe('stage 2: phrases', () => {
     }
   });
 
+  test('targeted planning creates a fresh office run folder (B-F1, criterion 8)', async () => {
+    const lists = await saveLists();
+    const office = 'niagara-falls-ny';
+    const out = path.join(tempDir('targeted'), 'targeted', office);
+    const planned = kw('plan-keywords.ts', [
+      '--business', CASES.buffalo.business, '--route', 'local', '--serp-list', lists.serp, '--ads-list', lists.ads, '--out', out, '--office', office
+    ]);
+    expect(planned.status, planned.stderr).toBe(0);
+    expect(readYaml<Plan>(path.join(out, 'plan.yaml')).offices.map((entry: PlanOffice) => entry.office)).toEqual([office]);
+    const tasks = JSON.parse(fs.readFileSync(path.join(out, 'ideas-tasks.json'), 'utf8')) as IdeasTask[];
+    expect(tasks.map((task: IdeasTask) => task.location_code)).toEqual([1023197]);
+  });
+
   test('the targeted merge replaces only the named office entries in phrases.yaml (criterion 8)', async () => {
     const built = await replayCase('buffalo');
     const base = built.phrases;
