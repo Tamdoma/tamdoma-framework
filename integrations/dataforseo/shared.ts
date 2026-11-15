@@ -186,6 +186,15 @@ interface PaidSpec {
   command: string;
   endpoint: string;
   allowedFields: ReadonlySet<string>;
+  validateTask?: (task: Readonly<Record<string, unknown>>, index: number) => void;
+}
+
+export function requireTaskLocation(task: Readonly<Record<string, unknown>>, index: number): void {
+  const hasCode = Number.isInteger(task.location_code);
+  const hasName = typeof task.location_name === 'string' && task.location_name.trim() !== '';
+  if (!hasCode && !hasName) {
+    throw new DataforseoInputError(`--input task ${index}: needs location_code or location_name`);
+  }
 }
 
 function requireStringArg(ctx: IntegrationContext, name: string): string {
@@ -283,6 +292,7 @@ export async function runPaidBatch(
         throw new DataforseoInputError(`--input task ${index}: field "${field}" is not allowed for ${spec.endpoint}`);
       }
     }
+    spec.validateTask?.(task, index);
   }
   const fingerprints = tasks.map((task) => fingerprintTask(task, spec.endpoint));
   const seen = new Set<string>();
