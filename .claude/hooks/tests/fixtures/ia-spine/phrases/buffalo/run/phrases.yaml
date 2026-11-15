@@ -34,7 +34,6 @@ offices:
           - ant exterminator cost
           - ant exterminator price
           - ant fumigation
-          - ant hill removal
           - ant removal
           - ant removal near me
           - ant removal service
@@ -164,7 +163,6 @@ offices:
           - bee exterminator cost
           - bee exterminator near me cost
           - bee exterminator prices
-          - bee handler
           - bee hive removal
           - bee hive removal price
           - bee hive removal service
@@ -319,7 +317,9 @@ offices:
           - pest control for rats
           - rat and pest control
           - rat control pest control
+          - rat and rodent control
           - rat control
+          - rat rodent control
           - exterminators near me for rats
           - rat exterminator
           - rat exterminator near me
@@ -352,8 +352,6 @@ offices:
           - rodent control near me
           - rat and mouse exterminator
           - best rodent control near me
-          - rat and rodent control
-          - rat rodent control
           - residential rodent control
           - rodent control companies near me
           - 24 hour rodent control
@@ -375,11 +373,10 @@ offices:
           - pest control for ticks in house
           - tick exterminator
       - service: wasps
-        head_term: eliminating wasp nest
+        head_term: wasp nest disposal
         volume: 70
         unknown_volume: false
         terms:
-          - eliminating wasp nest
           - wasp nest disposal
           - wasp nest removal
           - yellow jacket exterminator
@@ -406,7 +403,6 @@ offices:
           - bee and wasp exterminator near me
           - bee wasp control
           - bee wasp exterminator
-          - eliminate hornets nest
           - european hornet nest removal
           - hornet nest removal
           - mud dauber removal
@@ -453,7 +449,6 @@ offices:
           - 24 hour ant
           - ant and spider pest control
           - ant control in yard
-          - ant hill removal
           - ant removal service
       - service: bed-bugs
         head_term: bed bug exterminator
@@ -564,7 +559,6 @@ offices:
           - bee exterminator near me
           - bee exterminator near me cost
           - bee exterminator prices
-          - bee handler
           - bee hive removal
           - bee hive removal near me
           - bee hive removal price
@@ -731,6 +725,7 @@ offices:
           - pest control for rats
           - pest control for rats cost
           - rat and pest control
+          - rat and rodent control
           - rat control
           - rat control pest control
           - rat exterminator
@@ -742,6 +737,7 @@ offices:
           - rat pest control prices
           - rat removal
           - rat removal cost
+          - rat rodent control
           - 24 hour pest control rats
           - 24 hour rat exterminator near me
       - service: rodents
@@ -764,8 +760,6 @@ offices:
           - pest control rats mice
           - pest control rodents near me
           - rat and mouse exterminator
-          - rat and rodent control
-          - rat rodent control
           - rats mice pest control
           - residential rodent control
           - rodent and pest control near me
@@ -798,8 +792,6 @@ offices:
           - bee wasp control
           - bee wasp exterminator
           - dirt dauber nest removal
-          - eliminate hornets nest
-          - eliminating wasp nest
           - exterminator wasps near me
           - hornet nest removal
           - mud dauber nest removal
@@ -859,7 +851,6 @@ offices:
           - ant control in yard
           - ant control service near me
           - ant fumigation
-          - ant hill removal
           - ant removal
           - ant removal service
           - ant treatment for home
@@ -1006,7 +997,6 @@ offices:
           - bee control cost
           - bee control services
           - bee exterminator prices
-          - bee handler
           - bee hive removal price
           - bee killers near me
           - bee nest removal cost
@@ -1141,6 +1131,7 @@ offices:
           - pest control for rats
           - pest control for rats cost
           - rat and pest control
+          - rat and rodent control
           - rat control
           - rat control pest control
           - rat exterminator
@@ -1152,6 +1143,7 @@ offices:
           - rat pest control prices
           - rat removal
           - rat removal cost
+          - rat rodent control
           - 24 hour pest control rats
           - 24 hour rat exterminator near me
       - service: rodents
@@ -1170,8 +1162,6 @@ offices:
           - pest control rats mice
           - pest control rodents near me
           - rat and mouse exterminator
-          - rat and rodent control
-          - rat rodent control
           - rats mice pest control
           - rodent and pest control near me
           - rodent control
@@ -1203,8 +1193,6 @@ offices:
           - bald faced wasp nest removal
           - bald hornet nest removal
           - dirt dauber nest removal
-          - eliminate hornets nest
-          - eliminating wasp nest
           - european hornet nest removal
           - exterminator wasps near me
           - hornet nest removal
@@ -1396,7 +1384,7 @@ pages:
       - tick exterminator
   - page: city/buffalo/wasps
     queries:
-      - eliminating wasp nest
+      - wasp nest disposal
   - page: city/niagara-falls/ants
     queries:
       - ant control
@@ -1504,7 +1492,7 @@ pages:
       - tick exterminator
   - page: service/wasps
     queries:
-      - eliminating wasp nest
+      - wasp nest disposal
   - page: town/buffalo-ny/alden
     queries:
       - pest control

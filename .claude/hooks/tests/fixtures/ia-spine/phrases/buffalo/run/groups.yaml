@@ -1,880 +1,884 @@
 assignments:
   ants:
-    - "24 hour ant"
-    - "ant and spider pest control"
-    - "ant control"
-    - "ant control in home"
-    - "ant control in house"
-    - "ant control in yard"
-    - "ant control near me"
-    - "ant control service near me"
-    - "ant control services"
-    - "ant exterminator"
-    - "ant exterminator cost"
-    - "ant exterminator near me"
-    - "ant exterminator price"
-    - "ant fumigation"
-    - "ant hill removal"
-    - "ant pest control"
-    - "ant pest control near me"
-    - "ant removal"
-    - "ant removal near me"
-    - "ant removal service"
-    - "ant treatment"
-    - "ant treatment for home"
-    - "ant treatment for house"
-    - "ant treatment for yard"
-    - "best ant control"
-    - "carpenter ant control"
-    - "carpenter ant exterminator near me"
-    - "fire ant control"
-    - "fire ant pest control"
-    - "flying ant control"
-    - "pest control carpenter ants"
-    - "pest control for flying ants"
-    - "spraying for ants"
+  - 24 hour ant
+  - ant and spider pest control
+  - ant control
+  - ant control in home
+  - ant control in house
+  - ant control in yard
+  - ant control near me
+  - ant control service near me
+  - ant control services
+  - ant exterminator
+  - ant exterminator cost
+  - ant exterminator near me
+  - ant exterminator price
+  - ant fumigation
+  - ant pest control
+  - ant pest control near me
+  - ant removal
+  - ant removal near me
+  - ant removal service
+  - ant treatment
+  - ant treatment for home
+  - ant treatment for house
+  - ant treatment for yard
+  - best ant control
+  - carpenter ant control
+  - carpenter ant exterminator near me
+  - fire ant control
+  - fire ant pest control
+  - flying ant control
+  - pest control carpenter ants
+  - pest control for flying ants
+  - spraying for ants
   bed-bugs:
-    - "24 hour bed bug exterminator"
-    - "affordable bed bug exterminators"
-    - "affordable bed bug exterminators near me"
-    - "affordable bed bug heat treatment"
-    - "affordable bed bug treatment"
-    - "average cost for exterminator for bed bugs"
-    - "average cost of bed bug exterminator"
-    - "average cost of bed bug treatment"
-    - "average cost of exterminating bed bugs"
-    - "average price for bed bug extermination"
-    - "bed bug control"
-    - "bed bug control company"
-    - "bed bug control cost"
-    - "bed bug control near me"
-    - "bed bug control price"
-    - "bed bug control services"
-    - "bed bug cost"
-    - "bed bug elimination"
-    - "bed bug eradication companies"
-    - "bed bug eradication cost"
-    - "bed bug extermination company"
-    - "bed bug extermination services"
-    - "bed bug exterminator"
-    - "bed bug exterminator cost"
-    - "bed bug exterminator heat treatment"
-    - "bed bug exterminator near me"
-    - "bed bug exterminator prices"
-    - "bed bug exterminators in my area"
-    - "bed bug fumigation cost"
-    - "bed bug fumigation near me"
-    - "bed bug heat treatment"
-    - "bed bug heat treatment companies"
-    - "bed bug heat treatment cost"
-    - "bed bug heat treatment near me"
-    - "bed bug heat treatment price"
-    - "bed bug inspection"
-    - "bed bug inspection company"
-    - "bed bug inspection cost"
-    - "bed bug inspection near me"
-    - "bed bug inspection price"
-    - "bed bug inspection service"
-    - "bed bug killers near me"
-    - "bed bug organic pest control"
-    - "bed bug pest control"
-    - "bed bug pest control cost"
-    - "bed bug pest control near me"
-    - "bed bug pest extermination"
-    - "bed bug pest removal"
-    - "bed bug remediation cost"
-    - "bed bug removal"
-    - "bed bug removal cost"
-    - "bed bug removal service"
-    - "bed bug specialists"
-    - "bed bug thermal treatment cost"
-    - "bed bug treatment cost"
-    - "bed bug treatment exterminator"
-    - "bed bugs and heat treatment"
-    - "bed bugs control services near me"
-    - "bed bugs professional extermination cost"
-    - "bed bugs removal"
-    - "bedbug treatment near me"
-    - "bedbugs control"
-    - "bedbugs extermination"
-    - "bedbugs exterminator"
-    - "bedbugs exterminator cost"
-    - "bedbugs exterminator near me"
-    - "bedbugs treatment cost"
-    - "best bed bug exterminator near me"
-    - "best bedbug treatment"
-    - "best exterminator for bed bugs near me"
-    - "best pest control for bed bugs near me"
-    - "exterminator near me bed bugs"
-    - "heat extermination for bed bugs"
-    - "local exterminators for bed bugs"
-    - "local pest control for bed bugs"
-    - "pest control and bed bugs"
-    - "pest control bed bugs price"
-    - "pest control companies for bed bugs"
-    - "price for bed bug treatment"
-    - "professional bed bug exterminator"
-    - "professional bed bug heat treatment"
-    - "professional bed bug treatment"
+  - 24 hour bed bug exterminator
+  - affordable bed bug exterminators
+  - affordable bed bug exterminators near me
+  - affordable bed bug heat treatment
+  - affordable bed bug treatment
+  - average cost for exterminator for bed bugs
+  - average cost of bed bug exterminator
+  - average cost of bed bug treatment
+  - average cost of exterminating bed bugs
+  - average price for bed bug extermination
+  - bed bug control
+  - bed bug control company
+  - bed bug control cost
+  - bed bug control near me
+  - bed bug control price
+  - bed bug control services
+  - bed bug cost
+  - bed bug elimination
+  - bed bug eradication companies
+  - bed bug eradication cost
+  - bed bug extermination company
+  - bed bug extermination services
+  - bed bug exterminator
+  - bed bug exterminator cost
+  - bed bug exterminator heat treatment
+  - bed bug exterminator near me
+  - bed bug exterminator prices
+  - bed bug exterminators in my area
+  - bed bug fumigation cost
+  - bed bug fumigation near me
+  - bed bug heat treatment
+  - bed bug heat treatment companies
+  - bed bug heat treatment cost
+  - bed bug heat treatment near me
+  - bed bug heat treatment price
+  - bed bug inspection
+  - bed bug inspection company
+  - bed bug inspection cost
+  - bed bug inspection near me
+  - bed bug inspection price
+  - bed bug inspection service
+  - bed bug killers near me
+  - bed bug organic pest control
+  - bed bug pest control
+  - bed bug pest control cost
+  - bed bug pest control near me
+  - bed bug pest extermination
+  - bed bug pest removal
+  - bed bug remediation cost
+  - bed bug removal
+  - bed bug removal cost
+  - bed bug removal service
+  - bed bug specialists
+  - bed bug thermal treatment cost
+  - bed bug treatment cost
+  - bed bug treatment exterminator
+  - bed bugs and heat treatment
+  - bed bugs control services near me
+  - bed bugs professional extermination cost
+  - bed bugs removal
+  - bedbug treatment near me
+  - bedbugs control
+  - bedbugs extermination
+  - bedbugs exterminator
+  - bedbugs exterminator cost
+  - bedbugs exterminator near me
+  - bedbugs treatment cost
+  - best bed bug exterminator near me
+  - best bedbug treatment
+  - best exterminator for bed bugs near me
+  - best pest control for bed bugs near me
+  - exterminator near me bed bugs
+  - heat extermination for bed bugs
+  - local exterminators for bed bugs
+  - local pest control for bed bugs
+  - pest control and bed bugs
+  - pest control bed bugs price
+  - pest control companies for bed bugs
+  - price for bed bug treatment
+  - professional bed bug exterminator
+  - professional bed bug heat treatment
+  - professional bed bug treatment
   bees:
-    - "24 hour bee removal near me"
-    - "affordable bee removal"
-    - "average cost of bee removal"
-    - "average price for bee removal"
-    - "bee and pest control"
-    - "bee and pest control near me"
-    - "bee catchers near me"
-    - "bee collector"
-    - "bee colony removal"
-    - "bee control"
-    - "bee control cost"
-    - "bee control near me"
-    - "bee control service near me"
-    - "bee control services"
-    - "bee exterminator"
-    - "bee exterminator cost"
-    - "bee exterminator near me"
-    - "bee exterminator near me cost"
-    - "bee exterminator prices"
-    - "bee handler"
-    - "bee hive removal"
-    - "bee hive removal near me"
-    - "bee hive removal price"
-    - "bee hive removal service"
-    - "bee killers near me"
-    - "bee nest removal"
-    - "bee nest removal cost"
-    - "bee nest removal near me"
-    - "bee pest control"
-    - "bee pest control near me"
-    - "bee pest control services"
-    - "bee pest removal"
-    - "bee relocation near me"
-    - "bee relocators near me"
-    - "bee removal"
-    - "bee removal company"
-    - "bee removal cost"
-    - "bee removal near me"
-    - "bee removal prices"
-    - "bee removal service"
-    - "bee removal service near me"
-    - "bee removal specialists"
-    - "bee service near me"
-    - "bee specialist"
-    - "bee spraying near me"
-    - "beehive exterminator"
-    - "beehive removal cost"
-    - "beehive removal service"
-    - "beehive removal service near me"
-    - "beekeeper bee removal near me"
-    - "beekeeper removal near me"
-    - "best bee exterminator near me"
-    - "best bee removal near me"
-    - "carpenter bee nest removal"
-    - "carpenter bee pest control"
-    - "honey bee nest removal"
-    - "honey bee removal near me"
-    - "live bee removal near me"
-    - "pest bee control"
-    - "professional bee hive removal"
-    - "professional bee removal"
+  - 24 hour bee removal near me
+  - affordable bee removal
+  - average cost of bee removal
+  - average price for bee removal
+  - bee and pest control
+  - bee and pest control near me
+  - bee catchers near me
+  - bee collector
+  - bee colony removal
+  - bee control
+  - bee control cost
+  - bee control near me
+  - bee control service near me
+  - bee control services
+  - bee exterminator
+  - bee exterminator cost
+  - bee exterminator near me
+  - bee exterminator near me cost
+  - bee exterminator prices
+  - bee hive removal
+  - bee hive removal near me
+  - bee hive removal price
+  - bee hive removal service
+  - bee killers near me
+  - bee nest removal
+  - bee nest removal cost
+  - bee nest removal near me
+  - bee pest control
+  - bee pest control near me
+  - bee pest control services
+  - bee pest removal
+  - bee relocation near me
+  - bee relocators near me
+  - bee removal
+  - bee removal company
+  - bee removal cost
+  - bee removal near me
+  - bee removal prices
+  - bee removal service
+  - bee removal service near me
+  - bee removal specialists
+  - bee service near me
+  - bee specialist
+  - bee spraying near me
+  - beehive exterminator
+  - beehive removal cost
+  - beehive removal service
+  - beehive removal service near me
+  - beekeeper bee removal near me
+  - beekeeper removal near me
+  - best bee exterminator near me
+  - best bee removal near me
+  - carpenter bee nest removal
+  - carpenter bee pest control
+  - honey bee nest removal
+  - honey bee removal near me
+  - live bee removal near me
+  - pest bee control
+  - professional bee hive removal
+  - professional bee removal
   cockroaches:
-    - "average cost for cockroach extermination"
-    - "average cost of an exterminator for roaches"
-    - "average cost of cockroach extermination"
-    - "average cost of exterminator for roaches"
-    - "average cost to exterminate roaches"
-    - "best cockroach exterminator"
-    - "best cockroach exterminator near me"
-    - "best exterminator for roaches"
-    - "best pest control for cockroaches"
-    - "cockroach extermination services"
-    - "cockroach exterminator"
-    - "cockroach exterminator near me"
-    - "cockroach pest control"
-    - "cockroach pest control near me"
-    - "cockroach pest control services"
-    - "exterminator for cockroaches near me"
-    - "exterminator for roaches"
-    - "exterminator roaches near me"
-    - "german cockroach extermination"
-    - "german cockroach pest control"
-    - "palmetto bug exterminator"
-    - "professional roach control"
-    - "roach exterminator near me"
-    - "roaches extermination service"
+  - average cost for cockroach extermination
+  - average cost of an exterminator for roaches
+  - average cost of cockroach extermination
+  - average cost of exterminator for roaches
+  - average cost to exterminate roaches
+  - best cockroach exterminator
+  - best cockroach exterminator near me
+  - best exterminator for roaches
+  - best pest control for cockroaches
+  - cockroach extermination services
+  - cockroach exterminator
+  - cockroach exterminator near me
+  - cockroach pest control
+  - cockroach pest control near me
+  - cockroach pest control services
+  - exterminator for cockroaches near me
+  - exterminator for roaches
+  - exterminator roaches near me
+  - german cockroach extermination
+  - german cockroach pest control
+  - palmetto bug exterminator
+  - professional roach control
+  - roach exterminator near me
+  - roaches extermination service
   fleas:
-    - "exterminator and fleas"
-    - "flea and pest control"
-    - "flea control exterminator"
-    - "flea exterminator"
-    - "flea exterminator cost"
-    - "flea exterminator price"
-    - "flea pest control"
-    - "flea pest control cost"
-    - "flea pest control prices"
-    - "flea treatment exterminator"
-    - "professional flea exterminator"
-    - "professional pest control for fleas"
+  - exterminator and fleas
+  - flea and pest control
+  - flea control exterminator
+  - flea exterminator
+  - flea exterminator cost
+  - flea exterminator price
+  - flea pest control
+  - flea pest control cost
+  - flea pest control prices
+  - flea treatment exterminator
+  - professional flea exterminator
+  - professional pest control for fleas
   flies:
-    - "exterminator for house flies"
-    - "fly exterminator"
-    - "house fly exterminator"
-    - "house fly pest control"
-    - "housefly pest control"
+  - exterminator for house flies
+  - fly exterminator
+  - house fly exterminator
+  - house fly pest control
+  - housefly pest control
   mice:
-    - "24 hour mouse exterminator"
-    - "average cost of exterminator for mice"
-    - "best exterminator for mice"
-    - "best exterminator for mice near me"
-    - "best mice exterminator near me"
-    - "best mouse exterminator"
-    - "best pest control for mice"
-    - "cost of pest control for mice"
-    - "mice control"
-    - "mice control services"
-    - "mice exterminator"
-    - "mice exterminator cost"
-    - "mice exterminator near me"
-    - "mice exterminator price"
-    - "mice pest control near me"
-    - "mice removal"
-    - "mice removal near me"
-    - "mice removal service"
-    - "mouse control"
-    - "mouse control services"
-    - "mouse exterminator"
-    - "mouse exterminator cost"
-    - "mouse exterminator near me"
-    - "mouse pest control"
-    - "mouse pest control cost"
-    - "mouse pest control near me"
-    - "pest control for mice"
+  - 24 hour mouse exterminator
+  - average cost of exterminator for mice
+  - best exterminator for mice
+  - best exterminator for mice near me
+  - best mice exterminator near me
+  - best mouse exterminator
+  - best pest control for mice
+  - cost of pest control for mice
+  - mice control
+  - mice control services
+  - mice exterminator
+  - mice exterminator cost
+  - mice exterminator near me
+  - mice exterminator price
+  - mice pest control near me
+  - mice removal
+  - mice removal near me
+  - mice removal service
+  - mouse control
+  - mouse control services
+  - mouse exterminator
+  - mouse exterminator cost
+  - mouse exterminator near me
+  - mouse pest control
+  - mouse pest control cost
+  - mouse pest control near me
+  - pest control for mice
   mosquitoes:
-    - "average cost for mosquito control"
-    - "best backyard mosquito control"
-    - "best mosquito control"
-    - "best mosquito control company near me"
-    - "best mosquito control for yard"
-    - "best mosquito exterminator"
-    - "best mosquito treatment company"
-    - "best rated mosquito control"
-    - "exterminator mosquito"
-    - "lawn mosquito control"
-    - "mosquito control backyard"
-    - "mosquito control companies near me"
-    - "mosquito control for yard"
-    - "mosquito control near me"
-    - "mosquito control pest control"
-    - "mosquito control treatment"
-    - "mosquito exterminator"
-    - "mosquito exterminator near me"
-    - "mosquito mosquito control"
-    - "mosquito pest control"
+  - average cost for mosquito control
+  - best backyard mosquito control
+  - best mosquito control
+  - best mosquito control company near me
+  - best mosquito control for yard
+  - best mosquito exterminator
+  - best mosquito treatment company
+  - best rated mosquito control
+  - exterminator mosquito
+  - lawn mosquito control
+  - mosquito control backyard
+  - mosquito control companies near me
+  - mosquito control for yard
+  - mosquito control near me
+  - mosquito control pest control
+  - mosquito control treatment
+  - mosquito exterminator
+  - mosquito exterminator near me
+  - mosquito mosquito control
+  - mosquito pest control
   rats:
-    - "24 hour pest control rats"
-    - "24 hour rat exterminator near me"
-    - "exterminator for rats cost"
-    - "exterminators near me for rats"
-    - "pest control for rats"
-    - "pest control for rats cost"
-    - "rat and pest control"
-    - "rat control"
-    - "rat control pest control"
-    - "rat exterminator"
-    - "rat exterminator cost"
-    - "rat exterminator near me"
-    - "rat exterminator price"
-    - "rat pest control cost"
-    - "rat pest control near me"
-    - "rat pest control prices"
-    - "rat removal"
-    - "rat removal cost"
+  - 24 hour pest control rats
+  - 24 hour rat exterminator near me
+  - exterminator for rats cost
+  - exterminators near me for rats
+  - pest control for rats
+  - pest control for rats cost
+  - rat and pest control
+  - rat and rodent control
+  - rat control
+  - rat control pest control
+  - rat exterminator
+  - rat exterminator cost
+  - rat exterminator near me
+  - rat exterminator price
+  - rat pest control cost
+  - rat pest control near me
+  - rat pest control prices
+  - rat removal
+  - rat removal cost
+  - rat rodent control
   rodents:
-    - "24 hour rodent control"
-    - "24 hour rodent control near me"
-    - "24 hour rodent removal"
-    - "affordable rodent control"
-    - "best rodent control near me"
-    - "best rodent control service"
-    - "exterminator for rodents near me"
-    - "exterminator rodents near me"
-    - "mice and rat exterminator"
-    - "mice rat extermination"
-    - "mouse rat extermination"
-    - "pest and rodent control near me"
-    - "pest control and rodent control"
-    - "pest control rats mice"
-    - "pest control rodents near me"
-    - "rat and mouse exterminator"
-    - "rat and rodent control"
-    - "rat rodent control"
-    - "rats mice pest control"
-    - "residential rodent control"
-    - "rodent and pest control near me"
-    - "rodent control"
-    - "rodent control companies near me"
-    - "rodent control in my area"
-    - "rodent control near me"
-    - "rodent control services near me"
-    - "rodent exterminator"
-    - "rodent pest control"
+  - 24 hour rodent control
+  - 24 hour rodent control near me
+  - 24 hour rodent removal
+  - affordable rodent control
+  - best rodent control near me
+  - best rodent control service
+  - exterminator for rodents near me
+  - exterminator rodents near me
+  - mice and rat exterminator
+  - mice rat extermination
+  - mouse rat extermination
+  - pest and rodent control near me
+  - pest control and rodent control
+  - pest control rats mice
+  - pest control rodents near me
+  - rat and mouse exterminator
+  - rats mice pest control
+  - residential rodent control
+  - rodent and pest control near me
+  - rodent control
+  - rodent control companies near me
+  - rodent control in my area
+  - rodent control near me
+  - rodent control services near me
+  - rodent exterminator
+  - rodent pest control
   ticks:
-    - "pest control for ticks in house"
-    - "tick exterminator"
+  - pest control for ticks in house
+  - tick exterminator
   wasps:
-    - "average cost of wasp nest removal"
-    - "bald faced hornet nest removal"
-    - "bald faced hornet nest removal cost"
-    - "bald faced wasp nest removal"
-    - "bald hornet nest removal"
-    - "bee & wasp control"
-    - "bee and wasp control"
-    - "bee and wasp exterminator"
-    - "bee and wasp exterminator near me"
-    - "bee wasp control"
-    - "bee wasp exterminator"
-    - "dirt dauber nest removal"
-    - "eliminate hornets nest"
-    - "eliminating wasp nest"
-    - "european hornet nest removal"
-    - "exterminator wasps near me"
-    - "hornet nest removal"
-    - "mud dauber nest removal"
-    - "mud dauber removal"
-    - "mud wasp nest removal"
-    - "pest control for wasps and hornets"
-    - "pest control near me for wasps"
-    - "wasp control near me"
-    - "wasp exterminator"
-    - "wasp exterminator near me"
-    - "wasp nest disposal"
-    - "wasp nest removal"
-    - "wasp pest control"
-    - "wasp pest control near me"
-    - "wasp pest removal"
-    - "wasp removal"
-    - "yellow jacket exterminator"
-    - "yellow jacket nest extermination"
-    - "yellow jacket nest removal"
+  - average cost of wasp nest removal
+  - bald faced hornet nest removal
+  - bald faced hornet nest removal cost
+  - bald faced wasp nest removal
+  - bald hornet nest removal
+  - bee & wasp control
+  - bee and wasp control
+  - bee and wasp exterminator
+  - bee and wasp exterminator near me
+  - bee wasp control
+  - bee wasp exterminator
+  - dirt dauber nest removal
+  - european hornet nest removal
+  - exterminator wasps near me
+  - hornet nest removal
+  - mud dauber nest removal
+  - mud dauber removal
+  - mud wasp nest removal
+  - pest control for wasps and hornets
+  - pest control near me for wasps
+  - wasp control near me
+  - wasp exterminator
+  - wasp exterminator near me
+  - wasp nest disposal
+  - wasp nest removal
+  - wasp pest control
+  - wasp pest control near me
+  - wasp pest removal
+  - wasp removal
+  - yellow jacket exterminator
+  - yellow jacket nest extermination
+  - yellow jacket nest removal
 unfit:
-  - term: "24 7 pest control"
-    reason: "general pest control, no single offering"
-  - term: "24 7 pest control near me"
-    reason: "general pest control, no single offering"
-  - term: "24 hour emergency pest control"
-    reason: "general pest control, no single offering"
-  - term: "24 hour pest control"
-    reason: "general pest control, no single offering"
-  - term: "24 hour pest control near me"
-    reason: "general pest control, no single offering"
-  - term: "3beeguys bee removal"
-    reason: "brand (3BeeGuys)"
-  - term: "a1 bed bug exterminator"
-    reason: "brand (A1)"
-  - term: "ace hardware ant killer"
-    reason: "DIY product search"
-  - term: "advanced bed bug & pest services"
-    reason: "brand (competitor business name)"
-  - term: "all bugs exterminator"
-    reason: "general pest control, no single offering"
-  - term: "all for ants"
-    reason: "brand or product name"
-  - term: "all natural ant killer"
-    reason: "DIY product search"
-  - term: "amazon ant killer"
-    reason: "DIY product search"
-  - term: "amdro ant killer"
-    reason: "DIY product search"
-  - term: "amdro fire ant killer"
-    reason: "DIY product search"
-  - term: "amdro for ants"
-    reason: "DIY product search"
-  - term: "ant and cockroach killer"
-    reason: "DIY product search"
-  - term: "ant and roach killer"
-    reason: "DIY product search"
-  - term: "ant and termite killer"
-    reason: "DIY product"
-  - term: "ant b gon liquid"
-    reason: "DIY product search"
-  - term: "ant baits"
-    reason: "DIY product search"
-  - term: "ant barrier"
-    reason: "DIY product search"
-  - term: "ant bed killer"
-    reason: "DIY product search"
-  - term: "ant bug"
-    reason: "informational or DIY"
-  - term: "ant colony killer"
-    reason: "DIY product search"
-  - term: "ant defense"
-    reason: "DIY product search"
-  - term: "ant dust"
-    reason: "DIY product search"
-  - term: "ant dust killer"
-    reason: "DIY product search"
-  - term: "ant hill inside"
-    reason: "informational or DIY"
-  - term: "ant hill inside house"
-    reason: "informational or DIY"
-  - term: "ant hill killer"
-    reason: "DIY product search"
-  - term: "ant hills all over yard"
-    reason: "informational or DIY"
-  - term: "ant hills in lawn"
-    reason: "informational or DIY"
-  - term: "ant hills in yard"
-    reason: "informational or DIY"
-  - term: "ant holes in ground"
-    reason: "informational or DIY"
-  - term: "ant in bed"
-    reason: "informational or DIY"
-  - term: "ant infestation"
-    reason: "informational or DIY"
-  - term: "ant infestation at home"
-    reason: "informational or DIY"
-  - term: "ant infestation in bathroom"
-    reason: "informational or DIY"
-  - term: "ant infestation in house"
-    reason: "informational or DIY"
-  - term: "ant infestation in kitchen"
-    reason: "informational or DIY"
-  - term: "ant infestation in yard"
-    reason: "informational or DIY"
-  - term: "ant insect"
-    reason: "informational or DIY"
-  - term: "ant insecticide"
-    reason: "DIY product search"
-  - term: "ant killer"
-    reason: "DIY product search"
-  - term: "ant killer for grass"
-    reason: "DIY product search"
-  - term: "ant killer for home"
-    reason: "DIY product search"
-  - term: "ant killer for house"
-    reason: "DIY product search"
-  - term: "ant killer for inside house"
-    reason: "DIY product search"
-  - term: "ant killer for lawns"
-    reason: "DIY product search"
-  - term: "ant killer for vegetable garden"
-    reason: "DIY product search"
-  - term: "ant killer for yard"
-    reason: "DIY product search"
-  - term: "ant killer indoor"
-    reason: "DIY product search"
-  - term: "ant killer indoor pet safe"
-    reason: "DIY product search"
-  - term: "ant killer near me"
-    reason: "DIY product search"
-  - term: "ant killer outdoor"
-    reason: "DIY product search"
-  - term: "ant killer outdoor pet safe"
-    reason: "DIY product search"
-  - term: "ant liquid"
-    reason: "DIY product search"
-  - term: "ant mounds in lawn"
-    reason: "informational or DIY"
-  - term: "ant mounds in yard"
-    reason: "informational or DIY"
-  - term: "ant nest in house"
-    reason: "informational or DIY"
-  - term: "ant nest killer"
-    reason: "DIY product search"
-  - term: "ant paste"
-    reason: "DIY product search"
-  - term: "ant pile killer"
-    reason: "DIY product search"
-  - term: "ant prevention"
-    reason: "informational or DIY"
-  - term: "ant problem"
-    reason: "informational or DIY"
-  - term: "ant problem in home"
-    reason: "informational or DIY"
-  - term: "ant problem in house"
-    reason: "informational or DIY"
-  - term: "ant problem in kitchen"
-    reason: "informational or DIY"
-  - term: "ant rid"
-    reason: "DIY product search"
-  - term: "ant roach and spider killer"
-    reason: "DIY product search"
-  - term: "ant solution"
-    reason: "DIY product search"
-  - term: "ant stop"
-    reason: "DIY product search"
-  - term: "ants all over house"
-    reason: "informational or DIY"
-  - term: "ants bug"
-    reason: "informational or DIY"
-  - term: "ants coming into house"
-    reason: "informational or DIY"
-  - term: "ants deterrent"
-    reason: "DIY product search"
-  - term: "ants in attic"
-    reason: "informational or DIY"
-  - term: "ants in backyard"
-    reason: "informational or DIY"
-  - term: "ants in bathroom"
-    reason: "informational or DIY"
-  - term: "ants in bedroom"
-    reason: "informational or DIY"
-  - term: "ants in cupboard"
-    reason: "informational or DIY"
-  - term: "ants in garden"
-    reason: "informational or DIY"
-  - term: "ants in garden bed"
-    reason: "informational or DIY"
-  - term: "ants in garden soil"
-    reason: "informational or DIY"
-  - term: "ants in grass"
-    reason: "informational or DIY"
-  - term: "ants in home"
-    reason: "informational or DIY"
-  - term: "ants in house"
-    reason: "informational or DIY"
-  - term: "ants in house in spring"
-    reason: "informational or DIY"
-  - term: "ants in kitchen"
-    reason: "informational or DIY"
-  - term: "ants in kitchen and bathroom"
-    reason: "informational or DIY"
-  - term: "ants in lawn"
-    reason: "informational or DIY"
-  - term: "ants in my bathroom"
-    reason: "informational or DIY"
-  - term: "ants in my bed"
-    reason: "informational or DIY"
-  - term: "ants in my bedroom"
-    reason: "informational or DIY"
-  - term: "ants in my garden"
-    reason: "informational or DIY"
-  - term: "ants in my house"
-    reason: "informational or DIY"
-  - term: "ants in my kitchen"
-    reason: "informational or DIY"
-  - term: "ants in my lawn"
-    reason: "informational or DIY"
-  - term: "ants in my vegetable garden"
-    reason: "informational or DIY"
-  - term: "ants in my walls"
-    reason: "informational or DIY"
-  - term: "ants in raised garden bed"
-    reason: "informational or DIY"
-  - term: "ants in sugar"
-    reason: "informational or DIY"
-  - term: "ants in walls"
-    reason: "informational or DIY"
-  - term: "ants in walls of house"
-    reason: "informational or DIY"
-  - term: "ants in wood"
-    reason: "informational or DIY"
-  - term: "ants in yard"
-    reason: "informational or DIY"
-  - term: "ants in your house"
-    reason: "informational or DIY"
-  - term: "ants inside"
-    reason: "informational or DIY"
-  - term: "ants inside house"
-    reason: "informational or DIY"
-  - term: "ants invading home"
-    reason: "informational or DIY"
-  - term: "ants killer home depot"
-    reason: "DIY product search"
-  - term: "ants on kitchen counter"
-    reason: "informational or DIY"
-  - term: "argentine ants"
-    reason: "informational or DIY"
-  - term: "average cost of bug extermination"
-    reason: "general pest control, no single offering"
-  - term: "backyard bug control"
-    reason: "general pest control, no single offering"
-  - term: "bat bug extermination"
-    reason: "bat bugs not among offerings"
-  - term: "bed bug orkin"
-    reason: "brand (Orkin)"
-  - term: "bed bug treatment options"
-    reason: "informational or DIY"
-  - term: "bee and wasp nest"
-    reason: "informational or DIY"
-  - term: "bee hive in house wall"
-    reason: "informational or DIY"
-  - term: "bee problem"
-    reason: "informational or DIY"
-  - term: "bee wasp nest"
-    reason: "informational or DIY"
-  - term: "beebees pest control"
-    reason: "brand (competitor business name)"
-  - term: "best ant"
-    reason: "informational or DIY"
-  - term: "best ant baits"
-    reason: "DIY product search"
-  - term: "best ant deterrent"
-    reason: "DIY product search"
-  - term: "best ant killer"
-    reason: "DIY product search"
-  - term: "best ant killer indoor"
-    reason: "DIY product search"
-  - term: "best ant killer indoor and outdoor"
-    reason: "DIY product search"
-  - term: "best bed bug prevention"
-    reason: "informational or DIY"
-  - term: "best carpenter ant killer"
-    reason: "DIY product search"
-  - term: "best home ant killer"
-    reason: "DIY product search"
-  - term: "best insecticide for mosquito control"
-    reason: "DIY product search"
-  - term: "best outdoor ant killer"
-    reason: "DIY product search"
-  - term: "best rat deterrent"
-    reason: "DIY product search"
-  - term: "best rodenticide for mice"
-    reason: "DIY product search"
-  - term: "best thing to get rid of mice"
-    reason: "informational or DIY"
-  - term: "best thing to kill ants"
-    reason: "informational or DIY"
-  - term: "best way to catch a rat"
-    reason: "informational or DIY"
-  - term: "best way to exterminate bed bugs"
-    reason: "informational or DIY"
-  - term: "best way to exterminate cockroaches"
-    reason: "informational or DIY"
-  - term: "best way to exterminate fleas"
-    reason: "informational or DIY"
-  - term: "best way to exterminate mice"
-    reason: "informational or DIY"
-  - term: "best way to exterminate rats"
-    reason: "informational or DIY"
-  - term: "best way to exterminate roaches"
-    reason: "informational or DIY"
-  - term: "best way to get rid of a beehive"
-    reason: "informational or DIY"
-  - term: "best way to get rid of a yellow jacket nest"
-    reason: "informational or DIY"
-  - term: "best way to get rid of ants"
-    reason: "informational or DIY"
-  - term: "best way to get rid of ants in house"
-    reason: "informational or DIY"
-  - term: "best way to get rid of ants in kitchen"
-    reason: "informational or DIY"
-  - term: "best way to get rid of ants in your house"
-    reason: "informational or DIY"
-  - term: "best way to get rid of bees"
-    reason: "informational or DIY"
-  - term: "best way to get rid of bees nest"
-    reason: "informational or DIY"
-  - term: "best way to get rid of bees nest in ground"
-    reason: "informational or DIY"
-  - term: "best way to get rid of ground wasps"
-    reason: "informational or DIY"
-  - term: "best way to get rid of mice"
-    reason: "informational or DIY"
-  - term: "best way to get rid of mice in home"
-    reason: "informational or DIY"
-  - term: "best way to get rid of mice in house"
-    reason: "informational or DIY"
-  - term: "best way to get rid of mice in your home"
-    reason: "informational or DIY"
-  - term: "best way to get rid of mice in your house"
-    reason: "informational or DIY"
-  - term: "best way to get rid of mouse in house"
-    reason: "informational or DIY"
-  - term: "best way to get rid of rats"
-    reason: "informational or DIY"
-  - term: "best way to get rid of rats in the house"
-    reason: "informational or DIY"
-  - term: "best way to get rid of rodents in home"
-    reason: "informational or DIY"
-  - term: "best way to get rid of small wasp nest"
-    reason: "informational or DIY"
-  - term: "best way to get rid of yellow jackets"
-    reason: "informational or DIY"
-  - term: "best way to kill ants"
-    reason: "informational or DIY"
-  - term: "best way to kill ants in house"
-    reason: "informational or DIY"
-  - term: "best way to kill ants outside"
-    reason: "informational or DIY"
-  - term: "best way to kill mice"
-    reason: "informational or DIY"
-  - term: "best way to kill mouse"
-    reason: "informational or DIY"
-  - term: "best way to kill rats"
-    reason: "informational or DIY"
-  - term: "best way to kill rats outside"
-    reason: "informational or DIY"
-  - term: "best way to kill sugar ants"
-    reason: "informational or DIY"
-  - term: "best way to remove bees"
-    reason: "informational or DIY"
-  - term: "best way to rid house of mice"
-    reason: "informational or DIY"
-  - term: "black and orange ant"
-    reason: "informational or DIY"
-  - term: "black ant infestation"
-    reason: "informational or DIY"
-  - term: "black ant killer"
-    reason: "DIY product search"
-  - term: "black ants"
-    reason: "informational or DIY"
-  - term: "black ants in house"
-    reason: "informational or DIY"
-  - term: "black garden ants"
-    reason: "informational or DIY"
-  - term: "black small ants in house"
-    reason: "informational or DIY"
-  - term: "bug experts"
-    reason: "general pest control, no single offering"
-  - term: "bug extermination services"
-    reason: "general pest control, no single offering"
-  - term: "bug exterminator companies"
-    reason: "general pest control, no single offering"
-  - term: "bug exterminator near me"
-    reason: "general pest control, no single offering"
-  - term: "bug exterminator prices"
-    reason: "general pest control, no single offering"
-  - term: "bug spraying company near me"
-    reason: "general pest control, no single offering"
-  - term: "bugs control near me"
-    reason: "general pest control, no single offering"
-  - term: "carpenter ant baits"
-    reason: "DIY product search"
-  - term: "carpenter ant infestation"
-    reason: "informational or DIY"
-  - term: "carpenter ant killer"
-    reason: "DIY product search"
-  - term: "carpenter ants"
-    reason: "informational or DIY"
-  - term: "carpenter ants in bathroom"
-    reason: "informational or DIY"
-  - term: "carpenter ants in home"
-    reason: "informational or DIY"
-  - term: "carpenter ants in house"
-    reason: "informational or DIY"
-  - term: "chipmunk extermination"
-    reason: "wildlife pest not among offerings"
-  - term: "cost of mosquito joe"
-    reason: "brand (Mosquito Joe)"
-  - term: "diatomaceous earth for mice"
-    reason: "DIY product search"
-  - term: "exterminator bugs near me"
-    reason: "general pest control, no single offering"
-  - term: "exterminator for bugs near me"
-    reason: "general pest control, no single offering"
-  - term: "fire ants"
-    reason: "informational or DIY"
-  - term: "flying carpenter ants"
-    reason: "informational or DIY"
-  - term: "flying termite"
-    reason: "termites not among offerings"
-  - term: "get rid of ants"
-    reason: "informational or DIY"
-  - term: "get rid of bees"
-    reason: "informational or DIY"
-  - term: "get rid of chipmunk"
-    reason: "wildlife pest not among offerings"
-  - term: "get rid of mosquitoes in yard"
-    reason: "informational or DIY"
-  - term: "get rid of mud dauber nest"
-    reason: "informational or DIY"
-  - term: "get rid of rats fast"
-    reason: "informational or DIY"
-  - term: "get rid of wasps"
-    reason: "informational or DIY"
-  - term: "ghost ants"
-    reason: "informational or DIY"
-  - term: "giant black ants"
-    reason: "informational or DIY"
-  - term: "ground bees get rid of"
-    reason: "informational or DIY"
-  - term: "large ants"
-    reason: "informational or DIY"
-  - term: "large ants in house"
-    reason: "informational or DIY"
-  - term: "large black ants in house"
-    reason: "informational or DIY"
-  - term: "liquid ant baits"
-    reason: "DIY product search"
-  - term: "liquid ant killer"
-    reason: "DIY product search"
-  - term: "little ants in house"
-    reason: "informational or DIY"
-  - term: "little black ants"
-    reason: "informational or DIY"
-  - term: "little black ants in house"
-    reason: "informational or DIY"
-  - term: "mice mouse rat"
-    reason: "informational or DIY"
-  - term: "mice repellents"
-    reason: "DIY product search"
-  - term: "mouse repellents"
-    reason: "DIY product search"
-  - term: "natural ant deterrent"
-    reason: "DIY product search"
-  - term: "natural mice repellents"
-    reason: "DIY product search"
-  - term: "norway rat"
-    reason: "informational or DIY"
-  - term: "norwegian rat"
-    reason: "informational or DIY"
-  - term: "odorous house ants"
-    reason: "informational or DIY"
-  - term: "orkin wasp removal"
-    reason: "brand (Orkin)"
-  - term: "orkin wasp removal cost"
-    reason: "brand (Orkin)"
-  - term: "pavement ants"
-    reason: "informational or DIY"
-  - term: "pet safe outdoor ant killer"
-    reason: "DIY product search"
-  - term: "pharaoh ants"
-    reason: "informational or DIY"
-  - term: "rat deterrent"
-    reason: "DIY product search"
-  - term: "rat infestation"
-    reason: "informational or DIY"
-  - term: "rat killers"
-    reason: "DIY product search"
-  - term: "rats and mice"
-    reason: "informational or DIY"
-  - term: "rats and mouses"
-    reason: "informational or DIY"
-  - term: "rats in my house"
-    reason: "informational or DIY"
-  - term: "rats under decking"
-    reason: "informational or DIY"
-  - term: "removing a bald faced hornet nest"
-    reason: "informational or DIY"
-  - term: "removing a honey bee nest"
-    reason: "informational or DIY"
-  - term: "rodent"
-    reason: "informational or DIY"
-  - term: "roof rats"
-    reason: "informational or DIY"
-  - term: "small ants"
-    reason: "informational or DIY"
-  - term: "small black ants"
-    reason: "informational or DIY"
-  - term: "sugar ants"
-    reason: "informational or DIY"
-  - term: "terro ant killer"
-    reason: "DIY product search"
-  - term: "terro ant killer liquid"
-    reason: "DIY product search"
-  - term: "terro liquid ant baits"
-    reason: "DIY product search"
-  - term: "tiny ants in home"
-    reason: "informational or DIY"
-  - term: "tiny ants in house"
-    reason: "informational or DIY"
-  - term: "tiny black ants"
-    reason: "informational or DIY"
-  - term: "trapping a mouse"
-    reason: "informational or DIY"
-  - term: "trapping mice"
-    reason: "informational or DIY"
-  - term: "vole control"
-    reason: "wildlife pest not among offerings"
+- term: 24 7 pest control
+  reason: general pest control term, not one offering
+- term: 24 7 pest control near me
+  reason: general pest control term, not one offering
+- term: 24 hour emergency pest control
+  reason: general pest control term, not one offering
+- term: 24 hour pest control
+  reason: general pest control term, not one offering
+- term: 24 hour pest control near me
+  reason: general pest control term, not one offering
+- term: 3beeguys bee removal
+  reason: brand term
+- term: a1 bed bug exterminator
+  reason: brand term
+- term: ace hardware ant killer
+  reason: brand term
+- term: advanced bed bug & pest services
+  reason: brand term
+- term: all bugs exterminator
+  reason: general pest control term, not one offering
+- term: all for ants
+  reason: DIY product term, not a service search
+- term: all natural ant killer
+  reason: DIY product term, not a service search
+- term: amazon ant killer
+  reason: brand term
+- term: amdro ant killer
+  reason: brand term
+- term: amdro fire ant killer
+  reason: brand term
+- term: amdro for ants
+  reason: brand term
+- term: ant and cockroach killer
+  reason: DIY product term, not a service search
+- term: ant and roach killer
+  reason: DIY product term, not a service search
+- term: ant and termite killer
+  reason: DIY product term, not a service search
+- term: ant b gon liquid
+  reason: brand term
+- term: ant baits
+  reason: DIY product term, not a service search
+- term: ant barrier
+  reason: DIY product term, not a service search
+- term: ant bed killer
+  reason: DIY product term, not a service search
+- term: ant bug
+  reason: identification term, not a service search
+- term: ant colony killer
+  reason: DIY product term, not a service search
+- term: ant defense
+  reason: DIY product term, not a service search
+- term: ant dust
+  reason: DIY product term, not a service search
+- term: ant dust killer
+  reason: DIY product term, not a service search
+- term: ant hill inside
+  reason: informational term about the problem, not a service search
+- term: ant hill inside house
+  reason: informational term about the problem, not a service search
+- term: ant hill killer
+  reason: DIY product term, not a service search
+- term: ant hill removal
+  reason: informational term about the problem, not a service search
+- term: ant hills all over yard
+  reason: informational term about the problem, not a service search
+- term: ant hills in lawn
+  reason: informational term about the problem, not a service search
+- term: ant hills in yard
+  reason: informational term about the problem, not a service search
+- term: ant holes in ground
+  reason: informational term about the problem, not a service search
+- term: ant in bed
+  reason: informational term about the problem, not a service search
+- term: ant infestation
+  reason: informational term about the problem, not a service search
+- term: ant infestation at home
+  reason: informational term about the problem, not a service search
+- term: ant infestation in bathroom
+  reason: informational term about the problem, not a service search
+- term: ant infestation in house
+  reason: informational term about the problem, not a service search
+- term: ant infestation in kitchen
+  reason: informational term about the problem, not a service search
+- term: ant infestation in yard
+  reason: informational term about the problem, not a service search
+- term: ant insect
+  reason: identification term, not a service search
+- term: ant insecticide
+  reason: DIY product term, not a service search
+- term: ant killer
+  reason: DIY product term, not a service search
+- term: ant killer for grass
+  reason: DIY product term, not a service search
+- term: ant killer for home
+  reason: DIY product term, not a service search
+- term: ant killer for house
+  reason: DIY product term, not a service search
+- term: ant killer for inside house
+  reason: DIY product term, not a service search
+- term: ant killer for lawns
+  reason: DIY product term, not a service search
+- term: ant killer for vegetable garden
+  reason: DIY product term, not a service search
+- term: ant killer for yard
+  reason: DIY product term, not a service search
+- term: ant killer indoor
+  reason: DIY product term, not a service search
+- term: ant killer indoor pet safe
+  reason: DIY product term, not a service search
+- term: ant killer near me
+  reason: DIY product term, not a service search
+- term: ant killer outdoor
+  reason: DIY product term, not a service search
+- term: ant killer outdoor pet safe
+  reason: DIY product term, not a service search
+- term: ant liquid
+  reason: DIY product term, not a service search
+- term: ant mounds in lawn
+  reason: informational term about the problem, not a service search
+- term: ant mounds in yard
+  reason: informational term about the problem, not a service search
+- term: ant nest in house
+  reason: informational term about the problem, not a service search
+- term: ant nest killer
+  reason: DIY product term, not a service search
+- term: ant paste
+  reason: DIY product term, not a service search
+- term: ant pile killer
+  reason: DIY product term, not a service search
+- term: ant prevention
+  reason: informational term about the problem, not a service search
+- term: ant problem
+  reason: informational term about the problem, not a service search
+- term: ant problem in home
+  reason: informational term about the problem, not a service search
+- term: ant problem in house
+  reason: informational term about the problem, not a service search
+- term: ant problem in kitchen
+  reason: informational term about the problem, not a service search
+- term: ant rid
+  reason: DIY product term, not a service search
+- term: ant roach and spider killer
+  reason: DIY product term, not a service search
+- term: ant solution
+  reason: DIY product term, not a service search
+- term: ant stop
+  reason: DIY product term, not a service search
+- term: ants all over house
+  reason: informational term about the problem, not a service search
+- term: ants bug
+  reason: identification term, not a service search
+- term: ants coming into house
+  reason: informational term about the problem, not a service search
+- term: ants deterrent
+  reason: DIY product term, not a service search
+- term: ants in attic
+  reason: informational term about the problem, not a service search
+- term: ants in backyard
+  reason: informational term about the problem, not a service search
+- term: ants in bathroom
+  reason: informational term about the problem, not a service search
+- term: ants in bedroom
+  reason: informational term about the problem, not a service search
+- term: ants in cupboard
+  reason: informational term about the problem, not a service search
+- term: ants in garden
+  reason: informational term about the problem, not a service search
+- term: ants in garden bed
+  reason: informational term about the problem, not a service search
+- term: ants in garden soil
+  reason: informational term about the problem, not a service search
+- term: ants in grass
+  reason: informational term about the problem, not a service search
+- term: ants in home
+  reason: informational term about the problem, not a service search
+- term: ants in house
+  reason: informational term about the problem, not a service search
+- term: ants in house in spring
+  reason: informational term about the problem, not a service search
+- term: ants in kitchen
+  reason: informational term about the problem, not a service search
+- term: ants in kitchen and bathroom
+  reason: informational term about the problem, not a service search
+- term: ants in lawn
+  reason: informational term about the problem, not a service search
+- term: ants in my bathroom
+  reason: informational term about the problem, not a service search
+- term: ants in my bed
+  reason: informational term about the problem, not a service search
+- term: ants in my bedroom
+  reason: informational term about the problem, not a service search
+- term: ants in my garden
+  reason: informational term about the problem, not a service search
+- term: ants in my house
+  reason: informational term about the problem, not a service search
+- term: ants in my kitchen
+  reason: informational term about the problem, not a service search
+- term: ants in my lawn
+  reason: informational term about the problem, not a service search
+- term: ants in my vegetable garden
+  reason: informational term about the problem, not a service search
+- term: ants in my walls
+  reason: informational term about the problem, not a service search
+- term: ants in raised garden bed
+  reason: informational term about the problem, not a service search
+- term: ants in sugar
+  reason: informational term about the problem, not a service search
+- term: ants in walls
+  reason: informational term about the problem, not a service search
+- term: ants in walls of house
+  reason: informational term about the problem, not a service search
+- term: ants in wood
+  reason: informational term about the problem, not a service search
+- term: ants in yard
+  reason: informational term about the problem, not a service search
+- term: ants in your house
+  reason: informational term about the problem, not a service search
+- term: ants inside
+  reason: informational term about the problem, not a service search
+- term: ants inside house
+  reason: informational term about the problem, not a service search
+- term: ants invading home
+  reason: informational term about the problem, not a service search
+- term: ants killer home depot
+  reason: brand term
+- term: ants on kitchen counter
+  reason: informational term about the problem, not a service search
+- term: argentine ants
+  reason: identification term, not a service search
+- term: average cost of bug extermination
+  reason: general pest control term, not one offering
+- term: backyard bug control
+  reason: general pest control term, not one offering
+- term: bat bug extermination
+  reason: pest the business does not list as an offering
+- term: bed bug orkin
+  reason: brand term
+- term: bed bug treatment options
+  reason: informational term about the problem, not a service search
+- term: bee and wasp nest
+  reason: informational term about the problem, not a service search
+- term: bee handler
+  reason: identification term, not a service search
+- term: bee hive in house wall
+  reason: informational term about the problem, not a service search
+- term: bee problem
+  reason: informational term about the problem, not a service search
+- term: bee wasp nest
+  reason: informational term about the problem, not a service search
+- term: beebees pest control
+  reason: brand term
+- term: best ant
+  reason: identification term, not a service search
+- term: best ant baits
+  reason: DIY product term, not a service search
+- term: best ant deterrent
+  reason: DIY product term, not a service search
+- term: best ant killer
+  reason: DIY product term, not a service search
+- term: best ant killer indoor
+  reason: DIY product term, not a service search
+- term: best ant killer indoor and outdoor
+  reason: DIY product term, not a service search
+- term: best bed bug prevention
+  reason: informational term about the problem, not a service search
+- term: best carpenter ant killer
+  reason: DIY product term, not a service search
+- term: best home ant killer
+  reason: DIY product term, not a service search
+- term: best insecticide for mosquito control
+  reason: DIY product term, not a service search
+- term: best outdoor ant killer
+  reason: DIY product term, not a service search
+- term: best rat deterrent
+  reason: DIY product term, not a service search
+- term: best rodenticide for mice
+  reason: DIY product term, not a service search
+- term: best thing to get rid of mice
+  reason: informational term about the problem, not a service search
+- term: best thing to kill ants
+  reason: informational term about the problem, not a service search
+- term: best way to catch a rat
+  reason: DIY product term, not a service search
+- term: best way to exterminate bed bugs
+  reason: informational term about the problem, not a service search
+- term: best way to exterminate cockroaches
+  reason: informational term about the problem, not a service search
+- term: best way to exterminate fleas
+  reason: informational term about the problem, not a service search
+- term: best way to exterminate mice
+  reason: informational term about the problem, not a service search
+- term: best way to exterminate rats
+  reason: informational term about the problem, not a service search
+- term: best way to exterminate roaches
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of a beehive
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of a yellow jacket nest
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of ants
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of ants in house
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of ants in kitchen
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of ants in your house
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of bees
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of bees nest
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of bees nest in ground
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of ground wasps
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of mice
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of mice in home
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of mice in house
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of mice in your home
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of mice in your house
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of mouse in house
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of rats
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of rats in the house
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of rodents in home
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of small wasp nest
+  reason: informational term about the problem, not a service search
+- term: best way to get rid of yellow jackets
+  reason: informational term about the problem, not a service search
+- term: best way to kill ants
+  reason: informational term about the problem, not a service search
+- term: best way to kill ants in house
+  reason: informational term about the problem, not a service search
+- term: best way to kill ants outside
+  reason: informational term about the problem, not a service search
+- term: best way to kill mice
+  reason: informational term about the problem, not a service search
+- term: best way to kill mouse
+  reason: informational term about the problem, not a service search
+- term: best way to kill rats
+  reason: informational term about the problem, not a service search
+- term: best way to kill rats outside
+  reason: informational term about the problem, not a service search
+- term: best way to kill sugar ants
+  reason: informational term about the problem, not a service search
+- term: best way to remove bees
+  reason: informational term about the problem, not a service search
+- term: best way to rid house of mice
+  reason: informational term about the problem, not a service search
+- term: black and orange ant
+  reason: identification term, not a service search
+- term: black ant infestation
+  reason: informational term about the problem, not a service search
+- term: black ant killer
+  reason: DIY product term, not a service search
+- term: black ants
+  reason: identification term, not a service search
+- term: black ants in house
+  reason: identification term, not a service search
+- term: black garden ants
+  reason: identification term, not a service search
+- term: black small ants in house
+  reason: identification term, not a service search
+- term: bug experts
+  reason: general pest control term, not one offering
+- term: bug extermination services
+  reason: general pest control term, not one offering
+- term: bug exterminator companies
+  reason: general pest control term, not one offering
+- term: bug exterminator near me
+  reason: general pest control term, not one offering
+- term: bug exterminator prices
+  reason: general pest control term, not one offering
+- term: bug spraying company near me
+  reason: general pest control term, not one offering
+- term: bugs control near me
+  reason: general pest control term, not one offering
+- term: carpenter ant baits
+  reason: DIY product term, not a service search
+- term: carpenter ant infestation
+  reason: informational term about the problem, not a service search
+- term: carpenter ant killer
+  reason: DIY product term, not a service search
+- term: carpenter ants
+  reason: identification term, not a service search
+- term: carpenter ants in bathroom
+  reason: informational term about the problem, not a service search
+- term: carpenter ants in home
+  reason: informational term about the problem, not a service search
+- term: carpenter ants in house
+  reason: informational term about the problem, not a service search
+- term: chipmunk extermination
+  reason: pest the business does not list as an offering
+- term: cost of mosquito joe
+  reason: brand term
+- term: diatomaceous earth for mice
+  reason: DIY product term, not a service search
+- term: eliminate hornets nest
+  reason: informational term about the problem, not a service search
+- term: eliminating wasp nest
+  reason: informational term about the problem, not a service search
+- term: exterminator bugs near me
+  reason: general pest control term, not one offering
+- term: exterminator for bugs near me
+  reason: general pest control term, not one offering
+- term: fire ants
+  reason: identification term, not a service search
+- term: flying carpenter ants
+  reason: identification term, not a service search
+- term: flying termite
+  reason: pest the business does not list as an offering
+- term: get rid of ants
+  reason: informational term about the problem, not a service search
+- term: get rid of bees
+  reason: informational term about the problem, not a service search
+- term: get rid of chipmunk
+  reason: pest the business does not list as an offering
+- term: get rid of mosquitoes in yard
+  reason: informational term about the problem, not a service search
+- term: get rid of mud dauber nest
+  reason: informational term about the problem, not a service search
+- term: get rid of rats fast
+  reason: informational term about the problem, not a service search
+- term: get rid of wasps
+  reason: informational term about the problem, not a service search
+- term: ghost ants
+  reason: identification term, not a service search
+- term: giant black ants
+  reason: identification term, not a service search
+- term: ground bees get rid of
+  reason: informational term about the problem, not a service search
+- term: large ants
+  reason: identification term, not a service search
+- term: large ants in house
+  reason: identification term, not a service search
+- term: large black ants in house
+  reason: identification term, not a service search
+- term: liquid ant baits
+  reason: DIY product term, not a service search
+- term: liquid ant killer
+  reason: DIY product term, not a service search
+- term: little ants in house
+  reason: identification term, not a service search
+- term: little black ants
+  reason: identification term, not a service search
+- term: little black ants in house
+  reason: identification term, not a service search
+- term: mice mouse rat
+  reason: identification term, not a service search
+- term: mice repellents
+  reason: DIY product term, not a service search
+- term: mouse repellents
+  reason: DIY product term, not a service search
+- term: natural ant deterrent
+  reason: DIY product term, not a service search
+- term: natural mice repellents
+  reason: DIY product term, not a service search
+- term: norway rat
+  reason: identification term, not a service search
+- term: norwegian rat
+  reason: identification term, not a service search
+- term: odorous house ants
+  reason: identification term, not a service search
+- term: orkin wasp removal
+  reason: brand term
+- term: orkin wasp removal cost
+  reason: brand term
+- term: pavement ants
+  reason: identification term, not a service search
+- term: pet safe outdoor ant killer
+  reason: DIY product term, not a service search
+- term: pharaoh ants
+  reason: identification term, not a service search
+- term: rat deterrent
+  reason: DIY product term, not a service search
+- term: rat infestation
+  reason: informational term about the problem, not a service search
+- term: rat killers
+  reason: DIY product term, not a service search
+- term: rats and mice
+  reason: identification term, not a service search
+- term: rats and mouses
+  reason: identification term, not a service search
+- term: rats in my house
+  reason: informational term about the problem, not a service search
+- term: rats under decking
+  reason: informational term about the problem, not a service search
+- term: removing a bald faced hornet nest
+  reason: informational term about the problem, not a service search
+- term: removing a honey bee nest
+  reason: informational term about the problem, not a service search
+- term: rodent
+  reason: identification term, not a service search
+- term: roof rats
+  reason: identification term, not a service search
+- term: small ants
+  reason: identification term, not a service search
+- term: small black ants
+  reason: identification term, not a service search
+- term: sugar ants
+  reason: identification term, not a service search
+- term: terro ant killer
+  reason: brand term
+- term: terro ant killer liquid
+  reason: brand term
+- term: terro liquid ant baits
+  reason: brand term
+- term: tiny ants in home
+  reason: identification term, not a service search
+- term: tiny ants in house
+  reason: identification term, not a service search
+- term: tiny black ants
+  reason: identification term, not a service search
+- term: trapping a mouse
+  reason: DIY product term, not a service search
+- term: trapping mice
+  reason: DIY product term, not a service search
+- term: vole control
+  reason: pest the business does not list as an offering
