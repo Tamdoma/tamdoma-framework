@@ -1,0 +1,118 @@
+{
+  "duration_api_ms": 112031,
+  "stop_reason": "end_turn",
+  "session_id": "e1504416-de1d-4e0b-b5c5-063c74552cad",
+  "total_cost_usd": 0.6834966000000001,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 21307,
+    "cache_read_input_tokens": 45462,
+    "output_tokens": 471,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21307,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 366,
+        "cache_read_input_tokens": 32922,
+        "cache_creation_input_tokens": 925,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 925
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 471,
+      "cacheReadInputTokens": 45462,
+      "cacheCreationInputTokens": 21307,
+      "webSearchRequests": 0,
+      "costUSD": 0.09449220000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 21307,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-5": {
+      "inputTokens": 23,
+      "outputTokens": 12697,
+      "cacheReadInputTokens": 482237,
+      "cacheCreationInputTokens": 47705,
+      "webSearchRequests": 0,
+      "costUSD": 0.5890043999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 2971,
+      "cacheCreationEphemeral5mInputTokens": 47705,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Keyword research finished. `phrases.yaml` is written, and the log is marked `DONE` with complete coverage.\n\n- **Cost:** $0.09 (one keyword-ideas call).\n- **Terms:** 86 of 300 were grouped to offerings. 214 were marked unfit.\n\nThree head terms may need a look before information architecture:\n\n1. **Homepage is \"matcha\".** The script took the highest-volume term, but this is a general loose-leaf shop.\n2. **Assam is \"assam\".** The bare word mostly brings searches about the Indian state. \"assam tea\" is likely a better target.\n3. **Earl Grey uses \"earl gray black tea\".** The script picked the \"gray\" spelling over \"earl grey\".\n\nI didn't hand-edit any of these, because only the scripts write `phrases.yaml`.\n\n- Phrases: `/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`\n- Log: `/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-15-ecommerce-keyword-research.md`",
+  "ttft_ms": 1551,
+  "type": "result",
+  "duration_ms": 120312,
+  "uuid": "cfc4f772-7acf-4f84-b885-cc856a9b670d",
+  "ttft_stream_ms": 1095,
+  "time_to_request_ms": 105,
+  "first_content_frame_ms": 1095,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-11-25T10:02:54.606Z"
+}

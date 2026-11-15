@@ -1,0 +1,150 @@
+area:
+  name: United States
+  ads_location_code: 2840
+  location_honored: false
+offices:
+  - office: United States
+    read_place: United States
+    services:
+      - service: black-tea
+        head_term: black tea
+        volume: 49500
+        unknown_volume: false
+        terms:
+          - black tea
+          - black tea for chai
+          - black tea blends
+          - decaf black tea
+          - decaffeinated black tea
+          - loose leaf black tea
+          - chinese black tea
+      - service: green-tea
+        head_term: green tea
+        volume: 135000
+        unknown_volume: false
+        terms:
+          - green tea
+          - green tea green tea
+          - green tea japanese
+          - decaf green tea
+          - decaffeinated green tea
+          - loose leaf green tea
+          - best green tea
+          - best green tea to drink
+          - good green tea
+          - organic green tea
+          - teagreen
+          - green tea chinese
+          - green tea leaves
+          - green tea bags
+          - green tea tea bags
+          - best green tea brand
+      - service: assam
+        head_term: assam
+        volume: 18100
+        unknown_volume: true
+        terms:
+          - assam tea
+          - assam
+          - assam black tea
+      - service: earl-grey
+        head_term: earl gray black tea
+        volume: 60500
+        unknown_volume: false
+        terms:
+          - earl gray black tea
+          - earl grey black tea
+          - earl grey tea
+          - earth grey tea
+          - ergray tea
+          - earl and grey
+          - earl gray te
+          - earl gray tea
+          - earl grey
+          - decaf earl gray
+          - decaf earl grey
+          - decaf earl grey tea
+          - decaffeinated earl grey tea
+          - earl gray decaf tea
+          - earl gray tea decaf
+          - earl gray tea bags
+          - earl grey tea bags
+          - earl grey teabag
+          - earl gray loose leaf tea
+          - earl gray tea loose leaf
+          - earl grey loose leaf tea
+          - loose leaf earl grey
+          - bergamot tea
+      - service: sencha
+        head_term: sencha green tea
+        volume: 27100
+        unknown_volume: false
+        terms:
+          - sencha green tea
+          - sencha tea
+          - sencha tea green tea
+          - sencha
+          - japanese sencha green tea
+          - sencha japanese tea
+      - service: matcha
+        head_term: matcha
+        volume: 823000
+        unknown_volume: false
+        terms:
+          - matcha
+          - matcha powder
+          - ceremonial grade matcha
+          - matcha tea
+          - matcha green tea
+          - high quality matcha
+          - high quality matcha powder
+          - best matcha green tea powder
+          - best matcha powder
+          - best matcha tea powder
+          - best tasting matcha powder
+          - ceremonial matcha
+          - green matcha powder
+          - japanese matcha
+          - matcha green tea powder
+          - kyoto matcha
+          - uji matcha
+          - best matcha
+          - matcha tea powder
+          - organic matcha
+          - green tea powder
+          - ceremonial matcha powder
+          - matcha leaves
+          - matcha tea leaves
+          - premium matcha
+          - decaf matcha
+          - decaf matcha green tea
+          - decaffeinated matcha
+          - organic matcha powder
+          - unsweetened matcha powder
+          - japanese matcha powder
+homepage:
+  term: matcha
+  region: null
+towns: []
+pages:
+  - page: home
+    queries:
+      - matcha
+  - page: offering/black-tea
+    queries:
+      - black tea
+  - page: offering/green-tea
+    queries:
+      - green tea
+  - page: offering/assam
+    queries:
+      - assam
+  - page: offering/earl-grey
+    queries:
+      - earl gray black tea
+  - page: offering/sencha
+    queries:
+      - sencha green tea
+  - page: offering/matcha
+    queries:
+      - matcha
