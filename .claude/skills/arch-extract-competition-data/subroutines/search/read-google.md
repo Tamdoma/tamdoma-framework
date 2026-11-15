@@ -1,0 +1,33 @@
+# Read Google
+
+## Purpose
+
+Run every planned read in the operator's Chrome, one step at a time, exactly as the scripts print them. This subroutine copies. Scripts choose every search, the order, retries and the stop.
+
+## Procedure
+
+1. Load the Chrome tools in one call: ToolSearch with query `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__browser_batch,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__javascript_tool,mcp__claude-in-chrome__tabs_close_mcp`.
+2. Call `tabs_context_mcp`, then create one tab with `tabs_create_mcp`. Keep its `tabId` for every step.
+3. Print the first step:
+
+```bash
+bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-extract-competition-data/scripts/next-read.ts" --run <run>
+```
+
+4. A step is a `read <id> page <n>` line, a `url <url>` line, a `js <code>` line, and a `save` command with a `<<'RAW'` heredoc and one instruction line. For each step:
+   1. Make exactly one `browser_batch` call holding two items in this order: `navigate` with `{url: <url>, tabId}`, and `javascript_tool` with `{action: "javascript_exec", text: <code>, tabId}`. Pass `<url>` and `<code>` exactly as printed.
+   2. Run the printed save command through Bash with the `javascript_tool` output pasted unchanged between the `<<'RAW'` line and the closing `RAW` line.
+   3. The save command prints the next step the same way. Repeat from 4.1 with it.
+5. Stop the loop when a script prints `DONE` or `STOP: CAPTCHA at <id> page <n>`. `save-page.ts` exits 3 with the STOP line. Copy the DONE or STOP line to the execution log at `outputs.log_path`.
+6. Close the tab with `tabs_close_mcp`.
+
+## Rules
+
+- Copy only. Never edit, judge, reorder, skip or retry a step, and never change the url, the code or the page output.
+- Never search Google or open any page that no step printed.
+- At STOP, stop searching at once. Never solve, retry or bypass a CAPTCHA, and never call `next-read.ts` again in this run.
+- A script exit 1 prints `<script>: <CODE>: <detail>`. Close the tab, then return `HALT: <CODE>: <detail>` with the code and detail copied unchanged.
+
+## Output
+
+`<run>/reads/` and `<run>/pending/` written by the save command, and the DONE or STOP line in the log.
