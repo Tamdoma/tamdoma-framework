@@ -16,6 +16,15 @@
  * - trust-facts-record: build-trust-facts.ts turns the hand-written Buffalo trust confirmation into
  *   facts/trust.yaml holding only the confirmed facts, a second build keeps the saved record, and the
  *   check covers facts/trust.yaml on Buffalo and both synthetic fixtures
+ *
+ * Stage 2, phrases (keyword-research-skill):
+ * - plan-keywords.ts and cut-ideas.ts rebuild the recorded plan and model candidates from the
+ *   records, the saved lists and the recorded DataForSEO answers (a mismatch means the model
+ *   recording is stale and must be re-recorded)
+ * - check-groups.ts and build-phrases.ts run real on the recorded model groups of one
+ *   arch-research-keywords run per route (phrases/<case>/)
+ * - hand-written edge inputs (null volumes, several countries, a market read_place, a targeted
+ *   office merge) run the same scripts with no model run
  */
 
 import * as fs from 'fs';
@@ -27,6 +36,8 @@ import { load } from 'js-yaml';
 import type { IntegrationConfig, IntegrationContext } from '../../../integrations/_internal/types';
 import locations from '../../../integrations/dataforseo/commands/locations';
 import { setDataforseoRuntimeForTests } from '../../../integrations/dataforseo/shared';
+import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const FIXTURES = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'ia-spine');
@@ -364,5 +375,401 @@ describe('stage 1: records', () => {
     expect(area).toContain('United States');
     const shipping = fs.readFileSync(path.join(FIXTURES, 'ecommerce', 'business', 'policies', 'shipping.md'), 'utf8');
     expect(shipping.split('\n').find((line: string) => line.toLowerCase().includes('ships to'))).toContain('United States only');
+  });
+});
+
+// ---------- Stage 2: phrases (keyword-research-skill) ----------
+
+const KW_SKILL = path.join(ROOT, '.claude', 'skills', 'arch-research-keywords');
+const KW_SCRIPTS = path.join(KW_SKILL, 'scripts');
+const PHRASES = path.join(FIXTURES, 'phrases');
+const COMMITTED_REGION_VOLUME = path.join(DFS_FIXTURES, 'search-volume-live.json');
+const UULE_KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+type Route = 'local' | 'national' | 'ecommerce';
+type CaseName = 'buffalo' | 'national' | 'ecommerce';
+type Area = { name: string; ads_location_code: number; location_honored: boolean };
+type Offering = { slug: string; name: string; record_phrase: string; seeds: string[] };
+type PlanOffice = { office: string; read_place: string; ads_location_code: number; uule?: string };
+type PlanTown = { office: string; town: string; read_place: string; uule: string };
+type Plan = {
+  route: Route;
+  area: Area;
+  main_term: string;
+  offerings: Offering[];
+  offices: PlanOffice[];
+  regions: { region: string; phrase: string }[];
+  refused_regions: { region: string; office_city: string }[];
+  towns: PlanTown[];
+  unresolved_towns: { office: string; town: string }[];
+};
+type IdeasTask = { keywords: string[]; location_code: number; language_code: string };
+type Candidates = { terms: string[] };
+type Groups = { assignments: Record<string, string[]>; unfit: { term: string; reason: string }[] };
+type ServicePhrase = { service: string; head_term: string; volume: number | null; unknown_volume: boolean; terms: string[] };
+type OfficePhrases = { office: string; read_place: string; uule?: string; services: ServicePhrase[] };
+type TownPhrase = { office: string; town: string; read_place: string; uule: string; term: string };
+type Phrases = {
+  area: Area;
+  offices: OfficePhrases[];
+  homepage: { term: string; region: string | null };
+  towns: TownPhrase[];
+  pages: { page: string; queries: string[] }[];
+};
+type VolumeRow = { keyword: string; location_code: number; search_volume: number | null };
+type AnswerBody = { tasks: { data: { location_code: number }; result: VolumeRow[] | null }[] };
+type Built = { out: string; plan: Plan; phrases: Phrases; stdout: string };
+
+const CASES: Record<CaseName, { business: string; route: Route }> = {
+  buffalo: { business: path.join(BUFFALO, 'business'), route: 'local' },
+  national: { business: path.join(FIXTURES, 'national', 'business'), route: 'national' },
+  ecommerce: { business: path.join(FIXTURES, 'ecommerce', 'business'), route: 'ecommerce' }
+};
+
+const caseDir = (name: CaseName): string => path.join(PHRASES, name);
+const recorded = (name: CaseName, file: string): string => path.join(caseDir(name), 'run', file);
+const answersOf = (name: CaseName): string => path.join(caseDir(name), 'answers');
+const readYaml = <T>(file: string): T => load(fs.readFileSync(file, 'utf8')) as T;
+const kw = (script: string, args: string[]): Run => run(path.join(KW_SCRIPTS, script), args);
+const uule = (name: string): string => `w+CAIQICI${UULE_KEYS[Buffer.byteLength(name)]}${Buffer.from(name).toString('base64')}`;
+const slug = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const answerFiles = (dir: string): string[] =>
+  fs.readdirSync(dir).filter((file: string) => /^(keyword-ideas|search-volume)-.*\.json$/.test(file)).map((file: string) => path.join(dir, file));
+
+// (location_code, keyword) -> reported volume, from every saved answer in a folder.
+function volumes(dir: string): Map<string, number | null> {
+  const found = new Map<string, number | null>();
+  for (const file of answerFiles(dir)) {
+    const body = JSON.parse(fs.readFileSync(file, 'utf8')) as AnswerBody;
+    for (const row of body.tasks[0]!.result ?? []) found.set(`${row.location_code}|${row.keyword}`, row.search_volume);
+  }
+  return found;
+}
+
+function plan(business: string, route: Route, lists: { serp: string; ads: string }, extra: string[] = []): { out: string; run: Run } {
+  const out = tempDir('phrases');
+  return { out, run: kw('plan-keywords.ts', ['--business', business, '--route', route, '--serp-list', lists.serp, '--ads-list', lists.ads, '--out', out, ...extra]) };
+}
+
+function buildPhrases(out: string, candidates: string, groups: string, answers: string): Built {
+  const built = kw('build-phrases.ts', ['--plan', path.join(out, 'plan.yaml'), '--candidates', candidates, '--groups', groups, '--answers', answers, '--out', out]);
+  expect(built.status, built.stderr).toBe(0);
+  return { out, plan: readYaml<Plan>(path.join(out, 'plan.yaml')), phrases: readYaml<Phrases>(path.join(out, 'phrases.yaml')), stdout: built.stdout };
+}
+
+// Replays one recorded run: the scripts rebuild the recorded model inputs, then run on the recorded groups.
+async function replayCase(name: CaseName, answers: string = answersOf(name)): Promise<Built> {
+  const lists = await saveLists();
+  const planned = plan(CASES[name].business, CASES[name].route, lists);
+  expect(planned.run.status, planned.run.stderr).toBe(0);
+  expect(readYaml<Plan>(path.join(planned.out, 'plan.yaml')), 'recorded plan is current').toEqual(readYaml<Plan>(recorded(name, 'plan.yaml')));
+  const cut = kw('cut-ideas.ts', ['--plan', path.join(planned.out, 'plan.yaml'), '--answers', answersOf(name), '--out', planned.out]);
+  expect(cut.status, cut.stderr).toBe(0);
+  expect(readYaml<Candidates>(path.join(planned.out, 'candidates.yaml')), 'recorded model candidates are current').toEqual(
+    readYaml<Candidates>(recorded(name, 'candidates.yaml'))
+  );
+  const checked = kw('check-groups.ts', ['--plan', path.join(planned.out, 'plan.yaml'), '--candidates', recorded(name, 'candidates.yaml'), '--groups', recorded(name, 'groups.yaml')]);
+  expect(checked.status, checked.stderr).toBe(0);
+  return buildPhrases(planned.out, recorded(name, 'candidates.yaml'), recorded(name, 'groups.yaml'), answers);
+}
+
+function copyAnswers(name: CaseName): string {
+  const dir = tempDir('answers');
+  for (const file of answerFiles(answersOf(name))) fs.copyFileSync(file, path.join(dir, path.basename(file)));
+  return dir;
+}
+
+function rewriteVolumes(dir: string, change: (row: VolumeRow) => number | null): void {
+  for (const file of answerFiles(dir)) {
+    const body = JSON.parse(fs.readFileSync(file, 'utf8')) as AnswerBody;
+    for (const row of body.tasks[0]!.result ?? []) row.search_volume = change(row);
+    fs.writeFileSync(file, JSON.stringify(body), 'utf8');
+  }
+}
+
+// Every phrase a service carries comes from its own group or its record phrase.
+function expectPhrasesInsideGroups(built: Built, groups: Groups): void {
+  const unfit = new Set(groups.unfit.map((entry) => entry.term));
+  for (const office of built.phrases.offices) {
+    for (const service of office.services) {
+      const offering = built.plan.offerings.find((entry: Offering) => entry.slug === service.service);
+      expect(offering, `${service.service} is a record offering`).toBeDefined();
+      const allowed = new Set([...(groups.assignments[service.service] ?? []), offering!.record_phrase]);
+      for (const term of [service.head_term, ...service.terms]) {
+        expect(allowed.has(term), `${office.office}/${service.service}: ${term} inside its group`).toBe(true);
+        expect(unfit.has(term), `${term} is unfit`).toBe(false);
+      }
+    }
+  }
+}
+
+const BUFFALO_SERVICES: string[] = ['ants', 'bed-bugs', 'bees', 'cockroaches', 'fleas', 'flies', 'mice', 'mosquitoes', 'rats', 'rodents', 'ticks', 'wasps'];
+const BUFFALO_TOWNS: Record<string, string[]> = {
+  'buffalo-ny': ['Alden', 'Amherst', 'Cheektowaga', 'Clarence', 'Depew', 'East Aurora', 'Eden', 'Hamburg', 'Kaisertown', 'Kenmore', 'Lackawanna', 'Lancaster', 'Orchard Park', 'West Seneca', 'Williamsville'],
+  'niagara-falls-ny': ['Grand Island', 'Lewiston', 'Tonawanda', 'Youngstown'],
+  'sanborn-ny': ['East Amherst', 'Gasport', 'Getzville', 'Lockport', 'Wheatfield']
+};
+
+describe('stage 2: phrases', () => {
+  test('stages.json lists the phrases stage as real (criterion 9)', () => {
+    const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
+    expect(table.stages[1]).toMatchObject({ n: 2, name: 'phrases', mode: 'real' });
+  });
+
+  test('Buffalo: one head term per record service per office city, each with its place and uule, none outside a record service (criteria 1, 9)', async () => {
+    const built = await replayCase('buffalo');
+    const groups = readYaml<Groups>(recorded('buffalo', 'groups.yaml'));
+    const found = volumes(answersOf('buffalo'));
+    const serpNames = listNames((await saveLists()).serp);
+
+    expect(built.phrases.offices.map((office: OfficePhrases) => office.office)).toEqual(['buffalo-ny', 'niagara-falls-ny', 'sanborn-ny']);
+    expect(built.phrases.area.location_honored).toBe(true);
+    for (const office of built.phrases.offices) {
+      expect(serpNames.has(office.read_place), `${office.office} place name in the SERP list`).toBe(true);
+      expect(office.uule).toBe(uule(office.read_place));
+      expect(office.services.map((service: ServicePhrase) => service.service).sort()).toEqual(BUFFALO_SERVICES);
+      const code = built.plan.offices.find((entry: PlanOffice) => entry.office === office.office)!.ads_location_code;
+      for (const service of office.services) {
+        expect(service.head_term.trim(), `${office.office}/${service.service} head term`).not.toBe('');
+        if (service.unknown_volume) continue;
+        const reported: number[] = (groups.assignments[service.service] ?? [])
+          .map((term: string) => found.get(`${code}|${term}`) ?? null)
+          .filter((volume: number | null): volume is number => volume !== null);
+        expect(service.volume, `${office.office}/${service.service} head volume is the highest reported`).toBe(Math.max(...reported));
+        expect(found.get(`${code}|${service.head_term}`)).toBe(service.volume);
+      }
+    }
+    expectPhrasesInsideGroups(built, groups);
+
+    // Unfit terms never become phrases and are named in the run log.
+    const log = fs.readFileSync(recorded('buffalo', 'log.md'), 'utf8');
+    for (const entry of groups.unfit) expect(log.includes(entry.term), `unfit "${entry.term}" in the log`).toBe(true);
+
+    // Every page query is a phrase the file carries.
+    const phrases = new Set([
+      built.phrases.homepage.term,
+      ...built.phrases.towns.map((town: TownPhrase) => town.term),
+      ...built.phrases.offices.flatMap((office: OfficePhrases) => office.services.flatMap((service: ServicePhrase) => [service.head_term, ...service.terms]))
+    ]);
+    expect(built.phrases.pages.length).toBeGreaterThan(0);
+    for (const page of built.phrases.pages) {
+      expect(page.queries.length, page.page).toBeGreaterThan(0);
+      for (const query of page.queries) expect(phrases.has(query), `${page.page}: ${query}`).toBe(true);
+    }
+  });
+
+  test('a service whose candidates all report null volume gets its record name, labelled unknown-volume (criterion 2)', async () => {
+    const groups = readYaml<Groups>(recorded('buffalo', 'groups.yaml'));
+    const recordPlan = readYaml<Plan>(recorded('buffalo', 'plan.yaml'));
+    const ticks = recordPlan.offerings.find((offering: Offering) => offering.slug === 'ticks')!;
+    const silenced = new Set([...(groups.assignments.ticks ?? []), ticks.record_phrase]);
+    const answers = copyAnswers('buffalo');
+    rewriteVolumes(answers, (row: VolumeRow) => (silenced.has(row.keyword) ? null : row.search_volume));
+
+    const built = await replayCase('buffalo', answers);
+    for (const office of built.phrases.offices) {
+      const service = office.services.find((entry: ServicePhrase) => entry.service === 'ticks')!;
+      expect(service).toMatchObject({ head_term: ticks.record_phrase, unknown_volume: true, volume: null });
+    }
+  });
+
+  test('a record name within one Ads bucket of the top term wins and is labelled unknown-volume (criterion 2 rule)', async () => {
+    const groups = readYaml<Groups>(recorded('buffalo', 'groups.yaml'));
+    const recordPlan = readYaml<Plan>(recorded('buffalo', 'plan.yaml'));
+    const mice = recordPlan.offerings.find((offering: Offering) => offering.slug === 'mice')!;
+    const rivals = new Set((groups.assignments.mice ?? []).filter((term: string) => term !== mice.record_phrase));
+    expect(rivals.size, 'the mice group has a term besides the record phrase').toBeGreaterThan(0);
+    const answers = copyAnswers('buffalo');
+    // Top rival at 90, record phrase at 70: adjacent Ads buckets.
+    rewriteVolumes(answers, (row: VolumeRow) => (row.keyword === mice.record_phrase ? 70 : rivals.has(row.keyword) ? 90 : row.search_volume));
+    const recordedVolumes = volumes(answers);
+    const built = await replayCase('buffalo', answers);
+    for (const office of built.phrases.offices) {
+      const code = built.plan.offices.find((entry: PlanOffice) => entry.office === office.office)!.ads_location_code;
+      expect(recordedVolumes.has(`${code}|${mice.record_phrase}`), `${office.office}: record phrase volume saved`).toBe(true);
+      const service = office.services.find((entry: ServicePhrase) => entry.service === 'mice')!;
+      expect(service).toMatchObject({ head_term: mice.record_phrase, unknown_volume: true, volume: 70 });
+    }
+  });
+
+  test('Buffalo homepage: refused office-city region, null region volume -> bare main service term, also on the committed recording (criterion 3)', async () => {
+    const built = await replayCase('buffalo');
+    expect(built.plan.main_term).toBe('pest control');
+    expect(built.plan.regions).toEqual([{ region: 'Western New York', phrase: 'pest control western new york' }]);
+    expect(built.plan.refused_regions).toEqual([{ region: 'Buffalo Niagara', office_city: 'Buffalo' }]);
+    expect(built.stdout).toContain('Buffalo Niagara');
+    expect(built.phrases.homepage).toEqual({ term: 'pest control', region: null });
+
+    // The same answers with the region volume taken from the dataforseo-keyword-commands recording.
+    const answers = copyAnswers('buffalo');
+    const areaCode = built.plan.area.ads_location_code;
+    expect(areaCode).toBe(21167);
+    for (const file of answerFiles(answers)) {
+      const body = JSON.parse(fs.readFileSync(file, 'utf8')) as AnswerBody;
+      if (path.basename(file).startsWith('search-volume-') && body.tasks[0]!.data.location_code === areaCode) fs.rmSync(file);
+    }
+    fs.copyFileSync(COMMITTED_REGION_VOLUME, path.join(answers, 'search-volume-committed.json'));
+    const swapped = await replayCase('buffalo', answers);
+    expect(swapped.phrases.homepage).toEqual({ term: 'pest control', region: null });
+
+    // A reported region volume wins over the bare term.
+    rewriteVolumes(answers, (row: VolumeRow) => (row.keyword === 'pest control western new york' && row.location_code === areaCode ? 50 : row.search_volume));
+    const reported = await replayCase('buffalo', answers);
+    expect(reported.phrases.homepage).toEqual({ term: 'pest control western new york', region: 'Western New York' });
+  });
+
+  test('each Buffalo office town gets the homepage head term at its place name and uule; an unresolvable town is logged (criterion 4)', async () => {
+    const built = await replayCase('buffalo');
+    for (const [office, towns] of Object.entries(BUFFALO_TOWNS)) {
+      const entries: TownPhrase[] = built.phrases.towns.filter((town: TownPhrase) => town.office === office);
+      expect(entries.map((town: TownPhrase) => town.town)).toEqual(towns);
+      for (const town of entries) {
+        expect(town.read_place).toBe(`${town.town},New York,United States`);
+        expect(town.uule).toBe(uule(town.read_place));
+        expect(town.term).toBe(built.plan.main_term);
+      }
+    }
+    expect(built.plan.unresolved_towns).toEqual([{ office: 'buffalo-ny', town: 'North Buffalo (Buffalo)' }]);
+    expect(built.stdout).toContain('North Buffalo');
+  });
+
+  test('national: the country is the one location, no uule, location not honored, seeds include solutions and industries (criterion 5)', async () => {
+    const built = await replayCase('national');
+    expect(built.phrases.area).toEqual({ name: 'United States', ads_location_code: 2840, location_honored: false });
+    expect(built.phrases.towns).toEqual([]);
+    for (const office of built.phrases.offices) expect('uule' in office, office.office).toBe(false);
+    const slugs: string[] = built.plan.offerings.map((offering: Offering) => offering.slug);
+    for (const expected of ['payroll-processing', 'payroll-tax-filing', 'employee-onboarding', 'restaurants', 'construction-contractors']) {
+      expect(slugs).toContain(expected);
+    }
+    const tasks = JSON.parse(fs.readFileSync(path.join(built.out, 'ideas-tasks.json'), 'utf8')) as IdeasTask[];
+    expect(new Set(tasks.map((task: IdeasTask) => task.location_code))).toEqual(new Set([2840]));
+    const seeds: string[] = tasks.flatMap((task: IdeasTask) => task.keywords);
+    expect(seeds).toContain('payroll processing');
+    expect(seeds.some((seed: string) => seed.endsWith(' for restaurants'))).toBe(true);
+    expectPhrasesInsideGroups(built, readYaml<Groups>(recorded('national', 'groups.yaml')));
+  });
+
+  test('national: records naming several countries halt with MISSING_BUSINESS_DATA before anything is written (criterion 5)', async () => {
+    const lists = await saveLists();
+    const business = path.join(tempDir('national'), 'business');
+    fs.cpSync(CASES.national.business, business, { recursive: true });
+    const info = path.join(business, 'business', 'info.md');
+    fs.writeFileSync(
+      info,
+      fs.readFileSync(info, 'utf8').replace(/- Service area: .*/, '- Service area: employers in the United States and Canada (source: synthetic fixture)'),
+      'utf8'
+    );
+    const planned = plan(business, 'national', lists);
+    expect(planned.run.status).toBe(1);
+    expect(planned.run.stderr).toContain('MISSING_BUSINESS_DATA');
+    expect(planned.run.stderr).toContain('facts/market.yaml');
+    expect(fs.readdirSync(planned.out)).toEqual([]);
+  });
+
+  test('national: a facts/market.yaml read_place wins over the inferred area (criterion 5)', async () => {
+    const lists = await saveLists();
+    const business = path.join(tempDir('national'), 'business');
+    fs.cpSync(CASES.national.business, business, { recursive: true });
+    fs.writeFileSync(
+      path.join(business, 'facts', 'market.yaml'),
+      '# Synthetic fixture: an invented business for framework tests, not a real client.\nread_place: New York,United States\nbusiness_model: B2B\n',
+      'utf8'
+    );
+    const planned = plan(business, 'national', lists);
+    expect(planned.run.status, planned.run.stderr).toBe(0);
+    const written = readYaml<Plan>(path.join(planned.out, 'plan.yaml'));
+    expect(written.area).toEqual({ name: 'New York,United States', ads_location_code: 21167, location_honored: false });
+    const tasks = JSON.parse(fs.readFileSync(path.join(planned.out, 'ideas-tasks.json'), 'utf8')) as IdeasTask[];
+    expect(new Set(tasks.map((task: IdeasTask) => task.location_code))).toEqual(new Set([21167]));
+  });
+
+  test('e-commerce: phrases seeded from its categories at its one-country location, location not honored (criterion 6)', async () => {
+    const built = await replayCase('ecommerce');
+    expect(built.phrases.area).toEqual({ name: 'United States', ads_location_code: 2840, location_honored: false });
+    expect(built.plan.offerings.map((offering: Offering) => offering.slug).sort()).toEqual(['assam', 'black-tea', 'earl-grey', 'green-tea', 'matcha', 'sencha']);
+    const tasks = JSON.parse(fs.readFileSync(path.join(built.out, 'ideas-tasks.json'), 'utf8')) as IdeasTask[];
+    const seeds: string[] = tasks.flatMap((task: IdeasTask) => task.keywords);
+    expect(seeds.some((seed: string) => seed.includes('100'))).toBe(false);
+    for (const office of built.phrases.offices) {
+      expect('uule' in office, office.office).toBe(false);
+      expect(office.services.map((service: ServicePhrase) => service.service).sort()).toEqual(['assam', 'black-tea', 'earl-grey', 'green-tea', 'matcha', 'sencha']);
+    }
+    expectPhrasesInsideGroups(built, readYaml<Groups>(recorded('ecommerce', 'groups.yaml')));
+  });
+
+  test('the keyword-research phase sits after info-gathering-research and before information-architecture in all three website blueprints and validates (criterion 7)', () => {
+    const skill = extractFrontmatter(fs.readFileSync(path.join(KW_SKILL, 'SKILL.md'), 'utf8')) as { model: string; routes: Record<string, string[]> };
+    expect(skill.model).toBe('claude-opus-5-5');
+    expect(Object.keys(skill.routes).sort()).toEqual(['default', 'ecommerce', 'national-brand', 'targeted']);
+    const blueprints: Record<string, string> = {
+      'local-business-website': 'default',
+      'national-brand-website': 'national-brand',
+      'ecommerce-website': 'ecommerce'
+    };
+    for (const [name, route] of Object.entries(blueprints)) {
+      const file = path.join(ROOT, '.claude', 'workspaces', 'website', 'blueprints', `${name}.md`);
+      const content = fs.readFileSync(file, 'utf8');
+      const phases = (extractFrontmatter(content) as { phases: { name: string; skill?: string; route?: string; checkpoint?: boolean }[] }).phases;
+      const at = (phase: string): number => phases.findIndex((entry) => entry.name === phase);
+      expect(at('keyword-research'), name).toBe(at('info-gathering-research') + 1);
+      expect(at('keyword-research'), name).toBeLessThan(at('information-architecture'));
+      expect(phases[at('keyword-research')]).toMatchObject({ skill: 'arch-research-keywords', route, checkpoint: false });
+      expect(skill.routes[route], `${name} route ${route} declared`).toBeDefined();
+      const validated = validateYamlFrontmatter(file, content);
+      expect(validated.allowed, `${name}: ${validated.message}`).toBe(true);
+    }
+  });
+
+  test('the targeted merge replaces only the named office entries in phrases.yaml (criterion 8)', async () => {
+    const built = await replayCase('buffalo');
+    const base = built.phrases;
+    const office = 'niagara-falls-ny';
+    const city = slug(base.offices.find((entry: OfficePhrases) => entry.office === office)!.read_place.split(',')[0]!);
+    const owned = (page: string): boolean => page.startsWith(`city/${city}/`) || page.startsWith(`town/${office}/`);
+    const changed: OfficePhrases = {
+      ...base.offices.find((entry: OfficePhrases) => entry.office === office)!,
+      services: base.offices.find((entry: OfficePhrases) => entry.office === office)!.services.map((service: ServicePhrase) => ({
+        ...service,
+        head_term: service.terms[service.terms.length - 1] ?? service.head_term,
+        unknown_volume: true,
+        volume: null
+      }))
+    };
+    const entries: Phrases = {
+      ...base,
+      offices: [changed],
+      towns: base.towns.filter((town: TownPhrase) => town.office === office).map((town: TownPhrase) => ({ ...town, term: `${town.term} reread` })),
+      pages: base.pages.filter((page) => owned(page.page)).map((page) => ({ ...page, queries: page.queries.map((query: string) => `${query} reread`) }))
+    };
+    const dir = tempDir('merge');
+    const phrasesFile = path.join(dir, 'phrases.yaml');
+    const entriesFile = path.join(dir, 'entries.yaml');
+    fs.copyFileSync(path.join(built.out, 'phrases.yaml'), phrasesFile);
+    fs.writeFileSync(entriesFile, JSON.stringify(entries), 'utf8');
+
+    const merged = kw('merge-office.ts', ['--phrases', phrasesFile, '--office', office, '--entries', entriesFile]);
+    expect(merged.status, merged.stderr).toBe(0);
+    const after = readYaml<Phrases>(phrasesFile);
+    expect(after.area).toEqual(base.area);
+    expect(after.homepage).toEqual(base.homepage);
+    expect(after.offices.map((entry: OfficePhrases) => entry.office)).toEqual(base.offices.map((entry: OfficePhrases) => entry.office));
+    expect(after.offices.find((entry: OfficePhrases) => entry.office === office)).toEqual(changed);
+    expect(after.offices.filter((entry: OfficePhrases) => entry.office !== office)).toEqual(base.offices.filter((entry: OfficePhrases) => entry.office !== office));
+    expect(after.towns.filter((town: TownPhrase) => town.office !== office)).toEqual(base.towns.filter((town: TownPhrase) => town.office !== office));
+    expect(after.towns.filter((town: TownPhrase) => town.office === office)).toEqual(entries.towns);
+    expect(after.pages.filter((page) => !owned(page.page))).toEqual(base.pages.filter((page) => !owned(page.page)));
+    expect(after.pages.filter((page) => owned(page.page))).toEqual(entries.pages);
+
+    // Entries naming another office as well are refused and the file stays as it was.
+    const before = fs.readFileSync(phrasesFile, 'utf8');
+    fs.writeFileSync(entriesFile, JSON.stringify({ ...entries, offices: [changed, base.offices[0]!] }), 'utf8');
+    const refused = kw('merge-office.ts', ['--phrases', phrasesFile, '--office', office, '--entries', entriesFile]);
+    expect(refused.status).toBe(1);
+    expect(fs.readFileSync(phrasesFile, 'utf8')).toBe(before);
+    fs.writeFileSync(entriesFile, JSON.stringify(entries), 'utf8');
+    const unknown = kw('merge-office.ts', ['--phrases', phrasesFile, '--office', 'rochester-ny', '--entries', entriesFile]);
+    expect(unknown.status).toBe(1);
+    expect(fs.readFileSync(phrasesFile, 'utf8')).toBe(before);
   });
 });

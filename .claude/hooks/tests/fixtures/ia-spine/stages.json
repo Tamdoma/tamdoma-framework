@@ -7,6 +7,12 @@
       "name": "records",
       "mode": "real",
       "provenance": "business-facts-records: build-gbp-profiles.ts and check-business-facts.ts on the Buffalo business-info recordings (integrations/tests/fixtures/dataforseo/business-info-buffalo-exterminators-*.json, captured 2026-11-15), the saved SERP and Google Ads location lists, and the two synthetic business folders; trust-facts-record: build-trust-facts.ts on the hand-written buffalo/trust-confirmation.yaml (public old-site claims) and check-business-facts.ts on facts/trust.yaml in all three folders"
+    },
+    {
+      "n": 2,
+      "name": "phrases",
+      "mode": "real",
+      "provenance": "keyword-research-skill: plan-keywords.ts, cut-ideas.ts, check-groups.ts, build-phrases.ts and merge-office.ts run real on the recorded keyword-ideas and search-volume answers and the recorded term groups of one arch-research-keywords run per route (phrases/<case>/), plus the search-volume recording committed by dataforseo-keyword-commands"
     }
   ]
 }
