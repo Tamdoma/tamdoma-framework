@@ -766,35 +766,40 @@ function sectionBodyLines(lines: readonly string[], section: string): number[] {
 }
 
 /**
- * Plants a cross-page repeat: the first sentence of a source body line (in
- * what-to-expect, then service-intro, then faq) of at least 8 words, with no
- * digit, no capitalized word past its first, no word of the source title and
- * no occurrence in any other writer page (`others`, the target among them),
- * appended to the first body line of the target's what-to-expect.
+ * Plants a cross-page repeat: the first sentence of a source body line with no
+ * digit, no capitalized word past its first and no word of the source title,
+ * absent from the target. Sections are searched what-to-expect, service-intro,
+ * faq, then every other source section in page order. A sentence on no other
+ * writer page (`others`, the target among them) wins; otherwise the first one
+ * shared with another page. It is appended to the first body line of the
+ * target's what-to-expect, or of its first section with a body line.
  */
 export function plantRepeat(source: string, target: string, others: readonly string[], sourceTitle: string): { section: string; sentence: string; target: string } | null {
   const titleWords: ReadonlySet<string> = new Set(sourceTitle.toLowerCase().split(/\W+/).filter((w) => w !== ''));
   const qualifies = (sentence: string): boolean => {
     const words: string[] = sentence.split(/\s+/).map((w) => w.replace(/^\W+|\W+$/g, '')).filter((w) => w !== '');
-    return words.length >= 8
-      && !/\d/.test(sentence)
+    return !/\d/.test(sentence)
       && !words.slice(1).some((w) => /^[A-Z]/.test(w))
       && !sentence.toLowerCase().split(/\W+/).some((w) => titleWords.has(w))
-      && !others.some((page) => page.includes(sentence));
+      && !target.includes(sentence);
   };
+  const sectionIds = (lines: readonly string[]): string[] =>
+    lines.map((line) => line.trim().match(/^<!-- section: (\S+) -->$/)?.[1]).filter((id): id is string => id !== undefined);
   const sourceLines: string[] = source.split('\n');
   const targetLines: string[] = target.split('\n');
-  const anchor: number | undefined = sectionBodyLines(targetLines, 'what-to-expect')[0];
+  const anchor: number | undefined = ['what-to-expect', ...sectionIds(targetLines)].flatMap((id) => sectionBodyLines(targetLines, id))[0];
   if (anchor === undefined) return null;
-  for (const section of PLANT_SECTIONS) {
-    for (const index of sectionBodyLines(sourceLines, section)) {
-      const sentence: string | undefined = sourceLines[index].trim().match(/^.*?[.?!](?=\s|$)/)?.[0];
-      if (sentence === undefined || !qualifies(sentence)) continue;
-      const planted: string[] = targetLines.map((line, i) => (i === anchor ? line + ' ' + sentence : line));
-      return { section, sentence, target: planted.join('\n') };
-    }
-  }
-  return null;
+  const sections: string[] = [...PLANT_SECTIONS, ...sectionIds(sourceLines).filter((id) => !PLANT_SECTIONS.includes(id))];
+  const candidates: Array<{ section: string; sentence: string }> = sections.flatMap((section) =>
+    sectionBodyLines(sourceLines, section)
+      .map((index) => sourceLines[index].trim().match(/^.*?[.?!](?=\s|$)/)?.[0])
+      .filter((sentence): sentence is string => sentence !== undefined && qualifies(sentence))
+      .map((sentence) => ({ section, sentence })),
+  );
+  const pick = candidates.find((c) => !others.some((page) => page.includes(c.sentence))) ?? candidates[0];
+  if (pick === undefined) return null;
+  const planted: string[] = targetLines.map((line, i) => (i === anchor ? line + ' ' + pick.sentence : line));
+  return { section: pick.section, sentence: pick.sentence, target: planted.join('\n') };
 }
 
 // FIXTURE finalize write-back (plan I6): the image-prop-wiring Step 5 shape
