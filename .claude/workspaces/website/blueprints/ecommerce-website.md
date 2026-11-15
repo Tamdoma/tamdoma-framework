@@ -1542,6 +1542,7 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 ### Required Skills
 | Skill | Status | Category | Notes |
 |-------|--------|----------|-------|
+| arch-research-keywords | Exists | architecture | `/.claude/arch-research-keywords/` |
 | arch-create-ia | Exists | architecture | Running in ECOMMERCE scope |
 | arch-create-wireframe | Exists | architecture | Section lists per template type |
 | test-audit-technical-seo | Exists | testing | v2.0.0 with planning mode + product schema |

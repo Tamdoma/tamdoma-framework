@@ -1671,6 +1671,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 ### Required Skills
 | Skill | Status | Category | Notes |
 |-------|--------|----------|-------|
+| arch-research-keywords | Exists | architecture | `/.claude/arch-research-keywords/` |
 | arch-create-ia | Exists | architecture | `/.claude/arch-create-ia/` |
 | arch-create-wireframe | Exists | architecture | `/.claude/arch-create-wireframe/` |
 | test-audit-technical-seo | Exists | testing | `/.claude/test-audit-technical-seo/` (v2.0.0 with planning mode) |
