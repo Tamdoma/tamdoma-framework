@@ -23,6 +23,10 @@ phases:
     skill: arch-research-keywords
     checkpoint: false
     route: ecommerce
+  - name: competition-research
+    skill: arch-extract-competition-data
+    checkpoint: false
+    route: ecommerce
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true
@@ -331,6 +335,15 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
+│              PHASE 1c: COMPETITION RESEARCH                     │
+│  • Skill: arch-extract-competition-data (route: ecommerce)      │
+│  • Reads Google pages 1-2 per head term, no place               │
+│  • Runs in the operator's Chrome, one search at a time          │
+│  • No checkpoint                                                │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
 │               PHASE 2: INFORMATION ARCHITECTURE                  │
 │  • Skill: arch-create-ia (scope: ECOMMERCE)                     │
 │  • Catalog taxonomy, commerce pages, buying guides, URL design   │
@@ -531,6 +544,7 @@ content-writing (no checkpoint)
 | 1 | info-gathering | manual | — | — | Yes |
 | 1r | info-gathering-research | write-research-voc | — | deliverable | No |
 | 1k | keyword-research | arch-research-keywords | — | deliverable | No |
+| 1c | competition-research | arch-extract-competition-data | — | deliverable | No |
 | 2 | information-architecture | arch-create-ia | — | deliverable + checkpoint | Yes |
 | 2b | wireframing | arch-create-wireframe | — | deliverable | No |
 | 2c | seo-planning | test-audit-technical-seo (planning) | — | deliverable + checkpoint | No |
@@ -736,6 +750,30 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`: head terms per department and category for the store's area, the homepage term and page queries (no town phrases on this route)
 
 **DataForSEO cost:** The skill calls the paid DataForSEO `keyword-ideas` and `search-volume` commands, so both DataForSEO names must be in the project `.env`. Every call carries `--max-cost` set to `max_cost_usd_per_call` in the skill settings ($1.00). A rerun reuses the saved answers in the run folder at $0. The execution log records the spend.
+
+---
+
+### Phase 1c: Competition Research
+- **YAML:** `competition-research`
+- **Skill:** arch-extract-competition-data
+- **Route:** `ecommerce`
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Read who ranks on Google result pages 1 and 2 for each page's head term, with no place, before information architecture
+
+**Input:**
+- `phrases_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml` (from Phase 1k)
+
+**Handoff outputs:**
+- `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/competition/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml`: competitor hosts and paths per page head term and the skipped reads per page
+- `/.spec/workspaces/[workspace]/deliverables/architecture/competition/reads/`: one file per search, results 1-20 as host and path
+
+**Prerequisite:** The operator's Chrome is open, signed in to Google and connected to claude-in-chrome.
+
+**Google reads:** The skill runs Google searches in the operator's Chrome one at a time, so they show in the operator's Google activity. Every head term is read with no place (no city reads on this route). A CAPTCHA stops searching. Saved reads stay, and the report lists the skipped reads per page. The operator starts the `targeted` route to reread only the skipped reads.
 
 ---
 
@@ -1228,6 +1266,7 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 | 1 | (manual) | system | Operator-supplied or agent-filled files |
 | 1r | write-research-voc | artifact | /.spec/shared/business/voc/research.md |
 | 1k | arch-research-keywords | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml |
+| 1c | arch-extract-competition-data | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml |
 | 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ia/ |
 | 2b | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
 | 4 | write-content (prep) | artifact | Content plan + batch assignments |
@@ -1279,8 +1318,19 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 
 **Failure action:** block
 
-### Phase 1k → Phase 2
+### Phase 1k → Phase 1c (Competition Research)
 **Context to pass:**
+- `phrases_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml` (head terms that feed the reads)
+- `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/competition/`
+
+**Validation criteria:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml` exists
+
+**Failure action:** block
+
+### Phase 1c → Phase 2
+**Context to pass:**
+- Competition report at `/.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml` (`competition_report_path`)
 - Search phrases at `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`
 - Customer quotes at `/.spec/shared/business/voc/research.md`
 - Business name and model (B2C/DTC/Marketplace/B2B Commerce)
@@ -1291,6 +1341,7 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 
 **Validation criteria:**
 - `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml` exists
+- `/.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml` exists
 - `/.spec/shared/business/business/info.md` exists and has e-commerce model
 - `/.spec/shared/business/products/catalog-overview.md` exists with at least one department
 - At least one sample product defined in `/.spec/shared/business/products/sample-products/`
@@ -1543,6 +1594,7 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 | Skill | Status | Category | Notes |
 |-------|--------|----------|-------|
 | arch-research-keywords | Exists | architecture | `/.claude/arch-research-keywords/` |
+| arch-extract-competition-data | Exists | architecture | `/.claude/arch-extract-competition-data/` |
 | arch-create-ia | Exists | architecture | Running in ECOMMERCE scope |
 | arch-create-wireframe | Exists | architecture | Section lists per template type |
 | test-audit-technical-seo | Exists | testing | v2.0.0 with planning mode + product schema |
