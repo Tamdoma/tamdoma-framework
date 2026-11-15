@@ -3,6 +3,7 @@
 // Usage: bun plan-keywords.ts --business <dir> --route local|national|ecommerce --serp-list <file> --ads-list <file> --out <dir> [--office <name>]
 // Writes <out>/plan.yaml, then <out>/ideas-tasks.json, only after every check passes. A halt writes nothing.
 // Exit 0 printing `area: <name> <code>` first. Exit 1 printing `plan-keywords: <CODE>: <detail>`. Exit 2 on bad usage.
+import { mkdirSync } from 'fs';
 import * as path from 'path';
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { readLocationRows } from '../../admin-add-business-records/scripts/business-facts';
@@ -22,6 +23,7 @@ if (import.meta.main) {
     });
     const tasks = ideasTasks(plan, settings);
     const out = resolveRepoPathField(args.out);
+    mkdirSync(out, { recursive: true });
     writeAtomic(path.join(out, 'plan.yaml'), toYaml(plan));
     writeAtomic(path.join(out, 'ideas-tasks.json'), `${JSON.stringify(tasks, null, 2)}\n`);
     return [
