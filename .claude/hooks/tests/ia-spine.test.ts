@@ -13,6 +13,9 @@
  * - without the confirmation the shared Buffalo/Sanborn phone stops the build with nothing saved
  * - the Sanborn secondary category "Service establishment" is shown for confirmation and saved
  * - the synthetic national and e-commerce business folders are marked synthetic and pass the check
+ * - trust-facts-record: build-trust-facts.ts turns the hand-written Buffalo trust confirmation into
+ *   facts/trust.yaml holding only the confirmed facts, a second build keeps the saved record, and the
+ *   check covers facts/trust.yaml on Buffalo and both synthetic fixtures
  */
 
 import * as fs from 'fs';
@@ -31,10 +34,13 @@ const DFS_FIXTURES = path.join(ROOT, 'integrations', 'tests', 'fixtures', 'dataf
 const SCRIPTS = path.join(ROOT, '.claude', 'skills', 'admin-add-business-records', 'scripts');
 const BUILD = path.join(SCRIPTS, 'build-gbp-profiles.ts');
 const CHECK = path.join(SCRIPTS, 'check-business-facts.ts');
+const BUILD_TRUST = path.join(SCRIPTS, 'build-trust-facts.ts');
 const BUFFALO = path.join(FIXTURES, 'buffalo');
 const OFFICES = path.join(BUFFALO, 'offices.yaml');
 const CONFIRMATION = path.join(BUFFALO, 'confirmation.yaml');
 const SAVED_RECORD = path.join(BUFFALO, 'business', 'facts', 'gbp-profiles.yaml');
+const TRUST_CONFIRMATION = path.join(BUFFALO, 'trust-confirmation.yaml');
+const SAVED_TRUST = path.join(BUFFALO, 'business', 'facts', 'trust.yaml');
 
 type ListRow = { location_name: string };
 type ListBody = { tasks: { result: ListRow[] }[] };
@@ -304,6 +310,44 @@ describe('stage 1: records', () => {
       }
       const checked = check(business, fixture, lists);
       expect(checked.status, checked.stderr).toBe(0);
+    });
+  }
+
+  test('Buffalo trust: the hand-written confirmation builds facts/trust.yaml with only the confirmed facts (trust criteria 3, 4)', async () => {
+    const lists = await saveLists();
+    const business = path.join(tempDir('trust'), 'business');
+    fs.cpSync(path.join(BUFFALO, 'business'), business, { recursive: true });
+    fs.rmSync(path.join(business, 'facts', 'trust.yaml'));
+    const built = run(BUILD_TRUST, ['--confirm', TRUST_CONFIRMATION, '--business', business]);
+    expect(built.status, built.stderr).toBe(0);
+    expect(load(built.stdout)).toEqual(load(fs.readFileSync(SAVED_TRUST, 'utf8')));
+    for (const unconfirmed of ['Written service warranty', 'Bed bug services guaranteed']) {
+      expect(built.stdout, `${unconfirmed} left out`).not.toContain(unconfirmed);
+    }
+    fs.writeFileSync(path.join(business, 'facts', 'trust.yaml'), built.stdout, 'utf8');
+    const checked = check(business, 'local', lists);
+    expect(checked.status, checked.stderr).toBe(0);
+    expect(checked.stdout.split('\n')).toContain('checked facts/trust.yaml');
+  });
+
+  test('Buffalo trust: a second build keeps the saved facts/trust.yaml (trust criterion 3)', () => {
+    const before = fs.readFileSync(SAVED_TRUST, 'utf8');
+    const refused = run(BUILD_TRUST, ['--confirm', TRUST_CONFIRMATION, '--business', path.join(BUFFALO, 'business')]);
+    expect(refused.status, refused.stdout + refused.stderr).toBe(1);
+    expect(refused.stderr).toContain('RECORD_EXISTS');
+    expect(refused.stdout).toBe('');
+    expect(fs.readFileSync(SAVED_TRUST, 'utf8')).toBe(before);
+  });
+
+  for (const [fixture, scope] of [['buffalo', 'local'], ['national', 'national'], ['ecommerce', 'ecommerce']] as const) {
+    test(`records stage checks facts/trust.yaml on the ${fixture} fixture (trust criteria 4, 5)`, async () => {
+      const lists = await saveLists();
+      const business = path.join(FIXTURES, fixture, 'business');
+      const trust = fs.readFileSync(path.join(business, 'facts', 'trust.yaml'), 'utf8');
+      if (fixture !== 'buffalo') expect(trust.toLowerCase(), `${fixture} trust.yaml marked synthetic`).toContain('synthetic');
+      const checked = check(business, scope, lists);
+      expect(checked.status, checked.stderr).toBe(0);
+      expect(checked.stdout.split('\n')).toContain('checked facts/trust.yaml');
     });
   }
 
