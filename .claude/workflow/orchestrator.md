@@ -43,7 +43,7 @@ Skills use flat category prefixes. Each prefix maps to a workspace and principle
 
 | Prefix | Category | Workspace Path | Principles | Example Skills |
 |--------|----------|----------------|------------|----------------|
-| arch | architecture | `/.spec/architecture/` | `_principles/principles-arch.md` | arch-create-analytics-config, arch-create-ia |
+| arch | architecture | `/.spec/architecture/` | `_principles/principles-arch.md` | arch-create-analytics-config, arch-create-ia, arch-research-keywords |
 | meta | meta | `/.spec/meta/` | `_principles/principles-meta.md` | meta-create-blueprint, meta-create-skill |
 | design | design | `/.spec/design/` | `_principles/principles-design.md` | design-create-design-system, design-create-mockup, design-create-components |
 | dev | development | `/.spec/development/` | `_principles/principles-dev.md` | dev-build-astro |
