@@ -66,6 +66,9 @@ const TYPE_RULES: readonly TypeRule[] = [
   { types: ['CUSTOM'], unitType: 'custom-page', scope: 'All' },
 ];
 
+// The IA pageType values (arch-create-ia/kit/contracts.md pageType Values).
+export const PAGE_TYPES: readonly string[] = [...new Set(TYPE_RULES.flatMap((rule: TypeRule) => rule.types)), 'SECONDARY'];
+
 const OUTPUT_DIRS: Readonly<Record<UnitType, string>> = {
   'core-homepage': 'core-pages',
   'core-about': 'core-pages',

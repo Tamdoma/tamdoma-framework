@@ -1,8 +1,9 @@
 // Types, parsers and readers for the business facts records under <business>/facts/:
-// gbp-profiles.yaml, services.yaml and market.yaml.
+// gbp-profiles.yaml, services.yaml, market.yaml and trust.yaml.
 import { existsSync, readFileSync } from 'fs';
 import * as path from 'path';
 import { CORE_SCHEMA, YAMLException, load } from 'js-yaml';
+import { PAGE_TYPES } from '../../write-content/scripts/map-unit-types';
 
 export type GbpOffice = {
   name: string;
@@ -19,6 +20,14 @@ export type MarketFacts = {
   read_place?: string;
   business_model?: 'B2B' | 'B2C' | 'B2B2C' | 'D2C';
   ecommerce_model?: 'B2C' | 'DTC' | 'MARKETPLACE' | 'B2B';
+};
+export type TrustDisclosure = { text: string; page_types: string[] };
+export type TrustFacts = {
+  licences: string[];
+  insurance: string[];
+  guarantees: string[];
+  pricing_stance: string | null;
+  disclosures: TrustDisclosure[];
 };
 export type LocationLists = { serp: ReadonlySet<string>; ads: ReadonlySet<string> };
 
@@ -39,12 +48,15 @@ export class BusinessFactsError extends Error {
 export const GBP_FILE = 'facts/gbp-profiles.yaml';
 export const SERVICES_FILE = 'facts/services.yaml';
 export const MARKET_FILE = 'facts/market.yaml';
+export const TRUST_FILE = 'facts/trust.yaml';
 
 const OFFICE_TYPES = ['plb', 'sab'] as const;
 const BUSINESS_MODELS = ['B2B', 'B2C', 'B2B2C', 'D2C'] as const;
 const ECOMMERCE_MODELS = ['B2C', 'DTC', 'MARKETPLACE', 'B2B'] as const;
 const SERVICES_KEYS = ['always_page', 'never_page', 'aliases'] as const;
 const MARKET_KEYS = ['read_place', 'business_model', 'ecommerce_model'] as const;
+const TRUST_KEYS = ['licences', 'insurance', 'guarantees', 'pricing_stance', 'disclosures'] as const;
+const DISCLOSURE_KEYS = ['text', 'page_types'] as const;
 
 export type Yaml = ReturnType<typeof load>;
 export type YamlRecord = Record<string, Yaml>;
@@ -64,9 +76,9 @@ function textList(value: Yaml, file: string, where: string): string[] {
   return value;
 }
 
-function refuseUnknownKeys(record: YamlRecord, known: readonly string[], file: string): void {
+function refuseUnknownKeys(record: YamlRecord, known: readonly string[], file: string, prefix: string = ''): void {
   const unknown = Object.keys(record).find((key: string) => !known.includes(key));
-  if (unknown !== undefined) throw new BusinessFactsError('UNKNOWN_KEY', `${file}: ${unknown}: unknown key; allowed ${known.join('|')}`);
+  if (unknown !== undefined) throw new BusinessFactsError('UNKNOWN_KEY', `${file}: ${prefix}${unknown}: unknown key; allowed ${known.join('|')}`);
 }
 
 // CORE_SCHEMA keeps dates and other plain scalars as strings.
@@ -147,6 +159,43 @@ export function parseMarketFacts(value: Yaml): MarketFacts {
   };
 }
 
+function parseDisclosure(value: Yaml, index: number): TrustDisclosure {
+  const where = `disclosures[${index}]`;
+  if (!isRecord(value)) throw invalid(TRUST_FILE, where, 'must be a mapping with text and page_types');
+  refuseUnknownKeys(value, DISCLOSURE_KEYS, TRUST_FILE, `${where}.`);
+  if (!isText(value.text)) throw invalid(TRUST_FILE, `${where}.text`, 'must be a non-blank string');
+  const pageTypes = value.page_types;
+  if (!Array.isArray(pageTypes) || pageTypes.length === 0) throw invalid(TRUST_FILE, `${where}.page_types`, 'must be a non-empty list of pageType values');
+  if (!pageTypes.every((entry: Yaml): entry is string => oneOf(PAGE_TYPES, entry))) {
+    const unknown = pageTypes.find((entry: Yaml) => !oneOf(PAGE_TYPES, entry));
+    throw invalid(TRUST_FILE, `${where}.page_types`, `"${String(unknown)}" is not a pageType; allowed ${PAGE_TYPES.join('|')}`);
+  }
+  return { text: value.text, page_types: pageTypes };
+}
+
+export function parseTrustFacts(value: Yaml): TrustFacts {
+  if (!isRecord(value)) throw invalid(TRUST_FILE, 'trust', 'must be a mapping with at least one fact');
+  refuseUnknownKeys(value, TRUST_KEYS, TRUST_FILE);
+  const list = (key: string): string[] => {
+    if (value[key] === undefined) return [];
+    const parsed = textList(value[key], TRUST_FILE, key);
+    if (parsed.length === 0) throw invalid(TRUST_FILE, key, 'must not be empty');
+    return parsed;
+  };
+  const { pricing_stance: stance, disclosures } = value;
+  if (stance !== undefined && !isText(stance)) throw invalid(TRUST_FILE, 'pricing_stance', 'must be a non-blank string');
+  if (disclosures !== undefined && (!Array.isArray(disclosures) || disclosures.length === 0)) {
+    throw invalid(TRUST_FILE, 'disclosures', 'must be a non-empty list of mappings');
+  }
+  return {
+    licences: list('licences'),
+    insurance: list('insurance'),
+    guarantees: list('guarantees'),
+    pricing_stance: stance ?? null,
+    disclosures: disclosures === undefined ? [] : disclosures.map(parseDisclosure)
+  };
+}
+
 export function checkReadPlace(place: string, lists: LocationLists, file: string, where: string): void {
   const missing = (['serp', 'ads'] as const).filter((list: 'serp' | 'ads') => !lists[list].has(place));
   if (missing.length > 0) {
@@ -188,6 +237,11 @@ export function readServicesFacts(businessDir: string): ServicesFacts {
 
 export function readMarketFacts(businessDir: string): MarketFacts {
   return parseMarketFacts(factsFileExists(businessDir, MARKET_FILE) ? readFactsYaml(businessDir, MARKET_FILE) : null);
+}
+
+export function readTrustFacts(businessDir: string): TrustFacts {
+  if (!factsFileExists(businessDir, TRUST_FILE)) return { licences: [], insurance: [], guarantees: [], pricing_stance: null, disclosures: [] };
+  return parseTrustFacts(readFactsYaml(businessDir, TRUST_FILE));
 }
 
 export function readLocationNames(listFile: string): ReadonlySet<string> {
