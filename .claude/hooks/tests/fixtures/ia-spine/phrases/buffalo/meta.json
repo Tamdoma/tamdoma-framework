@@ -1,0 +1,60 @@
+{
+  "case": "buffalo",
+  "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-phrases.ts --case buffalo",
+  "source_revision": "67d54f54f866a1c89b290b722b01ee0031a64efb",
+  "recorded_at": "2026-11-15T21:39:07.852Z",
+  "claude_version": "2.1.325 (Claude Code)",
+  "workspace": "website",
+  "blueprint": "local-business-website",
+  "phase": "keyword-research",
+  "skill": "arch-research-keywords",
+  "parent_pin": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "child_pin": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "session_id": "4066b29e-858f-486e-8fa8-a11f52489c8e",
+  "model_usage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 541,
+      "cacheReadInputTokens": 44333,
+      "cacheCreationInputTokens": 22458,
+      "webSearchRequests": 0,
+      "costUSD": 0.0996833,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 22458,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-5": {
+      "inputTokens": 24,
+      "outputTokens": 12135,
+      "cacheReadInputTokens": 583625,
+      "cacheCreationInputTokens": 66629,
+      "webSearchRequests": 0,
+      "costUSD": 0.6926659999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 4327,
+      "cacheCreationEphemeral5mInputTokens": 66629,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "total_cost_usd": 0.7923492999999999,
+  "wall_ms": 148147,
+  "dataforseo": {
+    "cost_usd": 0.36,
+    "requests": 4
+  }
+}
