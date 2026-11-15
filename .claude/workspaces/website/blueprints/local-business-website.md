@@ -20,6 +20,10 @@ phases:
     skill: write-research-voc
     checkpoint: false
     route: local
+  - name: keyword-research
+    skill: arch-research-keywords
+    checkpoint: false
+    route: default
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true
@@ -336,6 +340,15 @@ End-to-end workflow for creating a website for a local business with physical lo
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
+│              PHASE 1k: KEYWORD RESEARCH                          │
+│  • Skill: arch-research-keywords (route: default)                │
+│  • Pulls keyword ideas and volumes from DataForSEO               │
+│  • Saves phrases per service and place, homepage and towns       │
+│  • No checkpoint                                                 │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
 │               PHASE 2: INFORMATION ARCHITECTURE                  │
 │  • Skill: arch-create-ia                                        │
 │  • Creates site structure, URL hierarchy, navigation             │
@@ -541,6 +554,7 @@ content-writing (no checkpoint)
 | `project-init` | manual | system | Yes |
 | `info-gathering` | manual | user | Yes |
 | `info-gathering-research` | write-research-voc | skill | No |
+| `keyword-research` | arch-research-keywords | skill | No |
 | `information-architecture` | arch-create-ia | skill | Yes |
 | `wireframing` | arch-create-wireframe | skill | No |
 | `seo-planning` | test-audit-technical-seo | planning | No |
@@ -589,7 +603,7 @@ content-writing (no checkpoint)
 | `seo-audit-call` | manual | system | Yes |
 | `url-indexing` | dev-index-urls | skill | Yes |
 
-**Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `information-architecture`, making phase 1r→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
+**Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `keyword-research`, making phase 1r→1k a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
 **Extension point.** `emdash-cms` may attach after `site-client-review`. When the operator selects it, the six launch phases run between `site-client-review` and `deployment-go-live`. The on-demand `go-live-checks` route runs right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
 
@@ -728,6 +742,29 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - `NO_AREA_FACTS <place>`: no outside fact was found for that place
 - `OWNER_CONFLICT <place> <subject>`: an outside source disagrees with the owner's claim; the owner decides
 - `AREA_FACTS_FAILED <reason>`: the facts pass failed; `voc/research.md` and any earlier `facts/local.md` are untouched
+
+---
+
+### Phase 1k: Keyword Research
+- **YAML:** `keyword-research`
+- **Skill:** arch-research-keywords
+- **Route:** `default`
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Find the search phrases for each service and office place, the homepage and the town pages from real search data, before information architecture
+
+**Input:**
+- `business_data_path`: `/.spec/shared/business/`
+- `serp_list`: `/.spec/shared/dataforseo/locations-us.json`
+- `ads_list`: `/.spec/shared/dataforseo/locations-ads-us.json`
+
+**Handoff outputs:**
+- `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`: head terms per service and office place, the homepage term, town phrases and page queries
+
+**DataForSEO cost:** The skill calls the paid DataForSEO `keyword-ideas` and `search-volume` commands, so both DataForSEO names must be in the project `.env`. Every call carries `--max-cost` set to `max_cost_usd_per_call` in the skill settings ($1.00). A rerun reuses the saved answers in the run folder at $0. The execution log records the spend.
 
 ---
 
@@ -1287,6 +1324,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 | 0 | (manual) | system | /.spec/shared/business/ structure |
 | 1 | (manual) | user | Operator-supplied or agent-filled files |
 | 1r | write-research-voc | artifact | /.spec/shared/business/voc/research.md |
+| 1k | arch-research-keywords | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml |
 | 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ |
 | 2b | arch-create-wireframe | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/wireframes/ |
 | 2c | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
@@ -1329,8 +1367,21 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 
 **Failure action:** block
 
-### Phase 1r → Phase 2
+### Phase 1r → Phase 1k (Keyword Research)
 **Context to pass:**
+- `business_data_path`: `/.spec/shared/business/`
+- `serp_list` and `ads_list`: the saved lists in `/.spec/shared/dataforseo/`
+- `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/`
+
+**Validation criteria:**
+- `/.spec/shared/business/business/info.md` exists
+- `/.spec/shared/dataforseo/locations-us.json` and `locations-ads-us.json` exist
+
+**Failure action:** block
+
+### Phase 1k → Phase 2
+**Context to pass:**
+- Search phrases at `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`
 - Customer quotes at `/.spec/shared/business/voc/research.md`
 - Place facts at `/.spec/shared/business/facts/local.md`
 - Business name and type (PLB or SAB)
@@ -1340,6 +1391,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 - Goals and KPIs
 
 **Validation criteria:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml` exists
 - `/.spec/shared/business/business/info.md` exists and has business type
 - At least one location or service area defined
 - Goals defined

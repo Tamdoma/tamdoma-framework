@@ -19,6 +19,10 @@ phases:
     skill: write-research-voc
     checkpoint: false
     route: default
+  - name: keyword-research
+    skill: arch-research-keywords
+    checkpoint: false
+    route: national-brand
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true
@@ -319,6 +323,15 @@ End-to-end workflow for creating a website for a national brand: SaaS, e-commerc
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
+│              PHASE 1k: KEYWORD RESEARCH                          │
+│  • Skill: arch-research-keywords (route: national-brand)         │
+│  • Pulls keyword ideas and volumes from DataForSEO               │
+│  • Saves phrases per service, solution, industry and homepage    │
+│  • No checkpoint                                                 │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
 │               PHASE 2: INFORMATION ARCHITECTURE                  │
 │  • Skill: arch-create-ia (scope: NATIONAL)                      │
 │  • Solution hierarchy, industry verticals, content hubs          │
@@ -518,6 +531,7 @@ content-writing (no checkpoint)
 | `project-init` | manual | system | Yes |
 | `info-gathering` | manual | user | Yes |
 | `info-gathering-research` | write-research-voc | skill | No |
+| `keyword-research` | arch-research-keywords | skill | No |
 | `information-architecture` | arch-create-ia | skill | Yes |
 | `wireframing` | arch-create-wireframe | skill | No |
 | `seo-planning` | test-audit-technical-seo | planning | No |
@@ -563,7 +577,7 @@ content-writing (no checkpoint)
 | `seo-audit-call` | manual | system | Yes |
 | `url-indexing` | dev-index-urls | skill | Yes |
 
-**Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `information-architecture`, making phase 1r→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
+**Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `keyword-research`, making phase 1r→1k a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
 **Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `deployment-go-live`. The on-demand `go-live-checks` route runs right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
 
@@ -691,6 +705,29 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Reuse and refresh:** The skill compares the saved file's scope (offer, audience, market) with the current business folder. The same scope reuses the file and writes nothing. A changed scope, or a refresh the operator asked for, rebuilds it.
 
 **Empty result:** When no customer words are found, the file is saved with empty `entries` and every source tried with its reason. Writing then stops for the operator: `content-writing-prep` halts `NO_CUSTOMER_WORDS` unless its handoff carries `no_customer_words_approval`.
+
+---
+
+### Phase 1k: Keyword Research
+- **YAML:** `keyword-research`
+- **Skill:** arch-research-keywords
+- **Route:** `national-brand`
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Find the search phrases for each service, solution and industry and the homepage from real search data, before information architecture
+
+**Input:**
+- `business_data_path`: `/.spec/shared/business/`
+- `serp_list`: `/.spec/shared/dataforseo/locations-us.json`
+- `ads_list`: `/.spec/shared/dataforseo/locations-ads-us.json`
+
+**Handoff outputs:**
+- `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`: head terms per service, solution and industry for the national area, the homepage term and page queries (no town phrases on this route)
+
+**DataForSEO cost:** The skill calls the paid DataForSEO `keyword-ideas` and `search-volume` commands, so both DataForSEO names must be in the project `.env`. Every call carries `--max-cost` set to `max_cost_usd_per_call` in the skill settings ($1.00). A rerun reuses the saved answers in the run folder at $0. The execution log records the spend.
 
 ---
 
@@ -1227,6 +1264,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 | 0 | (manual) | system | /.spec/shared/business/ structure |
 | 1 | (manual) | user | Operator-supplied or agent-filled files |
 | 1r | write-research-voc | artifact | /.spec/shared/business/voc/research.md |
+| 1k | arch-research-keywords | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml |
 | 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ia/ |
 | 2b | arch-create-wireframe | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/wireframes/ |
 | 2c | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
@@ -1269,8 +1307,21 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 
 **Failure action:** block
 
-### Phase 1r → Phase 2
+### Phase 1r → Phase 1k (Keyword Research)
 **Context to pass:**
+- `business_data_path`: `/.spec/shared/business/`
+- `serp_list` and `ads_list`: the saved lists in `/.spec/shared/dataforseo/`
+- `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/`
+
+**Validation criteria:**
+- `/.spec/shared/business/business/info.md` exists
+- `/.spec/shared/dataforseo/locations-us.json` and `locations-ads-us.json` exist
+
+**Failure action:** block
+
+### Phase 1k → Phase 2
+**Context to pass:**
+- Search phrases at `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`
 - Customer quotes at `/.spec/shared/business/voc/research.md`
 - Business name and model (B2B/B2C/B2B2C/D2C)
 - Solution categories and details
@@ -1279,6 +1330,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 - Goals and KPIs
 
 **Validation criteria:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml` exists
 - `/.spec/shared/business/business/info.md` exists and has business model
 - At least one solution defined in `/.spec/shared/business/solutions/`
 - At least one industry defined in `/.spec/shared/business/industries/`
