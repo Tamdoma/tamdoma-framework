@@ -226,6 +226,24 @@ describe('stage 1: records', () => {
     expect(stops.some((line: string) => line.replace(/\D/g, '').includes('7168002847')), stopped.stderr).toBe(true);
   });
 
+  test('the first Buffalo build shows every office fact for confirmation while withholding YAML (B-F1)', async () => {
+    const lists = await saveLists();
+    const proposed = build(lists, null);
+    expect(proposed.status).toBe(1);
+    expect(proposed.stdout).toBe('');
+    const profiles = load(fs.readFileSync(SAVED_RECORD, 'utf8')) as GbpProfiles;
+    for (const office of profiles.offices) {
+      const item = listing(office.name);
+      const summaries: string[] = proposed.stderr.split('\n').filter((line: string) => line.includes(office.name) && line.includes(item.category));
+      expect(summaries.length, proposed.stderr).toBe(1);
+      const summary: string = summaries[0]!;
+      expect(summary).toContain(office.place_id);
+      expect(summary).toContain(office.office_type);
+      expect(summary).toContain(office.read_place);
+      for (const category of item.additional_categories ?? []) expect(summary).toContain(category);
+    }
+  });
+
   test('a confirmation that leaves Sanborn out still stops for Sanborn (criterion 3)', async () => {
     const lists = await saveLists();
     const partial = writeConfirmation('offices:\n  buffalo-ny:\n    place_id: ChIJs1WF1tt80G0RbtlXTVjq0pc\n');
