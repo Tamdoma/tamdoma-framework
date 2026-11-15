@@ -30,26 +30,26 @@ export class KeywordResearchError extends Error {
 
 // ---------- shapes: one parser per file, failing with the file and the field path ----------
 
-type Bad = (where: string, detail: string) => never;
-type Shape<T> = (value: Yaml, where: string, bad: Bad) => T;
-type Out<X> = X extends Shape<infer T> ? T : never;
+export type Bad = (where: string, detail: string) => never;
+export type Shape<T> = (value: Yaml, where: string, bad: Bad) => T;
+export type Out<X> = X extends Shape<infer T> ? T : never;
 type Flat<T> = { [K in keyof T]: T[K] };
 // A field whose shape may yield undefined is an optional key.
 type Parsed<S> = Flat<
   { [K in keyof S as undefined extends Out<S[K]> ? never : K]: Out<S[K]> } & { [K in keyof S as undefined extends Out<S[K]> ? K : never]?: Exclude<Out<S[K]>, undefined> }
 >;
 
-const str: Shape<string> = (value, where, bad) => (typeof value === 'string' ? value : bad(where, 'must be a string'));
-const text: Shape<string> = (value, where, bad) => (isText(value) ? value : bad(where, 'must be a non-blank string'));
-const num: Shape<number> = (value, where, bad) => (typeof value === 'number' && Number.isFinite(value) ? value : bad(where, 'must be a number'));
+export const str: Shape<string> = (value, where, bad) => (typeof value === 'string' ? value : bad(where, 'must be a string'));
+export const text: Shape<string> = (value, where, bad) => (isText(value) ? value : bad(where, 'must be a non-blank string'));
+export const num: Shape<number> = (value, where, bad) => (typeof value === 'number' && Number.isFinite(value) ? value : bad(where, 'must be a number'));
 const nullableNum: Shape<number | null> = (value, where, bad) => (value === null ? null : num(value, where, bad));
-const bool: Shape<boolean> = (value, where, bad) => (typeof value === 'boolean' ? value : bad(where, 'must be true or false'));
+export const bool: Shape<boolean> = (value, where, bad) => (typeof value === 'boolean' ? value : bad(where, 'must be true or false'));
 const nullableText: Shape<string | null> = (value, where, bad) => (value === null ? null : text(value, where, bad));
 const oneOf =
   <T extends string>(values: readonly T[]): Shape<T> =>
   (value, where, bad) =>
     typeof value === 'string' && (values as readonly string[]).includes(value) ? (value as T) : bad(where, `must be one of ${values.join('|')}`);
-const list =
+export const list =
   <T>(item: Shape<T>): Shape<T[]> =>
   (value, where, bad) =>
     Array.isArray(value) ? value.map((entry: Yaml, index: number) => item(entry, `${where}[${index}]`, bad)) : bad(where, 'must be a list');
@@ -61,7 +61,7 @@ const nullable =
   <T>(item: Shape<T>): Shape<T | null> =>
   (value, where, bad) =>
     value === null ? null : item(value, where, bad);
-const optional =
+export const optional =
   <T>(item: Shape<T>): Shape<T | undefined> =>
   (value, where, bad) =>
     value === undefined ? undefined : item(value, where, bad);
@@ -73,7 +73,7 @@ const mapOf =
       : bad(where, 'must be a mapping');
 const keyPath = (where: string, key: string): string => (where === '' ? key : `${where}.${key}`);
 // Keys are written in field order; an absent optional field stays absent. Undeclared keys are ignored (vendor answers).
-const openObject =
+export const openObject =
   <S extends Record<string, Shape<unknown>>>(fields: S): Shape<Parsed<S>> =>
   (value, where, bad) => {
     if (!isRecord(value)) return bad(where, 'must be a mapping');
@@ -81,7 +81,7 @@ const openObject =
     return Object.fromEntries(entries.filter(([, parsed]: [string, unknown]) => parsed !== undefined)) as Parsed<S>;
   };
 // Files keyword research writes: an undeclared key is refused.
-const object =
+export const object =
   <S extends Record<string, Shape<unknown>>>(fields: S): Shape<Parsed<S>> =>
   (value, where, bad) => {
     const allowed = Object.keys(fields);
@@ -90,7 +90,7 @@ const object =
     return openObject(fields)(value, where, bad);
   };
 
-const fieldInvalid =
+export const fieldInvalid =
   (file: string): Bad =>
   (where, detail) => {
     throw new BusinessFactsError('FIELD_INVALID', `${file}: ${where}: ${detail}; rerun keyword research`);
@@ -171,9 +171,9 @@ export const readPlan = (file: string): Plan => PLAN_SHAPE(readYamlFile(file), '
 export const slugify = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wordPattern = (name: string): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(name)}(?![\\p{L}\\p{N}])`, 'giu');
-const hasWord = (haystack: string, name: string): boolean => wordPattern(name).test(haystack);
+export const hasWord = (haystack: string, name: string): boolean => wordPattern(name).test(haystack);
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
-const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+export const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const segments = (place: string): string[] => place.split(',');
 export const cityOf = (place: string): string => segments(place)[0]!;
 const stateAndCountry = (place: string): string => segments(place).slice(-2).join(',');
@@ -318,11 +318,16 @@ export function inferArea(business: string, settings: Settings, lists: Lists): s
 
 // ---------- geo areas (D11) ----------
 
-const USPS_CODES: readonly string[] = [
-  'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN',
-  'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA',
-  'WV', 'WI', 'WY'
-];
+export const USPS_STATES = {
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
+  DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa',
+  KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
+  MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico',
+  NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island',
+  SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington',
+  WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
+} as const satisfies Record<string, string>;
+const USPS_CODES: readonly string[] = Object.keys(USPS_STATES);
 
 // Bullets and table rows (not a header or separator) in file order.
 function geoAreaTexts(content: string): string[] {
