@@ -11,3 +11,31 @@ Inputs for `.claude/hooks/tests/ia-spine.test.ts`. Stages are listed in `stages.
 - `national/` and `ecommerce/` are synthetic business folders. Every record says so. The national business serves New York, New Jersey and Pennsylvania; the e-commerce shop ships to the United States only.
 - `buffalo/trust-confirmation.yaml` is the hand-written trust confirmation: each claim found on the old buffaloexterminators.com pages (public) with where it was found, marked `confirmed: true` or `false`. `buffalo/business/facts/trust.yaml` is the record `build-trust-facts.ts` writes from it, holding only the confirmed claims.
 - `national/business/facts/trust.yaml` and `ecommerce/business/facts/trust.yaml` are synthetic trust records, each with a disclosure and its page types.
+
+## Stage 2: phrases
+
+Inputs:
+
+- The three case business folders above: `buffalo/business/` (local route), `national/business/` (national route) and `ecommerce/business/` (e-commerce route).
+- `buffalo/business/locations/<office>/geo-areas.md` lists the towns each Buffalo office serves, taken from the archived bed bug page (https://web.archive.org/web/20260409193215/https://buffaloexterminators.com/services/bed-bug-exterminator/, public). "North Buffalo (Buffalo)" has no list row, so the plan logs it as unresolved.
+- `buffalo/business/facts/market.yaml` names the region names in use for the Buffalo area, "Western New York" and "Buffalo Niagara" (sources: Wikipedia "Western New York", UB Regional Institute). "Buffalo Niagara" holds an office city, so the plan refuses it.
+- The SERP and Google Ads location lists, saved as in stage 1.
+
+Recording: one real `arch-research-keywords` run per case, in `phrases/<case>/`:
+
+- `answers/`: every `keyword-ideas-*.json`, `search-volume-*.json` and `manifest-*.json` the run saved.
+- `run/`: `plan.yaml`, `candidates.yaml`, `groups.yaml`, `phrases.yaml` and the execution log `log.md`.
+- `session/`: the child transcript, hook captures, handoff, claude result, resolver draft report and operator values, with the consumer path replaced by `<consumer>`.
+- `meta.json`: capture command, source revision, UTC date, claude version, parent and child pins, model usage, total cost, wall time, and the DataForSEO cost and request count summed from the manifests.
+
+Capture, from a clean committed worktree, one case per run:
+
+```bash
+bun --env-file=<framework>/.env .claude/hooks/tests/fixtures/ia-spine/scripts/capture-phrases.ts --case buffalo|national|ecommerce [--evidence-root <dir>]
+```
+
+The driver archives HEAD into a consumer without this fixture tree or `ia-spine.test.ts`, stages the case business folder at `.spec/shared/business/`, saves the two lists through the real `locations` command over the committed raw answers, drafts the `keyword-research` handoff through the resolver, and runs one session. DataForSEO credentials come from the process environment only.
+
+Restart boundary: files already in `phrases/<case>/answers/` are seeded into the run folder's `answers/` before the session, so DataForSEO reuses them at $0. A failed run saves its answers there too.
+
+Re-record a case when any of these change: the `arch-research-keywords` SKILL.md, subroutines or `data/settings.yaml`; `plan-keywords.ts` or `cut-ideas.ts`; the case business folder; the saved location lists; the skill's model pin; or the DataForSEO `keyword-ideas`, `search-volume` or `locations` command contracts. The replay test fails on a stale plan or candidate list.

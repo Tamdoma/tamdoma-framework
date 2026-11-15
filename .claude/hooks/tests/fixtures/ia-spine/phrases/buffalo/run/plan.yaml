@@ -1,0 +1,186 @@
+route: local
+area:
+  name: New York,United States
+  ads_location_code: 21167
+  location_honored: true
+main_term: pest control
+offerings:
+  - slug: ants
+    name: Ant Control
+    record_phrase: ant control
+    seeds:
+      - ant control
+  - slug: bed-bugs
+    name: Bed Bug Exterminator
+    record_phrase: bed bug exterminator
+    seeds:
+      - bed bug exterminator
+  - slug: bees
+    name: Bee Removal
+    record_phrase: bee removal
+    seeds:
+      - bee removal
+  - slug: cockroaches
+    name: Cockroach Exterminator
+    record_phrase: cockroach exterminator
+    seeds:
+      - cockroach exterminator
+  - slug: fleas
+    name: Flea Exterminator
+    record_phrase: flea exterminator
+    seeds:
+      - flea exterminator
+  - slug: flies
+    name: Fly Exterminator
+    record_phrase: fly exterminator
+    seeds:
+      - fly exterminator
+  - slug: mice
+    name: Mouse Control
+    record_phrase: mouse control
+    seeds:
+      - mouse control
+  - slug: mosquitoes
+    name: Mosquito Exterminator
+    record_phrase: mosquito exterminator
+    seeds:
+      - mosquito exterminator
+  - slug: rats
+    name: Rat Exterminator
+    record_phrase: rat exterminator
+    seeds:
+      - rat exterminator
+  - slug: rodents
+    name: Rodent Control
+    record_phrase: rodent control
+    seeds:
+      - rodent control
+  - slug: ticks
+    name: Tick Exterminator
+    record_phrase: tick exterminator
+    seeds:
+      - tick exterminator
+  - slug: wasps
+    name: Wasp Removal
+    record_phrase: wasp removal
+    seeds:
+      - wasp removal
+offices:
+  - office: buffalo-ny
+    read_place: Buffalo,New York,United States
+    ads_location_code: 1022764
+    uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+  - office: niagara-falls-ny
+    read_place: Niagara Falls,New York,United States
+    ads_location_code: 1023197
+    uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+  - office: sanborn-ny
+    read_place: Sanborn,New York,United States
+    ads_location_code: 1023340
+    uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+regions:
+  - region: Western New York
+    phrase: pest control western new york
+refused_regions:
+  - region: Buffalo Niagara
+    office_city: Buffalo
+towns:
+  - office: buffalo-ny
+    town: Alden
+    read_place: Alden,New York,United States
+    uule: w+CAIQICIcQWxkZW4sTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+  - office: buffalo-ny
+    town: Amherst
+    read_place: Amherst,New York,United States
+    uule: w+CAIQICIeQW1oZXJzdCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+  - office: buffalo-ny
+    town: Cheektowaga
+    read_place: Cheektowaga,New York,United States
+    uule: w+CAIQICIiQ2hlZWt0b3dhZ2EsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+  - office: buffalo-ny
+    town: Clarence
+    read_place: Clarence,New York,United States
+    uule: w+CAIQICIfQ2xhcmVuY2UsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+  - office: buffalo-ny
+    town: Depew
+    read_place: Depew,New York,United States
+    uule: w+CAIQICIcRGVwZXcsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+  - office: buffalo-ny
+    town: East Aurora
+    read_place: East Aurora,New York,United States
+    uule: w+CAIQICIiRWFzdCBBdXJvcmEsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+  - office: buffalo-ny
+    town: Eden
+    read_place: Eden,New York,United States
+    uule: w+CAIQICIbRWRlbixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+  - office: buffalo-ny
+    town: Hamburg
+    read_place: Hamburg,New York,United States
+    uule: w+CAIQICIeSGFtYnVyZyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+  - office: buffalo-ny
+    town: Kaisertown
+    read_place: Kaisertown,New York,United States
+    uule: w+CAIQICIhS2Fpc2VydG93bixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+  - office: buffalo-ny
+    town: Kenmore
+    read_place: Kenmore,New York,United States
+    uule: w+CAIQICIeS2VubW9yZSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+  - office: buffalo-ny
+    town: Lackawanna
+    read_place: Lackawanna,New York,United States
+    uule: w+CAIQICIhTGFja2F3YW5uYSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+  - office: buffalo-ny
+    town: Lancaster
+    read_place: Lancaster,New York,United States
+    uule: w+CAIQICIgTGFuY2FzdGVyLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+  - office: buffalo-ny
+    town: Orchard Park
+    read_place: Orchard Park,New York,United States
+    uule: w+CAIQICIjT3JjaGFyZCBQYXJrLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+  - office: buffalo-ny
+    town: West Seneca
+    read_place: West Seneca,New York,United States
+    uule: w+CAIQICIiV2VzdCBTZW5lY2EsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+  - office: buffalo-ny
+    town: Williamsville
+    read_place: Williamsville,New York,United States
+    uule: w+CAIQICIkV2lsbGlhbXN2aWxsZSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+  - office: niagara-falls-ny
+    town: Grand Island
+    read_place: Grand Island,New York,United States
+    uule: w+CAIQICIjR3JhbmQgSXNsYW5kLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+  - office: niagara-falls-ny
+    town: Lewiston
+    read_place: Lewiston,New York,United States
+    uule: w+CAIQICIfTGV3aXN0b24sTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+  - office: niagara-falls-ny
+    town: Tonawanda
+    read_place: Tonawanda,New York,United States
+    uule: w+CAIQICIgVG9uYXdhbmRhLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+  - office: niagara-falls-ny
+    town: Youngstown
+    read_place: Youngstown,New York,United States
+    uule: w+CAIQICIhWW91bmdzdG93bixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+  - office: sanborn-ny
+    town: East Amherst
+    read_place: East Amherst,New York,United States
+    uule: w+CAIQICIjRWFzdCBBbWhlcnN0LE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+  - office: sanborn-ny
+    town: Gasport
+    read_place: Gasport,New York,United States
+    uule: w+CAIQICIeR2FzcG9ydCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+  - office: sanborn-ny
+    town: Getzville
+    read_place: Getzville,New York,United States
+    uule: w+CAIQICIgR2V0enZpbGxlLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+  - office: sanborn-ny
+    town: Lockport
+    read_place: Lockport,New York,United States
+    uule: w+CAIQICIfTG9ja3BvcnQsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+  - office: sanborn-ny
+    town: Wheatfield
+    read_place: Wheatfield,New York,United States
+    uule: w+CAIQICIhV2hlYXRmaWVsZCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+unresolved_towns:
+  - office: buffalo-ny
+    town: North Buffalo (Buffalo)

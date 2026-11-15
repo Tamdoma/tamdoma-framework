@@ -1,0 +1,45 @@
+route: ecommerce
+area:
+  name: United States
+  ads_location_code: 2840
+  location_honored: false
+main_term: ''
+offerings:
+  - slug: black-tea
+    name: Black Tea
+    record_phrase: black tea
+    seeds:
+      - black tea
+  - slug: green-tea
+    name: Green Tea
+    record_phrase: green tea
+    seeds:
+      - green tea
+  - slug: assam
+    name: Assam
+    record_phrase: assam
+    seeds:
+      - assam
+  - slug: earl-grey
+    name: Earl Grey
+    record_phrase: earl grey
+    seeds:
+      - earl grey
+  - slug: sencha
+    name: Sencha
+    record_phrase: sencha
+    seeds:
+      - sencha
+  - slug: matcha
+    name: Matcha
+    record_phrase: matcha
+    seeds:
+      - matcha
+offices:
+  - office: United States
+    read_place: United States
+    ads_location_code: 2840
+regions: []
+refused_regions: []
+towns: []
+unresolved_towns: []

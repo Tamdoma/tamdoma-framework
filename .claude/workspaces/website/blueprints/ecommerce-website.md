@@ -19,6 +19,10 @@ phases:
     skill: write-research-voc
     checkpoint: false
     route: default
+  - name: keyword-research
+    skill: arch-research-keywords
+    checkpoint: false
+    route: ecommerce
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true
@@ -318,6 +322,15 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
+│              PHASE 1k: KEYWORD RESEARCH                          │
+│  • Skill: arch-research-keywords (route: ecommerce)              │
+│  • Pulls keyword ideas and volumes from DataForSEO               │
+│  • Saves phrases per department, category and homepage           │
+│  • No checkpoint                                                 │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
 │               PHASE 2: INFORMATION ARCHITECTURE                  │
 │  • Skill: arch-create-ia (scope: ECOMMERCE)                     │
 │  • Catalog taxonomy, commerce pages, buying guides, URL design   │
@@ -517,6 +530,7 @@ content-writing (no checkpoint)
 | 0 | project-init | manual | — | — | Yes |
 | 1 | info-gathering | manual | — | — | Yes |
 | 1r | info-gathering-research | write-research-voc | — | deliverable | No |
+| 1k | keyword-research | arch-research-keywords | — | deliverable | No |
 | 2 | information-architecture | arch-create-ia | — | deliverable + checkpoint | Yes |
 | 2b | wireframing | arch-create-wireframe | — | deliverable | No |
 | 2c | seo-planning | test-audit-technical-seo (planning) | — | deliverable + checkpoint | No |
@@ -560,7 +574,7 @@ content-writing (no checkpoint)
 | 6d | seo-audit-call | manual | system | blueprint call | Yes |
 | 6e | url-indexing | dev-index-urls | single dispatch | indexing acceptance + checkpoint | Yes |
 
-**Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `information-architecture`, making phase 1r→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
+**Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `keyword-research`, making phase 1r→1k a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
 **Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `deployment-go-live`. The on-demand `go-live-checks` route runs right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
 
@@ -699,6 +713,29 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Reuse and refresh:** The skill compares the saved file's scope (offer, audience, market) with the current business folder. The same scope reuses the file and writes nothing. A changed scope, or a refresh the operator asked for, rebuilds it.
 
 **Empty result:** When no customer words are found, the file is saved with empty `entries` and every source tried with its reason. Writing then stops for the operator: `content-writing-prep` halts `NO_CUSTOMER_WORDS` unless its handoff carries `no_customer_words_approval`.
+
+---
+
+### Phase 1k: Keyword Research
+- **YAML:** `keyword-research`
+- **Skill:** arch-research-keywords
+- **Route:** `ecommerce`
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Find the search phrases for each department and category and the homepage from real search data, before information architecture
+
+**Input:**
+- `business_data_path`: `/.spec/shared/business/`
+- `serp_list`: `/.spec/shared/dataforseo/locations-us.json`
+- `ads_list`: `/.spec/shared/dataforseo/locations-ads-us.json`
+
+**Handoff outputs:**
+- `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`: head terms per department and category for the store's area, the homepage term and page queries (no town phrases on this route)
+
+**DataForSEO cost:** The skill calls the paid DataForSEO `keyword-ideas` and `search-volume` commands, so both DataForSEO names must be in the project `.env`. Every call carries `--max-cost` set to `max_cost_usd_per_call` in the skill settings ($1.00). A rerun reuses the saved answers in the run folder at $0. The execution log records the spend.
 
 ---
 
@@ -1190,6 +1227,7 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 | 0 | (manual) | system | /.spec/shared/business/ structure |
 | 1 | (manual) | system | Operator-supplied or agent-filled files |
 | 1r | write-research-voc | artifact | /.spec/shared/business/voc/research.md |
+| 1k | arch-research-keywords | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml |
 | 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ia/ |
 | 2b | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
 | 4 | write-content (prep) | artifact | Content plan + batch assignments |
@@ -1229,8 +1267,21 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 
 **Failure action:** block
 
-### Phase 1r → Phase 2
+### Phase 1r → Phase 1k (Keyword Research)
 **Context to pass:**
+- `business_data_path`: `/.spec/shared/business/`
+- `serp_list` and `ads_list`: the saved lists in `/.spec/shared/dataforseo/`
+- `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/`
+
+**Validation criteria:**
+- `/.spec/shared/business/business/info.md` exists
+- `/.spec/shared/dataforseo/locations-us.json` and `locations-ads-us.json` exist
+
+**Failure action:** block
+
+### Phase 1k → Phase 2
+**Context to pass:**
+- Search phrases at `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`
 - Customer quotes at `/.spec/shared/business/voc/research.md`
 - Business name and model (B2C/DTC/Marketplace/B2B Commerce)
 - Product catalog overview (departments, categories, product count)
@@ -1239,6 +1290,7 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 - Goals and KPIs (revenue, AOV, conversion rate)
 
 **Validation criteria:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml` exists
 - `/.spec/shared/business/business/info.md` exists and has e-commerce model
 - `/.spec/shared/business/products/catalog-overview.md` exists with at least one department
 - At least one sample product defined in `/.spec/shared/business/products/sample-products/`
@@ -1490,6 +1542,7 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 ### Required Skills
 | Skill | Status | Category | Notes |
 |-------|--------|----------|-------|
+| arch-research-keywords | Exists | architecture | `/.claude/arch-research-keywords/` |
 | arch-create-ia | Exists | architecture | Running in ECOMMERCE scope |
 | arch-create-wireframe | Exists | architecture | Section lists per template type |
 | test-audit-technical-seo | Exists | testing | v2.0.0 with planning mode + product schema |

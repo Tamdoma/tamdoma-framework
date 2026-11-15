@@ -1,0 +1,33 @@
+{
+  "status": "RESOLVED",
+  "draft_handoff": {
+    "$schema": "handoff-v1",
+    "id": "91bf307c-69f0-49f6-b904-bcc344e776f4",
+    "mode": "blueprint",
+    "skill": "arch-research-keywords",
+    "inputs": {
+      "workspace": "website"
+    },
+    "outputs": {
+      "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/keywords/",
+      "log_path": "/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-15-ecommerce-keyword-research.md"
+    },
+    "blueprint": "ecommerce-website",
+    "phase": "keyword-research",
+    "objective": "Research the search phrases for this e-commerce store website from the business records under business_data_path and the saved location lists serp_list and ads_list. Write plan.yaml, answers/, candidates.yaml, groups.yaml and phrases.yaml under deliverable_dir and the execution log at log_path.",
+    "route": "ecommerce"
+  },
+  "resolved_fields": [
+    {
+      "key": "workspace",
+      "status": "RESOLVED",
+      "source": "cli_arg",
+      "verification_required": false,
+      "value": "website"
+    }
+  ],
+  "ambiguous_fields": [],
+  "missing_fields": [],
+  "verification_actions": [],
+  "orchestrator_next_steps": []
+}

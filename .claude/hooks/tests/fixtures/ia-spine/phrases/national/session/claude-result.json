@@ -1,0 +1,118 @@
+{
+  "duration_api_ms": 125328,
+  "stop_reason": "end_turn",
+  "session_id": "fa3e1bf1-1af8-4bb3-abb5-a279789f42e8",
+  "total_cost_usd": 0.7294163,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 21743,
+    "cache_read_input_tokens": 43419,
+    "output_tokens": 614,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21743,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 509,
+        "cache_read_input_tokens": 30879,
+        "cache_creation_input_tokens": 3404,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3404
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 614,
+      "cacheReadInputTokens": 43419,
+      "cacheCreationInputTokens": 21743,
+      "webSearchRequests": 0,
+      "costUSD": 0.0974619,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 21743,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-5": {
+      "inputTokens": 25,
+      "outputTokens": 13835,
+      "cacheReadInputTokens": 536222,
+      "cacheCreationInputTokens": 49582,
+      "webSearchRequests": 0,
+      "costUSD": 0.6319543999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 3727,
+      "cacheCreationEphemeral5mInputTokens": 49582,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Keyword research is done. `phrases.yaml` has 6 pages: the homepage and 5 offering pages.\n\n- **Cost:** No new DataForSEO calls ran. The keyword ideas came from answers already saved in `answers/`, so the cost was $0.\n- **Grouping:** 135 of 302 candidate terms went to the five offerings. 167 were marked unfit.\n- **Corrections:** The first build picked two bad head terms, \"payroll payroll services\" and \"restaurant payroll process\". I moved both to unfit and rebuilt.\n\n| Page | Head term | Monthly searches |\n|---|---|---|\n| home | payroll services for small business | 8100 |\n| offering/payroll-processing | payroll services for small business | 8100 |\n| offering/payroll-tax-filing | payroll tax filing | 140 (estimate) |\n| offering/restaurants | payroll processing for restaurants | 10 |\n| offering/employee-onboarding | employee onboarding | 1000 |\n| offering/construction-contractors | construction payroll services | 170 |\n\n**Risks**\n1. The homepage and the payroll-processing page target the same head term. The build script chose this, and the two pages will compete for it.\n2. The restaurants page gets only 10 searches a month.\n\nFiles:\n- `/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`\n- `/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-15-national-keyword-research.md`",
+  "ttft_ms": 1448,
+  "type": "result",
+  "duration_ms": 126915,
+  "uuid": "753ad3b9-037b-4065-82de-156fc74c5fcd",
+  "ttft_stream_ms": 961,
+  "time_to_request_ms": 89,
+  "first_content_frame_ms": 961,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-11-25T10:02:54.606Z"
+}

@@ -1,0 +1,45 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-15T21:41:47.713Z",
+  "totals": {
+    "spent": 0.09,
+    "highest_single_cost": 0.09,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "payroll processing",
+          "payroll tax filing",
+          "payroll processing for restaurants",
+          "payroll tax filing for restaurants",
+          "employee onboarding for restaurants",
+          "employee onboarding",
+          "payroll processing for construction contractors",
+          "payroll tax filing for construction contractors",
+          "employee onboarding for construction contractors"
+        ],
+        "location_code": 2840,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/keywords_for_keywords/live",
+      "fingerprint": "ac97a2907b3317c0",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-15T21:41:53.283Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "keyword-ideas-ac97a2907b3317c0.json",
+      "time": "2026-11-15T21:41:53.285Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+# arch-research-keywords settings. Every key is {value, source}.
+# Loaded by readSettings in scripts/keyword-research.ts; later phases read the same file.
+language_code:
+  value: en
+  source: Tamdoma client sites are written in English; DataForSEO Google Ads language_code.
+ideas_cap_per_area:
+  value: 300
+  source: P34 keyword-ideas recording, where rank 300 of 1,636 ideas already sits at volume 10, the Ads floor.
+ads_volume_buckets:
+  value: [0, 10, 20, 30, 40, 50, 70, 90, 110, 140, 170, 210, 260, 320, 390, 480, 590, 720, 880, 1000, 1300, 1600, 1900, 2400, 2900, 3600, 4400, 5400, 6600, 8100, 9900, 12100, 14800, 18100, 22200, 27100, 33100, 40500, 49500, 60500, 74000, 90500, 110000, 135000, 165000, 201000, 246000, 301000, 368000, 450000, 550000, 673000, 823000, 1000000]
+  source: Google Ads Keyword Planner volume rounding. The values up to 1900 are observed in the P34 recording.
+max_cost_usd_per_call:
+  value: 1.00
+  source: keyword-research-skill plan D3, the --max-cost guard passed to each DataForSEO call.
+service_search_limit_per_office:
+  value: 50
+  source: design S18. Page 1 and page 2 are counted separately.
+town_search_limit_per_office:
+  value: 25
+  source: design S18.
+merge_bands:
+  value:
+    merge_min_shared: 3
+    keep_max_shared: 1
+    model_decides_shared: 2
+    thin_real_competitors_below: 3
+  source: design E9 and S3. thin_real_competitors_below is the planner's pick; a read with fewer than 3 real competitors cannot reach the merge band.
+list_heavy_share:
+  value:
+    national: 0.5
+    ecommerce: 0.5
+  source: design S8 ("mostly listing pages"). The 0.5 value is the planner's pick; the design gives none.
+offering_sources:
+  value:
+    local:
+      folders: [services/]
+      fact_keys: []
+    national:
+      folders: [services/, solutions/, industries/]
+      fact_keys: []
+    ecommerce:
+      folders: [products/departments/]
+      fact_keys: [Categories]
+  source: keyword-research-skill plan D4. Product files never seed (design S8).
+list_files:
+  value: [categories.md, overview.md]
+  source: orchestrator/halt.md:206 list files and the synthetic ia-spine fixtures.
+area_fact_keys:
+  value: [Service area, Ships to]
+  source: keyword-research-skill plan D5, the record bullets that name a served area.
+category_suffixes_stripped:
+  value: [" service"]
+  source: keyword-research-skill plan D6, GBP category names such as "Pest control service".
+region_limit:
+  value: 3
+  source: design L-a, 1-3 region names.

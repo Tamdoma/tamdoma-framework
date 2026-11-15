@@ -1,0 +1,120 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-15T21:37:10.979Z",
+  "totals": {
+    "spent": 0.27,
+    "highest_single_cost": 0.09,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "ant control",
+          "bed bug exterminator",
+          "bee removal",
+          "cockroach exterminator",
+          "flea exterminator",
+          "fly exterminator",
+          "mouse control",
+          "mosquito exterminator",
+          "rat exterminator",
+          "rodent control",
+          "tick exterminator",
+          "wasp removal"
+        ],
+        "location_code": 1022764,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/keywords_for_keywords/live",
+      "fingerprint": "4a262def34f57332",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-15T21:37:18.174Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "keyword-ideas-4a262def34f57332.json",
+      "time": "2026-11-15T21:37:18.178Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "keywords": [
+          "ant control",
+          "bed bug exterminator",
+          "bee removal",
+          "cockroach exterminator",
+          "flea exterminator",
+          "fly exterminator",
+          "mouse control",
+          "mosquito exterminator",
+          "rat exterminator",
+          "rodent control",
+          "tick exterminator",
+          "wasp removal"
+        ],
+        "location_code": 1023197,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/keywords_for_keywords/live",
+      "fingerprint": "3949e23753bc1a9d",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-15T21:37:21.508Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "keyword-ideas-3949e23753bc1a9d.json",
+      "time": "2026-11-15T21:37:21.511Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "keywords": [
+          "ant control",
+          "bed bug exterminator",
+          "bee removal",
+          "cockroach exterminator",
+          "flea exterminator",
+          "fly exterminator",
+          "mouse control",
+          "mosquito exterminator",
+          "rat exterminator",
+          "rodent control",
+          "tick exterminator",
+          "wasp removal"
+        ],
+        "location_code": 1023340,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/keywords_for_keywords/live",
+      "fingerprint": "af7a3468ef44c167",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-15T21:37:24.842Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "keyword-ideas-af7a3468ef44c167.json",
+      "time": "2026-11-15T21:37:24.844Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

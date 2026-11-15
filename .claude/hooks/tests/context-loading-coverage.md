@@ -40,6 +40,7 @@
 | arch-discover-page-schema | no_libraries | 0 | 0 | - |
 | arch-discover-providers | no_libraries | 0 | 0 | - |
 | arch-plan-satellite-network | no_libraries | 0 | 0 | - |
+| arch-research-keywords | no_libraries | 0 | 0 | - |
 | arch-template-build-batch | no_libraries | 0 | 0 | - |
 | cast-draft-changelog | no_libraries | 0 | 0 | - |
 | cast-satellite-status-report | no_libraries | 0 | 0 | - |

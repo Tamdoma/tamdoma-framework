@@ -1,0 +1,28 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-15T22:02:35.625Z",
+  "totals": {
+    "spent": 0,
+    "highest_single_cost": null,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "pest control western new york"
+        ],
+        "location_code": 21167,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "c8f91d8733d9d541",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "search-volume-c8f91d8733d9d541.json"
+    }
+  ]
+}
