@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"arch-research-keywords\" and args \"/.spec/workspaces/website/orchestrator/handoffs/keyword-research.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "a3684e07-452d-43b4-b029-a0a43a8e4951",
+  "dispatches": [
+    {
+      "session_id": "a3684e07-452d-43b4-b029-a0a43a8e4951",
+      "skill": "arch-research-keywords",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/keyword-research.json",
+      "tool_use_id": "toolu_012nQeWuoo3TAZzZ8YyyrKsp",
+      "agent_id": "afe8388f099af505a",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-11-15T21:41:32.359Z",
+      "stopped_at": "2026-11-15T21:43:31.893Z"
+    }
+  ]
+}

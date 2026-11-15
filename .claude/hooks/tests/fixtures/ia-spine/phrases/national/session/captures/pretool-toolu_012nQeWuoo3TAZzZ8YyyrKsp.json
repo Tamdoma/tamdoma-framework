@@ -1,0 +1,17 @@
+{
+  "session_id": "a3684e07-452d-43b4-b029-a0a43a8e4951",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-de17dfc3-run-cWGB0O-ia-spine-phrases-bnRLzv-phrases-national-consumer/a3684e07-452d-43b4-b029-a0a43a8e4951.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d9bac551-45fb-4211-be92-c8a1474ca504",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-research-keywords",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/keyword-research.json"
+  },
+  "tool_use_id": "toolu_012nQeWuoo3TAZzZ8YyyrKsp"
+}

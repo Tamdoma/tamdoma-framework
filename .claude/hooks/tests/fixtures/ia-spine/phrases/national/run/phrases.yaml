@@ -1,0 +1,192 @@
+area:
+  name: United States
+  ads_location_code: 2840
+  location_honored: false
+offices:
+  - office: United States
+    read_place: United States
+    services:
+      - service: payroll-processing
+        head_term: payroll services for small business
+        volume: 8100
+        unknown_volume: false
+        terms:
+          - payroll services for small business
+          - small company payroll services
+          - paycheck processing
+          - cloud based payroll services
+          - payroll processing
+          - payroll processing services
+          - payroll processor services
+          - payroll services near me
+          - corporate payroll service
+          - payroll service providers
+          - online payroll services
+          - outsource payroll services
+          - company payroll processing
+          - online payroll services for small business
+          - paycheck processing companies
+          - payroll processing companies
+          - payroll processing firms
+          - payroll processing providers
+          - payroll service solution
+          - small business online payroll services
+          - payroll processing for small business
+          - best payroll service for small business
+          - best payroll service for small company
+          - low cost payroll services
+          - payroll service companies
+          - automated payroll processing
+          - best payroll service
+          - best rated payroll services
+          - business payroll services
+          - leading payroll providers
+          - payroll services for business
+          - top rated payroll services
+          - automated payroll service
+          - payroll services for small business near me
+          - small business payroll services near me
+          - full payroll service
+          - full service payroll services
+          - managed payroll services
+          - outsource payroll processing
+          - payroll management services
+          - payroll services cost
+          - payroll services pricing
+          - hr and payroll service
+          - hr payroll services
+          - payroll processing services for small business
+          - payroll service for 1 employee
+          - payroll services for one employee
+          - single employee payroll service
+          - small business payroll processing services
+          - complete payroll service
+          - payroll administration service
+          - self payroll services
+          - best business payroll services
+          - online payroll processing
+          - payroll processing charges
+          - payroll processing costs
+          - payroll processing pricing
+          - payroll service bureau
+          - automated payroll system
+          - cost of payroll services for small business
+          - employee payroll services
+          - payroll processing system
+          - professional payroll service
+          - affordable payroll services
+          - payroll accounting services
+          - best online payroll services for small business
+          - local payroll services
+          - payroll processing near me
+          - payroll processing solutions
+          - payroll service providers for small business
+          - payroll service providers small business
+          - payroll services for self employed
+          - small business payroll service providers
+          - american payroll service
+          - best online payroll services
+          - complete payroll processing
+          - major payroll services
+          - paycheck payroll service
+          - payroll processing companies for small business
+          - payroll service for independent contractors
+          - payroll service for sole proprietorship
+          - top payroll service providers
+          - top payroll services
+          - top small business payroll services
+          - automatic payroll systems
+          - cloud payroll service
+          - easy payroll for small business
+          - largest payroll service providers
+          - multi state payroll processing
+          - small business payroll accounting
+          - top payroll processing companies
+          - affordable payroll services for small business
+          - best payroll service for one employee
+          - employee payroll system
+          - least expensive payroll service
+          - online payroll services for one employee
+      - service: payroll-tax-filing
+        head_term: payroll tax filing
+        volume: 140
+        unknown_volume: true
+        terms:
+          - electronic payroll tax payments
+          - payroll and tax filing
+          - payroll tax filing
+          - payroll tax filing services
+          - payroll filing
+          - payroll tax reporting
+          - file payroll taxes online
+          - online payroll tax filing
+      - service: restaurants
+        head_term: payroll processing for restaurants
+        volume: 10
+        unknown_volume: false
+        terms:
+          - payroll processing for restaurants
+      - service: employee-onboarding
+        head_term: employee onboarding
+        volume: 1000
+        unknown_volume: false
+        terms:
+          - employee onboarding
+          - new employee onboarding
+          - new hire onboarding
+          - hr and onboarding
+          - hr onboarding
+          - human resources onboarding
+          - employee onboarding program
+          - onboarding program
+          - onboarding remote
+          - remote onboarding
+          - onboarding workflow
+          - automated employee onboarding
+          - onboarding company
+          - onboarding remote workers
+          - online onboarding
+          - remote employee onboarding
+          - automated onboarding process
+          - hiring & onboarding
+          - hiring and onboarding
+          - onboarding programs for new hires
+          - staff onboarding
+          - virtual onboarding
+          - digital employee onboarding
+          - onboarding program for new employees
+          - online employee onboarding
+          - employee onboarding solutions
+          - onboarding new employees program
+      - service: construction-contractors
+        head_term: construction payroll services
+        volume: 170
+        unknown_volume: false
+        terms:
+          - construction payroll services
+          - certified payroll service
+          - certified payroll processing
+          - payroll processing for construction contractors
+homepage:
+  term: payroll services for small business
+  region: null
+towns: []
+pages:
+  - page: home
+    queries:
+      - payroll services for small business
+  - page: offering/payroll-processing
+    queries:
+      - payroll services for small business
+  - page: offering/payroll-tax-filing
+    queries:
+      - payroll tax filing
+  - page: offering/restaurants
+    queries:
+      - payroll processing for restaurants
+  - page: offering/employee-onboarding
+    queries:
+      - employee onboarding
+  - page: offering/construction-contractors
+    queries:
+      - construction payroll services

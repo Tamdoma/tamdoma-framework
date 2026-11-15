@@ -1,0 +1,118 @@
+{
+  "duration_api_ms": 116762,
+  "stop_reason": "end_turn",
+  "session_id": "a3684e07-452d-43b4-b029-a0a43a8e4951",
+  "total_cost_usd": 0.6998844,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 22351,
+    "cache_read_input_tokens": 44284,
+    "output_tokens": 535,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 22351,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 430,
+        "cache_read_input_tokens": 32914,
+        "cache_creation_input_tokens": 807,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 807
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 535,
+      "cacheReadInputTokens": 44284,
+      "cacheCreationInputTokens": 22351,
+      "webSearchRequests": 0,
+      "costUSD": 0.0991904,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 22351,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-5": {
+      "inputTokens": 23,
+      "outputTokens": 12883,
+      "cacheReadInputTokens": 493985,
+      "cacheCreationInputTokens": 48829,
+      "webSearchRequests": 0,
+      "costUSD": 0.600694,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 3079,
+      "cacheCreationEphemeral5mInputTokens": 48829,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Keyword research finished. The skill wrote `/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`, covering the whole United States.\n\n| Page | Head term | Volume |\n|---|---|---|\n| Homepage | payroll services for small business | 8100 |\n| payroll-processing | payroll services for small business | 8100 |\n| employee-onboarding | employee onboarding | 1000 |\n| construction-contractors | construction payroll services | 170 |\n| payroll-tax-filing | payroll tax filing | 140 |\n| restaurants | payroll processing for restaurants | 10 |\n\n- **Filtered terms:** 162 of 302 candidates were marked unfit. Most were brand names, how-to and template searches, IRS form questions, and international or household payroll.\n- **Regions and towns:** None were refused or unresolved.\n- **Cost:** $0.09 for one DataForSEO keyword-ideas call.\n\nTwo things to check:\n1. The restaurants page head term has a volume of only 10.\n2. The homepage and payroll-processing page share the same head term. The build script chose that, not the grouping.\n\nLog: `/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-15-national-keyword-research.md`",
+  "ttft_ms": 1417,
+  "type": "result",
+  "duration_ms": 123994,
+  "uuid": "07d260cb-9e6d-49be-928c-12c49faf7137",
+  "ttft_stream_ms": 951,
+  "time_to_request_ms": 87,
+  "first_content_frame_ms": 951,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-11-25T10:02:54.606Z"
+}
