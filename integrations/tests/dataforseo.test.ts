@@ -9,6 +9,9 @@ import serp from '../dataforseo/commands/serp';
 import contentParsing from '../dataforseo/commands/content-parsing';
 import businessInfo from '../dataforseo/commands/business-info';
 import locations from '../dataforseo/commands/locations';
+import keywordIdeas from '../dataforseo/commands/keyword-ideas';
+import searchVolume from '../dataforseo/commands/search-volume';
+import { runIntegrationCli } from '../_runner';
 import {
   API_HOST,
   API_VERSION,
@@ -35,7 +38,9 @@ const ENDPOINTS: Record<string, string> = {
   serp: 'serp/google/organic/live/advanced',
   'content-parsing': 'on_page/content_parsing/live',
   'business-info': 'business_data/google/my_business_info/live',
-  locations: 'serp/google/locations/us'
+  locations: 'serp/google/locations/us',
+  'keyword-ideas': 'keywords_data/google_ads/keywords_for_keywords/live',
+  'search-volume': 'keywords_data/google_ads/search_volume/live'
 };
 
 const SERP_TASK = {
@@ -50,6 +55,18 @@ const CONTENT_TASK = { url: 'https://www.orkin.com/locations/new-york-ny/buffalo
 const BUSINESS_TASK = {
   keyword: 'cid:11030643876081962213',
   location_code: 1022764,
+  language_code: 'en'
+};
+
+const KEYWORD_IDEAS_TASK = {
+  keywords: ['bed bug exterminator', 'mouse exterminator', 'pest control'],
+  location_code: 1022764,
+  language_code: 'en'
+};
+
+const SEARCH_VOLUME_TASK = {
+  keywords: ['pest control western new york', 'pest control buffalo niagara', 'exterminator sanborn ny'],
+  location_code: 21167,
   language_code: 'en'
 };
 
@@ -165,7 +182,7 @@ function dataforseoConfig(): IntegrationConfig {
         env_file: '.env'
       }
     },
-    commands: ['doctor', 'serp', 'content-parsing', 'business-info', 'locations']
+    commands: ['doctor', 'serp', 'content-parsing', 'business-info', 'locations', 'keyword-ideas', 'search-volume']
   };
 }
 
@@ -235,7 +252,7 @@ function readManifest(dir: string): {
 }
 
 function answerFiles(dir: string): string[] {
-  return fs.readdirSync(dir).filter((name) => /^(serp|content-parsing|business-info|locations)-[0-9a-f]{16}\.json$/.test(name));
+  return fs.readdirSync(dir).filter((name) => /^(serp|content-parsing|business-info|locations|keyword-ideas|search-volume)-[0-9a-f]{16}\.json$/.test(name));
 }
 
 function dirSnapshot(dir: string): Map<string, string> {
@@ -267,7 +284,9 @@ describe('module and config declaration (criterion 10)', () => {
       'business-info',
       'content-parsing',
       'doctor',
+      'keyword-ideas',
       'locations',
+      'search-volume',
       'serp'
     ]);
     expect(dataforseo.writeCommands).toEqual([]);
@@ -533,7 +552,9 @@ describe('committed recordings replay through the commands (criterion 2)', () =>
   const cases: [string, (ctx: IntegrationContext) => Promise<Record<string, unknown>>, string, Record<string, unknown>][] = [
     ['serp', serp, 'serp-live.json', SERP_TASK],
     ['content-parsing', contentParsing, 'content-parsing-live.json', CONTENT_TASK],
-    ['business-info', businessInfo, 'business-info-live.json', BUSINESS_TASK]
+    ['business-info', businessInfo, 'business-info-live.json', BUSINESS_TASK],
+    ['keyword-ideas', keywordIdeas, 'keyword-ideas-live.json', KEYWORD_IDEAS_TASK],
+    ['search-volume', searchVolume, 'search-volume-live.json', SEARCH_VOLUME_TASK]
   ];
 
   for (const [label, command, fixture, task] of cases) {
@@ -973,5 +994,139 @@ test('A-F1 locations refuses API error envelopes and malformed JSON without savi
     expect(apiError.url).toBe(`${API_HOST}/${API_VERSION}/serp/google/locations/gbr`);
     expect(apiError.responseBody).not.toContain(LOGIN);
     expect(fs.readdirSync(out)).toEqual([]);
+  }
+});
+
+interface VolumeRow {
+  keyword?: string;
+  search_volume?: number | null;
+}
+
+interface KeywordRecording {
+  tasks: { status_code: number; cost: number; data: Record<string, unknown>; result: VolumeRow[] | null }[];
+}
+
+function savedAnswer(out: string): KeywordRecording {
+  const answers = answerFiles(out);
+  expect(answers).toHaveLength(1);
+  return JSON.parse(fs.readFileSync(path.join(out, answers[0]!), 'utf8')) as KeywordRecording;
+}
+
+describe('keyword-ideas and search-volume recordings (brief criteria 1 and 2)', () => {
+  test('keyword-ideas sends the three Buffalo seeds at 1022764 and saves every idea with its search_volume', async () => {
+    installRuntime(() => recordedResponse('keyword-ideas-live.json'));
+    const out = makeOut();
+    const result = await keywordIdeas(makeCtx(paidArgs([KEYWORD_IDEAS_TASK], { out })));
+    expect(result.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.body).toEqual([KEYWORD_IDEAS_TASK]);
+
+    const recorded = JSON.parse(fixtureText('keyword-ideas-live.json')) as KeywordRecording;
+    expect(recorded.tasks[0]!.data.keywords).toEqual(KEYWORD_IDEAS_TASK.keywords);
+    expect(recorded.tasks[0]!.data.location_code).toBe(1022764);
+
+    const ideas = savedAnswer(out).tasks[0]!.result!;
+    expect(ideas.length).toBeGreaterThan(0);
+    for (const idea of ideas) {
+      expect(Object.hasOwn(idea, 'search_volume')).toBe(true);
+      expect(idea.search_volume === null || typeof idea.search_volume === 'number').toBe(true);
+    }
+    expect(ideas.some((idea) => typeof idea.search_volume === 'number')).toBe(true);
+    expect(readManifest(out).totals!.spent).toBeCloseTo(recorded.tasks[0]!.cost, 8);
+  });
+
+  test('search-volume sends the three region phrases at 21167 and keeps null volumes as null', async () => {
+    installRuntime(() => recordedResponse('search-volume-live.json'));
+    const out = makeOut();
+    const result = await searchVolume(makeCtx(paidArgs([SEARCH_VOLUME_TASK], { out })));
+    expect(result.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.body).toEqual([SEARCH_VOLUME_TASK]);
+
+    const recorded = JSON.parse(fixtureText('search-volume-live.json')) as KeywordRecording;
+    expect(recorded.tasks[0]!.data.keywords).toEqual(SEARCH_VOLUME_TASK.keywords);
+    expect(recorded.tasks[0]!.data.location_code).toBe(21167);
+    const recordedRows = recorded.tasks[0]!.result!;
+    const recordedNulls = recordedRows.filter((row) => row.search_volume === null).map((row) => row.keyword);
+    expect(recordedNulls.length).toBeGreaterThan(0);
+
+    const savedRows = savedAnswer(out).tasks[0]!.result!;
+    expect(savedRows.filter((row) => row.search_volume === null).map((row) => row.keyword)).toEqual(recordedNulls);
+    expect(readManifest(out).totals!.spent).toBeCloseTo(recorded.tasks[0]!.cost, 8);
+  });
+});
+
+describe('keyword command refusals before any request (brief criterion 3)', () => {
+  const twentyOne = Array.from({ length: 21 }, (_, index) => `seed ${index}`);
+  const { location_code: _code, ...noLocationIdeas } = KEYWORD_IDEAS_TASK;
+  const { location_code: _volumeCode, ...noLocationVolume } = SEARCH_VOLUME_TASK;
+
+  test('keyword-ideas refuses more than 20 seeds', async () => {
+    guardRuntime();
+    const out = makeOut();
+    await expectInputError(keywordIdeas(makeCtx(paidArgs([{ ...KEYWORD_IDEAS_TASK, keywords: twentyOne }], { out }))), /20/);
+    expect(manifestFiles(out)).toEqual([]);
+  });
+
+  test('both commands refuse a task with no location_code or location_name', async () => {
+    guardRuntime();
+    for (const [command, task] of [
+      [keywordIdeas, noLocationIdeas],
+      [searchVolume, noLocationVolume]
+    ] as const) {
+      const out = makeOut();
+      await expectInputError(command(makeCtx(paidArgs([task], { out }))), /location_code|location_name/);
+      expect(manifestFiles(out)).toEqual([]);
+    }
+  });
+
+  test('both commands refuse a coordinate location by field name', async () => {
+    guardRuntime();
+    for (const [command, task] of [
+      [keywordIdeas, noLocationIdeas],
+      [searchVolume, noLocationVolume]
+    ] as const) {
+      const out = makeOut();
+      await expectInputError(
+        command(makeCtx(paidArgs([{ ...task, location_coordinate: '42.8864,-78.8784' }], { out }))),
+        /location_coordinate/
+      );
+      expect(manifestFiles(out)).toEqual([]);
+    }
+  });
+
+  test('a refused task later in the list stops the earlier valid tasks too', async () => {
+    guardRuntime();
+    for (const [command, valid, refused] of [
+      [keywordIdeas, KEYWORD_IDEAS_TASK, { ...KEYWORD_IDEAS_TASK, keywords: twentyOne }],
+      [keywordIdeas, KEYWORD_IDEAS_TASK, { ...noLocationIdeas, keywords: ['termite inspection'] }],
+      [searchVolume, SEARCH_VOLUME_TASK, { ...noLocationVolume, keywords: ['termite inspection'] }]
+    ] as const) {
+      const out = makeOut();
+      await expectInputError(command(makeCtx(paidArgs([valid, refused], { out }))), /20|location_code|location_name/);
+      expect(manifestFiles(out)).toEqual([]);
+      expect(answerFiles(out)).toEqual([]);
+    }
+  });
+});
+
+describe('keyword commands through the integration entry (brief criterion 4)', () => {
+  for (const [command, fixture, task] of [
+    ['keyword-ideas', 'keyword-ideas-live.json', KEYWORD_IDEAS_TASK],
+    ['search-volume', 'search-volume-live.json', SEARCH_VOLUME_TASK]
+  ] as const) {
+    test(`bun run integration dataforseo ${command} replays its recording`, async () => {
+      installRuntime(() => recordedResponse(fixture));
+      const out = makeOut();
+      const result = await runIntegrationCli(
+        ['dataforseo', command, '--input', writeInput([task]), '--out', out, '--max-cost', '1'],
+        { cwd: repoRoot, ambientEnv: { DATAFORSEO_LOGIN: LOGIN, DATAFORSEO_PASSWORD: PASSWORD } }
+      );
+      expect(result.ok).toBe(true);
+      expect(result.action).toBe(command);
+      expect(calls).toHaveLength(1);
+      expect(calls[0]!.url).toBe(`${API_HOST}/${API_VERSION}/${ENDPOINTS[command]}`);
+      expect(fs.readFileSync(path.join(out, answerFiles(out)[0]!), 'utf8')).toBe(fixtureText(fixture));
+    });
   }
 });
