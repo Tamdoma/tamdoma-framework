@@ -15,11 +15,13 @@
     "deny": [
       "Read(**/.env)",
       "Read(**/.env.*)",
+      "Read(!**/.env.example)",
       "Read(**/secrets/**)",
       "Read(**/*.key)",
       "Read(**/credentials.json)",
       "Edit(**/.env)",
       "Edit(**/.env.*)",
+      "Edit(!**/.env.example)",
       "Edit(**/secrets/**)",
       "Edit(**/*.key)",
       "Edit(**/credentials.json)",
