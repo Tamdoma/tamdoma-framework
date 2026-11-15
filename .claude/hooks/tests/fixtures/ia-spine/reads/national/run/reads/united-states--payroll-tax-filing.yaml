@@ -1,0 +1,82 @@
+id: united-states--payroll-tax-filing
+query: payroll tax filing
+place: United States
+kind: area
+location_honored: false
+status: ok
+read_at: '2026-11-15T23:28:44.391Z'
+pages:
+  - offering/payroll-tax-filing
+results:
+  - position: 1
+    page: 1
+    host: irs.gov
+    path: /businesses/small-businesses-self-employed/depositing-and-reporting-employment-t
+  - position: 2
+    page: 1
+    host: irs.gov
+    path: /businesses/small-businesses-self-employed/employment-taxes
+  - position: 3
+    page: 1
+    host: adp.com
+    path: /resources/articles-and-insights/articles/s/small-business-payroll-taxes
+  - position: 4
+    page: 1
+    host: revenue.ky.gov
+    path: /Business/Pages/Employer-Payroll-Withholding.aspx
+  - position: 5
+    page: 1
+    host: paychex.com
+    path: /tax-services
+  - position: 6
+    page: 1
+    host: oregon.gov
+    path: /dor/programs/businesses/pages/withholding-and-payroll-tax.aspx
+  - position: 7
+    page: 1
+    host: wolterskluwer.com
+    path: /en/expert-insights/understanding-payroll-tax-payment-and-filing-requirements
+  - position: 8
+    page: 1
+    host: irs.gov
+    path: /newsroom/filing-payroll-taxes-electronically-is-a-smart-business-move
+  - position: 9
+    page: 2
+    host: lexingtonky.gov
+    path: /working/business-licensing-taxes/file-payroll-withholding-returns-online
+  - position: 10
+    page: 2
+    host: uschamber.com
+    path: /co/run/finance/how-to-file-payroll-taxes
+  - position: 11
+    page: 2
+    host: irisglobal.com
+    path: /blog/payroll/payroll-tax-filing-forms-and-deadlines/
+  - position: 12
+    page: 2
+    host: paycom.com
+    path: /resources/blog/how-to-calculate-payroll-taxes/
+  - position: 13
+    page: 2
+    host: 1800accountant.com
+    path: /blog/payroll-tax-returns
+  - position: 14
+    page: 2
+    host: youtube.com
+    path: /watch
+  - position: 15
+    page: 2
+    host: paylocity.com
+    path: /products/hr/payroll/tax-services/
+  - position: 16
+    page: 2
+    host: hrblock.com
+    path: /tax-center/income/wages/what-is-payroll-tax/
+  - position: 17
+    page: 2
+    host: paychex.com
+    path: /articles/payroll-taxes/employers-guide-to-payroll-taxes
+  - position: 18
+    page: 2
+    host: irs.gov
+    path: /businesses/small-businesses-self-employed/employment-tax-due-dates

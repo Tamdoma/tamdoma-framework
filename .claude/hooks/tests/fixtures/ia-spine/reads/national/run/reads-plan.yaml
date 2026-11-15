@@ -1,0 +1,54 @@
+kind: area
+reads:
+  - id: united-states--payroll-services-for-small-business
+    query: payroll services for small business
+    place: United States
+    office: United States
+    bucket: service
+    pages:
+      - home
+      - offering/payroll-processing
+    urls:
+      p1: https://www.google.com/search?q=payroll%20services%20for%20small%20business&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=payroll%20services%20for%20small%20business&hl=en&gl=US&pws=0&start=10
+  - id: united-states--employee-onboarding
+    query: employee onboarding
+    place: United States
+    office: United States
+    bucket: service
+    pages:
+      - offering/employee-onboarding
+    urls:
+      p1: https://www.google.com/search?q=employee%20onboarding&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=employee%20onboarding&hl=en&gl=US&pws=0&start=10
+  - id: united-states--construction-payroll-services
+    query: construction payroll services
+    place: United States
+    office: United States
+    bucket: service
+    pages:
+      - offering/construction-contractors
+    urls:
+      p1: https://www.google.com/search?q=construction%20payroll%20services&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=construction%20payroll%20services&hl=en&gl=US&pws=0&start=10
+  - id: united-states--payroll-tax-filing
+    query: payroll tax filing
+    place: United States
+    office: United States
+    bucket: service
+    pages:
+      - offering/payroll-tax-filing
+    urls:
+      p1: https://www.google.com/search?q=payroll%20tax%20filing&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=payroll%20tax%20filing&hl=en&gl=US&pws=0&start=10
+  - id: united-states--payroll-processing-for-restaurants
+    query: payroll processing for restaurants
+    place: United States
+    office: United States
+    bucket: service
+    pages:
+      - offering/restaurants
+    urls:
+      p1: https://www.google.com/search?q=payroll%20processing%20for%20restaurants&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=payroll%20processing%20for%20restaurants&hl=en&gl=US&pws=0&start=10
+unread: []

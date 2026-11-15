@@ -1,0 +1,87 @@
+id: united-states--payroll-services-for-small-business
+query: payroll services for small business
+place: United States
+kind: area
+location_honored: false
+status: ok
+read_at: '2026-11-15T23:28:05.762Z'
+pages:
+  - home
+  - offering/payroll-processing
+results:
+  - position: 1
+    page: 1
+    host: adp.com
+    path: /what-we-offer/payroll/payroll-for-1-49-employees
+  - position: 2
+    page: 1
+    host: paychex.com
+    path: /payroll/small-business-payroll
+  - position: 3
+    page: 1
+    host: gusto.com
+    path: /product/payroll
+  - position: 4
+    page: 1
+    host: cnbc.com
+    path: /select/best-payroll-services-small-business/
+  - position: 5
+    page: 1
+    host: squareup.com
+    path: /us/en/payroll/small-business
+  - position: 6
+    page: 1
+    host: quickbooks.intuit.com
+    path: /payroll/
+  - position: 7
+    page: 1
+    host: reddit.com
+    path: /r/smallbusiness/comments/1341rom/best_payroll_services_for_small_business/
+  - position: 8
+    page: 1
+    host: workforce.com
+    path: /help-center/4051801/collections/4051801/articles/11168201-14-best-payroll-softw
+  - position: 9
+    page: 1
+    host: paylocity.com
+    path: /who-we-serve/company-size/small/payroll/
+  - position: 10
+    page: 2
+    host: forbes.com
+    path: /advisor/business/software/best-payroll-services/
+  - position: 11
+    page: 2
+    host: uschamber.com
+    path: /co/run/human-resources/deciding-if-you-need-payroll-service
+  - position: 12
+    page: 2
+    host: quickbooks.intuit.com
+    path: /r/payroll/cost-of-payroll/
+  - position: 13
+    page: 2
+    host: surepayroll.com
+    path: /solutions/small-business
+  - position: 14
+    page: 2
+    host: chase.com
+    path: /business/banking/payroll
+  - position: 15
+    page: 2
+    host: youtube.com
+    path: /watch
+  - position: 16
+    page: 2
+    host: 1800accountant.com
+    path: /blog/top-payroll-services-small-business
+  - position: 17
+    page: 2
+    host: bankofamerica.com
+    path: /smallbusiness/online-banking/payroll/
+  - position: 18
+    page: 2
+    host: patriotsoftware.com
+    path: /
+  - position: 19
+    page: 2
+    host: onpay.com
+    path: /insights/best-small-business-payroll-software-picks/

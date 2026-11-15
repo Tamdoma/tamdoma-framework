@@ -1,0 +1,82 @@
+id: united-states--payroll-processing-for-restaurants
+query: payroll processing for restaurants
+place: United States
+kind: area
+location_honored: false
+status: ok
+read_at: '2026-11-15T23:28:58.434Z'
+pages:
+  - offering/restaurants
+results:
+  - position: 1
+    page: 1
+    host: paychex.com
+    path: /industries/restaurants-and-hospitality
+  - position: 2
+    page: 1
+    host: peoplemanagingpeople.com
+    path: /tools/best-restaurant-payroll-software/
+  - position: 3
+    page: 1
+    host: restaurant365.com
+    path: /payroll-hr/payroll/
+  - position: 4
+    page: 1
+    host: netchex.com
+    path: /blog/the-5-best-payroll-software-platforms-for-restaurants/
+  - position: 5
+    page: 1
+    host: reddit.com
+    path: /r/restaurantowners/comments/1p61e2c/which_pos_system_and_payroll_provider_do_yo
+  - position: 6
+    page: 1
+    host: rippling.com
+    path: /blog/payroll-for-restaurants
+  - position: 7
+    page: 1
+    host: adp.com
+    path: /who-we-serve/by-industry/hospitality-restaurant-foodservice
+  - position: 8
+    page: 1
+    host: workstream.us
+    path: /blog/payroll-services-texas-restaurants
+  - position: 9
+    page: 2
+    host: gusto.com
+    path: /product/solutions/industry/restaurant
+  - position: 10
+    page: 2
+    host: netsuite.com
+    path: /portal/resource/articles/accounting/restaurant-payroll.shtml
+  - position: 11
+    page: 2
+    host: paycor.com
+    path: /resource-center/articles/best-restaurant-payroll-software/
+  - position: 12
+    page: 2
+    host: onpay.com
+    path: /payroll/software/industries/restaurants/
+  - position: 13
+    page: 2
+    host: youtube.com
+    path: /watch
+  - position: 14
+    page: 2
+    host: patriotsoftware.com
+    path: /industries/restaurant-payroll-software/
+  - position: 15
+    page: 2
+    host: strictlyrestaurants.com
+    path: /restaurant-payroll-services
+  - position: 16
+    page: 2
+    host: blog.clover.com
+    path: /best-restaurant-payroll-software
+  - position: 17
+    page: 2
+    host: altametrics.com
+    path: /highest-paying-fast-food-jobs/payroll-processing-services.html
+  - position: 18
+    page: 2
+    host: restaurant365.com
+    path: /blog/the-guide-to-payroll-software-for-restaurants/
