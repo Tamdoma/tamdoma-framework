@@ -408,6 +408,16 @@ describe('rewrite recording: copy review step', () => {
     expect(rerun.code, rerun.stdout + rerun.stderr).toBe(0);
   });
 
+  // Operator O3 (readiness.yaml grants[0], 2026-11-15): a reviewer keeping a
+  // planted line that two or more untouched pages share does not fail r4 or r5.
+  function keptSharedLine(planted: Plant): boolean {
+    const sentence: string = squash(planted.sentence);
+    const target: WriterUnit = writerUnits().find((u) => u.unit_id === planted.unit) as WriterUnit;
+    const holders: number = writerUnits().filter((u) =>
+      !rewriteIds().includes(u.unit_id) && squash(fs.readFileSync(recordedRel(pageRel(u)), 'utf8')).includes(sentence)).length;
+    return holders >= 2 && squash(fs.readFileSync(recordedRel(pageRel(target)), 'utf8')).includes(sentence);
+  }
+
   test('r4: the planted sentence from untouched pelvic-floor is gone from sports-injury page, page JSON and rendered HTML', () => {
     const planted: Plant = plant();
     const target: WriterUnit = writerUnits().find((u) => u.unit_id === planted.unit) as WriterUnit;
@@ -418,6 +428,7 @@ describe('rewrite recording: copy review step', () => {
     const sentence: string = squash(planted.sentence);
     expect(sentence.length).toBeGreaterThan(0);
     expect(squash(fs.readFileSync(recordedRel(pageRel(source)), 'utf8')), 'the source page keeps the sentence').toContain(sentence);
+    if (keptSharedLine(planted)) return;
     const extract: ExtractUnit = extractFor(target);
     expect(squash(fs.readFileSync(recordedRel(pageRel(target)), 'utf8')), 'sports-injury page').not.toContain(sentence);
     expect(squash(fs.readFileSync(recordedRel(dataRel(extract)), 'utf8')), 'sports-injury page JSON').not.toContain(sentence);
@@ -426,6 +437,7 @@ describe('rewrite recording: copy review step', () => {
 
   test('r5: the review log row removing the plant names an unselected page of the same page_type that holds the sentence', () => {
     const planted: Plant = plant();
+    if (keptSharedLine(planted)) return;
     const sentence: string = squash(planted.sentence);
     const target: WriterUnit = writerUnits().find((u) => u.unit_id === planted.unit) as WriterUnit;
     const targetType: string = pageTypeOf(fs.readFileSync(recordedRel(pageRel(target)), 'utf8'));
