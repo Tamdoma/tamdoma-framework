@@ -1,135 +1,111 @@
 {
-  "slug": "summit",
-  "route": "/locations/summit/",
-  "pageType": "location",
   "meta": {
     "title": "Physical Therapist in Summit, NJ",
     "description": "Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building."
   },
+  "slug": "summit",
+  "route": "/locations/summit/",
+  "pageType": "TEMPLATE",
+  "templateType": "locations",
   "hero": {
     "sectionId": "hero",
-    "parseStatus": "structured",
     "component": "comp-hero",
+    "parseStatus": "structured",
     "heading": "Summit",
     "subheadline": "Physical therapy two blocks from Summit train station.",
-    "body": "We offer post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy. Every visit is one-on-one with a licensed physical therapist for the full hour.",
-    "ctaText": "Book a visit",
+    "body": "Hollow Brook Physical Therapy offers post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy at one clinic on Maple Street. Every visit is one-on-one with a licensed physical therapist for the full hour.",
+    "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "We offer post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy. Every visit is one-on-one with a licensed physical therapist for the full hour.",
-        "shape": "paragraph"
+        "content": "Physical therapy two blocks from Summit train station.",
+        "shape": "prose"
+      },
+      {
+        "content": "Hollow Brook Physical Therapy offers post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy at one clinic on Maple Street. Every visit is one-on-one with a licensed physical therapist for the full hour.",
+        "shape": "prose"
       }
     ]
   },
   "location-details": {
     "sectionId": "location-details",
-    "parseStatus": "structured",
     "component": "comp-section-content",
-    "headline": "Our Summit Clinic",
+    "parseStatus": "structured",
+    "headline": "Find Us in Summit",
     "blocks": [
       {
-        "heading": "Address",
-        "content": "41 Maple Street, Suite 2, Summit, NJ 07901",
-        "shape": "prose"
+        "heading": "Address and phone",
+        "content": "41 Maple Street, Suite 2, Summit, NJ 07901\n\nPhone: [(908) 555-0142](tel:+19085550142)",
+        "shape": "heading-body"
       },
       {
-        "heading": "Phone",
-        "content": "[(908) 555-0142](tel:+19085550142)",
-        "shape": "prose"
+        "heading": "Getting here",
+        "content": "We are two blocks from Summit train station. Parking is free in the lot behind the building, with the entrance on Maple Street.",
+        "shape": "heading-body"
       },
       {
         "heading": "Hours",
-        "content": "| Day | Hours |\n|-----|-------|\n| Monday to Thursday | 7:00-19:00 |\n| Friday | 7:00-15:00 |\n| Saturday | 8:00-12:00 |",
-        "shape": "table",
-        "table": {
-          "columns": [
-            "Day",
-            "Hours"
-          ],
-          "rows": [
-            {
-              "Day": "Monday to Thursday",
-              "Hours": "7:00-19:00"
-            },
-            {
-              "Day": "Friday",
-              "Hours": "7:00-15:00"
-            },
-            {
-              "Day": "Saturday",
-              "Hours": "8:00-12:00"
-            }
-          ]
-        }
+        "headers": ["Day", "Hours"],
+        "rows": [
+          ["Monday to Thursday", "7:00 am to 7:00 pm"],
+          ["Friday", "7:00 am to 3:00 pm"],
+          ["Saturday", "8:00 am to 12:00 pm"]
+        ],
+        "shape": "table"
       },
       {
         "heading": "Saturday Walk-in Screening",
-        "content": "Saturdays from 8:00 to 10:00, within our Saturday hours, we offer free 15-minute injury screens. No appointment needed.",
-        "shape": "prose"
+        "content": "Every Saturday from 8:00 to 10:00 am we offer free 15-minute injury screens. No appointment is needed. If something hurts and you are not sure what to do about it, come in.",
+        "shape": "heading-body"
       },
       {
-        "heading": "Our Services in Summit",
-        "content": "- [Sports injury rehabilitation](/services/sports-injury/)\n- [Pelvic floor therapy](/services/pelvic-floor/)\n- [Post-surgical rehabilitation](/services/post-surgical-rehab/)\n- Vestibular and balance therapy",
-        "shape": "list",
+        "heading": "Our services in Summit",
         "items": [
           {
-            "text": "Sports injury rehabilitation",
+            "label": "Sports Injury Rehabilitation",
             "href": "/services/sports-injury/"
           },
           {
-            "text": "Pelvic floor therapy",
+            "label": "Pelvic Floor Therapy",
             "href": "/services/pelvic-floor/"
           },
           {
-            "text": "Post-surgical rehabilitation",
+            "label": "Post-Surgical Rehabilitation",
             "href": "/services/post-surgical-rehab/"
           },
           {
-            "text": "Vestibular and balance therapy"
+            "label": "Vestibular and balance therapy"
           }
-        ]
+        ],
+        "content": "You see the same therapist from evaluation to discharge. We accept most commercial plans, and self-pay is $145 per visit.",
+        "shape": "list"
       }
     ]
   },
   "areas-served": {
     "sectionId": "areas-served",
-    "parseStatus": "structured",
     "component": "comp-section-content",
-    "headline": "Serving Summit",
+    "parseStatus": "structured",
+    "headline": "Serving Summit and Nearby Towns",
     "blocks": [
       {
-        "content": "Patients come to us from Summit, New Providence, Chatham, Berkeley Heights and Madison. Hollow Brook Physical Therapy was founded in 2014. You see the same therapist from evaluation to discharge, and no aides run your exercises.",
-        "shape": "paragraph"
-      },
-      {
-        "heading": "Getting here",
-        "content": "Parking is free in the lot behind the building. The entrance is on Maple Street.",
-        "shape": "prose"
-      },
-      {
-        "heading": "Cost",
-        "content": "We accept most commercial plans. Self-pay is $145 per visit.",
+        "content": "From our clinic in Summit, we see patients from Summit, New Providence, Chatham, Berkeley Heights and Madison.",
         "shape": "prose"
       }
     ]
   },
   "cta": {
     "sectionId": "cta",
-    "parseStatus": "structured",
     "component": "comp-section-cta",
-    "headline": "Book Your First Visit",
-    "body": "Tell us what is going on. We will tell you what it will take.\n\n[Book a visit](/contact/) or call [(908) 555-0142](tel:+19085550142).",
-    "ctaText": "Book a visit",
+    "parseStatus": "structured",
+    "headline": "Book a Visit",
+    "body": "Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). Dana Kessler, our owner, is a board-certified orthopaedic clinical specialist. She and our team will tell you what is going on and what it will take.",
+    "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Tell us what is going on. We will tell you what it will take.",
-        "shape": "paragraph"
-      },
-      {
-        "content": "[Book a visit](/contact/) or call [(908) 555-0142](tel:+19085550142).",
-        "shape": "paragraph"
+        "content": "Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). Dana Kessler, our owner, is a board-certified orthopaedic clinical specialist. She and our team will tell you what is going on and what it will take.",
+        "shape": "prose"
       }
     ]
   }

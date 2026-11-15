@@ -1,2 +1,14 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-14-hollow-brook-rewrite-prep.md
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-15-hollow-brook-rewrite-prep.md
+
+The prep route ran and produced six unit specs, the link map and the manifest. `batch-lane.ts fit` passed, so `_batch-assignments.yaml` is published. I did not run `log-facts unresolved` on the log.
+
+- **Units:** homepage, sports-injury, pelvic-floor, post-surgical-rehab, summit and contact. All six sit in one batch, and all are pending in the manifest.
+- **Files:** the specs, `internal-links.yaml` and `_batch-assignments.yaml` are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`. The manifest is at `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
+- **Voice and customer words:** there is no `approved-copy.md`, so voice comes from `voice.md` alone. The VOC research file is usable.
+
+**Flags for you:**
+1. **No area facts for the `summit` location page.** `facts/local.md` does not exist, so Step 5b was skipped and the `areas-served` section has no sourced text on nearby towns. The writer may not read `geo-areas.md`. Run the `write-research-voc` local route, then re-prep `summit` in rewrite mode.
+2. **Homepage `sections` is the HOME wireframe list, not `null`.** Step 2.6 and Step 3 make wireframes the section authority. The existing homepage composition map also uses those exact section ids. The `kit/contracts.md` and `units/core-homepage.md` text says `null`. If you want `null`, change that one spec.
+3. **Extra spec fields beyond the contract tables.** Writers may not read business files, so I added phone and email, service facts, homepage testimonials and services, and parking and transit. The log lists each one.
+4. **Unit id mismatch with the extraction manifest.** `.temp/website-inputs/rewrite/site/manifest.yaml` uses `services-<slug>` ids. The mapping script gives `<slug>`, for example `sports-injury`. I used the script's ids and left the extraction manifest alone.

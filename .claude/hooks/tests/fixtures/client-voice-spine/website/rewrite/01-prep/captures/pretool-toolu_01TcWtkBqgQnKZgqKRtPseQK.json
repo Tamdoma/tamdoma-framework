@@ -1,0 +1,17 @@
+{
+  "session_id": "6df23bb9-46d3-48d5-9e3a-548b462916ba",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-rewrite-copy-review-evidence-selected-page-rewrite-WkwzHr-rewrite-sonnet-5-5-high-consumer/6df23bb9-46d3-48d5-9e3a-548b462916ba.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "77e10941-ddf3-41ef-a3da-124f2fffe7bd",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-rewrite-prep-001.json"
+  },
+  "tool_use_id": "toolu_01TcWtkBqgQnKZgqKRtPseQK"
+}

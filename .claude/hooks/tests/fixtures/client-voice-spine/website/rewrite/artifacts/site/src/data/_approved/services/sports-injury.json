@@ -1,150 +1,122 @@
 {
-  "slug": "sports-injury",
-  "route": "/services/sports-injury/",
-  "pageType": "service",
   "meta": {
     "title": "Sports Injury Rehabilitation",
     "description": "Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge."
   },
+  "slug": "sports-injury",
+  "route": "/services/sports-injury/",
+  "pageType": "TEMPLATE",
+  "templateType": "services",
   "hero": {
     "sectionId": "hero",
-    "parseStatus": "structured",
     "component": "comp-hero",
+    "parseStatus": "structured",
     "heading": "Sports Injury Rehabilitation",
-    "subheadline": "Get back to the run, the tennis court or the golf course.",
-    "body": "One-on-one with a licensed physical therapist for the full hour in Summit, NJ. Runners finish rehab in the Maple Street Run Lab, our return-to-run program.",
-    "ctaText": "Book a visit",
+    "subheadline": "Getting back to your sport is the point.",
+    "body": "At Hollow Brook Physical Therapy in Summit, NJ, every visit is one-on-one with a licensed physical therapist for the full hour. Before you are discharged, we test whether you are ready to return to your sport.",
+    "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "One-on-one with a licensed physical therapist for the full hour in Summit, NJ. Runners finish rehab in the Maple Street Run Lab, our return-to-run program.",
-        "shape": "paragraph"
+        "content": "Getting back to your sport is the point.",
+        "shape": "prose"
+      },
+      {
+        "content": "At Hollow Brook Physical Therapy in Summit, NJ, every visit is one-on-one with a licensed physical therapist for the full hour. Before you are discharged, we test whether you are ready to return to your sport.",
+        "shape": "prose"
       }
     ]
   },
   "service-intro": {
     "sectionId": "service-intro",
-    "parseStatus": "structured",
     "component": "comp-section-content",
+    "parseStatus": "structured",
     "headline": "What Is Sports Injury Rehabilitation?",
     "blocks": [
       {
-        "content": "Sports injury rehabilitation is physical therapy for the injuries that stop you from running, playing or training. We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.",
-        "shape": "paragraph"
+        "content": "Sports injury rehabilitation is physical therapy for the injuries that keep you out of your sport. We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.\n\nWe work with Summit High School athletes and adult recreational runners. If an injury has you on the sideline, we will tell you what is going on and what it will take to get you back.",
+        "shape": "prose"
       },
       {
-        "content": "We work with Summit High School athletes and adult recreational runners. Getting back to the thing you love is the point. We will tell you what is going on and what it will take.",
-        "shape": "paragraph"
+        "heading": "Runners finish in the Maple Street Run Lab",
+        "content": "The Maple Street Run Lab is our return-to-run program. Before discharge, runners do graded treadmill runs, which build up in steps, and a video gait review, where we film how you run and review it.",
+        "shape": "heading-body"
       },
       {
-        "content": "Dana Kessler, PT, DPT, OCS, owns the clinic. Her focus is orthopaedics and sports. OCS means board-certified orthopaedic clinical specialist.",
-        "shape": "paragraph"
+        "heading": "Led by an orthopaedic and sports specialist",
+        "content": "Dana Kessler, our owner, is a PT, DPT and OCS (board-certified orthopaedic clinical specialist). Her focus is orthopaedics and sports.",
+        "shape": "heading-body"
       }
     ]
   },
   "what-to-expect": {
     "sectionId": "what-to-expect",
-    "parseStatus": "structured",
     "component": "comp-section-steps",
-    "headline": "What to Expect From Sports Injury Rehabilitation",
+    "parseStatus": "structured",
+    "headline": "What to Expect",
     "items": [
       {
-        "title": "One therapist from start to finish.",
-        "body": "You see the same licensed physical therapist from your evaluation to your discharge. Every visit is one-on-one for the full hour. No aides run your exercises and no one is double-booked. You start with an evaluation."
+        "title": "One therapist, one hour, every visit",
+        "body": "The therapist who evaluates you is the one who discharges you. No aide takes over your exercises, and your therapist is never double-booked."
       },
       {
-        "title": "Treatment for your injury and your sport.",
-        "body": "We treat the injury you came in with, whether that is a sprained ankle, a strained hamstring or an elbow that hurts when you swing."
-      },
-      {
-        "title": "Return-to-sport testing.",
-        "body": "Before we discharge you, we test whether you are ready to go back to your sport. You leave knowing where you stand."
-      },
-      {
-        "title": "The Maple Street Run Lab, for runners.",
-        "body": "The Run Lab includes graded treadmill runs, which build up your running step by step, and a video gait review, where we watch how you run on video before you are discharged."
+        "title": "Testing before you go back",
+        "body": "Your rehab includes return-to-sport testing before discharge. You do not leave on a guess about whether you are ready."
       }
     ],
     "blocks": [
       {
-        "heading": "One therapist from start to finish.",
-        "content": "You see the same licensed physical therapist from your evaluation to your discharge. Every visit is one-on-one for the full hour. No aides run your exercises and no one is double-booked. You start with an evaluation.",
-        "shape": "numbered",
-        "step": 1
+        "heading": "One therapist, one hour, every visit",
+        "content": "The therapist who evaluates you is the one who discharges you. No aide takes over your exercises, and your therapist is never double-booked.",
+        "shape": "heading-body"
       },
       {
-        "heading": "Treatment for your injury and your sport.",
-        "content": "We treat the injury you came in with, whether that is a sprained ankle, a strained hamstring or an elbow that hurts when you swing.",
-        "shape": "numbered",
-        "step": 2
-      },
-      {
-        "heading": "Return-to-sport testing.",
-        "content": "Before we discharge you, we test whether you are ready to go back to your sport. You leave knowing where you stand.",
-        "shape": "numbered",
-        "step": 3
-      },
-      {
-        "heading": "The Maple Street Run Lab, for runners.",
-        "content": "The Run Lab includes graded treadmill runs, which build up your running step by step, and a video gait review, where we watch how you run on video before you are discharged.",
-        "shape": "numbered",
-        "step": 4
+        "heading": "Testing before you go back",
+        "content": "Your rehab includes return-to-sport testing before discharge. You do not leave on a guess about whether you are ready.",
+        "shape": "heading-body"
       }
     ]
   },
   "faq": {
     "sectionId": "faq",
-    "parseStatus": "structured",
     "component": "comp-section-faq",
+    "parseStatus": "structured",
     "headline": "Common Questions About Sports Injury Rehabilitation",
     "items": [
       {
-        "question": "Will I just get exercises I could do at home?",
-        "answer": "Your therapist runs every visit for the full hour, one-on-one. No aide takes over your exercises. Your therapist also tests you before you return to your sport, so the plan fits you and your goal."
+        "question": "Will this just be exercises I could do at home?",
+        "answer": "No. Your therapist stays with you for the whole hour instead of handing you off to an aide."
       },
       {
-        "question": "Do you take insurance, and what does it cost without it?",
-        "answer": "Most commercial plans, yes. Without insurance, each visit is $145. Sam Whitfield at the front desk handles insurance questions at (908) 555-0142."
-      },
-      {
-        "question": "Where do I come?",
-        "answer": "To our clinic at 41 Maple Street, Suite 2, in Summit. [Visit our Summit clinic](/locations/summit/) for hours and directions."
+        "question": "Do you take my insurance, and what if I pay myself?",
+        "answer": "We accept most commercial plans, and self-pay is $145 per visit. Call us at [(908) 555-0142](tel:+19085550142) or write to [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) and Sam Whitfield at our front desk will help."
       }
     ],
     "blocks": [
       {
-        "heading": "Will I just get exercises I could do at home?",
-        "content": "Your therapist runs every visit for the full hour, one-on-one. No aide takes over your exercises. Your therapist also tests you before you return to your sport, so the plan fits you and your goal.",
-        "shape": "qa"
+        "heading": "Will this just be exercises I could do at home?",
+        "content": "No. Your therapist stays with you for the whole hour instead of handing you off to an aide.",
+        "shape": "faq"
       },
       {
-        "heading": "Do you take insurance, and what does it cost without it?",
-        "content": "Most commercial plans, yes. Without insurance, each visit is $145. Sam Whitfield at the front desk handles insurance questions at (908) 555-0142.",
-        "shape": "qa"
-      },
-      {
-        "heading": "Where do I come?",
-        "content": "To our clinic at 41 Maple Street, Suite 2, in Summit. [Visit our Summit clinic](/locations/summit/) for hours and directions.",
-        "shape": "qa"
+        "heading": "Do you take my insurance, and what if I pay myself?",
+        "content": "We accept most commercial plans, and self-pay is $145 per visit. Call us at [(908) 555-0142](tel:+19085550142) or write to [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) and Sam Whitfield at our front desk will help.",
+        "shape": "faq"
       }
     ]
   },
   "cta": {
     "sectionId": "cta",
-    "parseStatus": "structured",
     "component": "comp-section-cta",
-    "headline": "Ready to Get Back to Your Sport?",
-    "body": "Tell us what hurts and what you want to get back to. We will take it from there.\n\n[Book a visit](/contact/) or call [(908) 555-0142](tel:+19085550142).",
-    "ctaText": "Book a visit",
+    "parseStatus": "structured",
+    "headline": "Start Your Rehab",
+    "body": "See where we are and how to get here at [Our Summit clinic](/locations/summit/). When you are ready, [Contact us](/contact/) or call [(908) 555-0142](tel:+19085550142).",
+    "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Tell us what hurts and what you want to get back to. We will take it from there.",
-        "shape": "paragraph"
-      },
-      {
-        "content": "[Book a visit](/contact/) or call [(908) 555-0142](tel:+19085550142).",
-        "shape": "paragraph"
+        "content": "See where we are and how to get here at [Our Summit clinic](/locations/summit/). When you are ready, [Contact us](/contact/) or call [(908) 555-0142](tel:+19085550142).",
+        "shape": "prose"
       }
     ]
   }

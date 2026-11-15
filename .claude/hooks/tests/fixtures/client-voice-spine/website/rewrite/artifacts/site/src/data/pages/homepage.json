@@ -1,25 +1,29 @@
 {
-  "slug": "homepage",
-  "route": "/",
-  "pageType": "CUSTOM",
   "meta": {
     "title": "Physical Therapy in Summit, NJ",
     "description": "One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge."
   },
+  "slug": "homepage",
+  "route": "/",
+  "pageType": "CUSTOM",
   "sections": {
     "hero": {
       "sectionId": "hero",
-      "parseStatus": "structured",
       "component": "comp-hero",
+      "parseStatus": "structured",
       "heading": "Hollow Brook Physical Therapy",
-      "subheadline": "Same therapist. Full hour. Every visit.",
-      "body": "Hollow Brook is a physical therapy clinic in Summit, NJ. Every visit is one-on-one with a licensed physical therapist, with no aides running your exercises and no double-booking.",
-      "ctaText": "Contact the clinic",
+      "subheadline": "The same therapist, the whole hour, every visit.",
+      "body": "Physical therapy in Summit, NJ, one-on-one with a licensed physical therapist. You see the same therapist from evaluation to discharge.",
+      "ctaText": "Contact us",
       "ctaHref": "/contact/",
       "blocks": [
         {
-          "content": "Hollow Brook is a physical therapy clinic in Summit, NJ. Every visit is one-on-one with a licensed physical therapist, with no aides running your exercises and no double-booking.",
-          "shape": "paragraph"
+          "content": "The same therapist, the whole hour, every visit.",
+          "shape": "prose"
+        },
+        {
+          "content": "Physical therapy in Summit, NJ, one-on-one with a licensed physical therapist. You see the same therapist from evaluation to discharge.",
+          "shape": "prose"
         }
       ],
       "images": [
@@ -41,73 +45,62 @@
     },
     "what-makes-us-different": {
       "sectionId": "what-makes-us-different",
-      "parseStatus": "structured",
       "component": "comp-section-content",
-      "headline": "You Get the Same Therapist for the Whole Hour",
+      "parseStatus": "structured",
+      "headline": "One Therapist. No Hand-Offs.",
       "blocks": [
         {
-          "heading": "One therapist, one hour",
-          "content": "Your visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises. No one is double-booked.",
-          "shape": "prose"
+          "heading": "The whole hour is yours",
+          "content": "Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises. No double-booking.",
+          "shape": "heading-body"
         },
         {
           "heading": "The same therapist from start to finish",
-          "content": "You see the same therapist from evaluation to discharge. They know your history because they were there for it.",
-          "shape": "prose"
+          "content": "You see the same therapist from your evaluation to your discharge. Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), founded the practice in 2014 and works in orthopaedics and sports. Maya Ortiz, PT, DPT, works in pelvic floor and vestibular care. Sam Whitfield runs the front desk and handles insurance.",
+          "shape": "heading-body"
         },
         {
-          "heading": "We tell you what to expect",
-          "content": "We'll tell you what's going on and what it will take. We tell you the timeline up front, and we don't promise a cure.",
-          "shape": "prose"
-        },
-        {
-          "heading": "Clear costs",
-          "content": "Most commercial plans are accepted. Self-pay is $145 per visit.",
-          "shape": "prose"
-        },
-        {
-          "heading": "Led by Dana Kessler",
-          "content": "Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), owns the clinic and leads orthopaedics and sports. Maya Ortiz, PT, DPT, leads pelvic floor and vestibular care. We have been in Summit since 2014.",
-          "shape": "prose"
+          "heading": "Plans and prices you can check",
+          "content": "Most commercial plans are accepted. Self-pay is $145 per visit. Call and Sam will tell you where your plan stands.",
+          "shape": "heading-body"
         }
       ]
     },
     "services-overview": {
       "sectionId": "services-overview",
-      "parseStatus": "structured",
       "component": "comp-section-content",
-      "headline": "Our Services",
+      "parseStatus": "structured",
+      "headline": "Care for Your Recovery",
       "blocks": [
         {
-          "heading": "Post-surgical rehabilitation",
-          "href": "/services/post-surgical-rehab/",
-          "content": "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. We follow your surgeon's protocol.",
-          "shape": "prose"
+          "heading": "Post-Surgical Rehabilitation",
+          "headingHref": "/services/post-surgical-rehab/",
+          "content": "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.",
+          "shape": "heading-body"
         },
         {
-          "heading": "Sports injury rehabilitation",
-          "href": "/services/sports-injury/",
-          "content": "Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge.",
-          "shape": "prose"
+          "heading": "Sports Injury Rehabilitation",
+          "headingHref": "/services/sports-injury/",
+          "content": "Running injuries, tennis and golf elbow, ankle sprains and hamstring strains. Care includes return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners.",
+          "shape": "heading-body"
         },
         {
-          "heading": "Pelvic floor therapy",
-          "href": "/services/pelvic-floor/",
-          "content": "Care for postpartum recovery, incontinence (leaking urine), pelvic pain and recovery after prostate surgery, in a private treatment room.",
-          "shape": "prose"
+          "heading": "Pelvic Floor Therapy",
+          "headingHref": "/services/pelvic-floor/",
+          "content": "For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. You are seen by Maya in a private treatment room.",
+          "shape": "heading-body"
         },
         {
-          "heading": "Vestibular and balance therapy",
-          "content": "We also offer vestibular and balance therapy. Call us to ask about it.",
+          "content": "Find us at [Our Summit clinic](/locations/summit/).",
           "shape": "prose"
         }
       ]
     },
     "testimonials": {
       "sectionId": "testimonials",
-      "parseStatus": "structured",
       "component": "comp-section-testimonials",
-      "headline": "What Patients Say",
+      "parseStatus": "structured",
+      "headline": "What Our Patients Say",
       "items": [
         {
           "quote": "I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.",
@@ -116,33 +109,56 @@
         {
           "quote": "Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.",
           "attribution": "J.T., Chatham"
+        },
+        {
+          "quote": "The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear.",
+          "attribution": "P.L., Berkeley Heights"
         }
       ],
       "blocks": [
         {
           "content": "I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.",
           "attribution": "R.M., New Providence",
-          "shape": "quote"
+          "shape": "blockquote"
         },
         {
           "content": "Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.",
           "attribution": "J.T., Chatham",
-          "shape": "quote"
+          "shape": "blockquote"
+        },
+        {
+          "content": "The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear.",
+          "attribution": "P.L., Berkeley Heights",
+          "shape": "blockquote"
         }
       ]
     },
     "cta": {
       "sectionId": "cta",
-      "parseStatus": "structured",
       "component": "comp-section-cta",
-      "headline": "Book a Visit",
-      "body": "Call [(908) 555-0142](tel:+19085550142) or [contact the clinic](/contact/). You can find us at 41 Maple Street, Suite 2, in Summit. See [Our Summit clinic](/locations/summit/) for hours and parking.",
-      "ctaText": "contact the clinic",
-      "ctaHref": "/contact/",
+      "parseStatus": "structured",
+      "headline": "Tell Us What You Want to Get Back To",
+      "body": "Call (908) 555-0142 or email hello@hollowbrookpt.example. We'll tell you what's going on and what it will take.",
+      "ctaText": "Call (908) 555-0142",
+      "ctaHref": "tel:9085550142",
+      "links": [
+        {
+          "text": "Call (908) 555-0142",
+          "href": "tel:9085550142"
+        },
+        {
+          "text": "Email us",
+          "href": "mailto:hello@hollowbrookpt.example"
+        },
+        {
+          "text": "Contact us",
+          "href": "/contact/"
+        }
+      ],
       "blocks": [
         {
-          "content": "Call [(908) 555-0142](tel:+19085550142) or [contact the clinic](/contact/). You can find us at 41 Maple Street, Suite 2, in Summit. See [Our Summit clinic](/locations/summit/) for hours and parking.",
-          "shape": "paragraph"
+          "content": "Call (908) 555-0142 or email hello@hollowbrookpt.example. We'll tell you what's going on and what it will take.",
+          "shape": "prose"
         }
       ]
     }

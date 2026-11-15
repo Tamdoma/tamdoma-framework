@@ -1,25 +1,21 @@
-I reviewed both pages and made 7 edits. The structure check exits 0 and there are no approved-text conflicts.
+I reviewed both pages and fixed 11 problems in place: 9 on sports-injury and 2 on summit. The structure check passed with exit 0 after the edits. Neither page has approved text, so there are no conflicts.
 
-**`service-pages/sports-injury.md`** (5 edits)
-1. **Run Lab repeat:** the hero's line naming the Run Lab as the return-to-run program was repeated in the what-to-expect item. I removed the repeat from the item and the hero keeps it.
-2. **Removed FAQ "Which injuries do you treat?":** its answer repeated the intro's injury list word for word.
-3. **Removed FAQ "What is the Maple Street Run Lab?":** it repeated the hero and what-to-expect item 4.
-4. **Removed FAQ "How do I know when I am ready…":** it repeated what-to-expect item 3, and "walks you through the results" has no record behind it.
-5. **Insurance answer reworded:** it matched the untouched pelvic-floor and post-surgical pages word for word. The facts are unchanged.
+**sports-injury**
+1. I removed a stray line copied from the pelvic-floor page: "These can be hard things to talk about."
+2. I removed five passages that said the same thing twice on the page: four FAQ answers and the "Cost and insurance" block. Each fact still appears once.
+3. I rewrote two passages that matched the untouched sibling service pages almost word for word. The facts are unchanged.
+4. I narrowed the video gait review description to what the business record says. The record does not say the review is done with the patient.
+5. I gave Sam his full name and role, because the block that introduced him was removed.
 
-**`location-pages/summit.md`** (2 edits)
-1. **Areas served:** the section named no areas. I added the five towns from `locations/summit/geo-areas.md`, which is a business record. The writer's note said no towns were on record, which was wrong.
-2. **Train station repeat:** I removed the "two blocks from Summit train station" sentence under Getting here, because the hero hook already says it.
+**summit**
+1. The "areas served" section only repeated the address, train and parking lines, and it named no towns. I rewrote it to list the five towns in `geo-areas.md`.
+2. I split a sentence about Dana Kessler that had a confusing double "and".
 
-The two new facts from this rewrite are on the pages and correct: the Maple Street Run Lab and the Saturday Walk-in Screening. Both H1s match their canonical sources.
+The two record changes this rewrite was for are on the pages and correct: the Maple Street Run Lab and the Saturday walk-in screening.
 
-The log's Handoff Notes list two open items:
-- The owner's per-town notes in `geo-areas.md` could support town-specific lines if Dana approves.
-- The sports-injury hero names the tennis court and golf course, while the record only names tennis and golf elbow.
+The sports-injury FAQ is now down to two questions. The records don't yet hold facts that would support more questions without repeating the page. I noted this in the log's Handoff Notes.
 
-Files are in `<consumer>/.spec/workspaces/website/`:
-- deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md
-- deliverables/writing/pages/hollow-brook/location-pages/summit.md
+The log hook rejected my first draft because it listed `units`. This handoff has no `work.items`, so I left that key out.
 
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-14-hollow-brook-content-writing-review.md
+Log: <consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-15-hollow-brook-content-writing-review.md

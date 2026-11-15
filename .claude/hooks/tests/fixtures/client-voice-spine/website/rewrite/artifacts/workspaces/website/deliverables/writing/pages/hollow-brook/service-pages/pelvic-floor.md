@@ -1,9 +1,9 @@
 ---
-created: 2026-11-14
+created: 2026-11-15
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: "service"
+page_type: service
 slug: "pelvic-floor"
 route: "/services/pelvic-floor/"
 target_location: "Summit, NJ"
@@ -12,65 +12,70 @@ target_location: "Summit, NJ"
 <!-- section: hero -->
 # Pelvic Floor Therapy
 
-A private room. One therapist. Your full hour.
+A private room, one therapist, and the time to talk it through.
 
-Pelvic floor therapy in Summit, NJ for postpartum recovery, incontinence (leaking urine), pelvic pain and recovery after prostate surgery. You are seen by Maya Ortiz, PT, DPT, in a private treatment room.
+Pelvic floor therapy with Maya Ortiz, PT, DPT, in a private treatment room. Every visit is one-on-one for the full hour.
 
-[Book a visit](/contact/)
+[Contact us](/contact/)
 
 <!-- section: service-intro -->
 ## What Is Pelvic Floor Therapy?
 
-Pelvic floor therapy is one-on-one physical therapy for pelvic floor concerns. Those concerns can be personal. We see you in a private treatment room, with a licensed physical therapist for the full hour.
+Your pelvic floor is the group of muscles at the base of your pelvis. Pelvic floor therapy is physical therapy for those muscles.
 
-We treat postpartum recovery, incontinence, pelvic pain and post-prostatectomy (after prostate surgery) recovery.
+We see people for:
 
-Maya Ortiz, PT, DPT, leads pelvic floor care at the clinic.
+- Postpartum recovery
+- Incontinence (leaks you cannot control)
+- Pelvic pain
+- Post-prostatectomy recovery (recovery after prostate surgery)
+
+These can be hard things to talk about. You are seen by Maya Ortiz, PT, DPT, in a private treatment room.
 
 <!-- section: what-to-expect -->
 ## What to Expect
 
-**1. Evaluation**
-You start with an evaluation. We tell you what's going on and what it will take.
+### A private treatment room
+Your visit takes place in a private treatment room, not out on an open floor.
 
-**2. One-on-one visits**
-Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and you see the same therapist from evaluation to discharge.
+### One therapist, the whole hour
+Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises and there is no double-booking. You see the same therapist from evaluation to discharge.
 
-**3. A private treatment room**
-You are seen in a private treatment room.
-
-Most commercial plans are accepted. Self-pay is $145 per visit.
+### Plain answers
+We'll tell you what's going on and what it will take. We name things in plain words and we do not promise a cure.
 
 <!-- section: faq -->
 ## Common Questions About Pelvic Floor Therapy
 
-**Who will I see?**
-Maya Ortiz, PT, DPT, in a private treatment room.
+### Who will I see?
+Maya Ortiz, PT, DPT. She works in pelvic floor and vestibular care.
 
-**What do you treat?**
-Postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
+### Is the visit private?
+Yes. You are seen in a private treatment room.
 
-**Is pelvic floor therapy only for new mothers?**
-No. Postpartum recovery is one of the concerns we treat. We also treat incontinence, pelvic pain and recovery after prostate surgery.
+### Is this only for women after childbirth?
+No. We see people for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
 
-**Will other patients be in the room?**
-You are seen in a private treatment room.
+### Will I see the same therapist each time?
+Yes. You see the same licensed physical therapist from evaluation to discharge, one-on-one for the full hour.
 
-**Do you take insurance?**
-We accept most commercial plans. Self-pay is $145 per visit. Call [(908) 555-0142](tel:+19085550142) with questions about your plan.
+### Do you take my insurance, and what does it cost without it?
+Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions, so [contact us](/contact/) and ask.
 
-**How long will it take?**
-It depends on your situation. We tell you what to expect after your evaluation, and we don't promise a cure.
+### Where are you?
+At [Our Summit clinic](/locations/summit/), 41 Maple Street in Summit, NJ.
 
 <!-- section: cta -->
-## Book Your Visit
+## Start With a Call
 
-Call [(908) 555-0142](tel:+19085550142) or [Book a visit](/contact/). [Visit our Summit clinic](/locations/summit/) at 41 Maple Street, Suite 2.
+Call (908) 555-0142 or [contact us](/contact/). Tell us what is going on and we'll tell you what it will take.
+
+[Call (908) 555-0142](tel:9085550142)
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, what-to-expect, faq, cta.
-- Decisions: the privacy line rests only on the recorded private treatment room. Customer quotes from the research file are not used because none describe Hollow Brook. Exam details are left out because the records give none.
-- Open: no records on typical plan length, visit counts or what the evaluation includes.
+- Decisions: H1 is `inputs.primary_service` verbatim. The private treatment room answers the worry, seen in market quotes, about being treated in an open, public space. No quote is reproduced. Plain glosses are added next to incontinence and post-prostatectomy per the voice file.
+- Open: the records do not describe what a pelvic floor evaluation or treatment involves, so the page does not describe it.

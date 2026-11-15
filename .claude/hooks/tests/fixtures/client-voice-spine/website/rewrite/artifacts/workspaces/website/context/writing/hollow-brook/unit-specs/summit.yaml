@@ -1,98 +1,94 @@
-unit_id: "summit"
-unit_type: "location-page"
+unit_id: summit
+unit_type: location-page
 content_origin: authored
-prep_run: "website-rewrite-prep-002"
-output_relpath: "location-pages/summit.md"
-route: "/locations/summit/"
-
+prep_run: website-rewrite-prep-002
+output_relpath: location-pages/summit.md
+route: /locations/summit/
 inputs:
   seo:
-    title: "Physical Therapist in Summit, NJ"
-    description: "Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building."
-    keywords: ["physical therapist summit nj", "physical therapy near summit station"]
-
+    title: Physical Therapist in Summit, NJ
+    description: Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building.
+    keywords:
+      - physical therapist summit nj
+      - physical therapy near summit station
   business:
-    name: "Hollow Brook Physical Therapy"
-    type: "PLB"
-    phone: "(908) 555-0142"
-    email: "hello@hollowbrookpt.example"
-    address: "41 Maple Street, Suite 2, Summit, NJ 07901"
-    hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
-    year_founded: 2014
+    name: Hollow Brook Physical Therapy
+    type: PLB
     usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
-      - "You see the same therapist from evaluation to discharge."
-      - "Most commercial plans are accepted, and self-pay is $145 per visit."
-
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
   team:
     people:
-      - display_name: "Dana Kessler"
-        aliases: ["Dana"]
-        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
+      - display_name: Dana Kessler
+        aliases:
+          - Dana
+        credentials:
+          - PT
+          - DPT
+          - OCS (board-certified orthopaedic clinical specialist)
         affiliations: []
-        role: "Owner. Orthopaedics and sports."
-      - display_name: "Maya Ortiz"
-        aliases: ["Maya"]
-        credentials: ["PT", "DPT"]
+        role: Owner. Orthopaedics and sports.
+        source_note: team/overview.md; credential expansion from business/info.md
+      - display_name: Maya Ortiz
+        aliases:
+          - Maya
+        credentials:
+          - PT
+          - DPT
         affiliations: []
-        role: "Pelvic floor and vestibular."
-      - display_name: "Sam Whitfield"
-        aliases: ["Sam"]
+        role: Pelvic floor and vestibular.
+        source_note: team/overview.md
+      - display_name: Sam Whitfield
+        aliases:
+          - Sam
         credentials: []
         affiliations: []
-        role: "Front desk and insurance."
-
+        role: Front desk and insurance.
+        source_note: team/overview.md
   voice:
-    sources: ["/.spec/shared/business/brand/voice.md"]
+    sources:
+      - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
-
   voc:
-    research_path: "/.spec/shared/business/voc/research.md"
+    research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-
   sections:
-    - "hero"
-    - "location-details"
-    - "areas-served"
-    - "cta"
-
+    - hero
+    - location-details
+    - areas-served
+    - cta
   content_research: null
-
   internal_links:
-    - to_route: "/services/sports-injury/"
-      anchor_text: "Sports injury rehabilitation"
-    - to_route: "/services/pelvic-floor/"
-      anchor_text: "Pelvic floor therapy"
-    - to_route: "/services/post-surgical-rehab/"
-      anchor_text: "Post-surgical rehabilitation"
-    - to_route: "/contact/"
-      anchor_text: "Book a visit"
-
-  primary_service: null
-  primary_location: "Summit"
-  target_word_count: null
-
+    - to_route: /services/sports-injury/
+      anchor_text: Sports Injury Rehabilitation
+    - to_route: /services/pelvic-floor/
+      anchor_text: Pelvic Floor Therapy
+    - to_route: /services/post-surgical-rehab/
+      anchor_text: Post-Surgical Rehabilitation
+    - to_route: /contact/
+      anchor_text: Contact us
+  primary_location: Summit
   location_details:
-    address: "41 Maple Street, Suite 2, Summit, NJ 07901"
-    phone: "(908) 555-0142"
-    hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
-    saturday_walk_in: "Saturday Walk-in Screening, 8:00 to 10:00 within Saturday hours: free 15-minute injury screens, no appointment needed"
-    parking: "Free lot behind the building, entrance on Maple Street"
-    transit: "Two blocks from Summit train station"
+    address: 41 Maple Street, Suite 2, Summit, NJ 07901
+    phone: (908) 555-0142
+    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00, with the Saturday Walk-in Screening from 8:00 to 10:00 (free 15-minute injury screens, no appointment needed)
     services:
-      - "Post-surgical rehabilitation"
-      - "Sports injury rehabilitation"
-      - "Pelvic floor therapy"
-      - "Vestibular and balance therapy"
-
+      - Post-surgical rehabilitation
+      - Sports injury rehabilitation
+      - Pelvic floor therapy
+      - Vestibular and balance therapy
+    parking: Free lot behind the building, entrance on Maple Street.
+    transit: Two blocks from Summit train station.
+  target_word_count: null
 source:
-  path: "/.temp/website-inputs/rewrite/ia/ia.md"
-  section: "Page Inventory: Summit | /locations/summit/"
-  notes: "No inputs.area_facts: facts/local.md is missing, so Step 5b allocated nothing."
-
-status: pending
-reason: null
-
+  path: /.temp/website-inputs/rewrite/ia/ia.md
+  section: 'Page Inventory: Summit'
+  notes: null
 batch:
   batch_id: 1
   sequence: 4
+status: pending
+reason: null

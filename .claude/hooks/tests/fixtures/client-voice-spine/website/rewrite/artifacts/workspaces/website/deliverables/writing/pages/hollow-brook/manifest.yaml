@@ -1,77 +1,88 @@
-blueprint: "local-business-website"
-project: "hollow-brook"
-created: "2026-11-14"
-updated: '2026-11-14T11:13:45Z'
+blueprint: local-business-website
+project: hollow-brook
+created: '2026-11-15'
+updated: '2026-11-15T01:12:51Z'
 skill: write-content
 status: in_progress
 total_units: 6
-
+rewrite:
+  unit_ids:
+    - sports-injury
+    - summit
+  prep_run: website-rewrite-prep-002
 batching:
   parallel_max: 5
   total_batches: 1
-
-rewrite:
-  unit_ids: [sports-injury, summit]
-  prep_run: website-rewrite-prep-002
-
 units:
   - unit_id: homepage
     unit_type: core-homepage
     path: core-pages/homepage.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /
-    title: "Physical Therapy in Summit, NJ"
+    title: Physical Therapy in Summit, NJ
     status: complete
     batch_id: 1
     batch_sequence: 0
   - unit_id: sports-injury
     unit_type: service-page
     path: service-pages/sports-injury.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /services/sports-injury/
-    title: "Sports Injury Rehabilitation"
+    title: Sports Injury Rehabilitation
     status: complete
     batch_id: 1
     batch_sequence: 1
   - unit_id: pelvic-floor
     unit_type: service-page
     path: service-pages/pelvic-floor.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/pelvic-floor.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/pelvic-floor.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /services/pelvic-floor/
-    title: "Pelvic Floor Therapy"
+    title: Pelvic Floor Therapy
     status: complete
     batch_id: 1
     batch_sequence: 2
   - unit_id: post-surgical-rehab
     unit_type: service-page
     path: service-pages/post-surgical-rehab.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/post-surgical-rehab.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/post-surgical-rehab.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /services/post-surgical-rehab/
-    title: "Post-Surgical Rehabilitation"
+    title: Post-Surgical Rehabilitation
     status: complete
     batch_id: 1
     batch_sequence: 3
   - unit_id: summit
     unit_type: location-page
     path: location-pages/summit.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /locations/summit/
-    title: "Physical Therapist in Summit, NJ"
+    title: Physical Therapist in Summit, NJ
     status: complete
     batch_id: 1
     batch_sequence: 4
   - unit_id: contact
     unit_type: core-contact
     path: core-pages/contact.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/contact.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/contact.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
     route: /contact/
-    title: "Contact Hollow Brook Physical Therapy"
+    title: Contact Hollow Brook Physical Therapy
     status: complete
     batch_id: 1
     batch_sequence: 5

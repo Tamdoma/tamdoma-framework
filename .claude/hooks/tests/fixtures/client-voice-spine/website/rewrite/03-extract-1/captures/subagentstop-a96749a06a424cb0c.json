@@ -1,0 +1,18 @@
+{
+  "session_id": "6a26e4a3-58d3-4d2b-9cb5-3a325ac57041",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-rewrite-copy-review-evidence-selected-page-rewrite-WkwzHr-rewrite-sonnet-5-5-high-consumer/6a26e4a3-58d3-4d2b-9cb5-3a325ac57041.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "476126d5-143d-472e-aa12-4180aa98b981",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a96749a06a424cb0c",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-rewrite-copy-review-evidence-selected-page-rewrite-WkwzHr-rewrite-sonnet-5-5-high-consumer/6a26e4a3-58d3-4d2b-9cb5-3a325ac57041/subagents/agent-a96749a06a424cb0c.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r1-b1.md",
+  "background_tasks": [],
+  "session_crons": []
+}
