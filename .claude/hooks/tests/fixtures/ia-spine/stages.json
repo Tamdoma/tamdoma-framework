@@ -1,0 +1,12 @@
+{
+  "pipeline": "ia-revamp: records -> phrases -> reads -> IA tree and plan",
+  "note": "Each ia-revamp leaf adds its own stage. Stage 1 runs the record scripts and check for real on committed recordings.",
+  "stages": [
+    {
+      "n": 1,
+      "name": "records",
+      "mode": "real",
+      "provenance": "business-facts-records: build-gbp-profiles.ts and check-business-facts.ts on the Buffalo business-info recordings (integrations/tests/fixtures/dataforseo/business-info-buffalo-exterminators-*.json, captured 2026-11-15), the saved SERP and Google Ads location lists, and the two synthetic business folders"
+    }
+  ]
+}
