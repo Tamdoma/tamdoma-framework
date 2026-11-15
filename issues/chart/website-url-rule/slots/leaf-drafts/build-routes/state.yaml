@@ -1,0 +1,6 @@
+slug: build-routes
+phase: plan.synthesis
+created: '2026-11-14'
+repo: framework
+blocked-by: []
+sources: [Tamdoma/tamdoma-framework#620]

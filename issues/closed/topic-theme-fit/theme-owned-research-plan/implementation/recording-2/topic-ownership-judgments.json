@@ -1,0 +1,130 @@
+{
+  "_schema_version": "1.0.0",
+  "binding": {
+    "config_sha256": "d148b7b078404fd58a498aef0010450bbf249cc8a9b2582671a67098243fb4f8",
+    "page_records_sha256": "2e2f9f0feb61af57b22ad6f916cb5328e6340441a0086eeecbebbd58f3ffc399",
+    "qa_questions_sha256": "e7b271b91cc2d309d798ec4132604b61d0a11e1c49094de2bf168f52ac9571da",
+    "qa_topics_sha256": "a25c23513984c6ebc0cac61ef3a65ab41bccdf4a5f904118a27f96fa91010281"
+  },
+  "sites": [
+    {
+      "site_id": "site-1",
+      "record_ids": [
+        "tank-water-heater-care-hub",
+        "draining-a-tank-water-heater",
+        "checking-a-water-heater-anode-rod",
+        "testing-a-temperature-and-pressure-relief-valve",
+        "relighting-a-gas-water-heater-pilot",
+        "adjusting-water-heater-temperature",
+        "quieting-a-popping-water-heater",
+        "installing-a-water-heater-expansion-tank",
+        "tankless-water-heater-basics-hub",
+        "descaling-a-tankless-water-heater",
+        "sizing-a-tankless-unit-for-your-home",
+        "cleaning-a-tankless-inlet-filter-screen",
+        "replacing-a-water-heater-hub",
+        "signs-a-water-heater-is-failing",
+        "gas-versus-electric-water-heaters",
+        "heat-pump-water-heater-pros-and-cons",
+        "choosing-a-water-heater-size",
+        "venting-requirements-for-gas-water-heaters",
+        "hot-water-delivery-around-the-home-hub",
+        "installing-a-hot-water-recirculating-pump",
+        "insulating-hot-water-pipes",
+        "setting-a-mixing-valve-for-scald-safety"
+      ],
+      "qa_topics": [
+        "Water Heaters"
+      ],
+      "qa_question_slugs": [
+        "what-is-a-tankless-water-heater",
+        "how-often-should-i-flush-my-tankless-water-heater",
+        "why-is-my-water-heater-making-strange-noises",
+        "what-is-the-anode-rod-in-a-water-heater",
+        "how-do-i-increase-the-efficiency-of-my-water-heater",
+        "can-i-install-a-water-heater-myself",
+        "what-size-water-heater-do-i-need",
+        "how-long-does-a-water-heater-typically-last",
+        "why-is-my-water-not-getting-hot-enough",
+        "how-do-i-choose-the-right-water-heater-for-my-home",
+        "why-does-hot-water-run-out-fast",
+        "how-can-i-tell-if-i-need-a-water-heater-replacement",
+        "why-do-i-not-have-hot-water"
+      ]
+    },
+    {
+      "site_id": "site-2",
+      "record_ids": [
+        "clearing-household-drain-clogs-hub",
+        "snaking-a-bathroom-sink-drain",
+        "clearing-a-slow-shower-drain",
+        "unclogging-a-kitchen-sink-drain",
+        "cleaning-a-bathtub-drain-stopper",
+        "clearing-a-clogged-floor-drain",
+        "main-sewer-line-care-hub",
+        "signs-of-a-main-sewer-line-clog",
+        "what-a-sewer-camera-inspection-shows",
+        "tree-roots-in-sewer-pipes",
+        "finding-and-using-a-sewer-cleanout",
+        "finding-a-leak-in-a-sewer-line",
+        "drain-waste-and-vent-systems-hub",
+        "how-plumbing-vent-stacks-work",
+        "clearing-a-blocked-roof-vent",
+        "fixing-a-gurgling-drain",
+        "garbage-disposal-care-hub",
+        "resetting-a-jammed-garbage-disposal",
+        "foods-to-keep-out-of-a-disposal",
+        "replacing-a-garbage-disposal"
+      ],
+      "qa_topics": [
+        "Drain and Sewer"
+      ],
+      "qa_question_slugs": [
+        "can-i-use-chemical-drain-cleaners",
+        "what-causes-my-drains-to-gurgle",
+        "how-can-i-prevent-clogs-in-my-drains",
+        "why-is-my-toilet-backing-up-into-the-bathtub",
+        "can-tree-roots-damage-my-sewer-line",
+        "what-are-signs-of-a-sewer-line-blockage",
+        "how-can-i-locate-a-sewer-line-clog",
+        "how-can-i-prevent-sewer-line-damage",
+        "what-causes-sewer-line-odors",
+        "is-hydro-jetting-an-effective-method-for-clearing-sewer-lines",
+        "what-is-a-p-trap-and-why-is-it-important",
+        "what-causes-a-smelly-drain",
+        "what-is-the-best-way-to-prevent-sewer-backups",
+        "why-is-my-drain-always-clogging"
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "record_ids": [
+        "finding-hidden-water-leaks-hub",
+        "using-your-water-meter-to-find-a-leak",
+        "signs-of-a-slab-leak",
+        "checking-a-toilet-for-silent-leaks",
+        "choosing-a-smart-water-leak-detector",
+        "spotting-a-leaking-water-heater-tank",
+        "repairing-a-slab-leak-hub",
+        "how-pros-pinpoint-a-slab-leak",
+        "epoxy-lining-for-a-slab-leak",
+        "rerouting-a-slab-leak-water-line",
+        "repiping-a-house-after-a-slab-leak"
+      ],
+      "qa_topics": [
+        "Maintenance and Prevention"
+      ],
+      "qa_question_slugs": [
+        "how-can-i-prevent-plumbing-leaks",
+        "how-do-i-locate-my-main-water-shut-off-valve",
+        "what-are-the-signs-of-a-hidden-water-leak",
+        "how-do-i-shut-off-the-water-supply-to-my-house",
+        "should-i-turn-off-the-water-for-vacations",
+        "what-to-do-before-leaving-for-an-extended-vacation",
+        "how-can-i-prevent-frozen-pipes-during-winter",
+        "whats-the-best-way-to-thaw-frozen-pipes",
+        "whats-the-importance-of-water-pressure-maintenance"
+      ]
+    }
+  ]
+}

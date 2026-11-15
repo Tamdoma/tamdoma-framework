@@ -1,0 +1,90 @@
+# Map C: rewrite-sibling-check (#617)
+
+Slot C, independent. Sources: live files below at HEAD. Note: one repo-wide grep surfaced snippets of the earlier mirrored-seeds maps in its output index. I opened none of those files and used none of their content.
+
+## 1. State at HEAD
+
+F1. Reproduces. `.claude/skills/_shared/scripts/batch-size-fit.ts` `siblingHeroes`, called by `rewriteBatchItems`, does `parseSections(page).get('hero')` for every unselected manifest unit sharing the selected unit's `routeParent`, and throws `SIBLING_HERO_MISSING:<unit_id>` when the key is absent. The refusal fires inside `loadDeclaredBatches` before any handoff is staged (`batch-lane.ts` `emitDeclared`), so nothing is emitted. `.claude/hooks/tests/batch-lane-rewrite.test.ts` test 5b encodes this refusal as intended. I ran that file at HEAD: 11 pass, 0 fail. So the defect is current, tested behavior, not drift.
+
+F2. The hero assumption fails on the framework's own shapes. `.claude/skills/arch-create-wireframe/libraries/ecommerce-section-patterns.md` names no `hero` (PDP lead is `product-detail`). `.claude/skills/write-content/subroutines/units/product-page.md` writes `product-title` first, no `hero` anywhere. `category-page.md` templates `hero`, but its `wireframes_path` input "provides canonical section names and order per template type", so a wireframe naming `listing-intro` wins (the Korvat case). `national-section-patterns.md` samples no `hero` either. Local `section-patterns.md` puts `hero` only on homepage and location pages (`hero-centered` for service pages), and service pages only carry `hero` because the unit templates write that name. Any site whose wireframe names differ from the template name breaks the same way.
+
+F3. What reads `sibling_heroes`: nothing mechanical. Producer is `siblingHeroes`. The only other reader is `.claude/skills/write-batch/SKILL.md` section Work, one paragraph: presence of the key marks the unit as a rewrite, the worker uses create-mode reads, "its page repeats no passage of any sibling's hero `text`", and the worker copies each sibling `unit_id` and hero `text` verbatim into a `## Rewritten units` log section. No hook, completion check, or script reads the key or that log section. The remaining hits are the four test files and the recorded fixtures under `.claude/hooks/tests/fixtures/client-voice-spine/website/rewrite/`. The write-batch `batch.reads` config (create: `spec_path, source_paths`) does not name it, so `validateBatchReads` never sees it.
+
+F4. Repeat protection today, create lane: `createBatchItems` adds no sibling material. A worker writes one whole batch (prep step 8.3, contiguous manifest order, about 8 units) in one context, so repeats inside a batch are visible to it but no written rule names them. The real protection is after writing: all three website blueprints (`ecommerce-website`, `local-business-website`, `national-brand-website`) route `content-writing-review` to `write-review-copy`. Its SKILL.md Step 4 batches sibling pages by frontmatter `page_type`, up to 8, carries distinctive passages forward across batches of a type, and makes a passage repeated on a sibling page a concrete defect to edit away. Whole pages, all sections.
+
+F5. Repeat protection today, rewrite lane: `parallel.md` section Selected-page rewrite has five steps (prep, writer rewrite, extraction rewrite, finalize, save and build) and no review step. So `sibling_heroes` is the only cross-page repeat protection in this lane, and it is narrow: unselected siblings only, route-parent only, hero section only, enforced only by a worker instruction. `write-review-copy` in selection mode does not fill the gap today: `subroutines/lanes/website.md` Process 1 says batch only the selected pages, so untouched siblings are never read. Two more holes exist already: when every sibling is also selected the list is empty, and a sibling with no page file is silently skipped while a sibling with no `hero` section refuses the whole emit.
+
+F6. Size: `siblingHeroes` has no cap, and the same sibling list is duplicated onto every selected item in a batch. Flat routes make it worse: `routeParent('/proizvodi/x/')` gives every product every other product (about 140 in the report), and top-level routes like `/contact/` all share parent `/` regardless of page type, while `/` itself returns no parent, so the homepage is nobody's sibling. The size backstop that catches overflow is `fitSlot`/`checkFit` in `batch-size-fit.ts`, run by `emitHandoffs` on the exact emitted bytes (10-page cap). But `batch-lane.ts fit` uses create items only, so prep measures a payload rewrite never sends, and the first size refusal arrives at emit time. The reporter's substitute-section attempt died exactly there (`context-over-limit`, size 321994).
+
+## 2. Material forks
+
+D1. Who owns "a rewritten page does not repeat an untouched sibling" after the fix.
+- O1 The writer, at write time, through some repaired `sibling_heroes` (D2, D3, D4 below).
+- O2 The copy review, after writing: delete `sibling_heroes`, extend `write-review-copy` selection mode to read untouched pages of the same `page_type` as comparison material while editing only selected pages, and add that review as a step in Selected-page rewrite between the writer rewrite and the extraction rewrite.
+- O3 Nobody. Delete the mechanism and add nothing.
+- Pick: O2. Reason: the review already is the create lane's repeat owner, already groups by `page_type` with an 8-page batch and carry-forward, and reads whole pages from disk, so the section-name assumption and the 140-sibling payload both stop existing instead of being bounded. One owner for one job on both lanes. Cost: one review dispatch added to every Selected-page rewrite (tokens and time), text changes in `parallel.md` and the website lane, and a model-judged proof if the leaf claims the reviewer catches a planted repeat.
+- What each could break or invite: O1 keeps two repeat mechanisms with two sibling definitions and keeps a payload that grows with catalog size. O3 removes the only rewrite-lane protection while the selected review still excludes untouched pages, which is the #187 repeat class returning through the lane used to add pages to finished sites. That also contradicts the operator's rule that function is not sacrificed unless redundant, and F5 shows it is not redundant today. O2's risk is P4 and P5 below.
+
+D2. Only if O1 wins: what text stands for a sibling.
+- O1 Hero only, skip a hero-less sibling (the field workaround). Cost: one-line change. Breaks: on ecommerce and national shapes the list is always empty, so the write-batch rule reads as protection and does nothing. Silent loss, hardest kind to notice later.
+- O2 First non-breadcrumb section. Already failed in the field: a `product-detail` block is purchase-decision sized, not hero sized, and 140 of them overflow.
+- O3 The wireframe's lead section per unit type, truncated to its first passage. Needs a name source at batch-lane time (manifest carries none) and a truncation rule. New part, and the next wireframe renames the lead again.
+- Pick: none, because D1 O2 removes the question. If the door is forced to O1, O3 truncated is the only honest one.
+
+D3. What defines the sibling set.
+- O1 Route parent (today). Breaks as sites flatten: unrelated page types lumped at `/`, same-type pages under different parents never compared, root asymmetry.
+- O2 Page kind: frontmatter `page_type` (review grouping; `kit/contracts.md` requires it, values include `product` and `category`) or manifest `unit_type` (writer side, no page read needed).
+- Pick: O2 through the review's existing `page_type` grouping. Route structure is an IA choice, not a sameness-of-copy fact.
+
+D4. Only if O1 wins: what bounds the payload. Options: cap sibling count, cap total chars, first-paragraph excerpt, or emit the list once per batch instead of per item. Every cap silently weakens the "repeats no passage" sentence while the sentence stays in the skill text, and `fit` still cannot measure rewrite payloads (F6). Pick: moot under D1 O2.
+
+D5. Fate of the field, the rewrite marker, and the log duty.
+- O1 Delete `sibling_heroes`, `siblingHeroes`, `routeParent`, the `parseSections` require in `batch-size-fit.ts` (its only call site there), the write-batch paragraph, and the verbatim log copy. Rewrite items become byte-identical in shape to create items, which test 4 in `batch-lane-rewrite.test.ts` already asserts modulo this one key.
+- O2 Keep an empty field or an explicit rewrite flag as the marker.
+- Pick: O1. The worker already treats a rewrite unit as create-mode reads, so the marker changes nothing about reads; the objective and the lane carry the intent. Fewer parts, and the untyped `parseSections` require leaves the batch-fit path. Cost: four test files change (see E5), including recorded-fixture assertions. Breaks: anything outside this repo reading `sibling_heroes` from a handoff would lose it; inside the repo nothing does (F3).
+
+D6. The block change itself. Removing `SIBLING_HERO_MISSING` is removing a refusal, which under signposts Taken 4 is the operator's decision and goes to the needs sheet whichever fork wins. D1 O2 also changes the documented lane (a new review step in Selected-page rewrite), blueprint-agnostic because that procedure is orchestrator-level. Both belong on the needs sheet as one row: "rewrite stops refusing hero-less siblings because the mechanism goes; the repeat duty moves to a review step in the rewrite lane."
+
+## 3. Practitioner questions and pitfalls
+
+P1. The ecommerce blueprint's own product-record update path (point 14: edit the record, then selected-page rewrite for the affected products) hits the same refusal on any finished store, since one hero-less sibling anywhere under the parent kills the emit. Removes it: deleting the throw (any D1 option), proven on a synthetic ecommerce fixture (E6).
+
+P2. Under D1 O2, review order decides correctness. The reviewer edits markdown in place, so the review must run before the extraction rewrite or the extracted JSON goes stale. Removes it: place the step between rewrite steps 2 and 3 in `parallel.md`. Open question for the door: does a review edit after the writer `sync --units` void the writer outcome records. `batch-lane-rewrite.test.ts` test 7 shows a finalize write-back voids extraction records because the page is an extraction input; for the writer manifest the page is the output. The door proves `sync --units` still reports the selected units complete after a review edit, or moves the sync after the review.
+
+P3. Under D1 O2, the reviewer now reads untouched pages, and SKILL.md Step 4 says of a repeated passage "keep one and remove the rest". In selection mode the "rest" may sit on an untouched page, and editing it would change a page whose extraction JSON is never redone. `check-review-edit.ts` with `--units` guards structure only on selected pages, so no mechanical check catches a prose edit to an untouched page. Removes it: explicit lane text that in selection mode edits land only on selected pages (the selected page is the one rewritten to differ). The guard stays agent judgment; no new check can judge prose.
+
+P4. Widening the comparison from hero-only to whole page invites a false defect class on product pages: purchase facts, shipping and returns lines repeat across products by design, and website lane Process 7 even requires inserting known `purchase_facts` wording. Removes it: the lane text names required factual passages as exempt, as Step 4 already relies on reviewer judgment for approved text. The door should decide this wording, since a reviewer told only "a repeated passage is a concrete defect" will eventually strip a required fact from a new product page.
+
+P5. The extraction rewrite (step 3) is safe today only by accident: extraction manifest units carry no `route`, so `rewriteBatchItems` adds no key. The day an extraction unit gains a route, `siblingHeroes` would run `parseSections` on a `.json` page and throw. Removes it: D5 deletion. Any keep-the-mechanism option inherits this landmine and would need a skill or suffix gate, one more fragile part.
+
+P6. Adding the review step costs a dispatch on every rewrite, including a one-page product-record touch-up. Operators will ask whether a rewrite of one or two pages may skip it. Removes it: the door states the step is unconditional (the comparison set is the site, not the selection size), or names the threshold as an operator decision. My take: unconditional, because a conditional step is how the repeat check quietly stops happening.
+
+P7. The verbatim hero copy in worker logs is pure token cost at scale and nothing reads it (F3). It also means today's logs grow with catalog size even when handoffs fit. Removes it: D5.
+
+P8. If D1 O1 somehow wins, two pre-existing inconsistencies must be settled in the same leaf or they persist: missing page file skips silently while missing section refuses, and `fit` cannot measure the rewrite payload (F6), so the size failure stays an emit-time surprise after prep already passed.
+
+## 4. External operations and pre-existing key parts to prove before handoff
+
+E1. `check-review-edit.ts` `record`/`check` with `--units` already exists, website lane only, binding ids through `manifest.yaml` beside the target (`units[].path`). The leaf depends on it unchanged for the selected review's structure guard.
+
+E2. A selected `write-review-copy` handoff must be constructible inside the Selected-page rewrite procedure, which is orchestrator-level and not a blueprint phase. The lane text says "when the handoff carries a unit selection", so a selection carrier already exists in the handoff shape. The door names who writes that handoff here (the orchestrator, by hand or by an existing helper) and proves one on a fixture, since all three website blueprints only route the review as a create-lane phase today.
+
+E3. Data shapes the fix relies on: writer manifest units carry `unit_id`, `route`, `path`, `unit_type`; written pages carry frontmatter `page_type` including `product` and `category` (`.claude/skills/write-content/kit/contracts.md`, required frontmatter). The review grouping needs the frontmatter, so a page missing `page_type` is ungrouped under both today's review and D1 O2. No new shape is introduced.
+
+E4. Outcome and sync semantics after a review edit (P2): `unit-outcomes` evaluator behavior on a writer unit whose output page changed after its recorded attempt. Precedent to check: in the create lane `content-writing-review` runs after `content-writing-finalize` and edits pages in place, so the blueprint already tolerates post-sync page edits on the writer side. The door confirms the same holds for `sync --units` rather than assuming it.
+
+E5. Tests and recordings that encode the current mechanism and must change with it (signposts Taken 3: a test encoding the defect changes with the fix):
+- `.claude/hooks/tests/batch-lane-rewrite.test.ts` tests 4, 5a to 5d (5b asserts the refusal; the fixture builder is reusable for an ecommerce-shaped case).
+- `.claude/hooks/tests/website-rewrite.test.ts` c4: three tests read `sibling_heroes` from recorded handoffs, including "no sentence of a sibling hero appears in the rewritten page" over a recording. Its `withoutSiblings` helper is the precedent for comparing minus the key.
+- `.claude/hooks/tests/output-dir-identity.test.ts`: one test asserts `sibling_heroes` resolution and no `//` paths. The `//` half stays valid.
+- `.claude/hooks/tests/client-voice-spine.test.ts` rewrite links 1 and 2: link 1 re-runs the real `batch-lane.ts rewrite` and expects the emitted item to equal the recorded item, which carries `sibling_heroes`; link 2 asserts the `## Rewritten units` log section. Recorded handoffs and logs under `fixtures/client-voice-spine/website/rewrite/` cannot be hand-edited without faking a recording, so the door picks: compare minus the key and drop link 2's sibling assertions, or re-record (model cost, needs a named grant). This choice is part of the leaf's real cost.
+
+E6. Field numbers (140 siblings, size 321994, 21 handoffs for 76 units) come from the vendored Korvat copy and are unverified at HEAD. The framework-side proof is a synthetic fixture through the real CLI: product and category pages with `product-detail` and `listing-intro` sections, a flat route parent, enough siblings that the old substitute approach would overflow, asserting rewrite emits exactly the selected units and fits. No live site, no paid call needed for the code half.
+
+E7. If the leaf claims the reviewer catches a planted repeat against an untouched sibling, that is a model-judged proof and needs a named run limit and grant (signposts Taken 5). A cheaper honest proof: the lane text plus a recording or fixture showing the reviewer's batch list includes untouched same-type pages as read-only. The door picks which claim the leaf actually makes.
+
+## 5. One outcome or more, and coverage elsewhere
+
+One outcome: Selected-page rewrite works on sites whose pages have no `hero` section, at any sibling count, with the repeat-against-untouched-siblings duty owned by one named place. Under D1 O2 it is two cooperating changes (delete the writer mechanism; add comparison reads plus the review step) that must land together, since deleting first and adding later leaves a protection gap. I would hand it off as one leaf.
+
+Nothing under `issues/open/` covers #617: the five open issues are check-review, live-dilutor-repair, menu-script, portable-framework-tests and topic-theme-fit, and no open brief mentions `sibling_heroes` or the rewrite refusal. One adjacency to coordinate, not an overlap: open leaf `check-review/review-promise-alignment` edits `write-review-copy` text so it claims only what `check-review-edit.ts` compares. It owns different sentences, but both leaves touch the same skill and lane files, so merge order matters and the new comparison duty must be worded as reviewer judgment, not as something the checker proves.

@@ -77,3 +77,9 @@ A's reading, not operator words: "these" is the rest of this session's chart lis
 ## Agent findings
 
 - 2026-11-11, A and B (slots/map-merged.md): the report is confirmed by pure calls at `46f03ccc3a`. Added to it: the first returned row mixes row 1's direction, lockup and pinning with the last row's ideas and arrangements. The one production reader, `design-prep.ts`, keeps the last row per site, so the site gets a coherent, fully checked row. The report's open point ("whether a later map keyed by `site_id` silently keeps the last row") is answered yes. No caller rejects a repeat first. No real file with a repeat was found on this machine.
+
+## Source: operator 2026-11-13 full autopilot switch-on
+
+Door pane t3k, 2026-11-13, verbatim, in this order. After A's handoff review for framework-check-review, the operator asked: "why are you not doing this on autopilot?" A answered that the session was attended and proposed: "If you want autopilot, say "autopilot" and name the charts: this one, then directions-duplicate-site, then topic-theme-fit." The operator replied: "yes, go full autopilot."
+
+Scope (A's reading): full autopilot, A answers the signposts and every fork; the session's signposts (issues/chart/form-delivery/forks/signposts.md) were answered by the operator on 2026-11-12 and stay the operator's. Handed list, in this order: framework-check-review, directions-duplicate-site, topic-theme-fit. Consultants unchanged: B, C, D. Approvals stay operator-only.

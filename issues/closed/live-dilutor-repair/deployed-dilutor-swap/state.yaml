@@ -1,0 +1,47 @@
+slug: deployed-dilutor-swap
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#624"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 2
+verdict: {}
+tab: aka346a678f6b255510f32bbd6a46eed
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1s1
+  B:
+    session: infra
+    address: t1ss
+prompted:
+  B:
+    turn: 6
+    address: t1ss
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T00:31:49.799Z
+broadcast:
+  kind: issue
+  name: live-dilutor-repair
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/live-dilutor-repair
+  pushed: 7dcdb4aa23420236e79abd69f1cb8551fbcfddad
+  sources:
+    - "Tamdoma/tamdoma-framework#624"
+frozen:
+  .claude/hooks/tests/republish.test.ts: 6808d30bc86b656aa80d4c08b08792d7cc2190c2
+  .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts: fc4db5ea8650d40c2eaa83c2e77f1b30ef236e34
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: f7b95e09098cbf501d407f7389f2238588d3c0af
+  .claude/skills/write-satellite-content/test/rebalance-dilutors.test.ts: 964167591a9d06cd66ca8b95c6c423cd086ec51a
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: c9db715631b8409db786a8d1f18b2de27e701f24
+frozen_cited: []

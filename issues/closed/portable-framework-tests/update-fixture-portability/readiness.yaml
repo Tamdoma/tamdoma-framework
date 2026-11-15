@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: shared-object clone resolves the fixtures' pinned commits without copying objects
+    command: git clone --shared --no-checkout <framework checkout or lifecycle worktree> <scratch>; git cat-file -t 16d679d841 / 5234db4668 / fe45d4f079
+    identity: local, no credential
+    target: framework main checkout and lifecycle worktree formspark-allowance-floor on this host
+    version: framework 033322bc19 to 9a03e89f3a
+    date: '2026-11-13'
+    result: all three commits resolve with zero local object packs; a consumer shared clone is 108 KB vs 182 MB plain
+    cleanup: scratch clones under /tmp/claude-1000 removed
+    limits: proves the clone technique where the source holds the objects; 0 of 4 local consumers hold 16d679d841, so bun-pin-drop skips there
+    record: issues/chart/mirrored-seeds-617-630/forks/test-portability.md
+  - operation: publishRelease with RELEASE_DROPS plus the reserved set on a real consumer's shared clone
+    command: 'publishRelease(dir, { drops: [...RELEASE_DROPS, ".spec", ".claude/installed-release"] })'
+    identity: local
+    target: shared scratch clone of a local consumer checkout (899 tracked .spec files, marker tracked)
+    version: framework bd0c54cfd7
+    date: '2026-11-13'
+    result: release built with 0 reserved paths; 793 consumer-owned files (34.5 MB) remain
+    cleanup: scratch removed
+    limits: does not prove planUpdate accepts the release (criterion 1 is the leaf's own proof)
+    record: issues/chart/mirrored-seeds-617-630/forks/test-portability.md
+  - operation: bun os.tmpdir follows TMPDIR set at run time
+    command: bun -e with process.env.TMPDIR changed before os.tmpdir()
+    identity: local
+    target: bun 1.4.4 on this host
+    version: bun 1.4.4
+    date: '2026-11-13'
+    result: os.tmpdir returns the new value
+    cleanup: none
+    limits: does not prove every child process honors the inherited TMPDIR (Open for the plan)
+    record: issues/chart/mirrored-seeds-617-630/forks/test-portability.md
+  - operation: fixture temp dirs and child processes follow a redirected TMPDIR
+    command: TMPDIR=<scratch>/tmp bun .claude/skills/admin-factory-update/test/genesis.fixtures.ts under inotifywait -m -e create on <scratch>/tmp and /tmp; TMPDIR=<scratch>/tmp bun -e spawning a child bun that prints os.tmpdir()
+    identity: local, no credential
+    target: framework main checkout, genesis fixture (setupPair, release builder)
+    version: framework 9a03e89f3a, bun 1.4.4
+    date: '2026-11-13'
+    result: exit 0; factory-* and two release-build-* dirs created under the scratch TMPDIR, none at the top of /tmp; the child bun printed the scratch path
+    cleanup: fixture removed its dirs on success; scratch removed after
+    limits: one fixture; bun install's persistent cache under the home directory is not temp space and is out of scope
+    record: issues/chart/mirrored-seeds-617-630/forks/test-portability.md
+  - operation: shared clone from a depth-1 source, pinned commit absent
+    command: git clone --depth 1 file://<framework> <scratch>/shallow; git clone --shared --no-checkout <scratch>/shallow <scratch>/sh2; git -C <scratch>/sh2 cat-file -e 16d679d841^{commit}
+    identity: local
+    target: framework main checkout
+    version: framework 9a03e89f3a
+    date: '2026-11-13'
+    result: shared clone exit 0; cat-file exit 128 (absent), so the fixtures reach the skip path
+    cleanup: scratch removed
+    limits: does not prove the runner's SKIP output (criterion 4 is the leaf's own proof)
+    record: issues/chart/mirrored-seeds-617-630/forks/test-portability.md

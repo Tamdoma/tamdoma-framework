@@ -1,0 +1,35 @@
+slug: topic-stock-contract
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#583"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb3038c7965cd7055e72000ca98fc3e
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1qk
+  B:
+    session: infra
+    address: t1qy
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T20:58:48.280Z
+frozen:
+  .claude/skills/arch-discover-providers/test/build-pools.test.ts: afe36f6a4509bbd0bbb9311c176d81b8bd053b68
+  .claude/skills/arch-discover-providers/test/topic-ownership-absent.test.ts: 61c1ca5a3a2b728f129dd80626ba7966c3d4783b
+  .claude/skills/arch-discover-providers/test/topic-ownership.test.ts: fdab5a081d62ca06eedfcf8beab407acedccadeb
+frozen_cited: []

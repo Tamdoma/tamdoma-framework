@@ -1,0 +1,36 @@
+slug: photo-generate
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#576"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akf396046710209a68295c7b64fb5ba4
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1pn
+  B:
+    session: infra
+    address: t1ps
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T14:46:57.478Z
+frozen:
+  .claude/skills/dev-render-satellite/test/fixtures/photo-generate/site-01-response.json: 351de687c6b382bcea85bb77e26b1c0d8cc76675
+  .claude/skills/dev-render-satellite/test/fixtures/photo-generate/site-02-response.json: c13540a323e292498a7a5a236688ed3d00f05ee7
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: efb5e4722609dcb1a8f561282aefb99d29bc7382
+  .claude/skills/dev-render-satellite/test/photo-generate.test.ts: 0dd2772cb5b579d883f0fe9276b747e0d92e5702
+frozen_cited: []

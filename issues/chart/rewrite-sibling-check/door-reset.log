@@ -1,0 +1,10 @@
+{"t":"2026-11-13T23:50:39.394Z","step":"started","result":"queued","pre":"/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/c39127d3-5a8f-4e39-8696-a3c8441cc964.jsonl","boundary":4377355,"kind":"claude"}
+{"t":"2026-11-13T23:50:48.230Z","step":"wait-turn-end","result":"turn ended","turn":197}
+{"t":"2026-11-13T23:50:48.232Z","step":"input-check","result":"none"}
+{"t":"2026-11-13T23:50:48.452Z","step":"reset-keys","result":"sent","reset":"/clear"}
+{"t":"2026-11-13T23:50:48.675Z","step":"start-prompt","result":"sent","turn":198}
+{"t":"2026-11-14T09:58:11.492Z","step":"started","result":"queued","pre":"/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/478f7235-ddb8-4469-9ed5-be603a78e03e.jsonl","boundary":4060412,"kind":"claude"}
+{"t":"2026-11-14T09:58:17.807Z","step":"wait-turn-end","result":"turn ended","turn":203}
+{"t":"2026-11-14T09:58:17.809Z","step":"input-check","result":"none"}
+{"t":"2026-11-14T09:58:18.027Z","step":"reset-keys","result":"sent","reset":"/clear"}
+{"t":"2026-11-14T09:58:18.251Z","step":"start-prompt","result":"sent","turn":204}

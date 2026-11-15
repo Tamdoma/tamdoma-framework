@@ -1,0 +1,41 @@
+slug: join-form-gate
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak616309ab7c4ae4e9f29487e252576f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1r0
+  B:
+    session: infra
+    address: t1rb
+prompted:
+  B:
+    turn: 1
+    address: t1rb
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T21:35:11.644Z
+broadcast:
+  kind: issue
+  name: form-delivery-other-deploys
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/form-delivery-other-deploys
+  pushed: 1ad01e58c08fd12d4262a66594b996fd457cf9c4
+  sources: []
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 061cd1d1d3edea44e7ca795ec5f723a7fe225b29
+frozen_cited: []

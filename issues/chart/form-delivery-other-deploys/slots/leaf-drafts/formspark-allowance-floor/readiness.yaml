@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: GET /workspaces?limit=100 (plan and submissionsQuota per workspace)
+    command: recorded real call P2, scratch fetch script discarded after recording
+    identity: FORMSPARK_TOKEN (token name "Test") from the formspark-proof repo .env, value never printed
+    target: Formspark public API v1, agency account, 5 workspaces visible
+    version: Formspark public API v1.0.0
+    date: '2026-10-10'
+    result: 200, 5 workspaces, configured workspace plan BUNDLE_50000, submissionsQuota 49764 (remaining on a 50,000 bundle)
+    cleanup: none (read)
+    limits: one sample; the other four workspaces' plans are not recorded; behavior at zero quota and Overflow not observed
+    record: issues/chart/form-delivery-other-deploys/forks/allowance-watch.md
+  - operation: GET /forms?workspaceId=<id>&limit=100 (form count)
+    command: recorded real call P3
+    identity: same token, value never printed
+    target: the configured paid workspace
+    version: Formspark public API v1.0.0
+    date: '2026-10-10'
+    result: 200, 11 forms, hasMore false
+    cleanup: none (read)
+    limits: pagination past 100 and the 100-form cap not observed; /forms on a FREE workspace is never called by this leaf
+    record: issues/chart/form-delivery-other-deploys/forks/allowance-watch.md
+  - operation: existing doctor and provision reads, problems and mock-fetch tests
+    command: bun test integrations/tests/formspark-doctor.test.ts integrations/tests/formspark-provision.test.ts
+    identity: local tests on this host
+    target: doctor.ts, provision-run.ts
+    version: 8fcfb0dfcf
+    date: '2026-11-13'
+    result: 50 pass, 0 fail
+    cleanup: none
+    limits: proves today's single-workspace reads and problems; the all-workspace report and info notes are this leaf's own criteria
+    record: issues/chart/form-delivery-other-deploys/forks/allowance-watch.md

@@ -1,0 +1,81 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-12'
+      answer: 'n1 - yes, just make sure to use opus 5.5 medium for that testing. Look at how custom models works in akrogon for specific issues. You can also use claude -p, but I''d rather you used claude opus 5.5 medium for that entire issue (door pane t3k, needs row N1: USD 15 paid proof cap for the session, each paid call named before it runs; this leaf named in the N1 consumer detail 2026-11-14 for website-url-rule leaf build-routes, at most 2 composition-spine stage-10 capture invocations)'
+    principal: the build-routes implementer seat, running the composition-spine capture script
+    account: the operator's local Claude Code login used by `claude -p`
+    credential:
+      name: local Claude Code login (no key in the repo)
+      holder: operator machine
+    targets: ['Claude model sessions: each bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 10 invocation''s one claude -p session at the script''s launch pin (claude-sonnet-5-5 medium, Skill tool dispatch only) whose dev-assemble-batch child, which writes the route file, runs at that skill''s pin claude-opus-5-5 medium', 'the capture script''s already trusted lane consumer under .temp/proof-34b/ (no trust-store write)']
+    fixtures: []
+    operations: [bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 10, bun test ./.claude/hooks/tests/composition-spine.test.ts]
+    effects: model usage billed to the operator's account; the capture rebuilds its consumer under .temp/proof-34b/ (rsync of .claude and manifests, bun install --frozen-lockfile); writes .claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/
+    bounds: at most 2 capture.ts --stage 10 invocations, counting every invocation that reaches its claude -p session, whatever its outcome; one session per invocation; inside the N1 session cap
+    stop_line: no recording is hand-patched; another stage (2, 6, landing, finalize), a model or pin substitute, or an invocation past the bound needs new operator approval; a session whose output is not a usable route file is retried only inside the bound, and at the bound criterion 4 is cut and recorded (signpost 5a)
+    expires: when the leaf merges or is abandoned, at most 2026-11-21
+retained: []
+proofs:
+  - operation: "one root rest route file per family builds each member at its exact route beside static pages"
+    command: "bunx astro build in a scratch project with trailingSlash 'never' and build.format 'file': src/pages/[...SERVICE].astro (bed-bugs, ants), [...SERVICE_LOCATION].astro (bed-bugs/amherst-ny, ants/buffalo-ny, services/termites/amherst-ny), [...PRODUCT].astro (products/skillet), static index, about, services; then a [...SERVICE-LOCATION].astro copy; then a [...X].astro emitting 'about'"
+    identity: "local scratch project on this host"
+    target: "astro 7.3.3"
+    version: "framework 7ec1d6f78d"
+    date: "2026-11-14"
+    result: "9 pages, exit 0, each member at its route rendered by its own family file (h1 shows SERVICE / SERVICE_LOCATION / PRODUCT with the param); hyphenated param: 'Invalid route src/pages/[...SERVICE-LOCATION].astro — parameter name must match /^[a-zA-Z0-9_$]+$/', exit 1; rest member equal to static /about: '[WARN] Could not render `/about` from route `/[...X]` as it conflicts with higher priority route `/about`', static page kept, exit 0. Same results from slots A, B, C, D earlier the same day"
+    cleanup: "scratch project folder deleted; absence confirmed"
+    limits: "no kit page-map writer, checker or real composition ran on this project; criterion 3 runs them; dev-server matching unobserved"
+    record: "issues/chart/website-url-rule/forks/build-routes.md"
+  - operation: "parity and custom-page checks read route files from page-map bindings, not folder names"
+    command: "read of dev-build-astro/scripts/lib/architecture/composition-checks.js (routeFileFor via composition-page-map-resolver) and slot B's dispatcher probe"
+    identity: "local read and scratch probe on this host"
+    target: "checkCompositionParity, checkCustomPageFileStrategy"
+    version: "framework 7ec1d6f78d"
+    date: "2026-11-14"
+    result: "routeFileFor(entry) maps each composition member to its bound file; a file serving several families gets presence only with a [WARN] (line 140); B's one shared dispatcher file passed both checks with services rendered by the location renderer"
+    cleanup: "B deleted its probe"
+    limits: "read and probe only; see the next proof for a run over one-family root rest files"
+    record: "issues/chart/website-url-rule/slots/build-routes-B.md"
+  - operation: "the kit page-map writer and checkCompositionParity accept one-family root rest files and check render order per file"
+    command: "scratch fixture with five bindings and three root rest files ([...SERVICE].astro, [...SERVICE_LOCATION].astro, [...PRODUCT].astro); node -e requiring dev-build-astro/kit/pattern-page-map-writer.cjs and scripts/lib/architecture/composition-checks.js on the scratch root (slot B, leaf review P1)"
+    identity: "local scratch project on this host"
+    target: "pattern-page-map-writer.cjs writePageMap, composition-checks.js checkCompositionParity"
+    version: "framework 7ec1d6f78d"
+    date: "2026-11-14"
+    result: "correct per-family section order passed with no presence-only [WARN]; swapping the SERVICE section order failed with two Order mismatch findings"
+    cleanup: "scratch /tmp/claude-1000/website-url-B-leaf-parity-1swfkvy4 and two earlier diagnostic fixtures removed, absence confirmed"
+    limits: "no Astro compile and no model-written output; criteria 3 and 4 prove those"
+    record: "issues/chart/website-url-rule/slots/leaf-review-B.md"
+  - operation: "has_child_pages today comes from URL descent"
+    command: "bun .claude/skills/write-content/scripts/map-unit-types.ts <scratch IA> LOCAL (Page Hierarchy tree: Home > Services hub > /bed-bugs, /ants; /bed-bugs/amherst-ny beside the hub; /about)"
+    identity: "local script on this host"
+    target: ".claude/skills/write-content/scripts/map-unit-types.ts mapRows"
+    version: "framework 7ec1d6f78d, Bun 1.4.4"
+    date: "2026-11-14"
+    result: "/services false, /bed-bugs true, / true, /ants false, /bed-bugs/amherst-ny false, /about false"
+    cleanup: "scratch IA deleted"
+    limits: "the tree reading is the leaf's criterion 5"
+    record: "issues/chart/website-url-rule/forks/build-routes.md"
+  - operation: "tree nesting against URL descent on every committed IA fixture"
+    command: "scratch bun script importing parseIaRows and mapRows, comparing each row's has_child_pages with 'the next tree row is deeper', over client-voice-spine inputs/ia/ia.md and inputs/rewrite/ia/ia.md, composition-spine live/ia/ia.md, schema-spine family/ia/local.md and every committed .md with a Page Hierarchy under fixtures, recordings or tests"
+    identity: "local script on this host"
+    target: "write-content map-unit-types.ts"
+    version: "framework 7ec1d6f78d, Bun 1.4.4"
+    date: "2026-11-14"
+    result: "only tree-format fixture: keyword-intent/output/ia.md, 23 rows, 0 differences; client-voice-spine inventory IAs have no tree (/ and /services/ would flip true -> false under inventory-false); composition-spine 0 differences; recorded client-voice prep transcripts carry has_child_pages true for /services/ (BR-1)"
+    cleanup: "scratch script deleted"
+    limits: "the comparison script approximates the leaf's reading; criterion 5 is the real code"
+    record: "issues/chart/website-url-rule/forks/build-routes.md"
+  - operation: "composition-spine replays stage-10 and builds stage 11 with a real astro build"
+    command: "bun test --timeout=120000 ./.claude/hooks/tests/composition-spine.test.ts; bun test ./.claude/hooks/tests/family-resolver.test.ts"
+    identity: "local tests on this host"
+    target: "composition-spine stage-10 recording (dev-assemble-batch, claude-sonnet-5-5 medium, captured 2026-10-18), stage 11 build"
+    version: "framework 7ec1d6f78d, Bun 1.4.4"
+    date: "2026-11-14"
+    result: "composition-spine 104 pass, 0 fail (stage 11 'real astro build emits both service pages'); family-resolver 14 pass"
+    cleanup: "test scratch removed by the tests"
+    limits: "replays the old route file; the re-record is criterion 4 and is paid"
+    record: "issues/chart/website-url-rule/forks/build-routes.md"

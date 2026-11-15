@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing contracts-verify table and route checks, extension gate scan
+    command: bun test --timeout=60000 ./.claude/hooks/tests/contracts-verify.test.ts ./.claude/hooks/tests/extension-verify-gates.test.ts
+    identity: local user (door A)
+    target: repository main checkout
+    version: HEAD 7f6b9be9a4, bun 1.4.4
+    date: '2026-11-13'
+    result: 97 pass, 0 fail
+    cleanup: none needed
+    limits: proves today's route refusals and table checks pass on the current tree; the leaf's removal and the no-section pass are its own criteria
+    record: issues/chart/framework-check-review/forks/named-removals.md

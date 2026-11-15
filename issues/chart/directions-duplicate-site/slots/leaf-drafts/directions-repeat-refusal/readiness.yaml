@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the directions check command over the committed chain fixture plan with the chain seed config and seed sites (criterion 3 key part)
+    command: bun .claude/skills/design-satellite-homepage/scripts/check-homepage-directions.ts .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/design-plan/homepage-directions.json .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/control/satellite-network-config.json .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites
+    identity: local, no credential
+    target: framework checkout at 7f6b9be9a4
+    version: bun 1.4.4
+    date: '2026-11-13'
+    result: exit 0, no output (also run by slots C and D)
+    cleanup: none, read-only
+    limits: does not run prep
+    record: issues/chart/directions-duplicate-site/forks/duplicate-row.md
+  - operation: validateHomepageDirections over the committed chain fixture plan, in file order, reversed, and with one extra row for its first site (criteria 1 and 3 key parts)
+    command: bun <scratchpad>/probe-dup.ts .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/design-plan/homepage-directions.json (pure call; config and sitemap kinds derived from the plan's own site_ids and kinds keys)
+    identity: local, no credential
+    target: framework checkout at 7f6b9be9a4
+    version: bun 1.4.4
+    date: '2026-11-13'
+    result: 'chain plan valid with 2 rows; reversed order valid; with a repeat valid: true and 3 rows for 2 sites (the gap)'
+    cleanup: probe script in the session scratchpad, deleted after the chart
+    limits: does not run the CLI or prep, and derives sitemap kinds from the plan instead of the fixture's sitemaps
+    record: issues/chart/directions-duplicate-site/forks/duplicate-row.md
+  - operation: design-prep plan-only handoff carrying validator violations into directions_violations and the plan spec's violations (criterion 2 key part)
+    command: bun test --isolate ./.claude/skills/design-satellite-homepage/test/homepage-directions.test.ts ./.claude/skills/design-satellite-homepage/test/design-prep.test.ts
+    identity: local, no credential
+    target: framework checkout at 7f6b9be9a4
+    version: bun 1.4.4
+    date: '2026-11-13'
+    result: 87 pass, 0 fail; the existing prep case with a kinds violation writes only network-plan.json, its inputs.directions_violations is non-empty and equals the plan spec's violations
+    cleanup: temporary directories removed by the tests
+    limits: the carried violation is a kinds violation, not a repeat; the repeat line itself is the leaf's own criterion
+    record: issues/chart/directions-duplicate-site/forks/duplicate-row.md

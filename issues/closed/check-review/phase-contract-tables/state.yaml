@@ -1,0 +1,34 @@
+slug: phase-contract-tables
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#626"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: akb1e9ec01228f7a43512cee186b14a0
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1qb
+  B:
+    session: infra
+    address: t1qw
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T22:47:56.017Z
+frozen:
+  .claude/hooks/tests/contracts-verify.test.ts: de3059cecc0fe7b8efd83f12bbc5d9f3b114dc47
+  .claude/hooks/tests/scan-section-shape-alignment.test.ts: 32380575ea377055f2deab823d33a9baef17fb22
+frozen_cited: []

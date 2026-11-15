@@ -1,0 +1,101 @@
+inputs:
+  - kind: env
+    name: DATAFORSEO_LOGIN
+    holder: framework
+    purpose: API login half of the Basic header for every DataForSEO call
+    consumers: [dataforseo-commands]
+    steps: app.dataforseo.com -> API Access, copy the API login into the framework repo .env
+    source: framework repo .env (needs row N1, supplied 2026-11-14)
+    done: bun run integration dataforseo doctor reports no missing name; before the leaf, free GET appendix/user_data returns 20000 (chart proof P1)
+  - kind: env
+    name: DATAFORSEO_PASSWORD
+    holder: framework
+    purpose: API password half of the Basic header for every DataForSEO call
+    consumers: [dataforseo-commands]
+    steps: app.dataforseo.com -> API Access, copy the API password (not the sign-in password) into the framework repo .env
+    source: framework repo .env (needs row N1, supplied 2026-11-14)
+    done: bun run integration dataforseo doctor reports no missing name; before the leaf, free GET appendix/user_data returns 20000 (chart proof P1)
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-14'
+      answer: 'handoff review 2026-11-14, reply "1a | 2a": at most $0.25 total DataForSEO spend for the whole leaf (needs row N3 bound for this leaf)'
+    principal: leaf seats A and B of dataforseo-commands
+    account: operator DataForSEO account (API login in DATAFORSEO_LOGIN)
+    credential:
+      name: DATAFORSEO_LOGIN + DATAFORSEO_PASSWORD
+      holder: framework
+    targets: [api.dataforseo.com/v3]
+    fixtures: []
+    operations:
+      - GET appendix/user_data (free)
+      - GET serp/google/locations/<country> (free)
+      - POST serp/google/organic/live/advanced
+      - POST on_page/content_parsing/live
+      - POST business_data/google/my_business_info/live
+    effects: paid reads only; spends account balance; no account or remote state changes
+    bounds: at most $0.25 total DataForSEO spend for the whole leaf, counting the summed response cost of every paid request any seat sends, whatever its outcome, and an unanswered request at the highest single cost seen; each paid task uses depth 10 or less and no JavaScript or browser rendering flag
+    stop_line: never send a request that could push the leaf's total past $0.25, and never call an endpoint outside the five listed
+retained: []
+proofs:
+  - operation: GET appendix/user_data
+    command: probe.ts free (fetch with Basic header from the two env names)
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD
+    target: https://api.dataforseo.com/v3
+    version: API v3
+    date: '2026-11-14'
+    result: HTTP 200, status 20000, cost 0, balance 42.80, money.limits.day.total 1000
+    cleanup: none needed, read only
+    limits: proves the credential pair and where balance and day limit sit; not paid access
+    record: issues/chart/dataforseo-integration/forks/integration-shape.md
+  - operation: GET serp/google/locations/us
+    command: probe.ts free
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD
+    target: https://api.dataforseo.com/v3
+    version: API v3
+    date: '2026-11-14'
+    result: HTTP 200, cost 0, 62,872 rows, 9.9 MB; Buffalo NY is 1022764
+    cleanup: none needed, read only
+    limits: US list only
+    record: issues/chart/dataforseo-integration/forks/integration-shape.md
+  - operation: POST serp/google/organic/live/advanced
+    command: probe.ts serp and serp-resolve (one task each, depth 10, location 1022764)
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD
+    target: https://api.dataforseo.com/v3
+    version: API v3
+    date: '2026-11-14'
+    result: HTTP 200, task 20000, cost 0.002 each; organic urls are google.com/goto redirects without resolve_goto_urls and real sites with it (48 s)
+    cleanup: none needed, read only
+    limits: one keyword, desktop, depth 10; the 260 s documented ceiling not observed
+    record: issues/chart/dataforseo-integration/forks/integration-shape.md
+  - operation: POST on_page/content_parsing/live
+    command: probe.ts page (one real competitor URL)
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD
+    target: https://api.dataforseo.com/v3
+    version: API v3
+    date: '2026-11-14'
+    result: HTTP 200, task 20000, cost 0.00015, page_content with ordered main_topic headings
+    cleanup: none needed, read only
+    limits: one static page, no JavaScript rendering
+    record: issues/chart/dataforseo-integration/forks/integration-shape.md
+  - operation: POST business_data/google/my_business_info/live
+    command: probe.ts business (cid keyword)
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD
+    target: https://api.dataforseo.com/v3
+    version: API v3
+    date: '2026-11-14'
+    result: HTTP 200, task 20000, cost 0.0054, title, domain, category, rating, address
+    cleanup: none needed, read only
+    limits: cid form only; place_id form not tried
+    record: issues/chart/dataforseo-integration/forks/integration-shape.md
+  - operation: secret-env index and integrations checkers on main
+    command: bun run validators:verify-secret-env-index; bun run integrations:verify
+    identity: local repo
+    target: framework main
+    version: 5ea2048d4a
+    date: '2026-11-14'
+    result: both ok; the index collects every credentials.*_env name (verify-secret-env-index-shared.ts:156-159)
+    cleanup: none
+    limits: does not prove acceptance of the new config, which is this leaf's own criterion 10
+    record: issues/chart/dataforseo-integration/forks/integration-shape.md

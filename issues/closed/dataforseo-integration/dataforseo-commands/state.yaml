@@ -1,0 +1,33 @@
+slug: dataforseo-commands
+phase: merged
+created: 2026-11-14
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akafa8cf66ad93bed3cf4a80cf6ba84d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1wn
+  B:
+    session: infra
+    address: t1wt
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T21:55:56.533Z
+frozen:
+  .env.example: f8774d7b0074104a73f093155d68fd105a623186
+  integrations/tests/dataforseo.test.ts: d796f0926ff5fa8cb7fcebdc2cc439534bc3eba7
+frozen_cited: []

@@ -1,0 +1,81 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-13'
+      answer: 'shortage-and-recording "c4 1a 2a 3a - loosen the themes, don''t make it too strict" (2026-11-13T12:14:55Z, door t3k): 3a, one real model session on a small test network with three sibling sites on three narrow themes, one theme planted short, at most 2 tries, each stopped by the tool at USD 4, so USD 8 at most; signposts N1 supplied (USD 15 session cap for paid proofs; paid claude -p proofs run claude-opus-5-5 medium); the wider effects below (trust entry, GET requests to public source pages, in-session tools, bun cache) approved by signposts row N11 late, supplied 2026-11-13T20:29:43Z: "yes, run everything you need to"'
+    principal: the leaf's implementer seat running record-topic-ownership.ts on this host
+    account: the operator's Claude Code login on this host
+    credential:
+      name: Claude Code login (no key file is read or printed)
+      holder: machine
+    targets: ['one claude -p session per invocation launched by launchSkillSession inside record-topic-ownership.ts, model claude-opus-5-5, effort medium, --max-budget-usd 4, launch mode skipPermissions false with allowedTools Read, Write, Bash, WebSearch, WebFetch, following the new topic ownership subroutine on the three-theme test network']
+    fixtures:
+      - account: this host's filesystem and the operator's Claude config (~/.claude.json)
+        purpose: the throwaway consumer the session runs in, and the trust entry createReplayConsumer writes so the prompt-only session starts without a dialog
+        marker: consumer folder under the recorder's evidence directory in the leaf worktree's temp area; trust entry key projects[<that consumer root>]
+        naming: <evidence dir>/consumer
+        count: 1
+        cleanup:
+          - step: remove projects[<consumer root>] from ~/.claude.json, keeping every other entry
+            identity: record-topic-ownership.ts in the same process
+          - step: delete the consumer folder
+            identity: record-topic-ownership.ts in the same process
+        absence_check: the recorder reads ~/.claude.json and the filesystem after cleanup and prints that projects[<consumer root>] and the folder are absent; runs on success and on failure
+    operations: ['bun .claude/workflow/scripts/record-topic-ownership.ts --grant "<the operator''s approval words>" --max-budget-usd 4', 'createReplayConsumer (git archive, bun install --frozen-lockfile, acceptConsumerTrust)', 'one claude -p session through launchSkillSession; inside it: Read, Write, Bash for build-pools.ts and probe-source.ts in the consumer, WebSearch, and GET requests to public source pages (WebFetch or probe-source.ts) when the subroutine checks a source', 'real build-pools.ts and prospective draw outside the session', 'cleanup of the consumer folder and trust entry']
+    effects: 'web searches with general topic words and GET requests to the public pages those searches return, no client or operator data; files written only under the leaf worktree (test fixtures and the temporary evidence directory), one temporary entry in ~/.claude.json removed at the end, and bun''s package cache on this host, filled by bun install --frozen-lockfile from the package registry when a package is not cached; nothing public, no DNS, no deploy, no billing beyond the session spend; the tool stops a session after the turn in progress, so one session can pass USD 4 by one turn''s cost (USD 0.14 over the cap on the N10 probe, P-HR5)'
+    bounds: 'at most 2 recorder invocations, counting every invocation that reaches a paid session, whatever its outcome; at most 1 claude session per invocation, no relaunch inside an invocation and no forked paid workers; each session stopped by the tool at USD 4 (--max-budget-usd 4), USD 8 in total; 30-minute launcher timeout per session (SESSION_TIMEOUT_MS in .claude/workflow/scripts/lib/session-trace.ts)'
+    stop_line: a higher dollar stop, another model or effort, another network or any call outside the targets needs a new operator decision; the grant ends when theme-owned-research-plan merges
+retained: []
+proofs:
+  - operation: claude -p --max-budget-usd (flag present on the installed CLI)
+    command: claude --help
+    identity: the operator's Claude Code login on this host (no call made)
+    target: installed Claude Code CLI
+    version: 2.1.323 (Claude Code)
+    date: '2026-11-13'
+    result: '--max-budget-usd <amount> listed (line 131 of the help text), "Maximum dollar amount to spend on API"'
+    cleanup: none needed
+    limits: proves the flag is accepted by this version, not that a session stops at the cap or what it prints when it does; that property is the N10 probe (P-HR5, next entry)
+    record: issues/chart/topic-theme-fit/forks/shortage-and-recording.md
+  - operation: claude -p --max-budget-usd cap stop on the installed CLI (P-HR5, the N10 probe)
+    command: claude -p --model claude-opus-5-5 --effort medium --max-budget-usd 0.01 --output-format json "Reply with the word ok."
+    identity: operator's local Claude Code login on this host (door A, signposts N10 (1) approved 2026-11-13T20:29:43Z), one invocation, no retry
+    target: one Claude model session, run from an empty scratch folder outside the repository
+    version: claude 2.1.323
+    date: '2026-11-13'
+    result: 'exit 1; stdout holds one result JSON with type result, subtype error_max_budget_usd, is_error true, terminal_reason budget_exhausted, num_turns 1, errors ["Reached maximum budget ($0.01)"], total_cost_usd 0.1518188; stderr empty. The cap ended the run after the turn in progress, USD 0.14 over a USD 0.01 cap'
+    cleanup: scratch folder deleted; the session transcript claude writes for every print run stays in the login's own history; no other write
+    limits: proves the exit code, the result JSON on stdout and its subtype and total_cost_usd field on a cap stop with a one-turn prompt, at the same model and effort this leaf launches; does not prove how far a multi-turn research session passes USD 4 (overrun is one turn's cost) or that the recorder keeps the JSON, which is criterion 5's own proof
+    record: issues/chart/framework-check-review/forks/selection-guard.md
+  - operation: prompt-only claude -p research session with WebSearch through the research skill (pin claude-opus-5-5, medium)
+    command: the recorded research session behind .claude/workspaces/seo/satellite-network/test/fixture-network/00-network/pool-observations.json (fixture README, Recorded inputs)
+    identity: the operator's Claude Code login on this host
+    target: Claude model session with WebSearch
+    version: framework commit 710e42f4cc (2026-10-18), CLI version not recorded in the fixture
+    date: '2026-10-18'
+    result: a live research recording whose sourced pool observations the real build-pools.ts accepts (replayed in the fixture network test)
+    cleanup: none needed
+    limits: older CLI version; does not prove the new subroutine, the themed top-up or the budget stop
+    record: issues/chart/topic-theme-fit/forks/shortage-and-recording.md
+  - operation: createReplayConsumer trust entry write (acceptConsumerTrust) keeps other entries
+    command: bun test ./.claude/hooks/tests/satellite-replay-consumer.test.ts
+    identity: local test on this host with a temporary Claude config path
+    target: .claude/workflow/scripts/lib/satellite-replay-consumer.ts at 7f6b9be9a4
+    version: 7f6b9be9a4
+    date: '2026-11-13'
+    result: 9 pass, 0 fail, including "trust pre-accepted for consumer dir; other entries preserved"
+    cleanup: test temp directories removed by the test
+    limits: proves the write and preservation of other entries on a temporary store, not the leaf's removal step, which is the leaf's own criterion 5
+    record: issues/chart/topic-theme-fit/forks/shortage-and-recording.md
+  - operation: main test network and pilot snapshot restore plan today (criterion 3's starting point)
+    command: bun run test:satellite-fixture-network; bun test --isolate ./.claude/hooks/tests/satellite-trial.test.ts (with the walk and pool tests)
+    identity: local tests on this host
+    target: .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts and satellite-trial.ts restoreSnapshot at 7f6b9be9a4
+    version: 7f6b9be9a4
+    date: '2026-11-13'
+    result: 'satellite-trial with walk and pool tests: 147 pass, 0 fail. Fixture network run: RUN 1 FAILED at per-site-deploy-preflight with SITEMAP_FINALIZER_STALE, a step after network-plan, outside this leaf'
+    cleanup: test temp directories removed by the tests
+    limits: the fixture network run is red at HEAD on a later deploy step; criterion 3 needs only its network-plan step, and the red step is recorded for the operator, not repaired here
+    record: issues/chart/topic-theme-fit/forks/shortage-and-recording.md

@@ -1,0 +1,76 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-13'
+      answer: 'named-removals 3a via "c2 - all recommended" (2026-11-13T12:14:55Z, door t3k): one paid capture, capture-analysis-validation.ts, one Claude Sonnet session at medium effort, no paid retry; selection-guard "1a | 2b" (2026-11-13T15:10:28Z, door t3k): --max-budget-usd 1.50; signposts N1 supplied (USD 15 session cap for paid proofs); signposts N10 supplied by "yes, run everything you need to" (2026-11-13T20:29:43Z, door t3k): the charting probe and the kept trust-store entry'
+    principal: the leaf's implementer seat on this host, running capture-analysis-validation.ts
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['one Claude model session launched by claude -p inside capture-analysis-validation.ts, model claude-sonnet-5-5, effort medium, --max-budget-usd 1.50']
+    fixtures: []
+    operations:
+      - one run of capture-analysis-validation.ts after criteria 1 to 4 are committed
+      - its acceptance consumer build under .temp/proof-34b/consumer-pass-two-review and scratch run folder .temp/pass-two-review-notes/run
+      - acceptConsumerTrust(CONSUMER) setting projects[<repo>/.temp/proof-34b/consumer-pass-two-review].hasTrustDialogAccepted = true in the operator's Claude trust store
+      - the criterion 5 receipt (argv, subtype, total_cost_usd or unknown) under the repository's .temp/, outside the consumer and the recording folder
+      - on any outcome other than a completed, verified session, confirming kit/fixtures/recordings/pass-two-review-notes is unchanged from git
+    effects: billing (recorded sessions USD 0.57 to 0.72; the cap stops after the turn in progress, so spend can pass USD 1.50 by one turn); one persistent trust-store entry for the fixed consumer path, kept (dispose does not undo it, and earlier captures of this script wrote the same entry), confirmed by the operator on signposts row N10 (2) 2026-11-13T20:29:43Z; no public, DNS or destructive effect; the recording lands under .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/pass-two-review-notes/
+    bounds: at most 1 capture invocation for this leaf, counting every invocation that reaches a paid session, whatever its outcome
+    stop_line: no paid retry after a stop, failure or timeout; another model, effort, budget value, prompt beyond what the text change requires, or a nested claude launch needs new operator approval; never hand-patch a recording
+    expires: when the leaf merges or is abandoned, at most 2026-11-27
+retained: []
+proofs:
+  - operation: changelog dry run and write paths with the humanizer step (existing behavior)
+    command: bun run test:cast-draft-changelog
+    identity: local user (door A)
+    target: repository main checkout
+    version: HEAD 7f6b9be9a4, bun 1.4.4
+    date: '2026-11-13'
+    result: exit 0, every fixture PASS (claim sourcing, proof reconciliation, link and schema cases among them)
+    cleanup: none needed
+    limits: proves the kept checks run today; acceptance of a formerly refused phrase is the leaf's criterion 1
+    record: issues/chart/framework-check-review/forks/named-removals.md
+  - operation: backlink audit fixture checker with humanizer rules (existing behavior)
+    command: bun run test:backlink-validation-fixtures
+    identity: local user (door A)
+    target: repository main checkout
+    version: HEAD 7f6b9be9a4, python3
+    date: '2026-11-13'
+    result: validation fixture verification passed
+    cleanup: none needed
+    limits: proves the checker and its citation fixtures run today; the run without humanizer rules is the leaf's criterion 3
+    record: issues/chart/framework-check-review/forks/named-removals.md
+  - operation: claude -p --max-budget-usd (flag present on the installed CLI)
+    command: claude --version; claude --help
+    identity: local user (door A)
+    target: installed claude CLI
+    version: claude 2.1.323
+    date: '2026-11-13'
+    result: '--max-budget-usd <amount> listed, "only works with --print"'
+    cleanup: none needed
+    limits: help text only; the stop-after-turn behavior was observed on 2.1.289 (skill-rewrite-tooling forks/run-harness-proof.md P3, 2026-10-05, cap 0.01 ended exit 1, subtype error_max_budget_usd, total_cost_usd 0.084), not yet on 2.1.323
+    record: issues/chart/framework-check-review/forks/named-removals.md
+  - operation: pass-two-review-notes replay through verify-analysis-completion.ts (existing recording and consumers)
+    command: bun run test:backlink-analysis-completion; sha256 of the seed reports from git HEAD and from the working tree against the recorded report_sha256
+    identity: local user (door A)
+    target: repository main checkout
+    version: HEAD 7f6b9be9a4, bun 1.4.4
+    date: '2026-11-13'
+    result: 'red in the main checkout: 6 sha-mismatch lines, because report-team.md and report-client.md of 01-clean-both-reports are CRLF in this working tree (git ls-files --eol: i/lf w/crlf, attr eol=lf); the committed LF bytes hash to the recorded report_sha256 (6469948cacd16ce7...), the CRLF bytes do not'
+    cleanup: none needed (nothing written)
+    limits: the replay was not run on a fresh checkout; a leaf worktree checks out LF bytes, so it is expected green there, which the leaf observes before its change
+    record: issues/chart/framework-check-review/forks/named-removals.md
+  - operation: claude -p --max-budget-usd cap stop on the installed CLI (P-HR5)
+    command: claude -p --model claude-opus-5-5 --effort medium --max-budget-usd 0.01 --output-format json "Reply with the word ok."
+    identity: operator's local Claude Code login on this host (door A, signposts N10 (1) approved 2026-11-13T20:29:43Z), one invocation, no retry
+    target: one Claude model session, run from an empty scratch folder outside the repository
+    version: claude 2.1.323
+    date: '2026-11-13'
+    result: 'exit 1; stdout holds one result JSON with type result, subtype error_max_budget_usd, is_error true, terminal_reason budget_exhausted, num_turns 1, errors ["Reached maximum budget ($0.01)"], total_cost_usd 0.1518188; stderr empty. The cap ended the run after the turn in progress, USD 0.14 over a USD 0.01 cap'
+    cleanup: scratch folder deleted; the session transcript claude writes for every print run stays in the login's own history; no other write
+    limits: proves the exit code, the result JSON on stdout and its subtype and total_cost_usd field on a cap stop with a one-turn prompt; does not prove how far a multi-turn capture passes USD 1.50 (overrun is one turn's cost, here USD 0.15 at Opus with an 18.7K-token cache write) or the timeout path, which is criterion 4's own test
+    record: issues/chart/framework-check-review/forks/selection-guard.md

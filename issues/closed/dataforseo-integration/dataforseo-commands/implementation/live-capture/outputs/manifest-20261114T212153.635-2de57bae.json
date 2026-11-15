@@ -1,0 +1,28 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-14T21:21:53.635Z",
+  "totals": {
+    "spent": 0.002,
+    "highest_single_cost": 0.002,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keyword": "exterminator buffalo ny",
+        "location_code": 1022764,
+        "language_code": "en",
+        "depth": 10
+      },
+      "endpoint": "serp/google/organic/live/advanced",
+      "fingerprint": "a7742e2e8b1b332c",
+      "state": "answered",
+      "cost": 0.002,
+      "file": "serp-a7742e2e8b1b332c.json",
+      "time": "2026-11-14T21:21:56.153Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

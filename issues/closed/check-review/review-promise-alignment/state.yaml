@@ -1,0 +1,32 @@
+slug: review-promise-alignment
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#626"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak844d2c9687a5aec7aa7593db766204
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1qf
+  B:
+    session: infra
+    address: t1qv
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T20:44:36.857Z
+frozen: {}
+frozen_cited: []

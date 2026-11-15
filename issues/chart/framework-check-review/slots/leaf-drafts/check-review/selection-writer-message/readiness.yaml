@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing selection-writer refusal and its ledger row
+    command: bun test --timeout=30000 ./.claude/hooks/tests/selection-fields.test.ts ./.claude/hooks/tests/block-ledger.test.ts
+    identity: local user (door A)
+    target: repository main checkout
+    version: HEAD 7f6b9be9a4, bun 1.4.4
+    date: '2026-11-13'
+    result: 21 pass, 0 fail
+    cleanup: none needed (tests clean their temp folders)
+    limits: proves today's refusal, code and prefix only; the new message content is the leaf's own criterion
+    record: issues/chart/framework-check-review/forks/named-removals.md

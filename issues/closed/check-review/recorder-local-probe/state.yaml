@@ -1,0 +1,33 @@
+slug: recorder-local-probe
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#626"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak423e72a06fdf7b9c6afb09a8d3efda
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1qc
+  B:
+    session: infra
+    address: t1qq
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T20:41:01.911Z
+frozen:
+  .claude/skills/dev-build-astro/test/remote-image/probe-ignore.js: fed4ce2964df574559f6a3b6f190932490d1797a
+frozen_cited: []

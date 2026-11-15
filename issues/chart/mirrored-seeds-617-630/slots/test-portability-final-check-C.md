@@ -1,0 +1,3 @@
+none
+
+Checked C1 to C6 at HEAD 9a03e89f3a (relevant files unchanged since 033322bc19), 2026-11-13. The traps I probed are not present: a `--shared` clone of a `--shared` clone resolves both the source's old commits and objects created in the middle clone; importing `run-factory-update.ts` is side-effect-free (main guarded by `import.meta.main`), so C1's shared constant is importable from the harness; each recording's `re_derived.reason` already argues per case why the added rubric lines cannot change its judgment, so C4 stamps a recorded claim, not a new one; `runKind` is the single writer of these `evidence.json` files.

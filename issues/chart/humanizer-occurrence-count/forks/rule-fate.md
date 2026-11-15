@@ -130,3 +130,5 @@ Recorded only, not this chart
 - B F54, confirmed by A with `git ls-files --eol`, 2026-11-11: in this checkout AUD `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/report-team.md` and `report-client.md` are CRLF in the working tree and LF in the index, so the completion replay fails here before any change. The capture script seeds from the same folder (`SEED_DIR`), so the leaf checks those two files before a capture. Whether the capture fails on them was not tested.
 
 ## Taken
+
+Settled 2026-11-13T12:14:55Z by the operator's answer to framework-check-review forks/named-removals.md, verbatim: `c2 - all recommended | c3 1a | c4 1a 2a 3a - loosen the themes, don't make it too strict | I created the API key` ("c2 - all recommended" = `checks 1a 2a 3a 4a 5a 6a 7a`, paid test with a USD 2 hard stop). Question 2 there answered 2a, so per that chart's `wait:` line: 1 = 1a (the em-dash rule goes with all nine), 2 = 2a (the other eight decided there, all removed), 3 = 3a (named-removals question 3, USD 2 hard stop), 4 = 4a (named-removals question 4). The work is one leaf of framework-check-review; #595 goes into that leaf's `sources`.

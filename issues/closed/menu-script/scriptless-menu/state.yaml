@@ -1,0 +1,51 @@
+slug: scriptless-menu
+phase: merged
+created: 2026-11-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#623"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak87fb5347272089cb7eafc57a23a618
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1t6
+  B:
+    session: infra
+    address: t1tb
+prompted:
+  B:
+    turn: 4
+    address: t1tb
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T01:35:27.929Z
+broadcast:
+  kind: issue
+  name: menu-script
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/menu-script
+  pushed: 7ec1d6f78d3effe0b6c4265bd46de0008059c4c4
+  sources:
+    - "Tamdoma/tamdoma-framework#623"
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: 93da83646b37518d35dd9b212f0391dd05069792
+  .claude/skills/design-satellite-homepage/test/site-package-rules-context.test.ts: 7bbe7c054a2f478c8d21dc2b8beb196d0d81e4ba
+  .claude/skills/dev-render-satellite/test/package-desktop-nav.test.ts: f20617c4488cfb7613216fd44e56ace4728dba2d
+  .claude/skills/dev-render-satellite/test/package-freeze.test.ts: b0929cbe67b57fa7ff12ccbdab86e5b548cbb63a
+  .claude/skills/dev-render-satellite/test/package-menu.test.ts: ed2a420ca9ec632d1d7c1c1ccdbcc35fc625761c
+  .claude/skills/dev-render-satellite/test/package-nav-groups.test.ts: f2aac3f186cdd9c8f4ff0754022ed4d0a587d601
+  .claude/skills/dev-render-satellite/test/package-scriptless-menu.test.ts: 14f97e4cc00d3db8e2c3c4411fed05d57ae99538
+  .claude/skills/dev-render-satellite/test/run-render-sites.test.ts: bc845f98805355becb58819e1d55e2a1e29f2da5
+  .claude/skills/dev-render-satellite/test/site-package-render.test.ts: 8db8d0f85ceaa3263621aeb841c1b20f7a582db7
+frozen_cited: []

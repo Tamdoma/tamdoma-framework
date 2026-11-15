@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing page assembler tests and the old-copy comparison
+    command: bun test --timeout=90000 ./.claude/skills/write-satellite-content/test/assemble-page.test.ts ./.claude/workspaces/seo/satellite-network/test/body-binding.test.ts
+    identity: local user (door A)
+    target: repository main checkout
+    version: HEAD 7f6b9be9a4, bun 1.4.4
+    date: '2026-11-13'
+    result: 138 pass, 0 fail
+    cleanup: none needed (tests remove their temp worktree)
+    limits: shows the survivors pass today; which plant each catches is the leaf's own criterion
+    record: issues/chart/framework-check-review/forks/named-removals.md

@@ -1,0 +1,50 @@
+slug: block-changes
+phase: merged
+created: 2026-11-14
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd404f17d83ea6aa446f07cbb978609
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1tn
+  B:
+    session: infra
+    address: t1v0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T09:23:29.462Z
+frozen:
+  .claude/hooks/tests/architecture-url-depth.test.ts: a2f060dee7fa31f41041b63cf8a86206187fe366
+  .claude/hooks/tests/family-resolver.test.ts: 7e2491cb17321752e391084417eff76dabadd894
+  .claude/hooks/tests/fixtures/composition-spine/negative/duplicate-route-trailing/compositions/templates/service.json: 27f412d55f3fb1d312a7bc3f9a8fb749a88597af
+  .claude/hooks/tests/fixtures/composition-spine/negative/duplicate-route-trailing/content/page-a.md: e7682bb504c4db461628ac808949b7e37d14b7fd
+  .claude/hooks/tests/fixtures/composition-spine/negative/duplicate-route-trailing/content/page-b.md: 86270995eff83ff3005b14da8af020359bde8fc0
+  .claude/hooks/tests/fixtures/composition-spine/negative/duplicate-route-trailing/content/root-a.md: 269e8b9ed74502a319e40d167065f05b5ef9aa6b
+  .claude/hooks/tests/fixtures/composition-spine/negative/duplicate-route-trailing/content/root-b.md: 48a3779efef0bc634acab7f1592bd09e00e16dfd
+  .claude/hooks/tests/fixtures/composition-spine/negative/duplicate-route-trailing/secondary.txt: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/hooks/tests/fixtures/composition-spine/negative/duplicate-route-trailing/writer-manifest.yaml: 0362f76ff92d0ea3a87918bc2d13666e4b2ec2e2
+  .claude/hooks/tests/fixtures/composition-spine/route-forms-distinct/content/page-a-html.md: 0220d1620deb676cdff59e6eaf6025cdc814c41c
+  .claude/hooks/tests/fixtures/composition-spine/route-forms-distinct/content/page-a-index.md: c4c3683d33b0709d77c91efd909645df0dc7d501
+  .claude/hooks/tests/fixtures/composition-spine/route-forms-distinct/content/page-a-lower.md: 1622c4ca8aa6ab982a2d388c2bee8c0b1f688d17
+  .claude/hooks/tests/fixtures/composition-spine/route-forms-distinct/content/page-a-upper.md: a2995b7373dba67f7c7b67f094da659d7ad71256
+  .claude/hooks/tests/fixtures/composition-spine/route-forms-distinct/content/page-solo.md: 0e0e4209e0862126a1160e7b258ed25ac94d1f19
+  .claude/hooks/tests/fixtures/composition-spine/route-forms-distinct/secondary.txt: 26abce03b063810a17d0c3c388b322e0876f07e5
+  .claude/hooks/tests/fixtures/composition-spine/route-forms-distinct/writer-manifest.yaml: ebf2bc5bff7092651044ca37e2bcbe1f45789ec2
+  .claude/hooks/tests/page-map-bindings.test.ts: 6d62c6924239a29b4d5f35e270ef4ad775883fd9
+  .claude/skills/dev-build-astro/test/offer-reservation/page-map-collision/fixture.json: 1a827db8406831ca5e3c19c1deadc99f57eb38c6
+  .claude/skills/dev-build-astro/test/offer-reservation/page-map-no-collision/fixture.json: 35c08b9719eb6141ee7b71f804d2b7b8d3e34c57
+frozen_cited: []

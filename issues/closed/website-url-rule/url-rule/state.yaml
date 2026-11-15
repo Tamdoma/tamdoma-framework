@@ -1,0 +1,51 @@
+slug: url-rule
+phase: merged
+created: 2026-11-14
+repo: framework
+blocked-by:
+  - build-routes
+sources:
+  - "Tamdoma/tamdoma-framework#620"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akce0f876ab4c15e08c392633a0ee368
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1th
+  B:
+    session: infra
+    address: t1tj
+prompted:
+  B:
+    turn: 3
+    address: t1tj
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T03:49:39.622Z
+broadcast:
+  kind: issue
+  name: website-url-rule
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/website-url-rule
+  pushed: c511720e62c873c68df02e115b58bdf96640d002
+  sources:
+    - "Tamdoma/tamdoma-framework#620"
+frozen:
+  .claude/hooks/tests/fixtures/url-rule-local/README.md: 4295644b015e76b28645252a70a0b93b225a9219
+  .claude/hooks/tests/fixtures/url-rule-local/handoff.json: 63abe6cf3cfb5c03e673bb8c9fdf0b7fa701e832
+  .claude/hooks/tests/fixtures/url-rule-local/info.md: c3c415157fd58c1d39ffb83bfc7fd23e893ace99
+  .claude/hooks/tests/fixtures/url-rule-national/README.md: 81ca3dbd53c0b882bb96b35633355bdaae55cc04
+  .claude/hooks/tests/fixtures/url-rule-national/handoff.json: f89a080d5accb8813790939f87c91728b563569e
+  .claude/hooks/tests/fixtures/url-rule-national/info.md: 83198bf51cbf662c108f367a491649a0ef19b9ac
+  .claude/hooks/tests/keyword-intent.test.ts: 583053d916fe160a499b52e8e09c2b11889a0afb
+  .claude/hooks/tests/url-rule.test.ts: 54fcb8490d577276cc2353763ad35c859a0cdeb8
+frozen_cited: []

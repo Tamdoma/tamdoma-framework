@@ -1,0 +1,34 @@
+slug: formspark-allowance-floor
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak23b1419581d29cbb7d3b5ff7c3e2e2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1r1
+  B:
+    session: infra
+    address: t1r7
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T21:31:50.118Z
+frozen:
+  integrations/tests/formspark-doctor.test.ts: 4abb345ed8d9abf01ee70dcc5f25474d2c0a6910
+  integrations/tests/formspark-forms-provision-subroutine.test.ts: a09f95a352f84b48401ccea64d5cd8ff86e27c27
+  integrations/tests/formspark-provision.test.ts: fdc7a4c8628cd8a3e6e26e96cc6e1d0acc5dc9b0
+frozen_cited: []

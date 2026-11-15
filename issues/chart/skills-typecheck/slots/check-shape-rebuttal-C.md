@@ -1,0 +1,21 @@
+# Rebuttal: check-shape, slot C
+
+Disagreements only. New measurements are scratch configs in /tmp/skills-tc-C2 run with the repo tsc 5.9.3, 2026-11-14, same shape as my notes.
+
+## Attribution
+
+- E9 tags the whole line (B,C,D). C measured only the 37 of the 131 list roots. The 4 `test:migrate-deploy-workers:typecheck` roots and the "16 of 20" correction are B,D work, as the line's own second tag says. Split the tag so nobody reads the migrate roots as C-verified. Evidence: source, my Q2 notes vs merged E9, 2026-11-14.
+
+## Disagreements held
+
+- R1 Kit glob. Still whole `dev-build-astro/kit/**`, against `pattern-*.ts` (B,D). Measured today: both give 91 errors, and the pattern glob keeps only 3 extra repo files as roots (`kit/emdash/sitemap-builder.ts`, `kit/emdash/site-settings.ts`, `kit/section-content.ts`, plus their import `_shared/scripts/route-key.ts`) while adding 406 program files, 402 of them `node_modules` type files from the Astro and Emdash trees. `site-settings.ts` imports `"emdash"`. Those 3 modules are used by pattern files and a test site, so the pattern glob checks client-context code against the framework's installed Astro and Emdash versions, not a client's. That is the wrong-context checking the kit exclusion exists to prevent. The whole-folder glob still gets the 4 kit libraries real scripts use, through imports. Evidence: measured, scratch tsc whole-vs-pattern `--listFilesOnly` diff, 2026-11-14; source, the 3 files' imports and importers, 2026-11-14.
+- R2 `*.spec.ts`. Still do not name it, against A,B. Naming it drops exactly one file from the program, `freeze-check.spec.ts`, a Bun-run script that `run-upgrade.ts` copies and spawns. It drops no true Playwright spec, since all of those sit under `test/` or `fixtures/`. A glob whose only measured effect is removing a real script has the sign wrong. Evidence: measured `--listFilesOnly` diff and source headers, my notes 2026-11-14; merged E8 agrees on the facts.
+- R3 Hooks fixture file. Still the named `include` line, against drop (B,D). The fixtures-out rule was made for specimen files under skills, including deliberately broken ones (map M5). `build-slice-technical-pack.ts` is runnable tooling that happens to live in a fixtures folder: it runs a skill script to build a pack and passes strict today. That its 52 sibling files were never checked (D, E11) is a fact about them, not a reason to level this one down. Runtime coverage through `replay.ts` catches crashes, not type drift. Evidence: measured, fixture clean under skills settings, 2026-11-14; source, file header and its two spawners, 2026-11-14.
+- R4 `forceConsistentCasingInFileNames`. Still keep, against drop (D). D's reason, that it defaults to true since TypeScript 5.0, is self-tagged documentation from memory at low confidence (E4). I could not confirm it here: `--showConfig` on a config without the flag prints nothing for it, and on this case-sensitive filesystem a case-mismatched import fails TS2307 under all three settings (probe, 2026-11-14). Dropping an explicit line that every sibling config carries, on an unverified default, trades one line for a checker that may stop checking casing on a case-insensitive consumer machine (E13: the config reaches consumers). Evidence: measured probes, 2026-11-14; source, all six `tsconfig*.json` files carry or omit it as a set, 2026-11-14.
+- R5 `node_modules` exclude line. Still keep, against drop (D). D's fact holds today: no `node_modules` folder exists under `.claude/skills` or `.claude/shared` (verified by `find`, 2026-11-14). The line is still in every other config in the repo, and removing it from this one alone saves one line and creates the single divergent exclude block. Consistency across the set is worth more than the line. Evidence: measured `find`, 2026-11-14; source, the six configs, 2026-11-14.
+
+## Now agree with the other side
+
+- `lib`: agree with (A,B,D) on the 3-item set. My `DOM.AsyncIterable` addition changes nothing measured, so the shorter list wins.
+- `**/tests/**`: agree with (A,B) to name it. It drops nothing real today and matches the hooks config's vocabulary. This does not extend to `*.spec.ts`, per R2.
+- Glob scope: agree with (A,B) on `.claude/**`. The `include` spans `.claude/shared`, so the excludes should cover a future `shared/**/test/` file too. No coverage change today.

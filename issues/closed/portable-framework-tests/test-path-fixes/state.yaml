@@ -1,0 +1,41 @@
+slug: test-path-fixes
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#618"
+  - "Tamdoma/tamdoma-framework#619"
+  - "Tamdoma/tamdoma-framework#622"
+  - "Tamdoma/tamdoma-framework#625"
+  - "Tamdoma/tamdoma-framework#627"
+  - "Tamdoma/tamdoma-framework#629"
+  - "Tamdoma/tamdoma-framework#630"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak3ec3a96c1aca20f34960b89385cb10
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1rg
+  B:
+    session: infra
+    address: t1rv
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T22:19:38.935Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/artifact-contracts.test.ts: a2099399d5d7b6a14abdcf464f465dbbcc9bf436
+  .claude/skills/dev-build-astro/test/lighthouse-floor.test.ts: bc2aad5c63c5d7112c98639fe307fc22cb174c89
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: d0b6d345846dded42d8b54be06eec0906954e260
+frozen_cited: []

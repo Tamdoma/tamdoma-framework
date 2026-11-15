@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: retired-path grep with the issues exclusion
+    command: git grep -n --fixed-strings write-network-link-plan/link-plan.schema.json -- ':!issues'
+    identity: local, no credential
+    target: framework main checkout
+    version: framework 033322bc19
+    date: '2026-11-13'
+    result: no output, exit 1; without the pathspec 26 files, all under issues/
+    cleanup: none, no writes
+    limits: framework checkout only; does not prove a consumer has no hit outside issues/ (3 consumers checked by D, 0 hits outside issues/)
+    record: issues/chart/mirrored-seeds-617-630/forks/test-portability.md
+  - operation: the lighthouse path parser cuts a spaced path
+    command: the test's regex /lighthouse=(\S+)/ applied to the gate's line for a path under /tmp/Doctor Lanna/node_modules/...
+    identity: local
+    target: lighthouse-floor.test.ts parser, verify-lighthouse-floor.js output line
+    version: framework bd0c54cfd7
+    date: '2026-11-13'
+    result: capture truncated to /tmp/Doctor (slot B probe.log)
+    cleanup: scratch removed
+    limits: parser probe only; the real run from a spaced install is the leaf's own criterion 2
+    record: issues/chart/mirrored-seeds-617-630/forks/test-portability.md
+  - operation: a quoted absolute bun path runs with no bun on PATH
+    command: sh wrapper invoking "<scratch dir with space>/bun" under a PATH holding only sh
+    identity: local
+    target: bun 1.4.4 on this host
+    version: bun 1.4.4
+    date: '2026-11-13'
+    result: quoted absolute path printed 1.4.4; bare bun exit 127 (slot B interpreter.log)
+    cleanup: scratch removed
+    limits: Linux sh only, not the Windows cmd form
+    record: issues/chart/mirrored-seeds-617-630/forks/test-portability.md

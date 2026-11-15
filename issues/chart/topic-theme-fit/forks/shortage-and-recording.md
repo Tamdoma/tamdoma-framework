@@ -43,6 +43,8 @@ Research (all better-than-training, code at HEAD 9844951c89, read 2026-11-11):
 - R11 cost figures on disk (B): USD 0.57 and USD 0.72 for two-session Sonnet writer recordings, USD 6.26 for the whole homepage chain. No like-for-like figure exists for an Opus research session with a search. The USD 4 and USD 3 stops are ceilings, not estimates.
 - R12 main test network (A,B): one info, one QA, one review and one partner site. A recording there cannot show sorting between siblings. Changed: the paid session runs on the three-theme network the free proof already needs.
 
+- F-HEAD (A, 2026-11-13, free local runs at 7f6b9be9a4): `bun run test:satellite-network-plan` 274 pass, 1 fail (`one link-plan schema > the write-network-link-plan copy is gone and no file references its path`, outside this chart); `bun run test:satellite-anatomy` 27 pass; `bun run test:provider-discovery` 146 pass; `bun test --isolate` over v2-entry-phases, prepare-briefs, check-site-design, satellite-trial and pool-parity 147 pass; `bun test ./.claude/hooks/tests/satellite-replay-consumer.test.ts` 9 pass; `claude --help` on 2.1.323 lists `--max-budget-usd <amount>`; `bun run test:satellite-fixture-network` RUN 1 FAILED at per-site-deploy-preflight, `SITEMAP_FINALIZER_STALE: astro.config.mjs and sitemap-finalizer.cjs must match the framework pair`, a step after network-plan and outside this chart (it is in `framework:verify:cheap`, so it holds every merge until fixed; recorded for the operator). Limits: these prove today's paths, not the new behavior.
+
 Positions after the rebuttal:
 
 - Question 1, 1a. Outcome prevented: a plan that looks complete and fills a narrow site with pages outside its theme, or drops required pages. Valid variation accepted: any on-theme records and any group combination that fill the drawn counts, and a record that fits two themes may go to either site. Cost: a truly thin theme stays blocked. On a planned network the config cannot be edited, so what is left is more sourced records on the same theme, a corrected allocation, or pausing that network. Starting another network with another config is a separate operator action. A repeat with unchanged input is not a remedy (B). A's bound, not B's: per build attempt the research step runs one themed search pass, which may hold several queries, and one new judgment, then stops and reports the blocked site.
@@ -63,3 +65,9 @@ Standing consultant dissent: none on the picks. B first proposed one try at USD 
 
 ## Taken
 
+Operator's answer, 2026-11-13T12:14:55Z, in door t3k, verbatim: `c2 - all recommended | c3 1a | c4 1a 2a 3a - loosen the themes, don't make it too strict | I created the API key`. "c4 1a 2a 3a" (re-presented that day in plain words; consultants B, C, D blind-picked 1a 2a 3a).
+
+- 1: 1a. Refuse the pool build with site, page kind, need and count on hand.
+- 2: 2a. A not-live plan without a valid ownership record is refused; live networks are not asked.
+- 3: 3a. One real recorded session, at most 2 tries, each stopped by the tool at USD 4.
+- Operator correction, verbatim: "loosen the themes, don't make it too strict". Recorded 2026-11-13 in forks/fit.md `## Taken` as corrected B1 and B8 and new B13, after three final-shape checks by B, C and D.

@@ -1,0 +1,32 @@
+slug: skill-deps-remnant
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#626"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak16a74fa07b6e57166fbe6e2f28ee01
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1qh
+  B:
+    session: infra
+    address: t1qn
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T20:53:35.941Z
+frozen: {}
+frozen_cited: []

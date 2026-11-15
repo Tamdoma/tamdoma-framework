@@ -1,0 +1,64 @@
+# Integration shape: slot C rebuttal (disagreements only)
+
+Tiers as before: T1 operator material, T2 primary docs, code, or my own free and sandbox calls, T3 my reasoning. New checks dated 2026-11-14. I made one `user_data` call and sandbox calls only. No paid call.
+
+## Changed picks first
+
+- **Q2/Q5, I drop one task per invocation.** D's `--input` task list wins. My per-invocation `user_data` price read is dead on a fact D found and I verified: this account allows 6 `user_data` calls a minute (`rates.limits.minute.appendix.user_data = 6`, own free call, 2026-11-14, T2). A skill looping some 200 one-task process spawns would break the guard and waste minutes on process start-up. One invocation over an input file reads the price table once, and the file itself is the planned-call list W11 counts. My remaining disagreements with D's shape are in items 3 and 8 below.
+- **Q5, I correct my AI Overview pricing shorthand.** My notes said "AIO x2" in one place. The pricing page rules say plus one base price per task, and its worked example at depth 15 (2 SERPs) adds one base unit, not a doubling of the depth-multiplied total (dataforseo.com/pricing/google-serp/google-organic-serp-api, 2026-11-14, T2). The estimator must add one base unit per task. My "plus one base price" wording elsewhere stands.
+- **Q3/Q2, I adopt D's resume for a batch run, with different task identity.** See item 5.
+
+## Item 1 (Q1): login in settings (B) loses
+
+- DataForSEO's own auth page calls the pair "your credentials" from the API Access tab and puts both into the Basic header (docs.dataforseo.com/v3/auth/, 2026-11-14, T2). The settings examples in the contract (hosts, users, project ids, integration-contract.md:35) are values chosen per deployment. This login is chosen by DataForSEO at issue time and rotates with the password. It is not the same kind of thing as `ssh_user_env`.
+- B's open question has a factual answer for this account: the login is email-shaped (checked by pattern only on my `user_data` call, value never printed, 2026-11-14, T2). So the choice is real: settings placement files the operator's account email as plain config.
+- Whether the email counts as secret under operator policy does not need an answer. The credentials block does not claim every extra entry is secret. Only `api_key_env` is enforced (integrations/_internal/profiles.ts:61 and :64). The extra entry buys index coverage and one local read site. Nothing in the settings placement buys more.
+
+## Item 2 (Q1): sandbox profile (D) loses to a per-command flag
+
+- A profile carries no host. Per-profile base URLs exist only under `auth`, which is for runner session exchange and does not apply here (integration-contract.md:37 and :52). Settings allow a per-profile map only for `*_env` keys (:35). A sandbox profile therefore still needs code branching on the profile name string. A rename breaks routing silently.
+- Profile selection accepts the ambient `TAMDOMA_PROFILE` env var (integrations/_internal/profiles.ts:43 to :46). A stray env value in a skill session would send a real evidence run to dummy data with no flag anywhere in the command line. `--sandbox true` must be typed per invocation and lands in the record of what ran.
+- D's default-profile worry is fine either way ('local' is the fallback with two profiles, profiles.ts:49). The defect is ambient selection plus name-string routing, not the default.
+
+## Item 3 (Q2): `--input` batch (D) wins on shape, loses on two details
+
+- Concurrency 30 should not be the default. That figure is DataForSEO's simultaneous-request limit, not a safe working number. When the cap is checked between requests, worst overshoot equals the tasks in flight. At 30 in flight the overshoot stops being small (see item 6). A small fixed concurrency (single digits, T3) keeps the speed and bounds the overshoot. Serial is also acceptable for the roughly 20 SERP calls in a build.
+- One manifest written at the end of the invocation risks losing the record of every paid task if the process dies mid-run. Raw file per task must be written as each response arrives, and the cost record must be durable per task too (per-task manifest file, or an append written and closed per task). "One process writes it" removes the race but adds a crash-loss window that one-task invocations never had.
+- Command name: `page` (A,D) loses to `content-parsing`. Commands here name what they hit (portal `push-report`, pagespeed `collect` against one API). `page` collides with the plausible later `instant-pages`, screenshot and raw-HTML endpoints and hides the endpoint from a folder listing. `content-parsing` maps 1:1 to `on_page/content_parsing/live` and needs no rename when a second page endpoint arrives (T3).
+
+## Item 4 (Q3): workspace root (A) and `.temp` (B) lose; D's inside-repo rule is disproved
+
+- A's open question is answerable: the website workspace does declare a root (.claude/workspaces/website/manifest.yaml:3, `default_artifact_root: website/`). That does not save the design. It fixes evidence under this repo's `website/` folder. The named fixture client lives outside the repo at `/home/ivan/Work/personal/Net Reach Consulting/Buffalo Exterminators` (signposts N5, T1). Workspace resolution cannot name that folder, so evidence for the first real consumer would need a copy out — B's defect arriving by another road.
+- D's rule "`--out` must resolve inside the repository root" fails on the same fact (N5, T1). There is a second defect: the runner treats the working directory as the repo root (integrations/_runner.ts:169), so "inside the repository" changes meaning with the caller's cwd. My must-exist check (pagespeed pattern, collect.ts:592) catches a typo before spend without inventing a boundary the first client violates.
+- B's open question (client project vs framework repo evidence) is answered by the caller under required `--out`: leaf recordings pass a repo fixture folder, client runs pass the client folder. No second mechanism is needed.
+
+## Item 5 (Q3): D's input-hash refusal loses to request-hash identity
+
+- D needs the refusal only because file-exists resume with positional names can pair a changed task with an old response. Hash-naming removes that failure instead: file name carries the hash of endpoint plus canonicalised task JSON, so an existing file is the same request by construction. Resume then means skip as `reused` at cost 0, and `--force true` rebuys. That is D's resume behaviour without the refusal.
+- The refusal has a real cost: IA and wireframing are separate phases. A second batch into the same evidence folder is legitimate. D's rule forces a fresh folder per batch or fails the phase. Hash identity lets batches share a folder and still never mix responses.
+- Caveat on my own hash: task objects must be canonicalised (stable key order) before hashing, or the same task written two ways buys twice. That is a solvable detail inside the command, which already parses every task (item 8).
+
+## Item 6 (Q5): no guard without a pre-run estimate; D alone and B-alone both lose
+
+- W11 as carried into this fork requires counting planned calls before any live call and refusing over cap (fork Q5, T1). D's running cap alone cannot refuse a whole run before spend. It discovers the overrun part-way, after paying for a partial competitor set that S3 may then strand. It is a good second layer during the run. It is not a substitute for refusing up front.
+- B's caller-computed run bound puts price logic in every consumer. With `--input`, the command already holds the full planned list. Estimating that list inside the command keeps prices in one home while the caller still owns the budget number it passes as `--max-cost`. B's reservation idea is worth taking inside the run: before each task, stop when spent plus that task's estimate would pass the cap.
+- B and D's "coded multipliers drift" objection proves too much. The estimate is a refusal bound, not the bill. The bill is the `cost` recorded verbatim per task. If multipliers drift low, the running reservation check and the per-task actuals still bound the run at the cap between requests. If they drift high, the run refuses early and a human looks. Dropping the estimate removes the only before-spend check to avoid an error the second layer already contains.
+- D's "overshoot bounded by one request per parallel slot, cents" is wrong under D's own pass-through parameters. One task at depth 200 is 20 billed SERPs. With a search operator at x5 that is 20 × 5 × $0.002 = $0.20 for one task, before the AI Overview add-on (multipliers: pricing page, 2026-11-14, T2; arithmetic mine, T3). At concurrency 30 the in-flight overshoot can reach dollars. "Cents" holds only with typed parameter limits and low concurrency, which are items 8 and 3.
+- D's suggested $5 dashboard daily limit is the wrong number to propose now. I verified the current account day total is 1000 (`money.limits.day.total`, own call, 2026-11-14, T2). N3's leaf bound is still unconfirmed, with $10 and 500 calls proposed by A. A $5 daily ceiling could cut an approved run mid-flight with error 40203. Set the backstop at or above the largest approved single-day run once N3 is confirmed. The backstop itself I agree with.
+
+## Item 7 (Q4): reconcile-before-resubmit (B) overclaims; blank 5xx retry (D) is unsafe
+
+- There is nothing to reconcile a lost live result against. `id_list` returns task IDs and metadata only, free (docs.dataforseo.com/v3/appendix/id_list/, 2026-11-14, T2). `task_get` is documented for tasks created by `task_post` (docs.dataforseo.com/v3/serp/google/organic/task_get/advanced/, 2026-11-14, T2). No live-result retrieval endpoint is documented. Reconciliation can at most confirm a charge happened. It cannot recover the data, and resubmitting still pays again. So the honest contract is: no automatic retry, mark the attempt uncertain in the manifest, raise, and let the caller decide whether to buy again. D's long timeout shrinks how often this happens and I take it.
+- D's retry list (network errors, HTTP 5xx, task 5xxxx) lumps safe and unsafe retries together. A 504 is a gateway timeout: the server may have run and charged the task. D observed non-JSON 504 bodies (merged Q2), and my own two-task sandbox POST hung past 30 seconds today (T2), which is the same uncertain class as a client timeout. The safe rule is by evidence, not by status family: retry only when a parsed response was received showing that attempt's status and cost (for example a task-level 5xxxx). No response, or an unparsed 5xx body, means uncertain: record the attempt, do not retry.
+
+## Item 8 (Q2): pass-through task objects (D) lose to per-task typed validation
+
+- DataForSEO does not catch unknown fields. My sandbox call today with a bogus field added to an otherwise valid task returned task status 20000 "Ok." with `tasks_error: 0` (T2). Under pass-through, a misspelled `depth` is silently dropped, the API default of 10 applies, and production buys the wrong data at full price. The portal `--input` precedent does not transfer: portal posts to our own API, which validates server-side (integrations/portal/commands/push-report.ts sends the payload our API owns). Here the command is the only validator in the path.
+- Pass-through also breaks D's own run record: the estimator and the request hash (item 5) must parse every cost-bearing and identity-bearing field anyway. Validation is the same pass over the same fields, with unknown keys rejected instead of forwarded. Typed fields with explicit defaults (including `enable_javascript: false` sent rather than omitted) also pin behaviour if DataForSEO changes a server default.
+- What D is right about: the values and defaults for wireframing fields belong to the serp-wireframing forks, not to the integration. Typed validation settles field names, types, and allowed ranges. It does not settle which depth or rendering mode a build uses. Those arrive in the input file.
+
+## Merged lines that misstate a slot or a fact
+
+- Q2 `locations`: "US list is 9.9 MB, 62,872 rows (C,D)". I measured the row count only. The 9.9 MB figure is D's. The tag should not put the size on me.
+- Q5's summary of my design tags the multipliers as "(depth ceil/10, x5 operator, +base AIO, rendering rates)". That is the corrected form (see Changed picks). One line in my own notes said "AIO x2". The merged form is right and my shorthand was wrong, so the merge should not be read as quoting me there.
+- Q4 prices are tagged "(C,D)" as from the account `user_data` table. For business info my notes cited the public pricing page. I have now verified the account table directly: `business_data.google.my_business_info.live` is 0.0054, `task_post` 0.0015, high priority 0.003 (own free call, 2026-11-14, T2). The numbers stand. The source tag for my line was the public page at the time I wrote it.

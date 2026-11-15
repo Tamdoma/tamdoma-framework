@@ -1,0 +1,56 @@
+slug: update-fixture-portability
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#618"
+  - "Tamdoma/tamdoma-framework#619"
+  - "Tamdoma/tamdoma-framework#622"
+  - "Tamdoma/tamdoma-framework#625"
+  - "Tamdoma/tamdoma-framework#627"
+  - "Tamdoma/tamdoma-framework#629"
+  - "Tamdoma/tamdoma-framework#630"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak7cb722d95fa811590ef03df309664f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1rc
+  B:
+    session: infra
+    address: t1rx
+prompted:
+  B:
+    turn: 5
+    address: t1rx
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T00:27:32.809Z
+broadcast:
+  kind: issue
+  name: portable-framework-tests
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/portable-framework-tests
+  pushed: 78d6739dd4c212a3f32b489ff5712a8cec4c5df0
+  sources:
+    - "Tamdoma/tamdoma-framework#618"
+    - "Tamdoma/tamdoma-framework#619"
+    - "Tamdoma/tamdoma-framework#622"
+    - "Tamdoma/tamdoma-framework#625"
+    - "Tamdoma/tamdoma-framework#627"
+    - "Tamdoma/tamdoma-framework#629"
+    - "Tamdoma/tamdoma-framework#630"
+frozen:
+  .claude/skills/admin-factory-update/test/fixture-harness-proof.test.ts: 6260624d2daa080ed38843f1d3eef57892ced74c
+  .claude/skills/admin-factory-update/test/run-fixtures-proof.test.ts: 06ac60402b1a284290d40372faa72393575cd1a0
+frozen_cited: []

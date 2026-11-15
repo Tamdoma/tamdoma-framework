@@ -1,0 +1,25 @@
+# Brief: humanizer-refusals
+
+## What
+
+The nine humanizer writing rules stop refusing anywhere. The rule texts stay as writing advice.
+
+- Client changelog (`cast-draft-changelog`): the dry run and write paths no longer call `humanizer-wrapper.ts`. The wrapper, its halt codes `HUMANIZER_BLOCKED` and `HUMANIZER_CONFIG_HALT`, and the "run the checker and fix what it finds" steps in the skill text go. Preflight, proof reconciliation, claim sourcing, link checks and the atomic write stay.
+- The validator library `_shared/libraries/humanizer-validator/`: the runner, the nine rule files, their fixtures and fixture scripts, and their `package.json` scripts go. `markdown-body.ts`, `paragraph-splitter.ts`, `skip-marker.ts` and `types.ts` stay, because `test-verify` imports them. The library's `SKILL.md` and `INDEX.md` describe only the kept parts. (B,C,D)
+- Backlink audit (`test-audit-backlink-portfolio`): no prose-tell or density finding fails the analysis phase. The anti-ai-smell pass-1 result file `analysis/validation-pass-1-{team,client}.json` goes, and the analysis exit gate stops requiring it. The pass-2 notes stay as the advisory record. Source-citation checks and report completeness keep failing as today. `verify-validation-fixtures.py` stops loading the humanizer rules, and the anti-ai-smell fail fixtures that only prove those refusals go. (B,C,D)
+- One paid capture after the change. `capture-analysis-validation.ts` launches one Sonnet session at medium effort with `--max-budget-usd 1.50`. That needs a budget field in `SkillLaunch` and `buildArgv` (`session-trace.ts`). It also needs a failed session to keep its cost record: today a non-zero exit throws before the result JSON is saved, and the capture empties its consumer folder at the end. (B,C)
+
+## Why
+
+A word or mark count does not show bad writing, and the matching is wrong both ways: `enhanced` is refused for containing `enhance`, and one dash in a 21-word changelog is refused while three in 200 words pass. No refusal of a real changelog is on record. The operator retired all nine rules in both places with one paid capture (forks/named-removals.md Taken 2a, 3a, 4a; forks/selection-guard.md Taken 2b). This also settles Tamdoma/tamdoma-framework#595 (humanizer-occurrence-count forks/rule-fate.md).
+
+## Done-criteria
+
+1. The changelog dry run and write paths accept a sourced changelog draft holding a formerly refused phrase or dash pattern, and still refuse an unsourced claim and a bad link with their existing codes. No humanizer halt code, wrapper call or humanizer repair instruction remains in `cast-draft-changelog`.
+2. `test-verify`'s `render-ready-core.ts`, `proper-noun-core.ts` and `check-writing-pages.ts` still run on the kept validator parts. No `package.json` script, test, hook or skill text names a deleted validator file. (B,C,D)
+3. The backlink audit's instruction text (`anti-ai-smell.md`, `SKILL.md`, `whole-skill-analysis.md`, `kit/INDEX.md`, the validation fixture `INDEX.md`, the seo blueprint `backlink-portfolio-audit.md`, the `humanizer-contract` rule texts) tells the agent to fail no report on a prose tell or density count and to write no pass-1 result file. The analysis exit gate passes a run root with no pass-1 file and still fails a missing or mismatched source-citation result. The fixture checker passes without loading humanizer rules and still fails a report with a source-citation miss. (B,C,D)
+4. A launch with a budget value builds an argv holding `--max-budget-usd <value>`, and a launch without one builds the same argv as today. A session that exits non-zero with a claude result JSON on stdout (for example `subtype: error_max_budget_usd`) hands its `subtype` and `total_cost_usd` to the caller. A non-zero exit with no result JSON, a timeout among them, reports the cost as unknown. (B,C,D)
+5. After criteria 1 to 4 are committed, `capture-analysis-validation.ts` runs once. Before it exits, it writes a receipt outside the consumer folder and outside the recording folder, holding the argv `buildArgv` built (with `--max-budget-usd 1.50`), the session `subtype` and `total_cost_usd` (or unknown), and prints the receipt path. Then exactly one of three outcomes holds, with no paid retry in any of them: (B,C,D)
+   - The session completes, the capture's artifact check passes, and `test:backlink-analysis-completion` passes on the new `pass-two-review-notes` recording. The report says this shows the agent finishes the anti-ai-smell step on the new text over a seed report with no tell. It does not show that a report holding a tell is no longer failed; criterion 3 shows that. (D)
+   - The cap stops the session (`subtype: error_max_budget_usd`). The committed recording is unchanged, the report gives the cost, and the report states the audit agent's behavior on the new text is unproven. The leaf lands.
+   - Any other outcome (a failed artifact check, a timeout, another non-zero exit). The committed recording is unchanged, the report gives the cost or unknown, and the leaf stops `failed` for the operator. (B; C either way; D dissents, see design)

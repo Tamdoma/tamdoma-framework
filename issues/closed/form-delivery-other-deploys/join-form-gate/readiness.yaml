@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: shared form-delivery check over a real landing build with a committed _headers
+    command: bun .claude/skills/_shared/libraries/form-delivery/verify-form-delivery.ts "<home>/Work/personal/Net Reach Consulting/Buffalo Exterminators/landing-pages/dist"
+    identity: local, no credential
+    target: Buffalo Exterminators landing-pages dist on disk, committed landing-pages/public/_headers at 7e9a52f6b
+    version: framework cafcde718c
+    date: '2026-11-13'
+    result: exit 0, policy_status headers, 8 pages, 4 forms, 0 findings, 0 skipped, 0 CSP violations
+    cleanup: none needed
+    limits: a standalone landing dist, not a joined hub's candidate build; no real hub with offers exists on this machine
+    record: issues/chart/form-delivery-other-deploys/forks/join-gate.md
+  - operation: committed public/_headers in consumer repos, so a buildAtCommit candidate carries the policy
+    command: git ls-files in Stopsol (website), flexadur, Buffalo Exterminators (landing-pages)
+    identity: local
+    target: website/public/_headers, public/_headers, landing-pages/public/_headers
+    version: consumer HEADs on this host
+    date: '2026-11-13'
+    result: all three tracked
+    cleanup: none
+    limits: does not prove every future consumer commits it; policy_status in the evidence shows a no_headers pass
+    record: issues/chart/form-delivery-other-deploys/forks/join-gate.md
+  - operation: existing join prep (buildAtCommit live and candidate, compareSites, discard, receipt halts) and the create-route seam
+    command: bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts -t "form delivery gate|join|unchanged|FORM_RECEIPT"
+    identity: local tests on this host
+    target: deploy-core.ts runPrep, runJoinPrep, runJoinBringUp, runJoinGoLive
+    version: 8fcfb0dfcf
+    date: '2026-11-13'
+    result: 96 pass, 0 fail
+    cleanup: test temp directories removed by the tests
+    limits: proves the join prep path and its fixtures work today; the form check in join prep is this leaf's own criteria
+    record: issues/chart/form-delivery-other-deploys/forks/join-gate.md

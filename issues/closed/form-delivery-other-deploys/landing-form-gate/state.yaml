@@ -1,0 +1,33 @@
+slug: landing-form-gate
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak108e2458f34a1b1169a6b956979abc
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1qz
+  B:
+    session: infra
+    address: t1r8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T21:25:38.987Z
+frozen:
+  .claude/hooks/tests/blueprint-phase-split.test.ts: 5e89be6989b5473804fa2918d99dee51c2b9fca3
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: d3cc46a9e685f9990e46118bcb65343abef34873
+frozen_cited: []

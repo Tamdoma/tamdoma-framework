@@ -1,0 +1,41 @@
+slug: env-example-tidy
+phase: merged
+created: 2026-11-14
+repo: framework
+blocked-by:
+  - dataforseo-commands
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak7158834a84c57f12f9899ff72e200c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1wv
+  B:
+    session: infra
+    address: t1ww
+prompted:
+  B:
+    turn: 3
+    address: t1ww
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T22:34:51.377Z
+broadcast:
+  kind: issue
+  name: dataforseo-integration
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/dataforseo-integration
+  pushed: fc257e20236b6eed7771d861aeb01a8832516b25
+  sources: []
+frozen: {}
+frozen_cited: []

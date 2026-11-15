@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing check-review-edit comparisons
+    command: bun test --timeout=30000 ./.claude/hooks/tests/check-review-edit-selection.test.ts
+    identity: local user (door A)
+    target: repository main checkout
+    version: HEAD 7f6b9be9a4, bun 1.4.4
+    date: '2026-11-13'
+    result: 3 pass, 0 fail
+    cleanup: none needed
+    limits: shows the checker runs today; what it compares was read from comparePage, not from the tests
+    record: issues/chart/framework-check-review/forks/named-removals.md

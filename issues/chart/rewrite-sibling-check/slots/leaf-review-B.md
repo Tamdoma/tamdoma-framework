@@ -1,0 +1,19 @@
+# Leaf review B
+
+## F1. The new within-page rule contradicts a retained recording
+
+The binding correction says a hero CTA and a known-purchase-fact sentence repeated within one page remain defects: “keep one” (`issues/chart/rewrite-sibling-check/slots/leaf-drafts/rewrite-copy-review/design.md:21`; `brief.md:25`). Yet criterion 6 requires ecommerce good to replay unchanged (`issues/chart/rewrite-sibling-check/slots/leaf-drafts/rewrite-copy-review/brief.md:24`). Its reviewed Pantry Pack page retains the identical “Add to Cart” label in the hero and final CTA (`.claude/hooks/tests/fixtures/client-voice-spine/ecommerce/good/review/after/product-pages/pantry-pack.md:18`, `:48`), plus the sale quantity in hero, description, specifications and CTA (`:16`, `:27`, `:36`, `:46`). The review explicitly says it kept those factual restatements as buy-point information (`.claude/hooks/tests/fixtures/client-voice-spine/ecommerce/good/review/log.md:17`, `:33`). The free audit classifies removals and misses these retained occurrences (`issues/chart/rewrite-sibling-check/slots/leaf-drafts/rewrite-copy-review/readiness.yaml:91`).
+
+**Fix:** qualify within-page deduplication so required per-section UI labels and necessary purchase information survive. Distinguish those from redundant prose. Update the binding correction and criterion together. If the intended contract instead forbids these retained occurrences, the unchanged-recording promise and its recapture grant must change. Do not leave the implementer to choose between them.
+
+## F2. The claimed finalize observation is absent
+
+The key-part proof says the re-recorded rewrite runs finalize (`issues/chart/rewrite-sibling-check/slots/leaf-drafts/rewrite-copy-review/readiness.yaml:89`). It does not: `saveAndRender` calls only approved-data save and Astro build (`.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts:716`), and `runRewrite` calls that directly after extraction sync (`:809`, `:810`). The earlier finalize write-back is explicitly a fixture operation (`:741`), not the completion gate. The proposed driver extension adds review but no finalize call (`issues/chart/rewrite-sibling-check/slots/leaf-drafts/rewrite-copy-review/design.md:71`). Thus it cannot close the recorded limitation that the gate was only read, not exercised. That gate's status check is `.claude/skills/dev-build-astro/subroutines/finalize/completion-check.md:44`.
+
+**Fix:** remove the false capture claim and record a focused observation of the existing completion gate against complete extraction rows while writer outcomes are stale. Name that proof in readiness before handoff. No additional full capture is necessary.
+
+## F3. The recorder cannot prove earlier-phase dispatch on a finished site
+
+The draft assigns that observation to criterion 3's recording (`issues/chart/rewrite-sibling-check/slots/leaf-drafts/rewrite-copy-review/design.md:83`; `readiness.yaml:79`). However, the website wrapper delegates to the shared session helper (`.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts:542`), which unconditionally writes the requested phase before launching (`.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-shared.ts:155`). That write sets both `phase` and its matching index (`.claude/workflow/scripts/lib/phase-capture.ts:140`, `:141`). The added review therefore runs as the current phase. It does not observe admission of an earlier phase or the stale-completion branch (`.claude/hooks/posttool/posttool-core.ts:497`).
+
+**Fix:** add a focused free hook observation that keeps the later finished-site phase in state, submits the earlier review handoff, and observes admission plus unchanged phase after its stale completion. Record it before handoff and stop claiming the existing capture exercises that condition. This need not alter the shared recorder or add a paid session.

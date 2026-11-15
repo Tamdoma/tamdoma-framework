@@ -1,0 +1,37 @@
+slug: rewrite-copy-review
+phase: implement
+created: 2026-11-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#617"
+busy_since:
+  A: 2026-11-15T01:01:28.463Z
+busy_notified: {}
+attempts:
+  A: 1
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak8dff6b511e0b323868917a4bec00b2
+worktree: /home/ivan/.akrogon/worktrees/framework/rewrite-copy-review
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1w9
+prompted:
+  A:
+    turn: 6
+    address: t1w9
+prompted_at: {}
+delivery_error: {}
+frozen:
+  .claude/hooks/tests/batch-lane-rewrite.test.ts: d7287d79bcfa10b32007b4037ab232fd42195f41
+  .claude/hooks/tests/client-voice-spine.test.ts: 8c9a20c7ba74e0cb7c4b2c5d3a5bb7cd53c701fd
+  .claude/hooks/tests/output-dir-identity.test.ts: 67e9e496b42ce672efe6902621c81e7da0f658ed
+  .claude/hooks/tests/website-rewrite.test.ts: f457ee38696141c021ef29891132b70c2698b9ba
+frozen_cited: []

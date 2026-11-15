@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: secret-env index checker on main
+    command: bun run validators:verify-secret-env-index
+    identity: local repo
+    target: framework main
+    version: 5ea2048d4a
+    date: '2026-11-14'
+    result: ok; parser reads KEY= lines only, comments and blanks free, any order (verify-secret-env-index-shared.ts:59-80)
+    cleanup: none
+    limits: does not prove acceptance of the tidied file, which is this leaf's own criterion 3
+    record: issues/chart/dataforseo-integration/forks/env-example-format.md

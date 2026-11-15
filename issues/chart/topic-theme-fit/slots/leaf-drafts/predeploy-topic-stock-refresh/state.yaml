@@ -1,0 +1,6 @@
+slug: predeploy-topic-stock-refresh
+phase: plan.synthesis
+created: '2026-11-13'
+repo: framework
+blocked-by: [theme-owned-research-plan]
+sources: [Tamdoma/tamdoma-framework#583]

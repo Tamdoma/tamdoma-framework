@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing replan walk, content prep, build freshness and citations-only recorded research
+    command: bun test --isolate ./.claude/workspaces/seo/satellite-network/test/v2-entry-phases.test.ts ./.claude/skills/write-satellite-content/test/prepare-briefs.test.ts ./.claude/skills/_shared/scripts/check-site-design.test.ts ./.claude/hooks/tests/satellite-trial.test.ts ./.claude/skills/arch-discover-providers/test/pool-parity.test.ts
+    identity: local tests on this host
+    target: the predeploy replan route and walk (issues/closed/predeploy-replan) and build-pools.ts recorded arm at 7f6b9be9a4
+    version: 7f6b9be9a4
+    date: '2026-11-13'
+    result: 147 pass, 0 fail
+    cleanup: test temp directories removed by the tests
+    limits: proves the walk, redo and citations-only paths work today; the stock append and fitted replan are this leaf's own criteria
+    record: issues/chart/topic-theme-fit/forks/shortage-and-recording.md

@@ -1,0 +1,47 @@
+slug: humanizer-refusals
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#595"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2f0fe8865305547b850fe0c1a5e922
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1qj
+  B:
+    session: infra
+    address: t1r3
+prompted:
+  B:
+    turn: 2
+    address: t1r3
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T21:13:21.672Z
+broadcast:
+  kind: issue
+  name: humanizer-retirement
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/humanizer-retirement
+  pushed: 033322bc19f1e2f4e68bd29264e6d33299acca15
+  sources:
+    - "Tamdoma/tamdoma-framework#595"
+frozen:
+  .claude/hooks/tests/backlink-audit-spine.test.ts: ea4a28b59da7cefbcf59faa8ac85679c69227aec
+  .claude/hooks/tests/humanizer-retirement.test.ts: 7a48b6f3b89a80404b9360242429dc58e382c019
+  .claude/skills/cast-draft-changelog/test/run-fixtures.ts: 94517843ffe73daf4bcdba7ef7cb47db1611f508
+  .claude/skills/test-audit-backlink-portfolio/scripts/verify-analysis-completion.ts: a7d592761ab360f5988036643a92340b8ac8abc6
+  .claude/workflow/scripts/session-trace-argv.test.ts: 8b0e4b4c05a4db7958d8a75ed31ffc7014cfadfc
+frozen_cited: []

@@ -1,0 +1,13 @@
+# Backlog-and-leaves rebuttal: B
+
+2026-11-14. Disagreements only.
+
+- **R1 — E4 attribution.** B inspected the open leaf's Owned surfaces and the failing consent helpers in write-profile, not its worktree diff. Remove B from the exact worktree-edit line attribution. Evidence: `better-than-training`, B's 2026-11-14 inspection of `issues/open/website-url-blocks/emdash-routes/design.md` Owned surfaces and `write-profile.ts` functions `extractConsentBanner` and the consent snapshot callback.
+
+- **R2 — E2 inference.** Absence from the 131 explicit roots does not prove absence from wired checking. Imports also enter compiler programs. State that the old check does not prove the complete new program unless the existing programs' import closures were measured for this exact claim. Evidence: `better-than-training`, opening map M2, 2026-11-14: 131 roots reach a substantially larger closure. My notes said the old list misses much of the repair set, not necessarily every file.
+
+- **R3 — E7 and “three untested files.”** A file need not be named by a separate test file to have executable tests. `test:variant-parity` runs `verify-variant-parity.ts --self-test`. Remove that file from the blanket untested claim. Diff reading is review, not a substitute for a behavior proof where execution changes. Evidence: `better-than-training`, package.json script inspected by B on 2026-11-14. Evaluate the other two files' actual consumers and self-tests before calling them untested.
+
+- **R4 — undefined-handling prescription.** Do not prescribe a new throw merely because an undefined value is described as impossible. Inspect and correct the caller, parser or existing refusal contract first. A compiler diagnostic does not establish a missing runtime check. Evidence: `operator`, the supplied AGENTS instructions require trusting upstream invariants and prohibit duplicate guards and new fallbacks; `better-than-training`, B's 2026-11-14 inspection of inject-context's existing failure branches. The leaf must name any actual behavior change and its proof.
+
+- **R5 — leaf-count recommendation and attribution.** I still prefer two leaves over one or six: L1 provides an independently green permanent program, and L2 is the small blocking-command change. One leaf remains viable but mixes those reviews. Six adds lifecycle work without measured cluster dependencies. Do not attribute the long-lived hotspot or independently reverting the switch arguments to B as lines I wrote. Evidence: `better-than-training`, B's 2026-11-14 measurement of 76 errors in 19 files and the unwired config in package.json; my recorded basis was separate proof and review scope, with one extra lifecycle as its cost.

@@ -1,0 +1,44 @@
+slug: skills-typecheck-switch
+phase: merged
+created: 2026-11-14
+repo: framework
+blocked-by:
+  - skill-type-fixes
+sources:
+  - "Tamdoma/tamdoma-framework#621"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ake8f2d75d0379d25df2b77fc8029e92
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1vz
+  B:
+    session: infra
+    address: t1w3
+prompted:
+  B:
+    turn: 3
+    address: t1w3
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T10:58:04.514Z
+broadcast:
+  kind: issue
+  name: skills-typecheck
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/skills-typecheck
+  pushed: 61e4de2de191d4fce0d2ac89483f499280590db3
+  sources:
+    - "Tamdoma/tamdoma-framework#621"
+frozen:
+  .claude/hooks/tests/skills-typecheck-switch.test.ts: adffdf01f3b934f0fd0725f217b42a5b1deac25f
+frozen_cited: []

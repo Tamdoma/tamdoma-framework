@@ -1,0 +1,67 @@
+opened: '2026-11-13T23:51:18Z'
+seats:
+  - seat: A
+    address: t3k
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/0f304888-0acd-47a5-a810-22821028661f.jsonl
+  - seat: B
+    address: t1sn
+    name: fw-slot-b
+    recipe:
+      harness: codex
+      model: gpt-6.1-sol
+      effort: high
+    session: /home/ivan/.codex/sessions/2026/11/14/rollout-2026-11-14T00-52-13-01a1d753-7425-7341-8b26-b636edfb9d9f.jsonl
+  - seat: C
+    address: t1sp
+    name: fw-slot-c
+    recipe:
+      harness: pi
+      model: meta/muse-wonder-full-1.0
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-11-13T23-52-13-545Z_5779d2fb-36ba-4a98-8903-5ceda17ba1d6.jsonl
+  - seat: D
+    address: t1sq
+    name: fw-slot-d
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/16f458c0-c00d-4b96-bea7-92d758b449af.jsonl
+  - seat: A
+    address: t3k
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/0df6bf69-7b8b-4e08-8b15-668967179323.jsonl
+  - seat: B
+    address: t1vc
+    name: fw-slot-b
+    recipe:
+      harness: codex
+      model: gpt-6.1-sol
+      effort: high
+    session: /home/ivan/.codex/sessions/2026/11/14/rollout-2026-11-14T11-01-03-01a1d980-dda2-7012-bc41-3bfd28c32bb4.jsonl
+  - seat: C
+    address: t1vd
+    name: fw-slot-c
+    recipe:
+      harness: pi
+      model: meta/muse-wonder-full-1.0
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-11-14T10-01-04-024Z_c2694399-cb3f-48e7-a198-7f0770534ec4.jsonl
+  - seat: D
+    address: t1vf
+    name: fw-slot-d
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/eae47310-6cb6-437d-8a4e-1b8f10cdd6d8.jsonl
+spans:
+  - from: '2026-11-13T23:51:18Z'
+    to: '2026-11-13T23:59:50Z'
+  - from: '2026-11-14T09:58:46Z'
+    to: '2026-11-14T10:46:26Z'

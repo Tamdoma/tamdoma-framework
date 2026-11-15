@@ -1,0 +1,39 @@
+slug: rubric-content-pin
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#618"
+  - "Tamdoma/tamdoma-framework#619"
+  - "Tamdoma/tamdoma-framework#622"
+  - "Tamdoma/tamdoma-framework#625"
+  - "Tamdoma/tamdoma-framework#627"
+  - "Tamdoma/tamdoma-framework#629"
+  - "Tamdoma/tamdoma-framework#630"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak741ad2fa23a146d9b6b2fb9bd7ce00
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1rd
+  B:
+    session: infra
+    address: t1rp
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T22:11:47.079Z
+frozen:
+  .claude/workflow/scripts/check-unit-outcome-proof.test.ts: 48cbb9424b62c63d9967ea85bf7a662ac21e8e9f
+frozen_cited: []

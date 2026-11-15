@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing planner, anatomy and pool suites (criterion 5 baseline, criterion 4 refusal codes)
+    command: bun run test:satellite-network-plan; bun run test:satellite-anatomy; bun run test:provider-discovery
+    identity: local tests on this host
+    target: generate-sitemap.ts, site-draws.ts, build-pools.ts, network-plan.ts at 7f6b9be9a4
+    version: 7f6b9be9a4
+    date: '2026-11-13'
+    result: '274 pass 1 fail; 27 pass 0 fail; 146 pass 0 fail. The one failure is "one link-plan schema > the write-network-link-plan copy is gone and no file references its path", outside this leaf'
+    cleanup: none needed
+    limits: proves today's outputs and refusal codes exist, not the new ownership behavior, which is this leaf's own criteria
+    record: issues/chart/topic-theme-fit/forks/shortage-and-recording.md

@@ -1,0 +1,27 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-14T21:22:00.380Z",
+  "totals": {
+    "spent": 0.0054,
+    "highest_single_cost": 0.0054,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keyword": "cid:11030643876081962213",
+        "location_code": 1022764,
+        "language_code": "en"
+      },
+      "endpoint": "business_data/google/my_business_info/live",
+      "fingerprint": "4a4b30cce24d1163",
+      "state": "answered",
+      "cost": 0.0054,
+      "file": "business-info-4a4b30cce24d1163.json",
+      "time": "2026-11-14T21:22:05.979Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

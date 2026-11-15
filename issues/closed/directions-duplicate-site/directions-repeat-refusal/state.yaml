@@ -1,0 +1,34 @@
+slug: directions-repeat-refusal
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#596"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak50732d13d7d66e0305d55f0bbe09e9
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1q2
+  B:
+    session: infra
+    address: t1q7
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T16:02:27.313Z
+frozen:
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: ca7a04a17e19ab6f76d703597fb91f19f0a78bcf
+  .claude/skills/design-satellite-homepage/test/homepage-directions.test.ts: 646a4896d7351b5f19720320ed11cc2b304f7010
+frozen_cited: []

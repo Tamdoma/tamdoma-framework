@@ -1,0 +1,16 @@
+# emdash-routes notes, slot A
+
+Written before reading emdash-routes-B.md, -C.md or -D.md. No probe run by A; the pick waits on the peers' probes for the marked facts.
+
+## Q1 How a converted family serves its exact IA routes
+
+- Lean (b): each converted entry's slug is its IA route without outer slashes (`bed-bugs`, `bed-bugs/amherst-ny`, a kept `services/old/old-town`), and one root SSR entry route `src/pages/[...slug].astro` serves every routable collection, finding the collection from the route record the conversion already writes (`emdash/entry-ids.json`, read by `pattern-emdash-entry-route.astro`) or from `.page-map.json` bindings. Reason: one record per fact (signpost 7a): the route stays the IA route at seed, request and sitemap; no prefix, no per-shape collection split; one family stays one collection with one schema. Cost: the seeded `url_pattern` (`/{slug}`) no longer describes nested entries, because `compileUrlPattern` compiles `{slug}` to `[^/]+` (`node_modules/emdash/src/schema/url-pattern.ts`), so EmDash's own `resolveEmDashPath` (`query.ts`, entry looked up by `params.slug` only) cannot resolve them; the framework's entry route and sitemap resolve paths instead.
+- Facts the pick needs from a probe (not observed by A): a seeded entry slug containing `/` is stored unchanged; `getEmDashEntry(collection, "bed-bugs/amherst-ny")` returns it; an admin title edit does not regenerate the slug (`database/repositories/content.ts` around `generateUniqueSlug` regenerates a slug from the title in one update path; which condition triggers it is unread).
+- Rejected (a) one collection per route shape (`/{slug}` and `/{service}/{slug}`): a slug is unique per collection (`generateUniqueSlug`), so `/bed-bugs/amherst-ny` and `/ants/amherst-ny` collide in one collection, and the service segment is not part of identity in `resolveEmDashPath`. Rejected (c) a route field queried per request: no field lookup in the inspected query API, and a second record of the route.
+- Pitfalls: kept 3-segment URLs on rebuilds are just longer slugs under (b). The `pages` collection already uses `/{slug}`; under (b) its entries and family entries share one root route, so a route clash between collections is the existing `DUPLICATE_ROUTE` over the writer manifest. `route-families.ts` `familyDirs` keys on `src/pages/<family>/[slug].astro`; it must read families from the composition maps and page map instead (it already reads templates' `templateType`). `build-seed.ts` line building `urlPattern: "/" + templateType + "/{slug}"` goes.
+- Unasked: does the EmDash admin's preview or "view on site" link read `url_pattern`? A wrong preview link is a lost convenience if so.
+
+## Q2 Sitemap for a null `url_pattern`
+
+- Lean: the sitemap resolves each entry's path from the same route source as the entry route (the slug under (b)), and a collection the conversion did not mark routable is omitted, with no `/${collection}/{slug}` guess. Reason: the sitemap lists what the site serves, from the record that serves it. Cost: `pattern-emdash-sitemap-route.ts` `resolveEntryPath` changes for routable collections; already converted sites keep their copied file.
+- Rejected: keep the fallback (guesses a prefix nothing serves); throw on null (a new refusal, fork blocks).

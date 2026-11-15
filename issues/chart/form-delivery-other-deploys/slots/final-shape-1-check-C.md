@@ -1,0 +1,18 @@
+# Final-shape check 1, slot C (disagreements and guesses only)
+
+## landing-gate
+
+- C1 Q1 as written newly gates one caller the Taken does not name: the setup smoke bring-up. `dev-cf-workers-setup/scripts/setup-core.ts` writes a smoke `bring_up_handoff_path` whose `project_config_path` is operator-declared; the closed leaf's design entered the check only when that config sat under the website workspace. Deleting `workspaceIsWebsite` gates any static smoke project, and nothing in the Taken or rebuttals proves the smoke project's `assetsDirectoryFor` dist exists before bring-up. Name it as gated-by-design or prove its dist.
+- No other disagreement. The deletion works at the three call sites in `deploy-core.ts` (`runBringUp` is static by construction, `runReviewDeploy` and `runGoLive` test runtime explicitly), and `phases/setup.md` runs `write-policy.ts` on every static build, so a landing project is compiler-owned (`csp-policy.json` present) and the reused `phases/build-verify` compile can fire.
+
+## join-gate
+
+- C2 Q1's "reusing the browser prep launched where the check accepts it" conflicts with the code: `verifyFormDelivery(distRoot)` in `_shared/libraries/form-delivery/verify-form-delivery.ts` accepts no browser and launches its own via `launchTestBrowser` with `mintBrowserRuntime`. The Taken must pick: change the shared check's API (touches the website leaf's CLI and seam), or launch a second Chromium inside `runJoinPrep`'s try block. As written an implementer guesses.
+- C3 The seam named in Q1 is on the wrong function alone. Every caller and test enters through `runPrep(handoffPath)` (deploy-core.test.ts join cases, `dev-build-emdash` launch-core.ts and end-offer.ts); `runJoinPrep` is called only from `runPrep`. A seam only on `runJoinPrep` leaves the existing `runPrep` tests running the real Chromium check over `buildAtCommit` outputs. The seam must sit on `runPrep` and thread through, mirroring `BringUpDependencies`.
+- C4 Q2's offer naming is under-specified against the data: `FormFinding.page` is a `routeForFile`-normalized route (`/x`, `/about/`), while `offers.yaml` entries declare `routes` compared elsewhere through `normalizeRoute` (libraries/unchanged-output.ts). Exact match after normalization, or prefix ownership for subpages of an offer route, decides whether a failing page is named for its offer or mislabeled `hub`. State the rule.
+- C5 Q2's `policy_status` in join prep evidence hits a schema: prep evidence is written through `writeJsonAtomic` against `data/deploy-log.schema.json` (the `oneOf` prep branch enumerates the join prep fields). The leaf must extend that schema and the `JoinPrepEvidence` type; the Taken does not name either surface.
+
+## allowance-watch
+
+- C6 Q1/Q2 do not name doctor's warning channel, and the obvious one contradicts "warn only": in `integrations/formspark/commands/doctor.ts` the result `ok` is `steps.every(step => step.ok)` and `status` is `ready` or `action-needed`. A below-floor workspace step set to `ok: false` flips doctor to action-needed for every consumer that gates on it; a separate warnings field does not exist yet. Pick one in the Taken.
+- C7 Q1 makes both existing reads report every workspace, but in `integrations/formspark/provision-run.ts` the workspace check feeds `problems`, and "all problems stop the run here, before any POST". Below-floor warnings there must go to `info` or `notes`, never `problems`, or Q2's warn-only is violated. The Taken also does not say whether a per-consumer provision run should list and count forms for unrelated agency workspaces (extra `GET /forms?workspaceId=` per workspace on every provision), or warn only for its configured workspace while doctor reports all. As written, both readings fit.

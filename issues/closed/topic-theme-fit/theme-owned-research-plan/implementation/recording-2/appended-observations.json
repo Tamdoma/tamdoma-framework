@@ -1,0 +1,55 @@
+{
+  "network_id": "three-theme-network-2026-q4",
+  "page_records": [
+    {
+      "subject": "slab leak repair options",
+      "title": "Repairing a Slab Leak",
+      "slug": "repairing-a-slab-leak-hub",
+      "group": "Slab Leak Repair",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://www.angi.com/articles/how-fix-slab-leak.htm",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "pinpointing a slab leak with acoustic and pressure testing",
+      "title": "How Pros Pinpoint a Slab Leak",
+      "slug": "how-pros-pinpoint-a-slab-leak",
+      "group": "Slab Leak Repair",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.angi.com/articles/how-fix-slab-leak.htm",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "epoxy pipe lining for slab leaks",
+      "title": "Epoxy Lining for a Slab Leak",
+      "slug": "epoxy-lining-for-a-slab-leak",
+      "group": "Slab Leak Repair",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.billhowe.com/resources/slab-leak-san-diego",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "rerouting a leaking water line under a slab",
+      "title": "Rerouting a Slab Leak Water Line",
+      "slug": "rerouting-a-slab-leak-water-line",
+      "group": "Slab Leak Repair",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.billhowe.com/resources/slab-leak-san-diego",
+      "observed_at": "2026-11-13"
+    },
+    {
+      "subject": "whole-house repiping after slab leaks",
+      "title": "Repiping a House After a Slab Leak",
+      "slug": "repiping-a-house-after-a-slab-leak",
+      "group": "Slab Leak Repair",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.angi.com/articles/how-fix-slab-leak.htm",
+      "observed_at": "2026-11-13"
+    }
+  ]
+}

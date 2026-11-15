@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing remote-image recorder and planted-fetch self-test
+    command: bun run test:remote-image
+    identity: local user (door A)
+    target: repository main checkout, local astro build behind the recording listener
+    version: HEAD 7f6b9be9a4, bun 1.4.4
+    date: '2026-11-13'
+    result: exit 0, proxy-control self-test and every run.js check PASS
+    cleanup: none needed (build output under the test site)
+    limits: one clean run; the local probe that causes the 1-in-40 red did not occur; the new classification is the leaf's own criterion
+    record: issues/chart/framework-check-review/forks/named-removals.md

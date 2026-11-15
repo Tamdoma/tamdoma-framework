@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: GET /v1/models/gpt-image-2.5-flare-2026-09-08 (model visible to the consumer key)
+    command: bun --env-file=<consumer repo>/.env issues/chart/image-generation-lane/slots/p2/p1.ts
+    identity: OPENAI_API_KEY in /home/ivan/Work/personal/MDConsultingNY/Younger You Aesthetics/.env (value never read or printed)
+    target: api.openai.com
+    version: bun 1.4.4
+    date: '2026-11-13'
+    result: 200, id gpt-image-2.5-flare-2026-09-08, owned_by system, shutdown_date null
+    cleanup: none needed
+    limits: no generation entitlement or billing
+    record: issues/chart/image-generation-lane/forks/producer-shape.md
+  - operation: POST /v1/images/generations with the leaf's request shape (gpt-image-2.5-flare-2026-09-08, 1536x1024, medium, n 1, jpeg), old constraint line
+    command: bun --env-file=<consumer repo>/.env issues/chart/image-generation-lane/slots/p2/p2.ts
+    identity: same key, standing approval 2026-11-09 with recorded grant (4 requests)
+    target: api.openai.com
+    version: bun 1.4.4
+    date: '2026-11-13'
+    result: 2 requests, both 200, JPEG 1536x1024 bytes passing validatePhotoEntries, 343 image output tokens each, no moderation refusal on a lip filler subject, two visibly different outputs; both showed the client's face (finding F1, correction D1)
+    cleanup: none needed (local files)
+    limits: two outputs on one treatment; not throughput, not reviewer catch rate, not dollar cost
+    record: issues/chart/image-generation-lane/forks/producer-shape.md
+  - operation: POST /v1/images/generations with the final constraint line (D1); recorded fixtures
+    command: bun --env-file=<consumer repo>/.env issues/chart/image-generation-lane/slots/p3/p3.ts
+    identity: same key and grant (requests 3 and 4 of 4)
+    target: api.openai.com
+    version: bun 1.4.4
+    date: '2026-11-13'
+    result: 2 requests, both 200, JPEG 1536x1024 passing validatePhotoEntries; hands cover the eyes, no recognizable person; raw bodies kept as slots/p3/site-01-response.json and site-02-response.json
+    cleanup: none needed (local files)
+    limits: two outputs on one treatment; a face treatment needs part of the face, so the placement rule judges recognizable, not visible
+    record: issues/chart/image-generation-lane/forks/producer-shape.md
+  - operation: the photo gate accepts a hero-image entry and re-validates on done --placements
+    command: read photo-gate.ts runPhotoGate and replyEntries, photo-image.ts validatePhotoEntries, photo-gate.md Procedure 3 and 5
+    identity: local user (slot A)
+    target: repository main checkout
+    version: repo HEAD 2026-11-13
+    date: '2026-11-13'
+    result: validatePhotoEntries passes the generated JPEGs as hero-image/hero; done returns only the placements group, so a touched site present with only new entries would lose its old ones (C6 stands)
+    cleanup: none
+    limits: a read plus the validator call inside P2/P3; the gate run with a generated file is the leaf's criterion 1 proof
+    record: issues/chart/image-generation-lane/forks/producer-shape.md

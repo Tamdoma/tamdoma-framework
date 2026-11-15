@@ -1,0 +1,13 @@
+slug: update-fixture-portability
+phase: plan.synthesis
+created: '2026-11-13'
+repo: framework
+blocked-by: []
+sources:
+  - Tamdoma/tamdoma-framework#618
+  - Tamdoma/tamdoma-framework#619
+  - Tamdoma/tamdoma-framework#622
+  - Tamdoma/tamdoma-framework#625
+  - Tamdoma/tamdoma-framework#627
+  - Tamdoma/tamdoma-framework#629
+  - Tamdoma/tamdoma-framework#630

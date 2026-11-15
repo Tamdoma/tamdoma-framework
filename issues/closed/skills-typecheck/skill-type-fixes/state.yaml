@@ -1,0 +1,32 @@
+slug: skill-type-fixes
+phase: merged
+created: 2026-11-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#621"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd9ec03ab22d823fc224c691f271986
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1v7
+  B:
+    session: infra
+    address: t1vs
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T10:25:24.975Z
+frozen: {}
+frozen_cited: []

@@ -1,0 +1,18 @@
+{
+  "source_revision": "6c95d9205d1bbb339eecb86f388db555fde432f5",
+  "recorded_at": "2026-11-13T22:49:48.546Z",
+  "capture_command": [
+    "bun",
+    ".claude/workflow/scripts/record-topic-ownership.ts",
+    "--grant",
+    "c4 1a 2a 3a - loosen the themes, don't make it too strict",
+    "--max-budget-usd",
+    "4"
+  ],
+  "session_id": "e56c638d-bdaa-481b-abd8-8d59b7dd7c89",
+  "replay": {
+    "plain_build_exit": 0,
+    "owned_build_exit": 1,
+    "draw_statuses": {}
+  }
+}

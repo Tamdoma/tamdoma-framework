@@ -47,3 +47,10 @@ none
 - main step: none
 - friction: none
 - recorded only: watcher t6 nudged 2026-11-09T09:53Z naming both handed-off leaves and this wait; flaky tests listed by `akrogon flaky` 2026-11-09 (verify font gate, capture-verify, recapture, join prep, root-state-guard; none in the handed list)
+- mode 2026-11-13T12:14:55Z t3k /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/84839503-9bed-4043-a402-caa8d4454841.jsonl: continue attended (operator 2026-11-13, verbatim "c2 - all recommended | c3 1a | c4 1a 2a 3a - loosen the themes, don't make it too strict | I created the API key"); signposts issues/chart/form-delivery/forks/signposts.md
+- need N1 supplied 2026-11-13 ("I created the API key"); presence check `[]`; P1, P2, P3 run (forks/producer-shape.md Charting proofs; all 4 approved generation requests used)
+- consultant: B t1pg, C t1ph, D t1pj restarted on entry 2026-11-13 (door-created; codex gpt-6.1-sol high, pi meta/muse-wonder-full-1.0 high, claude claude-fable-5-2 medium); leaf review collected from all three, no drop; corrections D1 to D10 in the draft design
+- recorded only: destination check 2026-11-13 (`akrogon pull` 11 open issues): new seed #623 (renderer inline menu script) does not match this chart; `akrogon preflight` exit 0 at origin/main 1e99728e3e
+- recorded only: handoff 2026-11-13 after operator "approve lifecycle"; presence check `[]`, `akrogon preflight` exit 0 at 1e99728e3e, `akrogon status` lists image-generation/photo-generate plan.synthesis; watcher t6 nudged 2026-11-13
+
+Handed off 2026-11-13

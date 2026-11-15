@@ -1,0 +1,40 @@
+slug: theme-owned-research-plan
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by:
+  - topic-stock-contract
+  - humanizer-refusals
+sources:
+  - "Tamdoma/tamdoma-framework#583"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ake6c352180a0a588b1799adc62e5199
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1r9
+  B:
+    session: infra
+    address: t1sb
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T23:35:43.475Z
+frozen:
+  .claude/hooks/tests/record-topic-ownership.test.ts: 27782f30fe840c2678b6553562272c0dd7c09578
+  .claude/skills/arch-discover-providers/test/ownership-helpers.ts: f2f6895edea179444cfe1db7fec6dd144a5accd6
+  .claude/skills/arch-discover-providers/test/topic-ownership-check.test.ts: 9e0ae0066af279ed6d58895fac7c943753b6a1db
+  .claude/skills/arch-plan-satellite-network/test/topic-ownership-plan.test.ts: 781bff02c8f276bc58ea9667b2e56d86568bed81
+  .claude/workspaces/seo/satellite-network/test/three-theme-network.test.ts: f4f87caec82a8a2a14a051293a6c008c484cc965
+  .claude/workspaces/seo/satellite-network/test/topic-ownership-fixtures.test.ts: c00935265117bbdb2a00d64d50ad8caf1e5655f3
+frozen_cited: []

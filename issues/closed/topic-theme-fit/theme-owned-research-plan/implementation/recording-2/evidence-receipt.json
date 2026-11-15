@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-opus-5-5",
+    "--effort",
+    "medium",
+    "Read .claude/skills/arch-discover-providers/subroutines/discovery/topic-ownership.md and follow it for network three-theme-network-2026-q4.\nnetwork_config_path: /home/ivan/.akrogon/worktrees/framework/theme-owned-research-plan/.temp/record-topic-ownership/2026-11-13T22-47-31.619Z/consumer/.spec/workspaces/seo/satellite-network/three-theme-network-2026-q4/satellite-network-config.json\noutput_path: /home/ivan/.akrogon/worktrees/framework/theme-owned-research-plan/.temp/record-topic-ownership/2026-11-13T22-47-31.619Z/consumer/seo/satellite-network/three-theme-network-2026-q4/00-network\nRun its scripts from .claude/skills/arch-discover-providers.\nFinish when the owned build exits 0 or the subroutine says stop.\nEnd with a short list of any persona or keyword conflicts you found.",
+    "--max-budget-usd",
+    "4",
+    "--allowedTools",
+    "Read",
+    "Write",
+    "Bash",
+    "WebSearch",
+    "WebFetch"
+  ],
+  "launched": true,
+  "outcome": "failed",
+  "subtype": "success",
+  "total_cost_usd": 0.7967737,
+  "consumer_absent": true,
+  "trust_entry_absent": true,
+  "session_id": "e56c638d-bdaa-481b-abd8-8d59b7dd7c89",
+  "evidence_dir": "/home/ivan/.akrogon/worktrees/framework/theme-owned-research-plan/.temp/record-topic-ownership/2026-11-13T22-47-31.619Z"
+}

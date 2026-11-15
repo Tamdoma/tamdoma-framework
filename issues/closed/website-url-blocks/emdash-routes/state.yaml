@@ -1,0 +1,133 @@
+slug: emdash-routes
+phase: merged
+created: 2026-11-14
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak1e10cf38faf8d38ac2d317ad73f8cb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1tp
+  B:
+    session: infra
+    address: t1vb
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T11:30:43.295Z
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/baseline.test.ts: 81ff14dbcf32701f36e15369e4f8d88dc4cf2491
+  .claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/route-collections.json: 675f41323aa855ecd47c1b568a4eec0d72452b66
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/.env.development: 78ee9c4ac621c1eeaded5d07ce041bac21bbe65f
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/.gitignore: b131554f50047897516cc64c5a872d62985f3de8
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/.indexability-intent.json: f26acf6c01fc9c94e0aafa5fc8aa834f809c14ee
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/.page-bindings.json: 9086b5087fd7454cdeb1b8c85cc4833565d9dd9b
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/.page-map.json: 831ce4d2a5adecaf16da713a210b9a67c533d35e
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/astro.config.mjs: be895de0c0f510c335d540b14d478bcfa564e887
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/build-origin.cjs: 1df1942f09e1b6958a4e0bd3ce6eb55da636e276
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/csp-policy.json: 2e4111e02332c6c7614bfad691977294e25a38ab
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/.build-origin.json: f24d3b5eb8248e58f781b3ce9e5f4e20c4ea5a10
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/.page-map.json: 831ce4d2a5adecaf16da713a210b9a67c533d35e
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/3d-printing/amherst-ny/index.html: ab903c4f7a95f6eef09bdedec34dbc94d2a10cb5
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/404.html: f9fdae0a78ff0073cbc5bff344f6437e410b19ab
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/_assets/client.svelte.DkxaZ191.js: b54c59c7b73312226627c0a46eff6f557b1ced69
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/about.html: 1ce448129d90842d8ba15e03a4231de04356a2b1
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/about/team/index.html: bb117c909a80583c33296d59739e9b7dd7e4112a
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/ants/index.html: 55b5b438a7fdc4b33a43e896ecfb406023f1b4a0
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/bed-bugs/amherst-ny/index.html: 0041a89f92e70d37a7324428606d078d4a2b6607
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/bed-bugs/index.html: 20a1e6607fcbdf449fe3d2e719f820408bb5de60
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/contact/index.html: 84086703416c9cc59012d768f9fb116bd134623b
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/gtm.js: 966b90f7c0417bea71724850b58f4e2862d01e60
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/images/brand/favicon.svg: 50084efc03f426d6099fba897809a932e8a7ea2b
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/images/brand/logo.svg: 9dcdf04d0004a0ad6037bad403ca00bd303ece5d
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/images/gallery-1.jpg: 7ce6fc6c608d806bec23f7cf34c2b45bb61e970f
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/images/gallery-2.jpg: 9110d0d2c85894490d5b61b0386195c663d5ffea
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/images/hero-home.jpg: 0b919723a612c8f86edefc2d87ec532122a7ae8c
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/index.html: 077750d369e206158cfc41437d50e5cf4cb907e3
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/products/skillet/index.html: 46e3c8635456ff01943962383e30ec5b65354d53
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/services/termites/amherst-ny/index.html: c5f40905aa84f52f4d8a09cf0ee6781d38a7148f
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/dist/sitemap.xml: 8fd438b02c08c193b8a028f2e6e4e80426c989c5
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/inputs/analytics-config.yaml: dbcee91f7831d0ebf8f10fc60b0c2eab09d323c4
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/inputs/approved-redirect-map.json: 46e6e3eae228bf76d07565affb2792a151024774
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/inputs/composition-maps/custom/about-team.json: 1da29e0ee0ef36ad25521996d7379e7099da39f8
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/inputs/composition-maps/custom/about.json: e332e0a22470ec10c271e3ade7991acd3288d010
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/inputs/composition-maps/custom/homepage.json: e3926c8fc105823a5335aaac925da901b1e27970
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/inputs/composition-maps/custom/spring-sale.json: dbd6b7ad380cf6756c6626859b06c9fa0e328ca2
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/inputs/composition-maps/templates/service-location.json: 24b9e2a0954180b1f12a2bf6514dbfd3065c8126
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/inputs/composition-maps/templates/service.json: d4a396d8a19c47e93fbb44ea5056ff333760e2b6
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/inputs/deploy-registry.json: 2759854b5c94067fe50fce0eb86883888a440513
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/inputs/deploy.yaml: 6aeb292f5d08556f04c2aed7d62657ff48a559fa
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/package.json: 6ebee1a5f05a252470e541d9f370ebd50cb8132d
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/page-map-writer.cjs: 56a72414f73693fd6fcdcee10a7e3da2c2fd0600
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/public/gtm.js: 966b90f7c0417bea71724850b58f4e2862d01e60
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/public/images/brand/favicon.svg: 50084efc03f426d6099fba897809a932e8a7ea2b
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/public/images/brand/logo.svg: 9dcdf04d0004a0ad6037bad403ca00bd303ece5d
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/public/images/gallery-1.jpg: 7ce6fc6c608d806bec23f7cf34c2b45bb61e970f
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/public/images/gallery-2.jpg: 9110d0d2c85894490d5b61b0386195c663d5ffea
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/public/images/hero-home.jpg: 0b919723a612c8f86edefc2d87ec532122a7ae8c
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/public/offers/spring-sale/hero.jpg: c2bc5baae17b85bbb91ec1aaadd4a2295f06893f
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/public/og-image.jpg: 2c6f861267ac78fb4a767c9c6a2bf7e698a3c3a2
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/site-url.cjs: 064d824c6de7b50242b2cfb88b6865959a257634
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/sitemap-finalizer.cjs: 7f99414c1bc4384af446ebe2739e520bfe38546f
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/components/Footer.astro: 03fb84976e7568b9da04949d24e65a25a05b4e3c
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/components/Header.astro: 048ff9fa8d9b66904c406320c87815a25d3ac1f0
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/components/MobileNav.astro: 8fcfad34fcfd6c30b0e7019c81fd6487f92b1200
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/components/comp-contact-form.astro: 5881f609434f36789a7d4abf4bd6160c38d43112
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/components/comp-hero.astro: fa26dacfa0db7cb35a44aa798acdc964e7638082
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/components/comp-section-body.astro: 44ffbb6301a16edcb4665cde19f069fbc2e7f6db
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/components/comp-section-cta.astro: 1ba4e7799f2c8bb16cd11da70bc20d9646bc39cd
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/components/comp-section-faq.astro: b1a89275c224e7e2e47090a84954507bf737eec1
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/components/comp-section-gallery.astro: 942e2fa95eb0dba2a9cbf603fa739c955aeab623
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/components/comp-section-intro.astro: 6a90c09e60c6fde8f1ff0fce63c3a2b2603a1bc0
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/_approved/products/skillet.json: f7d74ba4c5b845b7c8c4645b5e42d795fd00c66b
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/_approved/service_locations/bed-bugs-town.json: e85f743d87baeb685f78a19b1931dd4052871bc1
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/_approved/service_locations/printing-town.json: 1667b63e7a6c8fc1baf95965a2df38d6c39df202
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/_approved/service_locations/termites-town.json: a01f5477c44cea9900a6436582e90b0fbced9c1a
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/_approved/services/ants.json: 03107e52af5dfe61893c4f41dff12f3122bf0286
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/_approved/services/bed-bugs.json: 1a37b72d0a341b95952b9d325238314b1dbdd687
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/analytics.public.json: b0ae2c9d0c02d2afae4d6ba343b6d3967a98df5d
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/pages/about-team.json: c0bd7f827076016ef884af76a712e2ab832ec699
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/pages/about.json: c0bd7f827076016ef884af76a712e2ab832ec699
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/pages/home.json: 1b9f159646cc84fa6500e5ff4be48c9c5e6fc369
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/shared/navigation.json: b27287b002227c7b39d4bf097953d5a79bb65e93
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/shared/site-chrome.json: ef2140f28cba60efe40e7ff4f78aae4d4a79c125
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/layouts/BaseLayout.astro: ba7ca9431585f6dc1f2c740c1094aa36858e1bc8
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/offers/spring-sale/data/pages/spring-sale.json: eb2f3f7d03e085a2b738746a11c747f65fd20fbe
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/offers/spring-sale/variants.ts: 9812f3a3e7e084f2edcb908a461ff7305ef32006
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/pages/404.astro: 70f49fd1dd25867e99105325dbe1d542c1c49f79
+  ".claude/skills/dev-build-emdash/test/fixture-root-routes/src/pages/[...product].astro": 65a73532fc51a1f413622bf0eb9f1a6ad912a0ec
+  ".claude/skills/dev-build-emdash/test/fixture-root-routes/src/pages/[...service].astro": 2755215d983cd690c9b7e22fe1e2d348ab0bdd07
+  ".claude/skills/dev-build-emdash/test/fixture-root-routes/src/pages/[...service_location].astro": ab97bacfc7c1b3dc3367355e1b70ff60c3c3a2a6
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/pages/about.astro: b6dd03dc29388af8b19bf2b5a7c8995e09bc3da0
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/pages/about/team.astro: cbcc7b0a71e1b7e2276cc092613586f68847b447
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/pages/contact.astro: 7ddba08e686cecbbd41eaf3b55dcff4057ca322d
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/pages/index.astro: 1d3c172f764a56fedd5ba2339290c277f882e177
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/scripts/motion-observer.js: 25550cb5314baa6afde3cb30e4780ea8a40a1545
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/styles/app.css: 0be0f7501fbb2d42af517450b235ae333800d98b
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/wrangler.jsonc: 5e71b794a1bf9586ef5478688b4f53b6fc7dd7ef
+  ".claude/skills/dev-build-emdash/test/negative/write-profile/ROOT_SSR_FAMILY_TEMPLATED/files/src/pages/[...service].astro": d92dde3644a8bfd77f4cdd3f1f67288a54d19150
+  ".claude/skills/dev-build-emdash/test/negative/write-profile/ROOT_SSR_REST_CONFLICT/files/src/pages/[...product].astro": 66e2f3bf9266c3db34b22e6f26289834c06f92fd
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ROOT_STATIC_FAMILY_NO_TEMPLATE/files/.page-map.json: c0f0d5f220c1d1c9bb9137397d15c8aca0c177c4
+  ".claude/skills/dev-build-emdash/test/negative/write-profile/ROOT_STATIC_FAMILY_NO_TEMPLATE/files/src/pages/[...press].astro": 4bc1f3476c2acdb32b6727fa47c721243fc80290
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ROOT_TEMPLATE_NO_ROUTE/files/inputs/composition-maps/templates/blog.json: adc28cab0feada499ae2cb21a23ed62d175bc845
+  .claude/skills/dev-build-emdash/test/route-buckets.test.ts: a84a0715aa0e9b8152b60c49ce3e36ee1a0db0b3
+  .claude/skills/dev-build-emdash/test/served-rest-routes.test.ts: 71c73b8bcdffec56e0b7e7ace6ce2def9035ace6
+  .claude/skills/dev-build-emdash/test/write-profile.test.ts: 523958e6d05090f82e88655ebe50458445635500
+frozen_cited:
+  - ".claude/skills/dev-build-emdash/test/write-profile.test.ts gains four route-buckets refusal cases covering root-rest findings (emdash-routes D18, 2026-11-14)"
+  - ".claude/skills/dev-build-astro/test/emdash-kit/baseline.test.ts gains the sitemap record-resolution guard asserting route-collections.json and the deleted fallback (emdash-routes D18, 2026-11-14)"
+  - ".claude/skills/dev-build-emdash/test/route-buckets.test.ts new file asserting scan buckets, seed patterns, record content and legacy parity (emdash-routes D18, 2026-11-14)"
+  - ".claude/skills/dev-build-emdash/test/served-rest-routes.test.ts new file running the documented conversion and asserting served routes, sitemap and 404 (emdash-routes D18, 2026-11-14)"
+  - ".claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/route-collections.json new fixture record file matching the fixture collections (emdash-routes D16, 2026-11-14)"

@@ -1,0 +1,33 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-14T21:43:59.742Z",
+  "totals": {
+    "spent": 0.00015,
+    "highest_single_cost": 0.00015,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "url": "https://www.orkin.com/locations/new-york-ny/buffalo-pest-control"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "3093aaba1394f781",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-14T21:44:01.457Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-3093aaba1394f781.json",
+      "time": "2026-11-14T21:44:01.457Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

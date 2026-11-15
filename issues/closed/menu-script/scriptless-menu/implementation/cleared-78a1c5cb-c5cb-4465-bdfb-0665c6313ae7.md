@@ -1,0 +1,6 @@
+# Cleared run 78a1c5cb-c5cb-4465-bdfb-0665c6313ae7
+
+- **What ran:** `akrogon run-check --name green-package-freeze -- bun test --timeout=300000 ./.claude/skills/dev-render-satellite/test/package-freeze.test.ts` at implement-end. `timings.jsonl` holds `check_start` at 00:17:51Z with no `check_end`; the parent pass died mid-run, so no `check green-package-freeze:` line was printed.
+- **Grant discovery:** none — `readiness.yaml` holds no grants and the command is a local test run with no paid or live stage.
+- **Cleanup:** read both capture files (4-line out log ending mid-suite, 5-line err log). `pgrep` for `package-freeze` and the run's processes shows nothing. The two `scriptless-upgrade-*` dirs under `/var/tmp/akr-1000/6855/e52e94d5/` are staging leftovers of the red `c6-upgrade` runs at 00:01 UTC inside that run's own scoped tmpdir, not of this run, which runs `package-freeze.test.ts` only and creates none; nothing else attributable to run 78a1c5cb exists.
+- **Absence read:** the identical command was re-run in full and completed green — `check green-package-freeze: 0`, 5 pass, in `implementation/check-green-package-freeze-1794615630859-2354591.log`. Nothing the killed run produced is retained.

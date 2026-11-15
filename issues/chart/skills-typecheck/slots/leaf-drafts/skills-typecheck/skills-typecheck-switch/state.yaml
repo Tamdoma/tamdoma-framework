@@ -1,0 +1,8 @@
+slug: skills-typecheck-switch
+phase: plan.synthesis
+created: '2026-11-14'
+repo: framework
+blocked-by:
+  - skill-type-fixes
+sources:
+  - Tamdoma/tamdoma-framework#621

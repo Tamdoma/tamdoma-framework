@@ -143,6 +143,40 @@ Observations run in this exchange, all free:
 - 2026-11-11, B (rebuttal R1). A harmless `select-mockup.ts` in a new temp folder, launched through a `bun -e` program with a quoted `;`. Result: old match true, A's pattern false, exit 0, stdout `LAUNCHED`. Cleanup: folder removed. Limits: the real selector was not run.
 - 2026-11-11, side effect. A's fact agent ran two read-only commands that named the script and was refused both times. That appended two real rows to this repo's block ledger (session c0745bf5, 18:49Z).
 
+Final-shape check, 2026-11-13 (round: operator reply 2026-11-13T12:14:55Z). Brief slots/named-removals-final-check-brief.md, returns slots/named-removals-final-check-B.md, -C.md, -D.md. Consultants restarted with an empty context on chart entry (B t1pp codex gpt-6.1-sol high, C t1pq pi meta/muse-wonder-full-1.0 high, D t1pr claude claude-fable-5-2 medium).
+
+- K1 proposed by A: refuse a fork's command when it names `select-mockup.ts` and holds any of `bun bunx node nodejs npx deno tsx ts-node npm pnpm yarn chmod` as a word. A's free probe, 2026-11-13, HEAD 81ee7dd920, bun 1.4.4, pattern test in a scratchpad folder (no hook run, no ledger write): the 7 ledger rows and 14 more read forms pass, 34 launch forms refused, 4 print-only forms refused, `cp` newly passes. Cleanup: folder deleted after this record. Limits: text only; the launch list was A's.
+- K1 fails the lock (B,C,D). Free probes on harmless scratch scripts: a wrapper script `run-ts <script>` that execs bun ran it, old rule refuse, K1 pass (B F3); `install -m 755 <script> <copy> && <copy> select` in one call ran a copy, K1 pass (D F2a, C F2); direct execution after a `+x` set by an earlier glob `chmod` passes K1 and was refused by the old rule (C F1); `setfacl`, symlinks and `cat >`, `tee`, `ln` copies pass (C,D). Extensionless `bun .../select-mockup select` runs the script and passes both rules (C F4, D F3). Reads K1 still refuses: grepping the file for `bun`, `bunx tsc --noEmit`, `bun build`, `bun run hooks:typecheck | grep` (B F4, C F5, D F4). No text rule seen so far keeps every known launch refused (A,B,C,D).
+- Subagent shells carry the same environment variable names as the main session (A, 2026-11-13, `env | cut -d= -f1` in the main session and in a subagent). Nothing in the environment tells a fork apart today.
+- K2 needs plumbing (B F5, C F6, D): `SkillLaunch` in `session-trace.ts` has no budget field and `buildArgv` emits only its named fields. B imported the real `buildArgv` with `maxBudgetUsd: 2` and got an argv without the flag. The leaf adds an optional field and a conditional push; `session-trace-argv.test.ts` compares full argv for launches without it (D).
+- K2 stop overshoot (B F2, C, D): the earlier record (skill-rewrite-tooling forks/run-harness-proof.md P3, 2026-10-05) shows the cap ends the run after the turn in progress: cap USD 0.01, spend USD 0.084. B: a spend above USD 2 until a turn ends widens the approval and needs the operator. D: one extra Sonnet turn is cents.
+- K2 cost record (D F6): a budget stop exits 1, `launchSkillSessionAsync` throws with stderr only before writing `result-<session>.json`, and `runSession` deletes its temp folder, so the spend of a stopped run is lost. Same on the 30-minute timeout. The leaf keeps the result JSON on the non-zero path for this launch.
+- K2 scope (C F7): the cap covers the one `claude -p` process. Bash is in the capture's allowed tools, so a nested `claude -p` would sit outside it. Nothing in the prompt asks for one.
+- Recordings (agent, 2026-11-13): 15 `session.json` recordings under the audit's `kit/fixtures/recordings/`, not 7. Which of them consume `anti-ai-smell.md` is open for the leaf.
+
+Charting proofs, 2026-11-13, A (door t3k), all free, HEAD 7f6b9be9a4 (nine photo-generate commits after 81ee7dd920, none touching these surfaces), bun 1.4.4, identity the local user, logs in the door's scratchpad `proofs/`:
+
+- P-SW1 `bun test --timeout=30000 ./.claude/hooks/tests/selection-fields.test.ts ./.claude/hooks/tests/block-ledger.test.ts`: 21 pass, 0 fail. Limits: today's refusal, code and prefix only.
+- P-PC1 `bun test --timeout=60000 ./.claude/hooks/tests/contracts-verify.test.ts ./.claude/hooks/tests/extension-verify-gates.test.ts`: 97 pass, 0 fail. Limits: today's table and route checks.
+- P-PT1 `bun test --timeout=90000 ./.claude/skills/write-satellite-content/test/assemble-page.test.ts ./.claude/workspaces/seo/satellite-network/test/body-binding.test.ts`: 138 pass, 0 fail. Limits: which plant each survivor catches is the leaf's criterion.
+- P-RL1 `bun run test:remote-image`: exit 0, self-test and run checks PASS. Limits: the local probe did not occur in this run.
+- P-RP1 `bun test --timeout=30000 ./.claude/hooks/tests/check-review-edit-selection.test.ts`: 3 pass, 0 fail. What the checker compares was read from `check-review-edit.ts` `comparePage`.
+- P-HR1 `bun run test:cast-draft-changelog`: exit 0, all fixtures PASS. P-HR2 `bun run test:backlink-validation-fixtures`: "validation fixture verification passed".
+- P-HR3 `claude --version; claude --help`: 2.1.323 lists `--max-budget-usd <amount>`, print mode only. Limits: help text; the stop-after-turn behavior was last observed on 2.1.289 (skill-rewrite-tooling forks/run-harness-proof.md P3).
+- Reads (Explore agents, spot-checked by A): no recording or replay under `test-audit-backlink-portfolio` binds a hash of skill files; `capture-analysis-validation.ts` overwrites `pass-two-review-notes` and needs a clean committed tree; `verify-analysis-completion.ts` loads `anti-ai-smell/06-team-chatbot-artifact/expected.json`; `validate-skill-deps.ts` is named by no file outside `issues/` and `hooks/index.ts` imports validations by name; `check-skill-deps-sync.ts` is named by no script either (recorded only).
+- P-HR4 `bun run test:backlink-analysis-completion`: red in the main checkout, 6 sha-mismatch lines. Cause: the two `01-clean-both-reports` seed reports are CRLF in this working tree and LF in the index (`eol=lf`); the committed bytes hash to the recorded `report_sha256`, the CRLF bytes do not. Limits: not run on a fresh checkout.
+- Cleanup: none needed; tests remove their temp folders.
+
 Remaining disagreements: question 4 (A 4a, B 4b). Question 1's matching rule (no rule accepted by B yet).
 
 ## Taken
+
+Operator's answer, 2026-11-13T12:14:55Z, in door t3k, verbatim: `c2 - all recommended | c3 1a | c4 1a 2a 3a - loosen the themes, don't make it too strict | I created the API key`. "c2" was this round as re-presented that day in plain words after a blind check by consultants B, C and D (all three picked 1a 2a 3a 4a 5a 6a 7a). The recommendation it accepts was `checks 1a 2a 3a 4a 5a 6a 7a, with a $2 hard stop on the paid test`.
+
+- 1: 1a. Repair intent approved; the hook stays as it is until a matching rule keeps every known launch form refused (Findings, B's challenge).
+- 2: 2a. All nine humanizer rules stop refusing; rule texts stay as advice. Also settles humanizer-occurrence-count forks/rule-fate.md (recorded there).
+- 3: 3a. Both places, one paid capture (`capture-analysis-validation.ts`, one Claude Sonnet session, medium effort) after the change, with a tool-enforced stop of USD 2 and no paid retry. Basis: D found recorded Sonnet sessions at USD 0.57 to 0.72; B found `session-trace.ts` passes no budget flag today and `claude --max-budget-usd` exists, so the leaf adds the enforced ceiling before the run.
+- 4: 4a. The copied `SKILL.md` stays identical to its source.
+- 5: 5a. Tables and authoring duty deleted in blueprints and extensions; the three route checks stay and must still refuse a bad route.
+- 6: 6a. Planted-defect proof first, then delete the old-copy comparison.
+- 7: 7a. Path-only requests to the listener's own address and port are printed and ignored; everything else still fails.

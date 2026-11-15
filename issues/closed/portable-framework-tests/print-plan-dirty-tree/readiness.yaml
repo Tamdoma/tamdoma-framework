@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: print-plan test fails on a dirty tree today
+    command: bun test ./.claude/hooks/tests/satellite-live-replay-cases.test.ts -t "print-plan builds the recorded research inputs before planning"
+    identity: local tests on this host
+    target: run-satellite-live-replay.ts --print-plan in the framework main checkout with a dirty tree
+    version: framework bd0c54cfd7
+    date: '2026-11-13'
+    result: exit 2, dirty-worktree (slot C)
+    cleanup: test scratch removed by the test
+    limits: before the fix; proves the failure mode, not the fixed behavior
+    record: issues/chart/mirrored-seeds-617-630/forks/test-portability.md

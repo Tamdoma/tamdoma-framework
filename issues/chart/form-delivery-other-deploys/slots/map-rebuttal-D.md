@@ -1,0 +1,19 @@
+# Rebuttal D: merged map, form-delivery-other-deploys
+
+Slot D, 2026-11-13. Disagreement only. Read: slots/map-merged.md.
+
+1. The Buffalo run does not yet close the two pitfalls the merge closes with it ("Facts agreed" Buffalo line, and "Fork landing-gate" Pitfalls "live consumer blocked → Buffalo run passed").
+   - The merge reports exit 0, 4 forms, 0 findings, 0 violations, but not `policy_status`. `verify-form-delivery.ts` `verifyFormDelivery` sets `policy_status: 'no_headers'` when the dist has no `_headers` and then serves pages with no policy. A pass under `no_headers` says nothing about CSP, which is the #587 failure class.
+   - It also does not say whether the 4 forms carry `data-botpoison-public-key`. Without it the check only asks for one POST, and the Botpoison path (unpkg, `api.botpoison.com`, `_botpoison` field) is never exercised.
+   - Needed in the record: Buffalo's `policy_status`, the count of forms with the Botpoison attribute, and whether `csp-policy.json` exists in that project (compiler-owned or hand-written `_headers`).
+   - Why it matters for direction: Buffalo shipped without the `development-build-verify` phase. If it passes under `headers` with Botpoison forms on a compiler-owned policy, then the grants reached `_headers` some other way and the producer gap (my F9, merged "Fork landing-gate" second bullet) is not what I and B, C said it is. If it passes under `no_headers` or a hand-written file, the gap is still unobserved and one passing live site is not evidence that a new landing page passes. Either way the producer phase should be decided on that fact, not on the bare pass.
+
+2. Dropped: my R2. `runJoinPrep` checks a dist built by `buildAtCommit` from the commit (`libraries/unchanged-output.ts`), so `_headers` is present only if `public/_headers` is committed. If a consumer keeps it untracked or generated outside `bun run build`, the join check runs under `no_headers` and passes while the local create-route check of the same site runs under the real policy. "Fork join-gate" should carry this as a pitfall with the cheap proof: one `buildAtCommit` of a static hub and a look for `_headers` in the result. The same `policy_status` value should be in the join halt and the join evidence.
+
+3. Dropped: my R11. `FORM_LIMIT = 100` in `integrations/formspark/provision-run.ts` is a copy of a documented number. The OpenAPI document has no forms-limit field and `POST /forms` answers 403 for "a limit was reached" (https://api.formspark.io/public/v1/openapi.json, read 2026-11-13). A watch ceiling "beside `FORM_LIMIT`" inherits a constant no reply can confirm. The allowance-watch fork should say the form ceiling rests on the docs, and that the only real signal of a changed cap is that 403.
+
+4. "Fork allowance-watch" floor line: "halting is a change to what blocks → warn only". I agree for a deploy or provision run. For the scheduled read there is no run to block, so "warn" has no meaning until the fork names where the result lands. A warning written to a log no one opens is the same as today. This belongs with the schedule-home question as one operator decision, not two: where it runs and who is told.
+
+5. `submissionsQuota` semantics ("Facts agreed", last line): one reply of 49764 on `BUNDLE_50000` fits "remaining" and I accept it as the working reading. It is one sample dated 2026-10-08 on one workspace. A workspace with two bundles, or one in Overflow, is unobserved (does the field go to 0, negative, or stay at 0 while held submissions grow). The floor only needs the high end, so this does not block the fork. It should be recorded as a limit, not as settled.
+
+No disagreement on: the scope deletion, the join attachment point, whole-dist join scope, EmDash named out of scope, separate leaves, and A's `end-offer.ts` reading that answers my R5.

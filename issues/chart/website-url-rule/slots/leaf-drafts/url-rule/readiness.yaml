@@ -1,0 +1,61 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-12'
+      answer: 'n1 - yes, just make sure to use opus 5.5 medium for that testing. Look at how custom models works in akrogon for specific issues. You can also use claude -p, but I''d rather you used claude opus 5.5 medium for that entire issue (door pane t3k, needs row N1: USD 15 paid proof cap for the session, each paid call named before it runs; this leaf named in the N1 consumer detail 2026-11-14 for website-url-rule leaf url-rule, at most 3 arch-create-ia sessions: local, national-brand, keyword-intent re-record)'
+    principal: the url-rule implementer seat, launching real claude -p skill sessions
+    account: the operator's local Claude Code login used by `claude -p`
+    credential:
+      name: local Claude Code login (no key in the repo)
+      holder: operator machine
+    targets: ['Claude model sessions: each arch-create-ia session launched by claude -p --model claude-opus-5-5 --effort medium in the leaf''s own scratch consumers under .temp/ (one each for the new local recording, the new national-brand recording and the keyword-intent re-record)']
+    fixtures: []
+    operations: [one claude -p session invoking the arch-create-ia Skill with a default-route handoff over a synthetic local business, one claude -p session invoking the arch-create-ia Skill with a national-brand-route handoff over a synthetic national business, one claude -p session invoking the arch-create-ia Skill with the keyword-intent ecommerce handoff over its catalog fixture, bun test of the replay tests]
+    effects: model usage billed to the operator's account; writes only the scratch consumers under .temp/ (each with its own bun install --frozen-lockfile), .claude/hooks/tests/fixtures/keyword-intent/ and the new local and national recording folders under .claude/hooks/tests/fixtures/
+    bounds: at most 3 arch-create-ia sessions in total, one per recording, no retry, counting every claude -p invocation that reaches a model session, whatever its outcome; one session per invocation; inside the N1 session cap
+    stop_line: no recording is hand-patched; a model or pin substitute, another skill or route, or an invocation past the bound needs new operator approval; a session that does not produce a usable IA is not retried; its criterion is cut and recorded (signpost 5a)
+    expires: when the leaf merges or is abandoned, at most 2026-11-21
+retained: []
+proofs:
+  - operation: "kit/contracts.md reaches the IA writer's context on every arch-create-ia route"
+    command: "bun .claude/skills/_shared/scripts/inject-context.ts arch-create-ia <handoff> [--page 2..6], with the keyword-intent handoff's route set to default, ecommerce, national-brand and targeted"
+    identity: "local script on this host"
+    target: "arch-create-ia SKILL.md routes default, ecommerce, national-brand, targeted; _shared/scripts/context-build.ts"
+    version: "framework 7ec1d6f78d, Bun 1.4.4"
+    date: "2026-11-14"
+    result: "each route's pages carry the contracts.md 'URL Depth Rules' heading exactly once; the 3-level SERVICE-LOCATION line from libraries/location-page-guide.md reaches default and targeted"
+    cleanup: "scratch handoffs under the session scratchpad deleted"
+    limits: "proves where the text reaches, not that the model follows it; criteria 5 and 6 prove that"
+    record: "issues/chart/website-url-rule/forks/rule-shape.md"
+  - operation: "a default-route arch-create-ia handoff validates"
+    command: "bun .claude/hooks/scripts/validate-handoff.ts arch-create-ia <handoff> (keyword-intent handoff with route default, business_scope LOCAL, business_model PLB, dated log_path)"
+    identity: "local script on this host"
+    target: ".claude/hooks/scripts/validate-handoff.ts"
+    version: "framework 7ec1d6f78d, Bun 1.4.4"
+    date: "2026-11-14"
+    result: "VALID, exit 0; with the undated log_path it refuses and names the expected dated path"
+    cleanup: "scratch handoff deleted"
+    limits: "the leaf writes its own handoff and business records; this proves the shape the launcher accepts"
+    record: "issues/chart/website-url-rule/forks/rule-shape.md"
+  - operation: "claude -p launches arch-create-ia at claude-opus-5-5 medium and the run is recorded and replayed"
+    command: "launch_command in .claude/hooks/tests/fixtures/keyword-intent/meta.json; bun test ./.claude/hooks/tests/keyword-intent.test.ts"
+    identity: "the operator's local Claude Code login (no key in the repo)"
+    target: "Claude Code 2.1.322 at recording, 2.1.325 on this host 2026-11-14"
+    version: "recorded at framework 4a304c25fd, 2026-11-12; replay at framework 7ec1d6f78d"
+    date: "2026-11-12 (recording), 2026-11-14 (replay)"
+    result: "recording: one ecommerce IA session, USD 1.33, 226 s, parent and child on claude-opus-5-5; replay 14 pass, 0 fail"
+    cleanup: "scratch consumer under .temp/ removed by the earlier leaf"
+    limits: "proves the launch and replay path; the new rule's effect on the writer is criteria 5 and 6"
+    record: "issues/chart/website-url-rule/forks/rule-shape.md"
+  - operation: "the IA's downstream reader maps root service routes"
+    command: "bun test ./.claude/hooks/tests/map-unit-types.test.ts; bun .claude/skills/write-content/scripts/map-unit-types.ts <scratch hub IA> LOCAL"
+    identity: "local tests on this host"
+    target: ".claude/skills/write-content/scripts/map-unit-types.ts"
+    version: "framework 7ec1d6f78d, Bun 1.4.4"
+    date: "2026-11-14"
+    result: "11 pass; the scratch IA with /services hub, root /bed-bugs and /ants and /bed-bugs/amherst-ny maps every row to a unit (B probed the same shape at charting)"
+    cleanup: "scratch IA deleted"
+    limits: "has_child_pages on that IA is still path descent (/services false); leaf build-routes owns it"
+    record: "issues/chart/website-url-rule/forks/build-routes.md"

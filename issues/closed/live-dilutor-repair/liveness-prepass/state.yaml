@@ -1,0 +1,33 @@
+slug: liveness-prepass
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#624"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak27d6dd71150eaaac0c2180efb8506b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1s2
+  B:
+    session: infra
+    address: t1sc
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T23:31:24.480Z
+frozen:
+  .claude/skills/dev-render-satellite/test/dilutor-liveness-prepass.test.ts: 0be23f88a8f8823d5ca662bb3be298d2d74b5031
+frozen_cited: []

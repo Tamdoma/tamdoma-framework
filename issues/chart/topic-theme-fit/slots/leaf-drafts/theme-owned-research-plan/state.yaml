@@ -1,0 +1,6 @@
+slug: theme-owned-research-plan
+phase: plan.synthesis
+created: '2026-11-13'
+repo: framework
+blocked-by: [topic-stock-contract, humanizer-refusals]
+sources: [Tamdoma/tamdoma-framework#583]

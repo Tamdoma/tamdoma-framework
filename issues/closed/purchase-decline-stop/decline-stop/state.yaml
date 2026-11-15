@@ -1,0 +1,43 @@
+slug: decline-stop
+phase: merged
+created: 2026-11-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#628"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd00701e3c55368e7b811a22d16b049
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1wh
+  B:
+    session: infra
+    address: t1wj
+prompted:
+  B:
+    turn: 1
+    address: t1wj
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T11:12:47.470Z
+broadcast:
+  kind: issue
+  name: purchase-decline-stop
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/purchase-decline-stop
+  pushed: 5fa2e7b3f02db40c71673904e3ac52d9bce1a25f
+  sources:
+    - "Tamdoma/tamdoma-framework#628"
+frozen:
+  .claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts: 4a20d8d39cac4439d3cdb87d780ad8e3a0887adb
+frozen_cited: []

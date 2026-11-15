@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: parseRegistrationStatus on the recorded succeeded envelope with the quoted #628 failed fragment (local, no outside call)
+    command: bun <scratch script> loading test/fixtures/recorded/registration-status-succeeded.json, setting state failed, completed true and error {code billing_auth_failed, message "Failed to charge your payment method"}, then calling parseRegistrationStatus from libraries/domain-purchase-core.ts
+    identity: none
+    target: .claude/skills/dev-cf-domain-purchase at 5ea2048d4a
+    version: bun 1.4.4
+    date: 2026-11-14
+    result: parsed state failed with error code billing_auth_failed and message "Failed to charge your payment method"; the recorded envelope has error null and state succeeded
+    cleanup: scratch script deleted
+    limits: proves the existing parser and fixture accept the quoted fragment; does not prove Cloudflare's live failed envelope beyond the #628 fragment (unverified intake), nor any POST-level decline shape
+    record: issues/chart/purchase-decline-stop/forks/decline-report.md

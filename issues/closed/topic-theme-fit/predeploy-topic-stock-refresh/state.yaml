@@ -1,0 +1,46 @@
+slug: predeploy-topic-stock-refresh
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by:
+  - theme-owned-research-plan
+sources:
+  - "Tamdoma/tamdoma-framework#583"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 1
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akebda57fe3d152bc47a9333abf6ba26
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1sr
+  B:
+    session: infra
+    address: t1t4
+prompted:
+  B:
+    turn: 4
+    address: t1t4
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T01:12:47.504Z
+broadcast:
+  kind: issue
+  name: topic-theme-fit
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/topic-theme-fit
+  pushed: e4aa00533860436557fc22b62730a30fa6c9d654
+  sources:
+    - "Tamdoma/tamdoma-framework#583"
+frozen:
+  .claude/skills/arch-discover-providers/test/pool-parity.test.ts: ba2e047ff701ae240ddec2a867c7e9af4e422cbe
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 60f865f8ad2d7f59750b8b600caa35c1ec475597
+  .claude/skills/arch-plan-satellite-network/test/topic-ownership-plan.test.ts: 4c9b63eb008cc303119bf3c6ad8e9e3be9230b2b
+frozen_cited: []

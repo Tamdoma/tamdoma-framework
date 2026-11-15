@@ -82,3 +82,13 @@ A's reading, not operator words: "these" is the rest of this session's chart lis
 Pointers only, not decided:
 
 - issues/chart/in-flight-plan-upgrade/CHART.md Off route and forks/scope.md: report #583 was split out of that chart as its own destination.
+
+## Source: operator 2026-11-13 full autopilot switch-on
+
+Door pane t3k, 2026-11-13, verbatim, in this order. After A's handoff review for framework-check-review, the operator asked: "why are you not doing this on autopilot?" A answered that the session was attended and proposed: "If you want autopilot, say "autopilot" and name the charts: this one, then directions-duplicate-site, then topic-theme-fit." The operator replied: "yes, go full autopilot."
+
+Scope (A's reading): full autopilot, A answers the signposts and every fork; the session's signposts (issues/chart/form-delivery/forks/signposts.md) were answered by the operator on 2026-11-12 and stay the operator's. Handed list, in this order: framework-check-review, directions-duplicate-site, topic-theme-fit. Consultants unchanged: B, C, D. Approvals stay operator-only.
+
+## Source: operator 2026-11-13T20:29:43Z answers and changed list
+
+Door pane t3k, 2026-11-13T20:29:43Z, verbatim, replying to A's list of unanswered items (N10, N11, C1, N4 form-delivery late item, N5, N9, N7, N8): "yes, run everything you need to. Chart everything you need to. I told Yalepest about the forms, don't worry about it. Find the best solution for the future."

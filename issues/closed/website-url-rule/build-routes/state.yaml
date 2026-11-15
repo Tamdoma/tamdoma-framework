@@ -1,0 +1,37 @@
+slug: build-routes
+phase: merged
+created: 2026-11-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#620"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak3f6edfbe05b99faa2bcd355d3f00d3
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1tf
+  B:
+    session: infra
+    address: t1tg
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-14T03:07:11.543Z
+frozen:
+  .claude/hooks/tests/build-routes.test.ts: a0afd8157fbf4d8247b63e76506f35c8baffa51c
+  .claude/hooks/tests/composition-spine.test.ts: 0cc5706d20b18a3b3bd6eacf1d91dbb203c4f4d5
+  .claude/hooks/tests/fixtures/composition-spine/stage11-site/.page-bindings.json: d521e4984dc04012ffebebfcab9b984ad5c27f9b
+  .claude/hooks/tests/map-unit-types.test.ts: 55b284a3f3a29351413f3d780d279eab8f80da41
+frozen_cited:
+  - ".claude/hooks/tests/fixtures/composition-spine/stage11-site/.page-bindings.json build-routes Q1 route file per family: stage-11 bindings name the recorded root rest file src/pages/[...service].astro (routes unchanged)"

@@ -1,0 +1,130 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-12'
+      answer: 'n1 - yes, just make sure to use opus 5.5 medium for that testing. Look at how custom models works in akrogon for specific issues. You can also use claude -p, but I''d rather you used claude opus 5.5 medium for that entire issue (door pane t3k, needs row N1: USD 15 paid proof cap for the session, each paid call named before it runs; this leaf named in the N1 consumer detail 2026-11-14 for rewrite-sibling-check leaf rewrite-copy-review: one rewrite capture and one review/website capture)'
+    principal: the rewrite-copy-review implementer seat, running the client-voice-spine capture scripts
+    account: the operator's local Claude Code login used by `claude -p`
+    credential:
+      name: local Claude Code login (no key in the repo)
+      holder: operator machine
+    targets: ['Claude model sessions: the capture-website.ts --case rewrite run (parent at the script''s launch pin; write-content prep, write-batch, dev-extract-batch and write-review-copy children at each skill''s own pin, write-review-copy claude-opus-5-5 medium, which the capture checks), recorded 2026-10-09 as 6 sessions, USD 2.93, now 7 with the review', 'the capture-review.ts --case record --lanes website run: one write-review-copy session at claude-opus-5-5 medium and one test-verify session at its own pin, about USD 1.25', 'a throwaway consumer under a fresh os.tmpdir() mkdtemp per run and its temporary ~/.claude.json trust entry']
+    fixtures:
+      - account: the operator's local Claude Code config (~/.claude.json)
+        purpose: the scratch consumer each capture builds and the trust entry createReplayConsumer writes so the headless session starts without a dialog
+        marker: consumer folder under the capture's printed evidence root (prefix selected-page-rewrite- or copy-review-step-); trust entry key projects[<that consumer root>]
+        naming: os.tmpdir() mkdtemp with the capture's prefix
+        count: 2
+        cleanup:
+          - step: the capture removes its consumer tree and its ~/.claude.json trust entries on success and on failure, then runs its absence check
+            identity: the implementer seat, through the capture script
+        absence_check: the capture's own absence check passes, and `grep -c '<evidence root>' ~/.claude.json` prints 0 after each run
+    operations: ['bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case rewrite', 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record --lanes website', 'bun test on the leaf''s affected hooks tests']
+    effects: model usage billed to the operator's account; each capture archives the committed HEAD into a throwaway consumer, runs bun install --frozen-lockfile there (may read the package registry, writes the bun cache), and writes one temporary trust entry that it removes; the rewrite capture replaces .claude/hooks/tests/fixtures/client-voice-spine/website/rewrite/; the review capture replaces .claude/hooks/tests/fixtures/client-voice-spine/review/website/
+    bounds: 'at most 1 capture-website.ts --case rewrite invocation and at most 1 capture-review.ts --case record --lanes website invocation, each counting every invocation that reaches a paid session, whatever its outcome; together about USD 5.1 expected, inside the N1 session cap; the free preflight in design.md (plant and snapshot functions on a copy of the committed website/rewrite artifacts pages, the affected hooks tests, validate-handoff VALID on a review handoff built as the driver builds it, check-review-edit record and check --units exit 0, no sibling_heroes left in the driver or skills) passes and the driver and test commit lands before the first paid run'
+    stop_line: no recording is hand-patched; no other case (ecommerce, local, happy, refine, repair, landing, pitch, satellite) is re-recorded; no model or pin substitute; a failed or unusable run is not repeated under this grant and ends the attempt as an operator blocker naming the evidence root
+    expires: when the leaf merges or is abandoned, at most 2026-11-21
+retained: []
+proofs:
+  - operation: "writer sync --units after a page edit marks only the edited unit pending"
+    command: "temporary copy of .claude/hooks/tests/batch-lane-rewrite.test.ts with one appended test (zz-k1-probe), bun test -t 'K1 probe': 6-unit fixture recorded complete through evaluateAttempt, batch-lane.ts sync --units pelvic-floor, append one line to that page, read status, sync again"
+    identity: "local bun test on this host, no credentials"
+    target: "batch-lane.ts sync, unit-outcomes.ts unitStatus/revisionsMatch"
+    version: "framework 10d79e7a75"
+    date: "2026-11-14"
+    result: "6 complete; after the edit with no sync still complete; after sync 5 complete / 1 pending, the edited unit pending, sports-injury complete"
+    cleanup: "probe test file deleted; scratch repo removed by afterAll; git status clean"
+    limits: "script fixture, not a real review session; does not prove a review edit reaches page JSON (criterion 4)"
+    record: issues/chart/rewrite-sibling-check/forks/sibling-owner.md
+  - operation: "a real create after a page edit emits exactly the edited unit"
+    command: "same method (zz-k9-probe): batch-lane.ts create before the edit, then after a one-line edit to pelvic-floor"
+    identity: "local bun test on this host, no credentials"
+    target: "batch-lane.ts create, unit-outcomes.ts unfinishedUnits"
+    version: "framework 10d79e7a75"
+    date: "2026-11-14"
+    result: "before: []; after: [\"pelvic-floor\"]"
+    cleanup: "probe test file deleted; git status clean"
+    limits: "one edited page, script fixture; criterion 5 runs it on the recorded rewrite"
+    record: issues/chart/rewrite-sibling-check/forks/sibling-owner.md
+  - operation: "write-review-copy handoff with inputs.unit_ids validates"
+    command: "bun .claude/hooks/scripts/validate-handoff.ts write-review-copy <scratch copy of local/recording/06-s6-review/handoff.json with inputs.unit_ids and a rewrite-round write-batch previous handoff>"
+    identity: "local script on this host"
+    target: "validate-handoff.ts, write-review-copy frontmatter schema"
+    version: "framework 10d79e7a75"
+    date: "2026-11-14"
+    result: "VALID, exit 0 (also VALID without the edit)"
+    cleanup: "scratch files under the session scratchpad"
+    limits: "schema only, before the leaf declares unit_ids; the model's use of the key is criterion 3"
+    record: issues/chart/rewrite-sibling-check/forks/sibling-owner.md
+  - operation: "check-review-edit record/check accept a unit selection"
+    command: "bun test ./.claude/hooks/tests/check-review-edit-selection.test.ts (slot B)"
+    identity: "local bun test on this host"
+    target: "check-review-edit.ts resolveSelection, --units"
+    version: "framework 10d79e7a75"
+    date: "2026-11-14"
+    result: "3 pass; the selected test edits an untouched sibling and still passes"
+    cleanup: "none needed"
+    limits: "checks selected-page structure only; untouched integrity is criterion 4's hash comparison"
+    record: issues/chart/rewrite-sibling-check/forks/sibling-owner.md
+  - operation: "handoff-resolver draft carries overlay inputs and outputs for write-review-copy content-writing-review"
+    command: "bun .claude/hooks/infrastructure/handoff-resolver.ts draft write-review-copy --mode blueprint --blueprint local-business-website --phase content-writing-review --workspace website --project hollow-brook --overlay <scratch JSON file with inputs.unit_ids, inputs.previous_phase_handoff_path, inputs.business_data_path, outputs.deliverable_dir>"
+    identity: "local script on this host, framework root (no consumer state)"
+    target: "handoff-resolver.ts draft"
+    version: "framework 10d79e7a75, Bun 1.4.4"
+    date: "2026-11-14"
+    result: "exit 0, status AMBIGUOUS; draft inputs carry unit_ids and business_data_path, outputs carry deliverable_dir and a resolver log_path; previous_phase_handoff_path AMBIGUOUS invalid_overlay_missing_on_disk (the file does not exist in the framework root); phase_handoff_path and writer_brief_path MISSING (no consumer blueprint state)"
+    cleanup: "scratch overlay and report in the session scratchpad"
+    limits: "not run in a consumer; writer_brief_path from the blueprint phase and phase_handoff_path from invoke-contract Step 5 are not observed here"
+    record: issues/chart/rewrite-sibling-check/forks/sibling-owner.md
+  - operation: "finalize completion-check halts only on pending or in_progress status text"
+    command: "read of dev-build-astro/subroutines/finalize/completion-check.md Step 1 and dev-build-astro/SKILL.md completion-check row; with K1 (status text stays complete with no sync)"
+    identity: "local read"
+    target: "data-extraction-finalize completion-check"
+    version: "framework 10d79e7a75"
+    date: "2026-11-14"
+    result: "reads the manifest at manifest_path and halts when a unit is pending or in_progress (completion-check.md:44); no writer sync follows the review, so writer rows keep complete text"
+    cleanup: "none"
+    limits: "read plus K1; the agent step is not run and the capture does not run finalize (saveAndRender is approved save and build only)"
+    record: issues/chart/rewrite-sibling-check/forks/sibling-owner.md
+  - operation: "write-review-copy at content-writing-review is admitted on a site at a later phase"
+    command: "temporary copy of .claude/hooks/tests/validate-phase-sequence.test.ts with one test (zz-k10-probe): workspace state at development-page-assembly-prep and at development-data-extraction-finalize, validatePhaseSequence({skillName: 'write-review-copy', phaseName: 'content-writing-review'})"
+    identity: "local bun test on this host"
+    target: "validate-phase-sequence.ts validatePhaseSequence / validateResolvedTarget"
+    version: "framework 10d79e7a75, Bun 1.4.4"
+    date: "2026-11-14"
+    result: "allowed: true, 'Valid: Returning to phase 10 (content-writing-review)' at both phases; write-batch content-writing 'Returning to phase 8'"
+    cleanup: "probe file deleted; git status clean"
+    limits: "pretool phase rule only, not a full PreToolUse hook run; the capture writes the requested phase before each session, so the recording does not observe this"
+    record: issues/chart/rewrite-sibling-check/forks/sibling-owner.md
+  - operation: "a stale-phase completion changes no phase"
+    command: "bun test ./.claude/hooks/tests/posttool-progression.test.ts -t 'stale completion for phase-a'"
+    identity: "local bun test on this host"
+    target: "posttool-core.ts emitCheckedProgression refused branch"
+    version: "framework 10d79e7a75, Bun 1.4.4"
+    date: "2026-11-14"
+    result: "1 pass: stale completion for phase-a while current is phase-b changes nothing"
+    cleanup: "none needed"
+    limits: "generic phases, not write-review-copy"
+    record: issues/chart/rewrite-sibling-check/forks/sibling-owner.md
+  - operation: "kept website review recordings hold no repeat removal the new lane sentence forbids"
+    command: "read of every repeat row in ecommerce good, omit-fact, contradict-fact, equivalent-fact review logs, local/recording/review/log.md and review/website/log.md"
+    identity: "local read"
+    target: "client-voice-spine recorded website reviews"
+    version: "framework 10d79e7a75"
+    date: "2026-11-14"
+    result: "all within-page repeats (unchanged under correction 2, which leaves within-page repeats to Step 4), cross-page discretionary service copy, or a link kept or a second same-page link removed; none removes a cross-page purchase-fact sentence, hero CTA line, spec internal link, approved span or legal text"
+    cleanup: "none"
+    limits: "recorded rows only; does not run the new text through a model"
+    record: issues/chart/rewrite-sibling-check/forks/recording.md
+  - operation: "a rewrite item without sibling_heroes equals the create item for the same unit"
+    command: "bun test ./.claude/hooks/tests/batch-lane-rewrite.test.ts (test 4 deletes the key and deep-compares)"
+    identity: "local bun test on this host"
+    target: "batch-size-fit.ts batchItems and rewriteBatchItems via batch-lane.ts rewrite"
+    version: "framework 10d79e7a75, Bun 1.4.4"
+    date: "2026-11-14"
+    result: "11 pass, 0 fail"
+    cleanup: "test scratch removed by the tests"
+    limits: "the route-parent fixture has hero sections; criterion 1 adds siblings without one"
+    record: issues/chart/rewrite-sibling-check/forks/sibling-owner.md

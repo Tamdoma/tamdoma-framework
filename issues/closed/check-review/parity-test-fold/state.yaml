@@ -1,0 +1,33 @@
+slug: parity-test-fold
+phase: merged
+created: 2026-11-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#626"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aka0366626f9b7db3cf260d43f0439d5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1q9
+  B:
+    session: infra
+    address: t1qx
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-13T20:53:49.332Z
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 52e32d47f356a880e7cc86e4cfda9229e1e29e73
+frozen_cited: []

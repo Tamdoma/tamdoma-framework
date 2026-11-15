@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: in-process git blob id equals git's id for the rubric, and today's rubric equals the recordings' bound rubric
+    command: git hash-object --no-filters <rubric>; git rev-parse HEAD:<rubric>; bun Bun.CryptoHasher('sha1') over "blob <len>\0" + bytes; git rev-parse 97d9a9ebb51d:<rubric>; git rev-parse 971da2a614:<rubric>
+    identity: local, no credential
+    target: .claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md in the framework checkout
+    version: framework 033322bc19, bun 1.4.4
+    date: '2026-11-13'
+    result: all five give c3b6e4e18895dad26b9838b61fb03c225b0f9c43
+    cleanup: none, no writes
+    limits: proves the id function and today's equality, not the modified pin check
+    record: issues/chart/mirrored-seeds-617-630/forks/test-portability.md
+  - operation: the current pin fails in a depth-1 clone
+    command: depth-1 fetch of HEAD into a scratch repo, then git cat-file -e 97d9a9ebb51d
+    identity: local
+    target: framework HEAD bd0c54cfd7
+    version: bd0c54cfd7
+    date: '2026-11-13'
+    result: 97d9a9ebb51d absent, so git show of the bound rubric fails
+    cleanup: scratch removed
+    limits: before the fix; slot C's observation
+    record: issues/chart/mirrored-seeds-617-630/forks/test-portability.md

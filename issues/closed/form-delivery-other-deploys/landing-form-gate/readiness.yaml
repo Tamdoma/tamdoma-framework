@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: shared form-delivery check over a real landing-pages build
+    command: bun .claude/skills/_shared/libraries/form-delivery/verify-form-delivery.ts "<home>/Work/personal/Net Reach Consulting/Buffalo Exterminators/landing-pages/dist"
+    identity: local, no credential
+    target: Buffalo Exterminators landing-pages dist on disk (live since 2026-10-12), committed landing-pages/public/_headers at 7e9a52f6b
+    version: framework cafcde718c
+    date: '2026-11-13'
+    result: exit 0, policy_status headers, 8 pages, 4 Botpoison POST forms, 0 findings, 0 skipped, 0 CSP violations; only the Google Fonts CSS request aborted
+    cleanup: none needed (read-only run, browser closed by the check)
+    limits: the dist on disk, not a fresh build at its live commit; proves the one real landing consumer is not blocked today, not that a fresh landing walk produces _headers
+    record: issues/chart/form-delivery-other-deploys/forks/landing-gate.md
+  - operation: existing form-delivery gate on the three create routes, including the landing skip cases this leaf flips
+    command: bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts -t "form delivery gate|join|unchanged|FORM_RECEIPT"
+    identity: local tests on this host
+    target: deploy-core.ts runBringUp, runReviewDeploy, runGoLive and the verifyFormDelivery seam
+    version: 8fcfb0dfcf
+    date: '2026-11-13'
+    result: 96 pass, 0 fail
+    cleanup: test temp directories removed by the tests
+    limits: proves the seam and halts work for the website workspace today; the landing runs are this leaf's own criteria
+    record: issues/chart/form-delivery-other-deploys/forks/landing-gate.md
+  - operation: handoff-schema dispatch over every shipped blueprint phase, including the website blueprints' development-build-verify
+    command: bun test ./.claude/hooks/tests/validate-handoff-schema.test.ts
+    identity: local tests on this host
+    target: validate-handoff-schema over shipped blueprints, local-business-website development-build-verify with the three inputs
+    version: 8fcfb0dfcf
+    date: '2026-11-13'
+    result: 298 pass, 0 fail
+    cleanup: none
+    limits: proves the build-verify phase shape is admitted on the website blueprints; admission of the landing copy is this leaf's own criterion
+    record: issues/chart/form-delivery-other-deploys/forks/landing-gate.md

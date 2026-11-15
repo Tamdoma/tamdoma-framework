@@ -1,0 +1,29 @@
+inputs:
+  - kind: env
+    name: OPENAI_API_KEY
+    holder: /home/ivan/Work/personal/MDConsultingNY/Younger You Aesthetics
+    purpose: OpenAI Images API calls from the photo-generate CLI
+    consumers: [photo-generate]
+    steps: operator adds OPENAI_API_KEY to the consumer repo .env
+    source: OpenAI API platform key
+    done: presence check prints []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-09'
+      answer: 'o2 - I approve all the tests immediately. Use slot b as a consultant.' (standing approval for this chart's charting proofs, signposts 2026-11-09 correction; key supplied 2026-11-13 "I created the API key")
+    principal: door A (t3k) charting probe, then the photo-generate leaf
+    account: the OpenAI API org holding the consumer key
+    credential:
+      name: OPENAI_API_KEY
+      holder: /home/ivan/Work/personal/MDConsultingNY/Younger You Aesthetics
+    targets: [OpenAI Images API (api.openai.com /v1/images/generations, /v1/models)]
+    fixtures: []
+    operations: [GET /v1/models/gpt-image-2.5-flare-2026-09-08, POST /v1/images/generations]
+    effects: billing on the OpenAI org per generated image; no public, DNS, destructive or retention effect; outputs written to local scratch only
+    repeats: charting P2 at most 4 generation requests in total, counting every request sent whatever its outcome
+    stop_line: no generation beyond the recorded bound without a new operator approval
+    lifetime: charting proofs of image-generation-lane, 2026-11-13
+retained: []
+proofs: []
