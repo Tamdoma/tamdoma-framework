@@ -1,0 +1,82 @@
+id: united-states--earl-gray-black-tea
+query: earl gray black tea
+place: United States
+kind: area
+location_honored: false
+status: ok
+read_at: '2026-11-15T23:31:31.640Z'
+pages:
+  - offering/earl-grey
+results:
+  - position: 1
+    page: 1
+    host: bigelowtea.com
+    path: /products/earl-grey-black-tea-40-count
+  - position: 2
+    page: 1
+    host: harney.com
+    path: /products/earl-grey
+  - position: 3
+    page: 1
+    host: en.wikipedia.org
+    path: /wiki/Earl_Grey_tea
+  - position: 4
+    page: 1
+    host: teasource.com
+    path: /collections/earl-grey-collection
+  - position: 5
+    page: 1
+    host: reddit.com
+    path: /r/Mocktails/comments/1vhajne/can_someone_tell_me_if_earl_gray_tea_is/
+  - position: 6
+    page: 1
+    host: republicoftea.com
+    path: /collections/earl-grey-tea
+  - position: 7
+    page: 1
+    host: ahmadteausa.com
+    path: /products/earl-grey
+  - position: 8
+    page: 1
+    host: amazon.com
+    path: /Stash-Black-Earl-Gray-Bags/dp/B000R91FT4
+  - position: 9
+    page: 1
+    host: health.com
+    path: /health-benefits-of-earl-grey-8598609
+  - position: 10
+    page: 2
+    host: health.com
+    path: /health-benefits-of-earl-grey-8598609
+  - position: 11
+    page: 2
+    host: webmd.com
+    path: /diet/earl-grey-tea-is-it-good-for-you
+  - position: 12
+    page: 2
+    host: celestialseasonings.com
+    path: /products/victorian-earl-grey-black-tea
+  - position: 13
+    page: 2
+    host: starbucks.com
+    path: /menu/product/450/hot
+  - position: 14
+    page: 2
+    host: artoftea.com
+    path: /products/earl-grey-award-winning
+  - position: 15
+    page: 2
+    host: youtube.com
+    path: /watch
+  - position: 16
+    page: 2
+    host: teawithgary.com
+    path: /2024/03/14/earl-grey-vs-black-tea/
+  - position: 17
+    page: 2
+    host: rishi-tea.com
+    path: /products/organic-earl-grey-black-tea
+  - position: 18
+    page: 2
+    host: healthline.com
+    path: /nutrition/bergamot-tea

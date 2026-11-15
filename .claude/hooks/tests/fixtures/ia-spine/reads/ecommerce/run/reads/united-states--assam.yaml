@@ -1,0 +1,82 @@
+id: united-states--assam
+query: assam
+place: United States
+kind: area
+location_honored: false
+status: ok
+read_at: '2026-11-15T23:32:14.247Z'
+pages:
+  - offering/assam
+results:
+  - position: 1
+    page: 1
+    host: en.wikipedia.org
+    path: /wiki/Assam
+  - position: 2
+    page: 1
+    host: britannica.com
+    path: /place/Assam
+  - position: 3
+    page: 1
+    host: assam.gov.in
+    path: /
+  - position: 4
+    page: 1
+    host: assamtourism.gov.in
+    path: /
+  - position: 5
+    page: 1
+    host: en.wikivoyage.org
+    path: /wiki/Assam
+  - position: 6
+    page: 1
+    host: oercommons.org
+    path: /courseware/lesson/72178/student/
+  - position: 7
+    page: 1
+    host: incredibleindia.gov.in
+    path: /en/assam
+  - position: 8
+    page: 1
+    host: audleytravel.com
+    path: /us/india/places-to-go/assam
+  - position: 9
+    page: 1
+    host: lonelyplanet.com
+    path: /articles/a-first-time-guide-to-assam
+  - position: 10
+    page: 2
+    host: lonelyplanet.com
+    path: /articles/a-first-time-guide-to-assam
+  - position: 11
+    page: 2
+    host: mapy.com
+    path: /en/
+  - position: 12
+    page: 2
+    host: youtube.com
+    path: /watch
+  - position: 13
+    page: 2
+    host: ignca.gov.in
+    path: /divisionss/janapada-sampada/northeastern-regional-centre/introduction-assam/
+  - position: 14
+    page: 2
+    host: thehindu.com
+    path: /news/national/assam/
+  - position: 15
+    page: 2
+    host: wikitravel.org
+    path: /en/Assam
+  - position: 16
+    page: 2
+    host: aljazeera.com
+    path: /video/newsfeed/2026/11/14/14-11-sv-assam-muslim-families-evicted-demolition-dri
+  - position: 17
+    page: 2
+    host: assam.gov.in
+    path: /about-us/394
+  - position: 18
+    page: 2
+    host: reuters.com
+    path: /world/india/truck-bus-collision-indias-assam-kills-least-23-people-2026-11-13/

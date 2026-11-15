@@ -1,0 +1,79 @@
+id: united-states--matcha
+query: matcha
+place: United States
+kind: area
+location_honored: false
+status: ok
+read_at: '2026-11-15T23:31:05.249Z'
+pages:
+  - home
+  - offering/matcha
+results:
+  - position: 1
+    page: 1
+    host: en.wikipedia.org
+    path: /wiki/Matcha
+  - position: 2
+    page: 1
+    host: matcha.com
+    path: /
+  - position: 3
+    page: 1
+    host: naokimatcha.com
+    path: /
+  - position: 4
+    page: 1
+    host: reddit.com
+    path: /r/tea/comments/167baez/can_someone_please_explain_matcha_to_me/
+  - position: 5
+    page: 1
+    host: teatulia.com
+    path: /tea-varieties-101/what-is-matcha.html
+  - position: 6
+    page: 1
+    host: harney.com
+    path: /collections/matcha
+  - position: 7
+    page: 1
+    host: healthline.com
+    path: /nutrition/7-benefits-of-matcha-tea
+  - position: 8
+    page: 1
+    host: pmc.ncbi.nlm.nih.gov
+    path: /articles/PMC9792400/
+  - position: 9
+    page: 2
+    host: tezumi.com
+    path: /collections/matcha
+  - position: 10
+    page: 2
+    host: health.com
+    path: /nutrition/what-is-matcha
+  - position: 11
+    page: 2
+    host: republicoftea.com
+    path: /products/organic-matcha-to-go
+  - position: 12
+    page: 2
+    host: matchaeologist.com
+    path: /collections/matcha
+  - position: 13
+    page: 2
+    host: nm.org
+    path: /healthbeat/healthy-tips/nutrition/is-matcha-good-for-you-possible-health-benefi
+  - position: 14
+    page: 2
+    host: loveandlemons.com
+    path: /matcha-green-tea/
+  - position: 15
+    page: 2
+    host: youtube.com
+    path: /watch
+  - position: 16
+    page: 2
+    host: hgic.clemson.edu
+    path: /what-is-matcha-a-guide-to-this-traditional-green-tea-powder/
+  - position: 17
+    page: 2
+    host: whittard.com
+    path: /blogs/tea/a-guide-to-matcha

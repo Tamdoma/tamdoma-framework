@@ -1,0 +1,82 @@
+id: united-states--green-tea
+query: green tea
+place: United States
+kind: area
+location_honored: false
+status: ok
+read_at: '2026-11-15T23:31:18.549Z'
+pages:
+  - offering/green-tea
+results:
+  - position: 1
+    page: 1
+    host: en.wikipedia.org
+    path: /wiki/Green_tea
+  - position: 2
+    page: 1
+    host: medicalnewstoday.com
+    path: /articles/269538
+  - position: 3
+    page: 1
+    host: republicoftea.com
+    path: /collections/green-tea
+  - position: 4
+    page: 1
+    host: bigelowtea.com
+    path: /collections/green-tea
+  - position: 5
+    page: 1
+    host: healthline.com
+    path: /nutrition/top-10-evidence-based-health-benefits-of-green-tea
+  - position: 6
+    page: 1
+    host: pmc.ncbi.nlm.nih.gov
+    path: /articles/PMC11899301/
+  - position: 7
+    page: 1
+    host: webmd.com
+    path: /diet/health-benefits-green-tea
+  - position: 8
+    page: 1
+    host: farmhouseteas.com
+    path: /collections/green-tea
+  - position: 9
+    page: 1
+    host: fullleafteacompany.com
+    path: /collections/loose-leaf-green-tea
+  - position: 10
+    page: 2
+    host: health.clevelandclinic.org
+    path: /green-tea-health-benefits
+  - position: 11
+    page: 2
+    host: whittard.com
+    path: /collections/green-tea
+  - position: 12
+    page: 2
+    host: foodandwine.com
+    path: /green-tea-taste-test-12199039
+  - position: 13
+    page: 2
+    host: artoftea.com
+    path: /blogs/tea-101/what-is-green-tea
+  - position: 14
+    page: 2
+    host: goodrx.com
+    path: /well-being/diet-nutrition/the-health-benefits-green-tea
+  - position: 15
+    page: 2
+    host: nccih.nih.gov
+    path: /health/green-tea
+  - position: 16
+    page: 2
+    host: amazon.com
+    path: /Best-Sellers-Green-Tea/zgbs/grocery/16318471
+  - position: 17
+    page: 2
+    host: youtube.com
+    path: /watch
+  - position: 18
+    page: 2
+    host: inpursuitoftea.com
+    path: /collections/green-tea
