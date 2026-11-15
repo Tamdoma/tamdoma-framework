@@ -83,7 +83,7 @@ Record shapes under `facts/`:
 
 - `facts/gbp-profiles.yaml`: `{offices: [{name, place_id, phone, primary_category, secondary_categories: [..], office_type: plb|sab, read_place}]}`. `name` is the office folder under `business/locations/<name>/`. Categories are as in the `business-info` response. `office_type` is `sab` when the listing hides its address. `read_place` is a DataForSEO canonical location name, default the office city.
 - `facts/services.yaml`, optional: `{always_page: [..], never_page: [..], aliases: {<service>: [..]}}`. A missing file means no exceptions and no aliases.
-- `facts/market.yaml`, optional: `{read_place, business_model: B2B|B2C|B2B2C|D2C, ecommerce_model: B2C|DTC|MARKETPLACE|B2B}`. Every key is optional.
+- `facts/market.yaml`, optional: `{read_place, business_model: B2B|B2C|B2B2C|D2C, ecommerce_model: B2C|DTC|MARKETPLACE|B2B, regions: [..]}`. Every key is optional. `regions` holds 1-3 region names residents use, the local homepage candidates.
 - `facts/trust.yaml`, optional: `{licences: [..], insurance: [..], guarantees: [..], pricing_stance, disclosures: [{text, page_types: [..]}]}`. Every key is optional. Lists are non-empty lists of non-blank text, and `pricing_stance` is one non-blank text. Only disclosures carry `page_types`, the pageTypes (`CUSTOM`, `SECONDARY` or a named template type such as `SERVICE` or `PRODUCT`) whose pages must show that disclosure. It holds only operator-confirmed facts. A missing file means no trust facts.
 
 ### Step 3: Check Facts Records
