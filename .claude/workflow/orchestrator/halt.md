@@ -126,7 +126,7 @@ The lane is create-only: it refuses to write a file that already exists. A batch
 Facts records under `facts/` add these cases to the lane:
 
 - `MISSING_BUSINESS_DATA: facts/gbp-profiles.yaml` (a local project past `info-gathering`): the main session runs record steps 1-5 of the local blueprint's Phase 1 (location lists, `business-info` reads, offices input, build, operator confirmation). It then dispatches the lane with the `build-gbp-profiles.ts` stdout as `records[].content` and the inputs `facts_scope: local`, `facts_serp_list` and `facts_ads_list`.
-- `MISSING_BUSINESS_DATA: facts/market.yaml` (raised by later phases when records name several countries or the business or e-commerce model is unresolved): the operator gives the values. The lane writes the file with the inputs `facts_scope`, `facts_serp_list` and `facts_ads_list`.
+- `MISSING_BUSINESS_DATA: facts/market.yaml` (raised by later phases when records name several countries or the business or e-commerce model is unresolved): gather the values and their sources as `records[].facts`. The lane renders them as YAML, with the inputs `facts_scope`, `facts_serp_list` and `facts_ads_list`.
 - `facts/services.yaml` is optional and never halts.
 
 A `HALT: BUSINESS_FACTS_INVALID: <check line>` from the lane names the file, office or key, and field to fix.

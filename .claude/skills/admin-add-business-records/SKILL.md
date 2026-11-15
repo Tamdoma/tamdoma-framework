@@ -74,7 +74,8 @@ For each `records[]` item:
 For each item whose target is missing, create the file with `Write`:
 
 - When the item supplies `content`, write it verbatim.
-- Otherwise render the standard record layout: `# <title>` then a `## Facts` section listing each supplied fact as `- <fact> (source: <source>)`.
+- Without `content`, render `facts/gbp-profiles.yaml`, `facts/services.yaml` and `facts/market.yaml` as YAML matching their record shapes below, using only the supplied facts. Keep each source in a YAML comment so it does not alter a field's value.
+- For other records without `content`, render the standard record layout: `# <title>` then a `## Facts` section listing each supplied fact as `- <fact> (source: <source>)`.
 - Never invent facts beyond the supplied set. Every fact carries a `source` (operator, URL, or a prior deliverable path).
 - Use `Write` only. `Write` creates parent directories; Bash writes bypass the business-write gate.
 
