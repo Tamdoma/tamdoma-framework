@@ -23,6 +23,7 @@
 - `.claude/workflow/skill-shape-contract.md` is the durable contract for `SKILL.md`.
 - `.claude/skills/arch-discover-providers/` builds the frozen provider dossier plus frozen pools and citations (`providers.json`, `provider-observations.json`, `pools/`, `citations.json`, `pool-observations.json`) under a network's `00-network/` root.
 - `.claude/skills/write-research-voc/` saves verbatim customer quotes to `<business_data_path>/voc/research.md`; `scripts/check-voc-research.ts` checks that file and prints `usable` or `empty`. Route `local` also saves place facts to `<business_data_path>/facts/local.md`, checked by `scripts/check-local-facts.ts`.
+- `.claude/skills/admin-add-business-records/` writes business records. `scripts/build-gbp-profiles.ts` prints `facts/gbp-profiles.yaml` from the offices input and the `business-info` reads, and `scripts/check-business-facts.ts` checks the `facts/` records and prints `ok` or a `MISSING_BUSINESS_DATA` or refusal line.
 
 ## Non-obvious patterns
 
