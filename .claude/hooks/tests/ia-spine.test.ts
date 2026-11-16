@@ -2057,6 +2057,13 @@ describe('stage 3: reads', () => {
     expect(saved.results.map((result) => `${result.host}${result.path}`)).toEqual([...pageResults(read.id, 1), ...pageResults(read.id, 2)].map(([link]) => link.replace(/^www\./, '')));
   });
 
+  test('page 2 results take positions 11-20 when page 1 has fewer than 10 results (review B-F1: capture 18 bed-bug read, 7 page-1 results)', () => {
+    const { run: runDir, plan } = planRun(phrasesOf('buffalo'), 'city');
+    const read = plan.reads[0]!;
+    saveRead(runDir, read, placeFooter(read.place));
+    expect(readYaml<SavedRead>(readPath(runDir, read.id)).results.map((result: SavedResult) => result.position)).toEqual([1, 2, 3, 4, 11, 12, 13, 14]);
+  });
+
   test('one wait-next call sleeps at most 100 s: with 240 s of office pause left it prints the wait and the same wait-next command, and repeating that command reaches the next read step only after the pause has passed (criterion 12)', async () => {
     const { waitStep } = await crLib();
     const pauses: Pauses = { load: 30, office: 240 };
