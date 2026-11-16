@@ -6,126 +6,258 @@ offices:
   - office: United States
     read_place: United States
     services:
-      - service: black-tea
-        head_term: black tea
-        volume: 49500
-        unknown_volume: false
-        terms:
-          - black tea
-          - black tea for chai
-          - black tea blends
-          - loose leaf black tea
-          - chinese black tea
-          - black tea iced tea
-          - iced black tea
-      - service: green-tea
-        head_term: green tea
-        volume: 135000
-        unknown_volume: false
-        terms:
-          - green tea
-          - green tea green tea
-          - green tea and matcha
-          - green tea japanese
-          - loose leaf green tea
-          - best green tea
-          - best green tea to drink
-          - good green tea
-          - green tea chinese
-          - green tea leaves
-          - best green tea brand
-      - service: assam
-        head_term: assam
-        volume: 18100
-        unknown_volume: true
-        terms:
-          - assam tea
-          - assam
-          - assam black tea
-      - service: earl-grey
-        head_term: earl gray black tea
-        volume: 60500
-        unknown_volume: false
-        terms:
-          - earl gray black tea
-          - earl grey black tea
-          - earl grey tea
-          - earth grey tea
-          - ergray tea
-          - earl and grey
-          - earl gray te
-          - earl gray tea
-          - earl grey
-          - earl gray loose leaf tea
-          - earl gray tea loose leaf
-          - earl grey loose leaf tea
-          - loose leaf earl grey
-          - bergamot tea
-      - service: sencha
-        head_term: sencha green tea
-        volume: 27100
-        unknown_volume: false
-        terms:
-          - sencha green tea
-          - sencha tea
-          - sencha tea green tea
-          - sencha
-          - japanese sencha green tea
-          - sencha japanese tea
       - service: matcha
         head_term: matcha
         volume: 823000
-        unknown_volume: false
+        grouped_volume: 1342400
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
-          - matcha
-          - matcha powder
-          - ceremonial grade matcha
-          - matcha tea
-          - matcha green tea
-          - high quality matcha
-          - high quality matcha powder
-          - best matcha green tea powder
-          - best matcha powder
-          - best matcha tea powder
-          - best tasting matcha powder
-          - ceremonial matcha
-          - green matcha powder
-          - japanese matcha
-          - matcha green tea powder
-          - kyoto matcha
-          - uji matcha
-          - best matcha
-          - matcha tea powder
-          - green tea powder
-          - ceremonial matcha powder
-          - matcha leaves
-          - matcha tea leaves
-          - premium matcha
-          - unsweetened matcha powder
-          - japanese matcha powder
+          - term: matcha
+            volume: 823000
+          - term: matcha powder
+            volume: 135000
+          - term: ceremonial grade matcha
+            volume: 90500
+          - term: matcha tea
+            volume: 74000
+          - term: matcha green tea
+            volume: 33100
+          - term: high quality matcha
+            volume: 27100
+          - term: high quality matcha powder
+            volume: 22200
+          - term: best matcha green tea powder
+            volume: 12100
+          - term: best matcha powder
+            volume: 12100
+          - term: best matcha tea powder
+            volume: 12100
+          - term: best tasting matcha powder
+            volume: 12100
+          - term: ceremonial matcha
+            volume: 12100
+          - term: green matcha powder
+            volume: 12100
+          - term: japanese matcha
+            volume: 12100
+          - term: matcha green tea powder
+            volume: 12100
+          - term: kyoto matcha
+            volume: 9900
+          - term: uji matcha
+            volume: 9900
+          - term: best matcha
+            volume: 8100
+          - term: matcha tea powder
+            volume: 8100
+          - term: organic matcha
+            volume: 8100
+          - term: green tea powder
+            volume: 6600
+          - term: ceremonial matcha powder
+            volume: 5400
+          - term: flavored matcha
+            volume: 5400
+          - term: matcha leaves
+            volume: 5400
+          - term: matcha tea leaves
+            volume: 5400
+          - term: premium matcha
+            volume: 5400
+          - term: decaf matcha
+            volume: 4400
+          - term: decaf matcha green tea
+            volume: 4400
+          - term: decaffeinated matcha
+            volume: 4400
+          - term: organic matcha powder
+            volume: 4400
+          - term: unsweetened matcha powder
+            volume: 4400
+          - term: japanese matcha powder
+            volume: 3600
+      - service: green-tea
+        head_term: green tea
+        volume: 135000
+        grouped_volume: 321400
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - term: green tea
+            volume: 135000
+          - term: green tea green tea
+            volume: 135000
+          - term: green tea and matcha
+            volume: 74000
+          - term: green tea japanese
+            volume: 33100
+          - term: decaf green tea
+            volume: 18100
+          - term: decaffeinated green tea
+            volume: 18100
+          - term: loose leaf green tea
+            volume: 14800
+          - term: best green tea
+            volume: 9900
+          - term: best green tea to drink
+            volume: 9900
+          - term: good green tea
+            volume: 9900
+          - term: organic green tea
+            volume: 9900
+          - term: green tea chinese
+            volume: 8100
+          - term: green tea leaves
+            volume: 6600
+          - term: green tea bags
+            volume: 5400
+          - term: green tea tea bags
+            volume: 5400
+          - term: cold brew green tea
+            volume: 3600
+          - term: best green tea brand
+            volume: 2900
+      - service: earl-grey
+        head_term: earl gray black tea
+        volume: 60500
+        grouped_volume: 110600
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - term: earl gray black tea
+            volume: 60500
+          - term: earl grey black tea
+            volume: 60500
+          - term: earl grey tea
+            volume: 60500
+          - term: earth grey tea
+            volume: 60500
+          - term: ergray tea
+            volume: 60500
+          - term: earl and grey
+            volume: 27100
+          - term: earl gray te
+            volume: 27100
+          - term: earl gray tea
+            volume: 27100
+          - term: earl grey
+            volume: 27100
+          - term: decaf earl gray
+            volume: 8100
+          - term: decaf earl grey
+            volume: 8100
+          - term: decaf earl grey tea
+            volume: 8100
+          - term: decaffeinated earl grey tea
+            volume: 8100
+          - term: earl gray decaf tea
+            volume: 8100
+          - term: earl gray tea decaf
+            volume: 8100
+          - term: earl gray tea bags
+            volume: 6600
+          - term: earl grey tea bags
+            volume: 6600
+          - term: earl grey teabag
+            volume: 6600
+          - term: earl gray loose leaf tea
+            volume: 5400
+          - term: earl gray tea loose leaf
+            volume: 5400
+          - term: earl grey loose leaf tea
+            volume: 5400
+          - term: loose leaf earl grey
+            volume: 5400
+          - term: bergamot tea
+            volume: 2900
+      - service: black-tea
+        head_term: black tea
+        volume: 49500
+        grouped_volume: 77400
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - term: black tea
+            volume: 49500
+          - term: black tea for chai
+            volume: 8100
+          - term: chai tea black tea
+            volume: 8100
+          - term: black tea blends
+            volume: 5400
+          - term: decaf black tea
+            volume: 5400
+          - term: decaffeinated black tea
+            volume: 5400
+          - term: loose leaf black tea
+            volume: 5400
+          - term: black tea iced tea
+            volume: 3600
+          - term: iced black tea
+            volume: 3600
+      - service: assam
+        head_term: assam
+        volume: 18100
+        grouped_volume: 55100
+        city_phrase: false
+        pinned: false
+        unsure:
+          - unknown_volume
+        terms:
+          - term: assam tea
+            volume: 22200
+          - term: assam
+            volume: 18100
+          - term: assam black tea
+            volume: 14800
+      - service: sencha
+        head_term: sencha green tea
+        volume: 27100
+        grouped_volume: 47300
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - term: sencha green tea
+            volume: 27100
+          - term: sencha tea
+            volume: 27100
+          - term: sencha tea green tea
+            volume: 27100
+          - term: sencha
+            volume: 14800
+          - term: japanese sencha green tea
+            volume: 5400
+          - term: sencha japanese tea
+            volume: 5400
 homepage:
   term: matcha
   region: null
-towns: []
+geo_areas: []
 pages:
   - page: home
     queries:
       - matcha
-  - page: offering/black-tea
-    queries:
-      - black tea
-  - page: offering/green-tea
-    queries:
-      - green tea
-  - page: offering/assam
-    queries:
-      - assam
-  - page: offering/earl-grey
-    queries:
-      - earl gray black tea
-  - page: offering/sencha
-    queries:
-      - sencha green tea
   - page: offering/matcha
     queries:
       - matcha
+  - page: offering/green-tea
+    queries:
+      - green tea
+  - page: offering/earl-grey
+    queries:
+      - earl gray black tea
+  - page: offering/black-tea
+    queries:
+      - black tea
+  - page: offering/assam
+    queries:
+      - assam
+  - page: offering/sencha
+    queries:
+      - sencha green tea

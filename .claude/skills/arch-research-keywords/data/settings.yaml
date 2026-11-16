@@ -12,12 +12,9 @@ ads_volume_buckets:
 max_cost_usd_per_call:
   value: 1.00
   source: keyword-research-skill plan D3, the --max-cost guard passed to each DataForSEO call.
-service_search_limit_per_office:
-  value: 50
-  source: design S18. Page 1 and page 2 are counted separately.
-town_search_limit_per_office:
-  value: 25
-  source: design S18.
+read_services_per_office:
+  value: 10
+  source: read-scope F4; the office home read is not counted.
 merge_bands:
   value:
     merge_min_shared: 3

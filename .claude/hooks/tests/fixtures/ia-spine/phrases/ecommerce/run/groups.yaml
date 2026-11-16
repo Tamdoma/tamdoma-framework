@@ -2,22 +2,30 @@ assignments:
   black-tea:
     - black tea
     - black tea blends
-    - loose leaf black tea
-    - iced black tea
-    - black tea iced tea
     - black tea for chai
-    - chinese black tea
+    - black tea iced tea
+    - iced black tea
+    - decaf black tea
+    - decaffeinated black tea
+    - loose leaf black tea
+    - chai tea black tea
   green-tea:
     - green tea
     - best green tea
-    - good green tea
     - best green tea brand
     - best green tea to drink
-    - loose leaf green tea
-    - green tea leaves
-    - green tea green tea
-    - green tea japanese
+    - good green tea
+    - cold brew green tea
+    - decaf green tea
+    - decaffeinated green tea
+    - green tea bags
+    - green tea tea bags
     - green tea chinese
+    - green tea japanese
+    - green tea green tea
+    - green tea leaves
+    - loose leaf green tea
+    - organic green tea
     - green tea and matcha
   assam:
     - assam
@@ -27,24 +35,33 @@ assignments:
     - earl grey
     - earl grey tea
     - earl grey black tea
+    - earl grey tea bags
+    - earl grey teabag
     - earl grey loose leaf tea
     - loose leaf earl grey
     - earl gray tea
     - earl gray black tea
     - earl gray loose leaf tea
     - earl gray tea loose leaf
+    - earl gray tea bags
     - earl gray te
     - earl and grey
     - earth grey tea
     - ergray tea
+    - decaf earl gray
+    - decaf earl grey
+    - decaf earl grey tea
+    - earl gray decaf tea
+    - earl gray tea decaf
+    - decaffeinated earl grey tea
     - bergamot tea
   sencha:
     - sencha
     - sencha green tea
-    - sencha tea
     - sencha japanese tea
-    - japanese sencha green tea
+    - sencha tea
     - sencha tea green tea
+    - japanese sencha green tea
   matcha:
     - matcha
     - matcha tea
@@ -54,11 +71,9 @@ assignments:
     - matcha tea powder
     - green matcha powder
     - green tea powder
-    - japanese matcha
-    - japanese matcha powder
     - best matcha
-    - best matcha powder
     - best matcha green tea powder
+    - best matcha powder
     - best matcha tea powder
     - best tasting matcha powder
     - ceremonial grade matcha
@@ -67,242 +82,437 @@ assignments:
     - high quality matcha
     - high quality matcha powder
     - premium matcha
+    - organic matcha
+    - organic matcha powder
+    - japanese matcha
+    - japanese matcha powder
     - uji matcha
     - kyoto matcha
+    - decaf matcha
+    - decaf matcha green tea
+    - decaffeinated matcha
+    - flavored matcha
     - unsweetened matcha powder
     - matcha leaves
     - matcha tea leaves
 unfit:
-  - {term: aiya matcha, reason: brand}
-  - {term: arizona diet green tea, reason: brand bottled drink}
-  - {term: arizona green tea, reason: brand bottled drink}
-  - {term: arizona green tea with ginseng and honey, reason: brand bottled drink}
-  - {term: assam guwahati, reason: place in India}
-  - {term: assam india, reason: place in India}
-  - {term: assam state, reason: place in India}
-  - {term: banana matcha, reason: flavored cafe drink}
-  - {term: best green tea for health, reason: informational health}
-  - {term: best green tea for weight loss, reason: informational health}
-  - {term: best tea for a cold, reason: informational health}
-  - {term: best tea for weight loss, reason: informational health}
-  - {term: bigelow green tea, reason: brand}
-  - {term: black ceylon tea, reason: tea variety not stocked}
-  - {term: black elderberry tea, reason: herbal tea not stocked}
-  - {term: boba matcha, reason: cafe drink}
-  - {term: boba tea matcha, reason: cafe drink}
-  - {term: bottled green tea, reason: bottled drink}
-  - {term: brian black tea, reason: unclear intent}
-  - {term: "brian's black tea", reason: unclear intent}
-  - {term: british breakfast tea, reason: blend not stocked}
-  - {term: camellia sinensis tea, reason: informational plant term}
-  - {term: catechins, reason: informational health}
-  - {term: ceylon teas, reason: tea variety not stocked}
-  - {term: cha cha matcha near me, reason: cafe brand near me}
-  - {term: chachamatcha, reason: cafe brand}
-  - {term: chai tea black tea, reason: chai not stocked}
-  - {term: cough tea, reason: informational health}
-  - {term: dahongpao, reason: oolong not stocked}
-  - {term: darjeeling black tea, reason: tea variety not stocked}
-  - {term: decaf black tea, reason: decaf not in records}
-  - {term: decaf chai, reason: chai not stocked}
-  - {term: decaf chai tea, reason: chai not stocked}
-  - {term: decaf earl gray, reason: decaf not in records}
-  - {term: decaf earl grey, reason: decaf not in records}
-  - {term: decaf earl grey tea, reason: decaf not in records}
-  - {term: decaf green tea, reason: decaf not in records}
-  - {term: decaf matcha, reason: decaf not in records}
-  - {term: decaf matcha green tea, reason: decaf not in records}
-  - {term: decaffeinated black tea, reason: decaf not in records}
-  - {term: decaffeinated chai tea, reason: chai not stocked}
-  - {term: decaffeinated earl grey tea, reason: decaf not in records}
-  - {term: decaffeinated green tea, reason: decaf not in records}
-  - {term: decaffeinated matcha, reason: decaf not in records}
-  - {term: ding tea hawthorne, reason: local cafe}
-  - {term: dragonwell, reason: tea variety not stocked}
-  - {term: drinking green tea, reason: informational}
-  - {term: dunkin matcha, reason: brand cafe drink}
-  - {term: earl gray decaf tea, reason: decaf not in records}
-  - {term: earl gray tea bags, reason: tea bags, store sells loose leaf}
-  - {term: earl gray tea decaf, reason: decaf not in records}
-  - {term: earl gray twinings, reason: brand}
-  - {term: earl grey tea bags, reason: tea bags, store sells loose leaf}
-  - {term: earl grey teabag, reason: tea bags, store sells loose leaf}
-  - {term: egcg, reason: informational health}
-  - {term: english breakfast tea, reason: blend not stocked}
-  - {term: english morning tea, reason: blend not stocked}
-  - {term: fat loss tea, reason: informational health}
-  - {term: flavored matcha, reason: flavored matcha not stocked}
-  - {term: gauhati, reason: place in India}
-  - {term: genmai tea, reason: tea variety not stocked}
-  - {term: genmaicha, reason: tea variety not stocked}
-  - {term: genmaicha green tea, reason: tea variety not stocked}
-  - {term: genmaicha tea, reason: tea variety not stocked}
-  - {term: gold peak green tea, reason: brand bottled drink}
-  - {term: green tea and cholesterol, reason: informational health}
-  - {term: green tea and weight loss, reason: informational health}
-  - {term: green tea antioxidants, reason: informational health}
-  - {term: green tea bags, reason: tea bags, store sells loose leaf}
-  - {term: green tea bigelow, reason: brand}
-  - {term: green tea cholesterol, reason: informational health}
-  - {term: green tea drink, reason: ready-to-drink beverage}
-  - {term: green tea drinks at starbucks, reason: brand cafe drink}
-  - {term: green tea fat loss, reason: informational health}
-  - {term: green tea for weight loss, reason: informational health}
-  - {term: green tea health, reason: informational health}
-  - {term: green tea helps in weight loss, reason: informational health}
-  - {term: green tea inflammation, reason: informational health}
-  - {term: green tea lower cholesterol, reason: informational health}
-  - {term: green tea supplements, reason: supplement product}
-  - {term: green tea tea bags, reason: tea bags, store sells loose leaf}
-  - {term: gunpowder green tea, reason: tea variety not stocked}
-  - {term: gunpowder tea, reason: tea variety not stocked}
-  - {term: guwahati, reason: place in India}
-  - {term: gyokuro, reason: tea variety not stocked}
-  - {term: gyokuro green tea, reason: tea variety not stocked}
-  - {term: gyokuro tea, reason: tea variety not stocked}
-  - {term: harney & sons hot cinnamon spice tea, reason: brand}
-  - {term: harney & sons paris tea, reason: brand}
-  - {term: harney and sons hot cinnamon spice tea, reason: brand}
-  - {term: harney and sons paris tea, reason: brand}
-  - {term: harney paris tea, reason: brand}
-  - {term: hojicha, reason: tea variety not stocked}
-  - {term: hojicha powder, reason: tea variety not stocked}
-  - {term: hojicha tea, reason: tea variety not stocked}
-  - {term: hot cinnamon spice tea, reason: brand blend}
-  - {term: hot cinnamon tea, reason: blend not stocked}
-  - {term: houjicha, reason: tea variety not stocked}
-  - {term: iced matcha, reason: cafe drink}
-  - {term: ippodo matcha, reason: brand}
-  - {term: ippodo tea matcha, reason: brand}
-  - {term: irish breakfast, reason: blend not stocked}
-  - {term: irish breakfast tea, reason: blend not stocked}
-  - {term: ito en green tea, reason: brand}
-  - {term: izumi matcha, reason: brand}
-  - {term: jade citrus mint tea, reason: brand blend}
-  - {term: jade leaf matcha green tea powder, reason: brand}
-  - {term: jade leaf matcha powder, reason: brand}
-  - {term: jadeleaf, reason: brand}
-  - {term: jadeleaf matcha, reason: brand}
-  - {term: jasmine green tea, reason: tea variety not stocked}
-  - {term: jasmine milk tea, reason: cafe drink}
-  - {term: jasmine tea, reason: tea variety not stocked}
-  - {term: kettl matcha, reason: brand}
-  - {term: kiss of matcha, reason: brand}
-  - {term: kyo matcha, reason: brand}
-  - {term: lady gray te, reason: blend not stocked}
-  - {term: lady gray tea, reason: blend not stocked}
-  - {term: lady grey te, reason: blend not stocked}
-  - {term: lady grey tea, reason: blend not stocked}
-  - {term: lapsang, reason: tea variety not stocked}
-  - {term: lapsang souchong, reason: tea variety not stocked}
-  - {term: lapsang souchong black tea, reason: tea variety not stocked}
-  - {term: lapsang souchong tea, reason: tea variety not stocked}
-  - {term: lapsang tea, reason: tea variety not stocked}
-  - {term: lavender matcha, reason: flavored cafe drink}
-  - {term: lipton black tea, reason: brand}
-  - {term: lipton green tea, reason: brand}
-  - {term: lipton green tea citrus, reason: brand}
-  - {term: lipton tea black tea, reason: brand}
-  - {term: "lipton's tea bags", reason: brand}
-  - {term: long jing, reason: tea variety not stocked}
-  - {term: long jing tea, reason: tea variety not stocked}
-  - {term: longjing, reason: tea variety not stocked}
-  - {term: longjing tea, reason: tea variety not stocked}
-  - {term: lung ching tea, reason: tea variety not stocked}
-  - {term: maghrebi mint tea, reason: blend not stocked}
-  - {term: mango matcha, reason: flavored cafe drink}
-  - {term: marukyu koyamaen matcha, reason: brand}
-  - {term: masala chai, reason: chai not stocked}
-  - {term: masala chai tea, reason: chai not stocked}
-  - {term: masala tea, reason: chai not stocked}
-  - {term: matcha and weight loss, reason: informational health}
-  - {term: matcha antioxidants, reason: informational health}
-  - {term: matcha boba, reason: cafe drink}
-  - {term: matcha boba tea, reason: cafe drink}
-  - {term: matcha bubble tea, reason: cafe drink}
-  - {term: matcha cita, reason: unclear intent}
-  - {term: matcha drink, reason: cafe drink}
-  - {term: matcha en, reason: unclear intent}
-  - {term: matcha energy, reason: informational}
-  - {term: matcha for weight loss, reason: informational health}
-  - {term: matcha green tea boba, reason: cafe drink}
-  - {term: matcha green tea for weight loss, reason: informational health}
-  - {term: matcha green tea near me, reason: local store intent}
-  - {term: matcha green tea powder near me, reason: local store intent}
-  - {term: matcha house, reason: cafe brand}
-  - {term: matcha jade leaf, reason: brand}
-  - {term: matcha lattes, reason: cafe drink}
-  - {term: matcha mama, reason: cafe brand}
-  - {term: matcha nearby, reason: local store intent}
-  - {term: matcha powder near me, reason: local store intent}
-  - {term: matcha tea and weight loss, reason: informational health}
-  - {term: matcha tea boba, reason: cafe drink}
-  - {term: matcha tea ceremony, reason: informational}
-  - {term: matcha tea for weight loss, reason: informational health}
-  - {term: matcha tea near me, reason: local store intent}
-  - {term: matcha tea powder near me, reason: local store intent}
-  - {term: matchamatcha, reason: brand}
-  - {term: minty green, reason: off-topic}
-  - {term: mizuba matcha, reason: brand}
-  - {term: moroccan mint tea, reason: blend not stocked}
-  - {term: nanas green tea, reason: cafe brand}
-  - {term: orange pekoe, reason: tea grade not stocked}
-  - {term: orange pekoe tea, reason: tea grade not stocked}
-  - {term: organic green tea, reason: organic not in records}
-  - {term: organic matcha, reason: organic not in records}
-  - {term: organic matcha powder, reason: organic not in records}
-  - {term: paris tea, reason: brand blend}
-  - {term: pekoe, reason: tea grade not stocked}
-  - {term: pu erh, reason: tea variety not stocked}
-  - {term: pure leaf unsweet tea, reason: brand bottled drink}
-  - {term: pure leaf unsweetened tea, reason: brand bottled drink}
-  - {term: raspberry leaves, reason: herbal not stocked}
-  - {term: ryze matcha, reason: brand}
-  - {term: souchong tea, reason: tea variety not stocked}
-  - {term: spice chai, reason: chai not stocked}
-  - {term: starbucks green tea, reason: brand cafe drink}
-  - {term: starbucks iced green tea, reason: brand cafe drink}
-  - {term: starbucks matcha drinks, reason: brand cafe drink}
-  - {term: starbucks matcha powder, reason: brand}
-  - {term: starbucks medicine ball, reason: brand cafe drink}
-  - {term: strawberry matcha, reason: flavored cafe drink}
-  - {term: strawberry matcha near me, reason: local cafe drink}
-  - {term: strawberry matcha starbucks, reason: brand cafe drink}
-  - {term: tapioca balls, reason: off-topic}
-  - {term: tazo chai, reason: brand}
-  - {term: tazo chai concentrate, reason: brand}
-  - {term: tazo chai tea, reason: brand}
-  - {term: tazo tea concentrate, reason: brand}
-  - {term: te lapsang souchong, reason: tea variety not stocked}
-  - {term: tea and chai, reason: unclear intent}
-  - {term: tea and honey, reason: informational}
-  - {term: tea antioxidant, reason: informational health}
-  - {term: tea chai tea, reason: chai not stocked}
-  - {term: tea darjeeling, reason: tea variety not stocked}
-  - {term: tea diet, reason: informational health}
-  - {term: tea twinings earl grey, reason: brand}
-  - {term: tea with honey and lemon, reason: informational}
-  - {term: teagreen, reason: unclear intent}
-  - {term: teavana jade citrus mint, reason: brand}
-  - {term: teavana jade citrus mint tea, reason: brand}
-  - {term: thai green tea, reason: unclear intent}
-  - {term: the whale tea, reason: cafe brand}
-  - {term: twining breakfast tea, reason: brand}
-  - {term: twinings bergamot tea, reason: brand}
-  - {term: twinings breakfast tea, reason: brand}
-  - {term: twinings earl gray tea, reason: brand}
-  - {term: twinings earl grey, reason: brand}
-  - {term: twinings earl grey tea, reason: brand}
-  - {term: twinings english breakfast, reason: brand}
-  - {term: twinings english breakfast tea, reason: brand}
-  - {term: twinings english tea, reason: brand}
-  - {term: twinings of london earl grey, reason: brand}
-  - {term: twinings of london earl grey tea, reason: brand}
-  - {term: twinings of london english breakfast tea, reason: brand}
-  - {term: twinings the earl grey, reason: brand}
-  - {term: twinings the earl grey tea, reason: brand}
-  - {term: ube matcha, reason: flavored cafe drink}
-  - {term: unsweetened green tea, reason: bottled drink}
-  - {term: vahdam te, reason: brand}
-  - {term: whole foods matcha, reason: retailer brand}
-  - {term: cold brew green tea, reason: informational recipe}
+  - term: aiya matcha
+    reason: brand term
+  - term: arizona diet green tea
+    reason: brand term
+  - term: arizona green tea
+    reason: brand term
+  - term: arizona green tea with ginseng and honey
+    reason: brand term
+  - term: assam guwahati
+    reason: place, not tea
+  - term: assam india
+    reason: place, not tea
+  - term: assam state
+    reason: place, not tea
+  - term: banana matcha
+    reason: prepared drink, another kind of business
+  - term: best green tea for health
+    reason: informational
+  - term: best green tea for weight loss
+    reason: informational
+  - term: best tea for a cold
+    reason: informational
+  - term: best tea for weight loss
+    reason: informational
+  - term: bigelow green tea
+    reason: brand term
+  - term: black ceylon tea
+    reason: black tea variety not in the catalog
+  - term: black elderberry tea
+    reason: off-topic
+  - term: boba matcha
+    reason: prepared drink, another kind of business
+  - term: boba tea matcha
+    reason: prepared drink, another kind of business
+  - term: bottled green tea
+    reason: prepared drink, another kind of business
+  - term: brian black tea
+    reason: brand term
+  - term: brian's black tea
+    reason: brand term
+  - term: british breakfast tea
+    reason: black tea variety not in the catalog
+  - term: camellia sinensis tea
+    reason: off-topic
+  - term: catechins
+    reason: informational
+  - term: ceylon teas
+    reason: black tea variety not in the catalog
+  - term: cha cha matcha near me
+    reason: brand term
+  - term: chachamatcha
+    reason: brand term
+  - term: chinese black tea
+    reason: black tea variety not in the catalog
+  - term: cough tea
+    reason: informational
+  - term: dahongpao
+    reason: black tea variety not in the catalog
+  - term: darjeeling black tea
+    reason: black tea variety not in the catalog
+  - term: decaf chai
+    reason: chai, not in the catalog
+  - term: decaf chai tea
+    reason: chai, not in the catalog
+  - term: decaffeinated chai tea
+    reason: chai, not in the catalog
+  - term: ding tea hawthorne
+    reason: brand term
+  - term: dragonwell
+    reason: green tea variety not in the catalog
+  - term: drinking green tea
+    reason: informational
+  - term: dunkin matcha
+    reason: brand term
+  - term: earl gray twinings
+    reason: brand term
+  - term: egcg
+    reason: informational
+  - term: english breakfast tea
+    reason: black tea variety not in the catalog
+  - term: english morning tea
+    reason: black tea variety not in the catalog
+  - term: fat loss tea
+    reason: informational
+  - term: gauhati
+    reason: place, not tea
+  - term: genmai tea
+    reason: green tea variety not in the catalog
+  - term: genmaicha
+    reason: green tea variety not in the catalog
+  - term: genmaicha green tea
+    reason: green tea variety not in the catalog
+  - term: genmaicha tea
+    reason: green tea variety not in the catalog
+  - term: gold peak green tea
+    reason: brand term
+  - term: green tea and cholesterol
+    reason: informational
+  - term: green tea and weight loss
+    reason: informational
+  - term: green tea antioxidants
+    reason: informational
+  - term: green tea bigelow
+    reason: brand term
+  - term: green tea cholesterol
+    reason: informational
+  - term: green tea drink
+    reason: prepared drink, another kind of business
+  - term: green tea drinks at starbucks
+    reason: brand term
+  - term: green tea fat loss
+    reason: informational
+  - term: green tea for weight loss
+    reason: informational
+  - term: green tea health
+    reason: informational
+  - term: green tea helps in weight loss
+    reason: informational
+  - term: green tea inflammation
+    reason: informational
+  - term: green tea lower cholesterol
+    reason: informational
+  - term: green tea supplements
+    reason: informational
+  - term: gunpowder green tea
+    reason: green tea variety not in the catalog
+  - term: gunpowder tea
+    reason: green tea variety not in the catalog
+  - term: guwahati
+    reason: place, not tea
+  - term: gyokuro
+    reason: green tea variety not in the catalog
+  - term: gyokuro green tea
+    reason: green tea variety not in the catalog
+  - term: gyokuro tea
+    reason: green tea variety not in the catalog
+  - term: harney & sons hot cinnamon spice tea
+    reason: brand term
+  - term: harney & sons paris tea
+    reason: brand term
+  - term: harney and sons hot cinnamon spice tea
+    reason: brand term
+  - term: harney and sons paris tea
+    reason: brand term
+  - term: harney paris tea
+    reason: brand term
+  - term: hojicha
+    reason: green tea variety not in the catalog
+  - term: hojicha powder
+    reason: green tea variety not in the catalog
+  - term: hojicha tea
+    reason: green tea variety not in the catalog
+  - term: hot cinnamon spice tea
+    reason: off-topic
+  - term: hot cinnamon tea
+    reason: off-topic
+  - term: houjicha
+    reason: green tea variety not in the catalog
+  - term: iced matcha
+    reason: prepared drink, another kind of business
+  - term: ippodo matcha
+    reason: brand term
+  - term: ippodo tea matcha
+    reason: brand term
+  - term: irish breakfast
+    reason: black tea variety not in the catalog
+  - term: irish breakfast tea
+    reason: black tea variety not in the catalog
+  - term: ito en green tea
+    reason: brand term
+  - term: izumi matcha
+    reason: brand term
+  - term: jade citrus mint tea
+    reason: green tea variety not in the catalog
+  - term: jade leaf matcha green tea powder
+    reason: brand term
+  - term: jade leaf matcha powder
+    reason: brand term
+  - term: jadeleaf
+    reason: brand term
+  - term: jadeleaf matcha
+    reason: brand term
+  - term: jasmine green tea
+    reason: green tea variety not in the catalog
+  - term: jasmine milk tea
+    reason: prepared drink, another kind of business
+  - term: jasmine tea
+    reason: green tea variety not in the catalog
+  - term: kettl matcha
+    reason: brand term
+  - term: kiss of matcha
+    reason: brand term
+  - term: kyo matcha
+    reason: brand term
+  - term: lady gray te
+    reason: black tea variety not in the catalog
+  - term: lady gray tea
+    reason: black tea variety not in the catalog
+  - term: lady grey te
+    reason: black tea variety not in the catalog
+  - term: lady grey tea
+    reason: black tea variety not in the catalog
+  - term: lapsang
+    reason: black tea variety not in the catalog
+  - term: lapsang souchong
+    reason: black tea variety not in the catalog
+  - term: lapsang souchong black tea
+    reason: black tea variety not in the catalog
+  - term: lapsang souchong tea
+    reason: black tea variety not in the catalog
+  - term: lapsang tea
+    reason: black tea variety not in the catalog
+  - term: lavender matcha
+    reason: prepared drink, another kind of business
+  - term: lipton black tea
+    reason: brand term
+  - term: lipton green tea
+    reason: brand term
+  - term: lipton green tea citrus
+    reason: brand term
+  - term: lipton tea black tea
+    reason: brand term
+  - term: lipton's tea bags
+    reason: brand term
+  - term: long jing
+    reason: green tea variety not in the catalog
+  - term: long jing tea
+    reason: green tea variety not in the catalog
+  - term: longjing
+    reason: green tea variety not in the catalog
+  - term: longjing tea
+    reason: green tea variety not in the catalog
+  - term: lung ching tea
+    reason: green tea variety not in the catalog
+  - term: maghrebi mint tea
+    reason: off-topic
+  - term: mango matcha
+    reason: prepared drink, another kind of business
+  - term: marukyu koyamaen matcha
+    reason: brand term
+  - term: masala chai
+    reason: chai, not in the catalog
+  - term: masala chai tea
+    reason: chai, not in the catalog
+  - term: masala tea
+    reason: chai, not in the catalog
+  - term: matcha and weight loss
+    reason: informational
+  - term: matcha antioxidants
+    reason: informational
+  - term: matcha boba
+    reason: prepared drink, another kind of business
+  - term: matcha boba tea
+    reason: prepared drink, another kind of business
+  - term: matcha bubble tea
+    reason: prepared drink, another kind of business
+  - term: matcha cita
+    reason: off-topic
+  - term: matcha drink
+    reason: prepared drink, another kind of business
+  - term: matcha en
+    reason: off-topic
+  - term: matcha energy
+    reason: informational
+  - term: matcha for weight loss
+    reason: informational
+  - term: matcha green tea boba
+    reason: prepared drink, another kind of business
+  - term: matcha green tea for weight loss
+    reason: informational
+  - term: matcha green tea near me
+    reason: local shop or cafe intent
+  - term: matcha green tea powder near me
+    reason: local shop or cafe intent
+  - term: matcha house
+    reason: brand term
+  - term: matcha jade leaf
+    reason: brand term
+  - term: matcha lattes
+    reason: prepared drink, another kind of business
+  - term: matcha mama
+    reason: brand term
+  - term: matcha nearby
+    reason: local shop or cafe intent
+  - term: matcha powder near me
+    reason: local shop or cafe intent
+  - term: matcha tea and weight loss
+    reason: informational
+  - term: matcha tea boba
+    reason: prepared drink, another kind of business
+  - term: matcha tea ceremony
+    reason: informational
+  - term: matcha tea for weight loss
+    reason: informational
+  - term: matcha tea near me
+    reason: local shop or cafe intent
+  - term: matcha tea powder near me
+    reason: local shop or cafe intent
+  - term: matchamatcha
+    reason: brand term
+  - term: minty green
+    reason: off-topic
+  - term: mizuba matcha
+    reason: brand term
+  - term: moroccan mint tea
+    reason: off-topic
+  - term: nanas green tea
+    reason: brand term
+  - term: orange pekoe
+    reason: black tea variety not in the catalog
+  - term: orange pekoe tea
+    reason: black tea variety not in the catalog
+  - term: paris tea
+    reason: off-topic
+  - term: pekoe
+    reason: black tea variety not in the catalog
+  - term: pu erh
+    reason: black tea variety not in the catalog
+  - term: pure leaf unsweet tea
+    reason: brand term
+  - term: pure leaf unsweetened tea
+    reason: brand term
+  - term: raspberry leaves
+    reason: off-topic
+  - term: ryze matcha
+    reason: brand term
+  - term: souchong tea
+    reason: black tea variety not in the catalog
+  - term: spice chai
+    reason: chai, not in the catalog
+  - term: starbucks green tea
+    reason: brand term
+  - term: starbucks iced green tea
+    reason: brand term
+  - term: starbucks matcha drinks
+    reason: brand term
+  - term: starbucks matcha powder
+    reason: brand term
+  - term: starbucks medicine ball
+    reason: brand term
+  - term: strawberry matcha
+    reason: prepared drink, another kind of business
+  - term: strawberry matcha near me
+    reason: local shop or cafe intent
+  - term: strawberry matcha starbucks
+    reason: brand term
+  - term: tapioca balls
+    reason: prepared drink, another kind of business
+  - term: tazo chai
+    reason: brand term
+  - term: tazo chai concentrate
+    reason: brand term
+  - term: tazo chai tea
+    reason: brand term
+  - term: tazo tea concentrate
+    reason: brand term
+  - term: te lapsang souchong
+    reason: black tea variety not in the catalog
+  - term: tea and chai
+    reason: chai, not in the catalog
+  - term: tea and honey
+    reason: off-topic
+  - term: tea antioxidant
+    reason: informational
+  - term: tea chai tea
+    reason: chai, not in the catalog
+  - term: tea darjeeling
+    reason: black tea variety not in the catalog
+  - term: tea diet
+    reason: informational
+  - term: tea twinings earl grey
+    reason: brand term
+  - term: tea with honey and lemon
+    reason: off-topic
+  - term: teagreen
+    reason: off-topic
+  - term: teavana jade citrus mint
+    reason: brand term
+  - term: teavana jade citrus mint tea
+    reason: brand term
+  - term: thai green tea
+    reason: prepared drink, another kind of business
+  - term: the whale tea
+    reason: brand term
+  - term: twining breakfast tea
+    reason: brand term
+  - term: twinings bergamot tea
+    reason: brand term
+  - term: twinings breakfast tea
+    reason: brand term
+  - term: twinings earl gray tea
+    reason: brand term
+  - term: twinings earl grey
+    reason: brand term
+  - term: twinings earl grey tea
+    reason: brand term
+  - term: twinings english breakfast
+    reason: brand term
+  - term: twinings english breakfast tea
+    reason: brand term
+  - term: twinings english tea
+    reason: brand term
+  - term: twinings of london earl grey
+    reason: brand term
+  - term: twinings of london earl grey tea
+    reason: brand term
+  - term: twinings of london english breakfast tea
+    reason: brand term
+  - term: twinings the earl grey
+    reason: brand term
+  - term: twinings the earl grey tea
+    reason: brand term
+  - term: ube matcha
+    reason: prepared drink, another kind of business
+  - term: unsweetened green tea
+    reason: prepared drink, another kind of business
+  - term: vahdam te
+    reason: brand term
+  - term: whole foods matcha
+    reason: brand term

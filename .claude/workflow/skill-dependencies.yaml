@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-11-15'
+last_updated: '2026-11-16'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -257,7 +257,9 @@ input_producers:
     output_path_pattern: /.spec/shared/infrastructure/partner.yaml
     producer_skill: admin-activate-partner
   phrases_path:
-    description: Head terms per offering and place, the homepage term, town phrases and page queries
+    description: >-
+      Head terms per offering and place, grouped volume order, the homepage term, office home read pages, geo areas per
+      office and page queries
     format: yaml
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml
     producer_skill: arch-research-keywords

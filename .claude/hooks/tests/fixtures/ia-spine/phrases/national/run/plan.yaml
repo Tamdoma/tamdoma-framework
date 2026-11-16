@@ -5,29 +5,29 @@ area:
   location_honored: false
 main_term: ''
 offerings:
-  - slug: payroll-processing
+  - service: payroll-processing
     name: Payroll Processing
     record_phrase: payroll processing
     seeds:
       - payroll processing
-  - slug: payroll-tax-filing
+  - service: payroll-tax-filing
     name: Payroll Tax Filing
     record_phrase: payroll tax filing
     seeds:
       - payroll tax filing
-  - slug: restaurants
+  - service: restaurants
     name: Restaurants
     record_phrase: payroll processing for restaurants
     seeds:
       - payroll processing for restaurants
       - payroll tax filing for restaurants
       - employee onboarding for restaurants
-  - slug: employee-onboarding
+  - service: employee-onboarding
     name: Employee onboarding
     record_phrase: employee onboarding
     seeds:
       - employee onboarding
-  - slug: construction-contractors
+  - service: construction-contractors
     name: Construction contractors
     record_phrase: payroll processing for construction contractors
     seeds:
@@ -38,7 +38,8 @@ offices:
   - office: United States
     read_place: United States
     ads_location_code: 2840
+    city_phrases: []
 regions: []
 refused_regions: []
-towns: []
-unresolved_towns: []
+geo_areas: []
+pins: []

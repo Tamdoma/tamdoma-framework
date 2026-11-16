@@ -5,62 +5,62 @@ area:
   location_honored: true
 main_term: pest control
 offerings:
-  - slug: ants
+  - service: ants
     name: Ant Control
     record_phrase: ant control
     seeds:
       - ant control
-  - slug: bed-bugs
+  - service: bed-bugs
     name: Bed Bug Exterminator
     record_phrase: bed bug exterminator
     seeds:
       - bed bug exterminator
-  - slug: bees
+  - service: bees
     name: Bee Removal
     record_phrase: bee removal
     seeds:
       - bee removal
-  - slug: cockroaches
+  - service: cockroaches
     name: Cockroach Exterminator
     record_phrase: cockroach exterminator
     seeds:
       - cockroach exterminator
-  - slug: fleas
+  - service: fleas
     name: Flea Exterminator
     record_phrase: flea exterminator
     seeds:
       - flea exterminator
-  - slug: flies
+  - service: flies
     name: Fly Exterminator
     record_phrase: fly exterminator
     seeds:
       - fly exterminator
-  - slug: mice
+  - service: mice
     name: Mouse Control
     record_phrase: mouse control
     seeds:
       - mouse control
-  - slug: mosquitoes
+  - service: mosquitoes
     name: Mosquito Exterminator
     record_phrase: mosquito exterminator
     seeds:
       - mosquito exterminator
-  - slug: rats
+  - service: rats
     name: Rat Exterminator
     record_phrase: rat exterminator
     seeds:
       - rat exterminator
-  - slug: rodents
+  - service: rodents
     name: Rodent Control
     record_phrase: rodent control
     seeds:
       - rodent control
-  - slug: ticks
+  - service: ticks
     name: Tick Exterminator
     record_phrase: tick exterminator
     seeds:
       - tick exterminator
-  - slug: wasps
+  - service: wasps
     name: Wasp Removal
     record_phrase: wasp removal
     seeds:
@@ -70,117 +70,144 @@ offices:
     read_place: Buffalo,New York,United States
     ads_location_code: 1022764
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_phrases:
+      - service: ants
+        term: ant control buffalo
+      - service: bed-bugs
+        term: bed bug exterminator buffalo
+      - service: bees
+        term: bee removal buffalo
+      - service: cockroaches
+        term: cockroach exterminator buffalo
+      - service: fleas
+        term: flea exterminator buffalo
+      - service: flies
+        term: fly exterminator buffalo
+      - service: mice
+        term: mouse control buffalo
+      - service: mosquitoes
+        term: mosquito exterminator buffalo
+      - service: rats
+        term: rat exterminator buffalo
+      - service: rodents
+        term: rodent control buffalo
+      - service: ticks
+        term: tick exterminator buffalo
+      - service: wasps
+        term: wasp removal buffalo
   - office: niagara-falls-ny
     read_place: Niagara Falls,New York,United States
     ads_location_code: 1023197
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_phrases:
+      - service: ants
+        term: ant control niagara falls
+      - service: bed-bugs
+        term: bed bug exterminator niagara falls
+      - service: bees
+        term: bee removal niagara falls
+      - service: cockroaches
+        term: cockroach exterminator niagara falls
+      - service: fleas
+        term: flea exterminator niagara falls
+      - service: flies
+        term: fly exterminator niagara falls
+      - service: mice
+        term: mouse control niagara falls
+      - service: mosquitoes
+        term: mosquito exterminator niagara falls
+      - service: rats
+        term: rat exterminator niagara falls
+      - service: rodents
+        term: rodent control niagara falls
+      - service: ticks
+        term: tick exterminator niagara falls
+      - service: wasps
+        term: wasp removal niagara falls
   - office: sanborn-ny
     read_place: Sanborn,New York,United States
     ads_location_code: 1023340
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_phrases:
+      - service: ants
+        term: ant control sanborn
+      - service: bed-bugs
+        term: bed bug exterminator sanborn
+      - service: bees
+        term: bee removal sanborn
+      - service: cockroaches
+        term: cockroach exterminator sanborn
+      - service: fleas
+        term: flea exterminator sanborn
+      - service: flies
+        term: fly exterminator sanborn
+      - service: mice
+        term: mouse control sanborn
+      - service: mosquitoes
+        term: mosquito exterminator sanborn
+      - service: rats
+        term: rat exterminator sanborn
+      - service: rodents
+        term: rodent control sanborn
+      - service: ticks
+        term: tick exterminator sanborn
+      - service: wasps
+        term: wasp removal sanborn
 regions:
   - region: Western New York
     phrase: pest control western new york
 refused_regions:
   - region: Buffalo Niagara
     office_city: Buffalo
-towns:
+geo_areas:
   - office: buffalo-ny
-    town: Alden
-    read_place: Alden,New York,United States
-    uule: w+CAIQICIcQWxkZW4sTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Alden
   - office: buffalo-ny
-    town: Amherst
-    read_place: Amherst,New York,United States
-    uule: w+CAIQICIeQW1oZXJzdCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Amherst
   - office: buffalo-ny
-    town: Cheektowaga
-    read_place: Cheektowaga,New York,United States
-    uule: w+CAIQICIiQ2hlZWt0b3dhZ2EsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Cheektowaga
   - office: buffalo-ny
-    town: Clarence
-    read_place: Clarence,New York,United States
-    uule: w+CAIQICIfQ2xhcmVuY2UsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Clarence
   - office: buffalo-ny
-    town: Depew
-    read_place: Depew,New York,United States
-    uule: w+CAIQICIcRGVwZXcsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Depew
   - office: buffalo-ny
-    town: East Aurora
-    read_place: East Aurora,New York,United States
-    uule: w+CAIQICIiRWFzdCBBdXJvcmEsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: East Aurora
   - office: buffalo-ny
-    town: Eden
-    read_place: Eden,New York,United States
-    uule: w+CAIQICIbRWRlbixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Eden
   - office: buffalo-ny
-    town: Hamburg
-    read_place: Hamburg,New York,United States
-    uule: w+CAIQICIeSGFtYnVyZyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Hamburg
   - office: buffalo-ny
-    town: Kaisertown
-    read_place: Kaisertown,New York,United States
-    uule: w+CAIQICIhS2Fpc2VydG93bixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Kaisertown
   - office: buffalo-ny
-    town: Kenmore
-    read_place: Kenmore,New York,United States
-    uule: w+CAIQICIeS2VubW9yZSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Kenmore
   - office: buffalo-ny
-    town: Lackawanna
-    read_place: Lackawanna,New York,United States
-    uule: w+CAIQICIhTGFja2F3YW5uYSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Lackawanna
   - office: buffalo-ny
-    town: Lancaster
-    read_place: Lancaster,New York,United States
-    uule: w+CAIQICIgTGFuY2FzdGVyLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: Lancaster
   - office: buffalo-ny
-    town: Orchard Park
-    read_place: Orchard Park,New York,United States
-    uule: w+CAIQICIjT3JjaGFyZCBQYXJrLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: North Buffalo
   - office: buffalo-ny
-    town: West Seneca
-    read_place: West Seneca,New York,United States
-    uule: w+CAIQICIiV2VzdCBTZW5lY2EsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Orchard Park
   - office: buffalo-ny
-    town: Williamsville
-    read_place: Williamsville,New York,United States
-    uule: w+CAIQICIkV2lsbGlhbXN2aWxsZSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: West Seneca
+  - office: buffalo-ny
+    area: Williamsville
   - office: niagara-falls-ny
-    town: Grand Island
-    read_place: Grand Island,New York,United States
-    uule: w+CAIQICIjR3JhbmQgSXNsYW5kLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: Grand Island
   - office: niagara-falls-ny
-    town: Lewiston
-    read_place: Lewiston,New York,United States
-    uule: w+CAIQICIfTGV3aXN0b24sTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Lewiston
   - office: niagara-falls-ny
-    town: Tonawanda
-    read_place: Tonawanda,New York,United States
-    uule: w+CAIQICIgVG9uYXdhbmRhLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: Tonawanda
   - office: niagara-falls-ny
-    town: Youngstown
-    read_place: Youngstown,New York,United States
-    uule: w+CAIQICIhWW91bmdzdG93bixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Youngstown
   - office: sanborn-ny
-    town: East Amherst
-    read_place: East Amherst,New York,United States
-    uule: w+CAIQICIjRWFzdCBBbWhlcnN0LE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: East Amherst
   - office: sanborn-ny
-    town: Gasport
-    read_place: Gasport,New York,United States
-    uule: w+CAIQICIeR2FzcG9ydCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Gasport
   - office: sanborn-ny
-    town: Getzville
-    read_place: Getzville,New York,United States
-    uule: w+CAIQICIgR2V0enZpbGxlLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: Getzville
   - office: sanborn-ny
-    town: Lockport
-    read_place: Lockport,New York,United States
-    uule: w+CAIQICIfTG9ja3BvcnQsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Lockport
   - office: sanborn-ny
-    town: Wheatfield
-    read_place: Wheatfield,New York,United States
-    uule: w+CAIQICIhV2hlYXRmaWVsZCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-unresolved_towns:
-  - office: buffalo-ny
-    town: North Buffalo (Buffalo)
+    area: Wheatfield
+pins: []

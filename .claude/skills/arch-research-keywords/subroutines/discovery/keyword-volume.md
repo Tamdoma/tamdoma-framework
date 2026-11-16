@@ -23,7 +23,7 @@ cd "$(git rev-parse --show-toplevel)" && bun run integration dataforseo keyword-
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-research-keywords/scripts/cut-ideas.ts" --plan <run>/plan.yaml --answers <run>/answers --out <run>
 ```
 
-4. Exit 0 writes `<run>/candidates.yaml` and `<run>/volume-tasks.json`.
+4. Exit 0 writes `<run>/candidates.yaml` and `<run>/volume-tasks.json`. Stdout prints `candidates: N` and `volume tasks: N`. City phrases ride `volume-tasks.json`.
 5. When `<run>/volume-tasks.json` is not `[]`, read the missing volumes and copy the cost line to the log:
 
 ```bash

@@ -1,0 +1,136 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-16T16:10:04.072Z",
+  "totals": {
+    "spent": 0.27,
+    "highest_single_cost": 0.09,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "ant control buffalo",
+          "bed bug exterminator buffalo",
+          "bee removal buffalo",
+          "cockroach exterminator buffalo",
+          "flea exterminator buffalo",
+          "fly exterminator buffalo",
+          "mouse control buffalo",
+          "mosquito exterminator buffalo",
+          "rat exterminator buffalo",
+          "rodent control buffalo",
+          "tick exterminator buffalo",
+          "wasp removal buffalo"
+        ],
+        "location_code": 1022764,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "7ee3093af3e6998f",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-16T16:10:07.784Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "search-volume-7ee3093af3e6998f.json",
+      "time": "2026-11-16T16:10:07.784Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "keywords": [
+          "ant control niagara falls",
+          "bed bug exterminator niagara falls",
+          "bee removal niagara falls",
+          "cockroach exterminator niagara falls",
+          "flea exterminator niagara falls",
+          "fly exterminator niagara falls",
+          "mouse control niagara falls",
+          "mosquito exterminator niagara falls",
+          "rat exterminator niagara falls",
+          "rodent control niagara falls",
+          "tick exterminator niagara falls",
+          "wasp removal niagara falls"
+        ],
+        "location_code": 1023197,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "61e8e8d7ca663a80",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-16T16:10:10.271Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "search-volume-61e8e8d7ca663a80.json",
+      "time": "2026-11-16T16:10:10.273Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "keywords": [
+          "ant control sanborn",
+          "bed bug exterminator sanborn",
+          "bee removal sanborn",
+          "cockroach exterminator sanborn",
+          "flea exterminator sanborn",
+          "fly exterminator sanborn",
+          "mouse control sanborn",
+          "mosquito exterminator sanborn",
+          "rat exterminator sanborn",
+          "rodent control sanborn",
+          "tick exterminator sanborn",
+          "wasp removal sanborn"
+        ],
+        "location_code": 1023340,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "79b8486b8d41cdd2",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-16T16:10:14.086Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "search-volume-79b8486b8d41cdd2.json",
+      "time": "2026-11-16T16:10:14.086Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control western new york"
+        ],
+        "location_code": 21167,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "c8f91d8733d9d541",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "search-volume-c8f91d8733d9d541.json"
+    }
+  ]
+}

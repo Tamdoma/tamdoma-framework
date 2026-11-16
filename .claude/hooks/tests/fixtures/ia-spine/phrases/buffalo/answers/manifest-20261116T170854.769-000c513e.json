@@ -1,0 +1,93 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-16T17:08:54.769Z",
+  "totals": {
+    "spent": 0,
+    "highest_single_cost": null,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "ant control",
+          "bed bug exterminator",
+          "bee removal",
+          "cockroach exterminator",
+          "flea exterminator",
+          "fly exterminator",
+          "mouse control",
+          "mosquito exterminator",
+          "rat exterminator",
+          "rodent control",
+          "tick exterminator",
+          "wasp removal"
+        ],
+        "location_code": 1022764,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/keywords_for_keywords/live",
+      "fingerprint": "4a262def34f57332",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "keyword-ideas-4a262def34f57332.json"
+    },
+    {
+      "task": {
+        "keywords": [
+          "ant control",
+          "bed bug exterminator",
+          "bee removal",
+          "cockroach exterminator",
+          "flea exterminator",
+          "fly exterminator",
+          "mouse control",
+          "mosquito exterminator",
+          "rat exterminator",
+          "rodent control",
+          "tick exterminator",
+          "wasp removal"
+        ],
+        "location_code": 1023197,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/keywords_for_keywords/live",
+      "fingerprint": "3949e23753bc1a9d",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "keyword-ideas-3949e23753bc1a9d.json"
+    },
+    {
+      "task": {
+        "keywords": [
+          "ant control",
+          "bed bug exterminator",
+          "bee removal",
+          "cockroach exterminator",
+          "flea exterminator",
+          "fly exterminator",
+          "mouse control",
+          "mosquito exterminator",
+          "rat exterminator",
+          "rodent control",
+          "tick exterminator",
+          "wasp removal"
+        ],
+        "location_code": 1023340,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/keywords_for_keywords/live",
+      "fingerprint": "af7a3468ef44c167",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "keyword-ideas-af7a3468ef44c167.json"
+    }
+  ]
+}
