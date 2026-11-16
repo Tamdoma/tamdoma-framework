@@ -375,7 +375,7 @@ const splitLink = (entry: string, position: number, page: 1 | 2): SavedResult =>
 export function buildRead(read: PlannedRead, kind: ReadKind, outcome: ReadOutcome, readAt: string): SavedRead {
   const items =
     outcome.status === 'ok'
-      ? [...outcome.pages[0].map((result: LinkTitle) => ({ result, page: 1 as const })), ...outcome.pages[1].map((result: LinkTitle) => ({ result, page: 2 as const }))]
+      ? outcome.pages.flatMap((results: LinkTitle[], at: number) => results.map((result: LinkTitle, index: number) => ({ result, page: (at + 1) as 1 | 2, position: at * 10 + index + 1 })))
       : [];
   return {
     id: read.id,
@@ -389,7 +389,7 @@ export function buildRead(read: PlannedRead, kind: ReadKind, outcome: ReadOutcom
     ...(outcome.status === 'failed' ? { failure: outcome.failure } : {}),
     read_at: readAt,
     pages: read.pages,
-    results: items.map((item, index: number): SavedResult => splitLink(item.result[0], index + 1, item.page)),
+    results: items.map((item): SavedResult => splitLink(item.result[0], item.position, item.page)),
     ...(outcome.status === 'ok' ? { titles: items.map((item) => item.result[1]) } : {})
   };
 }
