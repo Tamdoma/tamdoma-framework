@@ -1,39 +1,52 @@
 // Plans one keyword research run from the business records and the two saved location lists.
 //
-// Usage: bun plan-keywords.ts --business <dir> --route local|national|ecommerce --serp-list <file> --ads-list <file> --out <dir> [--office <name>] [--head-terms <file>]
-// --head-terms needs --office: a YAML mapping of offering slug to a pinned head term, copied into plan.head_terms in file order.
-// Writes <out>/plan.yaml, then <out>/ideas-tasks.json, only after every check passes. A halt writes nothing.
-// Exit 0 printing `area: <name> <code>` first, then `unresolved geo area: <office>: <area>` lines. Exit 1 printing `plan-keywords: <CODE>: <detail>`
-// (ENTRIES_INVALID for a head-terms slug that is not an offering or a blank term). Exit 2 on bad usage.
+// Usage: bun plan-keywords.ts --business <dir> --route local|national|ecommerce --serp-list <file> --ads-list <file> --out <dir>
+//   [--office <name>] [--overrides <file>] [--head-terms <file>]
+// --overrides needs --route local: overrides.yaml {pins: {<service>: {<office>: <term>}}}; an absent file means no pins.
+// --head-terms needs --office and --overrides: a YAML mapping of service to term, merged into the pins at --office and written back to --overrides.
+// Every check runs before any write: overrides.yaml (only with --head-terms), then <out>/plan.yaml, then <out>/ideas-tasks.json. A halt writes nothing.
+// Exit 0 printing `area: <name> <code>` first. Exit 1 printing `plan-keywords: <CODE>: <detail>` (ENTRIES_INVALID for a head-terms service
+// that is not an offering or a blank term, OVERRIDE_STALE for a pin naming no offering or no GBP office). Exit 2 on bad usage.
 import { mkdirSync } from 'fs';
 import * as path from 'path';
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { readLocationRows } from '../../admin-add-business-records/scripts/business-facts';
-import { ROUTES, buildPlan, ideasTasks, isRoute, noteLines, readHeadTerms, readSettings, runCli, toYaml, writeAtomic } from './keyword-research';
+import { type Offering, ROUTES, buildPlan, ideasTasks, isRoute, noteLines, pinHeadTerms, planPins, readOverrides, readSettings, runCli, toYaml, writeAtomic } from './keyword-research';
 
 if (import.meta.main) {
-  runCli('plan-keywords', ['business', 'route', 'serp-list', 'ads-list', 'out'] as const, ['office', 'head-terms'] as const, (args, usage) => {
+  runCli('plan-keywords', ['business', 'route', 'serp-list', 'ads-list', 'out'] as const, ['office', 'overrides', 'head-terms'] as const, (args, usage) => {
     if (!isRoute(args.route)) usage(`unknown route "${args.route}"; expected ${ROUTES.join('|')}`);
     if (args.office !== undefined && args.route !== 'local') usage('--office needs --route local');
-    if (args['head-terms'] !== undefined && args.office === undefined) usage('--head-terms needs --office');
+    if (args.overrides !== undefined && args.route !== 'local') usage('--overrides needs --route local');
+    if (args['head-terms'] !== undefined && (args.office === undefined || args.overrides === undefined)) usage('--head-terms needs --office and --overrides');
     const settings = readSettings();
+    const business = resolveRepoPathField(args.business);
     const built = buildPlan({
-      business: resolveRepoPathField(args.business),
+      business,
       route: args.route as (typeof ROUTES)[number],
       lists: { serp: readLocationRows(resolveRepoPathField(args['serp-list'])), ads: readLocationRows(resolveRepoPathField(args['ads-list'])) },
       settings,
       office: args.office
     });
-    const headTerms = args['head-terms'];
-    const plan = headTerms === undefined ? built : { ...built, head_terms: readHeadTerms(resolveRepoPathField(headTerms), built) };
+    const overridesFile = args.overrides === undefined ? undefined : resolveRepoPathField(args.overrides);
+    const headTerms = args['head-terms'] === undefined ? undefined : resolveRepoPathField(args['head-terms']);
+    const pinned =
+      overridesFile === undefined
+        ? null
+        : { file: overridesFile, overrides: headTerms === undefined ? readOverrides(overridesFile) : pinHeadTerms(readOverrides(overridesFile), args.office!, headTerms, built) };
+    const plan = pinned === null ? built : { ...built, pins: planPins(pinned.overrides, pinned.file, built, business) };
     const tasks = ideasTasks(plan, settings);
+    if (pinned !== null && headTerms !== undefined) {
+      mkdirSync(path.dirname(pinned.file), { recursive: true });
+      writeAtomic(pinned.file, toYaml(pinned.overrides));
+    }
     const out = resolveRepoPathField(args.out);
     mkdirSync(out, { recursive: true });
     writeAtomic(path.join(out, 'plan.yaml'), toYaml(plan));
     writeAtomic(path.join(out, 'ideas-tasks.json'), `${JSON.stringify(tasks, null, 2)}\n`);
     return [
       `area: ${plan.area.name} ${plan.area.ads_location_code}`,
-      `offerings: ${plan.offerings.map((offering) => offering.slug).join(', ')}`,
+      `offerings: ${plan.offerings.map((offering: Offering) => offering.service).join(', ')}`,
       `ideas tasks: ${tasks.length}`,
       ...noteLines(plan, null)
     ];

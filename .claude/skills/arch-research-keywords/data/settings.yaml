@@ -15,12 +15,6 @@ max_cost_usd_per_call:
 read_services_per_office:
   value: 10
   source: read-scope F4; the office home read is not counted.
-geo_min_volume:
-  value: 20
-  source: read-scope F10, operator round 6 "q1 - yes".
-geo_tasks_per_call:
-  value: 10
-  source: HP1 charge $0.09 per geo task, so 10 tasks cost $0.90 under max_cost_usd_per_call 1.00.
 merge_bands:
   value:
     merge_min_shared: 3
