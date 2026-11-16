@@ -2080,7 +2080,11 @@ describe('stage 3: reads', () => {
     for (let at = now; calls.length < 5 && !reachedRead(); at += calls.at(-1)!.sleepMs) calls.push({ at, ...waitStep(runDir, pauses, at) });
     expect(calls.length, 'the 240 s pause takes more than one call').toBeGreaterThan(1);
     for (const call of calls) expect(call.sleepMs, `call at +${(call.at - now) / 1000} s returns under the 120 s Bash default`).toBeLessThan(120_000);
-    for (const call of calls.slice(0, -1)) expect(call.lines, `call at +${(call.at - now) / 1000} s`).toEqual([`wait ${Math.ceil((now + 240_000 - call.at - call.sleepMs) / 1000)}`, repeat]);
+    for (const call of calls.slice(0, -1)) {
+      expect(call.lines.length, `call at +${(call.at - now) / 1000} s`).toBe(2);
+      expect(call.lines[0]!.startsWith(`wait ${Math.ceil((now + 240_000 - call.at - call.sleepMs) / 1000)} `), call.lines[0]).toBe(true);
+      expect(call.lines[1], `call at +${(call.at - now) / 1000} s`).toBe(repeat);
+    }
     const final = calls.at(-1)!;
     expect(final.lines[0]!.startsWith(`read ${next.id} page 1`), final.lines[0]).toBe(true);
     expect(final.at + final.sleepMs, 'the read step comes only after the office pause').toBe(now + 240_000);
