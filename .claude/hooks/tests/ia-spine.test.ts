@@ -28,12 +28,13 @@
  *
  * Stage 3, reads (competition-read-skill):
  * - plan-reads.ts rebuilds each recorded reads plan from the committed phrases, and report-reads.ts
- *   rebuilds each recorded report from the saved reads of one arch-extract-competition-data run per
+ *   rebuilds each recorded report from the current reads of one arch-extract-competition-data run per
  *   case in the operator's Chrome (reads/<case>/)
- * - two back-to-back Buffalo runs are compared for stability; national and e-commerce reads carry no
- *   place and no browser location
- * - hand-written page outputs run save-page.ts for the footer check, the CAPTCHA stop and the
- *   targeted re-plan with no model run
+ * - the Buffalo plan holds one home read and up to the settings cap of service reads per office; the
+ *   Buffalo run saves both pages and titles of every read with office pauses between offices;
+ *   national and e-commerce reads carry no place and no browser location
+ * - hand-written page outputs and saved times run save-page.ts and the pause rule for the footer
+ *   check, the CAPTCHA stop, the targeted re-plan, superseded reads and strict keys with no model run
  */
 
 import * as fs from 'fs';
@@ -1590,11 +1591,13 @@ const CR_SKILL = path.join(ROOT, '.claude', 'skills', 'arch-extract-competition-
 const CR_SCRIPTS = path.join(CR_SKILL, 'scripts');
 const READS = path.join(FIXTURES, 'reads');
 const READER_AGENT = 'arch-competition-reader';
+// A saved read written at fbb9743a0c, before titles existed.
+const OLD_READ = path.join(READS, 'fbb9743a0c', 'united-states--payroll-tax-filing.yaml');
 
 type ReadKind = 'city' | 'area';
-type ReadCase = 'buffalo' | 'buffalo-rerun' | 'national' | 'ecommerce';
-type PlannedRead = { id: string; query: string; place: string; uule?: string; office: string; bucket: 'service' | 'town'; pages: string[]; urls: { p1: string; p2: string } };
-type UnreadRead = { id: string; query: string; place: string; pages: string[]; reason: string };
+type ReadCase = 'buffalo' | 'national' | 'ecommerce';
+type PlannedRead = { id: string; query: string; place: string; uule?: string; office: string; pages: string[]; urls: { p1: string; p2: string } };
+type UnreadRead = { id: string; query: string; place: string; pages: string[]; reason: 'service_limit' | 'hub_term' };
 type ReadsPlan = { kind: ReadKind; reads: PlannedRead[]; unread: UnreadRead[] };
 type SavedResult = { position: number; page: 1 | 2; host: string; path: string };
 type SavedRead = {
@@ -1610,9 +1613,11 @@ type SavedRead = {
   read_at: string;
   pages: string[];
   results: SavedResult[];
+  titles?: string[];
 };
 type ReadsReport = {
   kind: ReadKind;
+  built: string;
   planned: number;
   ok: number;
   failed: number;
@@ -1623,36 +1628,61 @@ type ReadsReport = {
   unread_pages: Record<string, number>;
   reads: { id: string; file: string; status: 'ok' | 'failed'; failure?: string; pages: string[] }[];
 };
+type Pauses = { load: number; office: number };
+// The library's exports these tests call directly; imported at run time so a missing export fails only its own test.
+type CompetitionReadsLib = {
+  readReport: (run: string) => ReadsReport;
+  pauseLeftMs: (run: string, pauses: Pauses, now: number) => number;
+};
 type TranscriptBlock = { type: string; id?: string; name?: string; input?: Record<string, unknown>; tool_use_id?: string; content?: unknown };
-type TranscriptLine = { type?: string; message?: { role?: string; content?: TranscriptBlock[] | string } };
+type TranscriptLine = { type?: string; timestamp?: string; message?: { role?: string; content?: TranscriptBlock[] | string } };
 
 const READ_CASES: Record<ReadCase, { phrases: CaseName; kind: ReadKind }> = {
   buffalo: { phrases: 'buffalo', kind: 'city' },
-  'buffalo-rerun': { phrases: 'buffalo', kind: 'city' },
   national: { phrases: 'national', kind: 'area' },
   ecommerce: { phrases: 'ecommerce', kind: 'area' }
 };
 
+const crLib = async (): Promise<CompetitionReadsLib> => (await import(path.join(CR_SCRIPTS, 'competition-reads.ts'))) as CompetitionReadsLib;
 const phrasesOf = (name: CaseName): string => recorded(name, 'phrases.yaml');
 const readRun = (name: ReadCase): string => path.join(READS, name, 'run');
 const cr = (script: string, args: string[], input = ''): Run => {
   const result = spawnSync('bun', [path.join(CR_SCRIPTS, script), ...args], { cwd: ROOT, encoding: 'utf8', input });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 };
-const rawPage = (links: string[], footer?: string): string => JSON.stringify(footer === undefined ? { r: links } : { r: links, f: footer });
-const links = (tag: string, page: number): string[] => [1, 2, 3].map((n: number) => `www.${tag}-${page}-${n}.com/`);
+// One page load's raw output: the 4 page-script lines (results 1-3, 4-6, 7-9, 10), each {"r": [[host+path, title], ...]}; a city footer rides on line 1.
+const rawPage = (results: [string, string][], footer?: string, extra: Record<string, number> = {}): string =>
+  [0, 3, 6, 9]
+    .map((start: number) => JSON.stringify({ r: results.slice(start, start === 9 ? 10 : start + 3), ...(start === 0 && footer !== undefined ? { f: footer } : {}), ...extra }))
+    .join('\n');
+const BLOCKED = [1, 2, 3, 4].map(() => JSON.stringify({ b: 1 })).join('\n');
+const pageResults = (tag: string, page: number): [string, string][] =>
+  [1, 2, 3, 4].map((n: number): [string, string] => [`www.${tag}-${page}-${n}.com/path-${n}`, `${tag} result ${page}-${n}`]);
 const placeFooter = (place: string): string => `${place.split(',')[0]}, ${place.split(',')[1]} - Based on your past activity`;
-const normalized = (result: SavedResult): string => `${result.host.replace(/^www\./, '')}${result.path}`.replace(/\/$/, '');
-const savedReads = (run: string): SavedRead[] =>
-  fs.readdirSync(path.join(run, 'reads')).filter((file: string) => file.endsWith('.yaml')).sort().map((file: string) => readYaml<SavedRead>(path.join(run, 'reads', file)));
+const readPath = (runDir: string, id: string): string => path.join(runDir, 'reads', `${id}.yaml`);
 const readFiles = (run: string): Map<string, string> =>
   new Map(fs.readdirSync(path.join(run, 'reads')).map((file: string) => [file, fs.readFileSync(path.join(run, 'reads', file), 'utf8')]));
-const transcriptLines = (name: ReadCase): TranscriptLine[] =>
-  fs.readFileSync(path.join(READS, name, 'session', 'transcript-child.jsonl'), 'utf8').split('\n').filter((line: string) => line !== '').map((line: string) => JSON.parse(line) as TranscriptLine);
+const pageCounts = (entries: readonly { pages: string[] }[]): Record<string, number> =>
+  entries.flatMap((entry) => entry.pages).reduce((counts: Record<string, number>, page: string) => ({ ...counts, [page]: (counts[page] ?? 0) + 1 }), {});
+const transcriptLines = (name: ReadCase): TranscriptLine[] => {
+  const dir = path.join(READS, name, 'session');
+  return fs
+    .readdirSync(dir)
+    .filter((file: string) => /^transcript-child.*\.jsonl$/.test(file))
+    .sort()
+    .flatMap((file: string) => fs.readFileSync(path.join(dir, file), 'utf8').split('\n').filter((line: string) => line !== '').map((line: string) => JSON.parse(line) as TranscriptLine));
+};
 const blocksOf = (line: TranscriptLine): TranscriptBlock[] => (Array.isArray(line.message?.content) ? line.message.content : []);
+const batchesOf = (line: TranscriptLine): TranscriptBlock[] =>
+  blocksOf(line).filter((block: TranscriptBlock) => block.type === 'tool_use' && block.name === 'mcp__claude-in-chrome__browser_batch');
+const setTime = (file: string, ms: number): void => fs.utimesSync(file, new Date(ms), new Date(ms));
 
-function planRun(phrases: string, kind: ReadKind): { run: string; plan: ReadsPlan; stdout: string } {
-  const runDir = tempDir('reads');
+async function currentReads(runDir: string): Promise<SavedRead[]> {
+  const report = (await crLib()).readReport(runDir);
+  return report.reads.map((entry) => readYaml<SavedRead>(path.join(runDir, entry.file)));
+}
+
+function planRun(phrases: string, kind: ReadKind, runDir = tempDir('reads')): { run: string; plan: ReadsPlan; stdout: string } {
   const planned = cr('plan-reads.ts', ['--phrases', phrases, '--kind', kind, '--run', runDir]);
   expect(planned.status, planned.stderr).toBe(0);
   return { run: runDir, plan: readYaml<ReadsPlan>(path.join(runDir, 'reads-plan.yaml')), stdout: planned.stdout };
@@ -1662,11 +1692,18 @@ function savePage(runDir: string, id: string, page: 1 | 2, raw: string): Run {
   return cr('save-page.ts', ['--run', runDir, '--read', id, '--page', String(page)], raw);
 }
 
-function saveRead(runDir: string, read: PlannedRead, footer: string): void {
+function saveRead(runDir: string, read: PlannedRead, footer?: string): void {
   for (const page of [1, 2] as const) {
-    const saved = savePage(runDir, read.id, page, rawPage(links(read.id, page), footer));
+    const saved = savePage(runDir, read.id, page, rawPage(pageResults(read.id, page), footer));
     expect(saved.status, saved.stderr).toBe(0);
   }
+}
+
+// Writes a copy of a saved read under the id of an older query at the same place, as a head-term change leaves it.
+function supersede(runDir: string, read: PlannedRead, query: string): string {
+  const id = `${read.id.split('--')[0]}--${slug(query)}`;
+  fs.writeFileSync(readPath(runDir, id), dump({ ...readYaml<SavedRead>(readPath(runDir, read.id)), id, query }));
+  return readPath(runDir, id);
 }
 
 function toRead(stdout: string): string[] {
@@ -1674,12 +1711,13 @@ function toRead(stdout: string): string[] {
 }
 
 describe('stage 3: reads', () => {
-  test('stages.json lists the reads stage as real (criterion 7)', () => {
+  test('stages.json lists the reads stage as real (criterion 9)', () => {
     const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
     expect(table.stages[2]).toMatchObject({ n: 3, name: 'reads', mode: 'real' });
   });
 
-  test('each recorded case: plan-reads rebuilds the recorded reads plan from the committed phrases, every saved read parses, and report-reads rebuilds the recorded report (criterion 7)', () => {
+  test('each recorded case: plan-reads rebuilds the recorded reads plan from the committed phrases, every current read parses, and report-reads rebuilds the recorded report apart from its built date (criterion 9)', async () => {
+    const { readReport } = await crLib();
     for (const [name, spec] of Object.entries(READ_CASES) as [ReadCase, { phrases: CaseName; kind: ReadKind }][]) {
       const recordedPlan = readYaml<ReadsPlan>(path.join(readRun(name), 'reads-plan.yaml'));
       const { run: runDir, plan: rebuilt } = planRun(phrasesOf(spec.phrases), spec.kind);
@@ -1687,124 +1725,196 @@ describe('stage 3: reads', () => {
       fs.cpSync(path.join(readRun(name), 'reads'), path.join(runDir, 'reads'), { recursive: true });
       const reported = cr('report-reads.ts', ['--run', runDir]);
       expect(reported.status, `${name}: ${reported.stderr}`).toBe(0);
-      expect(readYaml<ReadsReport>(path.join(runDir, 'report.yaml')), `${name}: recorded report is current`).toEqual(
-        readYaml<ReadsReport>(path.join(readRun(name), 'report.yaml'))
-      );
+      const { built: freshBuilt, ...fresh } = readReport(runDir);
+      const { built: keptBuilt, ...kept } = readReport(readRun(name));
+      expect([freshBuilt, keptBuilt].every((built: string) => !Number.isNaN(Date.parse(built))), `${name}: built dates`).toBe(true);
+      expect(fresh, `${name}: recorded report is current`).toEqual(kept);
     }
   });
 
-  test('Buffalo: two fresh runs in one sitting share at least 7 of each read\'s top 8 results, and an office-town read\'s footer names the town (criterion 2)', () => {
-    const first = readYaml<ReadsReport>(path.join(readRun('buffalo'), 'report.yaml'));
-    const second = readYaml<ReadsReport>(path.join(readRun('buffalo-rerun'), 'report.yaml'));
-    for (const report of [first, second]) {
-      expect(report).toMatchObject({ kind: 'city', skipped: 0, stop: null });
-    }
-    expect(second.reads.map((read) => read.id)).toEqual(first.reads.map((read) => read.id));
-    expect(second.reads.map((read) => read.status)).toEqual(first.reads.map((read) => read.status));
-
-    const a = new Map(savedReads(readRun('buffalo')).map((read: SavedRead) => [read.id, read]));
-    const b = new Map(savedReads(readRun('buffalo-rerun')).map((read: SavedRead) => [read.id, read]));
-    const lastFirst = [...a.values()].map((read: SavedRead) => Date.parse(read.read_at)).reduce((x: number, y: number) => Math.max(x, y));
-    const secondTimes = [...b.values()].map((read: SavedRead) => Date.parse(read.read_at));
-    expect(Math.min(...secondTimes), 'rerun starts after run 1 ends (fresh)').toBeGreaterThan(lastFirst);
-    expect(Math.max(...secondTimes) - lastFirst, 'one sitting').toBeLessThan(2 * 60 * 60 * 1000);
-
-    const okInBoth = [...a.keys()].filter((id: string) => a.get(id)!.status === 'ok' && b.get(id)?.status === 'ok');
-    expect(okInBoth.length).toBeGreaterThan(0);
-    for (const id of okInBoth) {
-      const top = (read: SavedRead): string[] => read.results.slice(0, 8).map(normalized);
-      const [x, y] = [top(a.get(id)!), top(b.get(id)!)];
-      const shared = x.filter((entry: string) => y.includes(entry)).length;
-      expect(shared, `${id}: ${x.join(' ')} | ${y.join(' ')}`).toBeGreaterThanOrEqual(Math.min(8, x.length, y.length) - 1);
-    }
-
+  test('Buffalo read plan: per office one home read, then up to read_services_per_office services in office order at the office city; home and city/<city> share one read; the rest are service_limit; a hub off the main office reads is hub_term; no town read; main office first (criterion 2)', () => {
     const phrases = readYaml<Phrases>(phrasesOf('buffalo'));
-    const townPlaces = new Map(phrases.towns.map((town: TownPhrase) => [town.read_place, town.town]));
-    const townReads = [...a.values()].filter((read: SavedRead) => read.status === 'ok' && townPlaces.has(read.place));
-    expect(townReads.some((read: SavedRead) => (read.footer ?? '').includes(townPlaces.get(read.place)!)), 'an ok town read footer names the town').toBe(true);
+    const cap = kwSettings().read_services_per_office.value;
+    const { plan } = planRun(phrasesOf('buffalo'), 'city');
+    const cityOf = (office: OfficePhrases): string => slug(office.read_place.split(',')[0]!);
+    const expected = phrases.offices.flatMap((office: OfficePhrases) => [
+      { office: office.office, place: office.read_place, query: phrases.homepage.term, page: `city/${cityOf(office)}` },
+      ...office.services
+        .slice(0, cap)
+        .map((service: ServicePhrase) => ({ office: office.office, place: office.read_place, query: service.head_term, page: `city/${cityOf(office)}/${service.service}` }))
+    ]);
+    expect(unique(expected.map((entry) => `${entry.place}|${entry.query}`)).length, 'the fixture shares no read inside an office').toBe(expected.length);
+    expect(plan.reads.map((read: PlannedRead) => [read.office, read.place, read.query])).toEqual(expected.map((entry) => [entry.office, entry.place, entry.query]));
+    plan.reads.forEach((read: PlannedRead, index: number) => expect(read.pages, read.id).toContain(expected[index]!.page));
+    expect(plan.reads.length, '3 offices x (1 home read + 10 service reads)').toBe(33);
 
-    const plan = readYaml<ReadsPlan>(path.join(readRun('buffalo'), 'reads-plan.yaml'));
-    const buffaloTowns = plan.reads.filter((read: PlannedRead) => read.office === 'buffalo-ny' && read.bucket === 'town');
-    expect(buffaloTowns.length, 'town reads per office follow the settings limit').toBe(12);
-    expect(plan.unread.filter((read: UnreadRead) => read.reason === 'town_limit').length).toBe(3);
+    const main = phrases.offices[0]!;
+    expect(plan.reads.filter((read: PlannedRead) => read.pages.includes('home')).map((read: PlannedRead) => read.id), 'home shares the main office read').toEqual([plan.reads[0]!.id]);
+    expect(plan.reads[0]!.pages).toEqual(expect.arrayContaining(['home', `city/${cityOf(main)}`]));
+    for (const office of phrases.offices) {
+      expect(plan.reads.filter((read: PlannedRead) => read.pages.includes(`city/${cityOf(office)}`)).map((read: PlannedRead) => read.office)).toEqual([office.office]);
+    }
+    expect([...plan.reads, ...plan.unread].flatMap((entry) => entry.pages).filter((page: string) => page.startsWith('town/')), 'no town read').toEqual([]);
+    for (const read of plan.reads) expect(Object.keys(read), read.id).not.toContain('bucket');
 
-    for (const name of ['buffalo', 'buffalo-rerun'] as const) {
-      for (const line of transcriptLines(name)) {
-        const batches = blocksOf(line).filter((block: TranscriptBlock) => block.type === 'tool_use' && block.name === 'mcp__claude-in-chrome__browser_batch');
-        expect(batches.length, `${name}: one browser batch per message`).toBeLessThanOrEqual(1);
-        for (const batch of batches) {
-          expect((JSON.stringify(batch.input).match(/"navigate"/g) ?? []).length, `${name}: one search per batch`).toBeLessThanOrEqual(1);
-        }
-      }
+    const pagesBy = (reason: UnreadRead['reason']): string[] => plan.unread.filter((entry: UnreadRead) => entry.reason === reason).flatMap((entry: UnreadRead) => entry.pages).sort();
+    expect(pagesBy('service_limit')).toEqual(phrases.offices.flatMap((office: OfficePhrases) => office.services.slice(cap).map((service: ServicePhrase) => `city/${cityOf(office)}/${service.service}`)).sort());
+    const mainReads = plan.reads.filter((read: PlannedRead) => read.office === main.office);
+    const hubs = phrases.pages.filter((page: Page) => page.page.startsWith('service/'));
+    const shared = hubs.filter((hub: Page) => mainReads.some((read: PlannedRead) => read.query === hub.queries[0]));
+    for (const hub of shared) expect(mainReads.find((read: PlannedRead) => read.query === hub.queries[0])!.pages, hub.page).toContain(hub.page);
+    expect(pagesBy('hub_term')).toEqual(hubs.filter((hub: Page) => !shared.includes(hub)).map((hub: Page) => hub.page).sort());
+    expect(pagesBy('hub_term'), 'service/ticks reads "tick exterminator", not the Buffalo ticks term').toContain('service/ticks');
+    expect(plan.unread.length, 'every unread entry has a reason').toBe(plan.unread.filter((entry: UnreadRead) => ['service_limit', 'hub_term'].includes(entry.reason)).length);
+  });
+
+  test('Buffalo recorded run: every planned read saved ok with pages 1 and 2, one title per result and paths under the 200-character cut with one over 80; office boundary gaps 240-300 s inside a sitting; one search per batch (criterion 3)', async () => {
+    const runDir = readRun('buffalo');
+    const plan = readYaml<ReadsPlan>(path.join(runDir, 'reads-plan.yaml'));
+    const report = (await crLib()).readReport(runDir);
+    expect(report).toMatchObject({ kind: 'city', planned: plan.reads.length, ok: plan.reads.length, failed: 0, skipped: 0, stop: null });
+    const reads = await currentReads(runDir);
+    expect(reads.map((read: SavedRead) => read.id).sort()).toEqual(plan.reads.map((read: PlannedRead) => read.id).sort());
+    const lengths: number[] = [];
+    for (const read of reads) {
+      expect(read.results.some((result: SavedResult) => result.page === 1) && read.results.some((result: SavedResult) => result.page === 2), `${read.id}: pages 1 and 2`).toBe(true);
+      expect(read.results.map((result: SavedResult) => result.position)).toEqual(read.results.map((_: SavedResult, index: number) => index + 1));
+      expect(read.titles?.length, `${read.id}: one title per result`).toBe(read.results.length);
+      for (const title of read.titles ?? []) expect(title.trim(), read.id).not.toBe('');
+      lengths.push(...read.results.map((result: SavedResult) => result.path.length));
+    }
+    expect(Math.max(...lengths), 'no saved path reaches the 200-character cut').toBeLessThan(200);
+    expect(Math.max(...lengths), 'a path over 80 characters is saved whole').toBeGreaterThan(80);
+
+    const lines = transcriptLines('buffalo');
+    for (const line of lines) {
+      const batches = batchesOf(line);
+      expect(batches.length, 'one browser batch per message').toBeLessThanOrEqual(1);
+      for (const batch of batches) expect((JSON.stringify(batch.input).match(/"navigate"/g) ?? []).length, 'one search per batch').toBeLessThanOrEqual(1);
+    }
+    const loads = lines.flatMap((line: TranscriptLine) => batchesOf(line).map((batch: TranscriptBlock) => ({ at: Date.parse(line.timestamp!), input: JSON.stringify(batch.input) })));
+    const stopsDir = path.join(runDir, 'stops');
+    const stops = fs.existsSync(stopsDir) ? fs.readdirSync(stopsDir).map((file: string) => Date.parse(readYaml<{ at: string }>(path.join(stopsDir, file)).at)) : [];
+    const savedAt = new Map(reads.map((read: SavedRead) => [read.id, Date.parse(read.read_at)]));
+    const offices = unique(plan.reads.map((read: PlannedRead) => read.office));
+    const gaps = offices.slice(1).flatMap((office: string, index: number) => {
+      const lastSaved = Math.max(...plan.reads.filter((read: PlannedRead) => read.office === offices[index]).map((read: PlannedRead) => savedAt.get(read.id)!));
+      const first = plan.reads.find((read: PlannedRead) => read.office === office)!;
+      const firstLoad = Math.min(...loads.filter((load) => load.input.includes(first.urls.p1)).map((load) => load.at));
+      expect(Number.isFinite(firstLoad), `${office}: first load is in the transcript`).toBe(true);
+      // A CAPTCHA stop plus targeted rerun between the two offices breaks the sitting; that boundary is excluded.
+      return stops.some((at: number) => at > lastSaved && at <= firstLoad) ? [] : [{ office, seconds: (firstLoad - lastSaved) / 1000 }];
+    });
+    expect(gaps.length, 'at least one office boundary inside a sitting').toBeGreaterThan(0);
+    for (const gap of gaps) {
+      expect(gap.seconds, `${gap.office}: gap after the previous office`).toBeGreaterThanOrEqual(240);
+      expect(gap.seconds, `${gap.office}: gap after the previous office`).toBeLessThanOrEqual(300);
     }
   });
 
-  test('a CAPTCHA keeps saved reads, the report counts skipped reads per page, and the targeted route plans only the missing reads (criterion 3)', () => {
+  test('pause before a load: google_load_pause_seconds after the newest saved page; office_pause_seconds when the load is the first of a new office or the newest saved read has no plan entry (criterion 4)', async () => {
+    const { pauseLeftMs } = await crLib();
+    const pauses: Pauses = { load: 30, office: 240 };
+    const now = Date.parse('2026-11-16T12:00:00Z');
+    const { run: empty } = planRun(phrasesOf('buffalo'), 'city');
+    expect(pauseLeftMs(empty, pauses, now), 'first load').toBe(0);
+
     const { run: runDir, plan } = planRun(phrasesOf('buffalo'), 'city');
-    const [r1, r2, r3, bad, blocked] = plan.reads;
-    for (const read of [r1!, r2!, r3!]) saveRead(runDir, read, placeFooter(read.place));
-    const failed = savePage(runDir, bad!.id, 1, rawPage(links(bad!.id, 1), 'Phoenix, Arizona - From your IP address'));
+    const [first, second] = unique(plan.reads.map((read: PlannedRead) => read.office));
+    const own = plan.reads.filter((read: PlannedRead) => read.office === first);
+    for (const read of own.slice(0, -1)) {
+      saveRead(runDir, read, placeFooter(read.place));
+      setTime(readPath(runDir, read.id), now - 100_000);
+    }
+    setTime(readPath(runDir, own.at(-2)!.id), now - 10_000);
+    expect(pauseLeftMs(runDir, pauses, now), 'next read is in the same office').toBe(20_000);
+
+    const last = own.at(-1)!;
+    saveRead(runDir, last, placeFooter(last.place));
+    setTime(readPath(runDir, last.id), now - 10_000);
+    const next = plan.reads.find((read: PlannedRead) => !fs.existsSync(readPath(runDir, read.id)))!;
+    expect(next.office).toBe(second!);
+    expect(pauseLeftMs(runDir, pauses, now), 'first load of the next office').toBe(230_000);
+    expect(pauseLeftMs(runDir, pauses, now + 300_000)).toBe(0);
+    expect(savePage(runDir, next.id, 1, rawPage(pageResults(next.id, 1), placeFooter(next.place))).status).toBe(0);
+    setTime(path.join(runDir, 'pending', `${next.id}.json`), now - 5_000);
+    expect(pauseLeftMs(runDir, pauses, now), 'page 2 of the same read').toBe(25_000);
+
+    const { run: other, plan: otherPlan } = planRun(phrasesOf('buffalo'), 'city');
+    const [a, b] = otherPlan.reads;
+    saveRead(other, a!, placeFooter(a!.place));
+    setTime(readPath(other, a!.id), now - 100_000);
+    setTime(supersede(other, a!, 'old pest phrase'), now - 10_000);
+    expect(b!.place, 'the superseded read sits at the next read place').toBe(a!.place);
+    expect(pauseLeftMs(other, pauses, now), 'a saved read with no plan entry has an unknown office').toBe(230_000);
+  });
+
+  test('a CAPTCHA keeps saved reads, the report counts skipped reads per page, and the targeted route plans only the missing reads, including a read whose head term changed (criterion 5)', () => {
+    const { run: runDir, plan } = planRun(phrasesOf('buffalo'), 'city');
+    const [r0, r1, r2, r3, bad, blocked] = plan.reads;
+    for (const read of [r0!, r1!, r2!, r3!]) saveRead(runDir, read, placeFooter(read.place));
+    const failed = savePage(runDir, bad!.id, 1, rawPage(pageResults(bad!.id, 1), 'Phoenix, Arizona - From your IP address'));
     expect(failed.status, failed.stderr).toBe(0);
-    expect(savePage(runDir, blocked!.id, 1, rawPage(links(blocked!.id, 1), placeFooter(blocked!.place))).status).toBe(0);
-    const stopped = savePage(runDir, blocked!.id, 2, JSON.stringify({ b: 1 }));
+    expect(savePage(runDir, blocked!.id, 1, rawPage(pageResults(blocked!.id, 1), placeFooter(blocked!.place))).status).toBe(0);
+    const stopped = savePage(runDir, blocked!.id, 2, BLOCKED);
     expect(stopped.status, stopped.stderr).toBe(3);
     expect(stopped.stdout).toContain('STOP');
     expect(cr('next-read.ts', ['--run', runDir]).stdout).toContain('STOP');
 
     const before = readFiles(runDir);
-    expect(before.size).toBe(4);
-    const saved = new Set([r1!.id, r2!.id, r3!.id, bad!.id]);
+    expect(before.size).toBe(5);
+    const saved = new Set([r0!.id, r1!.id, r2!.id, r3!.id, bad!.id]);
     const reported = cr('report-reads.ts', ['--run', runDir]);
     expect(reported.status, reported.stderr).toBe(0);
     const report = readYaml<ReadsReport>(path.join(runDir, 'report.yaml'));
-    expect(report).toMatchObject({ planned: plan.reads.length, ok: 3, failed: 1, skipped: plan.reads.length - 4, unread: plan.unread.length });
+    expect(report).toMatchObject({ planned: plan.reads.length, ok: 4, failed: 1, skipped: plan.reads.length - 5, unread: plan.unread.length });
     expect(report.stop?.read).toBe(blocked!.id);
-    const expectedPages: Record<string, number> = {};
-    for (const read of plan.reads.filter((entry: PlannedRead) => !saved.has(entry.id))) {
-      for (const page of read.pages) expectedPages[page] = (expectedPages[page] ?? 0) + 1;
-    }
-    expect(report.skipped_pages).toEqual(expectedPages);
+    expect(report.skipped_pages).toEqual(pageCounts(plan.reads.filter((read: PlannedRead) => !saved.has(read.id))));
+    expect(report.unread_pages, 'unread reads are counted apart from skipped ones').toEqual(pageCounts(plan.unread));
 
     const cleared = cr('clear-stop.ts', ['--run', runDir]);
     expect(cleared.status, cleared.stderr).toBe(0);
     expect(cleared.stdout).toContain('kind: city');
-    const replanned = cr('plan-reads.ts', ['--phrases', phrasesOf('buffalo'), '--kind', 'city', '--run', runDir]);
-    expect(replanned.status, replanned.stderr).toBe(0);
     const missing = plan.reads.filter((read: PlannedRead) => !saved.has(read.id)).map((read: PlannedRead) => read.id).sort();
+    const replanned = planRun(phrasesOf('buffalo'), 'city', runDir);
     expect(toRead(replanned.stdout)).toEqual(missing);
     expect(missing).toContain(blocked!.id);
     expect(missing).not.toContain(bad!.id);
     expect(readFiles(runDir)).toEqual(before);
     expect(cr('next-read.ts', ['--run', runDir]).stdout).not.toContain('STOP');
 
-    const crowded = readYaml<Phrases>(phrasesOf('buffalo'));
-    const office = crowded.offices[0]!;
-    const extra: ServicePhrase[] = Array.from({ length: 16 }, (_, n: number) => ({ service: `extra-${n}`, head_term: `extra pest ${n}`, volume: 1, unknown_volume: false, terms: [`extra pest ${n}`] }));
-    office.services.push(...extra);
-    crowded.pages.push(...extra.map((service: ServicePhrase) => ({ page: `city/buffalo/${service.service}`, queries: [service.head_term] })));
-    const crowdedFile = path.join(tempDir('crowded'), 'phrases.yaml');
-    fs.writeFileSync(crowdedFile, dump(crowded));
-    const { run: crowdedRun, plan: crowdedPlan } = planRun(crowdedFile, 'city');
-    expect(crowdedPlan.unread.some((read: UnreadRead) => read.reason === 'service_limit')).toBe(true);
-    expect(cr('report-reads.ts', ['--run', crowdedRun]).status).toBe(0);
-    const crowdedReport = readYaml<ReadsReport>(path.join(crowdedRun, 'report.yaml'));
-    expect(crowdedReport.skipped, 'unread reads are not skipped').toBe(crowdedPlan.reads.length);
-    for (const read of crowdedPlan.unread.filter((entry: UnreadRead) => entry.reason === 'service_limit')) {
-      for (const page of read.pages) expect(crowdedReport.unread_pages[page], page).toBeGreaterThan(0);
-    }
+    const changed = readYaml<Phrases>(phrasesOf('buffalo'));
+    const service = changed.offices[0]!.services.find((entry: ServicePhrase) => entry.head_term === r3!.query)!;
+    expect(service, 'the fourth read is a main office service read').toBeDefined();
+    const oldTerm = service.head_term;
+    const newTerm = `${service.service} exterminator pinned`;
+    service.head_term = newTerm;
+    changed.pages = changed.pages.map((page: Page) => ({ ...page, queries: page.queries.map((query: string) => (query === oldTerm ? newTerm : query)) }));
+    const changedFile = path.join(tempDir('changed'), 'phrases.yaml');
+    fs.writeFileSync(changedFile, dump(changed));
+    const repinned = planRun(changedFile, 'city', runDir);
+    const pinned = repinned.plan.reads.find((read: PlannedRead) => read.query === newTerm)!;
+    expect(pinned, 'the changed head term is planned').toBeDefined();
+    expect(toRead(repinned.stdout)).toEqual([...missing, pinned.id].sort());
+    expect(readFiles(runDir), 'the superseded read file stays as history').toEqual(before);
+    expect(cr('report-reads.ts', ['--run', runDir]).status).toBe(0);
+    const rereported = readYaml<ReadsReport>(path.join(runDir, 'report.yaml'));
+    expect(rereported.reads.map((entry) => entry.id)).not.toContain(r3!.id);
+    expect(rereported.skipped).toBe(missing.length + 1);
+    for (const page of pinned.pages) expect(rereported.skipped_pages[page], page).toBeGreaterThan(0);
   });
 
-  test('a city read whose footer names another place is saved failed with no footer text; the read place\'s footer saves ok (criterion 4)', () => {
+  test('a city read whose footer names another place is saved failed with no footer text; the read place\'s footer saves ok (criterion 6)', () => {
     const { run: runDir, plan } = planRun(phrasesOf('buffalo'), 'city');
-    const read = plan.reads.find((entry: PlannedRead) => entry.place === 'Buffalo,New York,United States' && entry.query === 'bed bug exterminator')!;
-    expect(read, 'Buffalo office-city read of bed bug exterminator is planned').toBeDefined();
-    const fileOf = path.join(runDir, 'reads', `${read.id}.yaml`);
+    const term = serviceAt(readYaml<Phrases>(phrasesOf('buffalo')), 'buffalo-ny', 'bed-bugs').head_term;
+    const read = plan.reads.find((entry: PlannedRead) => entry.place === 'Buffalo,New York,United States' && entry.query === term)!;
+    expect(read, 'Buffalo office read of the bed bugs head term is planned').toBeDefined();
     const attempt = (p1: string, p2: string | null): SavedRead => {
       fs.rmSync(path.join(runDir, 'reads'), { recursive: true, force: true });
       fs.rmSync(path.join(runDir, 'pending'), { recursive: true, force: true });
-      expect(savePage(runDir, read.id, 1, rawPage(links('a', 1), p1)).status).toBe(0);
-      if (p2 !== null) expect(savePage(runDir, read.id, 2, rawPage(links('a', 2), p2)).status).toBe(0);
-      return readYaml<SavedRead>(fileOf);
+      expect(savePage(runDir, read.id, 1, rawPage(pageResults('a', 1), p1)).status).toBe(0);
+      if (p2 !== null) expect(savePage(runDir, read.id, 2, rawPage(pageResults('a', 2), p2)).status).toBe(0);
+      return readYaml<SavedRead>(readPath(runDir, read.id));
     };
     const phoenix = 'Phoenix, Arizona - From your IP address';
     for (const saved of [attempt(phoenix, null), attempt('Buffalo, New York - From your IP address', phoenix)]) {
@@ -1821,14 +1931,18 @@ describe('stage 3: reads', () => {
     expect(attempt('Buffalo, NY - Based on your past activity', 'Buffalo, NY - Based on your past activity').status).toBe('ok');
   });
 
-  test('national and e-commerce reads carry no uule, location_honored false and no browser location (criterion 5)', () => {
+  test('national and e-commerce reads carry no uule, location_honored false, no browser location and page-1 titles (criterion 7)', async () => {
     for (const name of ['national', 'ecommerce'] as const) {
       const area = readYaml<Phrases>(phrasesOf(name)).area.name;
-      const reads = savedReads(readRun(name));
+      const reads = await currentReads(readRun(name));
       expect(reads.length, name).toBeGreaterThan(0);
       for (const read of reads) {
         expect('uule' in read || 'footer' in read, `${name} ${read.id}`).toBe(false);
         expect(read).toMatchObject({ kind: 'area', location_honored: false, place: area });
+        expect(read.titles?.length, `${name} ${read.id}: one title per result`).toBe(read.results.length);
+        const pageOne = read.results.filter((result: SavedResult) => result.page === 1).map((result: SavedResult) => read.titles![result.position - 1]!);
+        expect(pageOne.length, `${name} ${read.id}: page-1 results`).toBeGreaterThan(0);
+        for (const title of pageOne) expect(title.trim(), `${name} ${read.id}`).not.toBe('');
       }
       expect(readYaml<ReadsReport>(path.join(readRun(name), 'report.yaml'))).toMatchObject({ kind: 'area', skipped: 0, stop: null });
       const browserCalls = new Set<string>();
@@ -1846,15 +1960,15 @@ describe('stage 3: reads', () => {
     const { run: runDir, plan } = planRun(phrasesOf('national'), 'area');
     expect(plan.reads.every((read: PlannedRead) => !('uule' in read) && !read.urls.p1.includes('uule='))).toBe(true);
     const read = plan.reads[0]!;
-    expect(savePage(runDir, read.id, 1, rawPage(links('n', 1), 'Phoenix, Arizona - From your IP address')).status).toBe(0);
-    const saved = readYaml<SavedRead>(path.join(runDir, 'reads', `${read.id}.yaml`));
+    expect(savePage(runDir, read.id, 1, rawPage(pageResults('n', 1), 'Phoenix, Arizona - From your IP address')).status).toBe(0);
+    const saved = readYaml<SavedRead>(readPath(runDir, read.id));
     expect(saved).toMatchObject({ status: 'failed', failure: 'RAW_INVALID', location_honored: false });
     expect(JSON.stringify(saved)).not.toContain('Phoenix');
     expect(cr('plan-reads.ts', ['--phrases', phrasesOf('buffalo'), '--kind', 'area', '--run', tempDir('mismatch')]).stderr).toContain('ROUTE_MISMATCH');
     expect(cr('plan-reads.ts', ['--phrases', phrasesOf('national'), '--kind', 'city', '--run', tempDir('mismatch')]).stderr).toContain('ROUTE_MISMATCH');
   });
 
-  test('the competition-research phase sits after keyword-research and before information-architecture in all three website blueprints and validates (criterion 6)', () => {
+  test('the competition-research phase sits after keyword-research and before information-architecture in all three website blueprints and validates (criterion 8)', () => {
     const skill = extractFrontmatter(fs.readFileSync(path.join(CR_SKILL, 'SKILL.md'), 'utf8')) as {
       model: string;
       agent: string;
@@ -1880,5 +1994,54 @@ describe('stage 3: reads', () => {
       const validated = validateYamlFrontmatter(file, content);
       expect(validated.allowed, `${name}: ${validated.message}`).toBe(true);
     }
+  });
+
+  test('a superseded read file is ignored by the report and the targeted plan; report.yaml lists the current reads and a built date; one unknown key in a saved read, reads plan or report is refused naming competition reads; an fbb9743a0c read without titles and raw output with an extra key parse (criterion 10)', async () => {
+    const { readReport } = await crLib();
+    const { run: runDir, plan } = planRun(phrasesOf('buffalo'), 'city');
+    const [r0, r1] = plan.reads;
+    for (const read of [r0!, r1!]) saveRead(runDir, read, placeFooter(read.place));
+    // The superseded file would not even parse, so a report that read it would fail.
+    const stale = supersede(runDir, r0!, 'old pest phrase');
+    fs.writeFileSync(stale, dump({ ...readYaml<SavedRead>(stale), version: 2 }));
+    const replanned = planRun(phrasesOf('buffalo'), 'city', runDir);
+    expect(toRead(replanned.stdout)).toEqual(plan.reads.slice(2).map((read: PlannedRead) => read.id).sort());
+    const started = Date.now();
+    const reported = cr('report-reads.ts', ['--run', runDir]);
+    expect(reported.status, reported.stderr).toBe(0);
+    const report = readReport(runDir);
+    expect(report.reads.map((entry) => entry.id)).toEqual([r0!.id, r1!.id]);
+    expect(report).toMatchObject({ ok: 2, skipped: plan.reads.length - 2 });
+    expect(Date.parse(report.built), 'built is the report time').toBeGreaterThanOrEqual(started - 1000);
+    expect(Date.parse(report.built)).toBeLessThanOrEqual(Date.now());
+
+    const refused = (result: Run, label: string): void => {
+      expect(result.status, label).toBe(1);
+      expect(result.stderr, label).toContain('competition reads');
+    };
+    fs.writeFileSync(readPath(runDir, r1!.id), dump({ ...readYaml<SavedRead>(readPath(runDir, r1!.id)), version: 2 }));
+    const badRead = cr('report-reads.ts', ['--run', runDir]);
+    refused(badRead, 'saved read with an unknown key');
+    expect(badRead.stderr).toContain('READ_INVALID');
+    fs.writeFileSync(path.join(runDir, 'reads-plan.yaml'), dump({ ...plan, version: 2 }));
+    refused(cr('next-read.ts', ['--run', runDir]), 'reads plan with an unknown key');
+    fs.writeFileSync(path.join(runDir, 'report.yaml'), dump({ ...report, version: 2 }));
+    expect(() => readReport(runDir), 'report with an unknown key').toThrow(/competition reads/);
+
+    const { run: area, plan: areaPlan } = planRun(phrasesOf('national'), 'area');
+    const old = readYaml<SavedRead>(OLD_READ);
+    expect('titles' in old, 'the old read predates titles').toBe(false);
+    expect(areaPlan.reads.map((read: PlannedRead) => read.id)).toContain(old.id);
+    fs.copyFileSync(OLD_READ, readPath(area, old.id));
+    const oldReported = cr('report-reads.ts', ['--run', area]);
+    expect(oldReported.status, oldReported.stderr).toBe(0);
+    expect(readReport(area).reads.map((entry) => entry.id)).toEqual([old.id]);
+
+    const fresh = areaPlan.reads.find((read: PlannedRead) => read.id !== old.id)!;
+    for (const page of [1, 2] as const) {
+      const extra = savePage(area, fresh.id, page, rawPage(pageResults(fresh.id, page), undefined, { x: 1 }));
+      expect(extra.status, `raw page ${page} with an extra key: ${extra.stderr}`).toBe(0);
+    }
+    expect(readYaml<SavedRead>(readPath(area, fresh.id))).toMatchObject({ status: 'ok', titles: [...pageResults(fresh.id, 1), ...pageResults(fresh.id, 2)].map(([, title]) => title) });
   });
 });
