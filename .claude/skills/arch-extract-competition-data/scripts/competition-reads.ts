@@ -27,7 +27,7 @@ import {
   text
 } from '../../arch-research-keywords/scripts/keyword-research';
 import { type Yaml, isRecord } from '../../admin-add-business-records/scripts/business-facts';
-import { AREA_JS, CITY_JS } from './serp-js';
+import { AREA_JS, CITY_JS, checksum } from './serp-js';
 
 export type CompetitionReadsCode =
   | 'ROUTE_MISMATCH'
@@ -36,6 +36,7 @@ export type CompetitionReadsCode =
   | 'READ_UNKNOWN'
   | 'PENDING_MISSING'
   | 'PENDING_INVALID'
+  | 'RAW_INVALID'
   | 'READ_INVALID'
   | 'PLAN_INVALID'
   | 'STOP_INVALID'
@@ -271,6 +272,18 @@ export function pauseLeftMs(run: string, pauses: { load: number; office: number 
   return Math.max(0, newest.at + seconds * 1000 - now);
 }
 
+const WAIT_CAP_MS = 100_000;
+
+// One wait-next call: sleep at most WAIT_CAP_MS, so every call ends under the 120 s default Bash timeout; while pause is left after
+// the sleep, print the wait and the same wait-next command, else the next step (provider-marking PM9).
+export function waitStep(run: string, pauses: { load: number; office: number }, now: number): { sleepMs: number; lines: string[] } {
+  const step = nextStep(run);
+  if (!step.startsWith('read ')) return { sleepMs: 0, lines: [step] };
+  const left = pauseLeftMs(run, pauses, now);
+  const sleepMs = Math.min(left, WAIT_CAP_MS);
+  return { sleepMs, lines: left > sleepMs ? [`wait ${Math.ceil((left - sleepMs) / 1000)}`, nextCommand(run)] : [step] };
+}
+
 export const nextCommand = (run: string): string =>
   `next bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-extract-competition-data/scripts/wait-next.ts" --run ${run}`;
 
@@ -295,14 +308,15 @@ export function nextStep(run: string): string {
 
 // ---------- raw pages (D9, D10) ----------
 
-export type Raw = { type: 'blocked' } | { type: 'invalid'; detail: string } | { type: 'page'; results: LinkTitle[]; footer: string | undefined };
-export type PageOutcome = { type: 'blocked' } | { type: 'failed'; failure: Failure } | { type: 'page'; results: LinkTitle[]; footer: string | undefined };
+export type Raw = { type: 'blocked' } | { type: 'mismatch' } | { type: 'invalid'; detail: string } | { type: 'page'; results: LinkTitle[]; footer: string | undefined };
+export type PageOutcome = { type: 'blocked' } | { type: 'mismatch' } | { type: 'failed'; failure: Failure } | { type: 'page'; results: LinkTitle[]; footer: string | undefined };
 
 class RawShapeError extends Error {}
 
 const SCRIPTS_PER_PAGE = 4;
 
-// The 4 page-script outputs, one per line in order; a city footer rides on line 1 only.
+// The 4 page-script outputs, one per line in order; a city footer rides on line 1 only. A line whose "c" is not the checksum of the
+// rest of its JSON is not what its page script printed: mismatch.
 export function parseRaw(raw: string): Raw {
   const bad: Bad = (where, detail) => {
     throw new RawShapeError(`${where}: ${detail}`);
@@ -316,6 +330,12 @@ export function parseRaw(raw: string): Raw {
     });
     if (outputs.some((output: Yaml) => isRecord(output) && output.b === 1)) return { type: 'blocked' };
     if (outputs.length !== SCRIPTS_PER_PAGE) return bad('', `must be ${SCRIPTS_PER_PAGE} lines, got ${outputs.length}`);
+    const signed = (output: Yaml): boolean => {
+      if (!isRecord(output)) return false;
+      const { c, ...rest } = output;
+      return c === checksum(JSON.stringify(rest));
+    };
+    if (!outputs.every(signed)) return { type: 'mismatch' };
     const parts = outputs.map((output: Yaml, index: number) => RAW_SHAPE(output, `line ${index + 1}`, bad));
     const stray = parts.findIndex((part, index: number) => index > 0 && part.f !== undefined);
     if (stray !== -1) return bad(`line ${stray + 1}.f`, 'the footer rides on line 1 only');
@@ -336,7 +356,8 @@ export function footerNamesPlace(footer: string, place: string): boolean {
 
 export function pageOutcome(kind: ReadKind, place: string, page: 1 | 2, raw: string): PageOutcome {
   const parsed = parseRaw(raw);
-  if (parsed.type !== 'page') return parsed.type === 'blocked' ? parsed : { type: 'failed', failure: 'RAW_INVALID' };
+  if (parsed.type === 'invalid') return { type: 'failed', failure: 'RAW_INVALID' };
+  if (parsed.type !== 'page') return parsed;
   if ((kind === 'area') !== (parsed.footer === undefined)) return { type: 'failed', failure: 'RAW_INVALID' };
   if (page === 1 && parsed.results.length === 0) return { type: 'failed', failure: 'EMPTY' };
   if (parsed.footer !== undefined && !footerNamesPlace(parsed.footer, place)) return { type: 'failed', failure: 'FOOTER_MISMATCH' };
