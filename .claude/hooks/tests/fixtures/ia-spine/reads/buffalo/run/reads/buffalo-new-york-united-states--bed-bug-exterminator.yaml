@@ -39,39 +39,39 @@ results:
     page: 1
     host: pestcontrol-buffalony.com
     path: /index.cfm
-  - position: 8
+  - position: 11
     page: 2
     host: yelp.com
     path: /questions/loc/buffalo-ny/discovered-bites-small-blood-spots-sheets-bed-bug/mirvb63_tu2hKSsrpSOMDQ
-  - position: 9
+  - position: 12
     page: 2
     host: ecoservepest.com
     path: /services/bed-bug-treatment/buffalo-ny
-  - position: 10
+  - position: 13
     page: 2
     host: pestcontrolbuffalony.com
     path: /services/bed-bug-treatment/
-  - position: 11
+  - position: 14
     page: 2
     host: orkin.com
     path: /ask-orkin/cost-of-bed-bugs-extermination-service
-  - position: 12
+  - position: 15
     page: 2
     host: nearbyhunt.com
     path: /ny/buffalo/bed-bug-treatment
-  - position: 13
+  - position: 16
     page: 2
     host: nuisancenomore.com
     path: /lp/buffalo-bed-bug-exterminator
-  - position: 14
+  - position: 17
     page: 2
     host: yelp.com
     path: /questions/loc/buffalo-ny/pets-small-children-prefer-non-toxic-options-buffalo-ny/_Tpf-jXul29VVlpC7ijckg
-  - position: 15
+  - position: 18
     page: 2
     host: bedbugbuffalo.com
     path: /contact-us/
-  - position: 16
+  - position: 19
     page: 2
     host: terminix.com
     path: /bed-bug-control/cost/

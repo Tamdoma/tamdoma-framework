@@ -37,39 +37,39 @@ results:
     page: 1
     host: tezumi.com
     path: /collections/matcha
-  - position: 8
+  - position: 11
     page: 2
     host: tezumi.com
     path: /collections/matcha
-  - position: 9
+  - position: 12
     page: 2
     host: health.com
     path: /nutrition/what-is-matcha
-  - position: 10
+  - position: 13
     page: 2
     host: starbucks.com
     path: /menu/tea/matcha
-  - position: 11
+  - position: 14
     page: 2
     host: youtube.com
     path: /watch
-  - position: 12
+  - position: 15
     page: 2
     host: lexiscleankitchen.com
     path: /matcha-101/
-  - position: 13
+  - position: 16
     page: 2
     host: britannica.com
     path: /topic/matcha
-  - position: 14
+  - position: 17
     page: 2
     host: nm.org
     path: /healthbeat/healthy-tips/nutrition/is-matcha-good-for-you-possible-health-benefits-and-risks
-  - position: 15
+  - position: 18
     page: 2
     host: loveandlemons.com
     path: /matcha-green-tea/
-  - position: 16
+  - position: 19
     page: 2
     host: hgic.clemson.edu
     path: /what-is-matcha-a-guide-to-this-traditional-green-tea-powder/

@@ -38,43 +38,43 @@ results:
     page: 1
     host: fox-pest.com
     path: /locations/new-york/niagara-falls/
-  - position: 8
+  - position: 11
     page: 2
     host: yelp.com
     path: /questions/loc/niagara-falls-ny/bed-bug-services
-  - position: 9
+  - position: 12
     page: 2
     host: orkin.com
     path: /ask-orkin/cost-of-bed-bugs-extermination-service
-  - position: 10
+  - position: 13
     page: 2
     host: envirotechpestcontrol.com
     path: /bed-bug-exterminator-niagara-falls-ny/
-  - position: 11
+  - position: 14
     page: 2
     host: pestcontrol-buffalony.com
     path: /index.cfm
-  - position: 12
+  - position: 15
     page: 2
     host: terminix.com
     path: /bed-bug-control/cost/
-  - position: 13
+  - position: 16
     page: 2
     host: todayshomeowner.com
     path: /near-me/new-york/niagara-falls/pest-control/
-  - position: 14
+  - position: 17
     page: 2
     host: agingcare.com
     path: /questions/where-to-get-help-for-a-bedbug-infestation-487040.htm
-  - position: 15
+  - position: 18
     page: 2
     host: ecoservepest.com
     path: /services/bed-bug-treatment
-  - position: 16
+  - position: 19
     page: 2
     host: epa.gov
     path: /bedbugs/do-it-yourself-bed-bug-control
-  - position: 17
+  - position: 20
     page: 2
     host: buffaloexterminators.com
     path: /

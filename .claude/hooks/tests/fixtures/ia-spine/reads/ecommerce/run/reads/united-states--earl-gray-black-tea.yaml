@@ -40,39 +40,39 @@ results:
     page: 1
     host: health.com
     path: /health-benefits-of-earl-grey-8598609
-  - position: 9
+  - position: 11
     page: 2
     host: artoftea.com
     path: /products/earl-grey-award-winning
-  - position: 10
+  - position: 12
     page: 2
     host: republicoftea.com
     path: /collections/earl-grey-tea
-  - position: 11
+  - position: 13
     page: 2
     host: youtube.com
     path: /watch
-  - position: 12
+  - position: 14
     page: 2
     host: starbucks.com
     path: /menu/product/450/hot
-  - position: 13
+  - position: 15
     page: 2
     host: teawithgary.com
     path: /2024/03/14/earl-grey-vs-black-tea/
-  - position: 14
+  - position: 16
     page: 2
     host: healthline.com
     path: /nutrition/bergamot-tea
-  - position: 15
+  - position: 17
     page: 2
     host: tealeaves.com
     path: /products/imperial-earl-grey-tea
-  - position: 16
+  - position: 18
     page: 2
     host: webmd.com
     path: /diet/earl-grey-tea-is-it-good-for-you
-  - position: 17
+  - position: 19
     page: 2
     host: rishi-tea.com
     path: /products/organic-earl-grey-black-tea

@@ -44,39 +44,39 @@ results:
     page: 1
     host: senbirdtea.com
     path: /collections/sencha-green-tea
-  - position: 10
+  - position: 11
     page: 2
     host: youtube.com
     path: /watch
-  - position: 11
+  - position: 12
     page: 2
     host: cookingforpeanuts.com
     path: /green-tea/
-  - position: 12
+  - position: 13
     page: 2
     host: kettl.co
     path: /collections/sencha-green-tea
-  - position: 13
+  - position: 14
     page: 2
     host: republicoftea.com
     path: /products/sencha-kyoto-full-leaf-loose-green-tea
-  - position: 14
+  - position: 15
     page: 2
     host: rishi-tea.com
     path: /products/organic-sencha-green-tea
-  - position: 15
+  - position: 16
     page: 2
     host: arborteas.com
     path: /products/organic-sencha-green-tea-html
-  - position: 16
+  - position: 17
     page: 2
     host: kusmitea.com
     path: /en/blogs/tea/what-are-the-benefits-of-sencha-green-tea
-  - position: 17
+  - position: 18
     page: 2
     host: fullleafteacompany.com
     path: /products/organic-sencha
-  - position: 18
+  - position: 19
     page: 2
     host: kyotoyamasan-onlinestore.com
     path: /products/organic-senchagreentea-sencha80g

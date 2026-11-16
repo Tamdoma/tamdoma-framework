@@ -44,39 +44,39 @@ results:
     page: 1
     host: whittard.com
     path: /collections/black-tea
-  - position: 10
+  - position: 11
     page: 2
     host: pmc.ncbi.nlm.nih.gov
     path: /articles/PMC6512146/
-  - position: 11
+  - position: 12
     page: 2
     host: amazon.com
     path: /Best-Sellers-Black-Tea/zgbs/grocery/16318411
-  - position: 12
+  - position: 13
     page: 2
     host: brewbuch.com
     path: /types-of-black-tea/
-  - position: 13
+  - position: 14
     page: 2
     host: healthline.com
     path: /nutrition/black-tea-benefits
-  - position: 14
+  - position: 15
     page: 2
     host: goldenmoontea.com
     path: /blogs/tea/106693895-black-tea-the-basics
-  - position: 15
+  - position: 16
     page: 2
     host: reddit.com
     path: /r/tea/comments/1910p9t/can_someone_explain_the_difference_between_black/
-  - position: 16
+  - position: 17
     page: 2
     host: teatulia.com
     path: /tea-varieties/what-is-black-tea.htm
-  - position: 17
+  - position: 18
     page: 2
     host: youtube.com
     path: /watch
-  - position: 18
+  - position: 19
     page: 2
     host: teaforte.com
     path: /collections/gourmet-tea-black-tea

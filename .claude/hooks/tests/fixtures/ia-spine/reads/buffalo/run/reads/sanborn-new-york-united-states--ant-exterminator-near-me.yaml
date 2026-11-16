@@ -42,43 +42,43 @@ results:
     page: 1
     host: mosquitojoe.com
     path: /locations/new-york/erie-county/
-  - position: 9
+  - position: 11
     page: 2
     host: reddit.com
     path: /r/Buffalo/comments/1m43epp/exterminator/
-  - position: 10
+  - position: 12
     page: 2
     host: yelp.com
     path: /questions/loc/buffalo-ny/active-ant-infestation-kitchen-pantry-getting-worse-days/3siOmhhq9G6somzsM4zzmA
-  - position: 11
+  - position: 13
     page: 2
     host: angi.com
     path: /nearme/ant-exterminators/
-  - position: 12
+  - position: 14
     page: 2
     host: nfxterm.com
     path: /niagara-county/sanborn-ny-pest-control-services/
-  - position: 13
+  - position: 15
     page: 2
     host: pestcontrolbuffalony.com
     path: /services/ant-control/
-  - position: 14
+  - position: 16
     page: 2
     host: ecoservepest.com
     path: /pest-control-buffalo
-  - position: 15
+  - position: 17
     page: 2
     host: reddit.com
     path: /r/Buffalo/comments/1wmd5xu/pest_control_recs/
-  - position: 16
+  - position: 18
     page: 2
     host: empirestateexterminating.com
     path: /ant-control
-  - position: 17
+  - position: 19
     page: 2
     host: amherstexterminators.com
     path: /buffalo-carpenter-ant-control/
-  - position: 18
+  - position: 20
     page: 2
     host: prostarpest.com
     path: /ant-control

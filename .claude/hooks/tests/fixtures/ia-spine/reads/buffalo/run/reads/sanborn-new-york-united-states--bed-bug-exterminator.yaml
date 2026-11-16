@@ -42,43 +42,43 @@ results:
     page: 1
     host: orkin.com
     path: /ask-orkin/cost-of-bed-bugs-extermination-service
-  - position: 9
+  - position: 11
     page: 2
     host: pestcontrol-buffalony.com
     path: /index.cfm
-  - position: 10
+  - position: 12
     page: 2
     host: yelp.com
     path: /questions/loc/buffalo-ny/discovered-bites-small-blood-spots-sheets-bed-bug/mirvb63_tu2hKSsrpSOMDQ
-  - position: 11
+  - position: 13
     page: 2
     host: pestcrews.com
     path: /bed-bug-treatment/ny/niagara-falls-ny
-  - position: 12
+  - position: 14
     page: 2
     host: terminix.com
     path: /bed-bug-control/cost/
-  - position: 13
+  - position: 15
     page: 2
     host: advancedexterminatingwny.com
     path: /bedbugcontrol
-  - position: 14
+  - position: 16
     page: 2
     host: buffaloexterminators.com
     path: /
-  - position: 15
+  - position: 17
     page: 2
     host: epa.gov
     path: /bedbugs/do-it-yourself-bed-bug-control
-  - position: 16
+  - position: 18
     page: 2
     host: bedbugbuffalo.com
     path: /bed-bug-heat-treatment/
-  - position: 17
+  - position: 19
     page: 2
     host: agingcare.com
     path: /questions/where-to-get-help-for-a-bedbug-infestation-487040.htm
-  - position: 18
+  - position: 20
     page: 2
     host: orkin.com
     path: /pest-control/bed-bugs

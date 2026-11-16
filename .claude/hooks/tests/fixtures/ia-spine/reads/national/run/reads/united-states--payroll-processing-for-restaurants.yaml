@@ -40,43 +40,43 @@ results:
     page: 1
     host: gusto.com
     path: /product/solutions/industry/restaurant
-  - position: 9
+  - position: 11
     page: 2
     host: netsuite.com
     path: /portal/resource/articles/accounting/restaurant-payroll.shtml
-  - position: 10
+  - position: 12
     page: 2
     host: paycor.com
     path: /resource-center/articles/best-restaurant-payroll-software/
-  - position: 11
+  - position: 13
     page: 2
     host: workforcepayhub.com
     path: /payroll/payroll-for-restaurants
-  - position: 12
+  - position: 14
     page: 2
     host: workstream.us
     path: /blog/payroll-software-fast-food-restaurants
-  - position: 13
+  - position: 15
     page: 2
     host: patriotsoftware.com
     path: /industries/restaurant-payroll-software/
-  - position: 14
+  - position: 16
     page: 2
     host: youtube.com
     path: /watch
-  - position: 15
+  - position: 17
     page: 2
     host: altametrics.com
     path: /highest-paying-fast-food-jobs/payroll-processing-services.html
-  - position: 16
+  - position: 18
     page: 2
     host: blog.clover.com
     path: /best-restaurant-payroll-software
-  - position: 17
+  - position: 19
     page: 2
     host: restaurant365.com
     path: /blog/the-guide-to-payroll-software-for-restaurants/
-  - position: 18
+  - position: 20
     page: 2
     host: premierpayrollny.com
     path: /restaurant-payroll-services/

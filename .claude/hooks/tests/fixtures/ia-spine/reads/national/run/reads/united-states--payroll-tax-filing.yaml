@@ -40,39 +40,39 @@ results:
     page: 1
     host: tax.ny.gov
     path: /bus/wt/file_methods.htm
-  - position: 9
+  - position: 11
     page: 2
     host: irs.gov
     path: /newsroom/filing-payroll-taxes-electronically-is-a-smart-business-move
-  - position: 10
+  - position: 12
     page: 2
     host: paycom.com
     path: /resources/blog/how-to-calculate-payroll-taxes/
-  - position: 11
+  - position: 13
     page: 2
     host: youtube.com
     path: /watch
-  - position: 12
-    page: 2
-    host: paychex.com
-    path: /articles/payroll-taxes/employers-guide-to-payroll-taxes
-  - position: 13
-    page: 2
-    host: www1.state.nj.us
-    path: /TYTR_BusinessFilings/jsp/common/Login.jsp
   - position: 14
     page: 2
     host: paychex.com
-    path: /video/employer-payroll-taxes
+    path: /articles/payroll-taxes/employers-guide-to-payroll-taxes
   - position: 15
+    page: 2
+    host: www1.state.nj.us
+    path: /TYTR_BusinessFilings/jsp/common/Login.jsp
+  - position: 16
+    page: 2
+    host: paychex.com
+    path: /video/employer-payroll-taxes
+  - position: 17
     page: 2
     host: ssa.gov
     path: /employer/
-  - position: 16
+  - position: 18
     page: 2
     host: tax.thomsonreuters.com
     path: /news/after-the-midterms-payroll-turns-to-year-end-tax-changes-and-2027-compliance/
-  - position: 17
+  - position: 19
     page: 2
     host: irs.gov
     path: /businesses/small-businesses-self-employed/employment-tax-due-dates

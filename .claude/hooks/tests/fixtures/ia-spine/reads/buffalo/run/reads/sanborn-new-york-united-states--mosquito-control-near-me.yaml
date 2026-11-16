@@ -46,43 +46,43 @@ results:
     page: 1
     host: lawndoctor.com
     path: /
-  - position: 10
+  - position: 11
     page: 2
     host: mosquito-authority.com
     path: /
-  - position: 11
+  - position: 12
     page: 2
     host: mosquitohunters.com
     path: /buffalo-ny/
-  - position: 12
+  - position: 13
     page: 2
     host: reddit.com
     path: /r/Buffalo/comments/c2pdqj/is_a_mosquito_service_worth_it/
-  - position: 13
+  - position: 14
     page: 2
     host: mosquitojoe.com
     path: /
-  - position: 14
+  - position: 15
     page: 2
     host: theknoble.org
     path: /mosquito-control
-  - position: 15
+  - position: 16
     page: 2
     host: ecoservepest.com
     path: /services/tick-and-mosquito-control
-  - position: 16
+  - position: 17
     page: 2
     host: nearbyhunt.com
     path: /ny/buffalo/mosquito-treatment
-  - position: 17
+  - position: 18
     page: 2
     host: prostarpest.com
     path: /mosquito-control
-  - position: 18
+  - position: 19
     page: 2
     host: aptivepestcontrol.com
     path: /
-  - position: 19
+  - position: 20
     page: 2
     host: m.yelp.com
     path: /search

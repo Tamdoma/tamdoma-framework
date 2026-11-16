@@ -36,39 +36,39 @@ results:
     page: 1
     host: shrm.org
     path: /topics-tools/news/talent-acquisition/new-employee-onboarding-guide-talent-acquisition
-  - position: 8
+  - position: 11
     page: 2
     host: admin.hr.ufl.edu
     path: /hiring/onboarding/staff/six-month-checklist-best-practices-for-onboarding-new-employees/
-  - position: 9
+  - position: 12
     page: 2
     host: servicenow.com
     path: /products/hr-service-delivery/what-is-onboarding.html
-  - position: 10
+  - position: 13
     page: 2
     host: indeed.com
     path: /hire/c/info/new-hire-onboarding-checklist
-  - position: 11
+  - position: 14
     page: 2
     host: business.linkedin.com
     path: /hire/resources/hr-glossary/onboarding-process
-  - position: 12
+  - position: 15
     page: 2
     host: hr.uw.edu
     path: /talent/onboarding-and-training/new-employee-onboarding/
-  - position: 13
+  - position: 16
     page: 2
     host: reddit.com
     path: /r/managers/comments/1poisfv/whats_your_usual_onboarding_process_for_your_new/
-  - position: 14
+  - position: 17
     page: 2
     host: canva.com
     path: /collection/employee-onboarding/
-  - position: 15
+  - position: 18
     page: 2
     host: 360learning.com
     path: /blog/onboarding-templates-and-checklists/
-  - position: 16
+  - position: 19
     page: 2
     host: resources.workable.com
     path: /tutorial/what-is-onboarding

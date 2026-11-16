@@ -46,39 +46,39 @@ results:
     page: 1
     host: attic-rat.com
     path: /Buffalo-NY.php
-  - position: 10
+  - position: 11
     page: 2
     host: yelp.com
     path: /questions/loc/buffalo-ny/rat-exterminator-services
-  - position: 11
+  - position: 12
     page: 2
     host: angi.com
     path: /articles/how-much-does-rat-exterminator-cost.htm
-  - position: 12
+  - position: 13
     page: 2
     host: buffalorodent.com
     path: /
-  - position: 13
+  - position: 14
     page: 2
     host: prostarpest.com
     path: /buffalo-rodent-control
-  - position: 14
+  - position: 15
     page: 2
     host: pestcontrolbuffalony.com
     path: /services/rat-control/
-  - position: 15
+  - position: 16
     page: 2
     host: ecoservepest.com
     path: /services/rodent-control
-  - position: 16
+  - position: 17
     page: 2
     host: pestcontrol-buffalony.com
     path: /index.cfm
-  - position: 17
+  - position: 18
     page: 2
     host: quora.com
     path: /Can-you-get-rid-of-a-mouse-and-or-rat-infestation-without-hiring-an-exterminator
-  - position: 18
+  - position: 19
     page: 2
     host: buffaloexterminators.com
     path: /
