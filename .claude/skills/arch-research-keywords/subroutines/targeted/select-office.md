@@ -15,7 +15,7 @@ Plan a local keyword run limited to one office, in its own run folder, so the ex
 cd "$(git rev-parse --show-toplevel)" && mkdir -p <rel run>/answers && cp -n <rel deliverable_dir>/answers/* <rel run>/answers/
 ```
 
-5. Run, adding `--head-terms <run>/head-terms.yaml` when that file exists:
+5. Run, adding `--head-terms <run>/head-terms.yaml` when this request supplies `inputs.head_terms`:
 
 ```bash
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-research-keywords/scripts/plan-keywords.ts" --business <business_data_path> --route local --serp-list <serp_list> --ads-list <ads_list> --out <run> --office <office> [--head-terms <run>/head-terms.yaml]
