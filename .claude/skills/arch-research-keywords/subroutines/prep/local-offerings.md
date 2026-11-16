@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Plan the keyword run for a local business: offerings from service records, one area per office, towns from geo-area records, and homepage region candidates.
+Plan the keyword run for a local business: offerings from service records, one area per office, geo areas from geo-area records resolved against the Ads location list, and homepage region candidates.
 
 ## Procedure
 

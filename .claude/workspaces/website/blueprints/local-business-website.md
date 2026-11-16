@@ -762,7 +762,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/`
 
 **Output:**
-- `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`: head terms per service and office place, the homepage term, town phrases and page queries
+- `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`: head terms per service and office place, the homepage term, geo-area volumes (no town phrases or town pages) and page queries
 
 **DataForSEO cost:** The skill calls the paid DataForSEO `keyword-ideas` and `search-volume` commands, so both DataForSEO names must be in the project `.env`. Every call carries `--max-cost` set to `max_cost_usd_per_call` in the skill settings ($1.00). A rerun reuses the saved answers in the run folder at $0. The execution log records the spend.
 

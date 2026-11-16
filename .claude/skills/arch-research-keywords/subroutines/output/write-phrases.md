@@ -12,10 +12,10 @@ Build `phrases.yaml` from the plan, candidates, groups and saved answers, and wr
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-research-keywords/scripts/build-phrases.ts" --plan <run>/plan.yaml --candidates <run>/candidates.yaml --groups <run>/groups.yaml --answers <run>/answers --out <run>
 ```
 
-2. Exit 0 writes `<run>/phrases.yaml`. Stdout lines start with `unfit:`, `refused region:` or `unresolved town:`.
+2. Exit 0 writes `<run>/phrases.yaml`. Stdout shows `homepage:` and `pages:`, and lines that start with `unfit:`, `refused region:` or `unresolved geo area:`.
 3. Write the execution log at `outputs.log_path`:
    - Frontmatter: `skill: arch-research-keywords`, `result: DONE`, `coverage: complete`.
-   - Body: the area line, the DataForSEO cost lines, and the `build-phrases.ts` stdout copied whole (unfit terms with reasons, refused regions, unresolved towns).
+   - Body: the area line, the DataForSEO cost lines, and the `build-phrases.ts` stdout copied whole (unfit terms with reasons, refused regions, unresolved geo areas).
 
 ## Output
 
