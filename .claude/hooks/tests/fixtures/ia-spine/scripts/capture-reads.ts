@@ -94,7 +94,7 @@ const SCRIPT_REL = '.claude/hooks/tests/fixtures/ia-spine/scripts/capture-reads.
 // never reads the recordings it is producing (lesson 206).
 const STRIP_RELS: readonly string[] = ['.claude/hooks/tests/fixtures/ia-spine', '.claude/hooks/tests/ia-spine.test.ts'];
 
-type ToolUse = { type: string; name?: string; input?: { actions?: { name: string }[] } };
+type ToolUse = { type: string; id?: string; name?: string; input?: { actions?: { name: string }[] } };
 type ChildLine = { message?: { content?: ToolUse[] | string } };
 
 interface ReadsMeta {
@@ -209,13 +209,15 @@ function firstReaderBrowserCapture(captureDir: string): string {
 }
 
 function googlePageLoads(transcript: string): number {
-  const blocks: ToolUse[] = fs
+  const raw: ToolUse[] = fs
     .readFileSync(transcript, 'utf8')
     .split('\n')
     .filter((line: string) => line.trim() !== '')
     .map((line: string) => JSON.parse(line) as ChildLine)
     .flatMap((line: ChildLine) => (Array.isArray(line.message?.content) ? line.message.content : []))
     .filter((block: ToolUse) => block.type === 'tool_use');
+  // The transcript repeats some calls in api-request-blob lines; count each tool_use id once.
+  const blocks = [...new Map(raw.map((block: ToolUse) => [block.id, block])).values()];
   const navigates = blocks.filter((block: ToolUse) => block.name === 'mcp__claude-in-chrome__navigate').length;
   const batched = blocks
     .filter((block: ToolUse) => block.name === 'mcp__claude-in-chrome__browser_batch')
