@@ -1,0 +1,94 @@
+id: buffalo-new-york-united-states--mosquito-mosquito-control
+query: mosquito mosquito control
+place: Buffalo,New York,United States
+uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Buffalo, New York
+status: ok
+read_at: '2026-11-16T20:24:33.776Z'
+pages:
+  - city/buffalo/mosquitoes
+  - service/mosquitoes
+results:
+  - position: 1
+    page: 1
+    host: cdc.gov
+    path: /mosquitoes/mosquito-control/mosquito-control-at-home.html
+  - position: 2
+    page: 1
+    host: mosquito.org
+    path: /mosquito-control/
+  - position: 3
+    page: 1
+    host: dec.ny.gov
+    path: /environmental-protection/pesticides/special-initiatives/mosquito-control
+  - position: 4
+    page: 1
+    host: epa.gov
+    path: /mosquitocontrol
+  - position: 5
+    page: 1
+    host: diypestcontrol.com
+    path: /flying-insect-control-products/how-get-rid-mosquitoes
+  - position: 6
+    page: 1
+    host: extension.umd.edu
+    path: /resource/controlling-mosquitoes
+  - position: 7
+    page: 1
+    host: en.wikipedia.org
+    path: /wiki/Mosquito_control
+  - position: 8
+    page: 2
+    host: reddit.com
+    path: /r/homeowners/comments/1lpgfrl/give_me_your_best_mosquito_control_methods/
+  - position: 9
+    page: 2
+    host: en.wikipedia.org
+    path: /wiki/Mosquito_control
+  - position: 10
+    page: 2
+    host: terminix.com
+    path: /mosquito-control/
+  - position: 11
+    page: 2
+    host: blog.nwf.org
+    path: /2020/09/what-you-need-to-know-before-spraying-for-mosquitoes/
+  - position: 12
+    page: 2
+    host: cdc.gov
+    path: /mosquitoes/mosquito-control/mosquito-control-programs.html
+  - position: 13
+    page: 2
+    host: solutionsstores.com
+    path: /mosquitoes
+  - position: 14
+    page: 2
+    host: calloways.com
+    path: /products/mosquito-control-solutions/
+  - position: 15
+    page: 2
+    host: entomology.ces.ncsu.edu
+    path: /mosquito-control-around-homes-and-in-communities/
+  - position: 16
+    page: 2
+    host: foxnews.com
+    path: /tech/ai-mosquito-trap-targets-deadly-dengue-outbreak
+titles:
+  - Mosquito Control at Home
+  - Mosquito Control
+  - Mosquito Control - NYSDEC - NY.Gov
+  - Mosquito Control | US EPA
+  - Mosquito Control Products for Yard & Home
+  - Controlling Mosquitoes | University of Maryland Extension
+  - Mosquito control
+  - 'Give me your best mosquito control methods : r/homeowners'
+  - Mosquito control
+  - 'Mosquito Control & Treatment: Yard Spraying Services'
+  - What You Need to Know Before Spraying for Mosquitoes
+  - What Mosquito Control Programs Do
+  - 'Mosquito Control: How to Get Rid of Mosquitoes'
+  - Mosquito Control Products
+  - Mosquito Control Around Homes and in Communities
+  - AI mosquito trap targets deadly dengue outbreak

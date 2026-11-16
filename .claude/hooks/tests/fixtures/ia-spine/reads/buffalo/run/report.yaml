@@ -1,0 +1,196 @@
+kind: city
+built: '2026-11-16T21:14:33.773Z'
+planned: 33
+ok: 32
+failed: 1
+skipped: 0
+unread: 8
+stop: null
+skipped_pages: {}
+unread_pages:
+  city/buffalo/flies: 1
+  city/buffalo/ticks: 1
+  city/niagara-falls/flies: 1
+  city/niagara-falls/ticks: 1
+  city/sanborn/flies: 1
+  city/sanborn/ticks: 1
+  service/flies: 1
+  service/ticks: 1
+reads:
+  - id: buffalo-new-york-united-states--pest-control
+    file: reads/buffalo-new-york-united-states--pest-control.yaml
+    status: ok
+    pages:
+      - home
+      - city/buffalo
+  - id: buffalo-new-york-united-states--bed-bug-control
+    file: reads/buffalo-new-york-united-states--bed-bug-control.yaml
+    status: ok
+    pages:
+      - city/buffalo/bed-bugs
+      - service/bed-bugs
+  - id: buffalo-new-york-united-states--pest-and-rodent-control-near-me
+    file: reads/buffalo-new-york-united-states--pest-and-rodent-control-near-me.yaml
+    status: ok
+    pages:
+      - city/buffalo/rodents
+      - service/rodents
+  - id: buffalo-new-york-united-states--carpenter-ant-control
+    file: reads/buffalo-new-york-united-states--carpenter-ant-control.yaml
+    status: ok
+    pages:
+      - city/buffalo/ants
+      - service/ants
+  - id: buffalo-new-york-united-states--bee-exterminator-near-me
+    file: reads/buffalo-new-york-united-states--bee-exterminator-near-me.yaml
+    status: ok
+    pages:
+      - city/buffalo/bees
+      - service/bees
+  - id: buffalo-new-york-united-states--cockroach-exterminator
+    file: reads/buffalo-new-york-united-states--cockroach-exterminator.yaml
+    status: ok
+    pages:
+      - city/buffalo/cockroaches
+      - service/cockroaches
+  - id: buffalo-new-york-united-states--wasp-nest-disposal
+    file: reads/buffalo-new-york-united-states--wasp-nest-disposal.yaml
+    status: ok
+    pages:
+      - city/buffalo/wasps
+      - service/wasps
+  - id: buffalo-new-york-united-states--mouse-pest-control
+    file: reads/buffalo-new-york-united-states--mouse-pest-control.yaml
+    status: ok
+    pages:
+      - city/buffalo/mice
+      - service/mice
+  - id: buffalo-new-york-united-states--mosquito-mosquito-control
+    file: reads/buffalo-new-york-united-states--mosquito-mosquito-control.yaml
+    status: ok
+    pages:
+      - city/buffalo/mosquitoes
+      - service/mosquitoes
+  - id: buffalo-new-york-united-states--pest-control-for-rats
+    file: reads/buffalo-new-york-united-states--pest-control-for-rats.yaml
+    status: ok
+    pages:
+      - city/buffalo/rats
+      - service/rats
+  - id: buffalo-new-york-united-states--exterminator-and-fleas
+    file: reads/buffalo-new-york-united-states--exterminator-and-fleas.yaml
+    status: ok
+    pages:
+      - city/buffalo/fleas
+      - service/fleas
+  - id: niagara-falls-new-york-united-states--pest-control
+    file: reads/niagara-falls-new-york-united-states--pest-control.yaml
+    status: ok
+    pages:
+      - city/niagara-falls
+  - id: niagara-falls-new-york-united-states--bed-bug-control
+    file: reads/niagara-falls-new-york-united-states--bed-bug-control.yaml
+    status: ok
+    pages:
+      - city/niagara-falls/bed-bugs
+  - id: niagara-falls-new-york-united-states--bee-and-pest-control
+    file: reads/niagara-falls-new-york-united-states--bee-and-pest-control.yaml
+    status: ok
+    pages:
+      - city/niagara-falls/bees
+  - id: niagara-falls-new-york-united-states--pest-and-rodent-control-near-me
+    file: reads/niagara-falls-new-york-united-states--pest-and-rodent-control-near-me.yaml
+    status: ok
+    pages:
+      - city/niagara-falls/rodents
+  - id: niagara-falls-new-york-united-states--ant-control
+    file: reads/niagara-falls-new-york-united-states--ant-control.yaml
+    status: ok
+    pages:
+      - city/niagara-falls/ants
+  - id: niagara-falls-new-york-united-states--bee-wasp-control
+    file: reads/niagara-falls-new-york-united-states--bee-wasp-control.yaml
+    status: ok
+    pages:
+      - city/niagara-falls/wasps
+  - id: niagara-falls-new-york-united-states--best-exterminator-for-mice
+    file: reads/niagara-falls-new-york-united-states--best-exterminator-for-mice.yaml
+    status: ok
+    pages:
+      - city/niagara-falls/mice
+  - id: niagara-falls-new-york-united-states--cockroach-exterminator
+    file: reads/niagara-falls-new-york-united-states--cockroach-exterminator.yaml
+    status: ok
+    pages:
+      - city/niagara-falls/cockroaches
+  - id: niagara-falls-new-york-united-states--best-backyard-mosquito-control
+    file: reads/niagara-falls-new-york-united-states--best-backyard-mosquito-control.yaml
+    status: ok
+    pages:
+      - city/niagara-falls/mosquitoes
+  - id: niagara-falls-new-york-united-states--exterminators-near-me-for-rats
+    file: reads/niagara-falls-new-york-united-states--exterminators-near-me-for-rats.yaml
+    status: ok
+    pages:
+      - city/niagara-falls/rats
+  - id: niagara-falls-new-york-united-states--exterminator-and-fleas
+    file: reads/niagara-falls-new-york-united-states--exterminator-and-fleas.yaml
+    status: ok
+    pages:
+      - city/niagara-falls/fleas
+  - id: sanborn-new-york-united-states--pest-control
+    file: reads/sanborn-new-york-united-states--pest-control.yaml
+    status: ok
+    pages:
+      - city/sanborn
+  - id: sanborn-new-york-united-states--bed-bug-control
+    file: reads/sanborn-new-york-united-states--bed-bug-control.yaml
+    status: ok
+    pages:
+      - city/sanborn/bed-bugs
+  - id: sanborn-new-york-united-states--24-hour-bee-removal-near-me
+    file: reads/sanborn-new-york-united-states--24-hour-bee-removal-near-me.yaml
+    status: failed
+    failure: RAW_INVALID
+    pages:
+      - city/sanborn/bees
+  - id: sanborn-new-york-united-states--ant-control
+    file: reads/sanborn-new-york-united-states--ant-control.yaml
+    status: ok
+    pages:
+      - city/sanborn/ants
+  - id: sanborn-new-york-united-states--mice-control
+    file: reads/sanborn-new-york-united-states--mice-control.yaml
+    status: ok
+    pages:
+      - city/sanborn/mice
+  - id: sanborn-new-york-united-states--best-rodent-control-near-me
+    file: reads/sanborn-new-york-united-states--best-rodent-control-near-me.yaml
+    status: ok
+    pages:
+      - city/sanborn/rodents
+  - id: sanborn-new-york-united-states--bald-faced-hornet-nest-removal
+    file: reads/sanborn-new-york-united-states--bald-faced-hornet-nest-removal.yaml
+    status: ok
+    pages:
+      - city/sanborn/wasps
+  - id: sanborn-new-york-united-states--best-mosquito-control
+    file: reads/sanborn-new-york-united-states--best-mosquito-control.yaml
+    status: ok
+    pages:
+      - city/sanborn/mosquitoes
+  - id: sanborn-new-york-united-states--exterminators-near-me-for-rats
+    file: reads/sanborn-new-york-united-states--exterminators-near-me-for-rats.yaml
+    status: ok
+    pages:
+      - city/sanborn/rats
+  - id: sanborn-new-york-united-states--cockroach-extermination-services
+    file: reads/sanborn-new-york-united-states--cockroach-extermination-services.yaml
+    status: ok
+    pages:
+      - city/sanborn/cockroaches
+  - id: sanborn-new-york-united-states--exterminator-and-fleas
+    file: reads/sanborn-new-york-united-states--exterminator-and-fleas.yaml
+    status: ok
+    pages:
+      - city/sanborn/fleas
