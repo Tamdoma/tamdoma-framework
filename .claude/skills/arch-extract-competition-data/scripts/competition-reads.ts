@@ -275,13 +275,14 @@ export function pauseLeftMs(run: string, pauses: { load: number; office: number 
 const WAIT_CAP_MS = 100_000;
 
 // One wait-next call: sleep at most WAIT_CAP_MS, so every call ends under the 120 s default Bash timeout; while pause is left after
-// the sleep, print the wait and the same wait-next command, else the next step (provider-marking PM9).
+// the sleep, print the wait and the same wait-next command, else the next step (provider-marking PM9). The wait line says to run the
+// command at once: a bare "wait 140" made the reader sleep 140 s itself, past the timeout (capture 17).
 export function waitStep(run: string, pauses: { load: number; office: number }, now: number): { sleepMs: number; lines: string[] } {
   const step = nextStep(run);
   if (!step.startsWith('read ')) return { sleepMs: 0, lines: [step] };
   const left = pauseLeftMs(run, pauses, now);
   const sleepMs = Math.min(left, WAIT_CAP_MS);
-  return { sleepMs, lines: left > sleepMs ? [`wait ${Math.ceil((left - sleepMs) / 1000)}`, nextCommand(run)] : [step] };
+  return { sleepMs, lines: left > sleepMs ? [`wait ${Math.ceil((left - sleepMs) / 1000)} s left: run the next command now, unchanged, with no sleep; it does the waiting`, nextCommand(run)] : [step] };
 }
 
 export const nextCommand = (run: string): string =>
