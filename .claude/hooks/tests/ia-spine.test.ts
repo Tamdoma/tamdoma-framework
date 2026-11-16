@@ -40,6 +40,7 @@ import searchVolume from '../../../integrations/dataforseo/commands/search-volum
 import { fingerprintTask, setDataforseoRuntimeForTests } from '../../../integrations/dataforseo/shared';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
+import { readSettings } from '../../skills/arch-research-keywords/scripts/keyword-research';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const FIXTURES = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'ia-spine');
@@ -393,10 +394,11 @@ const SEARCH_VOLUME_ENDPOINT = 'keywords_data/google_ads/search_volume/live';
 type Route = 'local' | 'national' | 'ecommerce';
 type CaseName = 'buffalo' | 'national' | 'ecommerce';
 type Area = { name: string; ads_location_code: number; location_honored: boolean };
-type Offering = { slug: string; name: string; record_phrase: string; seeds: string[] };
-type SlugTerm = { slug: string; term: string };
-type PlanOffice = { office: string; read_place: string; ads_location_code: number; uule?: string; city_phrases: SlugTerm[] };
-type PlanGeo = { office: string; area: string; ads_location_code: number | null; location_type: string | null };
+type Offering = { service: string; name: string; record_phrase: string; seeds: string[] };
+type ServiceTerm = { service: string; term: string };
+type PlanOffice = { office: string; read_place: string; ads_location_code: number; uule?: string; city_phrases: ServiceTerm[] };
+type PlanGeo = { office: string; area: string };
+type Pin = { service: string; office: string; term: string };
 type Plan = {
   route: Route;
   area: Area;
@@ -406,8 +408,9 @@ type Plan = {
   regions: { region: string; phrase: string }[];
   refused_regions: { region: string; office_city: string }[];
   geo_areas: PlanGeo[];
-  head_terms: SlugTerm[];
+  pins: Pin[];
 };
+type Overrides = { pins: Record<string, Record<string, string>> };
 type IdeasTask = { keywords: string[]; location_code: number; language_code: string };
 type Candidates = { terms: string[] };
 type Groups = { assignments: Record<string, string[]>; unfit: { term: string; reason: string }[]; provider?: Record<string, string[]> };
@@ -420,12 +423,11 @@ type ServicePhrase = {
   city_phrase: boolean;
   pinned: boolean;
   unsure: Unsure[];
-  terms: string[];
+  terms: { term: string; volume: number | null }[];
 };
 type OfficePhrases = { office: string; read_place: string; uule?: string; services: ServicePhrase[] };
-type GeoPhrase = PlanGeo & { volume: number | null; eligible: boolean; reason: string };
 type Page = { page: string; queries: string[] };
-type Phrases = { area: Area; offices: OfficePhrases[]; homepage: { term: string; region: string | null }; geo_areas: GeoPhrase[]; pages: Page[] };
+type Phrases = { area: Area; offices: OfficePhrases[]; homepage: { term: string; region: string | null }; geo_areas: PlanGeo[]; pages: Page[] };
 type Monthly = { year: number; month: number; search_volume: number | null };
 type VolumeRow = {
   keyword: string;
@@ -442,8 +444,6 @@ type Setting<T> = { value: T; source: string };
 type KwSettings = {
   ads_volume_buckets: Setting<number[]>;
   read_services_per_office: Setting<number>;
-  geo_min_volume: Setting<number>;
-  geo_tasks_per_call: Setting<number>;
 } & Record<string, Setting<unknown>>;
 
 const CASES: Record<CaseName, { business: string; route: Route }> = {
@@ -548,11 +548,11 @@ function expectPhrasesInsideGroups(built: Built, groups: Groups): void {
   for (const office of built.phrases.offices) {
     const planOffice = built.plan.offices.find((entry: PlanOffice) => entry.office === office.office)!;
     for (const service of office.services) {
-      const offering = built.plan.offerings.find((entry: Offering) => entry.slug === service.service);
+      const offering = built.plan.offerings.find((entry: Offering) => entry.service === service.service);
       expect(offering, `${service.service} is a record offering`).toBeDefined();
-      const city = planOffice.city_phrases.filter((entry: SlugTerm) => entry.slug === service.service).map((entry: SlugTerm) => entry.term);
+      const city = planOffice.city_phrases.filter((entry: ServiceTerm) => entry.service === service.service).map((entry: ServiceTerm) => entry.term);
       const allowed = new Set([...(groups.assignments[service.service] ?? []), offering!.record_phrase, ...city]);
-      for (const term of [service.head_term, ...service.terms]) {
+      for (const term of [service.head_term, ...service.terms.map((entry) => entry.term)]) {
         expect(allowed.has(term), `${office.office}/${service.service}: ${term} inside its group`).toBe(true);
         expect(unfit.has(term), `${term} is unfit`).toBe(false);
       }
@@ -602,35 +602,34 @@ const REGION_PHRASE = 'pest control western new york';
 const cityWord = (office: string): RegExp => new RegExp(`\\b${OFFICE_CITY[office]!}\\b`, 'gi');
 const cityPhrase = (record: string, office: string): string => (cityWord(office).test(record) ? record : `${record} ${OFFICE_CITY[office]!}`);
 
-// Every Buffalo geo-areas.md row in office then record order, resolved by hand from recordings/locations-ads-us.json.
-const BUFFALO_GEO: { office: string; area: string; code: number | null; type: string | null }[] = [
-  { office: 'buffalo-ny', area: 'Alden', code: 9222454, type: 'Municipality' },
-  { office: 'buffalo-ny', area: 'Amherst', code: 9199127, type: 'Municipality' },
-  { office: 'buffalo-ny', area: 'Cheektowaga', code: 9051720, type: 'City' },
-  { office: 'buffalo-ny', area: 'Clarence', code: 1022809, type: 'Municipality' },
-  { office: 'buffalo-ny', area: 'Depew', code: 1022858, type: 'City' },
-  { office: 'buffalo-ny', area: 'East Aurora', code: 1022869, type: 'City' },
-  { office: 'buffalo-ny', area: 'Eden', code: 9259748, type: 'Municipality' },
-  { office: 'buffalo-ny', area: 'Hamburg', code: 1022968, type: 'City' },
-  { office: 'buffalo-ny', area: 'Kaisertown', code: 9213458, type: 'Neighborhood' },
-  { office: 'buffalo-ny', area: 'Kenmore', code: 9052223, type: 'City' },
-  { office: 'buffalo-ny', area: 'Lackawanna', code: 9052253, type: 'City' },
-  { office: 'buffalo-ny', area: 'Lancaster', code: 9194094, type: 'Municipality' },
-  { office: 'buffalo-ny', area: 'North Buffalo', code: null, type: null },
-  { office: 'buffalo-ny', area: 'Orchard Park', code: 9189365, type: 'Municipality' },
-  { office: 'buffalo-ny', area: 'West Seneca', code: 9053126, type: 'City' },
-  { office: 'buffalo-ny', area: 'Williamsville', code: 9053167, type: 'City' },
-  { office: 'niagara-falls-ny', area: 'Grand Island', code: 1022956, type: 'City' },
-  { office: 'niagara-falls-ny', area: 'Lewiston', code: 1023085, type: 'City' },
-  { office: 'niagara-falls-ny', area: 'Tonawanda', code: 1023426, type: 'City' },
-  { office: 'niagara-falls-ny', area: 'Youngstown', code: 9215978, type: 'City' },
-  { office: 'sanborn-ny', area: 'East Amherst', code: 1022868, type: 'City' },
-  { office: 'sanborn-ny', area: 'Gasport', code: 9214685, type: 'City' },
-  { office: 'sanborn-ny', area: 'Getzville', code: 1022943, type: 'City' },
-  { office: 'sanborn-ny', area: 'Lockport', code: 9193679, type: 'Municipality' },
-  { office: 'sanborn-ny', area: 'Wheatfield', code: 9197005, type: 'City' }
+// Every Buffalo geo-areas.md row in office then file order (USPS code and parentheses stripped).
+const BUFFALO_GEO: PlanGeo[] = [
+  { office: 'buffalo-ny', area: 'Alden' },
+  { office: 'buffalo-ny', area: 'Amherst' },
+  { office: 'buffalo-ny', area: 'Cheektowaga' },
+  { office: 'buffalo-ny', area: 'Clarence' },
+  { office: 'buffalo-ny', area: 'Depew' },
+  { office: 'buffalo-ny', area: 'East Aurora' },
+  { office: 'buffalo-ny', area: 'Eden' },
+  { office: 'buffalo-ny', area: 'Hamburg' },
+  { office: 'buffalo-ny', area: 'Kaisertown' },
+  { office: 'buffalo-ny', area: 'Kenmore' },
+  { office: 'buffalo-ny', area: 'Lackawanna' },
+  { office: 'buffalo-ny', area: 'Lancaster' },
+  { office: 'buffalo-ny', area: 'North Buffalo' },
+  { office: 'buffalo-ny', area: 'Orchard Park' },
+  { office: 'buffalo-ny', area: 'West Seneca' },
+  { office: 'buffalo-ny', area: 'Williamsville' },
+  { office: 'niagara-falls-ny', area: 'Grand Island' },
+  { office: 'niagara-falls-ny', area: 'Lewiston' },
+  { office: 'niagara-falls-ny', area: 'Tonawanda' },
+  { office: 'niagara-falls-ny', area: 'Youngstown' },
+  { office: 'sanborn-ny', area: 'East Amherst' },
+  { office: 'sanborn-ny', area: 'Gasport' },
+  { office: 'sanborn-ny', area: 'Getzville' },
+  { office: 'sanborn-ny', area: 'Lockport' },
+  { office: 'sanborn-ny', area: 'Wheatfield' }
 ];
-const GEO_CODES: number[] = BUFFALO_GEO.flatMap((row) => (row.code === null ? [] : [row.code]));
 
 // ---------- hand-written runs on the real Buffalo plan ----------
 
@@ -678,8 +677,8 @@ const INTENT_TERMS: Record<string, HandSpec> = {
   'ant exterminator': { volume: 50 },
   'mouse exterminator': { volume: 90 },
   'mouse control': { volume: 70 },
-  'flea bites': { volume: 1000 },
-  'flea exterminator': { volume: 20 },
+  'flea bites': { ...SAME, volume: 1000 },
+  'flea exterminator': { ...SAME, volume: 20 },
   'cockroach exterminator': { volume: 10 },
   'roach exterminator': { volume: 5 },
   'rat exterminator': SAME,
@@ -702,22 +701,20 @@ const intentVolume: HandVolumes = (code: number, term: string): HandSpec => {
   return city === undefined ? (INTENT_TERMS[term] ?? { volume: null }) : { volume: INTENT_CITY[city]! };
 };
 
-// Order and geo cases: Buffalo 90/50/50/0 then nulls, Sanborn 100 per service, Niagara Falls all null.
+// Order cases: Buffalo 90/50/50/0 then nulls, Sanborn 100 per service, Niagara Falls all null.
 const ORDER_BUFFALO: Record<string, number> = { 'cockroach exterminator': 90, 'mouse exterminator': 50, 'mosquito exterminator': 50, 'flea exterminator': 0 };
-const ORDER_GEO: Record<string, number> = { Kaisertown: 500, Cheektowaga: 90, Amherst: 50, Williamsville: 50, Lewiston: 50, Depew: 20, Alden: 10 };
 
 const orderVolume: HandVolumes = (code: number, term: string): HandSpec => {
   if (code === OFFICE_CODE['buffalo-ny']) return { volume: ORDER_BUFFALO[term] ?? null };
   if (code === OFFICE_CODE['sanborn-ny']) return { volume: Object.values(BUFFALO_RECORDS).includes(term) ? 100 : null };
-  const geo = BUFFALO_GEO.find((row) => row.code === code);
-  return { volume: geo !== undefined && term === MAIN_TERM ? (ORDER_GEO[geo.area] ?? null) : null };
+  return { volume: null };
 };
 
-// One search-volume answer per office, area and geo code, with a full metric row for every keyword.
+// One search-volume answer per office and area code, with a full metric row for every keyword.
 // Rows not set by hand get a distinct high bid so no two of them collapse.
 function writeHandAnswers(spec: HandVolumes, keywords: readonly string[]): string {
   const dir = tempDir('hand-answers');
-  const codes: number[] = [...Object.values(OFFICE_CODE), AREA_CODE, ...GEO_CODES];
+  const codes: number[] = [...Object.values(OFFICE_CODE), AREA_CODE];
   codes.forEach((code: number, codeIndex: number) => {
     const result: VolumeRow[] = keywords.map((keyword: string, index: number): VolumeRow => {
       const row = spec(code, keyword);
@@ -737,7 +734,7 @@ function writeHandAnswers(spec: HandVolumes, keywords: readonly string[]): strin
   return dir;
 }
 
-type HandRun = { out: string; checked: Run; built: Run };
+type HandRun = { out: string; answers: string; checked: Run; built: Run };
 
 async function handRun(groups: Groups, spec: HandVolumes, business: string = CASES.buffalo.business): Promise<HandRun> {
   const planned = plan(business, 'local', await saveLists());
@@ -752,6 +749,7 @@ async function handRun(groups: Groups, spec: HandVolumes, business: string = CAS
   const planFile = path.join(planned.out, 'plan.yaml');
   return {
     out: planned.out,
+    answers,
     checked: kw('check-groups.ts', ['--plan', planFile, '--candidates', candidates, '--groups', groupsFile]),
     built: kw('build-phrases.ts', ['--plan', planFile, '--candidates', candidates, '--groups', groupsFile, '--answers', answers, '--out', planned.out])
   };
@@ -770,24 +768,30 @@ const orderRun = (): Promise<HandRun> => (hand.order = hand.order ?? handRun(HAN
 const serviceAt = (phrases: Phrases, office: string, service: string): ServicePhrase =>
   phrases.offices.find((entry: OfficePhrases) => entry.office === office)!.services.find((entry: ServicePhrase) => entry.service === service)!;
 
-// ---------- targeted runs ----------
+// ---------- targeted and full runs on one deliverable folder ----------
 
 type TargetedRun = { built: Built; calls: string[]; spent: number[]; taskTerms: string[] };
 
-// One targeted office run at $0: the deliverable answers are copied in (select-office), the real
-// keyword-ideas and search-volume commands run on every non-empty task file with a fetch stub that
-// records any network call, then the recorded groups restricted to the office candidates are built.
-async function targetedRun(office: string, headTerms: string | null): Promise<TargetedRun> {
+const overridesOf = (deliverable: string): string => path.join(deliverable, 'overrides.yaml');
+
+// One targeted office run at $0 in <deliverable>/targeted/<office> (select-office): the deliverable answers are
+// copied in without overwriting, pins come from <deliverable>/overrides.yaml, the real keyword-ideas and search-volume
+// commands run on every non-empty task file with a fetch stub that records any network call, then the recorded groups
+// restricted to the office candidates are built. A second call reuses the same run folder.
+async function targetedRun(deliverable: string, office: string, headTerms: string | null): Promise<TargetedRun> {
   const lists = await saveLists();
-  const out = path.join(tempDir('targeted'), 'targeted', office);
+  const out = path.join(deliverable, 'targeted', office);
   const planned = kw('plan-keywords.ts', [
     '--business', CASES.buffalo.business, '--route', 'local', '--serp-list', lists.serp, '--ads-list', lists.ads, '--out', out, '--office', office,
-    ...(headTerms === null ? [] : ['--head-terms', headTerms])
+    '--overrides', overridesOf(deliverable), ...(headTerms === null ? [] : ['--head-terms', headTerms])
   ]);
   expect(planned.status, planned.stderr).toBe(0);
   const answers = path.join(out, 'answers');
-  fs.mkdirSync(answers);
-  for (const file of answerFiles(answersOf('buffalo'))) fs.copyFileSync(file, path.join(answers, path.basename(file)));
+  fs.mkdirSync(answers, { recursive: true });
+  for (const file of answerFiles(answersOf('buffalo'))) {
+    const target = path.join(answers, path.basename(file));
+    if (!fs.existsSync(target)) fs.copyFileSync(file, target);
+  }
   const calls: string[] = [];
   setDataforseoRuntimeForTests({
     fetch: (async (input: RequestInfo | URL) => {
@@ -805,9 +809,9 @@ async function targetedRun(office: string, headTerms: string | null): Promise<Ta
   const ideasSpent = await spentOn(keywordIdeas, path.join(out, 'ideas-tasks.json'));
   const cut = kw('cut-ideas.ts', ['--plan', path.join(out, 'plan.yaml'), '--answers', answers, '--out', out]);
   expect(cut.status, cut.stderr).toBe(0);
-  const taskFiles = [path.join(out, 'volume-tasks.json'), ...fs.readdirSync(out).filter((name: string) => /^geo-volume-tasks-\d+\.json$/.test(name)).map((name: string) => path.join(out, name))];
-  const volumeSpent = (await Promise.all(taskFiles.map((file: string) => spentOn(searchVolume, file)))).flat();
-  const taskTerms = [path.join(out, 'ideas-tasks.json'), ...taskFiles].flatMap((file: string) => (JSON.parse(fs.readFileSync(file, 'utf8')) as IdeasTask[]).flatMap((task: IdeasTask) => task.keywords));
+  const volumeTasks = path.join(out, 'volume-tasks.json');
+  const volumeSpent = await spentOn(searchVolume, volumeTasks);
+  const taskTerms = [path.join(out, 'ideas-tasks.json'), volumeTasks].flatMap((file: string) => (JSON.parse(fs.readFileSync(file, 'utf8')) as IdeasTask[]).flatMap((task: IdeasTask) => task.keywords));
   const candidates = readYaml<Candidates>(path.join(out, 'candidates.yaml')).terms;
   const inRun = new Set(candidates);
   const base = readYaml<Groups>(recorded('buffalo', 'groups.yaml'));
@@ -816,10 +820,22 @@ async function targetedRun(office: string, headTerms: string | null): Promise<Ta
   const groups: Groups = { assignments: restrict(base.assignments), unfit: base.unfit.filter((entry) => inRun.has(entry.term)), provider: restrict(base.provider ?? {}) };
   const groupsFile = path.join(out, 'groups.yaml');
   fs.writeFileSync(groupsFile, JSON.stringify(groups), 'utf8');
-  const checked = kw('check-groups.ts', ['--plan', path.join(out, 'plan.yaml'), '--candidates', path.join(out, 'candidates.yaml'), '--groups', groupsFile]);
-  expect(checked.status, checked.stderr).toBe(0);
   return { built: buildPhrases(out, path.join(out, 'candidates.yaml'), groupsFile, answers), calls, spent: [...ideasSpent, ...volumeSpent], taskTerms };
 }
+
+// A full Buffalo run reading <deliverable>/overrides.yaml, built on the recorded groups and saved as <deliverable>/phrases.yaml.
+async function fullRun(deliverable: string): Promise<Built> {
+  const planned = plan(CASES.buffalo.business, 'local', await saveLists(), ['--overrides', overridesOf(deliverable)]);
+  expect(planned.run.status, planned.run.stderr).toBe(0);
+  const built = buildPhrases(planned.out, recorded('buffalo', 'candidates.yaml'), recorded('buffalo', 'groups.yaml'), answersOf('buffalo'));
+  fs.copyFileSync(path.join(built.out, 'phrases.yaml'), path.join(deliverable, 'phrases.yaml'));
+  return built;
+}
+
+const writeJson = (file: string, value: object): string => {
+  fs.writeFileSync(file, JSON.stringify(value), 'utf8');
+  return file;
+};
 
 describe('stage 2: phrases', () => {
   test('stages.json lists the phrases stage as real (criterion 9)', () => {
@@ -867,7 +883,7 @@ describe('stage 2: phrases', () => {
     // Every page query is a phrase the file carries.
     const phrases = new Set([
       built.phrases.homepage.term,
-      ...built.phrases.offices.flatMap((office: OfficePhrases) => office.services.flatMap((service: ServicePhrase) => [service.head_term, ...service.terms]))
+      ...built.phrases.offices.flatMap((office: OfficePhrases) => office.services.flatMap((service: ServicePhrase) => [service.head_term, ...service.terms.map((entry) => entry.term)]))
     ]);
     expect(built.phrases.pages.length).toBeGreaterThan(0);
     for (const page of built.phrases.pages) {
@@ -907,12 +923,12 @@ describe('stage 2: phrases', () => {
     expect(planned.run.status, planned.run.stderr).toBe(0);
     const written = readYaml<Plan>(path.join(planned.out, 'plan.yaml'));
     const records = { ...BUFFALO_RECORDS, 'bed-bugs': 'bed bug exterminator buffalo' };
-    expect(written.offerings.map((offering: Offering) => offering.record_phrase)).toEqual(written.offerings.map((offering: Offering) => records[offering.slug]!));
+    expect(written.offerings.map((offering: Offering) => offering.record_phrase)).toEqual(written.offerings.map((offering: Offering) => records[offering.service]!));
     for (const office of written.offices) {
-      expect(office.city_phrases, office.office).toEqual(written.offerings.map((offering: Offering) => ({ slug: offering.slug, term: cityPhrase(records[offering.slug]!, office.office) })));
+      expect(office.city_phrases, office.office).toEqual(written.offerings.map((offering: Offering) => ({ service: offering.service, term: cityPhrase(records[offering.service]!, office.office) })));
     }
     const buffalo = written.offices.find((office: PlanOffice) => office.office === 'buffalo-ny')!;
-    expect(buffalo.city_phrases.find((entry: SlugTerm) => entry.slug === 'bed-bugs')!.term).toBe('bed bug exterminator buffalo');
+    expect(buffalo.city_phrases.find((entry: ServiceTerm) => entry.service === 'bed-bugs')!.term).toBe('bed bug exterminator buffalo');
   });
 
   test('check-groups requires the local provider map and refuses a provider term outside its own group [kig-c1]', async () => {
@@ -931,7 +947,7 @@ describe('stage 2: phrases', () => {
     const built = await replayCase('buffalo');
     const groups = readYaml<Groups>(recorded('buffalo', 'groups.yaml'));
     const found = rowsOf(answersOf('buffalo'));
-    const slugs = built.plan.offerings.map((offering: Offering) => offering.slug);
+    const slugs = built.plan.offerings.map((offering: Offering) => offering.service);
     const totals = built.phrases.offices.map((office: OfficePhrases) => {
       const code = OFFICE_CODE[office.office]!;
       for (const service of office.services) {
@@ -983,80 +999,71 @@ describe('stage 2: phrases', () => {
       expect(grouped('flies'), `${office}: cpc differs`).toBe(200);
       expect(grouped('mosquitoes'), `${office}: low bid differs`).toBe(200);
       expect(grouped('bed-bugs'), `${office}: high bid differs`).toBe(200);
+      expect(grouped('fleas'), `${office}: search volume differs`).toBe(1020);
       expect(grouped('ants'), `${office}: group terms plus the city phrase`).toBe(600);
     }
   });
 
-  test('Buffalo recording: every geo-areas row in geo_areas with its Ads code and type or logged unresolved; no town phrase or page [kig-c4]', async () => {
+  test('Buffalo recording: every geo-areas row in geo_areas as {office, area} in file order, no geo task or geo call, no town phrase or page [kig-c4]', async () => {
     const built = await replayCase('buffalo');
-    expect(built.plan.geo_areas).toEqual(BUFFALO_GEO.map((row) => ({ office: row.office, area: row.area, ads_location_code: row.code, location_type: row.type })));
-    expect(built.stdout).toContain('unresolved geo area: buffalo-ny: North Buffalo');
-    const found = volumes(answersOf('buffalo'));
-    const expected: GeoPhrase[] = BUFFALO_GEO.map((row): GeoPhrase => {
-      const volume = row.code === null ? null : (found.get(`${row.code}|${MAIN_TERM}`) ?? null);
-      const reason =
-        row.code === null ? 'no_ads_code' : row.type === 'Neighborhood' ? 'neighborhood' : volume === null ? 'null_volume' : volume < 20 ? 'low_volume' : 'eligible';
-      return { office: row.office, area: row.area, ads_location_code: row.code, location_type: row.type, volume, eligible: reason === 'eligible', reason };
-    });
-    expect(built.phrases.geo_areas).toEqual(byValueThenOrder(expected, (row: GeoPhrase) => row.volume));
-    expect(built.phrases.geo_areas.find((row: GeoPhrase) => row.area === 'Kaisertown')).toMatchObject({ eligible: false, reason: 'neighborhood' });
+    expect(built.plan.geo_areas).toEqual(BUFFALO_GEO);
+    expect(built.phrases.geo_areas).toEqual(BUFFALO_GEO);
+    for (const row of [...built.plan.geo_areas, ...built.phrases.geo_areas]) expect(Object.keys(row).sort(), row.area).toEqual(['area', 'office']);
+    expect(built.stdout).not.toContain('unresolved geo area');
     expect('towns' in built.plan).toBe(false);
     expect('towns' in built.phrases).toBe(false);
     expect(built.phrases.pages.filter((page: Page) => page.page.startsWith('town/'))).toEqual([]);
-  });
 
-  test('hand-written geo volumes: neighborhood, below 20 and null are not eligible, rows by volume then record order [kig-c4]', async () => {
-    const phrases = handPhrases(await orderRun());
-    const nulls = BUFFALO_GEO.filter((row) => ORDER_GEO[row.area] === undefined).map((row): [string, number | null, string] => [row.area, null, row.code === null ? 'no_ads_code' : 'null_volume']);
-    expect(phrases.geo_areas.map((row: GeoPhrase): [string, number | null, string] => [row.area, row.volume, row.reason])).toEqual([
-      ['Kaisertown', 500, 'neighborhood'],
-      ['Cheektowaga', 90, 'eligible'],
-      ['Amherst', 50, 'eligible'],
-      ['Williamsville', 50, 'eligible'],
-      ['Lewiston', 50, 'eligible'],
-      ['Depew', 20, 'eligible'],
-      ['Alden', 10, 'low_volume'],
-      ...nulls
-    ]);
-    for (const row of phrases.geo_areas) expect(row.eligible, row.area).toBe(row.reason === 'eligible');
-  });
-
-  test('Buffalo geo tasks: capped files, one printed command each, recorded answers from them, a missing answer names its file [kig-c5]', async () => {
-    const built = await replayCase('buffalo');
+    // Criterion 5: cut writes no geo task file and prints only its two count lines; the run saved no geo-area answer.
     const out = tempDir('cut');
     const cut = kw('cut-ideas.ts', ['--plan', path.join(built.out, 'plan.yaml'), '--answers', answersOf('buffalo'), '--out', out]);
     expect(cut.status, cut.stderr).toBe(0);
-    const perCall = kwSettings().geo_tasks_per_call.value;
-    const number = (name: string): number => Number(/(\d+)\.json$/.exec(name)![1]);
-    const files = fs.readdirSync(out).filter((name: string) => /^geo-volume-tasks-\d+\.json$/.test(name)).sort((a: string, b: string) => number(a) - number(b));
-    expect(files).toEqual(Array.from({ length: Math.ceil(GEO_CODES.length / perCall) }, (_, index: number) => `geo-volume-tasks-${index + 1}.json`));
-    const chunks = files.map((name: string) => JSON.parse(fs.readFileSync(path.join(out, name), 'utf8')) as IdeasTask[]);
-    for (const chunk of chunks) expect(chunk.length).toBeLessThanOrEqual(perCall);
-    expect(chunks.flat().map((task: IdeasTask) => task.location_code)).toEqual(GEO_CODES);
-    for (const task of chunks.flat()) expect(task).toEqual({ keywords: [MAIN_TERM], location_code: task.location_code, language_code: 'en' });
-
-    const commands = cut.stdout.split('\n').filter((line: string) => line.includes('dataforseo search-volume'));
-    expect(commands.length).toBe(files.length);
-    files.forEach((name: string, index: number) => {
-      expect(commands[index]).toContain(path.join(out, name));
-      expect(commands[index]).toContain(answersOf('buffalo'));
-      expect(commands[index]).toContain('--max-cost');
-    });
-
-    for (const task of chunks.flat()) {
-      const file = `search-volume-${fingerprintTask(task, SEARCH_VOLUME_ENDPOINT)}.json`;
-      expect(fs.existsSync(path.join(answersOf('buffalo'), file)), `${task.location_code}: recorded answer ${file}`).toBe(true);
+    expect(fs.readdirSync(out).sort()).toEqual(['candidates.yaml', 'volume-tasks.json']);
+    expect(cut.stdout.trim().split('\n').map((line: string) => line.split(':')[0])).toEqual(['candidates', 'volume tasks']);
+    const planned = new Set([...Object.values(OFFICE_CODE), AREA_CODE]);
+    for (const file of answerFiles(answersOf('buffalo')).filter((name: string) => path.basename(name).startsWith('search-volume-'))) {
+      const code = (JSON.parse(fs.readFileSync(file, 'utf8')) as AnswerBody).tasks[0]!.data.location_code;
+      expect(planned.has(code), `${path.basename(file)} at ${code}`).toBe(true);
     }
 
+    // A missing volume answer names the one task file.
+    const tasks = JSON.parse(fs.readFileSync(path.join(out, 'volume-tasks.json'), 'utf8')) as IdeasTask[];
     const answers = copyAnswers('buffalo');
-    fs.rmSync(path.join(answers, `search-volume-${fingerprintTask(chunks[1]![0]!, SEARCH_VOLUME_ENDPOINT)}.json`));
+    fs.rmSync(path.join(answers, `search-volume-${fingerprintTask(tasks[0]!, SEARCH_VOLUME_ENDPOINT)}.json`));
     const missing = kw('build-phrases.ts', [
       '--plan', path.join(built.out, 'plan.yaml'), '--candidates', recorded('buffalo', 'candidates.yaml'), '--groups', recorded('buffalo', 'groups.yaml'),
       '--answers', answers, '--out', tempDir('missing')
     ]);
     expect(missing.status).toBe(1);
     expect(missing.stderr).toContain('ANSWER_MISSING');
-    expect(missing.stderr).toContain('geo-volume-tasks-2.json');
+    expect(missing.stderr).toContain('volume-tasks.json');
+  });
+
+  test('a hand-written geo-areas.md mixing bullets and a table keeps file order [kig-c4]', async () => {
+    const business = path.join(tempDir('records'), 'business');
+    fs.cpSync(CASES.buffalo.business, business, { recursive: true });
+    const office = 'niagara-falls-ny';
+    fs.writeFileSync(
+      path.join(business, 'locations', office, 'geo-areas.md'),
+      [
+        '# Areas Served from the Niagara Falls Office',
+        '',
+        '## Facts',
+        '- Lewiston, NY (source: hand-written)',
+        '',
+        '| Place | Source |',
+        '|---|---|',
+        '| Youngstown, NY | hand-written |',
+        '| Grand Island (Niagara Falls), NY | hand-written |',
+        '',
+        '- Tonawanda, NY (source: hand-written)',
+        ''
+      ].join('\n'),
+      'utf8'
+    );
+    const planned = plan(business, 'local', await saveLists(), ['--office', office]);
+    expect(planned.run.status, planned.run.stderr).toBe(0);
+    expect(readYaml<Plan>(path.join(planned.out, 'plan.yaml')).geo_areas).toEqual(['Lewiston', 'Youngstown', 'Grand Island', 'Tonawanda'].map((area: string) => ({ office, area })));
   });
 
   test('Buffalo recording: one city/<city> home read page per office city, the main office shares the home read [kig-c6]', async () => {
@@ -1074,39 +1081,37 @@ describe('stage 2: phrases', () => {
     }
   });
 
-  test('targeted head_terms: only the pinned services change, at $0, and a later targeted merge keeps them [kig-c7]', async () => {
-    const base = await replayCase('buffalo');
-    const lists = await saveLists();
+  test('targeted head_terms: writes overrides.yaml, only the pinned services change at $0, a following targeted run and full run keep the pins [kig-c7]', async () => {
+    const deliverable = tempDir('deliverable');
     const office = 'niagara-falls-ny';
     const code = OFFICE_CODE[office]!;
     const city = slug(OFFICE_CITY[office]!);
+    // A hand-written pin at another office, kept through every later write.
+    const kept = 'rat exterminator kept pin';
+    writeJson(overridesOf(deliverable), { pins: { rats: { 'buffalo-ny': kept } } });
+    const base = await fullRun(deliverable);
+    expect(serviceAt(base.phrases, 'buffalo-ny', 'rats')).toMatchObject({ head_term: kept, volume: null, pinned: true, city_phrase: false, unsure: ['unknown_volume'] });
+    expect(base.plan.pins).toEqual([{ service: 'rats', office: 'buffalo-ny', term: kept }]);
+
     const groups = readYaml<Groups>(recorded('buffalo', 'groups.yaml'));
     const found = volumes(answersOf('buffalo'));
     const baseOffice = base.phrases.offices.find((entry: OfficePhrases) => entry.office === office)!;
     const baseBedBugs = baseOffice.services.find((service: ServicePhrase) => service.service === 'bed-bugs')!;
     const saved = groups.assignments['bed-bugs']!.find((term: string) => term !== baseBedBugs.head_term && (found.get(`${code}|${term}`) ?? null) !== null)!;
     const pins: Record<string, string> = { 'bed-bugs': saved, wasps: 'wasp removal pinned test phrase' };
-    const dir = tempDir('pins');
-    const headTerms = path.join(dir, 'head-terms.yaml');
-    fs.writeFileSync(headTerms, JSON.stringify(pins), 'utf8');
+    const headTerms = writeJson(path.join(tempDir('pins'), 'head-terms.yaml'), pins);
 
-    const planArgs = ['--business', CASES.buffalo.business, '--route', 'local', '--serp-list', lists.serp, '--ads-list', lists.ads, '--out', path.join(dir, 'refused')];
-    expect(kw('plan-keywords.ts', [...planArgs, '--head-terms', headTerms]).status, '--head-terms without --office').toBe(2);
-    const badFile = path.join(dir, 'bad.yaml');
-    fs.writeFileSync(badFile, JSON.stringify({ termites: 'termite exterminator' }), 'utf8');
-    const bad = kw('plan-keywords.ts', [...planArgs, '--office', office, '--head-terms', badFile]);
-    expect(bad.status).toBe(1);
-    expect(bad.stderr).toContain('ENTRIES_INVALID');
-
-    const first = await targetedRun(office, headTerms);
-    expect(first.built.plan.head_terms).toEqual(Object.entries(pins).map(([service, term]: [string, string]) => ({ slug: service, term })));
+    const first = await targetedRun(deliverable, office, headTerms);
+    const overrides = readYaml<Overrides>(overridesOf(deliverable));
+    expect(overrides).toEqual({ pins: { rats: { 'buffalo-ny': kept }, 'bed-bugs': { [office]: saved }, wasps: { [office]: pins.wasps! } } });
+    expect(Object.keys(overrides.pins), 'the hand-written entry keeps its place').toEqual(['rats', 'bed-bugs', 'wasps']);
+    expect(first.built.plan.pins).toEqual(Object.entries(pins).map(([service, term]: [string, string]) => ({ service, office, term })));
     expect(first.calls, 'no paid call').toEqual([]);
     expect(first.spent.every((spent: number) => spent === 0), `spent ${first.spent.join(', ')}`).toBe(true);
     for (const term of Object.values(pins)) expect(first.taskTerms, `${term} in no task`).not.toContain(term);
 
-    const phrasesFile = path.join(dir, 'phrases.yaml');
-    fs.copyFileSync(path.join(base.out, 'phrases.yaml'), phrasesFile);
-    const merged = kw('merge-office.ts', ['--phrases', phrasesFile, '--office', office, '--entries', path.join(first.built.out, 'phrases.yaml')]);
+    const phrasesFile = path.join(deliverable, 'phrases.yaml');
+    const merged = kw('merge-office.ts', ['--phrases', phrasesFile, '--office', office, '--entries', path.join(first.built.out, 'phrases.yaml'), '--head-terms', headTerms]);
     expect(merged.status, merged.stderr).toBe(0);
     expect((merged.stdout.match(/office total: /g) ?? []).length).toBe(base.phrases.offices.length);
     const after = readYaml<Phrases>(phrasesFile);
@@ -1132,46 +1137,97 @@ describe('stage 2: phrases', () => {
     expect(after.homepage).toEqual(base.phrases.homepage);
     expect(after.area).toEqual(base.phrases.area);
 
-    // A later targeted run without head_terms keeps both pins and their page queries.
-    const second = await targetedRun(office, null);
+    // A following targeted run of that office, in the same run folder and without head_terms, reads the pins from overrides.yaml.
+    const second = await targetedRun(deliverable, office, null);
     expect(second.calls, 'no paid call').toEqual([]);
+    expect(second.built.plan.pins).toEqual(first.built.plan.pins);
     const again = kw('merge-office.ts', ['--phrases', phrasesFile, '--office', office, '--entries', path.join(second.built.out, 'phrases.yaml')]);
     expect(again.status, again.stderr).toBe(0);
     const final = readYaml<Phrases>(phrasesFile);
     expect(final.offices.map((entry: OfficePhrases) => entry.office)).toEqual(base.phrases.offices.map((entry: OfficePhrases) => entry.office));
-    const pinsOf = (phrases: Phrases): ServicePhrase[] => phrases.offices.find((entry: OfficePhrases) => entry.office === office)!.services.filter((service: ServicePhrase) => service.pinned);
-    expect(pinsOf(final)).toEqual(pinsOf(after));
+    const pinsAt = (phrases: Phrases, at: string): ServicePhrase[] => phrases.offices.find((entry: OfficePhrases) => entry.office === at)!.services.filter((service: ServicePhrase) => service.pinned);
+    expect(pinsAt(final, office)).toEqual(pinsAt(after, office));
     const pinPages = (phrases: Phrases): Page[] => phrases.pages.filter((page: Page) => Object.keys(pins).some((service: string) => page.page === `city/${city}/${service}`));
     expect(pinPages(final)).toEqual(pinPages(after));
     expect(final.offices.filter((entry: OfficePhrases) => entry.office !== office)).toEqual(base.phrases.offices.filter((entry: OfficePhrases) => entry.office !== office));
+    expect(readYaml<Overrides>(overridesOf(deliverable))).toEqual(overrides);
+
+    // A following full run keeps every pin.
+    const full = await fullRun(deliverable);
+    expect(pinsAt(full.phrases, office)).toEqual(pinsAt(after, office));
+    expect(serviceAt(full.phrases, 'buffalo-ny', 'rats')).toMatchObject({ head_term: kept, pinned: true });
+    expect(pinPages(full.phrases)).toEqual(pinPages(after));
   });
 
-  test('the targeted merge without pinned services replaces only the named office entries, keeps office order and base pins [kig-c7]', async () => {
+  test('pins at two offices survive a targeted change at one; a refused --head-terms call or a stale pin changes no file [kig-c7]', async () => {
+    const deliverable = tempDir('deliverable');
+    const lists = await saveLists();
+    const pinOf: Record<string, string> = { 'buffalo-ny': 'bed bug buffalo pin', 'sanborn-ny': 'bed bug sanborn pin' };
+    writeJson(overridesOf(deliverable), { pins: { 'bed-bugs': pinOf } });
+    const base = await fullRun(deliverable);
+    for (const [office, term] of Object.entries(pinOf)) expect(serviceAt(base.phrases, office, 'bed-bugs'), office).toMatchObject({ head_term: term, pinned: true });
+    expect(serviceAt(base.phrases, 'niagara-falls-ny', 'bed-bugs').pinned).toBe(false);
+
+    const office = 'sanborn-ny';
+    const headTerms = writeJson(path.join(tempDir('pins'), 'head-terms.yaml'), { wasps: 'wasp sanborn pin' });
+    const run = await targetedRun(deliverable, office, headTerms);
+    expect(run.built.plan.pins).toEqual([
+      { service: 'bed-bugs', office, term: pinOf[office]! },
+      { service: 'wasps', office, term: 'wasp sanborn pin' }
+    ]);
+    const phrasesFile = path.join(deliverable, 'phrases.yaml');
+    const merged = kw('merge-office.ts', ['--phrases', phrasesFile, '--office', office, '--entries', path.join(run.built.out, 'phrases.yaml'), '--head-terms', headTerms]);
+    expect(merged.status, merged.stderr).toBe(0);
+    const after = readYaml<Phrases>(phrasesFile);
+    for (const [at, term] of Object.entries(pinOf)) expect(serviceAt(after, at, 'bed-bugs'), at).toMatchObject({ head_term: term, pinned: true });
+    expect(serviceAt(after, office, 'wasps')).toMatchObject({ head_term: 'wasp sanborn pin', pinned: true });
+    expect(readYaml<Overrides>(overridesOf(deliverable))).toEqual({ pins: { 'bed-bugs': pinOf, wasps: { [office]: 'wasp sanborn pin' } } });
+
+    // Refusals: usage first, then a head term naming no offering; overrides.yaml and plan.yaml stay byte-equal.
+    const out = path.join(deliverable, 'targeted', office);
+    const args = ['--business', CASES.buffalo.business, '--route', 'local', '--serp-list', lists.serp, '--ads-list', lists.ads, '--out', out];
+    const files = [overridesOf(deliverable), path.join(out, 'plan.yaml')];
+    const bytes = (): string[] => files.map((file: string) => fs.readFileSync(file, 'utf8'));
+    const before = bytes();
+    expect(kw('plan-keywords.ts', [...args, '--overrides', overridesOf(deliverable), '--head-terms', headTerms]).status, '--head-terms without --office').toBe(2);
+    expect(kw('plan-keywords.ts', [...args, '--office', office, '--head-terms', headTerms]).status, '--head-terms without --overrides').toBe(2);
+    const badFile = writeJson(path.join(tempDir('pins'), 'bad.yaml'), { wasps: 'wasp removal changed', termites: 'termite exterminator' });
+    const bad = kw('plan-keywords.ts', [...args, '--office', office, '--overrides', overridesOf(deliverable), '--head-terms', badFile]);
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toContain('ENTRIES_INVALID');
+    expect(bytes()).toEqual(before);
+
+    // A pin naming a service or an office that no longer exists halts with OVERRIDE_STALE; nothing is written.
+    for (const [stale, where] of [
+      [{ pins: { termites: { 'buffalo-ny': 'termite exterminator' } } }, 'pins.termites'],
+      [{ pins: { wasps: { 'rochester-ny': 'wasp removal rochester' } } }, 'pins.wasps.rochester-ny']
+    ] as const) {
+      const staleFile = writeJson(path.join(tempDir('stale'), 'overrides.yaml'), stale);
+      const halted = plan(CASES.buffalo.business, 'local', lists, ['--overrides', staleFile]);
+      expect(halted.run.status, where).toBe(1);
+      expect(halted.run.stderr).toContain('OVERRIDE_STALE');
+      expect(halted.run.stderr).toContain(where);
+      expect(fs.readdirSync(halted.out), where).toEqual([]);
+      const targeted = kw('plan-keywords.ts', [...args, '--office', office, '--overrides', staleFile, '--head-terms', headTerms]);
+      expect(targeted.status, where).toBe(1);
+      expect(fs.readFileSync(staleFile, 'utf8'), where).toBe(JSON.stringify(stale));
+      expect(bytes(), where).toEqual(before);
+    }
+    expect(plan(CASES.national.business, 'national', lists, ['--overrides', overridesOf(deliverable)]).run.status, '--overrides off the local route').toBe(2);
+  });
+
+  test('the targeted merge without --head-terms replaces only the named office entries and keeps office order [kig-c7]', async () => {
     const built = await replayCase('buffalo');
     const office = 'niagara-falls-ny';
     const city = slug(OFFICE_CITY[office]!);
     const owned = (page: string): boolean => page === `city/${city}` || page.startsWith(`city/${city}/`);
-    const baseOffice = built.phrases.offices.find((entry: OfficePhrases) => entry.office === office)!;
-    const pinnedWasps: ServicePhrase = {
-      ...baseOffice.services.find((service: ServicePhrase) => service.service === 'wasps')!,
-      head_term: 'wasp removal kept pin',
-      volume: null,
-      unsure: ['unknown_volume'],
-      pinned: true,
-      city_phrase: false
-    };
-    const base: Phrases = {
-      ...built.phrases,
-      offices: built.phrases.offices.map((entry: OfficePhrases) =>
-        entry.office === office ? { ...entry, services: entry.services.map((service: ServicePhrase) => (service.service === 'wasps' ? pinnedWasps : service)) } : entry
-      ),
-      pages: built.phrases.pages.map((page: Page) => (page.page === `city/${city}/wasps` ? { ...page, queries: [pinnedWasps.head_term] } : page))
-    };
+    const base = built.phrases;
+    const baseOffice = base.offices.find((entry: OfficePhrases) => entry.office === office)!;
     const changed: OfficePhrases = {
       ...baseOffice,
       services: baseOffice.services.map((service: ServicePhrase) => ({
         ...service,
-        head_term: service.terms[service.terms.length - 1] ?? service.head_term,
+        head_term: service.terms[service.terms.length - 1]?.term ?? service.head_term,
         unsure: ['unknown_volume'],
         volume: null,
         pinned: false,
@@ -1179,16 +1235,14 @@ describe('stage 2: phrases', () => {
       }))
     };
     const entries: Phrases = {
-      ...built.phrases,
+      ...base,
       offices: [changed],
-      geo_areas: built.phrases.geo_areas.filter((row: GeoPhrase) => row.office === office).map((row: GeoPhrase) => ({ ...row, volume: null, eligible: false, reason: 'null_volume' })),
-      pages: built.phrases.pages.filter((page: Page) => owned(page.page)).map((page: Page) => ({ ...page, queries: page.queries.map((query: string) => `${query} reread`) }))
+      geo_areas: base.geo_areas.filter((row: PlanGeo) => row.office === office).map((row: PlanGeo) => ({ ...row, area: `${row.area} reread` })),
+      pages: base.pages.filter((page: Page) => owned(page.page)).map((page: Page) => ({ ...page, queries: page.queries.map((query: string) => `${query} reread`) }))
     };
     const dir = tempDir('merge');
-    const phrasesFile = path.join(dir, 'phrases.yaml');
-    const entriesFile = path.join(dir, 'entries.yaml');
-    fs.writeFileSync(phrasesFile, JSON.stringify(base), 'utf8');
-    fs.writeFileSync(entriesFile, JSON.stringify(entries), 'utf8');
+    const phrasesFile = writeJson(path.join(dir, 'phrases.yaml'), base);
+    const entriesFile = writeJson(path.join(dir, 'entries.yaml'), entries);
 
     const merged = kw('merge-office.ts', ['--phrases', phrasesFile, '--office', office, '--entries', entriesFile]);
     expect(merged.status, merged.stderr).toBe(0);
@@ -1197,27 +1251,22 @@ describe('stage 2: phrases', () => {
     expect(after.area).toEqual(base.area);
     expect(after.homepage).toEqual(base.homepage);
     expect(after.offices.map((entry: OfficePhrases) => entry.office)).toEqual(base.offices.map((entry: OfficePhrases) => entry.office));
-    expect(after.offices.find((entry: OfficePhrases) => entry.office === office)).toEqual({
-      ...changed,
-      services: changed.services.map((service: ServicePhrase) => (service.service === 'wasps' ? pinnedWasps : service))
-    });
+    expect(after.offices.find((entry: OfficePhrases) => entry.office === office)).toEqual(changed);
     expect(after.offices.filter((entry: OfficePhrases) => entry.office !== office)).toEqual(base.offices.filter((entry: OfficePhrases) => entry.office !== office));
-    expect(after.geo_areas.filter((row: GeoPhrase) => row.office !== office)).toEqual(base.geo_areas.filter((row: GeoPhrase) => row.office !== office));
-    expect(after.geo_areas.filter((row: GeoPhrase) => row.office === office)).toEqual(entries.geo_areas);
+    expect(after.geo_areas.filter((row: PlanGeo) => row.office !== office)).toEqual(base.geo_areas.filter((row: PlanGeo) => row.office !== office));
+    expect(after.geo_areas.filter((row: PlanGeo) => row.office === office)).toEqual(entries.geo_areas);
     expect(after.pages.filter((page: Page) => !owned(page.page))).toEqual(base.pages.filter((page: Page) => !owned(page.page)));
-    expect(after.pages.filter((page: Page) => owned(page.page))).toEqual(
-      entries.pages.map((page: Page) => (page.page === `city/${city}/wasps` ? { ...page, queries: [pinnedWasps.head_term] } : page))
-    );
+    expect(after.pages.filter((page: Page) => owned(page.page))).toEqual(entries.pages);
 
     // Entries naming another office, or geo rows of another office, are refused and the file stays as it was.
     const before = fs.readFileSync(phrasesFile, 'utf8');
-    fs.writeFileSync(entriesFile, JSON.stringify({ ...entries, offices: [changed, base.offices.find((entry: OfficePhrases) => entry.office !== office)!] }), 'utf8');
+    writeJson(entriesFile, { ...entries, offices: [changed, base.offices.find((entry: OfficePhrases) => entry.office !== office)!] });
     expect(kw('merge-office.ts', ['--phrases', phrasesFile, '--office', office, '--entries', entriesFile]).status).toBe(1);
     expect(fs.readFileSync(phrasesFile, 'utf8')).toBe(before);
-    fs.writeFileSync(entriesFile, JSON.stringify({ ...entries, geo_areas: [...entries.geo_areas, base.geo_areas.find((row: GeoPhrase) => row.office !== office)!] }), 'utf8');
+    writeJson(entriesFile, { ...entries, geo_areas: [...entries.geo_areas, base.geo_areas.find((row: PlanGeo) => row.office !== office)!] });
     expect(kw('merge-office.ts', ['--phrases', phrasesFile, '--office', office, '--entries', entriesFile]).status).toBe(1);
     expect(fs.readFileSync(phrasesFile, 'utf8')).toBe(before);
-    fs.writeFileSync(entriesFile, JSON.stringify(entries), 'utf8');
+    writeJson(entriesFile, entries);
     expect(kw('merge-office.ts', ['--phrases', phrasesFile, '--office', 'rochester-ny', '--entries', entriesFile]).status).toBe(1);
     expect(fs.readFileSync(phrasesFile, 'utf8')).toBe(before);
   });
@@ -1227,7 +1276,7 @@ describe('stage 2: phrases', () => {
       const built = await replayCase(name);
       const groups = readYaml<Groups>(recorded(name, 'groups.yaml'));
       expect('provider' in groups).toBe(false);
-      expect(built.plan.head_terms).toEqual([]);
+      expect(built.plan.pins).toEqual([]);
       expect(built.plan.geo_areas).toEqual([]);
       expect(built.phrases.geo_areas).toEqual([]);
       for (const office of built.plan.offices) expect(office.city_phrases, office.office).toEqual([]);
@@ -1237,7 +1286,7 @@ describe('stage 2: phrases', () => {
         const code = built.plan.offices.find((entry: PlanOffice) => entry.office === office.office)!.ads_location_code;
         const volumeOf = (term: string): number | null => found.get(`${code}|${term}`)?.search_volume ?? null;
         for (const service of office.services) {
-          const offering = built.plan.offerings.find((entry: Offering) => entry.slug === service.service)!;
+          const offering = built.plan.offerings.find((entry: Offering) => entry.service === service.service)!;
           const terms = groups.assignments[service.service]!;
           expect({ head_term: service.head_term, volume: service.volume, unsure: service.unsure }, service.service).toEqual(
             existingHeadTerm(terms, offering.record_phrase, volumeOf, buckets)
@@ -1245,7 +1294,7 @@ describe('stage 2: phrases', () => {
           expect({ city_phrase: service.city_phrase, pinned: service.pinned }, service.service).toEqual({ city_phrase: false, pinned: false });
           expect(service.grouped_volume, service.service).toBe(groupedVolume(found, code, terms));
         }
-        const inRecordOrder = built.plan.offerings.map((offering: Offering) => office.services.find((service: ServicePhrase) => service.service === offering.slug)!);
+        const inRecordOrder = built.plan.offerings.map((offering: Offering) => office.services.find((service: ServicePhrase) => service.service === offering.service)!);
         expect(office.services.map((service: ServicePhrase) => service.service)).toEqual(
           byValueThenOrder(inRecordOrder, (service: ServicePhrase) => service.grouped_volume).map((service: ServicePhrase) => service.service)
         );
@@ -1256,36 +1305,117 @@ describe('stage 2: phrases', () => {
   test('national: a record phrase within one Ads bucket of the top term still wins, labelled unknown-volume; a provider map is refused [kig-c8]', async () => {
     const groups = readYaml<Groups>(recorded('national', 'groups.yaml'));
     const recordPlan = readYaml<Plan>(recorded('national', 'plan.yaml'));
-    const offering = recordPlan.offerings.find((entry: Offering) => (groups.assignments[entry.slug] ?? []).some((term: string) => term !== entry.record_phrase))!;
-    const rivals = new Set(groups.assignments[offering.slug]!.filter((term: string) => term !== offering.record_phrase));
+    const offering = recordPlan.offerings.find((entry: Offering) => (groups.assignments[entry.service] ?? []).some((term: string) => term !== entry.record_phrase))!;
+    const rivals = new Set(groups.assignments[offering.service]!.filter((term: string) => term !== offering.record_phrase));
     const answers = copyAnswers('national');
     // Top rival at 90, record phrase at 70: adjacent Ads buckets.
     rewriteVolumes(answers, (row: VolumeRow) => (row.keyword === offering.record_phrase ? 70 : rivals.has(row.keyword) ? 90 : row.search_volume));
     const built = await replayCase('national', answers);
     for (const office of built.phrases.offices) {
-      const service = office.services.find((entry: ServicePhrase) => entry.service === offering.slug)!;
+      const service = office.services.find((entry: ServicePhrase) => entry.service === offering.service)!;
       expect(service).toMatchObject({ head_term: offering.record_phrase, volume: 70, unsure: ['unknown_volume'] });
     }
 
     const marked = path.join(tempDir('national-groups'), 'groups.yaml');
-    fs.writeFileSync(marked, JSON.stringify({ ...groups, provider: { [offering.slug]: [offering.record_phrase] } }), 'utf8');
+    fs.writeFileSync(marked, JSON.stringify({ ...groups, provider: { [offering.service]: [offering.record_phrase] } }), 'utf8');
     const refused = kw('check-groups.ts', ['--plan', recorded('national', 'plan.yaml'), '--candidates', recorded('national', 'candidates.yaml'), '--groups', marked]);
     expect(refused.status).toBe(1);
     expect(refused.stderr).toContain('GROUPS_INVALID');
     expect(refused.stderr).toContain('provider');
   });
 
-  test('settings: read_services_per_office 10, geo_min_volume 20 and geo_tasks_per_call, each with a source; no live file names the retired keys [kig-c9]', () => {
+  test('settings: read_services_per_office 10 with a source; no live file names the four retired keys [kig-c9]', () => {
     const settings = kwSettings();
     expect(settings.read_services_per_office).toMatchObject({ value: 10 });
-    expect(settings.geo_min_volume).toMatchObject({ value: 20 });
-    expect(Number.isInteger(settings.geo_tasks_per_call.value) && settings.geo_tasks_per_call.value > 0, 'geo_tasks_per_call is a positive integer').toBe(true);
-    for (const key of ['read_services_per_office', 'geo_min_volume', 'geo_tasks_per_call']) expect(String(settings[key]!.source).trim(), `${key} source`).not.toBe('');
+    expect(String(settings.read_services_per_office.source).trim(), 'read_services_per_office source').not.toBe('');
     // Built from parts so this file never names them.
-    const retired = ['service', 'town'].map((kind: string) => `${kind}_search_limit_per_office`);
+    const retired = [...['service', 'town'].map((kind: string) => `${kind}_search_limit_per_office`), ...['min_volume', 'tasks_per_call'].map((rest: string) => `geo_${rest}`)];
     for (const key of retired) expect(Object.keys(settings)).not.toContain(key);
     const found = spawnSync('git', ['grep', '-n', ...retired.flatMap((key: string) => ['-e', key]), '--', '.claude'], { cwd: ROOT, encoding: 'utf8' });
     expect(found.status, found.stdout).toBe(1);
+  });
+
+  test('each written file with one unknown key is refused naming the file and keyword research; vendor answer keys stay open; an old-shape phrases.yaml is refused [kig-c11]', async () => {
+    const lists = await saveLists();
+    const dir = tempDir('strict');
+    const RERUN = 'rerun keyword research';
+    const withKey = (name: string, value: object): string => writeJson(path.join(dir, name), value);
+    const expectRefused = (result: Run, file: string, label: string, code: string | null = null): void => {
+      expect(result.status, label).toBe(1);
+      expect(result.stderr, label).toContain(file);
+      expect(result.stderr, label).toContain(RERUN);
+      if (code !== null) expect(result.stderr, label).toContain(code);
+    };
+    const planBody = readYaml<Plan>(recorded('buffalo', 'plan.yaml'));
+    const candidates = recorded('buffalo', 'candidates.yaml');
+    const groups = recorded('buffalo', 'groups.yaml');
+
+    const planFile = withKey('plan.yaml', { ...planBody, version: 2 });
+    expectRefused(kw('cut-ideas.ts', ['--plan', planFile, '--answers', answersOf('buffalo'), '--out', tempDir('strict-cut')]), planFile, 'plan.yaml top level');
+    const slugPlan = withKey('plan-slug.yaml', { ...planBody, offerings: planBody.offerings.map((offering: Offering) => ({ ...offering, slug: offering.service })) });
+    expectRefused(kw('cut-ideas.ts', ['--plan', slugPlan, '--answers', answersOf('buffalo'), '--out', tempDir('strict-cut')]), slugPlan, 'plan.yaml offering slug');
+    const candidatesFile = withKey('candidates.yaml', { ...readYaml<Candidates>(candidates), source: 'model' });
+    expectRefused(kw('check-groups.ts', ['--plan', recorded('buffalo', 'plan.yaml'), '--candidates', candidatesFile, '--groups', groups]), candidatesFile, 'candidates.yaml');
+    const groupsFile = withKey('groups.yaml', { ...readYaml<Groups>(groups), notes: 'model' });
+    expectRefused(kw('check-groups.ts', ['--plan', recorded('buffalo', 'plan.yaml'), '--candidates', candidates, '--groups', groupsFile]), groupsFile, 'groups.yaml', 'GROUPS_INVALID');
+
+    const base = (await replayCase('buffalo')).phrases;
+    const entries = withKey('entries.yaml', { ...base, offices: base.offices.filter((entry: OfficePhrases) => entry.office === 'sanborn-ny'), geo_areas: base.geo_areas.filter((row: PlanGeo) => row.office === 'sanborn-ny'), pages: [] });
+    const phrasesFile = withKey('phrases.yaml', { ...base, offices: base.offices.map((entry: OfficePhrases) => ({ ...entry, services: entry.services.map((service: ServicePhrase) => ({ ...service, note: 'x' })) })) });
+    expectRefused(kw('merge-office.ts', ['--phrases', phrasesFile, '--office', 'sanborn-ny', '--entries', entries]), phrasesFile, 'phrases.yaml service key');
+    const oldShape = withKey('phrases-old.yaml', {
+      ...base,
+      offices: base.offices.map((entry: OfficePhrases) => ({
+        ...entry,
+        services: entry.services.map(({ unsure, city_phrase, pinned, ...service }: ServicePhrase) => ({ ...service, terms: service.terms.map((item) => item.term), unknown_volume: unsure.includes('unknown_volume') }))
+      }))
+    });
+    expectRefused(kw('merge-office.ts', ['--phrases', oldShape, '--office', 'sanborn-ny', '--entries', entries]), oldShape, 'old-shape phrases.yaml');
+
+    const overridesFile = withKey('overrides.yaml', { pins: {}, pinned_by: 'operator' });
+    expectRefused(plan(CASES.buffalo.business, 'local', lists, ['--overrides', overridesFile]).run, overridesFile, 'overrides.yaml');
+
+    const settingsFile = path.join(dir, 'settings.yaml');
+    fs.writeFileSync(settingsFile, `${fs.readFileSync(KW_SETTINGS, 'utf8')}\nretired_cap:\n  value: 1\n  source: test\n`, 'utf8');
+    expect(() => readSettings(settingsFile)).toThrow(settingsFile);
+    expect(() => readSettings(settingsFile)).toThrow(RERUN);
+
+    // Saved DataForSEO answers keep vendor keys at the answer, task data and row levels.
+    const vendor = copyAnswers('buffalo');
+    for (const file of answerFiles(vendor)) {
+      const body = JSON.parse(fs.readFileSync(file, 'utf8')) as { tasks: { data: object; result: object[] | null }[] };
+      const opened = {
+        ...body,
+        vendor_version: '0.1',
+        tasks: body.tasks.map((task) => ({ ...task, data: { ...task.data, vendor_flag: true }, result: task.result === null ? null : task.result.map((row: object) => ({ ...row, vendor_score: 1 })) }))
+      };
+      fs.writeFileSync(file, JSON.stringify(opened), 'utf8');
+    }
+    expect((await replayCase('buffalo', vendor)).phrases).toEqual(base);
+  });
+
+  test('every Buffalo terms volume is the saved answer at its office code; a term with no row is null, a saved 0 stays 0; no slug key [kig-c12]', async () => {
+    const built = await replayCase('buffalo');
+    const found = volumes(answersOf('buffalo'));
+    for (const office of built.phrases.offices) {
+      const code = OFFICE_CODE[office.office]!;
+      for (const service of office.services) {
+        for (const entry of service.terms) expect(entry.volume, `${office.office} ${entry.term}`).toBe(found.get(`${code}|${entry.term}`) ?? null);
+      }
+    }
+    for (const [name, value] of [['plan.yaml', built.plan], ['phrases.yaml', built.phrases]] as const) expect(JSON.stringify(value), name).not.toContain('"slug"');
+
+    // Hand-written: at Buffalo flea exterminator saves 0; flea bites has its row dropped.
+    const result = await orderRun();
+    const answers = path.join(tempDir('zero'), 'answers');
+    fs.cpSync(result.answers, answers, { recursive: true });
+    const buffaloFile = path.join(answers, `search-volume-hand-${OFFICE_CODE['buffalo-ny']}.json`);
+    const body = JSON.parse(fs.readFileSync(buffaloFile, 'utf8')) as AnswerBody;
+    fs.writeFileSync(buffaloFile, JSON.stringify({ tasks: body.tasks.map((task) => ({ ...task, result: task.result!.filter((row: VolumeRow) => row.keyword !== 'flea bites') })) }), 'utf8');
+    const rebuilt = buildPhrases(result.out, path.join(result.out, 'candidates.yaml'), path.join(result.out, 'groups.yaml'), answers);
+    const fleas = serviceAt(rebuilt.phrases, 'buffalo-ny', 'fleas');
+    expect(fleas.terms.find((entry) => entry.term === 'flea exterminator')).toEqual({ term: 'flea exterminator', volume: 0 });
+    expect(fleas.terms.find((entry) => entry.term === 'flea bites')).toEqual({ term: 'flea bites', volume: null });
   });
 
   test('Buffalo homepage: refused office-city region, null region volume -> bare main service term, also on the committed recording (criterion 3)', async () => {
@@ -1319,7 +1449,7 @@ describe('stage 2: phrases', () => {
     expect(built.phrases.area).toEqual({ name: 'United States', ads_location_code: 2840, location_honored: false });
     expect(built.phrases.geo_areas).toEqual([]);
     for (const office of built.phrases.offices) expect('uule' in office, office.office).toBe(false);
-    const slugs: string[] = built.plan.offerings.map((offering: Offering) => offering.slug);
+    const slugs: string[] = built.plan.offerings.map((offering: Offering) => offering.service);
     for (const expected of ['payroll-processing', 'payroll-tax-filing', 'employee-onboarding', 'restaurants', 'construction-contractors']) {
       expect(slugs).toContain(expected);
     }
@@ -1368,7 +1498,7 @@ describe('stage 2: phrases', () => {
   test('e-commerce: phrases seeded from its categories at its one-country location, location not honored (criterion 6)', async () => {
     const built = await replayCase('ecommerce');
     expect(built.phrases.area).toEqual({ name: 'United States', ads_location_code: 2840, location_honored: false });
-    expect(built.plan.offerings.map((offering: Offering) => offering.slug).sort()).toEqual(['assam', 'black-tea', 'earl-grey', 'green-tea', 'matcha', 'sencha']);
+    expect(built.plan.offerings.map((offering: Offering) => offering.service).sort()).toEqual(['assam', 'black-tea', 'earl-grey', 'green-tea', 'matcha', 'sencha']);
     const tasks = JSON.parse(fs.readFileSync(path.join(built.out, 'ideas-tasks.json'), 'utf8')) as IdeasTask[];
     const seeds: string[] = tasks.flatMap((task: IdeasTask) => task.keywords);
     expect(seeds.some((seed: string) => seed.includes('100'))).toBe(false);
