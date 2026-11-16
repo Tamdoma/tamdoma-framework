@@ -1,0 +1,33 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-16T17:14:16.270Z",
+  "totals": {
+    "spent": 0,
+    "highest_single_cost": null,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "black tea",
+          "green tea",
+          "assam",
+          "earl grey",
+          "sencha",
+          "matcha"
+        ],
+        "location_code": 2840,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/keywords_for_keywords/live",
+      "fingerprint": "ef02d4f707b2302a",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "keyword-ideas-ef02d4f707b2302a.json"
+    }
+  ]
+}

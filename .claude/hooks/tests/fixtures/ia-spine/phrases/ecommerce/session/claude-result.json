@@ -1,13 +1,13 @@
 {
-  "duration_api_ms": 133835,
+  "duration_api_ms": 108348,
   "stop_reason": "end_turn",
-  "session_id": "0fa1ecd3-3e62-4c56-b53a-95519e6bdfbe",
-  "total_cost_usd": 0.7746995000000002,
+  "session_id": "209a446a-4907-421d-a7dc-e8969040e157",
+  "total_cost_usd": 0.6834214999999999,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 22013,
-    "cache_read_input_tokens": 43413,
-    "output_tokens": 484,
+    "cache_creation_input_tokens": 21383,
+    "cache_read_input_tokens": 45451,
+    "output_tokens": 640,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 22013,
+      "ephemeral_1h_input_tokens": 21383,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 379,
-        "cache_read_input_tokens": 30873,
-        "cache_creation_input_tokens": 3680,
+        "output_tokens": 535,
+        "cache_read_input_tokens": 32911,
+        "cache_creation_input_tokens": 1012,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 3680
+          "ephemeral_1h_input_tokens": 1012
         },
         "type": "message"
       }
@@ -40,31 +40,31 @@
   "modelUsage": {
     "claude-sonnet-5-5": {
       "inputTokens": 4,
-      "outputTokens": 484,
-      "cacheReadInputTokens": 43413,
-      "cacheCreationInputTokens": 22013,
+      "outputTokens": 640,
+      "cacheReadInputTokens": 45451,
+      "cacheCreationInputTokens": 21383,
       "webSearchRequests": 0,
-      "costUSD": 0.0972413,
+      "costUSD": 0.0964851,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
       "thinkingTokens": 0,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 22013,
+      "cacheCreationEphemeral1hInputTokens": 21383,
       "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     },
     "claude-opus-5-5": {
       "inputTokens": 27,
-      "outputTokens": 14313,
-      "cacheReadInputTokens": 605176,
-      "cacheCreationInputTokens": 54011,
+      "outputTokens": 10020,
+      "cacheReadInputTokens": 592142,
+      "cacheCreationInputTokens": 53600,
       "webSearchRequests": 0,
-      "costUSD": 0.6774582000000002,
+      "costUSD": 0.5869363999999999,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 3767,
-      "cacheCreationEphemeral5mInputTokens": 54011,
+      "thinkingTokens": 3173,
+      "cacheCreationEphemeral5mInputTokens": 53600,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
@@ -104,14 +104,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "Keyword research finished. `phrases.yaml` has 7 pages.\n\n**Result**\n1. Area: United States. The run reused saved keyword ideas, so it cost $0.\n2. Offerings: black tea, green tea, Assam, Earl Grey, Sencha, Matcha.\n3. Of 300 candidate terms, 144 went to an offering and 156 were unfit.\n4. Homepage term: \"matcha\".\n5. Page head terms: matcha, green tea, black tea, earl gray black tea, assam, sencha green tea.\n\n**To check**\n- Q1: Green tea and Assam are flagged `unsure: unknown_volume`. Some of their terms have no saved volume.\n- Q2: The script picked \"earl gray black tea\" over \"earl grey tea\" on volume. \"Earl gray\" is a misspelling, so decide which phrase the page should use.\n\n**Files**\n- `.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`\n- `.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-16-ecommerce-keyword-research.md`",
-  "ttft_ms": 3402,
+  "result": "Keyword research finished. `phrases.yaml` is written, and the run cost $0. The ideas came from a saved answer in `answers/`, so no volume call was needed.\n\n- **Phrases file:** `/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`\n- **Log:** `/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-16-ecommerce-keyword-research.md`\n- **Coverage:** 90 of 300 candidate terms are grouped under 6 offerings. The other 210 were marked unfit.\n\n**Head terms**\n\n| Page | Head term | Volume |\n|---|---|---|\n| home | matcha | 823,000 |\n| matcha | matcha | 823,000 |\n| green-tea | green tea | 135,000 |\n| earl-grey | earl gray black tea | 60,500 |\n| black-tea | black tea | 49,500 |\n| assam | assam | 18,100 |\n| sencha | sencha green tea | 27,100 |\n\n**Findings to review before information architecture**\n\n- **F1.** The home page term is \"matcha\", because the script picks the highest-volume head term. A general tea term may fit a store that sells green and black tea better.\n- **F2.** Five Earl Grey spellings tie at 60,500, and the script broke the tie alphabetically. Set \"earl grey tea\" in `overrides.yaml` if you want that as the head term.\n- **F3.** Assam is flagged `unknown_volume`. \"assam tea\" has more volume (22,200), but the script kept the record phrase \"assam\".",
+  "ttft_ms": 2946,
   "type": "result",
-  "duration_ms": 135720,
-  "uuid": "80920ded-e0ab-41e4-ac19-817faeb0544b",
-  "ttft_stream_ms": 2872,
-  "time_to_request_ms": 109,
-  "first_content_frame_ms": 2872,
+  "duration_ms": 109990,
+  "uuid": "e1f82ecf-2e3c-4138-a31d-af012767891f",
+  "ttft_stream_ms": 2547,
+  "time_to_request_ms": 79,
+  "first_content_frame_ms": 2548,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-11-25T10:02:54.606Z"

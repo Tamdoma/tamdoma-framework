@@ -5,32 +5,32 @@ area:
   location_honored: false
 main_term: ''
 offerings:
-  - slug: black-tea
+  - service: black-tea
     name: Black Tea
     record_phrase: black tea
     seeds:
       - black tea
-  - slug: green-tea
+  - service: green-tea
     name: Green Tea
     record_phrase: green tea
     seeds:
       - green tea
-  - slug: assam
+  - service: assam
     name: Assam
     record_phrase: assam
     seeds:
       - assam
-  - slug: earl-grey
+  - service: earl-grey
     name: Earl Grey
     record_phrase: earl grey
     seeds:
       - earl grey
-  - slug: sencha
+  - service: sencha
     name: Sencha
     record_phrase: sencha
     seeds:
       - sencha
-  - slug: matcha
+  - service: matcha
     name: Matcha
     record_phrase: matcha
     seeds:
@@ -43,4 +43,4 @@ offices:
 regions: []
 refused_regions: []
 geo_areas: []
-head_terms: []
+pins: []
