@@ -1745,7 +1745,7 @@ describe('stage 3: reads', () => {
     ]);
     expect(unique(expected.map((entry) => `${entry.place}|${entry.query}`)).length, 'the fixture shares no read inside an office').toBe(expected.length);
     expect(plan.reads.map((read: PlannedRead) => [read.office, read.place, read.query])).toEqual(expected.map((entry) => [entry.office, entry.place, entry.query]));
-    plan.reads.forEach((read: PlannedRead, index: number) => expect(read.pages, read.id).toContain(expected[index]!.page));
+    for (const [index, read] of plan.reads.entries()) expect(read.pages, read.id).toContain(expected[index]!.page);
     expect(plan.reads.length, '3 offices x (1 home read + 10 service reads)').toBe(33);
 
     const main = phrases.offices[0]!;
