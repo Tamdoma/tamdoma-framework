@@ -16,8 +16,8 @@ read_services_per_office:
   value: 10
   source: read-scope F4; the office home read is not counted.
 google_load_pause_seconds:
-  value: 15
-  source: approvals/n13.md (operator "O1, slow down"), set to 15 s by operator "O2" (twice as slow as the original no-wait rate). Google blocked the operator's Chrome after 44 and 46 back-to-back loads. 15 s plus about 13 s of reader time is about 2 loads a minute, so a 120-load Buffalo run takes about an hour.
+  value: 30
+  source: approvals/n13.md (operator "O1, slow down"), set by operator "retry now, let's do 30 second between searches". 30 s plus about 13 s of reader time is about 1.4 loads a minute, so a 120-load Buffalo run takes about 90 minutes and stays inside criterion 2's two-hour sitting.
 merge_bands:
   value:
     merge_min_shared: 3
