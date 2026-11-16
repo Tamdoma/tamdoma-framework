@@ -1,14 +1,14 @@
-id: niagara-falls-new-york-united-states--exterminators-near-me-for-rats
-query: exterminators near me for rats
+id: niagara-falls-new-york-united-states--rodent-control-near-me
+query: rodent control near me
 place: Niagara Falls,New York,United States
 uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
 kind: city
 location_honored: true
 footer: Niagara Falls, New York
 status: ok
-read_at: '2026-11-16T20:46:29.903Z'
+read_at: '2026-11-16T23:06:29.048Z'
 pages:
-  - city/niagara-falls/rats
+  - city/niagara-falls/rodents
 results:
   - position: 1
     page: 1
@@ -16,48 +16,48 @@ results:
     path: /search
   - position: 2
     page: 1
-    host: niagarafallswildliferemoval.com
-    path: /
-  - position: 3
-    page: 1
     host: mosquitojoe.com
     path: /locations/new-york/niagara-falls/rodent-control/
+  - position: 3
+    page: 1
+    host: niagarafallswildliferemoval.com
+    path: /
   - position: 4
     page: 1
     host: angi.com
     path: /companylist/us/ny/niagara-falls/pest-control.htm
   - position: 5
     page: 1
-    host: certifiedpestsolutionsinc.com
-    path: /locations/niagara-falls
+    host: aptivepestcontrol.com
+    path: /locations/new-york-ny/niagara-falls-pest-control/
   - position: 6
     page: 1
     host: fox-pest.com
     path: /locations/new-york/niagara-falls/
   - position: 7
     page: 1
-    host: niagaracounty.gov
-    path: /departments/a-f/environmental_health/pest_control/rats.php
+    host: cummingspestsolutions.com
+    path: /contact
   - position: 8
+    page: 1
+    host: amherstexterminators.com
+    path: /office-locations/niagara-falls/
+  - position: 9
     page: 1
     host: pestcrews.com
     path: /pest-control-companies/ny/niagara-falls-ny
-  - position: 9
-    page: 2
-    host: reddit.com
-    path: /r/Buffalo/comments/1gtdbob/rat_infestation/
   - position: 10
-    page: 2
-    host: freedomforcepest.com
-    path: /mice-and-rats-pest-control-service/
-  - position: 11
     page: 2
     host: todayshomeowner.com
     path: /near-me/new-york/niagara-falls/pest-control/
-  - position: 12
+  - position: 11
     page: 2
     host: orkin.com
     path: /locations/new-york-ny/niagara-falls-pest-control
+  - position: 12
+    page: 2
+    host: cummingspestsolutions.com
+    path: /
   - position: 13
     page: 2
     host: gernattpestsolutions.com
@@ -68,36 +68,41 @@ results:
     path: /niagara-falls/
   - position: 15
     page: 2
-    host: pestcontrolbuffalony.com
-    path: /services/rat-control/
+    host: ecoservepest.com
+    path: /services/rodent-control
   - position: 16
     page: 2
-    host: reddit.com
-    path: /r/Buffalo/comments/1m43epp/exterminator/
+    host: mosquitojoe.com
+    path: /locations/new-york/niagara-county/rodent-control/
   - position: 17
     page: 2
-    host: ecoservepest.com
-    path: /services/rodent-control/buffalo-ny
+    host: prostarpest.com
+    path: /buffalo-rodent-control
   - position: 18
     page: 2
-    host: crittercontrol.com
-    path: /wildlife/rats/
+    host: certifiedpestsolutionsinc.com
+    path: /locations/niagara-falls
+  - position: 19
+    page: 2
+    host: buffalobugs.com
+    path: /niagara-falls-ny/
 titles:
   - THE BEST 10 PEST CONTROL IN NIAGARA FALLS, NY
-  - Niagara Falls Wildlife Removal - New York Animal Pest Control
   - Rodent Control Services in Niagara Falls, NY
+  - Niagara Falls Wildlife Removal - New York Animal Pest Control
   - Top 10 Best Pest control specialists in Niagara Falls, NY
-  - Pest Control Niagara Falls, NY | Certified Professionals
+  - Pest Control in Niagara Falls, NY
   - Niagara Falls, NY Pest Control & Extermination Services
-  - Rats
+  - Contact a Pest Control Company in Gasport, Niagara Falls ...
+  - Niagara Falls, NY Pest Control Services
   - Best Pest Control Companies in Niagara Falls, NY
-  - 'Rat infestation : r/Buffalo'
-  - Mice & Rat Control Services in Buffalo, NY
   - 10 Best Pest Control Companies in Niagara Falls, NY
   - Pest Control & Exterminators In Niagara Falls, NY
+  - 'Cummings Pest Solutions: Pest Control & Wildlife Removal ...'
   - 'Gernatt Pest Solutions: Buffalo Pest Control, Family-Owned'
   - Pest Control in Niagara Falls, NY and the Surrounding Area
-  - Rat Exterminator Buffalo NY | Rat Control | 716-347-5858
-  - 'Exterminator : r/Buffalo'
-  - Rodent Control Service in Buffalo, NY
-  - Rat Removal Service – Safe, Fast, and Guaranteed
+  - Rodent Control in Western New York | Local Exterminators
+  - Rodent Control Services in Niagara County, NY
+  - Rodent Control & Exterminator in Buffalo, NY | Mice & Rats
+  - Pest Control Niagara Falls, NY | Certified Professionals
+  - Pest Control Company in Niagara Falls, NY

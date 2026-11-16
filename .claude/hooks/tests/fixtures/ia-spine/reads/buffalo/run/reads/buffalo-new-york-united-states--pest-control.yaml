@@ -6,7 +6,7 @@ kind: city
 location_honored: true
 footer: Buffalo, New York
 status: ok
-read_at: '2026-11-16T20:12:14.431Z'
+read_at: '2026-11-16T22:40:57.560Z'
 pages:
   - home
   - city/buffalo
@@ -41,8 +41,8 @@ results:
     path: /c.Pest-Control.Buffalo.NY.-12057.html
   - position: 8
     page: 1
-    host: fox-pest.com
-    path: /locations/new-york/buffalo/
+    host: ecoservepest.com
+    path: /pest-control-buffalo
   - position: 9
     page: 1
     host: orkin.com
@@ -81,12 +81,12 @@ results:
     path: /states/ny/buffalo
   - position: 18
     page: 2
-    host: epa.gov
-    path: /safepestcontrol/dos-and-donts-pest-control
-  - position: 19
-    page: 2
     host: buffaloexterminators.com
     path: /
+  - position: 19
+    page: 2
+    host: epa.gov
+    path: /safepestcontrol/dos-and-donts-pest-control
 titles:
   - THE BEST 10 PEST CONTROL IN BUFFALO, NY
   - Pest Control & Exterminators In Buffalo, NY
@@ -95,7 +95,7 @@ titles:
   - Buffalo Exterminating
   - Pest Control Exterminator in Buffalo, NY
   - Top-Rated Pest Control Services Experts in Buffalo, NY
-  - Buffalo, NY Pest Control & Extermination Services
+  - Pest Control in Buffalo, NY | Buffalo's Local Exterminators
   - How to Choose a Pest Control Company - Orkin
   - The ultimate guide to different types of pest control services | GorillaDesk
   - 'Pest Control Recs : r/Buffalo'
@@ -105,5 +105,5 @@ titles:
   - Buffalo, NY Pest Control & Extermination Services
   - Best Ant Control Services in Buffalo, NY
   - 4 pest control companies in Buffalo, NY
-  - Do's and Don'ts of Pest Control
   - 'Buffalo Exterminators: Pest Control in Buffalo, NY'
+  - Do's and Don'ts of Pest Control

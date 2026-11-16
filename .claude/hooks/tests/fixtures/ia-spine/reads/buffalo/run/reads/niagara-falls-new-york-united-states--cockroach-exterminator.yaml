@@ -6,7 +6,7 @@ kind: city
 location_honored: true
 footer: Niagara Falls, New York
 status: ok
-read_at: '2026-11-16T20:43:31.475Z'
+read_at: '2026-11-16T23:12:46.987Z'
 pages:
   - city/niagara-falls/cockroaches
 results:
@@ -20,12 +20,12 @@ results:
     path: /search
   - position: 3
     page: 1
-    host: fox-pest.com
-    path: /locations/new-york/niagara-falls/
-  - position: 4
-    page: 1
     host: bbb.org
     path: /us/ny/niagara-falls/category/cockroach-removal
+  - position: 4
+    page: 1
+    host: fox-pest.com
+    path: /locations/new-york/niagara-falls/
   - position: 5
     page: 1
     host: sadhanapestcontrol.com
@@ -45,7 +45,7 @@ results:
   - position: 9
     page: 2
     host: reddit.com
-    path: /r/LifeProTips/comments/1bsino6/lpt_pay_7_to_exterminate_large_cockroach/
+    path: /r/GermanRoaches/comments/15lmunx/920_are_exterminators_worth_the_cost_or_waste_of/
   - position: 10
     page: 2
     host: todayshomeowner.com
@@ -56,43 +56,43 @@ results:
     path: /cockroach-control
   - position: 12
     page: 2
+    host: reddit.com
+    path: /r/LifeProTips/comments/1bsino6/lpt_pay_7_to_exterminate_large_cockroach/
+  - position: 13
+    page: 2
     host: orkin.com
     path: /pest-control/cockroaches
-  - position: 13
+  - position: 14
     page: 2
     host: thumbtack.com
     path: /p/cockroach-exterminator-cost
-  - position: 14
+  - position: 15
     page: 2
     host: mosquitohunters.com
     path: /buffalo-ny/cockroach-exterminator/
-  - position: 15
+  - position: 16
     page: 2
     host: quora.com
     path: /I-found-a-cockroach-in-my-apartment-Should-I-call-an-exterminator
-  - position: 16
+  - position: 17
     page: 2
     host: nuisancenomore.com
     path: /pests/roaches
-  - position: 17
-    page: 2
-    host: terminix.com
-    path: /roach-control/
 titles:
   - Pest Control & Exterminators In Niagara Falls, NY
   - THE BEST 10 PEST CONTROL IN NIAGARA FALLS, NY
-  - Niagara Falls, NY Pest Control & Extermination Services
   - Cockroach Removal near Niagara Falls, NY
+  - Niagara Falls, NY Pest Control & Extermination Services
   - Cockroach Control in Niagara Falls, NY | 24/7 Local Service
   - Niagara Falls Cockroach Control & Extermination
   - The 10 Best Cockroach Control Services in Buffalo, NY 2026
   - Roach Control & Roach Extermination in Buffalo
-  - LPT Pay $7 to exterminate large cockroach infestations, do ...
+  - $920... Are exterminators worth the cost or waste of money ...
   - 10 Best Pest Control Companies in Niagara Falls, NY
   - Cockroach Exterminator | Buffalo, NY
+  - LPT Pay $7 to exterminate large cockroach infestations, do ...
   - Cockroaches Pest Control Treatment & Removal Services
   - 2026 Cockroach Exterminator Cost | Get Estimates
   - Cockroach Exterminator in Buffalo
   - I found a cockroach in my apartment. Should I call an ...
   - Expert Cockroach Extermination in Buffalo, NY
-  - 'Cockroach Pest Control: Roach Extermination & Removal'

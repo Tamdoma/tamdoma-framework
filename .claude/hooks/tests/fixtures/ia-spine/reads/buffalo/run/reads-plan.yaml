@@ -11,8 +11,8 @@ reads:
     urls:
       p1: https://www.google.com/search?q=pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
       p2: https://www.google.com/search?q=pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: buffalo-new-york-united-states--bed-bug-control
-    query: bed bug control
+  - id: buffalo-new-york-united-states--bed-bug-exterminator
+    query: bed bug exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: buffalo-ny
@@ -20,10 +20,10 @@ reads:
       - city/buffalo/bed-bugs
       - service/bed-bugs
     urls:
-      p1: https://www.google.com/search?q=bed%20bug%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=bed%20bug%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: buffalo-new-york-united-states--pest-and-rodent-control-near-me
-    query: pest and rodent control near me
+      p1: https://www.google.com/search?q=bed%20bug%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=bed%20bug%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: buffalo-new-york-united-states--rodent-exterminator
+    query: rodent exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: buffalo-ny
@@ -31,10 +31,10 @@ reads:
       - city/buffalo/rodents
       - service/rodents
     urls:
-      p1: https://www.google.com/search?q=pest%20and%20rodent%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=pest%20and%20rodent%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: buffalo-new-york-united-states--carpenter-ant-control
-    query: carpenter ant control
+      p1: https://www.google.com/search?q=rodent%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=rodent%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: buffalo-new-york-united-states--ant-exterminator
+    query: ant exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: buffalo-ny
@@ -42,10 +42,10 @@ reads:
       - city/buffalo/ants
       - service/ants
     urls:
-      p1: https://www.google.com/search?q=carpenter%20ant%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=carpenter%20ant%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: buffalo-new-york-united-states--bee-exterminator-near-me
-    query: bee exterminator near me
+      p1: https://www.google.com/search?q=ant%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=ant%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: buffalo-new-york-united-states--bee-removal-near-me
+    query: bee removal near me
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: buffalo-ny
@@ -53,8 +53,8 @@ reads:
       - city/buffalo/bees
       - service/bees
     urls:
-      p1: https://www.google.com/search?q=bee%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=bee%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+      p1: https://www.google.com/search?q=bee%20removal%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=bee%20removal%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
   - id: buffalo-new-york-united-states--cockroach-exterminator
     query: cockroach exterminator
     place: Buffalo,New York,United States
@@ -66,8 +66,8 @@ reads:
     urls:
       p1: https://www.google.com/search?q=cockroach%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
       p2: https://www.google.com/search?q=cockroach%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: buffalo-new-york-united-states--wasp-nest-disposal
-    query: wasp nest disposal
+  - id: buffalo-new-york-united-states--wasp-exterminator
+    query: wasp exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: buffalo-ny
@@ -75,10 +75,10 @@ reads:
       - city/buffalo/wasps
       - service/wasps
     urls:
-      p1: https://www.google.com/search?q=wasp%20nest%20disposal&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=wasp%20nest%20disposal&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: buffalo-new-york-united-states--mouse-pest-control
-    query: mouse pest control
+      p1: https://www.google.com/search?q=wasp%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=wasp%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: buffalo-new-york-united-states--mouse-exterminator-near-me
+    query: mouse exterminator near me
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: buffalo-ny
@@ -86,10 +86,10 @@ reads:
       - city/buffalo/mice
       - service/mice
     urls:
-      p1: https://www.google.com/search?q=mouse%20pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=mouse%20pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: buffalo-new-york-united-states--mosquito-mosquito-control
-    query: mosquito mosquito control
+      p1: https://www.google.com/search?q=mouse%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=mouse%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: buffalo-new-york-united-states--mosquito-control-near-me
+    query: mosquito control near me
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: buffalo-ny
@@ -97,10 +97,10 @@ reads:
       - city/buffalo/mosquitoes
       - service/mosquitoes
     urls:
-      p1: https://www.google.com/search?q=mosquito%20mosquito%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=mosquito%20mosquito%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: buffalo-new-york-united-states--pest-control-for-rats
-    query: pest control for rats
+      p1: https://www.google.com/search?q=mosquito%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=mosquito%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: buffalo-new-york-united-states--rat-exterminator
+    query: rat exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: buffalo-ny
@@ -108,10 +108,10 @@ reads:
       - city/buffalo/rats
       - service/rats
     urls:
-      p1: https://www.google.com/search?q=pest%20control%20for%20rats&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=pest%20control%20for%20rats&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: buffalo-new-york-united-states--exterminator-and-fleas
-    query: exterminator and fleas
+      p1: https://www.google.com/search?q=rat%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=rat%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: buffalo-new-york-united-states--flea-exterminator
+    query: flea exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: buffalo-ny
@@ -119,8 +119,8 @@ reads:
       - city/buffalo/fleas
       - service/fleas
     urls:
-      p1: https://www.google.com/search?q=exterminator%20and%20fleas&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=exterminator%20and%20fleas&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+      p1: https://www.google.com/search?q=flea%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=flea%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
   - id: niagara-falls-new-york-united-states--pest-control
     query: pest control
     place: Niagara Falls,New York,United States
@@ -131,66 +131,66 @@ reads:
     urls:
       p1: https://www.google.com/search?q=pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
       p2: https://www.google.com/search?q=pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: niagara-falls-new-york-united-states--bed-bug-control
-    query: bed bug control
+  - id: niagara-falls-new-york-united-states--bed-bug-exterminator
+    query: bed bug exterminator
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/bed-bugs
     urls:
-      p1: https://www.google.com/search?q=bed%20bug%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=bed%20bug%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: niagara-falls-new-york-united-states--bee-and-pest-control
-    query: bee and pest control
+      p1: https://www.google.com/search?q=bed%20bug%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=bed%20bug%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: niagara-falls-new-york-united-states--bee-removal-near-me
+    query: bee removal near me
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/bees
     urls:
-      p1: https://www.google.com/search?q=bee%20and%20pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=bee%20and%20pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: niagara-falls-new-york-united-states--pest-and-rodent-control-near-me
-    query: pest and rodent control near me
+      p1: https://www.google.com/search?q=bee%20removal%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=bee%20removal%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: niagara-falls-new-york-united-states--rodent-control-near-me
+    query: rodent control near me
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/rodents
     urls:
-      p1: https://www.google.com/search?q=pest%20and%20rodent%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=pest%20and%20rodent%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: niagara-falls-new-york-united-states--ant-control
-    query: ant control
+      p1: https://www.google.com/search?q=rodent%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=rodent%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    query: ant exterminator near me
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/ants
     urls:
-      p1: https://www.google.com/search?q=ant%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=ant%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: niagara-falls-new-york-united-states--bee-wasp-control
-    query: bee & wasp control
+      p1: https://www.google.com/search?q=ant%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=ant%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: niagara-falls-new-york-united-states--wasp-exterminator
+    query: wasp exterminator
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/wasps
     urls:
-      p1: https://www.google.com/search?q=bee%20%26%20wasp%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=bee%20%26%20wasp%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: niagara-falls-new-york-united-states--best-exterminator-for-mice
-    query: best exterminator for mice
+      p1: https://www.google.com/search?q=wasp%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=wasp%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    query: mouse exterminator near me
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/mice
     urls:
-      p1: https://www.google.com/search?q=best%20exterminator%20for%20mice&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=best%20exterminator%20for%20mice&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+      p1: https://www.google.com/search?q=mouse%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=mouse%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
   - id: niagara-falls-new-york-united-states--cockroach-exterminator
     query: cockroach exterminator
     place: Niagara Falls,New York,United States
@@ -201,36 +201,36 @@ reads:
     urls:
       p1: https://www.google.com/search?q=cockroach%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
       p2: https://www.google.com/search?q=cockroach%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: niagara-falls-new-york-united-states--best-backyard-mosquito-control
-    query: best backyard mosquito control
+  - id: niagara-falls-new-york-united-states--mosquito-control-near-me
+    query: mosquito control near me
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/mosquitoes
     urls:
-      p1: https://www.google.com/search?q=best%20backyard%20mosquito%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=best%20backyard%20mosquito%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: niagara-falls-new-york-united-states--exterminators-near-me-for-rats
-    query: exterminators near me for rats
+      p1: https://www.google.com/search?q=mosquito%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=mosquito%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: niagara-falls-new-york-united-states--rat-exterminator
+    query: rat exterminator
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/rats
     urls:
-      p1: https://www.google.com/search?q=exterminators%20near%20me%20for%20rats&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=exterminators%20near%20me%20for%20rats&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: niagara-falls-new-york-united-states--exterminator-and-fleas
-    query: exterminator and fleas
+      p1: https://www.google.com/search?q=rat%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=rat%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: niagara-falls-new-york-united-states--flea-exterminator
+    query: flea exterminator
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/fleas
     urls:
-      p1: https://www.google.com/search?q=exterminator%20and%20fleas&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=exterminator%20and%20fleas&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+      p1: https://www.google.com/search?q=flea%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=flea%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
   - id: sanborn-new-york-united-states--pest-control
     query: pest control
     place: Sanborn,New York,United States
@@ -241,121 +241,121 @@ reads:
     urls:
       p1: https://www.google.com/search?q=pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
       p2: https://www.google.com/search?q=pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: sanborn-new-york-united-states--bed-bug-control
-    query: bed bug control
+  - id: sanborn-new-york-united-states--bed-bug-exterminator
+    query: bed bug exterminator
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: sanborn-ny
     pages:
       - city/sanborn/bed-bugs
     urls:
-      p1: https://www.google.com/search?q=bed%20bug%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=bed%20bug%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: sanborn-new-york-united-states--24-hour-bee-removal-near-me
-    query: 24 hour bee removal near me
+      p1: https://www.google.com/search?q=bed%20bug%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=bed%20bug%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: sanborn-new-york-united-states--bee-removal-near-me
+    query: bee removal near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: sanborn-ny
     pages:
       - city/sanborn/bees
     urls:
-      p1: https://www.google.com/search?q=24%20hour%20bee%20removal%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=24%20hour%20bee%20removal%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: sanborn-new-york-united-states--ant-control
-    query: ant control
+      p1: https://www.google.com/search?q=bee%20removal%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=bee%20removal%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: sanborn-new-york-united-states--ant-exterminator-near-me
+    query: ant exterminator near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: sanborn-ny
     pages:
       - city/sanborn/ants
     urls:
-      p1: https://www.google.com/search?q=ant%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=ant%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: sanborn-new-york-united-states--mice-control
-    query: mice control
+      p1: https://www.google.com/search?q=ant%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=ant%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: sanborn-new-york-united-states--mouse-exterminator-near-me
+    query: mouse exterminator near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: sanborn-ny
     pages:
       - city/sanborn/mice
     urls:
-      p1: https://www.google.com/search?q=mice%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=mice%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: sanborn-new-york-united-states--best-rodent-control-near-me
-    query: best rodent control near me
+      p1: https://www.google.com/search?q=mouse%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=mouse%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: sanborn-new-york-united-states--rodent-control-near-me
+    query: rodent control near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: sanborn-ny
     pages:
       - city/sanborn/rodents
     urls:
-      p1: https://www.google.com/search?q=best%20rodent%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=best%20rodent%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: sanborn-new-york-united-states--bald-faced-hornet-nest-removal
-    query: bald faced hornet nest removal
+      p1: https://www.google.com/search?q=rodent%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=rodent%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: sanborn-new-york-united-states--wasp-exterminator-near-me
+    query: wasp exterminator near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: sanborn-ny
     pages:
       - city/sanborn/wasps
     urls:
-      p1: https://www.google.com/search?q=bald%20faced%20hornet%20nest%20removal&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=bald%20faced%20hornet%20nest%20removal&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: sanborn-new-york-united-states--best-mosquito-control
-    query: best mosquito control
+      p1: https://www.google.com/search?q=wasp%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=wasp%20exterminator%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: sanborn-new-york-united-states--mosquito-control-near-me
+    query: mosquito control near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: sanborn-ny
     pages:
       - city/sanborn/mosquitoes
     urls:
-      p1: https://www.google.com/search?q=best%20mosquito%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=best%20mosquito%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: sanborn-new-york-united-states--exterminators-near-me-for-rats
-    query: exterminators near me for rats
+      p1: https://www.google.com/search?q=mosquito%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=mosquito%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: sanborn-new-york-united-states--rat-exterminator
+    query: rat exterminator
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: sanborn-ny
     pages:
       - city/sanborn/rats
     urls:
-      p1: https://www.google.com/search?q=exterminators%20near%20me%20for%20rats&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=exterminators%20near%20me%20for%20rats&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: sanborn-new-york-united-states--cockroach-extermination-services
-    query: cockroach extermination services
+      p1: https://www.google.com/search?q=rat%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=rat%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: sanborn-new-york-united-states--cockroach-exterminator
+    query: cockroach exterminator
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: sanborn-ny
     pages:
       - city/sanborn/cockroaches
     urls:
-      p1: https://www.google.com/search?q=cockroach%20extermination%20services&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=cockroach%20extermination%20services&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
-  - id: sanborn-new-york-united-states--exterminator-and-fleas
-    query: exterminator and fleas
+      p1: https://www.google.com/search?q=cockroach%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=cockroach%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: sanborn-new-york-united-states--flea-exterminator
+    query: flea exterminator
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     office: sanborn-ny
     pages:
       - city/sanborn/fleas
     urls:
-      p1: https://www.google.com/search?q=exterminator%20and%20fleas&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-      p2: https://www.google.com/search?q=exterminator%20and%20fleas&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+      p1: https://www.google.com/search?q=flea%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=flea%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
 unread:
-  - id: buffalo-new-york-united-states--exterminator-for-house-flies
-    query: exterminator for house flies
+  - id: buffalo-new-york-united-states--fly-exterminator
+    query: fly exterminator
     place: Buffalo,New York,United States
     pages:
       - city/buffalo/flies
     reason: service_limit
-  - id: buffalo-new-york-united-states--pest-control-for-ticks-in-house
-    query: pest control for ticks in house
+  - id: buffalo-new-york-united-states--tick-exterminator
+    query: tick exterminator
     place: Buffalo,New York,United States
     pages:
       - city/buffalo/ticks
     reason: service_limit
-  - id: niagara-falls-new-york-united-states--exterminator-for-house-flies
-    query: exterminator for house flies
+  - id: niagara-falls-new-york-united-states--fly-exterminator
+    query: fly exterminator
     place: Niagara Falls,New York,United States
     pages:
       - city/niagara-falls/flies
@@ -366,20 +366,20 @@ unread:
     pages:
       - city/niagara-falls/ticks
     reason: service_limit
-  - id: sanborn-new-york-united-states--exterminator-for-house-flies
-    query: exterminator for house flies
+  - id: sanborn-new-york-united-states--fly-exterminator
+    query: fly exterminator
     place: Sanborn,New York,United States
     pages:
       - city/sanborn/flies
     reason: service_limit
-  - id: sanborn-new-york-united-states--pest-control-for-ticks-in-house
-    query: pest control for ticks in house
+  - id: sanborn-new-york-united-states--tick-exterminator
+    query: tick exterminator
     place: Sanborn,New York,United States
     pages:
       - city/sanborn/ticks
     reason: service_limit
-  - id: buffalo-new-york-united-states--exterminator-for-house-flies
-    query: exterminator for house flies
+  - id: buffalo-new-york-united-states--fly-exterminator
+    query: fly exterminator
     place: Buffalo,New York,United States
     pages:
       - service/flies

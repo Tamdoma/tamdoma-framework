@@ -6,7 +6,7 @@ kind: city
 location_honored: true
 footer: Sanborn, New York
 status: ok
-read_at: '2026-11-16T20:58:56.576Z'
+read_at: '2026-11-16T23:22:32.126Z'
 pages:
   - city/sanborn
 results:
@@ -56,40 +56,40 @@ results:
     path: /r/Buffalo/comments/1wmd5xu/pest_control_recs/
   - position: 12
     page: 2
-    host: facebook.com
-    path: /groups/244442316243007/posts/2101508453869708/
-  - position: 13
-    page: 2
-    host: sanborn-ny.fennpestcontrol.com
-    path: /
-  - position: 14
-    page: 2
-    host: oldschool.runescape.wiki
-    path: /w/Pest_Control
-  - position: 15
-    page: 2
     host: reddit.com
     path: /r/stcatharinesON/comments/zqehbn/pest_control_recommendations/
-  - position: 16
+  - position: 13
     page: 2
     host: certifiedpestsolutionsinc.com
     path: /
-  - position: 17
+  - position: 14
     page: 2
     host: prostarpest.com
     path: /
-  - position: 18
+  - position: 15
     page: 2
-    host: homeadvisor.com
-    path: /c.Pest-Control.Buffalo.NY.-12057.html
-  - position: 19
-    page: 2
-    host: orkin.com
-    path: /
-  - position: 20
+    host: oldschool.runescape.wiki
+    path: /w/Pest_Control
+  - position: 16
     page: 2
     host: advancedexterminatingwny.com
     path: /
+  - position: 17
+    page: 2
+    host: orkin.com
+    path: /
+  - position: 18
+    page: 2
+    host: homedepot.com
+    path: /b/Outdoors-Garden-Center-Pest-Control/N-5yc1vZbx4w
+  - position: 19
+    page: 2
+    host: homeadvisor.com
+    path: /c.Pest-Control.Buffalo.NY.-12057.html
+  - position: 20
+    page: 2
+    host: epa.gov
+    path: /safepestcontrol/tips-selecting-pest-control-service
 titles:
   - THE BEST 10 PEST CONTROL NEAR SANBORN, NY 14132
   - Pest Control in Sanborn, NY
@@ -102,12 +102,12 @@ titles:
   - How to Choose a Pest Control Company - Orkin
   - The ultimate guide to different types of pest control services | GorillaDesk
   - 'Pest Control Recs : r/Buffalo'
-  - Need recommendations for an exterminator
-  - Pest Control in Sanborn, NY | Fenn Pest Control
-  - Pest Control
   - 'Pest Control Recommendations : r/stcatharinesON'
   - Buffalo Pest Control Pros | Fast, Trusted Solutions
   - 'ProStar Pest Services: Pest Control Exterminator in Buffalo, NY'
-  - Top-Rated Pest Control Services Experts in Buffalo, NY
-  - Orkin Termite Treatment, Pest Control & Exterminator Service ...
+  - Pest Control
   - Advanced Exterminating Co | Lockport & Buffalo, NY | Bug ...
+  - Orkin Termite Treatment, Pest Control & Exterminator ...
+  - Pest Control
+  - Top-Rated Pest Control Services Experts in Buffalo, NY
+  - Tips for Selecting a Pest Control Service

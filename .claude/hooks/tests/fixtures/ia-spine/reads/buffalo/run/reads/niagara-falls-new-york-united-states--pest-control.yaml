@@ -6,7 +6,7 @@ kind: city
 location_honored: true
 footer: Niagara Falls, New York
 status: ok
-read_at: '2026-11-16T20:32:20.787Z'
+read_at: '2026-11-16T23:02:06.819Z'
 pages:
   - city/niagara-falls
 results:
@@ -32,16 +32,16 @@ results:
     path: /locations/new-york/niagara-falls/
   - position: 6
     page: 1
-    host: reddit.com
-    path: /r/stcatharinesON/comments/zqehbn/pest_control_recommendations/
-  - position: 7
-    page: 1
     host: certifiedpestsolutionsinc.com
     path: /locations/niagara-falls
-  - position: 8
+  - position: 7
     page: 1
     host: buffalobugs.com
     path: /niagara-falls-ny/
+  - position: 8
+    page: 1
+    host: pestcrews.com
+    path: /pest-control-companies/ny/niagara-falls-ny
   - position: 9
     page: 1
     host: orkin.com
@@ -56,53 +56,52 @@ results:
     path: /r/Buffalo/comments/1wmd5xu/pest_control_recs/
   - position: 12
     page: 2
-    host: cummingspestsolutions.com
-    path: /contact
-  - position: 13
-    page: 2
     host: epa.gov
     path: /safepestcontrol/dos-and-donts-pest-control
-  - position: 14
+  - position: 13
     page: 2
     host: ecoservepest.com
     path: /pest-control-niagara-falls
-  - position: 15
+  - position: 14
     page: 2
     host: yelp.com
     path: /questions/loc/niagara-falls-ny/discover-bed-bugs-niagara-falls-ny-apartment-fast-typically/ZaPkiLFjCeEckacNgiCelA
-  - position: 16
+  - position: 15
     page: 2
     host: en.wikipedia.org
     path: /wiki/Pest_control
-  - position: 17
+  - position: 16
     page: 2
     host: todayshomeowner.com
     path: /near-me/new-york/niagara-falls/pest-control/
-  - position: 18
+  - position: 17
     page: 2
     host: terminix.com
     path: /pest-control/
-  - position: 19
+  - position: 18
     page: 2
     host: reddit.com
     path: /r/stcatharinesON/comments/zqehbn/pest_control_recommendations/
-  - position: 20
+  - position: 19
     page: 2
     host: oldschool.runescape.wiki
     path: /w/Pest_Control
+  - position: 20
+    page: 2
+    host: mosquitojoe.com
+    path: /locations/new-york/niagara-county/exterminator/
 titles:
   - THE BEST 10 PEST CONTROL IN NIAGARA FALLS, NY
   - Pest Control & Exterminators In Niagara Falls, NY
   - Pest Control in Niagara Falls, NY
   - Top 10 Best Pest control specialists in Niagara Falls, NY
   - Niagara Falls, NY Pest Control & Extermination Services
-  - 'Pest Control Recommendations : r/stcatharinesON'
   - Pest Control Niagara Falls, NY | Certified Professionals
   - Pest Control Company in Niagara Falls, NY
+  - Best Pest Control Companies in Niagara Falls, NY
   - How to Choose a Pest Control Company - Orkin
   - The ultimate guide to different types of pest control services | GorillaDesk
   - 'Pest Control Recs : r/Buffalo'
-  - Contact a Pest Control Company in Gasport, Niagara Falls ...
   - Do's and Don'ts of Pest Control
   - Pest Control in Niagara Falls | Saturday-Servicing
   - If I discover bed bugs in my Niagara Falls, NY apartment ...
@@ -111,3 +110,4 @@ titles:
   - 'Expert Pest Control: Extermination & Treatment Services'
   - 'Pest Control Recommendations : r/stcatharinesON'
   - Pest Control
+  - Trusted Exterminator Services in Niagara County, NY

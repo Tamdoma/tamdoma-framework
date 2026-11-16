@@ -1,13 +1,13 @@
 {
-  "duration_api_ms": 1059751,
+  "duration_api_ms": 1018264,
   "stop_reason": "end_turn",
-  "session_id": "91f6f1ac-175d-4bf2-bbab-7d3674d0f894",
-  "total_cost_usd": 0.46257398000000005,
+  "session_id": "0f5197bf-065e-4a4d-92a2-a0867324f71c",
+  "total_cost_usd": 0.3733327149999996,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 45883,
-    "cache_read_input_tokens": 26762,
-    "output_tokens": 610,
+    "cache_creation_input_tokens": 24360,
+    "cache_read_input_tokens": 46652,
+    "output_tokens": 288,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 45883,
+      "ephemeral_1h_input_tokens": 24360,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 504,
-        "cache_read_input_tokens": 12795,
-        "cache_creation_input_tokens": 23990,
+        "output_tokens": 182,
+        "cache_read_input_tokens": 33857,
+        "cache_creation_input_tokens": 3298,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 23990
+          "ephemeral_1h_input_tokens": 3298
         },
         "type": "message"
       }
@@ -40,31 +40,31 @@
   "modelUsage": {
     "claude-sonnet-5-5": {
       "inputTokens": 4,
-      "outputTokens": 610,
-      "cacheReadInputTokens": 26762,
-      "cacheCreationInputTokens": 45883,
+      "outputTokens": 288,
+      "cacheReadInputTokens": 46652,
+      "cacheCreationInputTokens": 24360,
       "webSearchRequests": 0,
-      "costUSD": 0.1923162,
+      "costUSD": 0.10499320000000001,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
       "thinkingTokens": 0,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 45883,
+      "cacheCreationEphemeral1hInputTokens": 24360,
       "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     },
     "claude-haiku-5-5": {
-      "inputTokens": 22701,
-      "outputTokens": 227776,
-      "cacheReadInputTokens": 8556718,
-      "cacheCreationInputTokens": 548260,
+      "inputTokens": 30361,
+      "outputTokens": 244164,
+      "cacheReadInputTokens": 7190654,
+      "cacheCreationInputTokens": 570519,
       "webSearchRequests": 0,
-      "costUSD": 0.2702577799999999,
+      "costUSD": 0.26833951499999986,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 18756,
-      "cacheCreationEphemeral5mInputTokens": 548260,
+      "thinkingTokens": 15644,
+      "cacheCreationEphemeral5mInputTokens": 570519,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-haiku-5-5",
       "provider": "firstParty",
@@ -104,14 +104,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "The skill run is only partly done: 32 of 33 planned reads are ok, 1 failed, and 8 terms were never run. Google showed no CAPTCHA or unusual-traffic page.\n\n- `competition_report_path`: `.spec/workspaces/website/deliverables/architecture/competition/report.yaml` (under the current working directory)\n- Log: `.spec/workspaces/website/logs/architecture/arch-extract-competition-data/2026-11-16-buffalo-competition-research.md`\n\n**Issues**\n- F1: `sanborn-new-york-united-states--24-hour-bee-removal-near-me` failed with RAW_INVALID. Its file has no results, and `save-page` won't redo a finished read.\n- F2: `niagara-falls-new-york-united-states--ant-control` page 2 has a transcription error at line 64 (\"production\" for \"property\").\n- F3: `sanborn-new-york-united-states--bed-bug-control` page 2 has a paste error. Positions 18 and 19 are duplicates, and the titles list doesn't match.\n- F4: 8 terms were not run. Six hit the service limit and two are hub terms, all flies or ticks terms.\n\n**Questions for you**\n- Q1: Delete the bee read and the Sanborn bed-bug-control file so they can be re-read, or keep them as they are?\n- Q2: Fix the Niagara ant-control line 64 typo by hand?\n- Q3: Run the 8 unread terms?\n\nI stopped here, as you asked.",
-  "ttft_ms": 2873,
+  "result": "The competition read finished. All 33 entries were read and saved, with no CAPTCHA and no stop.\n\n- **Not read:** 8 entries the planner excluded (fly and tick entries, `service_limit` or `hub_term`).\n- **Report:** `<consumer>/.spec/workspaces/website/deliverables/architecture/competition/report.yaml`",
+  "ttft_ms": 1486,
   "type": "result",
-  "duration_ms": 3855724,
-  "uuid": "b1447c79-6036-47a8-91e3-af90f340ac3c",
-  "ttft_stream_ms": 2460,
-  "time_to_request_ms": 86,
-  "first_content_frame_ms": 2461,
+  "duration_ms": 3549265,
+  "uuid": "eef8e57f-ff17-484e-82b2-395f51242b36",
+  "ttft_stream_ms": 999,
+  "time_to_request_ms": 98,
+  "first_content_frame_ms": 999,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-11-25T10:02:54.606Z"

@@ -1,6 +1,6 @@
 {
   "$schema": "handoff-v1",
-  "id": "f845a0c4-7bd3-4d05-9104-e5ccd41f6662",
+  "id": "7521c4f2-989d-446f-9e43-936459f7120a",
   "mode": "blueprint",
   "skill": "arch-extract-competition-data",
   "inputs": {
