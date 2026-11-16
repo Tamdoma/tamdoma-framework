@@ -1812,7 +1812,7 @@ describe('stage 3: reads', () => {
       expect(batches.length, 'one browser batch per message').toBeLessThanOrEqual(1);
       for (const batch of batches) expect((JSON.stringify(batch.input).match(/"navigate"/g) ?? []).length, 'one search per batch').toBeLessThanOrEqual(1);
     }
-    const loads = lines.flatMap((line: TranscriptLine) => batchesOf(line).map((batch: TranscriptBlock) => ({ at: Date.parse(line.timestamp!), input: JSON.stringify(batch.input) })));
+    const loads = lines.filter((line: TranscriptLine) => line.type === 'assistant').flatMap((line: TranscriptLine) => batchesOf(line).map((batch: TranscriptBlock) => ({ at: Date.parse(line.timestamp!), input: JSON.stringify(batch.input) })));
     const stopsDir = path.join(runDir, 'stops');
     const stops = fs.existsSync(stopsDir) ? fs.readdirSync(stopsDir).map((file: string) => Date.parse(readYaml<{ at: string }>(path.join(stopsDir, file)).at)) : [];
     const savedAt = new Map(reads.map((read: SavedRead) => [read.id, Date.parse(read.read_at)]));
