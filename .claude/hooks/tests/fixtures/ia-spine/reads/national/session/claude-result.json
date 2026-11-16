@@ -1,13 +1,13 @@
 {
-  "duration_api_ms": 83637,
+  "duration_api_ms": 174246,
   "stop_reason": "end_turn",
-  "session_id": "d3c6e942-eed5-473b-bd41-33f1166b946b",
-  "total_cost_usd": 0.12822265,
+  "session_id": "afe60221-c458-4ab4-b435-0c5decadaa2f",
+  "total_cost_usd": 0.15607214499999994,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 23177,
-    "cache_read_input_tokens": 48221,
-    "output_tokens": 396,
+    "cache_creation_input_tokens": 24291,
+    "cache_read_input_tokens": 46686,
+    "output_tokens": 357,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 23177,
+      "ephemeral_1h_input_tokens": 24291,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 290,
-        "cache_read_input_tokens": 35426,
-        "cache_creation_input_tokens": 546,
+        "output_tokens": 251,
+        "cache_read_input_tokens": 33891,
+        "cache_creation_input_tokens": 3195,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 546
+          "ephemeral_1h_input_tokens": 3195
         },
         "type": "message"
       }
@@ -40,31 +40,31 @@
   "modelUsage": {
     "claude-sonnet-5-5": {
       "inputTokens": 4,
-      "outputTokens": 396,
-      "cacheReadInputTokens": 48221,
-      "cacheCreationInputTokens": 23177,
+      "outputTokens": 357,
+      "cacheReadInputTokens": 46686,
+      "cacheCreationInputTokens": 24291,
       "webSearchRequests": 0,
-      "costUSD": 0.1014981,
+      "costUSD": 0.1054106,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
       "thinkingTokens": 0,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 23177,
+      "cacheCreationEphemeral1hInputTokens": 24291,
       "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     },
     "claude-haiku-5-5": {
-      "inputTokens": 68,
-      "outputTokens": 14157,
-      "cacheReadInputTokens": 1073975,
-      "cacheCreationInputTokens": 71196,
+      "inputTokens": 2727,
+      "outputTokens": 35022,
+      "cacheReadInputTokens": 1652747,
+      "cacheCreationInputTokens": 130803,
       "webSearchRequests": 0,
-      "costUSD": 0.026724550000000003,
+      "costUSD": 0.05066154499999998,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 1703,
-      "cacheCreationEphemeral5mInputTokens": 71196,
+      "thinkingTokens": 2923,
+      "cacheCreationEphemeral5mInputTokens": 130803,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-haiku-5-5",
       "provider": "firstParty",
@@ -104,14 +104,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "`arch-extract-competition-data` finished. It saved 5 of 5 reads (pages 1 and 2 each), skipped none, and hit no CAPTCHA.\n\n- **Report:** `<consumer>/.spec/workspaces/website/deliverables/architecture/competition/report.yaml`\n- **Log:** `<consumer>/.spec/workspaces/website/logs/architecture/arch-extract-competition-data/2026-11-15-national-competition-research.md`\n\nThe skill resolved the `/.spec/...` handoff path against the repo root.",
-  "ttft_ms": 1589,
+  "result": "Competition reads are done. All 5 page heads were read for result pages 1 and 2, with no CAPTCHA.\n\n- Report: `<consumer>/.spec/workspaces/website/deliverables/architecture/competition/report.yaml`\n- Result: 5 planned, 5 ok, 0 failed, 0 skipped, 0 unread. The report frontmatter has `result: DONE` and `coverage: complete`.\n- Gap: the log doesn't contain the literal `DONE` line that the wait script printed. The `result: DONE` frontmatter records the outcome.",
+  "ttft_ms": 2029,
   "type": "result",
-  "duration_ms": 102468,
-  "uuid": "c38aa382-f7c1-4116-bffb-8a7593558f4f",
-  "ttft_stream_ms": 1116,
-  "time_to_request_ms": 80,
-  "first_content_frame_ms": 1116,
+  "duration_ms": 436176,
+  "uuid": "970aa4b4-2be9-45f0-8a15-f005a200ed87",
+  "ttft_stream_ms": 1545,
+  "time_to_request_ms": 115,
+  "first_content_frame_ms": 1545,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-11-25T10:02:54.606Z"

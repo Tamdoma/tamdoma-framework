@@ -1,4 +1,5 @@
 kind: area
+built: '2026-11-16T19:59:26.713Z'
 planned: 5
 ok: 5
 failed: 0
@@ -19,16 +20,16 @@ reads:
     status: ok
     pages:
       - offering/employee-onboarding
-  - id: united-states--construction-payroll-services
-    file: reads/united-states--construction-payroll-services.yaml
-    status: ok
-    pages:
-      - offering/construction-contractors
   - id: united-states--payroll-tax-filing
     file: reads/united-states--payroll-tax-filing.yaml
     status: ok
     pages:
       - offering/payroll-tax-filing
+  - id: united-states--construction-payroll-services
+    file: reads/united-states--construction-payroll-services.yaml
+    status: ok
+    pages:
+      - offering/construction-contractors
   - id: united-states--payroll-processing-for-restaurants
     file: reads/united-states--payroll-processing-for-restaurants.yaml
     status: ok

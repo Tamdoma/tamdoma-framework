@@ -2,7 +2,7 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "cea80346-30ab-4dea-aeb0-2074194ecd5d",
+    "id": "e750dd43-8800-4cc6-b52c-cccdb17db007",
     "mode": "blueprint",
     "skill": "arch-extract-competition-data",
     "inputs": {
@@ -11,7 +11,7 @@
     },
     "outputs": {
       "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/competition/",
-      "log_path": "/.spec/workspaces/website/logs/architecture/arch-extract-competition-data/2026-11-15-national-competition-research.md"
+      "log_path": "/.spec/workspaces/website/logs/architecture/arch-extract-competition-data/2026-11-16-national-competition-research.md"
     },
     "blueprint": "national-brand-website",
     "phase": "competition-research",

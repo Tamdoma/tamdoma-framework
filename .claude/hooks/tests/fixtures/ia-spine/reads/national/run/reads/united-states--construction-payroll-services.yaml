@@ -4,7 +4,7 @@ place: United States
 kind: area
 location_honored: false
 status: ok
-read_at: '2026-11-15T23:28:31.658Z'
+read_at: '2026-11-16T19:58:01.071Z'
 pages:
   - offering/construction-contractors
 results:
@@ -18,16 +18,16 @@ results:
     path: /
   - position: 3
     page: 1
-    host: gusto.com
-    path: /product/solutions/industry/construction
-  - position: 4
-    page: 1
-    host: paychex.com
-    path: /industries/skilled-trades
-  - position: 5
-    page: 1
     host: premierpayrollny.com
     path: /payroll-services-for-construction-companies/
+  - position: 4
+    page: 1
+    host: myconstructionpayroll.com
+    path: /
+  - position: 5
+    page: 1
+    host: gusto.com
+    path: /product/solutions/industry/construction
   - position: 6
     page: 1
     host: projectpro365.com
@@ -45,7 +45,7 @@ results:
     host: hh2.com
     path: /construction-human-resources/what-is-a-construction-payroll-service
   - position: 10
-    page: 1
+    page: 2
     host: miter.com
     path: /resources/best-payroll-software-for-construction-company/
   - position: 11
@@ -54,37 +54,53 @@ results:
     path: /
   - position: 12
     page: 2
-    host: sage.com
-    path: /en-us/sage-construction/payroll/
+    host: rippling.com
+    path: /blog/construction-payroll-software
   - position: 13
     page: 2
-    host: construction-today.com
-    path: /news/best-construction-payroll-software-solutions-2025/
+    host: sage.com
+    path: /en-us/sage-construction/payroll/
   - position: 14
     page: 2
     host: gersoncompany.com
     path: /blog/archives/6-best-payroll-software-for-construction/
   - position: 15
     page: 2
-    host: paychex.com
-    path: /industries/skilled-trades
+    host: myconstructionpayroll.com
+    path: /
   - position: 16
     page: 2
     host: deltek.com
     path: /resources/articles/construction-payroll-services/
   - position: 17
     page: 2
-    host: reddit.com
-    path: /r/ConstructionTech/comments/1oi02mi/best_payroll_providers_for_construction_com
+    host: construction-today.com
+    path: /news/best-construction-payroll-software-solutions-2025/
   - position: 18
+    page: 2
+    host: reddit.com
+    path: /r/ConstructionTech/comments/1oi02mi/best_payroll_providers_for_construction_companies/
+  - position: 19
     page: 2
     host: foundationsoft.com
     path: /software/payroll/
-  - position: 19
-    page: 2
-    host: workyard.com
-    path: /compare/construction-payroll-software
-  - position: 20
-    page: 2
-    host: quickbooks.intuit.com
-    path: /payroll/construction/
+titles:
+  - Construction payroll and HR software
+  - 'Payroll4Construction: #1 Construction Payroll Service'
+  - Best Payroll Services for Construction Companies (2026 Guide)
+  - 'My Construction Payroll: Certified Payroll Services for ...'
+  - Construction Payroll Services & Software
+  - Payroll Management for Construction Teams - ProjectPro
+  - Construction Payroll Services - BPM
+  - Compare Payroll Services for Construction - Nav
+  - What is a Construction Payroll Service and Why You Need ...
+  - 8 best payroll software options for construction companies
+  - Construction Payroll Software - Payroll Simplified for ...
+  - The 9 best construction payroll software platforms [2026]
+  - Construction Payroll Software & HR Solutions | Sage US
+  - 6 Best Payroll Software for Construction Businesses for 2024
+  - 'My Construction Payroll: Certified Payroll Services for ...'
+  - Payroll Services for Construction
+  - The Best Construction Payroll Software Solutions to ...
+  - Best Payroll Providers for Construction Companies?
+  - Construction Payroll Software | FOUNDATION®

@@ -13,17 +13,17 @@
     "--dangerously-skip-permissions"
   ],
   "cwd": "<consumer>",
-  "session_id": "d3c6e942-eed5-473b-bd41-33f1166b946b",
+  "session_id": "afe60221-c458-4ab4-b435-0c5decadaa2f",
   "dispatches": [
     {
-      "session_id": "d3c6e942-eed5-473b-bd41-33f1166b946b",
+      "session_id": "afe60221-c458-4ab4-b435-0c5decadaa2f",
       "skill": "arch-extract-competition-data",
       "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/competition-research.json",
-      "tool_use_id": "toolu_01UVfF1vFypp14mTJdVWurpA",
-      "agent_id": "a9bb50c6411a8df7e",
+      "tool_use_id": "toolu_01RHPQ9GqQSXqDM5Pw9hFySM",
+      "agent_id": "a27f2124cf4e83d49",
       "child_transcript_path": "transcript-child.jsonl",
-      "dispatched_at": "2026-11-15T23:27:26.853Z",
-      "stopped_at": "2026-11-15T23:29:05.547Z"
+      "dispatched_at": "2026-11-16T19:52:22.979Z",
+      "stopped_at": "2026-11-16T19:59:35.113Z"
     }
   ]
 }

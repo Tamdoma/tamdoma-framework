@@ -4,7 +4,7 @@ place: United States
 kind: area
 location_honored: false
 status: ok
-read_at: '2026-11-15T23:28:05.762Z'
+read_at: '2026-11-16T19:53:48.690Z'
 pages:
   - home
   - offering/payroll-processing
@@ -31,28 +31,28 @@ results:
     path: /us/en/payroll/small-business
   - position: 6
     page: 1
-    host: quickbooks.intuit.com
-    path: /payroll/
-  - position: 7
-    page: 1
     host: reddit.com
     path: /r/smallbusiness/comments/1341rom/best_payroll_services_for_small_business/
-  - position: 8
+  - position: 7
     page: 1
-    host: workforce.com
-    path: /help-center/4051801/collections/4051801/articles/11168201-14-best-payroll-softw
-  - position: 9
+    host: quickbooks.intuit.com
+    path: /payroll/
+  - position: 8
     page: 1
     host: paylocity.com
     path: /who-we-serve/company-size/small/payroll/
+  - position: 9
+    page: 1
+    host: workforce.com
+    path: /help-center/4051801/collections/4051801/articles/11168201-14-best-payroll-software-services-in-2025
   - position: 10
-    page: 2
+    page: 1
     host: forbes.com
     path: /advisor/business/software/best-payroll-services/
   - position: 11
     page: 2
-    host: uschamber.com
-    path: /co/run/human-resources/deciding-if-you-need-payroll-service
+    host: forbes.com
+    path: /advisor/business/software/best-payroll-services/
   - position: 12
     page: 2
     host: quickbooks.intuit.com
@@ -63,25 +63,50 @@ results:
     path: /solutions/small-business
   - position: 14
     page: 2
+    host: uschamber.com
+    path: /co/run/human-resources/deciding-if-you-need-payroll-service
+  - position: 15
+    page: 2
     host: chase.com
     path: /business/banking/payroll
-  - position: 15
+  - position: 16
     page: 2
     host: youtube.com
     path: /watch
-  - position: 16
+  - position: 17
     page: 2
     host: 1800accountant.com
     path: /blog/top-payroll-services-small-business
-  - position: 17
-    page: 2
-    host: bankofamerica.com
-    path: /smallbusiness/online-banking/payroll/
   - position: 18
     page: 2
     host: patriotsoftware.com
     path: /
   - position: 19
     page: 2
+    host: bankofamerica.com
+    path: /smallbusiness/online-banking/payroll/
+  - position: 20
+    page: 2
     host: onpay.com
-    path: /insights/best-small-business-payroll-software-picks/
+    path: /
+titles:
+  - 'Small Business Payroll Services & Software | #1 G2 Rated'
+  - Small Business Payroll Services Trusted by
+  - Payroll Software & Services for Small Businesses
+  - 6 best payroll services for small businesses of 2026
+  - Payroll software for small businesses
+  - 'Best payroll services for small business? : r/smallbusiness'
+  - Payroll Services for Small Businesses - QuickBooks
+  - Small Business Payroll Software Made Simple
+  - 14 Best Payroll Software Services in 2025
+  - Best Payroll Software And Services for Small Business ...
+  - Best Payroll Software And Services for Small Business ...
+  - 'Cost of payroll: The 2026 small business guide - QuickBooks'
+  - Payroll Services for Small Businesses
+  - How to Choose a Payroll Service for Your Small Business
+  - Payroll Services for Small Business
+  - Best Payroll Software for Small Business (Watch BEFORE ...
+  - Top 6 Payroll Services for Small Businesses in 2026
+  - Accounting and Payroll Software for Small Businesses
+  - Payroll Services and Solutions for Small Business
+  - OnPay | Top-Rated Payroll Services, HR and More
