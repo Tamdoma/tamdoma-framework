@@ -1,4 +1,4 @@
-// Checks the model's term groups against the plan and the candidates.
+// Checks the model's term groups against the plan and the candidates, and the local route's provider map.
 //
 // Usage: bun check-groups.ts --plan <file> --candidates <file> --groups <file>
 // Exit 0 printing `ok`. Exit 1 `check-groups: GROUPS_INVALID: <term or key>: <detail>`. Exit 2 on bad usage.

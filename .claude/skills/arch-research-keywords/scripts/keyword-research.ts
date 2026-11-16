@@ -1,5 +1,5 @@
 // Library for the arch-research-keywords scripts: settings, record offerings, area and offices,
-// towns, uule, DataForSEO answer volumes, the groups check, the head-term rule, phrases and the office merge.
+// city phrases, geo areas, uule, DataForSEO answer volumes, the groups check, the head-term rules, phrases and the office merge.
 import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'fs';
 import * as path from 'path';
 import { parseArgs } from 'util';
@@ -45,6 +45,10 @@ const num: Shape<number> = (value, where, bad) => (typeof value === 'number' && 
 const nullableNum: Shape<number | null> = (value, where, bad) => (value === null ? null : num(value, where, bad));
 const bool: Shape<boolean> = (value, where, bad) => (typeof value === 'boolean' ? value : bad(where, 'must be true or false'));
 const nullableText: Shape<string | null> = (value, where, bad) => (value === null ? null : text(value, where, bad));
+const oneOf =
+  <T extends string>(values: readonly T[]): Shape<T> =>
+  (value, where, bad) =>
+    typeof value === 'string' && (values as readonly string[]).includes(value) ? (value as T) : bad(where, `must be one of ${values.join('|')}`);
 const list =
   <T>(item: Shape<T>): Shape<T[]> =>
   (value, where, bad) =>
@@ -53,6 +57,10 @@ const nullableList =
   <T>(item: Shape<T>): Shape<T[]> =>
   (value, where, bad) =>
     value === null ? [] : list(item)(value, where, bad);
+const nullable =
+  <T>(item: Shape<T>): Shape<T | null> =>
+  (value, where, bad) =>
+    value === null ? null : item(value, where, bad);
 const optional =
   <T>(item: Shape<T>): Shape<T | undefined> =>
   (value, where, bad) =>
@@ -97,8 +105,9 @@ const SETTINGS_SHAPE = object({
   ideas_cap_per_area: setting(num),
   ads_volume_buckets: setting(list(num)),
   max_cost_usd_per_call: setting(num),
-  service_search_limit_per_office: setting(num),
-  town_search_limit_per_office: setting(num),
+  read_services_per_office: setting(num),
+  geo_min_volume: setting(num),
+  geo_tasks_per_call: setting(num),
   merge_bands: setting(object({ merge_min_shared: num, keep_max_shared: num, model_decides_shared: num, thin_real_competitors_below: num })),
   list_heavy_share: setting(object({ national: num, ecommerce: num })),
   offering_sources: setting(object({ local: sourceShape, national: sourceShape, ecommerce: sourceShape })),
@@ -123,8 +132,9 @@ const route: Shape<Route> = (value, where, bad) => (typeof value === 'string' &&
 
 const AREA_SHAPE = object({ name: text, ads_location_code: num, location_honored: bool });
 const OFFERING_SHAPE = object({ slug: text, name: text, record_phrase: text, seeds: list(text) });
-const PLAN_OFFICE_SHAPE = object({ office: text, read_place: text, ads_location_code: num, uule: optional(text) });
-const PLAN_TOWN_SHAPE = object({ office: text, town: text, read_place: text, uule: text });
+const SLUG_TERM_SHAPE = object({ slug: text, term: text });
+const PLAN_OFFICE_SHAPE = object({ office: text, read_place: text, ads_location_code: num, uule: optional(text), city_phrases: list(SLUG_TERM_SHAPE) });
+const PLAN_GEO_SHAPE = object({ office: text, area: text, ads_location_code: nullableNum, location_type: nullableText });
 const PLAN_SHAPE = object({
   route,
   area: AREA_SHAPE,
@@ -133,13 +143,14 @@ const PLAN_SHAPE = object({
   offices: list(PLAN_OFFICE_SHAPE),
   regions: list(object({ region: text, phrase: text })),
   refused_regions: list(object({ region: text, office_city: text })),
-  towns: list(PLAN_TOWN_SHAPE),
-  unresolved_towns: list(object({ office: text, town: text }))
+  geo_areas: list(PLAN_GEO_SHAPE),
+  head_terms: list(SLUG_TERM_SHAPE)
 });
 export type Area = Out<typeof AREA_SHAPE>;
 export type Offering = Out<typeof OFFERING_SHAPE>;
+export type SlugTerm = Out<typeof SLUG_TERM_SHAPE>;
 export type PlanOffice = Out<typeof PLAN_OFFICE_SHAPE>;
-export type PlanTown = Out<typeof PLAN_TOWN_SHAPE>;
+export type PlanGeo = Out<typeof PLAN_GEO_SHAPE>;
 export type Plan = Out<typeof PLAN_SHAPE>;
 export type Task = { keywords: string[]; location_code: number; language_code: string };
 
@@ -295,7 +306,7 @@ export function inferArea(business: string, settings: Settings, lists: Lists): s
   return foundStates.length === 1 ? foundStates[0]! : countries[0]!;
 }
 
-// ---------- towns (D9, IN8) ----------
+// ---------- geo areas (D11) ----------
 
 const USPS_STATES = {
   AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
@@ -317,25 +328,21 @@ function geoAreaTexts(content: string): string[] {
   return [...cells, ...bullets(content)].filter(isText);
 }
 
-type TownResult = { towns: PlanTown[]; unresolved: { office: string; town: string }[] };
-
-export function officeTowns(business: string, office: string, readPlace: string, serpNames: ReadonlySet<string>): TownResult {
+// Each geo-areas.md row resolved against the Ads list by exact location name; no match gives a null code and type.
+export function officeTowns(business: string, office: string, readPlace: string, ads: readonly LocationRow[]): PlanGeo[] {
   const file = path.join(business, 'locations', office, 'geo-areas.md');
-  if (!existsSync(file)) return { towns: [], unresolved: [] };
+  if (!existsSync(file)) return [];
   const country = countryOf(readPlace);
   const officeState = segments(readPlace).at(-2)!;
-  const parsed = geoAreaTexts(readFileSync(file, 'utf8')).map((entry: string) => {
+  return geoAreaTexts(readFileSync(file, 'utf8')).map((entry: string): PlanGeo => {
     const code = /, ([A-Z]{2})$/.exec(entry)?.[1];
     const coded = code !== undefined && (country !== 'United States' || isUsps(code));
     const record = coded ? entry.slice(0, -4).trim() : entry;
     const state = coded && country === 'United States' && isUsps(code) ? USPS_STATES[code] : officeState;
-    const town = record.replace(/\s*\([^)]*\)/g, '').trim();
-    return { record, town, place: `${town},${state},${country}` };
+    const area = record.replace(/\s*\([^)]*\)/g, '').trim();
+    const row = ads.find((candidate: LocationRow) => candidate.location_name === `${area},${state},${country}`);
+    return { office, area, ads_location_code: row?.location_code ?? null, location_type: row?.location_type ?? null };
   });
-  return {
-    towns: parsed.filter((entry) => serpNames.has(entry.place)).map((entry): PlanTown => ({ office, town: entry.town, read_place: entry.place, uule: uule(entry.place) })),
-    unresolved: parsed.filter((entry) => !serpNames.has(entry.place)).map((entry) => ({ office, town: entry.record }))
-  };
 }
 
 // ---------- plan (D5-D7, D9) ----------
@@ -354,12 +361,20 @@ function localPlan(input: PlanInput): Plan {
   const gbp = readGbpProfiles(business).offices;
   const chosen = input.office === undefined ? gbp : gbp.filter((office: GbpOffice) => office.name === input.office);
   if (chosen.length === 0) throw new KeywordResearchError('OFFICE_UNKNOWN', `${GBP_FILE}: no office named "${input.office}"`);
-  const offices = chosen.map((office: GbpOffice): PlanOffice => ({
-    office: office.name,
-    read_place: office.read_place,
-    ads_location_code: adsCode(lists, office.read_place, GBP_FILE, `${office.name}.read_place`),
-    uule: uule(office.read_place)
-  }));
+  const planOfferings = offerings(business, 'local', settings, readServicesFacts(business), gbp.flatMap((office: GbpOffice) => office.secondary_categories));
+  const offices = chosen.map((office: GbpOffice): PlanOffice => {
+    const city = cityOf(office.read_place).toLowerCase();
+    return {
+      office: office.name,
+      read_place: office.read_place,
+      ads_location_code: adsCode(lists, office.read_place, GBP_FILE, `${office.name}.read_place`),
+      uule: uule(office.read_place),
+      city_phrases: planOfferings.map((offering: Offering): SlugTerm => ({
+        slug: offering.slug,
+        term: hasWord(offering.record_phrase, city) ? offering.record_phrase : `${offering.record_phrase} ${city}`
+      }))
+    };
+  });
   const areaStates = unique(chosen.map((office: GbpOffice) => stateAndCountry(office.read_place)));
   const areaCountries = unique(chosen.map((office: GbpOffice) => countryOf(office.read_place)));
   if (areaCountries.length !== 1) throw new BusinessFactsError('MISSING_BUSINESS_DATA', `${GBP_FILE}: offices span several countries: ${areaCountries.join(', ')}`);
@@ -369,21 +384,19 @@ function localPlan(input: PlanInput): Plan {
   const cities = unique(gbp.map((office: GbpOffice) => cityOf(office.read_place)));
   const candidates = (readMarketFacts(business).regions ?? []).slice(0, settings.region_limit.value);
   const refusedBy = (region: string): string | undefined => cities.find((city: string) => hasWord(region, city));
-  const serpNames = new Set(lists.serp.map((row: LocationRow) => row.location_name));
-  const towns = offices.map((office: PlanOffice) => officeTowns(business, office.office, office.read_place, serpNames));
   return {
     route: 'local',
     area,
     main_term: term,
-    offerings: offerings(business, 'local', settings, readServicesFacts(business), gbp.flatMap((office: GbpOffice) => office.secondary_categories)),
+    offerings: planOfferings,
     offices,
     regions: candidates.filter((region: string) => refusedBy(region) === undefined).map((region: string) => ({ region, phrase: `${term} ${region.toLowerCase()}` })),
     refused_regions: candidates.flatMap((region: string) => {
       const city = refusedBy(region);
       return city === undefined ? [] : [{ region, office_city: city }];
     }),
-    towns: towns.flatMap((result: TownResult) => result.towns),
-    unresolved_towns: towns.flatMap((result: TownResult) => result.unresolved)
+    geo_areas: offices.flatMap((office: PlanOffice) => officeTowns(business, office.office, office.read_place, lists.ads)),
+    head_terms: []
   };
 }
 
@@ -397,15 +410,26 @@ function areaPlan(input: PlanInput): Plan {
     area: { name, ads_location_code: code, location_honored: false },
     main_term: '',
     offerings: offerings(business, route, settings, readServicesFacts(business), []),
-    offices: [{ office: name, read_place: name, ads_location_code: code }],
+    offices: [{ office: name, read_place: name, ads_location_code: code, city_phrases: [] }],
     regions: [],
     refused_regions: [],
-    towns: [],
-    unresolved_towns: []
+    geo_areas: [],
+    head_terms: []
   };
 }
 
 export const buildPlan = (input: PlanInput): Plan => (input.route === 'local' ? localPlan(input) : areaPlan(input));
+
+// The --head-terms file: a mapping of plan offering slug to a pinned term, kept in file order (D15).
+export function readHeadTerms(file: string, plan: Plan): SlugTerm[] {
+  const refuse: Bad = (where, detail) => {
+    throw new KeywordResearchError('ENTRIES_INVALID', `${file}: ${where}: ${detail}`);
+  };
+  const slugs = plan.offerings.map((offering: Offering) => offering.slug);
+  return Object.entries(mapOf(text)(readYamlFile(file), 'head_terms', refuse)).map(([slug, term]: [string, string]): SlugTerm =>
+    slugs.includes(slug) ? { slug, term } : refuse(`head_terms.${slug}`, 'not a plan offering slug')
+  );
+}
 
 const MAX_SEEDS_PER_TASK = 20;
 
@@ -419,7 +443,16 @@ export function ideasTasks(plan: Plan, settings: Settings): Task[] {
 
 // ---------- answers (D7, IN4) ----------
 
-const ROW_SHAPE = object({ keyword: text, location_code: num, search_volume: nullableNum });
+const MONTHLY_SHAPE = object({ year: num, month: num, search_volume: nullableNum });
+const ROW_SHAPE = object({
+  keyword: text,
+  location_code: num,
+  search_volume: nullableNum,
+  monthly_searches: nullable(list(MONTHLY_SHAPE)),
+  cpc: nullableNum,
+  low_top_of_page_bid: nullableNum,
+  high_top_of_page_bid: nullableNum
+});
 const ANSWER_SHAPE = object({
   tasks: list(object({ data: object({ keywords: list(text), location_code: num }), result: nullableList(ROW_SHAPE) }))
 });
@@ -442,17 +475,33 @@ export function readAnswers(dir: string): Answer[] {
 }
 
 const volumeKey = (code: number, keyword: string): string => `${code}|${keyword}`;
-export type Volumes = ReadonlyMap<string, number | null>;
+export type Volumes = ReadonlyMap<string, Row>;
 
 export const volumeMap = (answers: readonly Answer[]): Volumes =>
-  new Map(answers.flatMap((answer: Answer) => answer.rows.map((row: Row): [string, number | null] => [volumeKey(row.location_code, row.keyword), row.search_volume])));
+  new Map(answers.flatMap((answer: Answer) => answer.rows.map((row: Row): [string, Row] => [volumeKey(row.location_code, row.keyword), row])));
 
-const groupVolume = (volumes: Volumes, code: number, term: string): number | null => volumes.get(volumeKey(code, term)) ?? null;
+const groupVolume = (volumes: Volumes, code: number, term: string): number | null => volumes.get(volumeKey(code, term))?.search_volume ?? null;
 
-function requiredVolume(volumes: Volumes, code: number, term: string): number | null {
-  const key = volumeKey(code, term);
-  if (!volumes.has(key)) throw new KeywordResearchError('ANSWER_MISSING', `no saved volume for "${term}" at location ${code}; run search-volume with volume-tasks.json`);
-  return volumes.get(key)!;
+export const VOLUME_TASKS_FILE = 'volume-tasks.json';
+
+function requiredVolume(volumes: Volumes, code: number, term: string, file: string): number | null {
+  const row = volumes.get(volumeKey(code, term));
+  if (row === undefined) throw new KeywordResearchError('ANSWER_MISSING', `no saved volume for "${term}" at location ${code}; run search-volume with ${file}`);
+  return row.search_volume;
+}
+
+// Sum of search_volume over the distinct rows of the terms at one code; rows equal on all five fields count once.
+// Null only when no term has a known volume (D5).
+function groupedVolume(volumes: Volumes, code: number, terms: readonly string[]): number | null {
+  const known = unique(terms).flatMap((term: string): Row[] => {
+    const row = volumes.get(volumeKey(code, term));
+    return row === undefined || row.search_volume === null ? [] : [row];
+  });
+  if (known.length === 0) return null;
+  const distinct = new Map(
+    known.map((row: Row): [string, number] => [JSON.stringify([row.search_volume, row.monthly_searches, row.cpc, row.low_top_of_page_bid, row.high_top_of_page_bid]), row.search_volume!])
+  );
+  return [...distinct.values()].reduce((sum: number, volume: number) => sum + volume, 0);
 }
 
 const sameKeywords = (a: readonly string[], b: readonly string[]): boolean => [...a].sort().join('\n') === [...b].sort().join('\n');
@@ -460,6 +509,24 @@ const byVolume =
   (volumeOf: (term: string) => number | null) =>
   (a: string, b: string): number =>
     (volumeOf(b) ?? -1) - (volumeOf(a) ?? -1) || compareText(a, b);
+// Highest value first, null after every known value; Array.prototype.sort is stable, so ties keep input order.
+const byValueDesc =
+  <T>(scoreOf: (item: T) => number | null) =>
+  (a: T, b: T): number =>
+    (scoreOf(b) ?? -1) - (scoreOf(a) ?? -1);
+
+// Geo volume tasks (D12): the unique resolved geo codes in plan order, chunked by geo_tasks_per_call.
+// cut-ideas.ts writes them and build-phrases.ts names the same file when an answer is missing.
+export type TaskFile = { name: string; tasks: Task[] };
+
+export function geoTaskFiles(plan: Plan, settings: Settings): TaskFile[] {
+  const codes = unique(plan.geo_areas.flatMap((row: PlanGeo) => (row.ads_location_code === null ? [] : [row.ads_location_code])));
+  const perCall = settings.geo_tasks_per_call.value;
+  return Array.from({ length: Math.ceil(codes.length / perCall) }, (_, index: number): TaskFile => ({
+    name: `geo-volume-tasks-${index + 1}.json`,
+    tasks: codes.slice(index * perCall, (index + 1) * perCall).map((code: number): Task => ({ keywords: [plan.main_term], location_code: code, language_code: settings.language_code.value }))
+  }));
+}
 
 export type Cut = { candidates: { terms: string[] }; volumeTasks: Task[] };
 
@@ -484,8 +551,10 @@ export function cutIdeas(plan: Plan, answers: readonly Answer[], settings: Setti
     const seen = new Set(rowsAt(code).map((row: Row) => row.keyword));
     return terms.filter((term: string) => !seen.has(term));
   };
+  // Per code: omitted record phrases, then the omitted city phrases of the offices at that code (N1).
   const needs: [number, string[]][] = [
     ...codes.map((code: number): [number, string[]] => [code, omitted(code, recordPhrases)]),
+    ...plan.offices.map((office: PlanOffice): [number, string[]] => [office.ads_location_code, omitted(office.ads_location_code, office.city_phrases.map((entry: SlugTerm) => entry.term))]),
     [plan.area.ads_location_code, omitted(plan.area.ads_location_code, plan.regions.map((region) => region.phrase))]
   ];
   const volumeTasks = unique(needs.map(([code]) => code))
@@ -502,7 +571,7 @@ export const readCandidates = (file: string): { terms: string[] } => object({ te
 
 // ---------- groups check (D8, IN3): shared by check-groups.ts and build-phrases.ts ----------
 
-const GROUPS_SHAPE = object({ assignments: mapOf(list(text)), unfit: list(object({ term: text, reason: text })) });
+const GROUPS_SHAPE = object({ assignments: mapOf(list(text)), unfit: list(object({ term: text, reason: text })), provider: optional(mapOf(list(text))) });
 export type Groups = Out<typeof GROUPS_SHAPE>;
 
 export function checkGroups(plan: Plan, candidates: readonly string[], value: Yaml): Groups {
@@ -524,15 +593,27 @@ export function checkGroups(plan: Plan, candidates: readonly string[], value: Ya
   if (missing !== undefined) refuse(`"${missing}": candidate missing from groups`);
   const stray = plan.offerings.find((offering: Offering) => !(groups.assignments[offering.slug] ?? []).includes(offering.record_phrase));
   if (stray !== undefined) refuse(`"${stray.record_phrase}": record phrase of ${stray.slug} must sit in the ${stray.slug} group`);
+  // D1: the local route marks provider terms, each inside its own group; other routes mark none.
+  if (plan.route !== 'local') {
+    if (groups.provider !== undefined) refuse('provider: only the local route marks provider terms');
+    return groups;
+  }
+  if (groups.provider === undefined) return refuse('provider: the local route needs a provider mapping (it may be {})');
+  for (const [slug, terms] of Object.entries(groups.provider)) {
+    if (!slugs.includes(slug)) refuse(`provider.${slug}: not a plan offering slug`);
+    const outside = terms.find((term: string) => !(groups.assignments[slug] ?? []).includes(term));
+    if (outside !== undefined) refuse(`provider.${slug}: "${outside}" is not in the ${slug} group`);
+  }
   return groups;
 }
 
-// ---------- head term (D8, IN4, IN5) ----------
+// ---------- head term (D8, IN4, IN5; local D3) ----------
 
 export type Head = { head_term: string; volume: number | null; unknown_volume: boolean };
 
 const bucketIndex = (buckets: readonly number[], volume: number): number => buckets.findLastIndex((bucket: number) => bucket <= volume);
 
+// National and e-commerce rule.
 export function headTerm(terms: readonly string[], recordPhrase: string, volumeOf: (term: string) => number | null, buckets: readonly number[]): Head {
   const top = [...terms].sort(byVolume(volumeOf))[0]!;
   const topVolume = volumeOf(top);
@@ -545,42 +626,116 @@ export function headTerm(terms: readonly string[], recordPhrase: string, volumeO
   return { head_term: top, volume: topVolume, unknown_volume: false };
 }
 
-// ---------- phrases.yaml (D11) ----------
+// Local rule: the provider terms plus the office city phrase, highest volume first; on an exact tie the term
+// not naming the office city, then text. All null: the marked record phrase, else the first provider term, else the city phrase.
+export function localHeadTerm(
+  marked: readonly string[],
+  cityPhrase: string,
+  recordPhrase: string,
+  city: string,
+  volumeOf: (term: string) => number | null
+): { head_term: string; volume: number | null } {
+  const namesCity = (term: string): number => (hasWord(term, city) ? 1 : 0);
+  const top = unique([...marked, cityPhrase]).sort((a: string, b: string) => (volumeOf(b) ?? -1) - (volumeOf(a) ?? -1) || namesCity(a) - namesCity(b) || compareText(a, b))[0]!;
+  const volume = volumeOf(top);
+  if (volume !== null) return { head_term: top, volume };
+  return { head_term: marked.includes(recordPhrase) ? recordPhrase : (marked[0] ?? cityPhrase), volume: null };
+}
 
-const SERVICE_SHAPE = object({ service: text, head_term: text, volume: nullableNum, unknown_volume: bool, terms: list(text) });
+// ---------- phrases.yaml (D11, D4-D9, D14, D16) ----------
+
+const UNSURE = ['city_only', 'unknown_volume'] as const;
+const GEO_REASONS = ['no_ads_code', 'neighborhood', 'null_volume', 'low_volume', 'eligible'] as const;
+type Unsure = (typeof UNSURE)[number];
+type GeoReason = (typeof GEO_REASONS)[number];
+const SERVICE_SHAPE = object({
+  service: text,
+  head_term: text,
+  volume: nullableNum,
+  grouped_volume: nullableNum,
+  city_phrase: bool,
+  pinned: bool,
+  unsure: list(oneOf(UNSURE)),
+  terms: list(text)
+});
 const OFFICE_PHRASES_SHAPE = object({ office: text, read_place: text, uule: optional(text), services: list(SERVICE_SHAPE) });
-const TOWN_PHRASE_SHAPE = object({ office: text, town: text, read_place: text, uule: text, term: text });
+const GEO_PHRASE_SHAPE = object({
+  office: text,
+  area: text,
+  ads_location_code: nullableNum,
+  location_type: nullableText,
+  volume: nullableNum,
+  eligible: bool,
+  reason: oneOf(GEO_REASONS)
+});
 const PAGE_SHAPE = object({ page: text, queries: list(text) });
 const PHRASES_SHAPE = object({
   area: AREA_SHAPE,
   offices: list(OFFICE_PHRASES_SHAPE),
   homepage: object({ term: text, region: nullableText }),
-  towns: list(TOWN_PHRASE_SHAPE),
+  geo_areas: list(GEO_PHRASE_SHAPE),
   pages: list(PAGE_SHAPE)
 });
 export type ServicePhrase = Out<typeof SERVICE_SHAPE>;
 export type OfficePhrases = Out<typeof OFFICE_PHRASES_SHAPE>;
-export type TownPhrase = Out<typeof TOWN_PHRASE_SHAPE>;
+export type GeoPhrase = Out<typeof GEO_PHRASE_SHAPE>;
 export type Page = Out<typeof PAGE_SHAPE>;
 export type Phrases = Out<typeof PHRASES_SHAPE>;
+
+const officeTotal = (office: OfficePhrases): number => office.services.reduce((sum: number, service: ServicePhrase) => sum + (service.grouped_volume ?? 0), 0);
 
 export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, settings: Settings): Phrases {
   const buckets = settings.ads_volume_buckets.value;
   const local = plan.route === 'local';
-  for (const office of plan.offices) for (const offering of plan.offerings) requiredVolume(volumes, office.ads_location_code, offering.record_phrase);
-  const termsOf = (offering: Offering): string[] => groups.assignments[offering.slug]!;
-  const serviceAt = (offering: Offering, volumeOf: (term: string) => number | null): ServicePhrase => ({
-    service: offering.slug,
-    ...headTerm(termsOf(offering), offering.record_phrase, volumeOf, buckets),
-    terms: [...termsOf(offering)].sort(byVolume(volumeOf))
-  });
-  const offices = plan.offices.map((office: PlanOffice): OfficePhrases => ({
-    office: office.office,
-    read_place: office.read_place,
-    ...(office.uule === undefined ? {} : { uule: office.uule }),
-    services: plan.offerings.map((offering: Offering) => serviceAt(offering, (term: string) => groupVolume(volumes, office.ads_location_code, term)))
-  }));
-  const regionVolume = (phrase: string): number | null => requiredVolume(volumes, plan.area.ads_location_code, phrase);
+  const provider = groups.provider ?? {};
+  for (const office of plan.offices) for (const offering of plan.offerings) requiredVolume(volumes, office.ads_location_code, offering.record_phrase, VOLUME_TASKS_FILE);
+  const serviceAt = (office: PlanOffice, offering: Offering): ServicePhrase => {
+    const code = office.ads_location_code;
+    const volumeOf = (term: string): number | null => groupVolume(volumes, code, term);
+    const terms = groups.assignments[offering.slug]!;
+    const marked = provider[offering.slug] ?? [];
+    const cityPhrase: string | null = local ? office.city_phrases.find((entry: SlugTerm) => entry.slug === offering.slug)!.term : null;
+    const pin = plan.head_terms.find((entry: SlugTerm) => entry.slug === offering.slug);
+    const head = ((): { head_term: string; volume: number | null; unsure: Unsure[] } => {
+      if (pin !== undefined) {
+        const volume = volumeOf(pin.term);
+        return { head_term: pin.term, volume, unsure: volume === null ? ['unknown_volume'] : [] };
+      }
+      if (cityPhrase === null) {
+        const found = headTerm(terms, offering.record_phrase, volumeOf, buckets);
+        return { head_term: found.head_term, volume: found.volume, unsure: found.unknown_volume ? ['unknown_volume'] : [] };
+      }
+      const city = cityOf(office.read_place);
+      const found = localHeadTerm(marked, cityPhrase, offering.record_phrase, city, (term: string) =>
+        term === cityPhrase ? requiredVolume(volumes, code, term, VOLUME_TASKS_FILE) : volumeOf(term)
+      );
+      const cityOnly: Unsure[] = marked.every((term: string) => term === cityPhrase) ? ['city_only'] : [];
+      return { ...found, unsure: [...cityOnly, ...(found.volume === null ? (['unknown_volume'] as const) : [])] };
+    })();
+    return {
+      service: offering.slug,
+      head_term: head.head_term,
+      volume: head.volume,
+      grouped_volume: groupedVolume(volumes, code, cityPhrase === null ? terms : [...terms, cityPhrase]),
+      city_phrase: head.head_term === cityPhrase,
+      pinned: pin !== undefined,
+      unsure: head.unsure,
+      terms: [...terms].sort(byVolume(volumeOf))
+    };
+  };
+  const ranked = plan.offices
+    .map((office: PlanOffice) => ({
+      plan: office,
+      phrases: {
+        office: office.office,
+        read_place: office.read_place,
+        ...(office.uule === undefined ? {} : { uule: office.uule }),
+        services: plan.offerings.map((offering: Offering) => serviceAt(office, offering)).sort(byValueDesc((service: ServicePhrase) => service.grouped_volume))
+      }
+    }))
+    .sort(byValueDesc((entry) => officeTotal(entry.phrases)));
+  const offices = ranked.map((entry): OfficePhrases => entry.phrases);
+  const regionVolume = (phrase: string): number | null => requiredVolume(volumes, plan.area.ads_location_code, phrase, VOLUME_TASKS_FILE);
   const region = [...plan.regions].sort((a, b) => byVolume(regionVolume)(a.phrase, b.phrase))[0];
   const heads = offices[0]!.services.map((service: ServicePhrase) => ({ term: service.head_term, volume: service.volume }));
   const homepage = local
@@ -588,27 +743,52 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
       ? { term: region.phrase, region: region.region }
       : { term: plan.main_term, region: null }
     : { term: [...heads].sort((a, b) => (b.volume ?? -1) - (a.volume ?? -1) || compareText(a.term, b.term))[0]!.term, region: null };
-  const towns = plan.towns.map((town: PlanTown): TownPhrase => ({ ...town, term: plan.main_term }));
-  const headOf = (service: ServicePhrase): string[] => [service.head_term];
-  const cityOffices = plan.offices
-    .map((office: PlanOffice, index: number) => ({ city: slugify(cityOf(office.read_place)), phrases: offices[index]! }))
+  const cityOffices = ranked
+    .map((entry) => ({ city: slugify(cityOf(entry.plan.read_place)), phrases: entry.phrases }))
     .filter((entry, index: number, all) => all.findIndex((other) => other.city === entry.city) === index);
   const codes = unique(plan.offices.map((office: PlanOffice) => office.ads_location_code));
   const summed = (term: string): number | null => {
     const total = codes.reduce((sum: number, code: number) => sum + (groupVolume(volumes, code, term) ?? 0), 0);
     return total === 0 ? null : total;
   };
+  // Hub (D9): the bare provider terms by volume over office codes; all null: the marked record phrase, the first provider term, the record phrase.
+  const hubHead = (offering: Offering): string => {
+    const marked = provider[offering.slug] ?? [];
+    const top = [...marked].sort(byVolume(summed))[0];
+    if (top !== undefined && summed(top) !== null) return top;
+    return marked.includes(offering.record_phrase) ? offering.record_phrase : (marked[0] ?? offering.record_phrase);
+  };
   const pages: Page[] = [
     { page: 'home', queries: [homepage.term] },
     ...(local
       ? [
-          ...cityOffices.flatMap((entry) => entry.phrases.services.map((service: ServicePhrase): Page => ({ page: `city/${entry.city}/${service.service}`, queries: headOf(service) }))),
-          ...(cityOffices.length > 1 ? plan.offerings.map((offering: Offering): Page => ({ page: `service/${offering.slug}`, queries: headOf(serviceAt(offering, summed)) })) : []),
-          ...towns.map((town: TownPhrase): Page => ({ page: `town/${town.office}/${slugify(town.town)}`, queries: [town.term] }))
+          ...cityOffices.flatMap((entry): Page[] => [
+            { page: `city/${entry.city}`, queries: [homepage.term] },
+            ...entry.phrases.services.map((service: ServicePhrase): Page => ({ page: `city/${entry.city}/${service.service}`, queries: [service.head_term] }))
+          ]),
+          ...(cityOffices.length > 1 ? plan.offerings.map((offering: Offering): Page => ({ page: `service/${offering.slug}`, queries: [hubHead(offering)] })) : [])
         ]
-      : offices[0]!.services.map((service: ServicePhrase): Page => ({ page: `offering/${service.service}`, queries: headOf(service) })))
+      : offices[0]!.services.map((service: ServicePhrase): Page => ({ page: `offering/${service.service}`, queries: [service.head_term] })))
   ];
-  return { area: plan.area, offices, homepage, towns, pages };
+  const geoFile = new Map(geoTaskFiles(plan, settings).flatMap((file: TaskFile) => file.tasks.map((task: Task): [number, string] => [task.location_code, file.name])));
+  const geoAreas = plan.geo_areas
+    .map((row: PlanGeo): GeoPhrase => {
+      const code = row.ads_location_code;
+      const volume = code === null ? null : requiredVolume(volumes, code, plan.main_term, geoFile.get(code)!);
+      const reason: GeoReason =
+        code === null
+          ? 'no_ads_code'
+          : row.location_type === 'Neighborhood'
+            ? 'neighborhood'
+            : volume === null
+              ? 'null_volume'
+              : volume < settings.geo_min_volume.value
+                ? 'low_volume'
+                : 'eligible';
+      return { ...row, volume, eligible: reason === 'eligible', reason };
+    })
+    .sort(byValueDesc((row: GeoPhrase) => row.volume));
+  return { area: plan.area, offices, homepage, geo_areas: geoAreas, pages };
 }
 
 export const readPhrases = (file: string): Phrases => PHRASES_SHAPE(readYamlFile(file), '', fieldInvalid(file));
@@ -618,12 +798,14 @@ export function noteLines(plan: Plan, groups: Groups | null): string[] {
   return [
     ...(groups === null ? [] : groups.unfit.map((entry) => `unfit: ${entry.term} (${entry.reason})`)),
     ...plan.refused_regions.map((entry) => `refused region: ${entry.region} (contains office city ${entry.office_city})`),
-    ...plan.unresolved_towns.map((entry) => `unresolved town: ${entry.office}: ${entry.town}`)
+    ...plan.geo_areas.filter((row: PlanGeo) => row.ads_location_code === null).map((row: PlanGeo) => `unresolved geo area: ${row.office}: ${row.area}`)
   ];
 }
 
-// ---------- targeted merge (D12, N6) ----------
+// ---------- targeted merge (D12, N6, D17) ----------
 
+// Pinned mode (the entries office has pinned services): keep base and change only each pinned service's head fields and its city page query.
+// Replace mode: splice the office entry, its geo rows and its city/<city> and city/<city>/* pages, keeping base pinned services and their queries.
 export function mergeOffice(base: Phrases, office: string, entriesValue: Yaml): { phrases: Phrases; notes: string[] } {
   const refuse = (detail: string): never => {
     throw new KeywordResearchError('ENTRIES_INVALID', detail);
@@ -633,28 +815,56 @@ export function mergeOffice(base: Phrases, office: string, entriesValue: Yaml): 
   if (at < 0) throw new KeywordResearchError('OFFICE_UNKNOWN', `"${office}" is not an office in phrases.yaml`);
   const named = entries.offices.map((entry: OfficePhrases) => entry.office);
   if (named.length !== 1 || named[0] !== office) refuse(`offices must hold exactly one entry for "${office}"; found ${named.join(', ') || 'none'}`);
-  const otherTown = entries.towns.find((town: TownPhrase) => town.office !== office);
-  if (otherTown !== undefined) refuse(`towns name office "${otherTown.office}"; only "${office}" may be merged`);
+  const otherGeo = entries.geo_areas.find((row: GeoPhrase) => row.office !== office);
+  if (otherGeo !== undefined) refuse(`geo_areas name office "${otherGeo.office}"; only "${office}" may be merged`);
+  const entryOffice = entries.offices[0]!;
   const city = slugify(cityOf(base.offices[at]!.read_place));
-  const under =
-    (prefix: string) =>
-    (page: Page): boolean =>
-      page.page.startsWith(prefix);
-  const [cityPages, townPages] = [under(`city/${city}/`), under(`town/${office}/`)];
+  const owned = (page: Page): boolean => page.page === `city/${city}` || page.page.startsWith(`city/${city}/`);
+  const pinsOf = (entry: OfficePhrases): Map<string, ServicePhrase> =>
+    new Map(entry.services.filter((service: ServicePhrase) => service.pinned).map((service: ServicePhrase): [string, ServicePhrase] => [service.service, service]));
+  const withPinQueries =
+    (pins: ReadonlyMap<string, ServicePhrase>) =>
+    (page: Page): Page => {
+      const pin = [...pins.values()].find((service: ServicePhrase) => page.page === `city/${city}/${service.service}`);
+      return pin === undefined ? page : { ...page, queries: [pin.head_term] };
+    };
   const splice = <T>(items: readonly T[], mine: (item: T) => boolean, replacement: readonly T[]): T[] => {
     const first = items.findIndex(mine);
     const kept = items.filter((item: T) => !mine(item));
     const position = first < 0 ? kept.length : items.slice(0, first).filter((item: T) => !mine(item)).length;
     return [...kept.slice(0, position), ...replacement, ...kept.slice(position)];
   };
+  const entryPins = pinsOf(entryOffice);
+  const basePins = pinsOf(base.offices[at]!);
+  const replaceAt = (replacement: (entry: OfficePhrases) => OfficePhrases): OfficePhrases[] =>
+    base.offices.map((entry: OfficePhrases, index: number) => (index === at ? replacement(entry) : entry));
+  const phrases: Phrases =
+    entryPins.size > 0
+      ? {
+          ...base,
+          offices: replaceAt((entry: OfficePhrases) => ({
+            ...entry,
+            services: entry.services.map((service: ServicePhrase) => {
+              const pin = entryPins.get(service.service);
+              return pin === undefined
+                ? service
+                : { ...service, head_term: pin.head_term, volume: pin.volume, unsure: pin.unsure, pinned: true, city_phrase: pin.city_phrase };
+            })
+          })),
+          pages: base.pages.map(withPinQueries(entryPins))
+        }
+      : {
+          ...base,
+          offices: replaceAt(() => ({ ...entryOffice, services: entryOffice.services.map((service: ServicePhrase) => basePins.get(service.service) ?? service) })),
+          geo_areas: splice(base.geo_areas, (row: GeoPhrase) => row.office === office, entries.geo_areas),
+          pages: splice(base.pages, owned, entries.pages.filter(owned).map(withPinQueries(basePins)))
+        };
   return {
-    phrases: {
-      ...base,
-      offices: base.offices.map((entry: OfficePhrases, index: number) => (index === at ? entries.offices[0]! : entry)),
-      towns: splice(base.towns, (town: TownPhrase) => town.office === office, entries.towns),
-      pages: splice(splice(base.pages, cityPages, entries.pages.filter(cityPages)), townPages, entries.pages.filter(townPages))
-    },
-    notes: base.pages.filter((page: Page) => page.page.startsWith('service/')).map((page: Page) => `hub not recomputed: ${page.page}`)
+    phrases,
+    notes: [
+      ...phrases.offices.map((entry: OfficePhrases) => `office total: ${entry.office} ${officeTotal(entry)}`),
+      ...base.pages.filter((page: Page) => page.page.startsWith('service/')).map((page: Page) => `hub not recomputed: ${page.page}`)
+    ]
   };
 }
 
