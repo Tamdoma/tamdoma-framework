@@ -18,7 +18,7 @@
       "n": 3,
       "name": "reads",
       "mode": "real",
-      "provenance": "competition-read-skill: plan-reads.ts and report-reads.ts run real on the saved reads of one arch-extract-competition-data run per case in the operator's Chrome (reads/<case>/, recorded by scripts/capture-reads.ts), two back-to-back Buffalo runs for stability; save-page.ts runs on hand-written page outputs for the footer, CAPTCHA and targeted cases"
+      "provenance": "competition-read-skill: plan-reads.ts and report-reads.ts run real on the saved reads and titles of one arch-extract-competition-data run per case (national, ecommerce, buffalo, recorded in that order) in the operator's Chrome (reads/<case>/, recorded by scripts/capture-reads.ts); read scope: per office the office home read plus up to 10 services, no town reads, one office per sitting with a 4-minute office pause; a Buffalo run stopped at a CAPTCHA is kept outside reads/ and resumed on the targeted route (--resume) after the operator solves it; save-page.ts runs on hand-written page outputs for the footer, CAPTCHA and targeted cases"
     }
   ]
 }

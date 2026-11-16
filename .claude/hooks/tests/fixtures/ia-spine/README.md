@@ -44,24 +44,30 @@ Re-record a case when any of these change: the `arch-research-keywords` SKILL.md
 
 Inputs:
 
-- The recorded `phrases/<case>/run/phrases.yaml` from stage 2. `buffalo` and `buffalo-rerun` both read the Buffalo phrases (city reads at each office or town place). `national` and `ecommerce` read their own phrases (area reads with no place).
+- The recorded `phrases/<case>/run/phrases.yaml` from stage 2. `buffalo` reads the Buffalo phrases (city reads at each office place). `national` and `ecommerce` read their own phrases (area reads with no place).
 - The three case business folders above.
-- The read limits and `language_code` in `arch-research-keywords/data/settings.yaml`.
+- The read keys in `arch-research-keywords/data/settings.yaml`: `read_services_per_office`, `google_load_pause_seconds`, `office_pause_seconds` and `language_code`.
+
+Read scope: per office, one office home read, then up to 10 services (`read_services_per_office`) in `services` order. There are no town reads. Buffalo is 33 reads (66 Google loads, about 55 minutes). National is 5 reads and e-commerce 6. Buffalo reads one office per sitting, with a 4-minute office pause (`office_pause_seconds`) between offices and the load pause (`google_load_pause_seconds`) between loads.
 
 Recording: one real `arch-extract-competition-data` run per case in the operator's Chrome through claude-in-chrome, in `reads/<case>/`:
 
-- `run/`: `reads-plan.yaml`, `reads/` (one saved read per planned read), `report.yaml` and the execution log `log.md`.
-- `session/`: the child transcript `transcript-child.jsonl`, the Skill hook captures, handoff, claude result, resolver draft report, operator values and `session.json`, plus `captures/pretool-browser.json`, the first browser call made by `arch-competition-reader`. The consumer path is replaced by `<consumer>`.
-- `meta.json`: capture command, source revision, UTC date, claude version, blueprint, phase, skill, parent and child pins, session id, model usage, total cost, wall time, and `google_page_loads`, the count of `navigate` calls in the child transcript.
+- `run/`: `reads-plan.yaml`, `reads/` (one saved read per planned read, with the host, path and title of every result), `report.yaml`, the execution log `log.md`, and `stops/` (the cleared CAPTCHA stops) when the run was resumed.
+- `session/`: the child transcript `transcript-child.jsonl` (a resumed run adds `transcript-child-2.jsonl`, then `-3`, ...), the Skill hook captures, handoff, claude result, resolver draft report, operator values and `session.json` of the last attempt, plus `captures/pretool-browser.json`, the first browser call made by `arch-competition-reader` in the first attempt. The consumer path is replaced by `<consumer>`.
+- `meta.json`: capture command, source revision, UTC date, claude version, blueprint, phase, skill, parent and child pins, session id, model usage, total cost, wall time, and `google_page_loads`, the count of `navigate` calls summed over every child transcript. A resumed run adds `resumed_from` (the earlier session ids) and `attempts` (the earlier metas). Cost and wall time are the last session's.
 
-Capture, from a clean committed worktree with the operator's Chrome open, one case per run, in this order: `national`, `ecommerce`, then `buffalo` and `buffalo-rerun` back to back so the stability check compares two runs from one sitting.
+Capture, from a clean committed worktree with the operator's Chrome open, one case per run, in this order: `national`, `ecommerce`, `buffalo`.
 
 ```bash
-bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-reads.ts --case national|ecommerce|buffalo|buffalo-rerun [--evidence-root <dir>]
+bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-reads.ts --case national|ecommerce|buffalo [--resume <stopped-dir>] [--evidence-root <dir>]
 ```
 
 The driver archives HEAD into a consumer without this fixture tree or `ia-spine.test.ts`, stages the case business folder at `.spec/shared/business/` and the case phrases at the keywords deliverable, drafts the `competition-research` handoff through the resolver, and runs one session with `--chrome` and a two-hour deadline. No credentials are needed. A failed run keeps its partial run folder under the evidence root and writes nothing into `reads/`.
 
-Restart boundary: one case. Reads are never seeded, so every attempt starts empty. A CAPTCHA ends the attempt, and a new attempt waits for the operator.
+Restart boundary: a case, and inside Buffalo, the read.
 
-Re-record every case when any of these change: the `arch-extract-competition-data` SKILL.md or subroutines; the `arch-competition-reader` agent.md; the skill scripts; the keyword settings read limits or `language_code`; the case `phrases.yaml`; the `pretool-personal-browser` hook; the skill's model pin; claude-in-chrome; or Google's result page. The replay test fails on a stale reads plan or report.
+- National and e-commerce restart from empty.
+- A run that ends at a CAPTCHA (`stop.yaml` left in the run folder) writes nothing into `reads/`. The driver keeps the whole recording at `<evidence-root>/<case>-stopped-<UTC stamp>/` (`run/` with `stop.yaml` and `pending/`, `session/`, `meta.json`), prints the resume command and exits 3.
+- After the operator solves the CAPTCHA in Chrome, `--case buffalo --resume <stopped-dir>` seeds that run folder (except `log.md` and `report.yaml`) into a fresh consumer and runs the `targeted` route. It clears the stop, plans again and reads only the missing reads. Saved reads are kept. A second CAPTCHA keeps a new stopped folder the same way.
+
+Re-record every case when any of these change: the `arch-extract-competition-data` SKILL.md or subroutines; the `arch-competition-reader` agent.md; the skill scripts; the keyword settings `read_services_per_office`, `google_load_pause_seconds`, `office_pause_seconds` or `language_code`; the case `phrases.yaml`; the `pretool-personal-browser` hook; the skill's model pin; claude-in-chrome; or Google's result page. The replay test fails on a stale reads plan or report.
