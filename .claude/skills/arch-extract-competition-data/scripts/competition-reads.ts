@@ -1,6 +1,6 @@
 // Library for the arch-extract-competition-data scripts: the reads plan, the next browser step,
 // raw page parsing, the footer check, saved read files and the report.
-import { existsSync, readdirSync } from 'fs';
+import { existsSync, readdirSync, statSync } from 'fs';
 import * as path from 'path';
 import {
   type Bad,
@@ -232,6 +232,17 @@ export function planReads(phrases: Phrases, kind: ReadKind, settings: Settings):
 // ---------- next step (D11) ----------
 
 export const isSaved = (run: string, id: string): boolean => existsSync(readFile(run, id));
+
+// Milliseconds still to wait before the next Google load: the settings pause counted from the newest saved page, 0 before the first.
+export function pauseLeftMs(run: string, pauseSeconds: number, now: number): number {
+  const savedAt: number[] = [path.join(run, 'reads'), path.join(run, 'pending')]
+    .filter((dir: string) => existsSync(dir))
+    .flatMap((dir: string) => readdirSync(dir).map((name: string) => statSync(path.join(dir, name)).mtimeMs));
+  return savedAt.length === 0 ? 0 : Math.max(0, Math.max(...savedAt) + pauseSeconds * 1000 - now);
+}
+
+export const nextCommand = (run: string): string =>
+  `next bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-extract-competition-data/scripts/wait-next.ts" --run ${run}`;
 
 export const stopLine = (stop: Stop): string => `STOP: CAPTCHA at ${stop.read} page ${stop.page}`;
 

@@ -17,7 +17,7 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-extract-competition-da
 4. A step is a `read <id> page <n>` line, a `url <url>` line, a `js <code>` line, and a `save` command with a `<<'RAW'` heredoc and one instruction line. For each step:
    1. Make exactly one `browser_batch` call holding two items in this order: `navigate` with `{url: <url>, tabId}`, and `javascript_tool` with `{action: "javascript_exec", text: <code>, tabId}`. Pass `<url>` and `<code>` exactly as printed.
    2. Run the printed save command through Bash with the `javascript_tool` output pasted unchanged between the `<<'RAW'` line and the closing `RAW` line.
-   3. The save command prints the next step the same way. Repeat from 4.1 with it.
+   3. The save command prints a `next bun ... wait-next.ts --run <run>` command. Run it through Bash unchanged. It waits the set pause between Google loads (about 30 seconds), then prints the next step. Repeat from 4.1 with it.
 5. Stop the loop when a script prints `DONE` or `STOP: CAPTCHA at <id> page <n>`. `save-page.ts` exits 3 with the STOP line. Copy the DONE or STOP line to the execution log at `outputs.log_path`.
 6. Close the tab with `tabs_close_mcp`.
 

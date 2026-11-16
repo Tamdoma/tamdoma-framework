@@ -1,4 +1,4 @@
-// Saves one results page of a planned read from the javascript_tool output on stdin, then prints the next step.
+// Saves one results page of a planned read from the javascript_tool output on stdin, then prints the wait-next command, which waits the settings pause.
 //
 // Usage: bun save-page.ts --run <dir> --read <id> --page 1|2 <<'RAW' ... RAW
 // {"b":1} writes <run>/stop.yaml, saves nothing for that page, prints the STOP line and exits 3.
@@ -14,6 +14,7 @@ import {
   type ReadKind,
   type ReadOutcome,
   buildRead,
+  nextCommand,
   nextStep,
   pageOutcome,
   pendingFile,
@@ -60,6 +61,6 @@ if (import.meta.main) {
       writeFileIn(readFile(run, read.id), toYaml(buildRead(read, plan.kind, outcome, at)));
       rmSync(pendingFile(run, read.id), { force: true });
     }
-    return [nextStep(run)];
+    return [nextCommand(run)];
   });
 }

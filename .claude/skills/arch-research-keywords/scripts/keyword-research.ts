@@ -116,6 +116,7 @@ const SETTINGS_SHAPE = object({
   ads_volume_buckets: setting(list(num)),
   max_cost_usd_per_call: setting(num),
   read_services_per_office: setting(num),
+  google_load_pause_seconds: setting(num),
   merge_bands: setting(object({ merge_min_shared: num, keep_max_shared: num, model_decides_shared: num, thin_real_competitors_below: num })),
   list_heavy_share: setting(object({ national: num, ecommerce: num })),
   offering_sources: setting(object({ local: sourceShape, national: sourceShape, ecommerce: sourceShape })),
