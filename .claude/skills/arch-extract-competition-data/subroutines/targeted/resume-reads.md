@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Clear a CAPTCHA stop and plan the reads still missing in the same run folder. The operator starts this rerun after a stop. Saved reads are kept and not read again.
+Clear a CAPTCHA stop and plan the reads still missing in the same run folder. The operator solves the CAPTCHA in Chrome by hand and then starts this rerun. This session never solves it. Saved reads are kept and not read again. If a page's head term changed since the stop, its read gets a new id and plans as `to-read`. The old saved file stays in `reads/`, and the plan and report do not use it.
 
 ## Procedure
 

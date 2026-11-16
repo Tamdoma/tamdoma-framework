@@ -14,10 +14,10 @@ Run every planned read in the operator's Chrome, one step at a time, exactly as 
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-extract-competition-data/scripts/next-read.ts" --run <run>
 ```
 
-4. A step is a `read <id> page <n>` line, a `url <url>` line, a `js <code>` line, and a `save` command with a `<<'RAW'` heredoc and one instruction line. For each step:
-   1. Make exactly one `browser_batch` call holding two items in this order: `navigate` with `{url: <url>, tabId}`, and `javascript_tool` with `{action: "javascript_exec", text: <code>, tabId}`. Pass `<url>` and `<code>` exactly as printed.
-   2. Run the printed save command through Bash with the `javascript_tool` output pasted unchanged between the `<<'RAW'` line and the closing `RAW` line.
-   3. The save command prints a `next bun ... wait-next.ts --run <run>` command. Run it through Bash unchanged. It waits the set pause between Google loads (about 30 seconds), then prints the next step. Repeat from 4.1 with it.
+4. A step is a `read <id> page <n>` line, a `do:` instruction line, a `url <url>` line, four lines `js1 <code>` to `js4 <code>`, and a `save` command with a `<<'RAW'` heredoc. For each step:
+   1. Make exactly one `browser_batch` call holding 5 items in this order. First, `navigate` with `{url: <url>, tabId}`. Then 4 `javascript_tool` items, each `{action: "javascript_exec", text: <code>, tabId}`, with the js1, js2, js3 and js4 code in that order. Pass the url and the code exactly as printed.
+   2. Run the printed save command through Bash. Paste the 4 `javascript_tool` outputs unchanged between the `<<'RAW'` line and the closing `RAW` line, one per line, in js1 to js4 order.
+   3. The save command prints a `next bun ... wait-next.ts --run <run>` command. Run it through Bash unchanged, with a Bash `timeout` of 600000 ms. It waits about 30 seconds between loads, and about 4 minutes before the first load of a new office, then prints the next step. If the Bash call times out, run the same command again. Repeat from 4.1 with the printed step.
 5. Stop the loop when a script prints `DONE` or `STOP: CAPTCHA at <id> page <n>`. `save-page.ts` exits 3 with the STOP line. Copy the DONE or STOP line to the execution log at `outputs.log_path`.
 6. Close the tab with `tabs_close_mcp`.
 
@@ -30,4 +30,4 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-extract-competition-da
 
 ## Output
 
-`<run>/reads/` and `<run>/pending/` written by the save command, and the DONE or STOP line in the log.
+`<run>/reads/` and `<run>/pending/` written by the save command, with the host, path and title of each result, and the DONE or STOP line in the log.

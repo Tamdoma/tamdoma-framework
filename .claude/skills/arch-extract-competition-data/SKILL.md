@@ -1,6 +1,6 @@
 ---
 name: arch-extract-competition-data
-description: Reads Google result pages 1 and 2 for every page's head term from phrases.yaml in the operator's Chrome through claude-in-chrome, one search at a time. City pages are read at their office or town place, national and e-commerce pages with no place. Saves the hostname and path of every result, checks the footer place by script, stops at the first CAPTCHA, and writes report.yaml with the competitor hosts and paths and the skipped reads per page. Reads results only and does not judge competitors.
+description: Reads Google result pages 1 and 2 for every page's head term from phrases.yaml in the operator's Chrome through claude-in-chrome, one search at a time. City pages are read at their office place, one office at a time, with the office home read plus up to read_services_per_office services per office. National and e-commerce pages are read with no place. Saves the host, path and title of every result, checks the footer place by script, stops at the first CAPTCHA, and writes report.yaml with the competitor hosts and paths and the skipped reads per page. Reads results only and does not judge competitors.
 version: "1.0.0"
 _schema_version: "3.0.2"
 model: claude-haiku-5-5
@@ -74,7 +74,7 @@ Read Google result pages 1 and 2 for the head term of every page in `phrases.yam
 |---|---|---|---|---|---|
 | `output/write-report` | Build `report.yaml` and write the execution log. | Every route; runs last. | ordered-only | `<run>/reads/` | `<run>/report.yaml`, log |
 | `prep/area-reads` | Plan one read per page head term with no place. | National brand and e-commerce projects. | ordered-only | phrases_path | `<run>/reads-plan.yaml` |
-| `prep/city-reads` | Plan one read per page head term at its office or town place. | Local business projects. | ordered-only | phrases_path | `<run>/reads-plan.yaml` |
+| `prep/city-reads` | Plan one read per page head term at its office place. | Local business projects. | ordered-only | phrases_path | `<run>/reads-plan.yaml` |
 | `search/read-google` | Run every planned read in one Chrome tab, step by step as the scripts print them. | Every route; runs after the plan step. | ordered-only | `<run>/reads-plan.yaml` | `<run>/reads/`, `<run>/pending/` |
 | `targeted/resume-reads` | Clear the CAPTCHA stop and plan the unread reads again. | Rerun started by the operator after a CAPTCHA stop. | ordered-only | `<run>`, phrases_path | `<run>/reads-plan.yaml` |
 
