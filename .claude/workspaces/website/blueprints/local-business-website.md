@@ -343,7 +343,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 │              PHASE 1k: KEYWORD RESEARCH                          │
 │  • Skill: arch-research-keywords (route: default)                │
 │  • Pulls keyword ideas and volumes from DataForSEO               │
-│  • Saves phrases per service and place, homepage and towns       │
+│  • Saves phrases per service and place, homepage and geo areas   │
 │  • No checkpoint                                                 │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -751,7 +751,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Route:** `default`
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Find the search phrases for each service and office place, the homepage and the town pages from real search data, before information architecture
+- **Purpose:** Find the search phrases for each service and office place, the homepage and the geo areas from real search data, before information architecture
 
 **Input:**
 - `business_data_path`: `/.spec/shared/business/`
