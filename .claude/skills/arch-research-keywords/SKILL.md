@@ -1,6 +1,6 @@
 ---
 name: arch-research-keywords
-description: Researches the search phrases a website should target before information architecture. Reads offerings and places from business records, pulls Google Ads keyword ideas and search volumes from DataForSEO per office area, groups the candidate terms by the offering a searcher wants, and on the local route marks the terms a searcher types to hire a provider. Picks a provider-seeking head term per offering and place, and orders services and offices by grouped volume. Writes phrases.yaml with the homepage term, office home, city and service pages or national offering pages, and geo-area volumes in place of town pages, and logs unfit terms, refused regions and unresolved geo areas.
+description: Researches the search phrases a website should target before information architecture. Reads offerings and places from business records, pulls Google Ads keyword ideas and search volumes from DataForSEO per office area, groups the candidate terms by the offering a searcher wants, and on the local route marks the terms a searcher types to hire a provider. Picks a provider-seeking head term per offering and place, and orders services and offices by grouped volume. Writes phrases.yaml with the homepage term, office home, city and service pages or national offering pages, and geo areas listed per office from the geo-area records with no volume, and logs unfit terms and refused regions.
 version: "1.0.0"
 _schema_version: "3.0.2"
 model: claude-opus-5-5
@@ -31,7 +31,7 @@ inputs:
       description: "Office to re-research (route targeted only)"
     - key: head_terms
       type: object
-      description: "Offering slug to accepted head term, pinned for that office (route targeted only, valid only with office)"
+      description: "Service to accepted head term, pinned for that office in overrides.yaml (route targeted only, valid only with office)"
 outputs:
   - key: deliverable_dir
     type: path
@@ -43,7 +43,7 @@ produces:
   - key: phrases_path
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml"
     format: yaml
-    description: "Head terms per offering and place, grouped volume order, the homepage term, office home read pages, geo-area volumes and page queries"
+    description: "Head terms per offering and place, grouped volume order, the homepage term, office home read pages, geo areas per office and page queries"
 routes:
   default:
     - prep/local-offerings
@@ -113,7 +113,7 @@ When the resolved route carries no entries, plan once from `handoff.objective` p
 - Run every script as `bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-research-keywords/scripts/<script>.ts"` with the handoff path values as given.
 - Settings live in `.claude/skills/arch-research-keywords/data/settings.yaml`. Every key is `{value, source}`. `--max-cost` for every DataForSEO command is `max_cost_usd_per_call.value`.
 - A script exit 1 prints `<script>: <CODE>: <detail>` on stderr. Unless the subroutine says how to repair it, return `HALT: <CODE>: <detail>` in the common-boilerplate HALT format (`/.claude/skills/_shared/common-boilerplate.md#halt-protocol`).
-- Never edit `plan.yaml`, `candidates.yaml`, `phrases.yaml` or saved answers by hand. Scripts write them. This session writes only `groups.yaml`, `head-terms.yaml` and the log.
+- Never edit `plan.yaml`, `candidates.yaml`, `phrases.yaml` or saved answers by hand. Scripts write them. The one exception is `<deliverable_dir>/overrides.yaml`: the operator may edit it to pin or unpin a head term, and scripts also write it. This session writes only `groups.yaml`, `head-terms.yaml` and the log.
 - A rerun reuses saved answers at $0. Never delete `<run>/answers/`.
 - Nothing here dispatches another skill.
 

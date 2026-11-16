@@ -17,13 +17,13 @@ Inputs for `.claude/hooks/tests/ia-spine.test.ts`. Stages are listed in `stages.
 Inputs:
 
 - The three case business folders above: `buffalo/business/` (local route), `national/business/` (national route) and `ecommerce/business/` (e-commerce route).
-- `buffalo/business/locations/<office>/geo-areas.md` lists the geo areas each Buffalo office serves, taken from the archived bed bug page (https://web.archive.org/web/20260409193215/https://buffaloexterminators.com/services/bed-bug-exterminator/, public). Geo areas replace towns: each row is resolved against the Google Ads location list and gets a main-term volume. "North Buffalo (Buffalo)" has no Ads list row, so the plan logs it as an unresolved geo area.
+- `buffalo/business/locations/<office>/geo-areas.md` lists the geo areas each Buffalo office serves, taken from the archived bed bug page (https://web.archive.org/web/20260409193215/https://buffaloexterminators.com/services/bed-bug-exterminator/, public). Geo areas replace towns: each `geo-areas.md` row becomes a `geo_areas` row with no lookup, and "North Buffalo (Buffalo)" is a plain row.
 - `buffalo/business/facts/market.yaml` names the region names in use for the Buffalo area, "Western New York" and "Buffalo Niagara" (sources: Wikipedia "Western New York", UB Regional Institute). "Buffalo Niagara" holds an office city, so the plan refuses it.
 - The SERP and Google Ads location lists, saved as in stage 1.
 
 Recording: one real `arch-research-keywords` run per case, in `phrases/<case>/`:
 
-- `answers/`: every `keyword-ideas-*.json`, `search-volume-*.json` and `manifest-*.json` the run saved, including the geo-area and city-phrase `search-volume` answers.
+- `answers/`: every `keyword-ideas-*.json`, `search-volume-*.json` and `manifest-*.json` the run saved, including the keyword-ideas and city-phrase `search-volume` answers, with no geo-area answers.
 - `run/`: `plan.yaml`, `candidates.yaml`, `groups.yaml`, `phrases.yaml` and the execution log `log.md`.
 - `session/`: the child transcript, hook captures, handoff, claude result, resolver draft report and operator values, with the consumer path replaced by `<consumer>`.
 - `meta.json`: capture command, source revision, UTC date, claude version, parent and child pins, model usage, total cost, wall time, and the DataForSEO cost and request count summed from the manifests.

@@ -6,26 +6,26 @@ Assign each candidate term to the one offering a searcher typing it wants, or ma
 
 ## Procedure
 
-1. Read `<run>/plan.yaml` (offerings with `slug`, `name` and `record_phrase`) and `<run>/candidates.yaml` (`terms`).
+1. Read `<run>/plan.yaml` (offerings with `service`, `name` and `record_phrase`) and `<run>/candidates.yaml` (`terms`).
 2. Write `<run>/groups.yaml`:
 
 ```yaml
 assignments:
-  <offering slug>: [<term>, ...]
+  <service>: [<term>, ...]
 unfit:
   - term: <term>
     reason: <short reason>
 provider:
-  <offering slug>: [<term>, ...]
+  <service>: [<term>, ...]
 ```
 
 3. Grouping rules:
    - Every term in `candidates.yaml` appears exactly once, in one group or in `unfit`.
-   - Keys are `plan.yaml` offering slugs. Add no term and no key.
+   - Keys are `plan.yaml` `offerings[].service` values. Add no term and no key.
    - Each offering's `record_phrase` sits in its own offering's group.
    - Put a term in the group of the one offering a searcher typing it wants. Never merge offerings.
    - Put informational terms, terms for another kind of business, brand terms and off-topic terms in `unfit` with a short reason.
-   - Local route: `provider` is required, and `{}` is allowed. Under each slug, list the grouped terms a searcher types to hire a provider for that offering, such as "ant exterminator", not "how to get rid of ants". Every marked term sits in that slug's own group. A slug may have none. The script adds the office city phrase and any pinned term itself, so never add them here.
+   - Local route: `provider` is required, and `{}` is allowed. Under each service, list the grouped terms a searcher types to hire a provider for that offering, such as "ant exterminator", not "how to get rid of ants". Every marked term sits in that service's own group. A service may have none. The script adds the office city phrase and any pinned term itself, so never add them here.
    - National and e-commerce routes: write no `provider` key.
 
 Local example:
