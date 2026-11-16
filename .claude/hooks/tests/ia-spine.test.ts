@@ -1145,7 +1145,12 @@ describe('stage 2: phrases', () => {
     expect(again.status, again.stderr).toBe(0);
     const final = readYaml<Phrases>(phrasesFile);
     expect(final.offices.map((entry: OfficePhrases) => entry.office)).toEqual(base.phrases.offices.map((entry: OfficePhrases) => entry.office));
-    const pinsAt = (phrases: Phrases, at: string): ServicePhrase[] => phrases.offices.find((entry: OfficePhrases) => entry.office === at)!.services.filter((service: ServicePhrase) => service.pinned);
+    // The pin fields only: terms and grouped_volume come from whichever build wrote the office.
+    const pinsAt = (phrases: Phrases, at: string): Partial<ServicePhrase>[] =>
+      phrases.offices
+        .find((entry: OfficePhrases) => entry.office === at)!
+        .services.filter((service: ServicePhrase) => service.pinned)
+        .map(({ service, head_term, volume, unsure, pinned, city_phrase }: ServicePhrase) => ({ service, head_term, volume, unsure, pinned, city_phrase }));
     expect(pinsAt(final, office)).toEqual(pinsAt(after, office));
     const pinPages = (phrases: Phrases): Page[] => phrases.pages.filter((page: Page) => Object.keys(pins).some((service: string) => page.page === `city/${city}/${service}`));
     expect(pinPages(final)).toEqual(pinPages(after));
