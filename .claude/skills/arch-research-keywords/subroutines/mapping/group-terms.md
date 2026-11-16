@@ -25,20 +25,32 @@ provider:
    - Each offering's `record_phrase` sits in its own offering's group.
    - Put a term in the group of the one offering a searcher typing it wants. Never merge offerings.
    - Put informational terms, terms for another kind of business, brand terms and off-topic terms in `unfit` with a short reason.
-   - Local route: `provider` is required, and `{}` is allowed. Under each service, list the grouped terms a searcher types to hire a provider for that offering, such as "ant exterminator", not "how to get rid of ants". Every marked term sits in that service's own group. A service may have none. The script adds the office city phrase and any pinned term itself, so never add them here.
+   - Local route: `provider` is required, and `{}` is allowed. Under each service, list the grouped terms a searcher types to hire a provider for that offering, best first. Take the trade's provider words (such as "exterminator" or "plumber") from the business records. Mark a term only when it passes all four tests:
+     - T1: it names a provider of this trade, or says "company", "service" or "near me". A trade's own job name counts only with "service" or "near me".
+     - T2: it names the whole service, with no subtype and no wider trade.
+     - T3: it has no extra word, such as "best", "cheap", "24 hour" or a place in the home or yard.
+     - T4: it uses normal words in normal order, with no word repeated.
+     A term that fails a test stays in its group with its volume and is not marked. Every marked term sits in that service's own group. A service may have none. The script adds the office city phrase and any pinned term itself, so never add them here.
    - National and e-commerce routes: write no `provider` key.
 
-Local example:
+Local example, for a plumbing business with a `drain-cleaning` offering:
 
 ```yaml
 assignments:
-  ants: [ant exterminator, ant control, carpenter ants]
+  drain-cleaning: [drain cleaning service, drain cleaning company, drain cleaning, plumber near me, 24 hour drain cleaning service, drain cleaning drain service]
 unfit:
-  - term: how to get rid of ants
+  - term: how to unclog a drain
     reason: informational
 provider:
-  ants: [ant exterminator, ant control]
+  drain-cleaning: [drain cleaning service, drain cleaning company]
 ```
+
+The grouped terms left unmarked each fail one test:
+
+- "drain cleaning" fails T1: a job name without "service" or "near me".
+- "plumber near me" fails T2: it names the wider trade, not drain cleaning.
+- "24 hour drain cleaning service" fails T3: "24 hour" is an extra word.
+- "drain cleaning drain service" fails T4: "drain" is repeated.
 
 4. Check the grouping:
 

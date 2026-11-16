@@ -8,7 +8,7 @@ offices:
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     services:
       - service: bed-bugs
-        head_term: bed bug control
+        head_term: bed bug exterminator
         volume: 390
         grouped_volume: 1640
         city_phrase: false
@@ -36,8 +36,6 @@ offices:
           - term: bed bug heat treatment
             volume: 170
           - term: bed bug inspection
-            volume: 170
-          - term: bed bugs and heat treatment
             volume: 170
           - term: heat extermination for bed bugs
             volume: 170
@@ -153,8 +151,6 @@ offices:
             volume: 10
           - term: best bed bug exterminator near me
             volume: 10
-          - term: best bedbug treatment
-            volume: 10
           - term: best exterminator for bed bugs near me
             volume: 10
           - term: best pest control for bed bugs near me
@@ -180,8 +176,8 @@ offices:
           - term: bed bugs professional extermination cost
             volume: 0
       - service: rodents
-        head_term: pest and rodent control near me
-        volume: 320
+        head_term: rodent exterminator
+        volume: 260
         grouped_volume: 1000
         city_phrase: false
         pinned: false
@@ -215,8 +211,6 @@ offices:
             volume: 40
           - term: rat and rodent control
             volume: 40
-          - term: rat rodent control
-            volume: 40
           - term: residential rodent control
             volume: 30
           - term: rodent control companies near me
@@ -244,9 +238,9 @@ offices:
           - term: rodent control in my area
             volume: 10
       - service: ants
-        head_term: carpenter ant control
-        volume: 170
-        grouped_volume: 680
+        head_term: ant exterminator
+        volume: 90
+        grouped_volume: 660
         city_phrase: false
         pinned: false
         unsure: []
@@ -273,8 +267,6 @@ offices:
             volume: 20
           - term: fire ant control
             volume: 20
-          - term: 24 hour ant
-            volume: 10
           - term: ant and spider pest control
             volume: 10
           - term: ant control in home
@@ -297,8 +289,6 @@ offices:
             volume: 10
           - term: ant hill removal
             volume: 10
-          - term: ant prevention
-            volume: 10
           - term: ant removal
             volume: 10
           - term: ant removal near me
@@ -320,7 +310,7 @@ offices:
           - term: fire ant pest control
             volume: 10
       - service: bees
-        head_term: bee exterminator near me
+        head_term: bee removal near me
         volume: 70
         grouped_volume: 530
         city_phrase: false
@@ -506,8 +496,8 @@ offices:
           - term: professional roach control
             volume: 10
       - service: wasps
-        head_term: wasp nest disposal
-        volume: 70
+        head_term: wasp exterminator
+        volume: 30
         grouped_volume: 360
         city_phrase: false
         pinned: false
@@ -582,8 +572,8 @@ offices:
           - term: average cost of wasp nest removal
             volume: 0
       - service: mice
-        head_term: mouse pest control
-        volume: 90
+        head_term: mouse exterminator near me
+        volume: 30
         grouped_volume: 270
         city_phrase: false
         pinned: false
@@ -644,8 +634,8 @@ offices:
           - term: mouse pest control cost
             volume: 10
       - service: mosquitoes
-        head_term: mosquito mosquito control
-        volume: 70
+        head_term: mosquito control near me
+        volume: 40
         grouped_volume: 200
         city_phrase: false
         pinned: false
@@ -692,8 +682,8 @@ offices:
           - term: best mosquito treatment company
             volume: null
       - service: rats
-        head_term: pest control for rats
-        volume: 50
+        head_term: rat exterminator
+        volume: 20
         grouped_volume: 190
         city_phrase: false
         pinned: false
@@ -706,6 +696,8 @@ offices:
           - term: rat control pest control
             volume: 50
           - term: rat control
+            volume: 40
+          - term: rat rodent control
             volume: 40
           - term: exterminators near me for rats
             volume: 20
@@ -736,7 +728,7 @@ offices:
           - term: rat removal cost
             volume: 10
       - service: fleas
-        head_term: exterminator and fleas
+        head_term: flea exterminator
         volume: 30
         grouped_volume: 50
         city_phrase: false
@@ -768,7 +760,7 @@ offices:
           - term: professional pest control for fleas
             volume: 10
       - service: flies
-        head_term: exterminator for house flies
+        head_term: fly exterminator
         volume: 10
         grouped_volume: 20
         city_phrase: false
@@ -786,7 +778,7 @@ offices:
           - term: housefly pest control
             volume: 10
       - service: ticks
-        head_term: pest control for ticks in house
+        head_term: tick exterminator
         volume: 10
         grouped_volume: 20
         city_phrase: false
@@ -802,9 +794,9 @@ offices:
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     services:
       - service: bed-bugs
-        head_term: bed bug control
+        head_term: bed bug exterminator
         volume: 40
-        grouped_volume: 430
+        grouped_volume: 420
         city_phrase: false
         pinned: false
         unsure: []
@@ -830,8 +822,6 @@ offices:
           - term: bed bug heat treatment
             volume: 20
           - term: bed bug inspection
-            volume: 20
-          - term: bed bugs and heat treatment
             volume: 20
           - term: heat extermination for bed bugs
             volume: 20
@@ -945,8 +935,6 @@ offices:
             volume: 10
           - term: best bed bug exterminator near me
             volume: 10
-          - term: best bedbug treatment
-            volume: 10
           - term: best exterminator for bed bugs near me
             volume: 10
           - term: best pest control for bed bugs near me
@@ -974,7 +962,7 @@ offices:
           - term: affordable bed bug exterminators near me
             volume: null
       - service: bees
-        head_term: bee and pest control
+        head_term: bee removal near me
         volume: 10
         grouped_volume: 220
         city_phrase: false
@@ -1104,8 +1092,8 @@ offices:
           - term: professional bee hive removal
             volume: null
       - service: rodents
-        head_term: pest and rodent control near me
-        volume: 20
+        head_term: rodent control near me
+        volume: 10
         grouped_volume: 170
         city_phrase: false
         pinned: false
@@ -1143,8 +1131,6 @@ offices:
             volume: 10
           - term: rat and rodent control
             volume: 10
-          - term: rat rodent control
-            volume: 10
           - term: rats mice pest control
             volume: 10
           - term: residential rodent control
@@ -1168,7 +1154,7 @@ offices:
           - term: 24 hour rodent removal
             volume: 0
       - service: ants
-        head_term: ant control
+        head_term: ant exterminator near me
         volume: 10
         grouped_volume: 150
         city_phrase: false
@@ -1221,8 +1207,6 @@ offices:
             volume: 10
           - term: ant control service near me
             volume: 0
-          - term: ant prevention
-            volume: 0
           - term: ant removal
             volume: 0
           - term: ant removal near me
@@ -1233,8 +1217,6 @@ offices:
             volume: 0
           - term: ant treatment for yard
             volume: 0
-          - term: 24 hour ant
-            volume: null
           - term: ant and spider pest control
             volume: null
           - term: ant control in yard
@@ -1244,7 +1226,7 @@ offices:
           - term: ant removal service
             volume: null
       - service: wasps
-        head_term: bee & wasp control
+        head_term: wasp exterminator
         volume: 10
         grouped_volume: 150
         city_phrase: false
@@ -1320,7 +1302,7 @@ offices:
           - term: european hornet nest removal
             volume: 0
       - service: mice
-        head_term: best exterminator for mice
+        head_term: mouse exterminator near me
         volume: 10
         grouped_volume: 110
         city_phrase: false
@@ -1438,7 +1420,7 @@ offices:
           - term: roaches extermination service
             volume: 10
       - service: mosquitoes
-        head_term: best backyard mosquito control
+        head_term: mosquito control near me
         volume: 10
         grouped_volume: 90
         city_phrase: false
@@ -1486,7 +1468,7 @@ offices:
           - term: best mosquito treatment company
             volume: null
       - service: rats
-        head_term: exterminators near me for rats
+        head_term: rat exterminator
         volume: 10
         grouped_volume: 70
         city_phrase: false
@@ -1525,12 +1507,14 @@ offices:
             volume: 10
           - term: rat removal cost
             volume: 10
+          - term: rat rodent control
+            volume: 10
           - term: 24 hour pest control rats
             volume: null
           - term: 24 hour rat exterminator near me
             volume: null
       - service: fleas
-        head_term: exterminator and fleas
+        head_term: flea exterminator
         volume: 10
         grouped_volume: 30
         city_phrase: false
@@ -1562,7 +1546,7 @@ offices:
           - term: professional pest control for fleas
             volume: 10
       - service: flies
-        head_term: exterminator for house flies
+        head_term: fly exterminator
         volume: 10
         grouped_volume: 20
         city_phrase: false
@@ -1596,7 +1580,7 @@ offices:
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     services:
       - service: bed-bugs
-        head_term: bed bug control
+        head_term: bed bug exterminator
         volume: 10
         grouped_volume: 170
         city_phrase: false
@@ -1652,8 +1636,6 @@ offices:
           - term: bed bug removal service
             volume: 10
           - term: bed bug treatment cost
-            volume: 10
-          - term: bed bugs and heat treatment
             volume: 10
           - term: bed bugs removal
             volume: 10
@@ -1717,8 +1699,6 @@ offices:
             volume: 0
           - term: best bed bug exterminator near me
             volume: 0
-          - term: best bedbug treatment
-            volume: 0
           - term: best exterminator for bed bugs near me
             volume: 0
           - term: best pest control for bed bugs near me
@@ -1768,7 +1748,7 @@ offices:
           - term: bed bugs professional extermination cost
             volume: null
       - service: bees
-        head_term: 24 hour bee removal near me
+        head_term: bee removal near me
         volume: 10
         grouped_volume: 130
         city_phrase: false
@@ -1898,7 +1878,7 @@ offices:
           - term: beekeeper bee removal near me
             volume: null
       - service: ants
-        head_term: ant control
+        head_term: ant exterminator near me
         volume: 10
         grouped_volume: 90
         city_phrase: false
@@ -1918,8 +1898,6 @@ offices:
           - term: ant pest control
             volume: 10
           - term: ant pest control near me
-            volume: 10
-          - term: ant prevention
             volume: 10
           - term: ant removal near me
             volume: 10
@@ -1947,8 +1925,6 @@ offices:
             volume: 0
           - term: best ant control
             volume: 0
-          - term: 24 hour ant
-            volume: null
           - term: ant and spider pest control
             volume: null
           - term: ant control in home
@@ -1974,7 +1950,7 @@ offices:
           - term: ant treatment for yard
             volume: null
       - service: mice
-        head_term: mice control
+        head_term: mouse exterminator near me
         volume: 10
         grouped_volume: 90
         city_phrase: false
@@ -2036,7 +2012,7 @@ offices:
           - term: best mice exterminator near me
             volume: null
       - service: rodents
-        head_term: best rodent control near me
+        head_term: rodent control near me
         volume: 10
         grouped_volume: 90
         city_phrase: false
@@ -2066,8 +2042,6 @@ offices:
           - term: rat and mouse exterminator
             volume: 10
           - term: rat and rodent control
-            volume: 10
-          - term: rat rodent control
             volume: 10
           - term: rats mice pest control
             volume: 10
@@ -2100,7 +2074,7 @@ offices:
           - term: best rodent control service
             volume: null
       - service: wasps
-        head_term: bald faced hornet nest removal
+        head_term: wasp exterminator near me
         volume: 10
         grouped_volume: 90
         city_phrase: false
@@ -2176,7 +2150,7 @@ offices:
           - term: bee wasp exterminator
             volume: null
       - service: mosquitoes
-        head_term: best mosquito control
+        head_term: mosquito control near me
         volume: 10
         grouped_volume: 70
         city_phrase: false
@@ -2224,7 +2198,7 @@ offices:
           - term: best backyard mosquito control
             volume: null
       - service: rats
-        head_term: exterminators near me for rats
+        head_term: rat exterminator
         volume: 10
         grouped_volume: 70
         city_phrase: false
@@ -2263,12 +2237,14 @@ offices:
             volume: 10
           - term: rat removal cost
             volume: 10
+          - term: rat rodent control
+            volume: 10
           - term: 24 hour pest control rats
             volume: null
           - term: 24 hour rat exterminator near me
             volume: null
       - service: cockroaches
-        head_term: cockroach extermination services
+        head_term: cockroach exterminator
         volume: 10
         grouped_volume: 20
         city_phrase: false
@@ -2324,7 +2300,7 @@ offices:
           - term: german cockroach pest control
             volume: null
       - service: fleas
-        head_term: exterminator and fleas
+        head_term: flea exterminator
         volume: 10
         grouped_volume: 20
         city_phrase: false
@@ -2356,8 +2332,8 @@ offices:
           - term: professional pest control for fleas
             volume: 10
       - service: flies
-        head_term: exterminator for house flies
-        volume: 10
+        head_term: fly exterminator
+        volume: 0
         grouped_volume: 10
         city_phrase: false
         pinned: false
@@ -2374,7 +2350,7 @@ offices:
           - term: fly exterminator
             volume: 0
       - service: ticks
-        head_term: pest control for ticks in house
+        head_term: tick exterminator
         volume: 10
         grouped_volume: 10
         city_phrase: false
@@ -2448,76 +2424,76 @@ pages:
       - pest control
   - page: city/buffalo/bed-bugs
     queries:
-      - bed bug control
+      - bed bug exterminator
   - page: city/buffalo/rodents
     queries:
-      - pest and rodent control near me
+      - rodent exterminator
   - page: city/buffalo/ants
     queries:
-      - carpenter ant control
+      - ant exterminator
   - page: city/buffalo/bees
     queries:
-      - bee exterminator near me
+      - bee removal near me
   - page: city/buffalo/cockroaches
     queries:
       - cockroach exterminator
   - page: city/buffalo/wasps
     queries:
-      - wasp nest disposal
+      - wasp exterminator
   - page: city/buffalo/mice
     queries:
-      - mouse pest control
+      - mouse exterminator near me
   - page: city/buffalo/mosquitoes
     queries:
-      - mosquito mosquito control
+      - mosquito control near me
   - page: city/buffalo/rats
     queries:
-      - pest control for rats
+      - rat exterminator
   - page: city/buffalo/fleas
     queries:
-      - exterminator and fleas
+      - flea exterminator
   - page: city/buffalo/flies
     queries:
-      - exterminator for house flies
+      - fly exterminator
   - page: city/buffalo/ticks
     queries:
-      - pest control for ticks in house
+      - tick exterminator
   - page: city/niagara-falls
     queries:
       - pest control
   - page: city/niagara-falls/bed-bugs
     queries:
-      - bed bug control
+      - bed bug exterminator
   - page: city/niagara-falls/bees
     queries:
-      - bee and pest control
+      - bee removal near me
   - page: city/niagara-falls/rodents
     queries:
-      - pest and rodent control near me
+      - rodent control near me
   - page: city/niagara-falls/ants
     queries:
-      - ant control
+      - ant exterminator near me
   - page: city/niagara-falls/wasps
     queries:
-      - bee & wasp control
+      - wasp exterminator
   - page: city/niagara-falls/mice
     queries:
-      - best exterminator for mice
+      - mouse exterminator near me
   - page: city/niagara-falls/cockroaches
     queries:
       - cockroach exterminator
   - page: city/niagara-falls/mosquitoes
     queries:
-      - best backyard mosquito control
+      - mosquito control near me
   - page: city/niagara-falls/rats
     queries:
-      - exterminators near me for rats
+      - rat exterminator
   - page: city/niagara-falls/fleas
     queries:
-      - exterminator and fleas
+      - flea exterminator
   - page: city/niagara-falls/flies
     queries:
-      - exterminator for house flies
+      - fly exterminator
   - page: city/niagara-falls/ticks
     queries:
       - tick exterminator
@@ -2526,73 +2502,73 @@ pages:
       - pest control
   - page: city/sanborn/bed-bugs
     queries:
-      - bed bug control
+      - bed bug exterminator
   - page: city/sanborn/bees
     queries:
-      - 24 hour bee removal near me
+      - bee removal near me
   - page: city/sanborn/ants
     queries:
-      - ant control
+      - ant exterminator near me
   - page: city/sanborn/mice
     queries:
-      - mice control
+      - mouse exterminator near me
   - page: city/sanborn/rodents
     queries:
-      - best rodent control near me
+      - rodent control near me
   - page: city/sanborn/wasps
     queries:
-      - bald faced hornet nest removal
+      - wasp exterminator near me
   - page: city/sanborn/mosquitoes
     queries:
-      - best mosquito control
+      - mosquito control near me
   - page: city/sanborn/rats
     queries:
-      - exterminators near me for rats
+      - rat exterminator
   - page: city/sanborn/cockroaches
     queries:
-      - cockroach extermination services
+      - cockroach exterminator
   - page: city/sanborn/fleas
     queries:
-      - exterminator and fleas
+      - flea exterminator
   - page: city/sanborn/flies
     queries:
-      - exterminator for house flies
+      - fly exterminator
   - page: city/sanborn/ticks
     queries:
-      - pest control for ticks in house
+      - tick exterminator
   - page: service/ants
     queries:
-      - carpenter ant control
+      - ant exterminator
   - page: service/bed-bugs
     queries:
-      - bed bug control
+      - bed bug exterminator
   - page: service/bees
     queries:
-      - bee exterminator near me
+      - bee removal near me
   - page: service/cockroaches
     queries:
       - cockroach exterminator
   - page: service/fleas
     queries:
-      - exterminator and fleas
+      - flea exterminator
   - page: service/flies
     queries:
-      - exterminator for house flies
+      - fly exterminator
   - page: service/mice
     queries:
-      - mouse pest control
+      - mouse exterminator near me
   - page: service/mosquitoes
     queries:
-      - mosquito mosquito control
+      - mosquito control near me
   - page: service/rats
     queries:
-      - pest control for rats
+      - rat exterminator
   - page: service/rodents
     queries:
-      - pest and rodent control near me
+      - rodent exterminator
   - page: service/ticks
     queries:
       - tick exterminator
   - page: service/wasps
     queries:
-      - wasp nest disposal
+      - wasp exterminator

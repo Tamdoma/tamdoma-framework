@@ -655,7 +655,7 @@ export function headTerm(terms: readonly string[], recordPhrase: string, volumeO
 }
 
 // Local rule: the provider terms plus the office city phrase, highest volume first; on an exact tie the term
-// not naming the office city, then text. All null: the marked record phrase, else the first provider term, else the city phrase.
+// not naming the office city, then provider-list order (stable sort; the city phrase is listed last). All null: the marked record phrase, else the first provider term, else the city phrase.
 export function localHeadTerm(
   marked: readonly string[],
   cityPhrase: string,
@@ -664,7 +664,7 @@ export function localHeadTerm(
   volumeOf: (term: string) => number | null
 ): { head_term: string; volume: number | null } {
   const namesCity = (term: string): number => (hasWord(term, city) ? 1 : 0);
-  const top = unique([...marked, cityPhrase]).sort((a: string, b: string) => (volumeOf(b) ?? -1) - (volumeOf(a) ?? -1) || namesCity(a) - namesCity(b) || compareText(a, b))[0]!;
+  const top = unique([...marked, cityPhrase]).sort((a: string, b: string) => (volumeOf(b) ?? -1) - (volumeOf(a) ?? -1) || namesCity(a) - namesCity(b))[0]!;
   const volume = volumeOf(top);
   if (volume !== null) return { head_term: top, volume };
   return { head_term: marked.includes(recordPhrase) ? recordPhrase : (marked[0] ?? cityPhrase), volume: null };
@@ -767,10 +767,10 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
     const total = codes.reduce((sum: number, code: number) => sum + (groupVolume(volumes, code, term) ?? 0), 0);
     return total === 0 ? null : total;
   };
-  // Hub (D9): the bare provider terms by volume over office codes; all null: the marked record phrase, the first provider term, the record phrase.
+  // Hub (D9): the bare provider terms by volume over office codes, then provider-list order (stable sort); all null: the marked record phrase, the first provider term, the record phrase.
   const hubHead = (offering: Offering): string => {
     const marked = provider[offering.service] ?? [];
-    const top = [...marked].sort(byVolume(summed))[0];
+    const top = [...marked].sort((a: string, b: string) => (summed(b) ?? -1) - (summed(a) ?? -1))[0];
     if (top !== undefined && summed(top) !== null) return top;
     return marked.includes(offering.record_phrase) ? offering.record_phrase : (marked[0] ?? offering.record_phrase);
   };

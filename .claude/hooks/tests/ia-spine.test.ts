@@ -914,6 +914,32 @@ describe('stage 2: phrases', () => {
     }
   });
 
+  test('hand-written groups: an exact volume tie picks the first listed provider term, a term naming the office city still loses, the hub follows list order [pm-c2]', async () => {
+    const tieGroups = (rats: string[]): Groups => ({
+      assignments: {
+        ...HAND_GROUPS.assignments,
+        rats: ['rat exterminator', 'exterminators near me for rats'],
+        mice: ['mouse control', 'mouse exterminator', 'buffalo mouse exterminator']
+      },
+      unfit: HAND_GROUPS.unfit,
+      provider: { ...HAND_GROUPS.provider, rats, mice: ['buffalo mouse exterminator', 'mouse exterminator'] }
+    });
+    const tie: Record<string, number> = { 'rat exterminator': 20, 'exterminators near me for rats': 20, 'mouse exterminator': 40, 'buffalo mouse exterminator': 40 };
+    const tieVolume: HandVolumes = (code: number, term: string): HandSpec => (officeAt(code) === undefined ? { volume: null } : { volume: tie[term] ?? null });
+    const listed = handPhrases(await handRun(tieGroups(['rat exterminator', 'exterminators near me for rats']), tieVolume));
+    const reversed = handPhrases(await handRun(tieGroups(['exterminators near me for rats', 'rat exterminator']), tieVolume));
+    for (const office of Object.keys(OFFICE_CODE)) {
+      // Equal volume: the model's provider-list order decides, not text order.
+      expect(serviceAt(listed, office, 'rats'), office).toMatchObject({ head_term: 'rat exterminator', volume: 20, city_phrase: false, unsure: [] });
+      expect(serviceAt(reversed, office, 'rats'), office).toMatchObject({ head_term: 'exterminators near me for rats', volume: 20, city_phrase: false, unsure: [] });
+      // A term naming the office city loses the tie even when listed first; at other offices it does not name the city.
+      expect(serviceAt(listed, office, 'mice'), office).toMatchObject({ head_term: office === 'buffalo-ny' ? 'mouse exterminator' : 'buffalo mouse exterminator', volume: 40 });
+    }
+    const hub = (phrases: Phrases): string[] => phrases.pages.find((page: Page) => page.page === 'service/rats')!.queries;
+    expect(hub(listed)).toEqual(['rat exterminator']);
+    expect(hub(reversed)).toEqual(['exterminators near me for rats']);
+  });
+
   test('a record phrase naming the office city is its own city phrase, so no head term names the city twice [kig-c1]', async () => {
     const business = path.join(tempDir('records'), 'business');
     fs.cpSync(CASES.buffalo.business, business, { recursive: true });
