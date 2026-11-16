@@ -41,6 +41,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
+import * as vm from 'vm';
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 import { dump, load } from 'js-yaml';
 import type { IntegrationConfig, IntegrationContext } from '../../../integrations/_internal/types';
@@ -1633,7 +1634,9 @@ type Pauses = { load: number; office: number };
 type CompetitionReadsLib = {
   readReport: (run: string) => ReadsReport;
   pauseLeftMs: (run: string, pauses: Pauses, now: number) => number;
+  waitStep: (run: string, pauses: Pauses, now: number) => { sleepMs: number; lines: string[] };
 };
+type SerpJs = { checksum: (text: string) => string };
 type TranscriptBlock = { type: string; id?: string; name?: string; input?: Record<string, unknown>; tool_use_id?: string; content?: unknown };
 type TranscriptLine = { type?: string; timestamp?: string; message?: { role?: string; content?: TranscriptBlock[] | string } };
 
@@ -1650,14 +1653,31 @@ const cr = (script: string, args: string[], input = ''): Run => {
   const result = spawnSync('bun', [path.join(CR_SCRIPTS, script), ...args], { cwd: ROOT, encoding: 'utf8', input });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 };
-// One page load's raw output: the 4 page-script lines (results 1-3, 4-6, 7-9, 10), each {"r": [[host+path, title], ...]}; a city footer rides on line 1.
+// The page scripts' checksum, loaded at call time so a missing export fails only the tests that build raw pages.
+const checksum = (text: string): string => (require(path.join(CR_SCRIPTS, 'serp-js.ts')) as SerpJs).checksum(text);
+// One page load's raw output: the 4 page-script lines (results 1-3, 4-6, 7-9, 10), each {"r": [[host+path, title], ...], "c": checksum of the rest}; a city footer rides on line 1.
 const rawPage = (results: [string, string][], footer?: string, extra: Record<string, number> = {}): string =>
   [0, 3, 6, 9]
-    .map((start: number) => JSON.stringify({ r: results.slice(start, start === 9 ? 10 : start + 3), ...(start === 0 && footer !== undefined ? { f: footer } : {}), ...extra }))
+    .map((start: number) => {
+      const line = { r: results.slice(start, start === 9 ? 10 : start + 3), ...(start === 0 && footer !== undefined ? { f: footer } : {}), ...extra };
+      return JSON.stringify({ ...line, c: checksum(JSON.stringify(line)) });
+    })
     .join('\n');
 const BLOCKED = [1, 2, 3, 4].map(() => JSON.stringify({ b: 1 })).join('\n');
 const pageResults = (tag: string, page: number): [string, string][] =>
   [1, 2, 3, 4].map((n: number): [string, string] => [`www.${tag}-${page}-${n}.com/path-${n}`, `${tag} result ${page}-${n}`]);
+// Runs one printed page script on a stub results page: each result is an <h3> inside an <a>, and #footcnt holds the footer lines.
+const runPageScript = (js: string, results: [string, string][], footer: string): string => {
+  const heading = ([link, title]: [string, string]) => ({
+    innerText: title,
+    closest: () => ({ hostname: link.slice(0, link.indexOf('/')), pathname: link.slice(link.indexOf('/')) })
+  });
+  const document = {
+    querySelector: (selector: string) => (selector === '#footcnt' ? { innerText: `United States\n${footer}\nHelp` } : null),
+    querySelectorAll: () => results.map(heading)
+  };
+  return String(vm.runInNewContext(js, { document, location: { pathname: '/search' } }));
+};
 const placeFooter = (place: string): string => `${place.split(',')[0]}, ${place.split(',')[1]} - Based on your past activity`;
 const readPath = (runDir: string, id: string): string => path.join(runDir, 'reads', `${id}.yaml`);
 const readFiles = (run: string): Map<string, string> =>
@@ -1994,6 +2014,76 @@ describe('stage 3: reads', () => {
       const validated = validateYamlFrontmatter(file, content);
       expect(validated.allowed, `${name}: ${validated.message}`).toBe(true);
     }
+  });
+
+  test('a page output that differs from what its page script printed (one result path changed, the footer dropped, the checksum dropped) is refused by save-page.ts with RAW_INVALID naming the read and page and nothing saved for that page; the unchanged output saves ok, with the footer non-breaking spaces typed as spaces (criterion 11)', () => {
+    const { run: runDir, plan } = planRun(phrasesOf('buffalo'), 'city');
+    const read = plan.reads[0]!;
+    // Google's footer separates place and source with non-breaking spaces; the reader types them as spaces (Capture 16: 65 of 65 footers).
+    const footer = placeFooter(read.place).replaceAll(' - ', '\u00a0-\u00a0');
+    const printed = (page: 1 | 2): string[] => {
+      const step = cr('next-read.ts', ['--run', runDir]);
+      expect(step.stdout.startsWith(`read ${read.id} page ${page}`), step.stdout + step.stderr).toBe(true);
+      const scripts = step.stdout.split('\n').filter((line: string) => /^js\d /.test(line)).map((line: string) => line.slice(4));
+      expect(scripts.length).toBe(4);
+      return scripts.map((js: string) => runPageScript(js, pageResults(read.id, page), footer));
+    };
+    const pasted = (outputs: string[]): string => outputs.join('\n').replaceAll('\u00a0', ' ');
+    const edited = (outputs: string[], index: number, edit: (line: Record<string, unknown>) => Record<string, unknown>): string[] =>
+      outputs.map((output: string, at: number) => (at === index ? JSON.stringify(edit(JSON.parse(output) as Record<string, unknown>)) : output));
+    const without = (key: string) => (line: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.entries(line).filter(([name]: [string, unknown]) => name !== key));
+    const refused = (page: 1 | 2, raw: string, label: string): void => {
+      const saved = savePage(runDir, read.id, page, raw);
+      expect(saved.status, `${label}: ${saved.stdout}`).toBe(1);
+      expect(saved.stderr, label).toContain('RAW_INVALID');
+      expect(saved.stderr, label).toContain(`${read.id} page ${page}`);
+      expect(fs.existsSync(readPath(runDir, read.id)), `${label}: no read file`).toBe(false);
+      expect(fs.existsSync(path.join(runDir, 'pending', `${read.id}.json`)), `${label}: pending page 1`).toBe(page === 2);
+    };
+
+    const first = printed(1);
+    refused(1, pasted(edited(first, 1, (line) => ({ ...line, r: [[`www.${read.id}-1-4.com/changed-path`, `${read.id} result 1-4`]] }))), 'page 1 path changed');
+    refused(1, pasted(edited(first, 0, without('f'))), 'page 1 footer dropped');
+    refused(1, pasted(edited(first, 2, without('c'))), 'page 1 checksum dropped');
+    const savedFirst = savePage(runDir, read.id, 1, pasted(first));
+    expect(savedFirst.status, savedFirst.stderr).toBe(0);
+
+    const second = printed(2);
+    refused(2, pasted(edited(second, 0, (line) => ({ ...line, r: [[`www.${read.id}-2-1.com/path-9`, `${read.id} result 2-1`]] }))), 'page 2 path changed');
+    const savedSecond = savePage(runDir, read.id, 2, pasted(second));
+    expect(savedSecond.status, savedSecond.stderr).toBe(0);
+    const saved = readYaml<SavedRead>(readPath(runDir, read.id));
+    expect(saved.status).toBe('ok');
+    expect(saved.results.map((result) => `${result.host}${result.path}`)).toEqual([...pageResults(read.id, 1), ...pageResults(read.id, 2)].map(([link]) => link.replace(/^www\./, '')));
+  });
+
+  test('one wait-next call sleeps at most 100 s: with 240 s of office pause left it prints the wait and the same wait-next command, and repeating that command reaches the next read step only after the pause has passed (criterion 12)', async () => {
+    const { waitStep } = await crLib();
+    const pauses: Pauses = { load: 30, office: 240 };
+    const now = Date.parse('2026-11-16T12:00:00Z');
+    const { run: runDir, plan } = planRun(phrasesOf('buffalo'), 'city');
+    const [first] = unique(plan.reads.map((read: PlannedRead) => read.office));
+    const own = plan.reads.filter((read: PlannedRead) => read.office === first);
+    const last = own.at(-1)!;
+    for (const read of own.slice(0, -1)) saveRead(runDir, read, placeFooter(read.place));
+    expect(savePage(runDir, last.id, 1, rawPage(pageResults(last.id, 1), placeFooter(last.place))).status).toBe(0);
+    const saved = savePage(runDir, last.id, 2, rawPage(pageResults(last.id, 2), placeFooter(last.place)));
+    expect(saved.status, saved.stderr).toBe(0);
+    // The command the reader repeats is the one save-page printed.
+    const repeat = saved.stdout.trim();
+    for (const read of own) setTime(readPath(runDir, read.id), now - 100_000);
+    setTime(readPath(runDir, last.id), now);
+    const next = plan.reads.find((read: PlannedRead) => !fs.existsSync(readPath(runDir, read.id)))!;
+
+    const calls: { at: number; sleepMs: number; lines: string[] }[] = [];
+    const reachedRead = (): boolean => calls.length > 0 && calls.at(-1)!.lines[0]!.startsWith('read ');
+    for (let at = now; calls.length < 5 && !reachedRead(); at += calls.at(-1)!.sleepMs) calls.push({ at, ...waitStep(runDir, pauses, at) });
+    expect(calls.length, 'the 240 s pause takes more than one call').toBeGreaterThan(1);
+    for (const call of calls) expect(call.sleepMs, `call at +${(call.at - now) / 1000} s returns under the 120 s Bash default`).toBeLessThan(120_000);
+    for (const call of calls.slice(0, -1)) expect(call.lines, `call at +${(call.at - now) / 1000} s`).toEqual([`wait ${Math.ceil((now + 240_000 - call.at - call.sleepMs) / 1000)}`, repeat]);
+    const final = calls.at(-1)!;
+    expect(final.lines[0]!.startsWith(`read ${next.id} page 1`), final.lines[0]).toBe(true);
+    expect(final.at + final.sleepMs, 'the read step comes only after the office pause').toBe(now + 240_000);
   });
 
   test('a superseded read file is ignored by the report and the targeted plan; report.yaml lists the current reads and a built date; one unknown key in a saved read, reads plan or report is refused naming competition reads; an fbb9743a0c read without titles and raw output with an extra key parse (criterion 10)', async () => {
