@@ -5,62 +5,62 @@ area:
   location_honored: true
 main_term: pest control
 offerings:
-  - slug: ants
+  - service: ants
     name: Ant Control
     record_phrase: ant control
     seeds:
       - ant control
-  - slug: bed-bugs
+  - service: bed-bugs
     name: Bed Bug Exterminator
     record_phrase: bed bug exterminator
     seeds:
       - bed bug exterminator
-  - slug: bees
+  - service: bees
     name: Bee Removal
     record_phrase: bee removal
     seeds:
       - bee removal
-  - slug: cockroaches
+  - service: cockroaches
     name: Cockroach Exterminator
     record_phrase: cockroach exterminator
     seeds:
       - cockroach exterminator
-  - slug: fleas
+  - service: fleas
     name: Flea Exterminator
     record_phrase: flea exterminator
     seeds:
       - flea exterminator
-  - slug: flies
+  - service: flies
     name: Fly Exterminator
     record_phrase: fly exterminator
     seeds:
       - fly exterminator
-  - slug: mice
+  - service: mice
     name: Mouse Control
     record_phrase: mouse control
     seeds:
       - mouse control
-  - slug: mosquitoes
+  - service: mosquitoes
     name: Mosquito Exterminator
     record_phrase: mosquito exterminator
     seeds:
       - mosquito exterminator
-  - slug: rats
+  - service: rats
     name: Rat Exterminator
     record_phrase: rat exterminator
     seeds:
       - rat exterminator
-  - slug: rodents
+  - service: rodents
     name: Rodent Control
     record_phrase: rodent control
     seeds:
       - rodent control
-  - slug: ticks
+  - service: ticks
     name: Tick Exterminator
     record_phrase: tick exterminator
     seeds:
       - tick exterminator
-  - slug: wasps
+  - service: wasps
     name: Wasp Removal
     record_phrase: wasp removal
     seeds:
@@ -71,87 +71,87 @@ offices:
     ads_location_code: 1022764
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     city_phrases:
-      - slug: ants
+      - service: ants
         term: ant control buffalo
-      - slug: bed-bugs
+      - service: bed-bugs
         term: bed bug exterminator buffalo
-      - slug: bees
+      - service: bees
         term: bee removal buffalo
-      - slug: cockroaches
+      - service: cockroaches
         term: cockroach exterminator buffalo
-      - slug: fleas
+      - service: fleas
         term: flea exterminator buffalo
-      - slug: flies
+      - service: flies
         term: fly exterminator buffalo
-      - slug: mice
+      - service: mice
         term: mouse control buffalo
-      - slug: mosquitoes
+      - service: mosquitoes
         term: mosquito exterminator buffalo
-      - slug: rats
+      - service: rats
         term: rat exterminator buffalo
-      - slug: rodents
+      - service: rodents
         term: rodent control buffalo
-      - slug: ticks
+      - service: ticks
         term: tick exterminator buffalo
-      - slug: wasps
+      - service: wasps
         term: wasp removal buffalo
   - office: niagara-falls-ny
     read_place: Niagara Falls,New York,United States
     ads_location_code: 1023197
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     city_phrases:
-      - slug: ants
+      - service: ants
         term: ant control niagara falls
-      - slug: bed-bugs
+      - service: bed-bugs
         term: bed bug exterminator niagara falls
-      - slug: bees
+      - service: bees
         term: bee removal niagara falls
-      - slug: cockroaches
+      - service: cockroaches
         term: cockroach exterminator niagara falls
-      - slug: fleas
+      - service: fleas
         term: flea exterminator niagara falls
-      - slug: flies
+      - service: flies
         term: fly exterminator niagara falls
-      - slug: mice
+      - service: mice
         term: mouse control niagara falls
-      - slug: mosquitoes
+      - service: mosquitoes
         term: mosquito exterminator niagara falls
-      - slug: rats
+      - service: rats
         term: rat exterminator niagara falls
-      - slug: rodents
+      - service: rodents
         term: rodent control niagara falls
-      - slug: ticks
+      - service: ticks
         term: tick exterminator niagara falls
-      - slug: wasps
+      - service: wasps
         term: wasp removal niagara falls
   - office: sanborn-ny
     read_place: Sanborn,New York,United States
     ads_location_code: 1023340
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     city_phrases:
-      - slug: ants
+      - service: ants
         term: ant control sanborn
-      - slug: bed-bugs
+      - service: bed-bugs
         term: bed bug exterminator sanborn
-      - slug: bees
+      - service: bees
         term: bee removal sanborn
-      - slug: cockroaches
+      - service: cockroaches
         term: cockroach exterminator sanborn
-      - slug: fleas
+      - service: fleas
         term: flea exterminator sanborn
-      - slug: flies
+      - service: flies
         term: fly exterminator sanborn
-      - slug: mice
+      - service: mice
         term: mouse control sanborn
-      - slug: mosquitoes
+      - service: mosquitoes
         term: mosquito exterminator sanborn
-      - slug: rats
+      - service: rats
         term: rat exterminator sanborn
-      - slug: rodents
+      - service: rodents
         term: rodent control sanborn
-      - slug: ticks
+      - service: ticks
         term: tick exterminator sanborn
-      - slug: wasps
+      - service: wasps
         term: wasp removal sanborn
 regions:
   - region: Western New York
@@ -162,102 +162,52 @@ refused_regions:
 geo_areas:
   - office: buffalo-ny
     area: Alden
-    ads_location_code: 9222454
-    location_type: Municipality
   - office: buffalo-ny
     area: Amherst
-    ads_location_code: 9199127
-    location_type: Municipality
   - office: buffalo-ny
     area: Cheektowaga
-    ads_location_code: 9051720
-    location_type: City
   - office: buffalo-ny
     area: Clarence
-    ads_location_code: 1022809
-    location_type: Municipality
   - office: buffalo-ny
     area: Depew
-    ads_location_code: 1022858
-    location_type: City
   - office: buffalo-ny
     area: East Aurora
-    ads_location_code: 1022869
-    location_type: City
   - office: buffalo-ny
     area: Eden
-    ads_location_code: 9259748
-    location_type: Municipality
   - office: buffalo-ny
     area: Hamburg
-    ads_location_code: 1022968
-    location_type: City
   - office: buffalo-ny
     area: Kaisertown
-    ads_location_code: 9213458
-    location_type: Neighborhood
   - office: buffalo-ny
     area: Kenmore
-    ads_location_code: 9052223
-    location_type: City
   - office: buffalo-ny
     area: Lackawanna
-    ads_location_code: 9052253
-    location_type: City
   - office: buffalo-ny
     area: Lancaster
-    ads_location_code: 9194094
-    location_type: Municipality
   - office: buffalo-ny
     area: North Buffalo
-    ads_location_code: null
-    location_type: null
   - office: buffalo-ny
     area: Orchard Park
-    ads_location_code: 9189365
-    location_type: Municipality
   - office: buffalo-ny
     area: West Seneca
-    ads_location_code: 9053126
-    location_type: City
   - office: buffalo-ny
     area: Williamsville
-    ads_location_code: 9053167
-    location_type: City
   - office: niagara-falls-ny
     area: Grand Island
-    ads_location_code: 1022956
-    location_type: City
   - office: niagara-falls-ny
     area: Lewiston
-    ads_location_code: 1023085
-    location_type: City
   - office: niagara-falls-ny
     area: Tonawanda
-    ads_location_code: 1023426
-    location_type: City
   - office: niagara-falls-ny
     area: Youngstown
-    ads_location_code: 9215978
-    location_type: City
   - office: sanborn-ny
     area: East Amherst
-    ads_location_code: 1022868
-    location_type: City
   - office: sanborn-ny
     area: Gasport
-    ads_location_code: 9214685
-    location_type: City
   - office: sanborn-ny
     area: Getzville
-    ads_location_code: 1022943
-    location_type: City
   - office: sanborn-ny
     area: Lockport
-    ads_location_code: 9193679
-    location_type: Municipality
   - office: sanborn-ny
     area: Wheatfield
-    ads_location_code: 9197005
-    location_type: City
-head_terms: []
+pins: []

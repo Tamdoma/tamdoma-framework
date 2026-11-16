@@ -1,8 +1,8 @@
 {
   "case": "buffalo",
   "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-phrases.ts --case buffalo",
-  "source_revision": "54bffd8944df4fea42fca585d801f4823ed0edc1",
-  "recorded_at": "2026-11-16T16:18:21.244Z",
+  "source_revision": "a525ea2a13c11633ad702064ce08aa89b11d2982",
+  "recorded_at": "2026-11-16T17:10:46.036Z",
   "claude_version": "2.1.325 (Claude Code)",
   "workspace": "website",
   "blueprint": "local-business-website",
@@ -16,45 +16,45 @@
     "model": "claude-opus-5-5",
     "effort": "medium"
   },
-  "session_id": "32ae55a9-c53d-454c-99b0-006f119703fe",
+  "session_id": "e65eaa1d-1891-4fc5-9f8d-cf611c239d98",
   "model_usage": {
     "claude-sonnet-5-5": {
       "inputTokens": 4,
-      "outputTokens": 400,
-      "cacheReadInputTokens": 42279,
-      "cacheCreationInputTokens": 22889,
+      "outputTokens": 516,
+      "cacheReadInputTokens": 45447,
+      "cacheCreationInputTokens": 21385,
       "webSearchRequests": 0,
-      "costUSD": 0.0997919,
+      "costUSD": 0.0952527,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
       "thinkingTokens": 0,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 22889,
+      "cacheCreationEphemeral1hInputTokens": 21385,
       "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     },
     "claude-opus-5-5": {
-      "inputTokens": 38,
-      "outputTokens": 22141,
-      "cacheReadInputTokens": 1056100,
-      "cacheCreationInputTokens": 84283,
+      "inputTokens": 29,
+      "outputTokens": 11502,
+      "cacheReadInputTokens": 740476,
+      "cacheCreationInputTokens": 77968,
       "webSearchRequests": 0,
-      "costUSD": 1.075607,
+      "costUSD": 0.7680912000000001,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 5618,
-      "cacheCreationEphemeral5mInputTokens": 84283,
+      "thinkingTokens": 4647,
+      "cacheCreationEphemeral5mInputTokens": 77968,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     }
   },
-  "total_cost_usd": 1.1753988999999998,
-  "wall_ms": 529524,
+  "total_cost_usd": 0.8633438999999999,
+  "wall_ms": 134125,
   "dataforseo": {
-    "cost_usd": 2.7899999999999996,
-    "requests": 36
+    "cost_usd": 0.63,
+    "requests": 7
   }
 }

@@ -7,346 +7,448 @@ offices:
     read_place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     services:
-      - service: ants
-        head_term: carpenter ant control
-        volume: 170
-        grouped_volume: 1750
-        city_phrase: false
-        pinned: false
-        unsure: []
-        terms:
-          - carpenter ants
-          - large ants
-          - carpenter ant control
-          - pest control carpenter ants
-          - ant control
-          - ant exterminator
-          - ant pest control
-          - fire ants
-          - ants in sugar
-          - flying ant control
-          - pest control for flying ants
-          - sugar ants
-          - black ants
-          - pharaoh ants
-          - spraying for ants
-          - ant exterminator near me
-          - ant pest control near me
-          - carpenter ants in house
-          - fire ant control
-          - ghost ants
-          - little ants in house
-          - little black ants
-          - odorous house ants
-          - pavement ants
-          - small ants
-          - small black ants
-          - tiny ants in home
-          - tiny ants in house
-          - tiny black ants
-          - 24 hour ant
-          - ant and spider pest control
-          - ant control in home
-          - ant control in house
-          - ant control in yard
-          - ant control near me
-          - ant control service near me
-          - ant control services
-          - ant exterminator cost
-          - ant exterminator price
-          - ant fumigation
-          - ant hill inside
-          - ant hill inside house
-          - ant hill removal
-          - ant hills all over yard
-          - ant hills in lawn
-          - ant hills in yard
-          - ant holes in ground
-          - ant in bed
-          - ant infestation
-          - ant infestation at home
-          - ant infestation in bathroom
-          - ant infestation in house
-          - ant infestation in kitchen
-          - ant infestation in yard
-          - ant mounds in lawn
-          - ant mounds in yard
-          - ant nest in house
-          - ant prevention
-          - ant problem
-          - ant problem in home
-          - ant problem in house
-          - ant problem in kitchen
-          - ant removal
-          - ant removal near me
-          - ant removal service
-          - ant treatment
-          - ant treatment for home
-          - ant treatment for house
-          - ant treatment for yard
-          - ants all over house
-          - ants coming into house
-          - ants in attic
-          - ants in backyard
-          - ants in bathroom
-          - ants in bedroom
-          - ants in cupboard
-          - ants in garden
-          - ants in garden bed
-          - ants in garden soil
-          - ants in grass
-          - ants in home
-          - ants in house
-          - ants in house in spring
-          - ants in kitchen
-          - ants in lawn
-          - ants in my bathroom
-          - ants in my bed
-          - ants in my bedroom
-          - ants in my garden
-          - ants in my house
-          - ants in my kitchen
-          - ants in my lawn
-          - ants in my walls
-          - ants in raised garden bed
-          - ants in walls
-          - ants in walls of house
-          - ants in wood
-          - ants in yard
-          - ants in your house
-          - ants inside
-          - ants inside house
-          - ants invading home
-          - ants on kitchen counter
-          - argentine ants
-          - best ant control
-          - black and orange ant
-          - black ant infestation
-          - black ants in house
-          - black garden ants
-          - black small ants in house
-          - carpenter ant exterminator near me
-          - carpenter ant infestation
-          - carpenter ants in bathroom
-          - carpenter ants in home
-          - fire ant pest control
-          - flying carpenter ants
-          - giant black ants
-          - large ants in house
-          - large black ants in house
-          - little black ants in house
-          - ants in kitchen and bathroom
-          - ants in my vegetable garden
       - service: bed-bugs
         head_term: bed bug control
         volume: 390
-        grouped_volume: 1670
+        grouped_volume: 1640
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - bed bug control
-          - bed bug exterminator
-          - bed bug pest control
-          - bed bug pest extermination
-          - bed bug pest removal
-          - bedbugs control
-          - bedbugs extermination
-          - bedbugs exterminator
-          - pest control and bed bugs
-          - bed bug heat treatment
-          - bed bug inspection
-          - bed bugs and heat treatment
-          - heat extermination for bed bugs
-          - professional bed bug exterminator
-          - bed bug extermination company
-          - bed bug exterminator near me
-          - bed bug inspection service
-          - pest control companies for bed bugs
-          - professional bed bug treatment
-          - professional bed bug heat treatment
-          - 24 hour bed bug exterminator
-          - affordable bed bug exterminators
-          - affordable bed bug exterminators near me
-          - affordable bed bug heat treatment
-          - affordable bed bug treatment
-          - average cost for exterminator for bed bugs
-          - average cost of bed bug exterminator
-          - average cost of bed bug treatment
-          - average cost of exterminating bed bugs
-          - average price for bed bug extermination
-          - bat bug extermination
-          - bed bug control company
-          - bed bug control cost
-          - bed bug control near me
-          - bed bug control price
-          - bed bug control services
-          - bed bug elimination
-          - bed bug eradication companies
-          - bed bug eradication cost
-          - bed bug extermination services
-          - bed bug exterminator cost
-          - bed bug exterminator prices
-          - bed bug exterminators in my area
-          - bed bug fumigation cost
-          - bed bug fumigation near me
-          - bed bug heat treatment companies
-          - bed bug heat treatment cost
-          - bed bug heat treatment near me
-          - bed bug heat treatment price
-          - bed bug inspection company
-          - bed bug inspection cost
-          - bed bug inspection near me
-          - bed bug inspection price
-          - bed bug killers near me
-          - bed bug pest control cost
-          - bed bug pest control near me
-          - bed bug remediation cost
-          - bed bug removal
-          - bed bug removal cost
-          - bed bug removal service
-          - bed bug specialists
-          - bed bug thermal treatment cost
-          - bed bug treatment cost
-          - bed bug treatment exterminator
-          - bed bug treatment options
-          - bed bugs removal
-          - bedbug treatment near me
-          - bedbugs exterminator cost
-          - bedbugs exterminator near me
-          - bedbugs treatment cost
-          - best bed bug exterminator near me
-          - best bed bug prevention
-          - best bedbug treatment
-          - best exterminator for bed bugs near me
-          - best pest control for bed bugs near me
-          - exterminator near me bed bugs
-          - local exterminators for bed bugs
-          - local pest control for bed bugs
-          - pest control bed bugs price
-          - price for bed bug treatment
-          - bed bug cost
-          - bed bug exterminator heat treatment
-          - bed bug organic pest control
-          - bed bugs control services near me
-          - bed bugs professional extermination cost
+          - term: bed bug control
+            volume: 390
+          - term: bed bug exterminator
+            volume: 390
+          - term: bed bug pest control
+            volume: 390
+          - term: bed bug pest extermination
+            volume: 390
+          - term: bed bug pest removal
+            volume: 390
+          - term: bedbugs control
+            volume: 390
+          - term: bedbugs extermination
+            volume: 390
+          - term: bedbugs exterminator
+            volume: 390
+          - term: pest control and bed bugs
+            volume: 390
+          - term: bed bug heat treatment
+            volume: 170
+          - term: bed bug inspection
+            volume: 170
+          - term: bed bugs and heat treatment
+            volume: 170
+          - term: heat extermination for bed bugs
+            volume: 170
+          - term: professional bed bug exterminator
+            volume: 50
+          - term: bed bug extermination company
+            volume: 30
+          - term: bed bug exterminator near me
+            volume: 30
+          - term: bed bug inspection service
+            volume: 30
+          - term: pest control companies for bed bugs
+            volume: 30
+          - term: professional bed bug treatment
+            volume: 30
+          - term: professional bed bug heat treatment
+            volume: 20
+          - term: 24 hour bed bug exterminator
+            volume: 10
+          - term: affordable bed bug exterminators
+            volume: 10
+          - term: affordable bed bug exterminators near me
+            volume: 10
+          - term: affordable bed bug heat treatment
+            volume: 10
+          - term: affordable bed bug treatment
+            volume: 10
+          - term: average cost for exterminator for bed bugs
+            volume: 10
+          - term: average cost of bed bug exterminator
+            volume: 10
+          - term: average cost of bed bug treatment
+            volume: 10
+          - term: average cost of exterminating bed bugs
+            volume: 10
+          - term: average price for bed bug extermination
+            volume: 10
+          - term: bed bug control company
+            volume: 10
+          - term: bed bug control cost
+            volume: 10
+          - term: bed bug control near me
+            volume: 10
+          - term: bed bug control price
+            volume: 10
+          - term: bed bug control services
+            volume: 10
+          - term: bed bug elimination
+            volume: 10
+          - term: bed bug eradication companies
+            volume: 10
+          - term: bed bug eradication cost
+            volume: 10
+          - term: bed bug extermination services
+            volume: 10
+          - term: bed bug exterminator cost
+            volume: 10
+          - term: bed bug exterminator prices
+            volume: 10
+          - term: bed bug exterminators in my area
+            volume: 10
+          - term: bed bug fumigation cost
+            volume: 10
+          - term: bed bug fumigation near me
+            volume: 10
+          - term: bed bug heat treatment companies
+            volume: 10
+          - term: bed bug heat treatment cost
+            volume: 10
+          - term: bed bug heat treatment near me
+            volume: 10
+          - term: bed bug heat treatment price
+            volume: 10
+          - term: bed bug inspection company
+            volume: 10
+          - term: bed bug inspection cost
+            volume: 10
+          - term: bed bug inspection near me
+            volume: 10
+          - term: bed bug inspection price
+            volume: 10
+          - term: bed bug killers near me
+            volume: 10
+          - term: bed bug pest control cost
+            volume: 10
+          - term: bed bug pest control near me
+            volume: 10
+          - term: bed bug remediation cost
+            volume: 10
+          - term: bed bug removal
+            volume: 10
+          - term: bed bug removal cost
+            volume: 10
+          - term: bed bug removal service
+            volume: 10
+          - term: bed bug specialists
+            volume: 10
+          - term: bed bug thermal treatment cost
+            volume: 10
+          - term: bed bug treatment cost
+            volume: 10
+          - term: bed bug treatment exterminator
+            volume: 10
+          - term: bed bugs removal
+            volume: 10
+          - term: bedbug treatment near me
+            volume: 10
+          - term: bedbugs exterminator cost
+            volume: 10
+          - term: bedbugs exterminator near me
+            volume: 10
+          - term: bedbugs treatment cost
+            volume: 10
+          - term: best bed bug exterminator near me
+            volume: 10
+          - term: best bedbug treatment
+            volume: 10
+          - term: best exterminator for bed bugs near me
+            volume: 10
+          - term: best pest control for bed bugs near me
+            volume: 10
+          - term: exterminator near me bed bugs
+            volume: 10
+          - term: local exterminators for bed bugs
+            volume: 10
+          - term: local pest control for bed bugs
+            volume: 10
+          - term: pest control bed bugs price
+            volume: 10
+          - term: price for bed bug treatment
+            volume: 10
+          - term: bed bug cost
+            volume: 0
+          - term: bed bug exterminator heat treatment
+            volume: 0
+          - term: bed bug organic pest control
+            volume: 0
+          - term: bed bugs control services near me
+            volume: 0
+          - term: bed bugs professional extermination cost
+            volume: 0
       - service: rodents
-        head_term: rodent control
-        volume: 260
-        grouped_volume: 1120
+        head_term: pest and rodent control near me
+        volume: 320
+        grouped_volume: 1000
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - pest and rodent control near me
-          - pest control and rodent control
-          - rodent control
-          - rodent exterminator
-          - rodent pest control
-          - rodent
-          - rodent control services near me
-          - exterminator for rodents near me
-          - exterminator rodents near me
-          - pest control rodents near me
-          - rodent and pest control near me
-          - rodent control near me
-          - rat and mouse exterminator
-          - best rodent control near me
-          - residential rodent control
-          - mice mouse rat
-          - rats and mice
-          - rats and mouses
-          - rodent control companies near me
-          - 24 hour rodent control
-          - 24 hour rodent control near me
-          - 24 hour rodent removal
-          - affordable rodent control
-          - best rodent control service
-          - mice and rat exterminator
-          - mice rat extermination
-          - mouse rat extermination
-          - pest control rats mice
-          - rats mice pest control
-          - rodent control in my area
+          - term: pest and rodent control near me
+            volume: 320
+          - term: pest control and rodent control
+            volume: 260
+          - term: rodent control
+            volume: 260
+          - term: rodent exterminator
+            volume: 260
+          - term: rodent pest control
+            volume: 260
+          - term: rodent control services near me
+            volume: 90
+          - term: exterminator for rodents near me
+            volume: 70
+          - term: exterminator rodents near me
+            volume: 70
+          - term: pest control rodents near me
+            volume: 70
+          - term: rodent and pest control near me
+            volume: 70
+          - term: rodent control near me
+            volume: 70
+          - term: rat and mouse exterminator
+            volume: 50
+          - term: best rodent control near me
+            volume: 40
+          - term: rat and rodent control
+            volume: 40
+          - term: rat rodent control
+            volume: 40
+          - term: residential rodent control
+            volume: 30
+          - term: rodent control companies near me
+            volume: 20
+          - term: 24 hour rodent control
+            volume: 10
+          - term: 24 hour rodent control near me
+            volume: 10
+          - term: 24 hour rodent removal
+            volume: 10
+          - term: affordable rodent control
+            volume: 10
+          - term: best rodent control service
+            volume: 10
+          - term: mice and rat exterminator
+            volume: 10
+          - term: mice rat extermination
+            volume: 10
+          - term: mouse rat extermination
+            volume: 10
+          - term: pest control rats mice
+            volume: 10
+          - term: rats mice pest control
+            volume: 10
+          - term: rodent control in my area
+            volume: 10
+      - service: ants
+        head_term: carpenter ant control
+        volume: 170
+        grouped_volume: 680
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - term: carpenter ant control
+            volume: 170
+          - term: pest control carpenter ants
+            volume: 170
+          - term: ant control
+            volume: 90
+          - term: ant exterminator
+            volume: 90
+          - term: ant pest control
+            volume: 90
+          - term: flying ant control
+            volume: 40
+          - term: pest control for flying ants
+            volume: 40
+          - term: spraying for ants
+            volume: 30
+          - term: ant exterminator near me
+            volume: 20
+          - term: ant pest control near me
+            volume: 20
+          - term: fire ant control
+            volume: 20
+          - term: 24 hour ant
+            volume: 10
+          - term: ant and spider pest control
+            volume: 10
+          - term: ant control in home
+            volume: 10
+          - term: ant control in house
+            volume: 10
+          - term: ant control in yard
+            volume: 10
+          - term: ant control near me
+            volume: 10
+          - term: ant control service near me
+            volume: 10
+          - term: ant control services
+            volume: 10
+          - term: ant exterminator cost
+            volume: 10
+          - term: ant exterminator price
+            volume: 10
+          - term: ant fumigation
+            volume: 10
+          - term: ant hill removal
+            volume: 10
+          - term: ant prevention
+            volume: 10
+          - term: ant removal
+            volume: 10
+          - term: ant removal near me
+            volume: 10
+          - term: ant removal service
+            volume: 10
+          - term: ant treatment
+            volume: 10
+          - term: ant treatment for home
+            volume: 10
+          - term: ant treatment for house
+            volume: 10
+          - term: ant treatment for yard
+            volume: 10
+          - term: best ant control
+            volume: 10
+          - term: carpenter ant exterminator near me
+            volume: 10
+          - term: fire ant pest control
+            volume: 10
       - service: bees
-        head_term: bee exterminator
-        volume: 40
-        grouped_volume: 580
+        head_term: bee exterminator near me
+        volume: 70
+        grouped_volume: 530
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - bee exterminator near me
-          - bee hive removal near me
-          - bee removal near me
-          - beekeeper removal near me
-          - bee and pest control
-          - bee exterminator
-          - bee pest control
-          - bee pest removal
-          - pest bee control
-          - bee removal
-          - bee removal service near me
-          - beehive removal service near me
-          - carpenter bee pest control
-          - affordable bee removal
-          - average cost of bee removal
-          - average price for bee removal
-          - bee & wasp control
-          - bee and wasp control
-          - bee and wasp exterminator
-          - bee and wasp exterminator near me
-          - bee and wasp nest
-          - bee catchers near me
-          - bee collector
-          - bee colony removal
-          - bee control
-          - bee control cost
-          - bee control near me
-          - bee control service near me
-          - bee control services
-          - bee exterminator cost
-          - bee exterminator near me cost
-          - bee exterminator prices
-          - bee handler
-          - bee hive in house wall
-          - bee hive removal
-          - bee hive removal price
-          - bee hive removal service
-          - bee killers near me
-          - bee nest removal
-          - bee nest removal cost
-          - bee nest removal near me
-          - bee pest control near me
-          - bee pest control services
-          - bee problem
-          - bee relocation near me
-          - bee relocators near me
-          - bee removal company
-          - bee removal cost
-          - bee removal prices
-          - bee removal service
-          - bee removal specialists
-          - bee service near me
-          - bee specialist
-          - bee spraying near me
-          - bee wasp control
-          - bee wasp exterminator
-          - bee wasp nest
-          - beehive exterminator
-          - beehive removal cost
-          - beehive removal service
-          - best bee exterminator near me
-          - best bee removal near me
-          - carpenter bee nest removal
-          - honey bee nest removal
-          - honey bee removal near me
-          - live bee removal near me
-          - professional bee hive removal
-          - professional bee removal
-          - 24 hour bee removal near me
-          - bee and pest control near me
-          - beekeeper bee removal near me
+          - term: bee exterminator near me
+            volume: 70
+          - term: bee hive removal near me
+            volume: 70
+          - term: bee removal near me
+            volume: 70
+          - term: beekeeper removal near me
+            volume: 70
+          - term: bee and pest control
+            volume: 40
+          - term: bee exterminator
+            volume: 40
+          - term: bee pest control
+            volume: 40
+          - term: bee pest removal
+            volume: 40
+          - term: pest bee control
+            volume: 40
+          - term: bee removal
+            volume: 20
+          - term: bee removal service near me
+            volume: 20
+          - term: beehive removal service near me
+            volume: 20
+          - term: carpenter bee pest control
+            volume: 20
+          - term: affordable bee removal
+            volume: 10
+          - term: average cost of bee removal
+            volume: 10
+          - term: average price for bee removal
+            volume: 10
+          - term: bee catchers near me
+            volume: 10
+          - term: bee collector
+            volume: 10
+          - term: bee colony removal
+            volume: 10
+          - term: bee control
+            volume: 10
+          - term: bee control cost
+            volume: 10
+          - term: bee control near me
+            volume: 10
+          - term: bee control service near me
+            volume: 10
+          - term: bee control services
+            volume: 10
+          - term: bee exterminator cost
+            volume: 10
+          - term: bee exterminator near me cost
+            volume: 10
+          - term: bee exterminator prices
+            volume: 10
+          - term: bee handler
+            volume: 10
+          - term: bee hive removal
+            volume: 10
+          - term: bee hive removal price
+            volume: 10
+          - term: bee hive removal service
+            volume: 10
+          - term: bee killers near me
+            volume: 10
+          - term: bee nest removal
+            volume: 10
+          - term: bee nest removal cost
+            volume: 10
+          - term: bee nest removal near me
+            volume: 10
+          - term: bee pest control near me
+            volume: 10
+          - term: bee pest control services
+            volume: 10
+          - term: bee relocation near me
+            volume: 10
+          - term: bee relocators near me
+            volume: 10
+          - term: bee removal company
+            volume: 10
+          - term: bee removal cost
+            volume: 10
+          - term: bee removal prices
+            volume: 10
+          - term: bee removal service
+            volume: 10
+          - term: bee removal specialists
+            volume: 10
+          - term: bee service near me
+            volume: 10
+          - term: bee specialist
+            volume: 10
+          - term: bee spraying near me
+            volume: 10
+          - term: beehive exterminator
+            volume: 10
+          - term: beehive removal cost
+            volume: 10
+          - term: beehive removal service
+            volume: 10
+          - term: best bee exterminator near me
+            volume: 10
+          - term: best bee removal near me
+            volume: 10
+          - term: carpenter bee nest removal
+            volume: 10
+          - term: honey bee nest removal
+            volume: 10
+          - term: honey bee removal near me
+            volume: 10
+          - term: live bee removal near me
+            volume: 10
+          - term: professional bee hive removal
+            volume: 10
+          - term: professional bee removal
+            volume: 10
+          - term: 24 hour bee removal near me
+            volume: 0
+          - term: bee and pest control near me
+            volume: 0
+          - term: beekeeper bee removal near me
+            volume: 0
       - service: cockroaches
         head_term: cockroach exterminator
         volume: 260
@@ -355,100 +457,130 @@ offices:
         pinned: false
         unsure: []
         terms:
-          - cockroach exterminator
-          - cockroach pest control
-          - exterminator for roaches
-          - cockroach extermination services
-          - cockroach pest control services
-          - german cockroach extermination
-          - german cockroach pest control
-          - roaches extermination service
-          - cockroach exterminator near me
-          - cockroach pest control near me
-          - exterminator for cockroaches near me
-          - exterminator roaches near me
-          - palmetto bug exterminator
-          - roach exterminator near me
-          - average cost for cockroach extermination
-          - average cost of an exterminator for roaches
-          - average cost of cockroach extermination
-          - average cost of exterminator for roaches
-          - average cost to exterminate roaches
-          - best cockroach exterminator
-          - best cockroach exterminator near me
-          - best exterminator for roaches
-          - best pest control for cockroaches
-          - professional roach control
+          - term: cockroach exterminator
+            volume: 260
+          - term: cockroach pest control
+            volume: 260
+          - term: exterminator for roaches
+            volume: 260
+          - term: cockroach extermination services
+            volume: 30
+          - term: cockroach pest control services
+            volume: 30
+          - term: german cockroach extermination
+            volume: 30
+          - term: german cockroach pest control
+            volume: 30
+          - term: roaches extermination service
+            volume: 30
+          - term: cockroach exterminator near me
+            volume: 20
+          - term: cockroach pest control near me
+            volume: 20
+          - term: exterminator for cockroaches near me
+            volume: 20
+          - term: exterminator roaches near me
+            volume: 20
+          - term: palmetto bug exterminator
+            volume: 20
+          - term: roach exterminator near me
+            volume: 20
+          - term: average cost for cockroach extermination
+            volume: 10
+          - term: average cost of an exterminator for roaches
+            volume: 10
+          - term: average cost of cockroach extermination
+            volume: 10
+          - term: average cost of exterminator for roaches
+            volume: 10
+          - term: average cost to exterminate roaches
+            volume: 10
+          - term: best cockroach exterminator
+            volume: 10
+          - term: best cockroach exterminator near me
+            volume: 10
+          - term: best exterminator for roaches
+            volume: 10
+          - term: best pest control for cockroaches
+            volume: 10
+          - term: professional roach control
+            volume: 10
       - service: wasps
-        head_term: wasp nest removal
+        head_term: wasp nest disposal
         volume: 70
-        grouped_volume: 330
+        grouped_volume: 360
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - eliminating wasp nest
-          - wasp nest disposal
-          - wasp nest removal
-          - yellow jacket exterminator
-          - dirt dauber nest removal
-          - mud dauber nest removal
-          - mud wasp nest removal
-          - wasp exterminator
-          - wasp pest control
-          - wasp pest removal
-          - exterminator wasps near me
-          - pest control near me for wasps
-          - wasp control near me
-          - wasp exterminator near me
-          - wasp pest control near me
-          - yellow jacket nest extermination
-          - yellow jacket nest removal
-          - bald faced hornet nest removal
-          - bald faced hornet nest removal cost
-          - bald faced wasp nest removal
-          - bald hornet nest removal
-          - eliminate hornets nest
-          - european hornet nest removal
-          - hornet nest removal
-          - mud dauber removal
-          - pest control for wasps and hornets
-          - wasp removal
-          - average cost of wasp nest removal
-      - service: rats
-        head_term: rat control
-        volume: 40
-        grouped_volume: 300
-        city_phrase: false
-        pinned: false
-        unsure: []
-        terms:
-          - norway rat
-          - norwegian rat
-          - pest control for rats
-          - rat and pest control
-          - rat control pest control
-          - rat and rodent control
-          - rat control
-          - rat rodent control
-          - roof rats
-          - exterminators near me for rats
-          - rat exterminator
-          - rat exterminator near me
-          - rat pest control near me
-          - 24 hour pest control rats
-          - 24 hour rat exterminator near me
-          - exterminator for rats cost
-          - pest control for rats cost
-          - rat exterminator cost
-          - rat exterminator price
-          - rat infestation
-          - rat pest control cost
-          - rat pest control prices
-          - rat removal
-          - rat removal cost
-          - rats in my house
-          - rats under decking
+          - term: eliminating wasp nest
+            volume: 70
+          - term: wasp nest disposal
+            volume: 70
+          - term: wasp nest removal
+            volume: 70
+          - term: yellow jacket exterminator
+            volume: 70
+          - term: dirt dauber nest removal
+            volume: 40
+          - term: mud dauber nest removal
+            volume: 40
+          - term: mud wasp nest removal
+            volume: 40
+          - term: wasp exterminator
+            volume: 30
+          - term: wasp pest control
+            volume: 30
+          - term: wasp pest removal
+            volume: 30
+          - term: exterminator wasps near me
+            volume: 20
+          - term: pest control near me for wasps
+            volume: 20
+          - term: wasp control near me
+            volume: 20
+          - term: wasp exterminator near me
+            volume: 20
+          - term: wasp pest control near me
+            volume: 20
+          - term: yellow jacket nest extermination
+            volume: 20
+          - term: yellow jacket nest removal
+            volume: 20
+          - term: bald faced hornet nest removal
+            volume: 10
+          - term: bald faced hornet nest removal cost
+            volume: 10
+          - term: bald faced wasp nest removal
+            volume: 10
+          - term: bald hornet nest removal
+            volume: 10
+          - term: bee & wasp control
+            volume: 10
+          - term: bee and wasp control
+            volume: 10
+          - term: bee and wasp exterminator
+            volume: 10
+          - term: bee and wasp exterminator near me
+            volume: 10
+          - term: bee wasp control
+            volume: 10
+          - term: bee wasp exterminator
+            volume: 10
+          - term: eliminate hornets nest
+            volume: 10
+          - term: european hornet nest removal
+            volume: 10
+          - term: hornet nest removal
+            volume: 10
+          - term: mud dauber removal
+            volume: 10
+          - term: pest control for wasps and hornets
+            volume: 10
+          - term: wasp removal
+            volume: 10
+          - term: average cost of wasp nest removal
+            volume: 0
       - service: mice
         head_term: mouse pest control
         volume: 90
@@ -457,519 +589,798 @@ offices:
         pinned: false
         unsure: []
         terms:
-          - mouse pest control
-          - pest control for mice
-          - mice control
-          - mice exterminator near me
-          - mice pest control near me
-          - mouse control
-          - mouse exterminator near me
-          - mouse pest control near me
-          - mice exterminator
-          - mouse exterminator
-          - 24 hour mouse exterminator
-          - average cost of exterminator for mice
-          - best exterminator for mice
-          - best exterminator for mice near me
-          - best mice exterminator near me
-          - best mouse exterminator
-          - best pest control for mice
-          - cost of pest control for mice
-          - mice control services
-          - mice exterminator cost
-          - mice exterminator price
-          - mice removal
-          - mice removal near me
-          - mice removal service
-          - mouse control services
-          - mouse exterminator cost
-          - mouse pest control cost
+          - term: mouse pest control
+            volume: 90
+          - term: pest control for mice
+            volume: 90
+          - term: mice control
+            volume: 30
+          - term: mice exterminator near me
+            volume: 30
+          - term: mice pest control near me
+            volume: 30
+          - term: mouse control
+            volume: 30
+          - term: mouse exterminator near me
+            volume: 30
+          - term: mouse pest control near me
+            volume: 30
+          - term: mice exterminator
+            volume: 20
+          - term: mouse exterminator
+            volume: 20
+          - term: 24 hour mouse exterminator
+            volume: 10
+          - term: average cost of exterminator for mice
+            volume: 10
+          - term: best exterminator for mice
+            volume: 10
+          - term: best exterminator for mice near me
+            volume: 10
+          - term: best mice exterminator near me
+            volume: 10
+          - term: best mouse exterminator
+            volume: 10
+          - term: best pest control for mice
+            volume: 10
+          - term: cost of pest control for mice
+            volume: 10
+          - term: mice control services
+            volume: 10
+          - term: mice exterminator cost
+            volume: 10
+          - term: mice exterminator price
+            volume: 10
+          - term: mice removal
+            volume: 10
+          - term: mice removal near me
+            volume: 10
+          - term: mice removal service
+            volume: 10
+          - term: mouse control services
+            volume: 10
+          - term: mouse exterminator cost
+            volume: 10
+          - term: mouse pest control cost
+            volume: 10
       - service: mosquitoes
-        head_term: mosquito control treatment
-        volume: 10
+        head_term: mosquito mosquito control
+        volume: 70
         grouped_volume: 200
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - mosquito mosquito control
-          - mosquito control companies near me
-          - mosquito control near me
-          - mosquito exterminator near me
-          - average cost for mosquito control
-          - best backyard mosquito control
-          - best mosquito control
-          - best mosquito control company near me
-          - best mosquito control for yard
-          - best mosquito exterminator
-          - best rated mosquito control
-          - exterminator mosquito
-          - lawn mosquito control
-          - mosquito control backyard
-          - mosquito control for yard
-          - mosquito control pest control
-          - mosquito control treatment
-          - mosquito exterminator
-          - mosquito pest control
-          - best mosquito treatment company
+          - term: mosquito mosquito control
+            volume: 70
+          - term: mosquito control companies near me
+            volume: 40
+          - term: mosquito control near me
+            volume: 40
+          - term: mosquito exterminator near me
+            volume: 40
+          - term: average cost for mosquito control
+            volume: 10
+          - term: best backyard mosquito control
+            volume: 10
+          - term: best mosquito control
+            volume: 10
+          - term: best mosquito control company near me
+            volume: 10
+          - term: best mosquito control for yard
+            volume: 10
+          - term: best mosquito exterminator
+            volume: 10
+          - term: best rated mosquito control
+            volume: 10
+          - term: exterminator mosquito
+            volume: 10
+          - term: lawn mosquito control
+            volume: 10
+          - term: mosquito control backyard
+            volume: 10
+          - term: mosquito control for yard
+            volume: 10
+          - term: mosquito control pest control
+            volume: 10
+          - term: mosquito control treatment
+            volume: 10
+          - term: mosquito exterminator
+            volume: 10
+          - term: mosquito pest control
+            volume: 10
+          - term: best mosquito treatment company
+            volume: null
+      - service: rats
+        head_term: pest control for rats
+        volume: 50
+        grouped_volume: 190
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - term: pest control for rats
+            volume: 50
+          - term: rat and pest control
+            volume: 50
+          - term: rat control pest control
+            volume: 50
+          - term: rat control
+            volume: 40
+          - term: exterminators near me for rats
+            volume: 20
+          - term: rat exterminator
+            volume: 20
+          - term: rat exterminator near me
+            volume: 20
+          - term: rat pest control near me
+            volume: 20
+          - term: 24 hour pest control rats
+            volume: 10
+          - term: 24 hour rat exterminator near me
+            volume: 10
+          - term: exterminator for rats cost
+            volume: 10
+          - term: pest control for rats cost
+            volume: 10
+          - term: rat exterminator cost
+            volume: 10
+          - term: rat exterminator price
+            volume: 10
+          - term: rat pest control cost
+            volume: 10
+          - term: rat pest control prices
+            volume: 10
+          - term: rat removal
+            volume: 10
+          - term: rat removal cost
+            volume: 10
       - service: fleas
-        head_term: flea control exterminator
+        head_term: exterminator and fleas
         volume: 30
         grouped_volume: 50
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - exterminator and fleas
-          - flea and pest control
-          - flea control exterminator
-          - flea exterminator
-          - flea pest control
-          - flea treatment exterminator
-          - flea exterminator cost
-          - flea exterminator price
-          - flea pest control cost
-          - flea pest control prices
-          - professional flea exterminator
-          - professional pest control for fleas
+          - term: exterminator and fleas
+            volume: 30
+          - term: flea and pest control
+            volume: 30
+          - term: flea control exterminator
+            volume: 30
+          - term: flea exterminator
+            volume: 30
+          - term: flea pest control
+            volume: 30
+          - term: flea treatment exterminator
+            volume: 30
+          - term: flea exterminator cost
+            volume: 10
+          - term: flea exterminator price
+            volume: 10
+          - term: flea pest control cost
+            volume: 10
+          - term: flea pest control prices
+            volume: 10
+          - term: professional flea exterminator
+            volume: 10
+          - term: professional pest control for fleas
+            volume: 10
       - service: flies
-        head_term: fly exterminator
+        head_term: exterminator for house flies
         volume: 10
         grouped_volume: 20
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - exterminator for house flies
-          - fly exterminator
-          - house fly exterminator
-          - house fly pest control
-          - housefly pest control
+          - term: exterminator for house flies
+            volume: 10
+          - term: fly exterminator
+            volume: 10
+          - term: house fly exterminator
+            volume: 10
+          - term: house fly pest control
+            volume: 10
+          - term: housefly pest control
+            volume: 10
       - service: ticks
-        head_term: tick exterminator
+        head_term: pest control for ticks in house
         volume: 10
         grouped_volume: 20
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - pest control for ticks in house
-          - tick exterminator
+          - term: pest control for ticks in house
+            volume: 10
+          - term: tick exterminator
+            volume: 10
   - office: niagara-falls-ny
     read_place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     services:
-      - service: ants
-        head_term: ant control
-        volume: 10
-        grouped_volume: 480
-        city_phrase: false
-        pinned: false
-        unsure: []
-        terms:
-          - carpenter ants
-          - large ants
-          - ant control
-          - ant control in home
-          - ant control in house
-          - ant control near me
-          - ant control services
-          - ant exterminator
-          - ant exterminator cost
-          - ant exterminator near me
-          - ant exterminator price
-          - ant fumigation
-          - ant hill inside
-          - ant hills in yard
-          - ant infestation
-          - ant infestation at home
-          - ant infestation in house
-          - ant infestation in yard
-          - ant mounds in lawn
-          - ant pest control
-          - ant pest control near me
-          - ant problem
-          - ant problem in home
-          - ant problem in house
-          - ant problem in kitchen
-          - ant treatment for home
-          - ants in backyard
-          - ants in bathroom
-          - ants in cupboard
-          - ants in garden
-          - ants in garden bed
-          - ants in home
-          - ants in house
-          - ants in house in spring
-          - ants in kitchen
-          - ants in kitchen and bathroom
-          - ants in my house
-          - ants in my kitchen
-          - ants in my vegetable garden
-          - ants in raised garden bed
-          - ants in sugar
-          - ants in walls
-          - ants in wood
-          - ants in yard
-          - ants inside
-          - ants inside house
-          - ants invading home
-          - ants on kitchen counter
-          - argentine ants
-          - best ant control
-          - black and orange ant
-          - black ant infestation
-          - black ants
-          - black ants in house
-          - black garden ants
-          - black small ants in house
-          - carpenter ant control
-          - carpenter ant exterminator near me
-          - carpenter ant infestation
-          - carpenter ants in home
-          - carpenter ants in house
-          - fire ant control
-          - fire ant pest control
-          - fire ants
-          - flying ant control
-          - flying carpenter ants
-          - ghost ants
-          - giant black ants
-          - large ants in house
-          - large black ants in house
-          - little ants in house
-          - little black ants
-          - little black ants in house
-          - odorous house ants
-          - pavement ants
-          - pest control carpenter ants
-          - pest control for flying ants
-          - pharaoh ants
-          - small ants
-          - small black ants
-          - spraying for ants
-          - sugar ants
-          - tiny ants in home
-          - tiny ants in house
-          - tiny black ants
-          - ant control service near me
-          - ant hill inside house
-          - ant hills in lawn
-          - ant in bed
-          - ant infestation in kitchen
-          - ant mounds in yard
-          - ant nest in house
-          - ant prevention
-          - ant removal
-          - ant removal near me
-          - ant treatment
-          - ant treatment for house
-          - ant treatment for yard
-          - ants all over house
-          - ants coming into house
-          - ants in bedroom
-          - ants in grass
-          - ants in lawn
-          - ants in my bathroom
-          - ants in my bed
-          - ants in my bedroom
-          - ants in my garden
-          - ants in my lawn
-          - ants in your house
-          - carpenter ants in bathroom
-          - 24 hour ant
-          - ant and spider pest control
-          - ant control in yard
-          - ant hill removal
-          - ant hills all over yard
-          - ant holes in ground
-          - ant infestation in bathroom
-          - ant removal service
-          - ants in attic
-          - ants in garden soil
-          - ants in my walls
-          - ants in walls of house
       - service: bed-bugs
         head_term: bed bug control
         volume: 40
-        grouped_volume: 440
+        grouped_volume: 430
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - bed bug control
-          - bed bug exterminator
-          - bed bug pest control
-          - bed bug pest extermination
-          - bed bug pest removal
-          - bedbugs control
-          - bedbugs extermination
-          - bedbugs exterminator
-          - pest control and bed bugs
-          - bed bug heat treatment
-          - bed bug inspection
-          - bed bugs and heat treatment
-          - heat extermination for bed bugs
-          - affordable bed bug exterminators
-          - affordable bed bug heat treatment
-          - affordable bed bug treatment
-          - average cost for exterminator for bed bugs
-          - average cost of bed bug exterminator
-          - average cost of bed bug treatment
-          - average cost of exterminating bed bugs
-          - average price for bed bug extermination
-          - bat bug extermination
-          - bed bug control company
-          - bed bug control cost
-          - bed bug control near me
-          - bed bug control price
-          - bed bug control services
-          - bed bug cost
-          - bed bug elimination
-          - bed bug eradication companies
-          - bed bug eradication cost
-          - bed bug extermination company
-          - bed bug extermination services
-          - bed bug exterminator cost
-          - bed bug exterminator heat treatment
-          - bed bug exterminator near me
-          - bed bug exterminator prices
-          - bed bug exterminators in my area
-          - bed bug fumigation cost
-          - bed bug fumigation near me
-          - bed bug heat treatment companies
-          - bed bug heat treatment cost
-          - bed bug heat treatment near me
-          - bed bug heat treatment price
-          - bed bug inspection company
-          - bed bug inspection cost
-          - bed bug inspection near me
-          - bed bug inspection price
-          - bed bug inspection service
-          - bed bug killers near me
-          - bed bug organic pest control
-          - bed bug pest control cost
-          - bed bug pest control near me
-          - bed bug remediation cost
-          - bed bug removal
-          - bed bug removal cost
-          - bed bug removal service
-          - bed bug specialists
-          - bed bug thermal treatment cost
-          - bed bug treatment cost
-          - bed bug treatment exterminator
-          - bed bug treatment options
-          - bed bugs control services near me
-          - bed bugs professional extermination cost
-          - bed bugs removal
-          - bedbug treatment near me
-          - bedbugs exterminator cost
-          - bedbugs exterminator near me
-          - bedbugs treatment cost
-          - best bed bug exterminator near me
-          - best bedbug treatment
-          - best exterminator for bed bugs near me
-          - best pest control for bed bugs near me
-          - exterminator near me bed bugs
-          - pest control bed bugs price
-          - pest control companies for bed bugs
-          - price for bed bug treatment
-          - professional bed bug exterminator
-          - professional bed bug heat treatment
-          - professional bed bug treatment
-          - local exterminators for bed bugs
-          - local pest control for bed bugs
-          - 24 hour bed bug exterminator
-          - affordable bed bug exterminators near me
-          - best bed bug prevention
+          - term: bed bug control
+            volume: 40
+          - term: bed bug exterminator
+            volume: 40
+          - term: bed bug pest control
+            volume: 40
+          - term: bed bug pest extermination
+            volume: 40
+          - term: bed bug pest removal
+            volume: 40
+          - term: bedbugs control
+            volume: 40
+          - term: bedbugs extermination
+            volume: 40
+          - term: bedbugs exterminator
+            volume: 40
+          - term: pest control and bed bugs
+            volume: 40
+          - term: bed bug heat treatment
+            volume: 20
+          - term: bed bug inspection
+            volume: 20
+          - term: bed bugs and heat treatment
+            volume: 20
+          - term: heat extermination for bed bugs
+            volume: 20
+          - term: affordable bed bug exterminators
+            volume: 10
+          - term: affordable bed bug heat treatment
+            volume: 10
+          - term: affordable bed bug treatment
+            volume: 10
+          - term: average cost for exterminator for bed bugs
+            volume: 10
+          - term: average cost of bed bug exterminator
+            volume: 10
+          - term: average cost of bed bug treatment
+            volume: 10
+          - term: average cost of exterminating bed bugs
+            volume: 10
+          - term: average price for bed bug extermination
+            volume: 10
+          - term: bed bug control company
+            volume: 10
+          - term: bed bug control cost
+            volume: 10
+          - term: bed bug control near me
+            volume: 10
+          - term: bed bug control price
+            volume: 10
+          - term: bed bug control services
+            volume: 10
+          - term: bed bug cost
+            volume: 10
+          - term: bed bug elimination
+            volume: 10
+          - term: bed bug eradication companies
+            volume: 10
+          - term: bed bug eradication cost
+            volume: 10
+          - term: bed bug extermination company
+            volume: 10
+          - term: bed bug extermination services
+            volume: 10
+          - term: bed bug exterminator cost
+            volume: 10
+          - term: bed bug exterminator heat treatment
+            volume: 10
+          - term: bed bug exterminator near me
+            volume: 10
+          - term: bed bug exterminator prices
+            volume: 10
+          - term: bed bug exterminators in my area
+            volume: 10
+          - term: bed bug fumigation cost
+            volume: 10
+          - term: bed bug fumigation near me
+            volume: 10
+          - term: bed bug heat treatment companies
+            volume: 10
+          - term: bed bug heat treatment cost
+            volume: 10
+          - term: bed bug heat treatment near me
+            volume: 10
+          - term: bed bug heat treatment price
+            volume: 10
+          - term: bed bug inspection company
+            volume: 10
+          - term: bed bug inspection cost
+            volume: 10
+          - term: bed bug inspection near me
+            volume: 10
+          - term: bed bug inspection price
+            volume: 10
+          - term: bed bug inspection service
+            volume: 10
+          - term: bed bug killers near me
+            volume: 10
+          - term: bed bug organic pest control
+            volume: 10
+          - term: bed bug pest control cost
+            volume: 10
+          - term: bed bug pest control near me
+            volume: 10
+          - term: bed bug remediation cost
+            volume: 10
+          - term: bed bug removal
+            volume: 10
+          - term: bed bug removal cost
+            volume: 10
+          - term: bed bug removal service
+            volume: 10
+          - term: bed bug specialists
+            volume: 10
+          - term: bed bug thermal treatment cost
+            volume: 10
+          - term: bed bug treatment cost
+            volume: 10
+          - term: bed bug treatment exterminator
+            volume: 10
+          - term: bed bugs control services near me
+            volume: 10
+          - term: bed bugs professional extermination cost
+            volume: 10
+          - term: bed bugs removal
+            volume: 10
+          - term: bedbug treatment near me
+            volume: 10
+          - term: bedbugs exterminator cost
+            volume: 10
+          - term: bedbugs exterminator near me
+            volume: 10
+          - term: bedbugs treatment cost
+            volume: 10
+          - term: best bed bug exterminator near me
+            volume: 10
+          - term: best bedbug treatment
+            volume: 10
+          - term: best exterminator for bed bugs near me
+            volume: 10
+          - term: best pest control for bed bugs near me
+            volume: 10
+          - term: exterminator near me bed bugs
+            volume: 10
+          - term: pest control bed bugs price
+            volume: 10
+          - term: pest control companies for bed bugs
+            volume: 10
+          - term: price for bed bug treatment
+            volume: 10
+          - term: professional bed bug exterminator
+            volume: 10
+          - term: professional bed bug heat treatment
+            volume: 10
+          - term: professional bed bug treatment
+            volume: 10
+          - term: local exterminators for bed bugs
+            volume: 0
+          - term: local pest control for bed bugs
+            volume: 0
+          - term: 24 hour bed bug exterminator
+            volume: null
+          - term: affordable bed bug exterminators near me
+            volume: null
       - service: bees
-        head_term: bee control
+        head_term: bee and pest control
         volume: 10
-        grouped_volume: 250
+        grouped_volume: 220
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - average cost of bee removal
-          - average price for bee removal
-          - bee & wasp control
-          - bee and pest control
-          - bee and pest control near me
-          - bee and wasp control
-          - bee and wasp exterminator
-          - bee and wasp exterminator near me
-          - bee and wasp nest
-          - bee catchers near me
-          - bee collector
-          - bee colony removal
-          - bee control
-          - bee control cost
-          - bee control near me
-          - bee control service near me
-          - bee control services
-          - bee exterminator
-          - bee exterminator cost
-          - bee exterminator near me
-          - bee exterminator near me cost
-          - bee exterminator prices
-          - bee handler
-          - bee hive in house wall
-          - bee hive removal
-          - bee hive removal near me
-          - bee hive removal price
-          - bee hive removal service
-          - bee killers near me
-          - bee nest removal
-          - bee nest removal cost
-          - bee nest removal near me
-          - bee pest control
-          - bee pest control near me
-          - bee pest removal
-          - bee problem
-          - bee relocation near me
-          - bee relocators near me
-          - bee removal
-          - bee removal company
-          - bee removal cost
-          - bee removal near me
-          - bee removal prices
-          - bee removal service
-          - bee removal service near me
-          - bee removal specialists
-          - bee service near me
-          - bee specialist
-          - bee spraying near me
-          - bee wasp control
-          - bee wasp exterminator
-          - bee wasp nest
-          - beehive exterminator
-          - beehive removal cost
-          - beehive removal service
-          - beehive removal service near me
-          - beekeeper bee removal near me
-          - beekeeper removal near me
-          - best bee exterminator near me
-          - best bee removal near me
-          - carpenter bee nest removal
-          - carpenter bee pest control
-          - honey bee nest removal
-          - honey bee removal near me
-          - pest bee control
-          - professional bee removal
-          - 24 hour bee removal near me
-          - affordable bee removal
-          - bee pest control services
-          - live bee removal near me
-          - professional bee hive removal
+          - term: average cost of bee removal
+            volume: 10
+          - term: average price for bee removal
+            volume: 10
+          - term: bee and pest control
+            volume: 10
+          - term: bee and pest control near me
+            volume: 10
+          - term: bee catchers near me
+            volume: 10
+          - term: bee collector
+            volume: 10
+          - term: bee colony removal
+            volume: 10
+          - term: bee control
+            volume: 10
+          - term: bee control cost
+            volume: 10
+          - term: bee control near me
+            volume: 10
+          - term: bee control service near me
+            volume: 10
+          - term: bee control services
+            volume: 10
+          - term: bee exterminator
+            volume: 10
+          - term: bee exterminator cost
+            volume: 10
+          - term: bee exterminator near me
+            volume: 10
+          - term: bee exterminator near me cost
+            volume: 10
+          - term: bee exterminator prices
+            volume: 10
+          - term: bee handler
+            volume: 10
+          - term: bee hive removal
+            volume: 10
+          - term: bee hive removal near me
+            volume: 10
+          - term: bee hive removal price
+            volume: 10
+          - term: bee hive removal service
+            volume: 10
+          - term: bee killers near me
+            volume: 10
+          - term: bee nest removal
+            volume: 10
+          - term: bee nest removal cost
+            volume: 10
+          - term: bee nest removal near me
+            volume: 10
+          - term: bee pest control
+            volume: 10
+          - term: bee pest control near me
+            volume: 10
+          - term: bee pest removal
+            volume: 10
+          - term: bee relocation near me
+            volume: 10
+          - term: bee relocators near me
+            volume: 10
+          - term: bee removal
+            volume: 10
+          - term: bee removal company
+            volume: 10
+          - term: bee removal cost
+            volume: 10
+          - term: bee removal near me
+            volume: 10
+          - term: bee removal prices
+            volume: 10
+          - term: bee removal service
+            volume: 10
+          - term: bee removal service near me
+            volume: 10
+          - term: bee removal specialists
+            volume: 10
+          - term: bee service near me
+            volume: 10
+          - term: bee specialist
+            volume: 10
+          - term: bee spraying near me
+            volume: 10
+          - term: beehive exterminator
+            volume: 10
+          - term: beehive removal cost
+            volume: 10
+          - term: beehive removal service
+            volume: 10
+          - term: beehive removal service near me
+            volume: 10
+          - term: beekeeper bee removal near me
+            volume: 10
+          - term: beekeeper removal near me
+            volume: 10
+          - term: best bee exterminator near me
+            volume: 10
+          - term: best bee removal near me
+            volume: 10
+          - term: carpenter bee nest removal
+            volume: 10
+          - term: carpenter bee pest control
+            volume: 10
+          - term: honey bee nest removal
+            volume: 10
+          - term: honey bee removal near me
+            volume: 10
+          - term: pest bee control
+            volume: 10
+          - term: professional bee removal
+            volume: 10
+          - term: 24 hour bee removal near me
+            volume: null
+          - term: affordable bee removal
+            volume: null
+          - term: bee pest control services
+            volume: null
+          - term: live bee removal near me
+            volume: null
+          - term: professional bee hive removal
+            volume: null
       - service: rodents
-        head_term: residential rodent control
-        volume: 10
-        grouped_volume: 180
+        head_term: pest and rodent control near me
+        volume: 20
+        grouped_volume: 170
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - pest and rodent control near me
-          - 24 hour rodent control
-          - 24 hour rodent control near me
-          - affordable rodent control
-          - best rodent control near me
-          - best rodent control service
-          - exterminator for rodents near me
-          - exterminator rodents near me
-          - mice and rat exterminator
-          - mice mouse rat
-          - mice rat extermination
-          - mouse rat extermination
-          - pest control and rodent control
-          - pest control rats mice
-          - pest control rodents near me
-          - rat and mouse exterminator
-          - rats and mice
-          - rats and mouses
-          - rats mice pest control
-          - residential rodent control
-          - rodent
-          - rodent and pest control near me
-          - rodent control
-          - rodent control companies near me
-          - rodent control in my area
-          - rodent control near me
-          - rodent control services near me
-          - rodent exterminator
-          - rodent pest control
-          - 24 hour rodent removal
+          - term: pest and rodent control near me
+            volume: 20
+          - term: 24 hour rodent control
+            volume: 10
+          - term: 24 hour rodent control near me
+            volume: 10
+          - term: affordable rodent control
+            volume: 10
+          - term: best rodent control near me
+            volume: 10
+          - term: best rodent control service
+            volume: 10
+          - term: exterminator for rodents near me
+            volume: 10
+          - term: exterminator rodents near me
+            volume: 10
+          - term: mice and rat exterminator
+            volume: 10
+          - term: mice rat extermination
+            volume: 10
+          - term: mouse rat extermination
+            volume: 10
+          - term: pest control and rodent control
+            volume: 10
+          - term: pest control rats mice
+            volume: 10
+          - term: pest control rodents near me
+            volume: 10
+          - term: rat and mouse exterminator
+            volume: 10
+          - term: rat and rodent control
+            volume: 10
+          - term: rat rodent control
+            volume: 10
+          - term: rats mice pest control
+            volume: 10
+          - term: residential rodent control
+            volume: 10
+          - term: rodent and pest control near me
+            volume: 10
+          - term: rodent control
+            volume: 10
+          - term: rodent control companies near me
+            volume: 10
+          - term: rodent control in my area
+            volume: 10
+          - term: rodent control near me
+            volume: 10
+          - term: rodent control services near me
+            volume: 10
+          - term: rodent exterminator
+            volume: 10
+          - term: rodent pest control
+            volume: 10
+          - term: 24 hour rodent removal
+            volume: 0
+      - service: ants
+        head_term: ant control
+        volume: 10
+        grouped_volume: 150
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - term: ant control
+            volume: 10
+          - term: ant control in home
+            volume: 10
+          - term: ant control in house
+            volume: 10
+          - term: ant control near me
+            volume: 10
+          - term: ant control services
+            volume: 10
+          - term: ant exterminator
+            volume: 10
+          - term: ant exterminator cost
+            volume: 10
+          - term: ant exterminator near me
+            volume: 10
+          - term: ant exterminator price
+            volume: 10
+          - term: ant fumigation
+            volume: 10
+          - term: ant pest control
+            volume: 10
+          - term: ant pest control near me
+            volume: 10
+          - term: ant treatment for home
+            volume: 10
+          - term: best ant control
+            volume: 10
+          - term: carpenter ant control
+            volume: 10
+          - term: carpenter ant exterminator near me
+            volume: 10
+          - term: fire ant control
+            volume: 10
+          - term: fire ant pest control
+            volume: 10
+          - term: flying ant control
+            volume: 10
+          - term: pest control carpenter ants
+            volume: 10
+          - term: pest control for flying ants
+            volume: 10
+          - term: spraying for ants
+            volume: 10
+          - term: ant control service near me
+            volume: 0
+          - term: ant prevention
+            volume: 0
+          - term: ant removal
+            volume: 0
+          - term: ant removal near me
+            volume: 0
+          - term: ant treatment
+            volume: 0
+          - term: ant treatment for house
+            volume: 0
+          - term: ant treatment for yard
+            volume: 0
+          - term: 24 hour ant
+            volume: null
+          - term: ant and spider pest control
+            volume: null
+          - term: ant control in yard
+            volume: null
+          - term: ant hill removal
+            volume: null
+          - term: ant removal service
+            volume: null
       - service: wasps
-        head_term: hornet nest removal
+        head_term: bee & wasp control
         volume: 10
-        grouped_volume: 120
+        grouped_volume: 150
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - average cost of wasp nest removal
-          - bald faced hornet nest removal cost
-          - dirt dauber nest removal
-          - eliminate hornets nest
-          - eliminating wasp nest
-          - exterminator wasps near me
-          - hornet nest removal
-          - mud dauber nest removal
-          - mud dauber removal
-          - mud wasp nest removal
-          - pest control for wasps and hornets
-          - pest control near me for wasps
-          - wasp control near me
-          - wasp exterminator
-          - wasp exterminator near me
-          - wasp nest disposal
-          - wasp nest removal
-          - wasp pest control
-          - wasp pest control near me
-          - wasp pest removal
-          - wasp removal
-          - yellow jacket exterminator
-          - yellow jacket nest extermination
-          - yellow jacket nest removal
-          - bald faced hornet nest removal
-          - bald faced wasp nest removal
-          - bald hornet nest removal
-          - european hornet nest removal
+          - term: average cost of wasp nest removal
+            volume: 10
+          - term: bald faced hornet nest removal cost
+            volume: 10
+          - term: bee & wasp control
+            volume: 10
+          - term: bee and wasp control
+            volume: 10
+          - term: bee and wasp exterminator
+            volume: 10
+          - term: bee and wasp exterminator near me
+            volume: 10
+          - term: bee wasp control
+            volume: 10
+          - term: bee wasp exterminator
+            volume: 10
+          - term: dirt dauber nest removal
+            volume: 10
+          - term: eliminate hornets nest
+            volume: 10
+          - term: eliminating wasp nest
+            volume: 10
+          - term: exterminator wasps near me
+            volume: 10
+          - term: hornet nest removal
+            volume: 10
+          - term: mud dauber nest removal
+            volume: 10
+          - term: mud dauber removal
+            volume: 10
+          - term: mud wasp nest removal
+            volume: 10
+          - term: pest control for wasps and hornets
+            volume: 10
+          - term: pest control near me for wasps
+            volume: 10
+          - term: wasp control near me
+            volume: 10
+          - term: wasp exterminator
+            volume: 10
+          - term: wasp exterminator near me
+            volume: 10
+          - term: wasp nest disposal
+            volume: 10
+          - term: wasp nest removal
+            volume: 10
+          - term: wasp pest control
+            volume: 10
+          - term: wasp pest control near me
+            volume: 10
+          - term: wasp pest removal
+            volume: 10
+          - term: wasp removal
+            volume: 10
+          - term: yellow jacket exterminator
+            volume: 10
+          - term: yellow jacket nest extermination
+            volume: 10
+          - term: yellow jacket nest removal
+            volume: 10
+          - term: bald faced hornet nest removal
+            volume: 0
+          - term: bald faced wasp nest removal
+            volume: 0
+          - term: bald hornet nest removal
+            volume: 0
+          - term: european hornet nest removal
+            volume: 0
       - service: mice
-        head_term: mice control
+        head_term: best exterminator for mice
         volume: 10
         grouped_volume: 110
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - average cost of exterminator for mice
-          - best exterminator for mice
-          - best exterminator for mice near me
-          - best mice exterminator near me
-          - best mouse exterminator
-          - best pest control for mice
-          - cost of pest control for mice
-          - mice control
-          - mice control services
-          - mice exterminator
-          - mice exterminator cost
-          - mice exterminator near me
-          - mice exterminator price
-          - mice pest control near me
-          - mice removal
-          - mouse control
-          - mouse control services
-          - mouse exterminator
-          - mouse exterminator cost
-          - mouse exterminator near me
-          - mouse pest control
-          - mouse pest control cost
-          - mouse pest control near me
-          - pest control for mice
-          - mice removal near me
-          - mice removal service
-          - 24 hour mouse exterminator
+          - term: average cost of exterminator for mice
+            volume: 10
+          - term: best exterminator for mice
+            volume: 10
+          - term: best exterminator for mice near me
+            volume: 10
+          - term: best mice exterminator near me
+            volume: 10
+          - term: best mouse exterminator
+            volume: 10
+          - term: best pest control for mice
+            volume: 10
+          - term: cost of pest control for mice
+            volume: 10
+          - term: mice control
+            volume: 10
+          - term: mice control services
+            volume: 10
+          - term: mice exterminator
+            volume: 10
+          - term: mice exterminator cost
+            volume: 10
+          - term: mice exterminator near me
+            volume: 10
+          - term: mice exterminator price
+            volume: 10
+          - term: mice pest control near me
+            volume: 10
+          - term: mice removal
+            volume: 10
+          - term: mouse control
+            volume: 10
+          - term: mouse control services
+            volume: 10
+          - term: mouse exterminator
+            volume: 10
+          - term: mouse exterminator cost
+            volume: 10
+          - term: mouse exterminator near me
+            volume: 10
+          - term: mouse pest control
+            volume: 10
+          - term: mouse pest control cost
+            volume: 10
+          - term: mouse pest control near me
+            volume: 10
+          - term: pest control for mice
+            volume: 10
+          - term: mice removal near me
+            volume: 0
+          - term: mice removal service
+            volume: 0
+          - term: 24 hour mouse exterminator
+            volume: null
       - service: cockroaches
         head_term: cockroach exterminator
         volume: 20
@@ -978,125 +1389,196 @@ offices:
         pinned: false
         unsure: []
         terms:
-          - cockroach exterminator
-          - cockroach pest control
-          - exterminator for roaches
-          - average cost for cockroach extermination
-          - average cost of an exterminator for roaches
-          - average cost of cockroach extermination
-          - average cost of exterminator for roaches
-          - average cost to exterminate roaches
-          - best cockroach exterminator
-          - best cockroach exterminator near me
-          - best exterminator for roaches
-          - best pest control for cockroaches
-          - cockroach extermination services
-          - cockroach exterminator near me
-          - cockroach pest control near me
-          - cockroach pest control services
-          - exterminator for cockroaches near me
-          - exterminator roaches near me
-          - german cockroach extermination
-          - german cockroach pest control
-          - palmetto bug exterminator
-          - professional roach control
-          - roach exterminator near me
-          - roaches extermination service
+          - term: cockroach exterminator
+            volume: 20
+          - term: cockroach pest control
+            volume: 20
+          - term: exterminator for roaches
+            volume: 20
+          - term: average cost for cockroach extermination
+            volume: 10
+          - term: average cost of an exterminator for roaches
+            volume: 10
+          - term: average cost of cockroach extermination
+            volume: 10
+          - term: average cost of exterminator for roaches
+            volume: 10
+          - term: average cost to exterminate roaches
+            volume: 10
+          - term: best cockroach exterminator
+            volume: 10
+          - term: best cockroach exterminator near me
+            volume: 10
+          - term: best exterminator for roaches
+            volume: 10
+          - term: best pest control for cockroaches
+            volume: 10
+          - term: cockroach extermination services
+            volume: 10
+          - term: cockroach exterminator near me
+            volume: 10
+          - term: cockroach pest control near me
+            volume: 10
+          - term: cockroach pest control services
+            volume: 10
+          - term: exterminator for cockroaches near me
+            volume: 10
+          - term: exterminator roaches near me
+            volume: 10
+          - term: german cockroach extermination
+            volume: 10
+          - term: german cockroach pest control
+            volume: 10
+          - term: palmetto bug exterminator
+            volume: 10
+          - term: professional roach control
+            volume: 10
+          - term: roach exterminator near me
+            volume: 10
+          - term: roaches extermination service
+            volume: 10
       - service: mosquitoes
-        head_term: mosquito control treatment
+        head_term: best backyard mosquito control
         volume: 10
         grouped_volume: 90
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - average cost for mosquito control
-          - best backyard mosquito control
-          - best mosquito control
-          - best mosquito control company near me
-          - best mosquito control for yard
-          - best mosquito exterminator
-          - best rated mosquito control
-          - lawn mosquito control
-          - mosquito control backyard
-          - mosquito control companies near me
-          - mosquito control for yard
-          - mosquito control near me
-          - mosquito control treatment
-          - mosquito exterminator near me
-          - mosquito mosquito control
-          - exterminator mosquito
-          - mosquito control pest control
-          - mosquito exterminator
-          - mosquito pest control
-          - best mosquito treatment company
+          - term: average cost for mosquito control
+            volume: 10
+          - term: best backyard mosquito control
+            volume: 10
+          - term: best mosquito control
+            volume: 10
+          - term: best mosquito control company near me
+            volume: 10
+          - term: best mosquito control for yard
+            volume: 10
+          - term: best mosquito exterminator
+            volume: 10
+          - term: best rated mosquito control
+            volume: 10
+          - term: lawn mosquito control
+            volume: 10
+          - term: mosquito control backyard
+            volume: 10
+          - term: mosquito control companies near me
+            volume: 10
+          - term: mosquito control for yard
+            volume: 10
+          - term: mosquito control near me
+            volume: 10
+          - term: mosquito control treatment
+            volume: 10
+          - term: mosquito exterminator near me
+            volume: 10
+          - term: mosquito mosquito control
+            volume: 10
+          - term: exterminator mosquito
+            volume: 0
+          - term: mosquito control pest control
+            volume: 0
+          - term: mosquito exterminator
+            volume: 0
+          - term: mosquito pest control
+            volume: 0
+          - term: best mosquito treatment company
+            volume: null
       - service: rats
-        head_term: rat control
+        head_term: exterminators near me for rats
         volume: 10
-        grouped_volume: 90
+        grouped_volume: 70
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - exterminator for rats cost
-          - exterminators near me for rats
-          - norway rat
-          - norwegian rat
-          - pest control for rats
-          - pest control for rats cost
-          - rat and pest control
-          - rat and rodent control
-          - rat control
-          - rat control pest control
-          - rat exterminator
-          - rat exterminator cost
-          - rat exterminator near me
-          - rat exterminator price
-          - rat infestation
-          - rat pest control cost
-          - rat pest control near me
-          - rat pest control prices
-          - rat removal
-          - rat removal cost
-          - rat rodent control
-          - roof rats
-          - rats in my house
-          - rats under decking
-          - 24 hour pest control rats
-          - 24 hour rat exterminator near me
+          - term: exterminator for rats cost
+            volume: 10
+          - term: exterminators near me for rats
+            volume: 10
+          - term: pest control for rats
+            volume: 10
+          - term: pest control for rats cost
+            volume: 10
+          - term: rat and pest control
+            volume: 10
+          - term: rat control
+            volume: 10
+          - term: rat control pest control
+            volume: 10
+          - term: rat exterminator
+            volume: 10
+          - term: rat exterminator cost
+            volume: 10
+          - term: rat exterminator near me
+            volume: 10
+          - term: rat exterminator price
+            volume: 10
+          - term: rat pest control cost
+            volume: 10
+          - term: rat pest control near me
+            volume: 10
+          - term: rat pest control prices
+            volume: 10
+          - term: rat removal
+            volume: 10
+          - term: rat removal cost
+            volume: 10
+          - term: 24 hour pest control rats
+            volume: null
+          - term: 24 hour rat exterminator near me
+            volume: null
       - service: fleas
-        head_term: flea control exterminator
+        head_term: exterminator and fleas
         volume: 10
         grouped_volume: 30
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - exterminator and fleas
-          - flea and pest control
-          - flea control exterminator
-          - flea exterminator
-          - flea exterminator cost
-          - flea exterminator price
-          - flea pest control
-          - flea pest control cost
-          - flea pest control prices
-          - flea treatment exterminator
-          - professional flea exterminator
-          - professional pest control for fleas
+          - term: exterminator and fleas
+            volume: 10
+          - term: flea and pest control
+            volume: 10
+          - term: flea control exterminator
+            volume: 10
+          - term: flea exterminator
+            volume: 10
+          - term: flea exterminator cost
+            volume: 10
+          - term: flea exterminator price
+            volume: 10
+          - term: flea pest control
+            volume: 10
+          - term: flea pest control cost
+            volume: 10
+          - term: flea pest control prices
+            volume: 10
+          - term: flea treatment exterminator
+            volume: 10
+          - term: professional flea exterminator
+            volume: 10
+          - term: professional pest control for fleas
+            volume: 10
       - service: flies
-        head_term: fly exterminator
+        head_term: exterminator for house flies
         volume: 10
         grouped_volume: 20
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - exterminator for house flies
-          - fly exterminator
-          - house fly exterminator
-          - house fly pest control
-          - housefly pest control
+          - term: exterminator for house flies
+            volume: 10
+          - term: fly exterminator
+            volume: 10
+          - term: house fly exterminator
+            volume: 10
+          - term: house fly pest control
+            volume: 10
+          - term: housefly pest control
+            volume: 10
       - service: ticks
         head_term: tick exterminator
         volume: 10
@@ -1105,386 +1587,392 @@ offices:
         pinned: false
         unsure: []
         terms:
-          - tick exterminator
-          - pest control for ticks in house
+          - term: tick exterminator
+            volume: 10
+          - term: pest control for ticks in house
+            volume: 0
   - office: sanborn-ny
     read_place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
     services:
-      - service: ants
-        head_term: ant control
-        volume: 10
-        grouped_volume: 210
-        city_phrase: false
-        pinned: false
-        unsure: []
-        terms:
-          - ant control
-          - ant control near me
-          - ant control services
-          - ant exterminator
-          - ant exterminator near me
-          - ant hill inside
-          - ant in bed
-          - ant pest control
-          - ant pest control near me
-          - ant prevention
-          - ant problem in home
-          - ant problem in house
-          - ant removal near me
-          - ants in bedroom
-          - ants in home
-          - ants in my garden
-          - ants in my house
-          - ants in sugar
-          - ants invading home
-          - black ants
-          - black ants in house
-          - black garden ants
-          - black small ants in house
-          - carpenter ant control
-          - carpenter ant exterminator near me
-          - carpenter ant infestation
-          - carpenter ants
-          - carpenter ants in bathroom
-          - carpenter ants in home
-          - carpenter ants in house
-          - fire ant control
-          - fire ant pest control
-          - fire ants
-          - flying ant control
-          - flying carpenter ants
-          - ghost ants
-          - giant black ants
-          - large ants
-          - large ants in house
-          - large black ants in house
-          - little ants in house
-          - little black ants
-          - little black ants in house
-          - odorous house ants
-          - pavement ants
-          - pest control carpenter ants
-          - pest control for flying ants
-          - pharaoh ants
-          - small ants
-          - small black ants
-          - spraying for ants
-          - sugar ants
-          - tiny ants in home
-          - tiny ants in house
-          - tiny black ants
-          - ant exterminator cost
-          - ant exterminator price
-          - ant hills in lawn
-          - ant hills in yard
-          - ant infestation
-          - ant problem
-          - ant treatment
-          - ants in grass
-          - ants in house
-          - ants in house in spring
-          - ants in kitchen
-          - ants in lawn
-          - ants in my kitchen
-          - ants in my lawn
-          - ants in walls
-          - ants in wood
-          - ants inside house
-          - ants on kitchen counter
-          - best ant control
-          - black and orange ant
-          - 24 hour ant
-          - ant and spider pest control
-          - ant control in home
-          - ant control in house
-          - ant control in yard
-          - ant control service near me
-          - ant fumigation
-          - ant hill inside house
-          - ant hill removal
-          - ant hills all over yard
-          - ant holes in ground
-          - ant infestation at home
-          - ant infestation in bathroom
-          - ant infestation in house
-          - ant infestation in kitchen
-          - ant infestation in yard
-          - ant mounds in lawn
-          - ant mounds in yard
-          - ant nest in house
-          - ant problem in kitchen
-          - ant removal
-          - ant removal service
-          - ant treatment for home
-          - ant treatment for house
-          - ant treatment for yard
-          - ants all over house
-          - ants coming into house
-          - ants in attic
-          - ants in backyard
-          - ants in bathroom
-          - ants in cupboard
-          - ants in garden
-          - ants in garden bed
-          - ants in garden soil
-          - ants in kitchen and bathroom
-          - ants in my bathroom
-          - ants in my bed
-          - ants in my bedroom
-          - ants in my vegetable garden
-          - ants in my walls
-          - ants in raised garden bed
-          - ants in walls of house
-          - ants in yard
-          - ants in your house
-          - ants inside
-          - argentine ants
-          - black ant infestation
       - service: bed-bugs
         head_term: bed bug control
         volume: 10
-        grouped_volume: 190
+        grouped_volume: 170
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - bed bug control
-          - bed bug control cost
-          - bed bug control near me
-          - bed bug control price
-          - bed bug control services
-          - bed bug eradication cost
-          - bed bug extermination company
-          - bed bug extermination services
-          - bed bug exterminator
-          - bed bug exterminator cost
-          - bed bug exterminator near me
-          - bed bug exterminator prices
-          - bed bug heat treatment
-          - bed bug inspection
-          - bed bug inspection service
-          - bed bug pest control
-          - bed bug pest control cost
-          - bed bug pest control near me
-          - bed bug pest extermination
-          - bed bug pest removal
-          - bed bug remediation cost
-          - bed bug removal
-          - bed bug removal cost
-          - bed bug removal service
-          - bed bug treatment cost
-          - bed bug treatment options
-          - bed bugs and heat treatment
-          - bed bugs removal
-          - bedbug treatment near me
-          - bedbugs control
-          - bedbugs extermination
-          - bedbugs exterminator
-          - bedbugs exterminator cost
-          - bedbugs exterminator near me
-          - bedbugs treatment cost
-          - best bed bug prevention
-          - exterminator near me bed bugs
-          - heat extermination for bed bugs
-          - local exterminators for bed bugs
-          - local pest control for bed bugs
-          - pest control and bed bugs
-          - pest control bed bugs price
-          - pest control companies for bed bugs
-          - price for bed bug treatment
-          - professional bed bug exterminator
-          - professional bed bug heat treatment
-          - professional bed bug treatment
-          - affordable bed bug treatment
-          - bed bug exterminators in my area
-          - bed bug heat treatment cost
-          - bed bug heat treatment near me
-          - bed bug heat treatment price
-          - bed bug inspection cost
-          - bed bug inspection price
-          - bed bug killers near me
-          - bed bug specialists
-          - bed bug thermal treatment cost
-          - bed bugs control services near me
-          - best bed bug exterminator near me
-          - best bedbug treatment
-          - best exterminator for bed bugs near me
-          - best pest control for bed bugs near me
-          - 24 hour bed bug exterminator
-          - affordable bed bug exterminators
-          - affordable bed bug exterminators near me
-          - affordable bed bug heat treatment
-          - average cost for exterminator for bed bugs
-          - average cost of bed bug exterminator
-          - average cost of bed bug treatment
-          - average cost of exterminating bed bugs
-          - average price for bed bug extermination
-          - bat bug extermination
-          - bed bug control company
-          - bed bug cost
-          - bed bug elimination
-          - bed bug eradication companies
-          - bed bug exterminator heat treatment
-          - bed bug fumigation cost
-          - bed bug fumigation near me
-          - bed bug heat treatment companies
-          - bed bug inspection company
-          - bed bug inspection near me
-          - bed bug organic pest control
-          - bed bug treatment exterminator
-          - bed bugs professional extermination cost
+          - term: bed bug control
+            volume: 10
+          - term: bed bug control cost
+            volume: 10
+          - term: bed bug control near me
+            volume: 10
+          - term: bed bug control price
+            volume: 10
+          - term: bed bug control services
+            volume: 10
+          - term: bed bug eradication cost
+            volume: 10
+          - term: bed bug extermination company
+            volume: 10
+          - term: bed bug extermination services
+            volume: 10
+          - term: bed bug exterminator
+            volume: 10
+          - term: bed bug exterminator cost
+            volume: 10
+          - term: bed bug exterminator near me
+            volume: 10
+          - term: bed bug exterminator prices
+            volume: 10
+          - term: bed bug heat treatment
+            volume: 10
+          - term: bed bug inspection
+            volume: 10
+          - term: bed bug inspection service
+            volume: 10
+          - term: bed bug pest control
+            volume: 10
+          - term: bed bug pest control cost
+            volume: 10
+          - term: bed bug pest control near me
+            volume: 10
+          - term: bed bug pest extermination
+            volume: 10
+          - term: bed bug pest removal
+            volume: 10
+          - term: bed bug remediation cost
+            volume: 10
+          - term: bed bug removal
+            volume: 10
+          - term: bed bug removal cost
+            volume: 10
+          - term: bed bug removal service
+            volume: 10
+          - term: bed bug treatment cost
+            volume: 10
+          - term: bed bugs and heat treatment
+            volume: 10
+          - term: bed bugs removal
+            volume: 10
+          - term: bedbug treatment near me
+            volume: 10
+          - term: bedbugs control
+            volume: 10
+          - term: bedbugs extermination
+            volume: 10
+          - term: bedbugs exterminator
+            volume: 10
+          - term: bedbugs exterminator cost
+            volume: 10
+          - term: bedbugs exterminator near me
+            volume: 10
+          - term: bedbugs treatment cost
+            volume: 10
+          - term: exterminator near me bed bugs
+            volume: 10
+          - term: heat extermination for bed bugs
+            volume: 10
+          - term: local exterminators for bed bugs
+            volume: 10
+          - term: local pest control for bed bugs
+            volume: 10
+          - term: pest control and bed bugs
+            volume: 10
+          - term: pest control bed bugs price
+            volume: 10
+          - term: pest control companies for bed bugs
+            volume: 10
+          - term: price for bed bug treatment
+            volume: 10
+          - term: professional bed bug exterminator
+            volume: 10
+          - term: professional bed bug heat treatment
+            volume: 10
+          - term: professional bed bug treatment
+            volume: 10
+          - term: affordable bed bug treatment
+            volume: 0
+          - term: bed bug exterminators in my area
+            volume: 0
+          - term: bed bug heat treatment cost
+            volume: 0
+          - term: bed bug heat treatment near me
+            volume: 0
+          - term: bed bug heat treatment price
+            volume: 0
+          - term: bed bug inspection cost
+            volume: 0
+          - term: bed bug inspection price
+            volume: 0
+          - term: bed bug killers near me
+            volume: 0
+          - term: bed bug specialists
+            volume: 0
+          - term: bed bug thermal treatment cost
+            volume: 0
+          - term: bed bugs control services near me
+            volume: 0
+          - term: best bed bug exterminator near me
+            volume: 0
+          - term: best bedbug treatment
+            volume: 0
+          - term: best exterminator for bed bugs near me
+            volume: 0
+          - term: best pest control for bed bugs near me
+            volume: 0
+          - term: 24 hour bed bug exterminator
+            volume: null
+          - term: affordable bed bug exterminators
+            volume: null
+          - term: affordable bed bug exterminators near me
+            volume: null
+          - term: affordable bed bug heat treatment
+            volume: null
+          - term: average cost for exterminator for bed bugs
+            volume: null
+          - term: average cost of bed bug exterminator
+            volume: null
+          - term: average cost of bed bug treatment
+            volume: null
+          - term: average cost of exterminating bed bugs
+            volume: null
+          - term: average price for bed bug extermination
+            volume: null
+          - term: bed bug control company
+            volume: null
+          - term: bed bug cost
+            volume: null
+          - term: bed bug elimination
+            volume: null
+          - term: bed bug eradication companies
+            volume: null
+          - term: bed bug exterminator heat treatment
+            volume: null
+          - term: bed bug fumigation cost
+            volume: null
+          - term: bed bug fumigation near me
+            volume: null
+          - term: bed bug heat treatment companies
+            volume: null
+          - term: bed bug inspection company
+            volume: null
+          - term: bed bug inspection near me
+            volume: null
+          - term: bed bug organic pest control
+            volume: null
+          - term: bed bug treatment exterminator
+            volume: null
+          - term: bed bugs professional extermination cost
+            volume: null
       - service: bees
-        head_term: bee control
+        head_term: 24 hour bee removal near me
         volume: 10
         grouped_volume: 130
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - 24 hour bee removal near me
-          - bee and pest control
-          - bee control
-          - bee exterminator
-          - bee exterminator near me
-          - bee exterminator near me cost
-          - bee hive removal near me
-          - bee pest control
-          - bee pest control services
-          - bee pest removal
-          - bee problem
-          - bee removal
-          - bee removal near me
-          - bee removal service near me
-          - bee removal specialists
-          - bee spraying near me
-          - beehive removal service near me
-          - beekeeper removal near me
-          - best bee removal near me
-          - carpenter bee nest removal
-          - carpenter bee pest control
-          - honey bee nest removal
-          - honey bee removal near me
-          - live bee removal near me
-          - pest bee control
-          - professional bee hive removal
-          - professional bee removal
-          - bee and wasp nest
-          - bee catchers near me
-          - bee colony removal
-          - bee control near me
-          - bee control service near me
-          - bee exterminator cost
-          - bee hive removal
-          - bee hive removal service
-          - bee nest removal
-          - bee pest control near me
-          - bee removal company
-          - bee removal cost
-          - bee removal prices
-          - bee removal service
-          - bee wasp nest
-          - beehive removal service
-          - best bee exterminator near me
-          - affordable bee removal
-          - average cost of bee removal
-          - average price for bee removal
-          - bee & wasp control
-          - bee and pest control near me
-          - bee and wasp control
-          - bee and wasp exterminator
-          - bee and wasp exterminator near me
-          - bee collector
-          - bee control cost
-          - bee control services
-          - bee exterminator prices
-          - bee handler
-          - bee hive in house wall
-          - bee hive removal price
-          - bee killers near me
-          - bee nest removal cost
-          - bee nest removal near me
-          - bee relocation near me
-          - bee relocators near me
-          - bee service near me
-          - bee specialist
-          - bee wasp control
-          - bee wasp exterminator
-          - beehive exterminator
-          - beehive removal cost
-          - beekeeper bee removal near me
-      - service: rats
-        head_term: rat control
+          - term: 24 hour bee removal near me
+            volume: 10
+          - term: bee and pest control
+            volume: 10
+          - term: bee control
+            volume: 10
+          - term: bee exterminator
+            volume: 10
+          - term: bee exterminator near me
+            volume: 10
+          - term: bee exterminator near me cost
+            volume: 10
+          - term: bee hive removal near me
+            volume: 10
+          - term: bee pest control
+            volume: 10
+          - term: bee pest control services
+            volume: 10
+          - term: bee pest removal
+            volume: 10
+          - term: bee removal
+            volume: 10
+          - term: bee removal near me
+            volume: 10
+          - term: bee removal service near me
+            volume: 10
+          - term: bee removal specialists
+            volume: 10
+          - term: bee spraying near me
+            volume: 10
+          - term: beehive removal service near me
+            volume: 10
+          - term: beekeeper removal near me
+            volume: 10
+          - term: best bee removal near me
+            volume: 10
+          - term: carpenter bee nest removal
+            volume: 10
+          - term: carpenter bee pest control
+            volume: 10
+          - term: honey bee nest removal
+            volume: 10
+          - term: honey bee removal near me
+            volume: 10
+          - term: live bee removal near me
+            volume: 10
+          - term: pest bee control
+            volume: 10
+          - term: professional bee hive removal
+            volume: 10
+          - term: professional bee removal
+            volume: 10
+          - term: bee catchers near me
+            volume: 0
+          - term: bee colony removal
+            volume: 0
+          - term: bee control near me
+            volume: 0
+          - term: bee control service near me
+            volume: 0
+          - term: bee exterminator cost
+            volume: 0
+          - term: bee hive removal
+            volume: 0
+          - term: bee hive removal service
+            volume: 0
+          - term: bee nest removal
+            volume: 0
+          - term: bee pest control near me
+            volume: 0
+          - term: bee removal company
+            volume: 0
+          - term: bee removal cost
+            volume: 0
+          - term: bee removal prices
+            volume: 0
+          - term: bee removal service
+            volume: 0
+          - term: beehive removal service
+            volume: 0
+          - term: best bee exterminator near me
+            volume: 0
+          - term: affordable bee removal
+            volume: null
+          - term: average cost of bee removal
+            volume: null
+          - term: average price for bee removal
+            volume: null
+          - term: bee and pest control near me
+            volume: null
+          - term: bee collector
+            volume: null
+          - term: bee control cost
+            volume: null
+          - term: bee control services
+            volume: null
+          - term: bee exterminator prices
+            volume: null
+          - term: bee handler
+            volume: null
+          - term: bee hive removal price
+            volume: null
+          - term: bee killers near me
+            volume: null
+          - term: bee nest removal cost
+            volume: null
+          - term: bee nest removal near me
+            volume: null
+          - term: bee relocation near me
+            volume: null
+          - term: bee relocators near me
+            volume: null
+          - term: bee service near me
+            volume: null
+          - term: bee specialist
+            volume: null
+          - term: beehive exterminator
+            volume: null
+          - term: beehive removal cost
+            volume: null
+          - term: beekeeper bee removal near me
+            volume: null
+      - service: ants
+        head_term: ant control
         volume: 10
-        grouped_volume: 100
+        grouped_volume: 90
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - exterminator for rats cost
-          - exterminators near me for rats
-          - norway rat
-          - norwegian rat
-          - pest control for rats
-          - pest control for rats cost
-          - rat and pest control
-          - rat and rodent control
-          - rat control
-          - rat control pest control
-          - rat exterminator
-          - rat exterminator cost
-          - rat exterminator near me
-          - rat exterminator price
-          - rat infestation
-          - rat pest control cost
-          - rat pest control near me
-          - rat pest control prices
-          - rat removal
-          - rat removal cost
-          - rat rodent control
-          - rats in my house
-          - rats under decking
-          - roof rats
-          - 24 hour pest control rats
-          - 24 hour rat exterminator near me
-      - service: rodents
-        head_term: rodent control
-        volume: 10
-        grouped_volume: 100
-        city_phrase: false
-        pinned: false
-        unsure: []
-        terms:
-          - best rodent control near me
-          - exterminator for rodents near me
-          - exterminator rodents near me
-          - mice and rat exterminator
-          - mice mouse rat
-          - mice rat extermination
-          - mouse rat extermination
-          - pest and rodent control near me
-          - pest control and rodent control
-          - pest control rats mice
-          - pest control rodents near me
-          - rat and mouse exterminator
-          - rats and mice
-          - rats and mouses
-          - rats mice pest control
-          - rodent
-          - rodent and pest control near me
-          - rodent control
-          - rodent control companies near me
-          - rodent control in my area
-          - rodent control near me
-          - rodent control services near me
-          - rodent exterminator
-          - rodent pest control
-          - 24 hour rodent control
-          - residential rodent control
-          - 24 hour rodent control near me
-          - 24 hour rodent removal
-          - affordable rodent control
-          - best rodent control service
+          - term: ant control
+            volume: 10
+          - term: ant control near me
+            volume: 10
+          - term: ant control services
+            volume: 10
+          - term: ant exterminator
+            volume: 10
+          - term: ant exterminator near me
+            volume: 10
+          - term: ant pest control
+            volume: 10
+          - term: ant pest control near me
+            volume: 10
+          - term: ant prevention
+            volume: 10
+          - term: ant removal near me
+            volume: 10
+          - term: carpenter ant control
+            volume: 10
+          - term: carpenter ant exterminator near me
+            volume: 10
+          - term: fire ant control
+            volume: 10
+          - term: fire ant pest control
+            volume: 10
+          - term: flying ant control
+            volume: 10
+          - term: pest control carpenter ants
+            volume: 10
+          - term: pest control for flying ants
+            volume: 10
+          - term: spraying for ants
+            volume: 10
+          - term: ant exterminator cost
+            volume: 0
+          - term: ant exterminator price
+            volume: 0
+          - term: ant treatment
+            volume: 0
+          - term: best ant control
+            volume: 0
+          - term: 24 hour ant
+            volume: null
+          - term: ant and spider pest control
+            volume: null
+          - term: ant control in home
+            volume: null
+          - term: ant control in house
+            volume: null
+          - term: ant control in yard
+            volume: null
+          - term: ant control service near me
+            volume: null
+          - term: ant fumigation
+            volume: null
+          - term: ant hill removal
+            volume: null
+          - term: ant removal
+            volume: null
+          - term: ant removal service
+            volume: null
+          - term: ant treatment for home
+            volume: null
+          - term: ant treatment for house
+            volume: null
+          - term: ant treatment for yard
+            volume: null
       - service: mice
         head_term: mice control
         volume: 10
@@ -1493,97 +1981,292 @@ offices:
         pinned: false
         unsure: []
         terms:
-          - cost of pest control for mice
-          - mice control
-          - mice control services
-          - mice exterminator
-          - mice exterminator cost
-          - mice exterminator near me
-          - mice exterminator price
-          - mice pest control near me
-          - mice removal
-          - mice removal near me
-          - mice removal service
-          - mouse control
-          - mouse control services
-          - mouse exterminator
-          - mouse exterminator cost
-          - mouse exterminator near me
-          - mouse pest control
-          - mouse pest control cost
-          - mouse pest control near me
-          - pest control for mice
-          - best exterminator for mice
-          - best mouse exterminator
-          - best pest control for mice
-          - 24 hour mouse exterminator
-          - average cost of exterminator for mice
-          - best exterminator for mice near me
-          - best mice exterminator near me
-      - service: wasps
-        head_term: hornet nest removal
+          - term: cost of pest control for mice
+            volume: 10
+          - term: mice control
+            volume: 10
+          - term: mice control services
+            volume: 10
+          - term: mice exterminator
+            volume: 10
+          - term: mice exterminator cost
+            volume: 10
+          - term: mice exterminator near me
+            volume: 10
+          - term: mice exterminator price
+            volume: 10
+          - term: mice pest control near me
+            volume: 10
+          - term: mice removal
+            volume: 10
+          - term: mice removal near me
+            volume: 10
+          - term: mice removal service
+            volume: 10
+          - term: mouse control
+            volume: 10
+          - term: mouse control services
+            volume: 10
+          - term: mouse exterminator
+            volume: 10
+          - term: mouse exterminator cost
+            volume: 10
+          - term: mouse exterminator near me
+            volume: 10
+          - term: mouse pest control
+            volume: 10
+          - term: mouse pest control cost
+            volume: 10
+          - term: mouse pest control near me
+            volume: 10
+          - term: pest control for mice
+            volume: 10
+          - term: best exterminator for mice
+            volume: 0
+          - term: best mouse exterminator
+            volume: 0
+          - term: best pest control for mice
+            volume: 0
+          - term: 24 hour mouse exterminator
+            volume: null
+          - term: average cost of exterminator for mice
+            volume: null
+          - term: best exterminator for mice near me
+            volume: null
+          - term: best mice exterminator near me
+            volume: null
+      - service: rodents
+        head_term: best rodent control near me
         volume: 10
         grouped_volume: 90
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - bald faced hornet nest removal
-          - bald faced wasp nest removal
-          - bald hornet nest removal
-          - dirt dauber nest removal
-          - eliminate hornets nest
-          - eliminating wasp nest
-          - european hornet nest removal
-          - exterminator wasps near me
-          - hornet nest removal
-          - mud dauber nest removal
-          - mud dauber removal
-          - mud wasp nest removal
-          - pest control for wasps and hornets
-          - pest control near me for wasps
-          - wasp control near me
-          - wasp exterminator near me
-          - wasp nest disposal
-          - wasp nest removal
-          - wasp pest control near me
-          - yellow jacket exterminator
-          - yellow jacket nest extermination
-          - yellow jacket nest removal
-          - wasp exterminator
-          - wasp pest control
-          - wasp pest removal
-          - wasp removal
-          - average cost of wasp nest removal
-          - bald faced hornet nest removal cost
+          - term: best rodent control near me
+            volume: 10
+          - term: exterminator for rodents near me
+            volume: 10
+          - term: exterminator rodents near me
+            volume: 10
+          - term: mice and rat exterminator
+            volume: 10
+          - term: mice rat extermination
+            volume: 10
+          - term: mouse rat extermination
+            volume: 10
+          - term: pest and rodent control near me
+            volume: 10
+          - term: pest control and rodent control
+            volume: 10
+          - term: pest control rats mice
+            volume: 10
+          - term: pest control rodents near me
+            volume: 10
+          - term: rat and mouse exterminator
+            volume: 10
+          - term: rat and rodent control
+            volume: 10
+          - term: rat rodent control
+            volume: 10
+          - term: rats mice pest control
+            volume: 10
+          - term: rodent and pest control near me
+            volume: 10
+          - term: rodent control
+            volume: 10
+          - term: rodent control companies near me
+            volume: 10
+          - term: rodent control in my area
+            volume: 10
+          - term: rodent control near me
+            volume: 10
+          - term: rodent control services near me
+            volume: 10
+          - term: rodent exterminator
+            volume: 10
+          - term: rodent pest control
+            volume: 10
+          - term: 24 hour rodent control
+            volume: 0
+          - term: residential rodent control
+            volume: 0
+          - term: 24 hour rodent control near me
+            volume: null
+          - term: 24 hour rodent removal
+            volume: null
+          - term: affordable rodent control
+            volume: null
+          - term: best rodent control service
+            volume: null
+      - service: wasps
+        head_term: bald faced hornet nest removal
+        volume: 10
+        grouped_volume: 90
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - term: bald faced hornet nest removal
+            volume: 10
+          - term: bald faced wasp nest removal
+            volume: 10
+          - term: bald hornet nest removal
+            volume: 10
+          - term: dirt dauber nest removal
+            volume: 10
+          - term: eliminate hornets nest
+            volume: 10
+          - term: eliminating wasp nest
+            volume: 10
+          - term: european hornet nest removal
+            volume: 10
+          - term: exterminator wasps near me
+            volume: 10
+          - term: hornet nest removal
+            volume: 10
+          - term: mud dauber nest removal
+            volume: 10
+          - term: mud dauber removal
+            volume: 10
+          - term: mud wasp nest removal
+            volume: 10
+          - term: pest control for wasps and hornets
+            volume: 10
+          - term: pest control near me for wasps
+            volume: 10
+          - term: wasp control near me
+            volume: 10
+          - term: wasp exterminator near me
+            volume: 10
+          - term: wasp nest disposal
+            volume: 10
+          - term: wasp nest removal
+            volume: 10
+          - term: wasp pest control near me
+            volume: 10
+          - term: yellow jacket exterminator
+            volume: 10
+          - term: yellow jacket nest extermination
+            volume: 10
+          - term: yellow jacket nest removal
+            volume: 10
+          - term: wasp exterminator
+            volume: 0
+          - term: wasp pest control
+            volume: 0
+          - term: wasp pest removal
+            volume: 0
+          - term: wasp removal
+            volume: 0
+          - term: average cost of wasp nest removal
+            volume: null
+          - term: bald faced hornet nest removal cost
+            volume: null
+          - term: bee & wasp control
+            volume: null
+          - term: bee and wasp control
+            volume: null
+          - term: bee and wasp exterminator
+            volume: null
+          - term: bee and wasp exterminator near me
+            volume: null
+          - term: bee wasp control
+            volume: null
+          - term: bee wasp exterminator
+            volume: null
       - service: mosquitoes
-        head_term: mosquito control treatment
+        head_term: best mosquito control
         volume: 10
         grouped_volume: 70
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - best mosquito control
-          - best mosquito control company near me
-          - best mosquito control for yard
-          - best mosquito exterminator
-          - best mosquito treatment company
-          - best rated mosquito control
-          - exterminator mosquito
-          - lawn mosquito control
-          - mosquito control backyard
-          - mosquito control companies near me
-          - mosquito control for yard
-          - mosquito control near me
-          - mosquito control pest control
-          - mosquito control treatment
-          - mosquito exterminator
-          - mosquito exterminator near me
-          - mosquito mosquito control
-          - mosquito pest control
-          - average cost for mosquito control
-          - best backyard mosquito control
+          - term: best mosquito control
+            volume: 10
+          - term: best mosquito control company near me
+            volume: 10
+          - term: best mosquito control for yard
+            volume: 10
+          - term: best mosquito exterminator
+            volume: 10
+          - term: best mosquito treatment company
+            volume: 10
+          - term: best rated mosquito control
+            volume: 10
+          - term: exterminator mosquito
+            volume: 10
+          - term: lawn mosquito control
+            volume: 10
+          - term: mosquito control backyard
+            volume: 10
+          - term: mosquito control companies near me
+            volume: 10
+          - term: mosquito control for yard
+            volume: 10
+          - term: mosquito control near me
+            volume: 10
+          - term: mosquito control pest control
+            volume: 10
+          - term: mosquito control treatment
+            volume: 10
+          - term: mosquito exterminator
+            volume: 10
+          - term: mosquito exterminator near me
+            volume: 10
+          - term: mosquito mosquito control
+            volume: 10
+          - term: mosquito pest control
+            volume: 10
+          - term: average cost for mosquito control
+            volume: null
+          - term: best backyard mosquito control
+            volume: null
+      - service: rats
+        head_term: exterminators near me for rats
+        volume: 10
+        grouped_volume: 70
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - term: exterminator for rats cost
+            volume: 10
+          - term: exterminators near me for rats
+            volume: 10
+          - term: pest control for rats
+            volume: 10
+          - term: pest control for rats cost
+            volume: 10
+          - term: rat and pest control
+            volume: 10
+          - term: rat control
+            volume: 10
+          - term: rat control pest control
+            volume: 10
+          - term: rat exterminator
+            volume: 10
+          - term: rat exterminator cost
+            volume: 10
+          - term: rat exterminator near me
+            volume: 10
+          - term: rat exterminator price
+            volume: 10
+          - term: rat pest control cost
+            volume: 10
+          - term: rat pest control near me
+            volume: 10
+          - term: rat pest control prices
+            volume: 10
+          - term: rat removal
+            volume: 10
+          - term: rat removal cost
+            volume: 10
+          - term: 24 hour pest control rats
+            volume: null
+          - term: 24 hour rat exterminator near me
+            volume: null
       - service: cockroaches
         head_term: cockroach extermination services
         volume: 10
@@ -1592,252 +2275,170 @@ offices:
         pinned: false
         unsure: []
         terms:
-          - cockroach extermination services
-          - cockroach exterminator
-          - cockroach pest control
-          - cockroach pest control services
-          - exterminator for roaches
-          - palmetto bug exterminator
-          - professional roach control
-          - roaches extermination service
-          - best cockroach exterminator
-          - best exterminator for roaches
-          - best pest control for cockroaches
-          - cockroach exterminator near me
-          - cockroach pest control near me
-          - exterminator for cockroaches near me
-          - exterminator roaches near me
-          - roach exterminator near me
-          - average cost for cockroach extermination
-          - average cost of an exterminator for roaches
-          - average cost of cockroach extermination
-          - average cost of exterminator for roaches
-          - average cost to exterminate roaches
-          - best cockroach exterminator near me
-          - german cockroach extermination
-          - german cockroach pest control
+          - term: cockroach extermination services
+            volume: 10
+          - term: cockroach exterminator
+            volume: 10
+          - term: cockroach pest control
+            volume: 10
+          - term: cockroach pest control services
+            volume: 10
+          - term: exterminator for roaches
+            volume: 10
+          - term: palmetto bug exterminator
+            volume: 10
+          - term: professional roach control
+            volume: 10
+          - term: roaches extermination service
+            volume: 10
+          - term: best cockroach exterminator
+            volume: 0
+          - term: best exterminator for roaches
+            volume: 0
+          - term: best pest control for cockroaches
+            volume: 0
+          - term: cockroach exterminator near me
+            volume: 0
+          - term: cockroach pest control near me
+            volume: 0
+          - term: exterminator for cockroaches near me
+            volume: 0
+          - term: exterminator roaches near me
+            volume: 0
+          - term: roach exterminator near me
+            volume: 0
+          - term: average cost for cockroach extermination
+            volume: null
+          - term: average cost of an exterminator for roaches
+            volume: null
+          - term: average cost of cockroach extermination
+            volume: null
+          - term: average cost of exterminator for roaches
+            volume: null
+          - term: average cost to exterminate roaches
+            volume: null
+          - term: best cockroach exterminator near me
+            volume: null
+          - term: german cockroach extermination
+            volume: null
+          - term: german cockroach pest control
+            volume: null
       - service: fleas
-        head_term: flea control exterminator
+        head_term: exterminator and fleas
         volume: 10
         grouped_volume: 20
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - exterminator and fleas
-          - flea and pest control
-          - flea control exterminator
-          - flea exterminator
-          - flea exterminator cost
-          - flea exterminator price
-          - flea pest control
-          - flea pest control cost
-          - flea pest control prices
-          - flea treatment exterminator
-          - professional flea exterminator
-          - professional pest control for fleas
+          - term: exterminator and fleas
+            volume: 10
+          - term: flea and pest control
+            volume: 10
+          - term: flea control exterminator
+            volume: 10
+          - term: flea exterminator
+            volume: 10
+          - term: flea exterminator cost
+            volume: 10
+          - term: flea exterminator price
+            volume: 10
+          - term: flea pest control
+            volume: 10
+          - term: flea pest control cost
+            volume: 10
+          - term: flea pest control prices
+            volume: 10
+          - term: flea treatment exterminator
+            volume: 10
+          - term: professional flea exterminator
+            volume: 10
+          - term: professional pest control for fleas
+            volume: 10
       - service: flies
-        head_term: house fly exterminator
+        head_term: exterminator for house flies
         volume: 10
         grouped_volume: 10
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - exterminator for house flies
-          - house fly exterminator
-          - house fly pest control
-          - housefly pest control
-          - fly exterminator
+          - term: exterminator for house flies
+            volume: 10
+          - term: house fly exterminator
+            volume: 10
+          - term: house fly pest control
+            volume: 10
+          - term: housefly pest control
+            volume: 10
+          - term: fly exterminator
+            volume: 0
       - service: ticks
-        head_term: tick exterminator
+        head_term: pest control for ticks in house
         volume: 10
         grouped_volume: 10
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - pest control for ticks in house
-          - tick exterminator
+          - term: pest control for ticks in house
+            volume: 10
+          - term: tick exterminator
+            volume: 10
 homepage:
   term: pest control
   region: null
 geo_areas:
   - office: buffalo-ny
-    area: Cheektowaga
-    ads_location_code: 9051720
-    location_type: City
-    volume: 90
-    eligible: true
-    reason: eligible
-  - office: buffalo-ny
-    area: West Seneca
-    ads_location_code: 9053126
-    location_type: City
-    volume: 90
-    eligible: true
-    reason: eligible
+    area: Alden
   - office: buffalo-ny
     area: Amherst
-    ads_location_code: 9199127
-    location_type: Municipality
-    volume: 50
-    eligible: true
-    reason: eligible
   - office: buffalo-ny
-    area: Orchard Park
-    ads_location_code: 9189365
-    location_type: Municipality
-    volume: 50
-    eligible: true
-    reason: eligible
-  - office: buffalo-ny
-    area: Hamburg
-    ads_location_code: 1022968
-    location_type: City
-    volume: 40
-    eligible: true
-    reason: eligible
+    area: Cheektowaga
   - office: buffalo-ny
     area: Clarence
-    ads_location_code: 1022809
-    location_type: Municipality
-    volume: 20
-    eligible: true
-    reason: eligible
-  - office: buffalo-ny
-    area: East Aurora
-    ads_location_code: 1022869
-    location_type: City
-    volume: 20
-    eligible: true
-    reason: eligible
-  - office: buffalo-ny
-    area: Kenmore
-    ads_location_code: 9052223
-    location_type: City
-    volume: 20
-    eligible: true
-    reason: eligible
-  - office: buffalo-ny
-    area: Lackawanna
-    ads_location_code: 9052253
-    location_type: City
-    volume: 20
-    eligible: true
-    reason: eligible
-  - office: buffalo-ny
-    area: Lancaster
-    ads_location_code: 9194094
-    location_type: Municipality
-    volume: 20
-    eligible: true
-    reason: eligible
-  - office: buffalo-ny
-    area: Williamsville
-    ads_location_code: 9053167
-    location_type: City
-    volume: 20
-    eligible: true
-    reason: eligible
-  - office: niagara-falls-ny
-    area: Tonawanda
-    ads_location_code: 1023426
-    location_type: City
-    volume: 20
-    eligible: true
-    reason: eligible
-  - office: sanborn-ny
-    area: Lockport
-    ads_location_code: 9193679
-    location_type: Municipality
-    volume: 20
-    eligible: true
-    reason: eligible
-  - office: buffalo-ny
-    area: Alden
-    ads_location_code: 9222454
-    location_type: Municipality
-    volume: 10
-    eligible: false
-    reason: low_volume
   - office: buffalo-ny
     area: Depew
-    ads_location_code: 1022858
-    location_type: City
-    volume: 10
-    eligible: false
-    reason: low_volume
+  - office: buffalo-ny
+    area: East Aurora
   - office: buffalo-ny
     area: Eden
-    ads_location_code: 9259748
-    location_type: Municipality
-    volume: 10
-    eligible: false
-    reason: low_volume
+  - office: buffalo-ny
+    area: Hamburg
   - office: buffalo-ny
     area: Kaisertown
-    ads_location_code: 9213458
-    location_type: Neighborhood
-    volume: 10
-    eligible: false
-    reason: neighborhood
-  - office: niagara-falls-ny
-    area: Grand Island
-    ads_location_code: 1022956
-    location_type: City
-    volume: 10
-    eligible: false
-    reason: low_volume
-  - office: niagara-falls-ny
-    area: Lewiston
-    ads_location_code: 1023085
-    location_type: City
-    volume: 10
-    eligible: false
-    reason: low_volume
-  - office: niagara-falls-ny
-    area: Youngstown
-    ads_location_code: 9215978
-    location_type: City
-    volume: 10
-    eligible: false
-    reason: low_volume
-  - office: sanborn-ny
-    area: East Amherst
-    ads_location_code: 1022868
-    location_type: City
-    volume: 10
-    eligible: false
-    reason: low_volume
-  - office: sanborn-ny
-    area: Gasport
-    ads_location_code: 9214685
-    location_type: City
-    volume: 10
-    eligible: false
-    reason: low_volume
-  - office: sanborn-ny
-    area: Getzville
-    ads_location_code: 1022943
-    location_type: City
-    volume: 10
-    eligible: false
-    reason: low_volume
-  - office: sanborn-ny
-    area: Wheatfield
-    ads_location_code: 9197005
-    location_type: City
-    volume: 10
-    eligible: false
-    reason: low_volume
+  - office: buffalo-ny
+    area: Kenmore
+  - office: buffalo-ny
+    area: Lackawanna
+  - office: buffalo-ny
+    area: Lancaster
   - office: buffalo-ny
     area: North Buffalo
-    ads_location_code: null
-    location_type: null
-    volume: null
-    eligible: false
-    reason: no_ads_code
+  - office: buffalo-ny
+    area: Orchard Park
+  - office: buffalo-ny
+    area: West Seneca
+  - office: buffalo-ny
+    area: Williamsville
+  - office: niagara-falls-ny
+    area: Grand Island
+  - office: niagara-falls-ny
+    area: Lewiston
+  - office: niagara-falls-ny
+    area: Tonawanda
+  - office: niagara-falls-ny
+    area: Youngstown
+  - office: sanborn-ny
+    area: East Amherst
+  - office: sanborn-ny
+    area: Gasport
+  - office: sanborn-ny
+    area: Getzville
+  - office: sanborn-ny
+    area: Lockport
+  - office: sanborn-ny
+    area: Wheatfield
 pages:
   - page: home
     queries:
@@ -1845,120 +2446,120 @@ pages:
   - page: city/buffalo
     queries:
       - pest control
-  - page: city/buffalo/ants
-    queries:
-      - carpenter ant control
   - page: city/buffalo/bed-bugs
     queries:
       - bed bug control
   - page: city/buffalo/rodents
     queries:
-      - rodent control
+      - pest and rodent control near me
+  - page: city/buffalo/ants
+    queries:
+      - carpenter ant control
   - page: city/buffalo/bees
     queries:
-      - bee exterminator
+      - bee exterminator near me
   - page: city/buffalo/cockroaches
     queries:
       - cockroach exterminator
   - page: city/buffalo/wasps
     queries:
-      - wasp nest removal
-  - page: city/buffalo/rats
-    queries:
-      - rat control
+      - wasp nest disposal
   - page: city/buffalo/mice
     queries:
       - mouse pest control
   - page: city/buffalo/mosquitoes
     queries:
-      - mosquito control treatment
+      - mosquito mosquito control
+  - page: city/buffalo/rats
+    queries:
+      - pest control for rats
   - page: city/buffalo/fleas
     queries:
-      - flea control exterminator
+      - exterminator and fleas
   - page: city/buffalo/flies
     queries:
-      - fly exterminator
+      - exterminator for house flies
   - page: city/buffalo/ticks
     queries:
-      - tick exterminator
+      - pest control for ticks in house
   - page: city/niagara-falls
     queries:
       - pest control
-  - page: city/niagara-falls/ants
-    queries:
-      - ant control
   - page: city/niagara-falls/bed-bugs
     queries:
       - bed bug control
   - page: city/niagara-falls/bees
     queries:
-      - bee control
+      - bee and pest control
   - page: city/niagara-falls/rodents
     queries:
-      - residential rodent control
+      - pest and rodent control near me
+  - page: city/niagara-falls/ants
+    queries:
+      - ant control
   - page: city/niagara-falls/wasps
     queries:
-      - hornet nest removal
+      - bee & wasp control
   - page: city/niagara-falls/mice
     queries:
-      - mice control
+      - best exterminator for mice
   - page: city/niagara-falls/cockroaches
     queries:
       - cockroach exterminator
   - page: city/niagara-falls/mosquitoes
     queries:
-      - mosquito control treatment
+      - best backyard mosquito control
   - page: city/niagara-falls/rats
     queries:
-      - rat control
+      - exterminators near me for rats
   - page: city/niagara-falls/fleas
     queries:
-      - flea control exterminator
+      - exterminator and fleas
   - page: city/niagara-falls/flies
     queries:
-      - fly exterminator
+      - exterminator for house flies
   - page: city/niagara-falls/ticks
     queries:
       - tick exterminator
   - page: city/sanborn
     queries:
       - pest control
-  - page: city/sanborn/ants
-    queries:
-      - ant control
   - page: city/sanborn/bed-bugs
     queries:
       - bed bug control
   - page: city/sanborn/bees
     queries:
-      - bee control
-  - page: city/sanborn/rats
+      - 24 hour bee removal near me
+  - page: city/sanborn/ants
     queries:
-      - rat control
-  - page: city/sanborn/rodents
-    queries:
-      - rodent control
+      - ant control
   - page: city/sanborn/mice
     queries:
       - mice control
+  - page: city/sanborn/rodents
+    queries:
+      - best rodent control near me
   - page: city/sanborn/wasps
     queries:
-      - hornet nest removal
+      - bald faced hornet nest removal
   - page: city/sanborn/mosquitoes
     queries:
-      - mosquito control treatment
+      - best mosquito control
+  - page: city/sanborn/rats
+    queries:
+      - exterminators near me for rats
   - page: city/sanborn/cockroaches
     queries:
       - cockroach extermination services
   - page: city/sanborn/fleas
     queries:
-      - flea control exterminator
+      - exterminator and fleas
   - page: city/sanborn/flies
     queries:
-      - house fly exterminator
+      - exterminator for house flies
   - page: city/sanborn/ticks
     queries:
-      - tick exterminator
+      - pest control for ticks in house
   - page: service/ants
     queries:
       - carpenter ant control
@@ -1967,31 +2568,31 @@ pages:
       - bed bug control
   - page: service/bees
     queries:
-      - bee exterminator
+      - bee exterminator near me
   - page: service/cockroaches
     queries:
       - cockroach exterminator
   - page: service/fleas
     queries:
-      - flea control exterminator
+      - exterminator and fleas
   - page: service/flies
     queries:
-      - house fly exterminator
+      - exterminator for house flies
   - page: service/mice
     queries:
       - mouse pest control
   - page: service/mosquitoes
     queries:
-      - mosquito control treatment
+      - mosquito mosquito control
   - page: service/rats
     queries:
-      - rat control
+      - pest control for rats
   - page: service/rodents
     queries:
-      - rodent control
+      - pest and rodent control near me
   - page: service/ticks
     queries:
       - tick exterminator
   - page: service/wasps
     queries:
-      - wasp nest removal
+      - wasp nest disposal

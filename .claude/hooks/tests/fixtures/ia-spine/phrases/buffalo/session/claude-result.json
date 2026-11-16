@@ -1,13 +1,13 @@
 {
-  "duration_api_ms": 202591,
+  "duration_api_ms": 129101,
   "stop_reason": "end_turn",
-  "session_id": "32ae55a9-c53d-454c-99b0-006f119703fe",
-  "total_cost_usd": 1.1753988999999998,
+  "session_id": "e65eaa1d-1891-4fc5-9f8d-cf611c239d98",
+  "total_cost_usd": 0.8633438999999999,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 22889,
-    "cache_read_input_tokens": 42279,
-    "output_tokens": 400,
+    "cache_creation_input_tokens": 21385,
+    "cache_read_input_tokens": 45447,
+    "output_tokens": 516,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 22889,
+      "ephemeral_1h_input_tokens": 21385,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 295,
-        "cache_read_input_tokens": 30909,
-        "cache_creation_input_tokens": 3350,
+        "output_tokens": 411,
+        "cache_read_input_tokens": 32907,
+        "cache_creation_input_tokens": 1018,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 3350
+          "ephemeral_1h_input_tokens": 1018
         },
         "type": "message"
       }
@@ -40,31 +40,31 @@
   "modelUsage": {
     "claude-sonnet-5-5": {
       "inputTokens": 4,
-      "outputTokens": 400,
-      "cacheReadInputTokens": 42279,
-      "cacheCreationInputTokens": 22889,
+      "outputTokens": 516,
+      "cacheReadInputTokens": 45447,
+      "cacheCreationInputTokens": 21385,
       "webSearchRequests": 0,
-      "costUSD": 0.0997919,
+      "costUSD": 0.0952527,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
       "thinkingTokens": 0,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 22889,
+      "cacheCreationEphemeral1hInputTokens": 21385,
       "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     },
     "claude-opus-5-5": {
-      "inputTokens": 38,
-      "outputTokens": 22141,
-      "cacheReadInputTokens": 1056100,
-      "cacheCreationInputTokens": 84283,
+      "inputTokens": 29,
+      "outputTokens": 11502,
+      "cacheReadInputTokens": 740476,
+      "cacheCreationInputTokens": 77968,
       "webSearchRequests": 0,
-      "costUSD": 1.075607,
+      "costUSD": 0.7680912000000001,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 5618,
-      "cacheCreationEphemeral5mInputTokens": 84283,
+      "thinkingTokens": 4647,
+      "cacheCreationEphemeral5mInputTokens": 77968,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
@@ -104,14 +104,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "Keyword research finished. `phrases.yaml` covers 52 pages and the homepage term is \"pest control\". The run cost $2.43 in DataForSEO calls.\n\n- **Output:** `/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`\n- **Log:** `/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-16-buffalo-keyword-research.md`\n\nTwo things to check:\n1. **F1:** The plan's top-level area is the whole state (New York), but keyword ideas were pulled per office city.\n2. **F2:** The Buffalo ants page got \"carpenter ant control\" (170 searches) as its head term instead of the record phrase \"ant control\".\n\nThe script refused the region \"Buffalo Niagara\" because it contains the office city. It could not resolve the geo area \"North Buffalo\".",
-  "ttft_ms": 3024,
+  "result": "Keyword research finished. `check-groups.ts` printed `ok`, and `build-phrases.ts` wrote 52 pages. The homepage term is \"pest control\".\n\n- **Cost:** $0, because the saved DataForSEO answers were reused.\n- **Grouping:** 347 of 606 candidate terms went into 12 service groups. The other 259 were marked unfit. They were DIY products, brands, how-to searches, ant species, generic terms and pests the business doesn't list.\n- **Refused region:** \"Buffalo Niagara\", because it contains the office city Buffalo. \"Western New York\" is kept.\n- **Calls to review:**\n  - Combined \"bee and wasp\" terms went to wasps.\n  - Terms covering both rats and mice went to rodents.\n  - \"Ants in my house\" searches are unfit as informational, which lowers the ants group volume.\n\nFiles:\n- `.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`\n- `.spec/workspaces/website/deliverables/architecture/keywords/groups.yaml`\n- `.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-16-buffalo-keyword-research.md`",
+  "ttft_ms": 2083,
   "type": "result",
-  "duration_ms": 527590,
-  "uuid": "de611cca-c2e1-4570-9173-c940dbf35ccb",
-  "ttft_stream_ms": 2625,
-  "time_to_request_ms": 128,
-  "first_content_frame_ms": 2625,
+  "duration_ms": 130929,
+  "uuid": "d9c96196-c17b-4768-bfe8-f15c20f7802c",
+  "ttft_stream_ms": 1577,
+  "time_to_request_ms": 79,
+  "first_content_frame_ms": 1577,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-11-25T10:02:54.606Z"
