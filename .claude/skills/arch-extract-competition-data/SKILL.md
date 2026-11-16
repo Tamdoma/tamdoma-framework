@@ -80,7 +80,7 @@ Read Google result pages 1 and 2 for the head term of every page in `phrases.yam
 
 ## Dispatch and Local Planning
 
-Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$schema: handoff-v1` and resolve `handoff.inputs.phrases_path` (default from the frontmatter), plus `handoff.outputs.deliverable_dir` and `handoff.outputs.log_path`. An empty `$ARGUMENTS` is `HALT: MISSING_INPUT: handoff_path`.
+Read the handoff JSON from `$ARGUMENTS` before any other operation. Every path that starts with `/.spec/` or `/.claude/`, including `$ARGUMENTS`, is relative to the repo root printed by `git rev-parse --show-toplevel`, never to the filesystem root. Validate `$schema: handoff-v1` and resolve `handoff.inputs.phrases_path` (default from the frontmatter), plus `handoff.outputs.deliverable_dir` and `handoff.outputs.log_path`. An empty `$ARGUMENTS` is `HALT: MISSING_INPUT: handoff_path`.
 
 When the resolved route carries entries, run each listed subroutine inline in array order. Do not reorder, skip or substitute entries.
 
