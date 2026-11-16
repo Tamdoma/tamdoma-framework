@@ -2,7 +2,8 @@
 //
 // Usage: bun plan-reads.ts --phrases <file> --kind city|area --run <dir>
 // Creates <run>/reads/, writes <run>/reads-plan.yaml atomically and never touches saved reads.
-// Prints the counts, one `to-read <id>` line per planned read without a saved file and one `unread <id> <reason>` line each.
+// Prints the counts, one `to-read <id>` line per planned read without a saved file and one `unread <id> <reason>` line each
+// (service_limit, hub_term).
 // Exit 1 `plan-reads: <CODE>: <detail>` (ROUTE_MISMATCH, PAGE_UNPLACED, COUNTRY_UNKNOWN). Exit 2 on bad usage.
 import { mkdirSync } from 'fs';
 import * as path from 'path';

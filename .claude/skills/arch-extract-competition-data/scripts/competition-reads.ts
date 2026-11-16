@@ -1,22 +1,24 @@
-// Library for the arch-extract-competition-data scripts: the reads plan, the next browser step,
+// Library for the arch-extract-competition-data scripts: the reads plan, the next browser step and its pause,
 // raw page parsing, the footer check, saved read files and the report.
 import { existsSync, readdirSync, statSync } from 'fs';
 import * as path from 'path';
 import {
   type Bad,
+  type OfficePhrases,
   type Out,
+  type Page,
   type Phrases,
+  type ServicePhrase,
   type Settings,
   type Shape,
   USPS_STATES,
   bool,
   cityOf,
-  compareText,
-  fieldInvalid,
   hasWord,
   list,
   num,
   object,
+  openObject,
   optional,
   readYamlFile,
   runCli,
@@ -34,7 +36,10 @@ export type CompetitionReadsCode =
   | 'READ_UNKNOWN'
   | 'PENDING_MISSING'
   | 'PENDING_INVALID'
-  | 'READ_INVALID';
+  | 'READ_INVALID'
+  | 'PLAN_INVALID'
+  | 'STOP_INVALID'
+  | 'REPORT_INVALID';
 
 export class CompetitionReadsError extends Error {
   constructor(
@@ -51,8 +56,18 @@ const choice =
   <T extends string>(values: readonly T[]): Shape<T> =>
   (value, where, bad) =>
     typeof value === 'string' && (values as readonly string[]).includes(value) ? (value as T) : bad(where, `must be one of ${values.join('|')}`);
+const nullable =
+  <T>(item: Shape<T>): Shape<T | null> =>
+  (value, where, bad) =>
+    value === null ? null : item(value, where, bad);
+const counts: Shape<Record<string, number>> = (value, where, bad) =>
+  isRecord(value)
+    ? Object.fromEntries(Object.entries(value).map(([key, entry]: [string, Yaml]): [string, number] => [key, num(entry, `${where}.${key}`, bad)]))
+    : bad(where, 'must be a mapping');
 const pageNumber: Shape<1 | 2> = (value, where, bad) => (value === 1 || value === 2 ? value : bad(where, 'must be 1 or 2'));
 const link: Shape<string> = (value, where, bad) => (typeof value === 'string' && value.indexOf('/') > 0 ? value : bad(where, 'must be host/path'));
+const linkTitle: Shape<[string, string]> = (value, where, bad) =>
+  Array.isArray(value) && value.length === 2 ? [link(value[0], `${where}[0]`, bad), str(value[1], `${where}[1]`, bad)] : bad(where, 'must be a [host/path, title] pair');
 
 export const KINDS = ['city', 'area'] as const;
 export type ReadKind = (typeof KINDS)[number];
@@ -65,11 +80,10 @@ const PLANNED_READ_SHAPE = object({
   place: text,
   uule: optional(text),
   office: text,
-  bucket: choice(['service', 'town'] as const),
   pages: list(text),
   urls: object({ p1: text, p2: text })
 });
-const UNREAD_SHAPE = object({ id: text, query: text, place: text, pages: list(text), reason: choice(['service_limit', 'town_limit'] as const) });
+const UNREAD_SHAPE = object({ id: text, query: text, place: text, pages: list(text), reason: choice(['service_limit', 'hub_term'] as const) });
 const PLAN_SHAPE = object({ kind: choice(KINDS), reads: list(PLANNED_READ_SHAPE), unread: list(UNREAD_SHAPE) });
 const STOP_SHAPE = object({ read: text, page: pageNumber, at: text });
 const RESULT_SHAPE = object({ position: num, page: pageNumber, host: text, path: str });
@@ -85,9 +99,24 @@ const READ_SHAPE = object({
   failure: optional(choice(FAILURES)),
   read_at: text,
   pages: list(text),
-  results: list(RESULT_SHAPE)
+  results: list(RESULT_SHAPE),
+  titles: optional(list(str))
 });
-const RAW_SHAPE = object({ r: list(link), f: optional(str) });
+const REPORT_SHAPE = object({
+  kind: choice(KINDS),
+  built: text,
+  planned: num,
+  ok: num,
+  failed: num,
+  skipped: num,
+  unread: num,
+  stop: nullable(STOP_SHAPE),
+  skipped_pages: counts,
+  unread_pages: counts,
+  reads: list(object({ id: text, file: text, status: choice(['ok', 'failed'] as const), failure: optional(choice(FAILURES)), pages: list(text) }))
+});
+// Page output is the extension's, so extra keys pass.
+const RAW_SHAPE = openObject({ r: list(linkTitle), f: optional(str) });
 
 export type PlannedRead = Out<typeof PLANNED_READ_SHAPE>;
 export type UnreadRead = Out<typeof UNREAD_SHAPE>;
@@ -95,21 +124,25 @@ export type ReadsPlan = Out<typeof PLAN_SHAPE>;
 export type Stop = Out<typeof STOP_SHAPE>;
 export type SavedResult = Out<typeof RESULT_SHAPE>;
 export type SavedRead = Out<typeof READ_SHAPE>;
+export type ReadsReport = Out<typeof REPORT_SHAPE>;
+export type LinkTitle = [string, string];
 
 export const planFile = (run: string): string => path.join(run, 'reads-plan.yaml');
 export const stopFile = (run: string): string => path.join(run, 'stop.yaml');
+export const reportFile = (run: string): string => path.join(run, 'report.yaml');
 export const readFile = (run: string, id: string): string => path.join(run, 'reads', `${id}.yaml`);
 export const pendingFile = (run: string, id: string): string => path.join(run, 'pending', `${id}.json`);
 
-export const readPlan = (run: string): ReadsPlan => PLAN_SHAPE(readYamlFile(planFile(run)), '', fieldInvalid(planFile(run)));
-export const readStop = (run: string): Stop => STOP_SHAPE(readYamlFile(stopFile(run)), '', fieldInvalid(stopFile(run)));
-
-export function readSavedRead(file: string): SavedRead {
-  const bad: Bad = (where, detail) => {
-    throw new CompetitionReadsError('READ_INVALID', `${file}: ${where}: ${detail}`);
+const refuse =
+  (code: CompetitionReadsCode, file: string): Bad =>
+  (where, detail) => {
+    throw new CompetitionReadsError(code, `${file}: ${where}: ${detail}; rerun competition reads`);
   };
-  return READ_SHAPE(readYamlFile(file), '', bad);
-}
+
+export const readPlan = (run: string): ReadsPlan => PLAN_SHAPE(readYamlFile(planFile(run)), '', refuse('PLAN_INVALID', planFile(run)));
+export const readStop = (run: string): Stop => STOP_SHAPE(readYamlFile(stopFile(run)), '', refuse('STOP_INVALID', stopFile(run)));
+export const readReport = (run: string): ReadsReport => REPORT_SHAPE(readYamlFile(reportFile(run)), '', refuse('REPORT_INVALID', reportFile(run)));
+export const readSavedRead = (file: string): SavedRead => READ_SHAPE(readYamlFile(file), '', refuse('READ_INVALID', file));
 
 export function plannedRead(plan: ReadsPlan, id: string): PlannedRead {
   const read = plan.reads.find((entry: PlannedRead) => entry.id === id);
@@ -117,11 +150,11 @@ export function plannedRead(plan: ReadsPlan, id: string): PlannedRead {
   return read;
 }
 
-// ---------- plan (D6, D7, D8) ----------
+// ---------- plan (D6, D7) ----------
 
-type Need = { query: string; place: string; page: string };
-type Spot = { place: string; office: string; bucket: 'service' | 'town'; uule: string | undefined; rank: number };
-type Candidate = { id: string; query: string; spot: Spot; pages: string[] };
+type Need = { query: string; place: string; page: string; office: OfficePhrases };
+type Candidate = { id: string; query: string; office: OfficePhrases; pages: string[] };
+type UnreadReason = UnreadRead['reason'];
 
 const REGION_NAMES = new Intl.DisplayNames(['en'], { type: 'region' });
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
@@ -137,8 +170,8 @@ export function countryCode(place: string): string {
 export const readId = (place: string, query: string): string => `${slugify(place)}--${slugify(query)}`;
 
 function checkRoute(phrases: Phrases, kind: ReadKind): void {
-  const missing = phrases.offices.filter((office) => office.uule === undefined).map((office) => office.office);
-  const present = [...phrases.offices.filter((office) => office.uule !== undefined).map((office) => office.office), ...phrases.towns.map((town) => town.town)];
+  const missing = phrases.offices.filter((office: OfficePhrases) => office.uule === undefined).map((office: OfficePhrases) => office.office);
+  const present = phrases.offices.filter((office: OfficePhrases) => office.uule !== undefined).map((office: OfficePhrases) => office.office);
   const problems =
     kind === 'city'
       ? [...(phrases.area.location_honored ? [] : ['area.location_honored is false']), ...missing.map((name: string) => `${name} has no uule`)]
@@ -146,99 +179,96 @@ function checkRoute(phrases: Phrases, kind: ReadKind): void {
   if (problems.length > 0) throw new CompetitionReadsError('ROUTE_MISMATCH', `--kind ${kind}: ${problems.join('; ')}`);
 }
 
-const unplaced = (page: string, kind: ReadKind): never => {
-  throw new CompetitionReadsError('PAGE_UNPLACED', `page "${page}" has no read place for --kind ${kind}`);
-};
-
-function needsOf(phrases: Phrases, kind: ReadKind, page: string, queries: readonly string[]): Need[] {
-  const home = phrases.offices[0]!.read_place;
-  const at = (place: string): Need[] => queries.map((query: string) => ({ query, place, page }));
-  const [head, first, second] = page.split('/');
-  if (page === 'home') return [{ query: phrases.homepage.term, place: home, page }];
-  if (kind === 'area') return head === 'offering' ? at(home) : unplaced(page, kind);
-  if (head === 'service') return at(home);
-  if (head === 'city') return at((phrases.offices.find((office) => slugify(cityOf(office.read_place)) === first) ?? unplaced(page, kind)).read_place);
-  if (head !== 'town') return unplaced(page, kind);
-  const town = phrases.towns.find((entry) => entry.office === first && slugify(entry.town) === second) ?? unplaced(page, kind);
-  const office = phrases.offices.find((entry) => entry.office === first) ?? unplaced(page, kind);
-  return [...at(town.read_place), { query: town.term, place: office.read_place, page }];
-}
-
-const urlsOf = (query: string, spot: Spot, settings: Settings): { p1: string; p2: string } => {
-  const p1 = `https://www.google.com/search?q=${encodeURIComponent(query)}&hl=${settings.language_code.value}&gl=${countryCode(spot.place)}&pws=0${spot.uule === undefined ? '' : `&uule=${spot.uule}`}`;
+const urlsOf = (query: string, office: OfficePhrases, settings: Settings): { p1: string; p2: string } => {
+  const p1 = `https://www.google.com/search?q=${encodeURIComponent(query)}&hl=${settings.language_code.value}&gl=${countryCode(office.read_place)}&pws=0${office.uule === undefined ? '' : `&uule=${office.uule}`}`;
   return { p1, p2: `${p1}&start=10` };
 };
 
-const volumeOrder = (a: number | null, b: number | null): number => (a === b ? 0 : a === null ? 1 : b === null ? -1 : b - a);
+const withPage = (pages: string[], page: string): string[] => (pages.includes(page) ? pages : [...pages, page]);
 
+// Per office in phrases order: the home read (the main office's home page, then city/<city> on city reads), then the pages of
+// its first read_services_per_office services. Service pages past the cap are service_limit; a service/<slug> hub joins a
+// planned read at the main office place or is hub_term.
 export function planReads(phrases: Phrases, kind: ReadKind, settings: Settings): ReadsPlan {
   checkRoute(phrases, kind);
-  const spots: Spot[] = [
-    ...phrases.towns.map((town, rank: number): Spot => ({ place: town.read_place, office: town.office, bucket: 'town', uule: town.uule, rank })),
-    ...phrases.offices.map((office): Spot => ({ place: office.read_place, office: office.office, bucket: 'service', uule: office.uule, rank: 0 }))
-  ];
-  const needs = phrases.pages.flatMap((page) => needsOf(phrases, kind, page.page, page.queries));
-  const candidates = needs.reduce((byId: Map<string, Candidate>, need: Need) => {
+  const cap = settings.read_services_per_office.value;
+  const main = phrases.offices[0]!;
+  const cityPage = (office: OfficePhrases): string => `city/${slugify(cityOf(office.read_place))}`;
+  const servicePage = (office: OfficePhrases, service: ServicePhrase): string => (kind === 'city' ? `${cityPage(office)}/${service.service}` : `offering/${service.service}`);
+  const needsAt = (office: OfficePhrases, page: string): Need[] =>
+    phrases.pages.filter((entry: Page) => entry.page === page).flatMap((entry: Page) => entry.queries.map((query: string): Need => ({ query, place: office.read_place, page, office })));
+  const hubs = kind === 'city' ? phrases.pages.filter((entry: Page) => entry.page.startsWith('service/')) : [];
+
+  const placed = new Set([
+    'home',
+    ...phrases.offices.flatMap((office: OfficePhrases) => [...(kind === 'city' ? [cityPage(office)] : []), ...office.services.map((service: ServicePhrase) => servicePage(office, service))]),
+    ...hubs.map((entry: Page) => entry.page)
+  ]);
+  const stray = phrases.pages.find((entry: Page) => !placed.has(entry.page));
+  if (stray !== undefined) throw new CompetitionReadsError('PAGE_UNPLACED', `page "${stray.page}" has no read place for --kind ${kind}`);
+
+  const readNeeds = phrases.offices.flatMap((office: OfficePhrases): Need[] => [
+    ...(office === main ? [{ query: phrases.homepage.term, place: office.read_place, page: 'home', office }] : []),
+    ...(kind === 'city' ? needsAt(office, cityPage(office)) : []),
+    ...office.services.slice(0, cap).flatMap((service: ServicePhrase) => needsAt(office, servicePage(office, service)))
+  ]);
+  const limitNeeds = phrases.offices.flatMap((office: OfficePhrases) => office.services.slice(cap).flatMap((service: ServicePhrase) => needsAt(office, servicePage(office, service))));
+  const hubNeeds = hubs.flatMap((entry: Page) => needsAt(main, entry.page));
+  const plannedIds = new Set(readNeeds.map((need: Need) => readId(need.place, need.query)));
+  const joins = (need: Need): boolean => plannedIds.has(readId(need.place, need.query));
+
+  const candidates = [...readNeeds, ...hubNeeds.filter(joins)].reduce((byId: Map<string, Candidate>, need: Need) => {
     const id = readId(need.place, need.query);
     const known = byId.get(id);
-    const spot = spots.find((entry: Spot) => entry.place === need.place)!;
-    return byId.set(id, known === undefined ? { id, query: need.query, spot, pages: [need.page] } : { ...known, pages: known.pages.includes(need.page) ? known.pages : [...known.pages, need.page] });
+    return byId.set(id, known === undefined ? { id, query: need.query, office: need.office, pages: [need.page] } : { ...known, pages: withPage(known.pages, need.page) });
   }, new Map<string, Candidate>());
+  const unread = [
+    ...limitNeeds.map((need: Need) => ({ need, reason: 'service_limit' as const })),
+    ...hubNeeds.filter((need: Need) => !joins(need)).map((need: Need) => ({ need, reason: 'hub_term' as const }))
+  ].reduce((byKey: Map<string, UnreadRead>, entry: { need: Need; reason: UnreadReason }) => {
+    const id = readId(entry.need.place, entry.need.query);
+    const key = `${id}|${entry.reason}`;
+    const known = byKey.get(key);
+    return byKey.set(
+      key,
+      known === undefined ? { id, query: entry.need.query, place: entry.need.place, pages: [entry.need.page], reason: entry.reason } : { ...known, pages: withPage(known.pages, entry.need.page) }
+    );
+  }, new Map<string, UnreadRead>());
 
-  const volumeOf = (candidate: Candidate): number | null =>
-    phrases.offices
-      .filter((office) => office.office === candidate.spot.office)
-      .flatMap((office) => office.services)
-      .filter((service) => service.head_term === candidate.query)
-      .map((service) => service.volume)
-      .reduce((best: number | null, volume: number | null) => (volumeOrder(best, volume) > 0 ? volume : best), null);
-  const priority = (candidate: Candidate): number => (candidate.pages.some((page: string) => page === 'home' || page.startsWith('town/')) ? 0 : 1);
-  const serviceOrder = (a: Candidate, b: Candidate): number => priority(a) - priority(b) || volumeOrder(volumeOf(a), volumeOf(b)) || compareText(a.id, b.id);
-  const townOrder = (a: Candidate, b: Candidate): number => a.spot.rank - b.spot.rank;
-  const limits = {
-    service: { take: Math.floor(settings.service_search_limit_per_office.value / 2), reason: 'service_limit', order: serviceOrder },
-    town: { take: Math.floor(settings.town_search_limit_per_office.value / 2), reason: 'town_limit', order: townOrder }
-  } as const;
-
-  const buckets = phrases.offices.flatMap((office) =>
-    (['service', 'town'] as const).map((bucket) => {
-      const rule = limits[bucket];
-      const sorted = [...candidates.values()].filter((candidate: Candidate) => candidate.spot.office === office.office && candidate.spot.bucket === bucket).sort(rule.order);
-      return { read: sorted.slice(0, rule.take), unread: sorted.slice(rule.take), reason: rule.reason };
-    })
-  );
   return {
     kind,
-    reads: buckets.flatMap((bucket) =>
-      bucket.read.map(
-        (candidate: Candidate): PlannedRead => ({
-          id: candidate.id,
-          query: candidate.query,
-          place: candidate.spot.place,
-          ...(candidate.spot.uule === undefined ? {} : { uule: candidate.spot.uule }),
-          office: candidate.spot.office,
-          bucket: candidate.spot.bucket,
-          pages: candidate.pages,
-          urls: urlsOf(candidate.query, candidate.spot, settings)
-        })
-      )
+    reads: [...candidates.values()].map(
+      (candidate: Candidate): PlannedRead => ({
+        id: candidate.id,
+        query: candidate.query,
+        place: candidate.office.read_place,
+        ...(candidate.office.uule === undefined ? {} : { uule: candidate.office.uule }),
+        office: candidate.office.office,
+        pages: candidate.pages,
+        urls: urlsOf(candidate.query, candidate.office, settings)
+      })
     ),
-    unread: buckets.flatMap((bucket) =>
-      bucket.unread.map((candidate: Candidate): UnreadRead => ({ id: candidate.id, query: candidate.query, place: candidate.spot.place, pages: candidate.pages, reason: bucket.reason }))
-    )
+    unread: [...unread.values()]
   };
 }
 
-// ---------- next step (D11) ----------
+// ---------- next step (D11, D17) ----------
 
 export const isSaved = (run: string, id: string): boolean => existsSync(readFile(run, id));
 
-// Milliseconds still to wait before the next Google load: the settings pause counted from the newest saved page, 0 before the first.
-export function pauseLeftMs(run: string, pauseSeconds: number, now: number): number {
-  const savedAt: number[] = [path.join(run, 'reads'), path.join(run, 'pending')]
+// Milliseconds still to wait before the next Google load, counted from the newest saved page: the office pause when the next
+// read is in another office than the newest page's read or that read has no plan entry, else the load pause; 0 before the first.
+export function pauseLeftMs(run: string, pauses: { load: number; office: number }, now: number): number {
+  const saved = [path.join(run, 'reads'), path.join(run, 'pending')]
     .filter((dir: string) => existsSync(dir))
-    .flatMap((dir: string) => readdirSync(dir).map((name: string) => statSync(path.join(dir, name)).mtimeMs));
-  return savedAt.length === 0 ? 0 : Math.max(0, Math.max(...savedAt) + pauseSeconds * 1000 - now);
+    .flatMap((dir: string) => readdirSync(dir).map((name: string) => ({ id: name.replace(/\.(yaml|json)$/, ''), at: statSync(path.join(dir, name)).mtimeMs })));
+  if (saved.length === 0) return 0;
+  const newest = saved.reduce((best, entry) => (entry.at > best.at ? entry : best));
+  const plan = readPlan(run);
+  const newestOffice = plan.reads.find((read: PlannedRead) => read.id === newest.id)?.office;
+  const nextOffice = plan.reads.find((read: PlannedRead) => !isSaved(run, read.id))?.office;
+  const seconds = newestOffice !== undefined && newestOffice === nextOffice ? pauses.load : pauses.office;
+  return Math.max(0, newest.at + seconds * 1000 - now);
 }
 
 export const nextCommand = (run: string): string =>
@@ -254,33 +284,42 @@ export function nextStep(run: string): string {
   const page = existsSync(pendingFile(run, read.id)) ? 2 : 1;
   return [
     `read ${read.id} page ${page}`,
-    'do: use one browser_batch with a navigate item for the url and a javascript_tool item (action: javascript_exec) with the js, then run the save command with the output pasted between the RAW lines',
+    'do: use one browser_batch with the navigate item for the url, then 4 javascript_tool items (action: javascript_exec) running js1 to js4 in order, then run the save command with the 4 outputs pasted one per line in order between the RAW lines',
     `url ${page === 1 ? read.urls.p1 : read.urls.p2}`,
-    `js ${plan.kind === 'city' ? CITY_JS : AREA_JS}`,
+    ...(plan.kind === 'city' ? CITY_JS : AREA_JS).map((js: string, index: number) => `js${index + 1} ${js}`),
     `save bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-extract-competition-data/scripts/save-page.ts" --run ${run} --read ${read.id} --page ${page} <<'RAW'`,
-    '<paste the javascript_tool output here>',
+    '<paste the 4 javascript_tool outputs here, one per line in order>',
     'RAW'
   ].join('\n');
 }
 
 // ---------- raw pages (D9, D10) ----------
 
-export type Raw = { type: 'blocked' } | { type: 'invalid'; detail: string } | { type: 'page'; links: string[]; footer: string | undefined };
-export type PageOutcome = { type: 'blocked' } | { type: 'failed'; failure: Failure } | { type: 'page'; links: string[]; footer: string | undefined };
+export type Raw = { type: 'blocked' } | { type: 'invalid'; detail: string } | { type: 'page'; results: LinkTitle[]; footer: string | undefined };
+export type PageOutcome = { type: 'blocked' } | { type: 'failed'; failure: Failure } | { type: 'page'; results: LinkTitle[]; footer: string | undefined };
 
 class RawShapeError extends Error {}
 
+const SCRIPTS_PER_PAGE = 4;
+
+// The 4 page-script outputs, one per line in order; a city footer rides on line 1 only.
 export function parseRaw(raw: string): Raw {
   const bad: Bad = (where, detail) => {
     throw new RawShapeError(`${where}: ${detail}`);
   };
   try {
+    const lines = raw.split('\n').filter((line: string) => line.trim() !== '');
     // javascript_tool may show the returned string still JSON-quoted; unwrap that one level.
-    const shown: Yaml = JSON.parse(raw);
-    const json: Yaml = typeof shown === 'string' ? JSON.parse(shown) : shown;
-    if (isRecord(json) && json.b === 1) return { type: 'blocked' };
-    const page = RAW_SHAPE(json, '', bad);
-    return { type: 'page', links: page.r, footer: page.f };
+    const outputs = lines.map((line: string): Yaml => {
+      const shown: Yaml = JSON.parse(line);
+      return typeof shown === 'string' ? JSON.parse(shown) : shown;
+    });
+    if (outputs.some((output: Yaml) => isRecord(output) && output.b === 1)) return { type: 'blocked' };
+    if (outputs.length !== SCRIPTS_PER_PAGE) return bad('', `must be ${SCRIPTS_PER_PAGE} lines, got ${outputs.length}`);
+    const parts = outputs.map((output: Yaml, index: number) => RAW_SHAPE(output, `line ${index + 1}`, bad));
+    const stray = parts.findIndex((part, index: number) => index > 0 && part.f !== undefined);
+    if (stray !== -1) return bad(`line ${stray + 1}.f`, 'the footer rides on line 1 only');
+    return { type: 'page', results: parts.flatMap((part) => part.r), footer: parts[0]!.f };
   } catch (error) {
     if (!(error instanceof SyntaxError) && !(error instanceof RawShapeError)) throw error;
     return { type: 'invalid', detail: error.message };
@@ -299,12 +338,12 @@ export function pageOutcome(kind: ReadKind, place: string, page: 1 | 2, raw: str
   const parsed = parseRaw(raw);
   if (parsed.type !== 'page') return parsed.type === 'blocked' ? parsed : { type: 'failed', failure: 'RAW_INVALID' };
   if ((kind === 'area') !== (parsed.footer === undefined)) return { type: 'failed', failure: 'RAW_INVALID' };
-  if (page === 1 && parsed.links.length === 0) return { type: 'failed', failure: 'EMPTY' };
+  if (page === 1 && parsed.results.length === 0) return { type: 'failed', failure: 'EMPTY' };
   if (parsed.footer !== undefined && !footerNamesPlace(parsed.footer, place)) return { type: 'failed', failure: 'FOOTER_MISMATCH' };
   return parsed;
 }
 
-export type ReadOutcome = { status: 'ok'; footer: string | undefined; pages: [string[], string[]] } | { status: 'failed'; failure: Failure };
+export type ReadOutcome = { status: 'ok'; footer: string | undefined; pages: [LinkTitle[], LinkTitle[]] } | { status: 'failed'; failure: Failure };
 
 const splitLink = (entry: string, position: number, page: 1 | 2): SavedResult => {
   const slash = entry.indexOf('/');
@@ -312,11 +351,9 @@ const splitLink = (entry: string, position: number, page: 1 | 2): SavedResult =>
 };
 
 export function buildRead(read: PlannedRead, kind: ReadKind, outcome: ReadOutcome, readAt: string): SavedRead {
-  const results =
+  const items =
     outcome.status === 'ok'
-      ? [...outcome.pages[0].map((entry: string) => ({ entry, page: 1 as const })), ...outcome.pages[1].map((entry: string) => ({ entry, page: 2 as const }))].map(
-          (item, index: number): SavedResult => splitLink(item.entry, index + 1, item.page)
-        )
+      ? [...outcome.pages[0].map((result: LinkTitle) => ({ result, page: 1 as const })), ...outcome.pages[1].map((result: LinkTitle) => ({ result, page: 2 as const }))]
       : [];
   return {
     id: read.id,
@@ -330,41 +367,23 @@ export function buildRead(read: PlannedRead, kind: ReadKind, outcome: ReadOutcom
     ...(outcome.status === 'failed' ? { failure: outcome.failure } : {}),
     read_at: readAt,
     pages: read.pages,
-    results
+    results: items.map((item, index: number): SavedResult => splitLink(item.result[0], index + 1, item.page)),
+    ...(outcome.status === 'ok' ? { titles: items.map((item) => item.result[1]) } : {})
   };
 }
 
-// ---------- report (D13) ----------
-
-export type ReadsReport = {
-  kind: ReadKind;
-  planned: number;
-  ok: number;
-  failed: number;
-  skipped: number;
-  unread: number;
-  stop: Stop | null;
-  skipped_pages: Record<string, number>;
-  unread_pages: Record<string, number>;
-  reads: { id: string; file: string; status: 'ok' | 'failed'; failure?: Failure; pages: string[] }[];
-};
+// ---------- report (D13, D18) ----------
 
 const pageCounts = (entries: readonly { pages: string[] }[]): Record<string, number> =>
   Object.fromEntries(
     entries.flatMap((entry) => entry.pages).reduce((counts: Map<string, number>, page: string) => counts.set(page, (counts.get(page) ?? 0) + 1), new Map<string, number>())
   );
 
-export function savedReads(run: string): SavedRead[] {
-  const dir = path.join(run, 'reads');
-  return existsSync(dir)
-    ? readdirSync(dir)
-        .filter((file: string) => file.endsWith('.yaml'))
-        .sort(compareText)
-        .map((file: string) => readSavedRead(path.join(dir, file)))
-    : [];
-}
+// The saved reads of the current plan only: a read file outside the plan (a superseded head term) is never opened.
+export const savedReads = (run: string, plan: ReadsPlan): SavedRead[] =>
+  plan.reads.filter((read: PlannedRead) => isSaved(run, read.id)).map((read: PlannedRead) => readSavedRead(readFile(run, read.id)));
 
-export function buildReport(plan: ReadsPlan, saved: readonly SavedRead[], stop: Stop | null): ReadsReport {
+export function buildReport(plan: ReadsPlan, saved: readonly SavedRead[], stop: Stop | null, built: string): ReadsReport {
   const byId = new Map(saved.map((read: SavedRead) => [read.id, read]));
   const done = plan.reads.flatMap((read: PlannedRead) => {
     const entry = byId.get(read.id);
@@ -373,6 +392,7 @@ export function buildReport(plan: ReadsPlan, saved: readonly SavedRead[], stop: 
   const skipped = plan.reads.filter((read: PlannedRead) => !byId.has(read.id));
   return {
     kind: plan.kind,
+    built,
     planned: plan.reads.length,
     ok: done.filter((read: SavedRead) => read.status === 'ok').length,
     failed: done.filter((read: SavedRead) => read.status === 'failed').length,

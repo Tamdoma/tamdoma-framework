@@ -1,7 +1,7 @@
-// Saves one results page of a planned read from the javascript_tool output on stdin, then prints the wait-next command, which waits the settings pause.
+// Saves one results page of a planned read from the 4 javascript_tool outputs on stdin, one per line, then prints the wait-next command, which waits the settings pause.
 //
 // Usage: bun save-page.ts --run <dir> --read <id> --page 1|2 <<'RAW' ... RAW
-// {"b":1} writes <run>/stop.yaml, saves nothing for that page, prints the STOP line and exits 3.
+// A {"b":1} line writes <run>/stop.yaml, saves nothing for that page, prints the STOP line and exits 3.
 // A page-1 failure writes the failed read at once. Page 1 ok waits in <run>/pending/<id>.json; page 2 writes the read.
 // Exit 1 `save-page: <CODE>: <detail>` (READ_UNKNOWN, PENDING_MISSING, PENDING_INVALID). Exit 2 on bad usage.
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'fs';
@@ -37,7 +37,7 @@ function pageTwoOutcome(run: string, kind: ReadKind, read: PlannedRead, raw: str
   if (first.type !== 'page') throw new CompetitionReadsError('PENDING_INVALID', `${pending}: page 1 of "${read.id}" does not parse as an ok page`);
   const second = pageOutcome(kind, read.place, 2, raw);
   if (second.type === 'blocked') return null;
-  return second.type === 'failed' ? { status: 'failed', failure: second.failure } : { status: 'ok', footer: first.footer, pages: [first.links, second.links] };
+  return second.type === 'failed' ? { status: 'failed', failure: second.failure } : { status: 'ok', footer: first.footer, pages: [first.results, second.results] };
 }
 
 if (import.meta.main) {
