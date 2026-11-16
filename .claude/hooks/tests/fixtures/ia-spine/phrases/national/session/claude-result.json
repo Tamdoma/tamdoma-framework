@@ -1,13 +1,13 @@
 {
-  "duration_api_ms": 119516,
+  "duration_api_ms": 104859,
   "stop_reason": "end_turn",
-  "session_id": "576a135e-afdd-4070-ab06-fd0baec3a0c4",
-  "total_cost_usd": 0.7820017999999999,
+  "session_id": "5bc0c5f5-179d-4b29-97e2-d006ae868d2b",
+  "total_cost_usd": 0.7029023000000001,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 22316,
-    "cache_read_input_tokens": 44276,
-    "output_tokens": 677,
+    "cache_creation_input_tokens": 21438,
+    "cache_read_input_tokens": 45437,
+    "output_tokens": 738,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 22316,
+      "ephemeral_1h_input_tokens": 21438,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 572,
-        "cache_read_input_tokens": 32906,
-        "cache_creation_input_tokens": 780,
+        "output_tokens": 633,
+        "cache_read_input_tokens": 32897,
+        "cache_creation_input_tokens": 1081,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 780
+          "ephemeral_1h_input_tokens": 1081
         },
         "type": "message"
       }
@@ -40,31 +40,31 @@
   "modelUsage": {
     "claude-sonnet-5-5": {
       "inputTokens": 4,
-      "outputTokens": 677,
-      "cacheReadInputTokens": 44276,
-      "cacheCreationInputTokens": 22316,
+      "outputTokens": 738,
+      "cacheReadInputTokens": 45437,
+      "cacheCreationInputTokens": 21438,
       "webSearchRequests": 0,
-      "costUSD": 0.10046959999999999,
+      "costUSD": 0.0976837,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
       "thinkingTokens": 0,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 22316,
+      "cacheCreationEphemeral1hInputTokens": 21438,
       "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     },
     "claude-opus-5-5": {
       "inputTokens": 25,
-      "outputTokens": 12939,
-      "cacheReadInputTokens": 570786,
-      "cacheCreationInputTokens": 61699,
+      "outputTokens": 10789,
+      "cacheReadInputTokens": 543443,
+      "cacheCreationInputTokens": 56130,
       "webSearchRequests": 0,
-      "costUSD": 0.6815321999999999,
+      "costUSD": 0.6052186,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 3138,
-      "cacheCreationEphemeral5mInputTokens": 61699,
+      "thinkingTokens": 3157,
+      "cacheCreationEphemeral5mInputTokens": 56130,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
@@ -104,14 +104,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "`phrases.yaml` is built for the national route (United States, area 2840). The skill's log shows `result: DONE` and `coverage: complete`. DataForSEO cost $0 because the keyword ideas from an earlier run were reused.\n\n**Head terms:**\n\n| Page | Head term | Grouped volume |\n|---|---|---|\n| Homepage | payroll services for small business | |\n| Payroll processing | payroll services for small business | 58,390 |\n| Employee onboarding | employee onboarding | 38,090 - 33,100 (bare \"onboarding\" moved to unfit) |\n| Payroll tax filing | payroll tax filing | 570 |\n| Construction contractors | construction payroll services | 310 |\n| Restaurants | payroll processing for restaurants | 150 |\n\n**Calls to review:**\n1. 159 of the 302 candidate terms are marked unfit. They include brands, how-to terms, IRS form lookups, international and household payroll, and \"near me\" terms.\n2. The skill has no rule on \"near me\" terms. I treated them as local intent, which doesn't fit a national brand.\n3. The first build made bare \"onboarding\" (33,100) the homepage term and \"payroll payroll services\" the processing head. I moved both to unfit, plus \"restaurant payroll process\", and rebuilt. The grouping check printed `ok` both times.\n4. The tax filing entry is flagged `unknown_volume` because at least one of its terms has no volume data.\n\nFiles:\n- `/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`\n- `/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-16-national-keyword-research.md`",
-  "ttft_ms": 2714,
+  "result": "Keyword research finished with result DONE. `check-groups.ts` printed `ok` and `build-phrases.ts` exited 0. DataForSEO cost $0 because the keyword ideas came from a saved answer.\n\n**Result**\n- Area: United States (location code 2840).\n- 302 candidate terms: 142 went into five offering groups and 160 were marked unfit.\n- Homepage term: \"payroll services for small business\".\n\n| Offering page | Head term | Grouped volume |\n|---|---|---|\n| payroll-processing | payroll services for small business | 51,960 |\n| employee-onboarding | employee onboarding | 4,690 |\n| payroll-tax-filing | payroll tax filing | 430 |\n| construction-contractors | construction payroll services | 310 |\n| restaurants | payroll processing for restaurants | 10 |\n\n**Findings**\n- F1: The first grouping passed the check but picked bad head terms. I moved the bad terms to unfit, reran the check (`ok`) and rebuilt. Both rounds are in the log.\n  - Bare \"onboarding\" had become the homepage term.\n  - Garbled \"payroll payroll services\" headed payroll processing.\n  - The do-it-yourself form term \"quarterly 941 reports\" headed tax filing.\n- F2: The business record says the service area is NY, NJ and PA. The plan script ignored that, used the whole United States, and marked it `location_honored: false`. Someone needs to decide whether a national search area is right for this client.\n- F3: The restaurants page has almost no search demand: one term at volume 10. Construction contractors is also thin at 310.\n\n**Files**\n- Phrases: `/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`\n- Log: `/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-16-national-keyword-research.md`",
+  "ttft_ms": 1723,
   "type": "result",
-  "duration_ms": 121796,
-  "uuid": "630b42fe-7fa1-4b30-bf4e-4c34c598bc3a",
-  "ttft_stream_ms": 2325,
+  "duration_ms": 106570,
+  "uuid": "7996f639-5792-4889-a49b-8c2f904ca081",
+  "ttft_stream_ms": 1318,
   "time_to_request_ms": 89,
-  "first_content_frame_ms": 2325,
+  "first_content_frame_ms": 1318,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-11-25T10:02:54.606Z"

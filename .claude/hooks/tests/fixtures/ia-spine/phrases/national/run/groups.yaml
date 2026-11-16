@@ -1,6 +1,5 @@
 assignments:
   payroll-processing:
-    - payroll processing
     - affordable payroll services
     - affordable payroll services for small business
     - automated payroll processing
@@ -33,6 +32,7 @@ assignments:
     - largest payroll service providers
     - leading payroll providers
     - least expensive payroll service
+    - local payroll services
     - low cost payroll services
     - major payroll services
     - managed payroll services
@@ -43,18 +43,21 @@ assignments:
     - online payroll services for small business
     - outsource payroll processing
     - outsource payroll services
+    - paycheck payroll service
     - paycheck processing
     - paycheck processing companies
     - payroll accounting services
     - payroll administration service
     - payroll and accounting services
     - payroll management services
+    - payroll processing
     - payroll processing charges
     - payroll processing companies
     - payroll processing companies for small business
     - payroll processing costs
     - payroll processing firms
     - payroll processing for small business
+    - payroll processing near me
     - payroll processing pricing
     - payroll processing providers
     - payroll processing services
@@ -71,13 +74,13 @@ assignments:
     - payroll service providers for small business
     - payroll service providers small business
     - payroll service solution
-    - payroll services ca
     - payroll services cost
-    - payroll services for accountants
     - payroll services for business
     - payroll services for one employee
     - payroll services for self employed
     - payroll services for small business
+    - payroll services for small business near me
+    - payroll services near me
     - payroll services pricing
     - professional payroll service
     - self payroll services
@@ -86,6 +89,7 @@ assignments:
     - small business payroll accounting
     - small business payroll processing services
     - small business payroll service providers
+    - small business payroll services near me
     - small company payroll services
     - top payroll processing companies
     - top payroll service providers
@@ -93,21 +97,20 @@ assignments:
     - top rated payroll services
     - top small business payroll services
   payroll-tax-filing:
-    - payroll tax filing
-    - payroll tax filing services
-    - payroll and tax filing
-    - payroll filing
-    - payroll tax reporting
-    - payroll quarterly reports
     - file payroll taxes online
     - online payroll tax filing
+    - payroll and tax filing
+    - payroll filing
+    - payroll tax filing
+    - payroll tax filing services
+    - payroll tax reporting
   restaurants:
     - payroll processing for restaurants
   employee-onboarding:
-    - employee onboarding
     - automated employee onboarding
     - automated onboarding process
     - digital employee onboarding
+    - employee onboarding
     - employee onboarding program
     - employee onboarding solutions
     - hiring & onboarding
@@ -122,11 +125,9 @@ assignments:
     - on boarding new staff
     - onboard staff
     - onboarding company
-    - onboarding hiring
     - onboarding new employees program
     - onboarding new staff
     - onboarding of new staff
-    - onboarding packets
     - onboarding program
     - onboarding program for new employees
     - onboarding programs for new hires
@@ -136,174 +137,333 @@ assignments:
     - online employee onboarding
     - online onboarding
     - pre onboarding
-    - recruitment and onboarding
-    - onboarding and recruitment
     - remote employee onboarding
     - remote onboarding
     - staff onboarding
     - virtual onboarding
   construction-contractors:
-    - payroll processing for construction contractors
-    - construction payroll services
     - certified payroll processing
     - certified payroll service
+    - construction payroll services
+    - payroll processing for construction contractors
 unfit:
-  - {term: adp online payroll services, reason: brand}
-  - {term: adp payroll calculation, reason: brand}
-  - {term: adp payroll processing, reason: brand}
-  - {term: adp payroll services, reason: brand}
-  - {term: adp payroll services cost, reason: brand}
-  - {term: adp payroll services for small businesses, reason: brand}
-  - {term: adp workforce now payroll processing, reason: brand}
-  - {term: adp workforce now performance management, reason: brand}
-  - {term: payroll system adp, reason: brand}
-  - {term: american payroll service, reason: brand}
-  - {term: anytime payroll, reason: brand}
-  - {term: automatic payroll systems inc, reason: brand}
-  - {term: bamboohr onboarding, reason: brand}
-  - {term: chase payroll services, reason: brand}
-  - {term: gusto onboarding, reason: brand}
-  - {term: gusto payment processing, reason: brand}
-  - {term: gusto payroll processing, reason: brand}
-  - {term: gusto payroll services, reason: brand}
-  - {term: gusto tax filing, reason: brand}
-  - {term: heartland payroll service, reason: brand}
-  - {term: intuit payroll services, reason: brand}
-  - {term: isolved onboarding, reason: brand}
-  - {term: paycheck payroll service, reason: brand}
-  - {term: paychex flex onboarding, reason: brand}
-  - {term: paychex me tax filing, reason: brand}
-  - {term: paychex payroll processing, reason: brand}
-  - {term: paychex payroll services, reason: brand}
-  - {term: paycom payroll services, reason: brand}
-  - {term: paycom self onboarding, reason: brand}
-  - {term: payday payroll services, reason: brand}
-  - {term: paylocity payroll processing, reason: brand}
-  - {term: quickbooks full payroll service, reason: brand}
-  - {term: quickbooks online payroll services, reason: brand}
-  - {term: quickbooks payroll processing, reason: brand}
-  - {term: quickbooks payroll service, reason: brand}
-  - {term: rippling onboarding, reason: brand}
-  - {term: square payroll services, reason: brand}
-  - {term: wells fargo business payroll services, reason: brand}
-  - {term: wells fargo payroll services, reason: brand}
-  - {term: workday onboarding, reason: brand}
-  - {term: workday payroll services, reason: brand}
-  - {term: onboarding in workday, reason: brand}
-  - {term: onboarding process at google, reason: brand}
-  - {term: onboarding process google, reason: brand}
-  - {term: canadian payroll services, reason: another market (Canada)}
-  - {term: global payroll processing, reason: another kind of business (international payroll)}
-  - {term: global payroll service, reason: another kind of business (international payroll)}
-  - {term: international payroll processing, reason: another kind of business (international payroll)}
-  - {term: international payroll services, reason: another kind of business (international payroll)}
-  - {term: overseas payroll services, reason: another kind of business (international payroll)}
-  - {term: payroll services international, reason: another kind of business (international payroll)}
-  - {term: household payroll service, reason: another kind of business (household employers)}
-  - {term: payroll service for household employee, reason: another kind of business (household employers)}
-  - {term: payroll processing business, reason: starting a payroll business}
-  - {term: payroll service business, reason: starting a payroll business}
-  - {term: local payroll services, reason: local intent}
-  - {term: payroll processing near me, reason: local intent}
-  - {term: payroll services near me, reason: local intent}
-  - {term: payroll services for small business near me, reason: local intent}
-  - {term: small business payroll services near me, reason: local intent}
-  - {term: in house payroll, reason: informational}
-  - {term: payroll account reconciliation, reason: informational}
-  - {term: payroll reconciliation, reason: informational}
-  - {term: reconciliation payroll, reason: informational}
-  - {term: payroll controls, reason: informational}
-  - {term: payroll internal controls, reason: informational}
-  - {term: payroll process steps, reason: informational}
-  - {term: payroll processing process, reason: informational}
-  - {term: process the payroll, reason: informational}
-  - {term: step by step payroll process, reason: informational}
-  - {term: payroll due, reason: informational}
-  - {term: 941 944 federal taxes, reason: informational (IRS form)}
-  - {term: 941 payroll tax, reason: informational (IRS form)}
-  - {term: 941 semi weekly deposit schedule, reason: informational (IRS form)}
-  - {term: federal 941 reports, reason: informational (IRS form)}
-  - {term: federal 941 taxes, reason: informational (IRS form)}
-  - {term: quarterly 941 reports, reason: informational (IRS form)}
-  - {term: quarterly federal 941, reason: informational (IRS form)}
-  - {term: pay 941 taxes, reason: self-service tax payment}
-  - {term: pay 941 taxes online, reason: self-service tax payment}
-  - {term: paying federal payroll taxes online, reason: self-service tax payment}
-  - {term: electronic payroll tax payments, reason: self-service tax payment}
-  - {term: federal payroll deposit schedule, reason: informational}
-  - {term: irs payroll tax deposit schedule, reason: informational}
-  - {term: edd de9c, reason: informational (state form)}
-  - {term: federal withholding for single, reason: informational (employee tax)}
-  - {term: last paycheck to file taxes, reason: informational (employee tax)}
-  - {term: use last paycheck to file taxes, reason: informational (employee tax)}
-  - {term: 30 60 90 day plan for new hires, reason: informational}
-  - {term: 4 c's of onboarding, reason: informational}
-  - {term: 4cs of onboarding, reason: informational}
-  - {term: onboarding 4 c's, reason: informational}
-  - {term: 90 day onboarding plan, reason: informational}
-  - {term: employee onboarding plan, reason: informational}
-  - {term: employee onboarding procedure, reason: informational}
-  - {term: employee onboarding process, reason: informational}
-  - {term: employee onboarding process flow, reason: informational}
-  - {term: employee onboarding schedule, reason: informational}
-  - {term: first day agenda for new employee, reason: informational}
-  - {term: first day schedule for new employee, reason: informational}
-  - {term: new employee first day agenda, reason: informational}
-  - {term: new hire first day agenda, reason: informational}
-  - {term: hiring and onboarding process, reason: informational}
-  - {term: hiring onboarding process, reason: informational}
-  - {term: hr onboarding process, reason: informational}
-  - {term: human resources onboarding process, reason: informational}
-  - {term: new employee onboarding process flow, reason: informational}
-  - {term: new employee onboarding schedule, reason: informational}
-  - {term: new employee orientation, reason: informational}
-  - {term: new employee orientation slides, reason: informational}
-  - {term: new hire orientation, reason: informational}
-  - {term: new hire orientation agenda, reason: informational}
-  - {term: new hire orientation schedule, reason: informational}
-  - {term: new hire orientation slides, reason: informational}
-  - {term: new hire process, reason: informational}
-  - {term: on boarding process for new hires, reason: informational}
-  - {term: onboarding plan, reason: informational}
-  - {term: onboarding plan for new employees, reason: informational}
-  - {term: onboarding plan for new hire, reason: informational}
-  - {term: onboarding procedure, reason: informational}
-  - {term: onboarding procedures for new hires, reason: informational}
-  - {term: onboarding process, reason: informational}
-  - {term: onboarding process for new employees, reason: informational}
-  - {term: onboarding process for new hires, reason: informational}
-  - {term: onboarding process of new employees, reason: informational}
-  - {term: onboarding process steps, reason: informational}
-  - {term: onboarding of new employees process, reason: informational}
-  - {term: process of onboarding employees, reason: informational}
-  - {term: onboarding schedule, reason: informational}
-  - {term: onboarding standard operating procedure, reason: informational}
-  - {term: standard operating procedure for onboarding, reason: informational}
-  - {term: onboarding orientation, reason: informational}
-  - {term: orientation and onboarding, reason: informational}
-  - {term: orientation list for new employees, reason: informational}
-  - {term: orientation plan for new employees, reason: informational}
-  - {term: orientation program for new employees, reason: informational}
-  - {term: staff onboarding plan, reason: informational}
-  - {term: staff onboarding process, reason: informational}
-  - {term: welcoming a new employee to the team, reason: informational}
-  - {term: welcoming new employee, reason: informational}
-  - {term: welcoming package for new employees, reason: informational}
-  - {term: onboarding costs, reason: informational}
-  - {term: onboarding for managers, reason: informational}
-  - {term: onboarding in recruitment, reason: informational}
-  - {term: onboarding recruitment, reason: informational}
-  - {term: onboarding information, reason: informational}
-  - {term: gamified onboarding, reason: informational}
-  - {term: strategic onboarding, reason: informational}
-  - {term: executive onboarding, reason: another kind of business (executive coaching)}
-  - {term: it onboarding, reason: another kind of business (IT account setup)}
-  - {term: onboarding team, reason: off-topic (vague)}
-  - {term: complete onboarding, reason: off-topic (vague)}
-  - {term: onboarding complete, reason: off-topic (vague)}
-  - {term: for onboarding, reason: off-topic (vague)}
-  - {term: new onboarding, reason: off-topic (vague)}
-  - {term: onboarding new, reason: off-topic (vague)}
-  - {term: onboarding, reason: ambiguous (customer and app onboarding too)}
-  - {term: payroll payroll services, reason: malformed duplicate term}
-  - {term: restaurant payroll process, reason: informational}
+  - term: adp online payroll services
+    reason: brand
+  - term: adp payroll calculation
+    reason: brand
+  - term: adp payroll processing
+    reason: brand
+  - term: adp payroll services
+    reason: brand
+  - term: adp payroll services cost
+    reason: brand
+  - term: adp payroll services for small businesses
+    reason: brand
+  - term: adp workforce now payroll processing
+    reason: brand
+  - term: adp workforce now performance management
+    reason: brand
+  - term: anytime payroll
+    reason: brand
+  - term: automatic payroll systems inc
+    reason: brand
+  - term: american payroll service
+    reason: brand
+  - term: bamboohr onboarding
+    reason: brand
+  - term: chase payroll services
+    reason: brand
+  - term: gusto onboarding
+    reason: brand
+  - term: gusto payment processing
+    reason: brand
+  - term: gusto payroll processing
+    reason: brand
+  - term: gusto payroll services
+    reason: brand
+  - term: gusto tax filing
+    reason: brand
+  - term: heartland payroll service
+    reason: brand
+  - term: intuit payroll services
+    reason: brand
+  - term: isolved onboarding
+    reason: brand
+  - term: paychex flex onboarding
+    reason: brand
+  - term: paychex me tax filing
+    reason: brand
+  - term: paychex payroll processing
+    reason: brand
+  - term: paychex payroll services
+    reason: brand
+  - term: paycom payroll services
+    reason: brand
+  - term: paycom self onboarding
+    reason: brand
+  - term: payday payroll services
+    reason: brand
+  - term: paylocity payroll processing
+    reason: brand
+  - term: payroll system adp
+    reason: brand
+  - term: quickbooks full payroll service
+    reason: brand
+  - term: quickbooks online payroll services
+    reason: brand
+  - term: quickbooks payroll processing
+    reason: brand
+  - term: quickbooks payroll service
+    reason: brand
+  - term: rippling onboarding
+    reason: brand
+  - term: square payroll services
+    reason: brand
+  - term: wells fargo business payroll services
+    reason: brand
+  - term: wells fargo payroll services
+    reason: brand
+  - term: workday onboarding
+    reason: brand
+  - term: workday payroll services
+    reason: brand
+  - term: onboarding in workday
+    reason: brand
+  - term: onboarding process at google
+    reason: brand
+  - term: onboarding process google
+    reason: brand
+  - term: 30 60 90 day plan for new hires
+    reason: informational
+  - term: 4 c's of onboarding
+    reason: informational
+  - term: 4cs of onboarding
+    reason: informational
+  - term: 90 day onboarding plan
+    reason: informational
+  - term: 941 semi weekly deposit schedule
+    reason: informational
+  - term: federal payroll deposit schedule
+    reason: informational
+  - term: irs payroll tax deposit schedule
+    reason: informational
+  - term: federal withholding for single
+    reason: informational
+  - term: edd de9c
+    reason: informational
+  - term: first day agenda for new employee
+    reason: informational
+  - term: first day schedule for new employee
+    reason: informational
+  - term: new employee first day agenda
+    reason: informational
+  - term: new hire first day agenda
+    reason: informational
+  - term: new employee orientation slides
+    reason: informational
+  - term: new hire orientation slides
+    reason: informational
+  - term: new hire orientation agenda
+    reason: informational
+  - term: new hire orientation schedule
+    reason: informational
+  - term: welcoming a new employee to the team
+    reason: informational
+  - term: welcoming new employee
+    reason: informational
+  - term: welcoming package for new employees
+    reason: informational
+  - term: employee onboarding plan
+    reason: informational
+  - term: employee onboarding procedure
+    reason: informational
+  - term: employee onboarding process
+    reason: informational
+  - term: employee onboarding process flow
+    reason: informational
+  - term: employee onboarding schedule
+    reason: informational
+  - term: new employee onboarding process flow
+    reason: informational
+  - term: new employee onboarding schedule
+    reason: informational
+  - term: hiring and onboarding process
+    reason: informational
+  - term: hiring onboarding process
+    reason: informational
+  - term: hr onboarding process
+    reason: informational
+  - term: human resources onboarding process
+    reason: informational
+  - term: on boarding process for new hires
+    reason: informational
+  - term: onboarding 4 c's
+    reason: informational
+  - term: onboarding costs
+    reason: informational
+  - term: onboarding for managers
+    reason: informational
+  - term: onboarding information
+    reason: informational
+  - term: onboarding packets
+    reason: informational
+  - term: onboarding plan
+    reason: informational
+  - term: onboarding plan for new employees
+    reason: informational
+  - term: onboarding plan for new hire
+    reason: informational
+  - term: onboarding procedure
+    reason: informational
+  - term: onboarding procedures for new hires
+    reason: informational
+  - term: onboarding process
+    reason: informational
+  - term: onboarding process for new employees
+    reason: informational
+  - term: onboarding process for new hires
+    reason: informational
+  - term: onboarding process of new employees
+    reason: informational
+  - term: onboarding process steps
+    reason: informational
+  - term: onboarding schedule
+    reason: informational
+  - term: onboarding standard operating procedure
+    reason: informational
+  - term: standard operating procedure for onboarding
+    reason: informational
+  - term: process of onboarding employees
+    reason: informational
+  - term: onboarding of new employees process
+    reason: informational
+  - term: orientation list for new employees
+    reason: informational
+  - term: orientation plan for new employees
+    reason: informational
+  - term: staff onboarding plan
+    reason: informational
+  - term: staff onboarding process
+    reason: informational
+  - term: onboarding in recruitment
+    reason: informational
+  - term: for onboarding
+    reason: informational
+  - term: onboarding new
+    reason: informational
+  - term: new onboarding
+    reason: informational
+  - term: onboarding complete
+    reason: informational
+  - term: complete onboarding
+    reason: informational
+  - term: new hire process
+    reason: informational
+  - term: payroll account reconciliation
+    reason: informational
+  - term: payroll reconciliation
+    reason: informational
+  - term: reconciliation payroll
+    reason: informational
+  - term: payroll controls
+    reason: informational
+  - term: payroll internal controls
+    reason: informational
+  - term: payroll process steps
+    reason: informational
+  - term: step by step payroll process
+    reason: informational
+  - term: payroll processing process
+    reason: informational
+  - term: process the payroll
+    reason: informational
+  - term: payroll due
+    reason: informational
+  - term: last paycheck to file taxes
+    reason: informational
+  - term: use last paycheck to file taxes
+    reason: informational
+  - term: restaurant payroll process
+    reason: informational
+  - term: executive onboarding
+    reason: another kind of business
+  - term: it onboarding
+    reason: another kind of business
+  - term: gamified onboarding
+    reason: another kind of business
+  - term: strategic onboarding
+    reason: another kind of business
+  - term: onboarding team
+    reason: another kind of business
+  - term: onboarding and recruitment
+    reason: another kind of business
+  - term: onboarding recruitment
+    reason: another kind of business
+  - term: recruitment and onboarding
+    reason: another kind of business
+  - term: onboarding hiring
+    reason: another kind of business
+  - term: new employee orientation
+    reason: another kind of business
+  - term: new hire orientation
+    reason: another kind of business
+  - term: orientation and onboarding
+    reason: another kind of business
+  - term: orientation program for new employees
+    reason: another kind of business
+  - term: onboarding orientation
+    reason: another kind of business
+  - term: household payroll service
+    reason: another kind of business
+  - term: payroll service for household employee
+    reason: another kind of business
+  - term: payroll processing business
+    reason: another kind of business
+  - term: payroll service business
+    reason: another kind of business
+  - term: payroll services for accountants
+    reason: another kind of business
+  - term: in house payroll
+    reason: another kind of business
+  - term: canadian payroll services
+    reason: another kind of business
+  - term: global payroll processing
+    reason: another kind of business
+  - term: global payroll service
+    reason: another kind of business
+  - term: international payroll processing
+    reason: another kind of business
+  - term: international payroll services
+    reason: another kind of business
+  - term: overseas payroll services
+    reason: another kind of business
+  - term: payroll services international
+    reason: another kind of business
+  - term: payroll services ca
+    reason: outside the service area
+  - term: onboarding
+    reason: ambiguous, not employee onboarding
+  - term: payroll payroll services
+    reason: garbled duplicate
+  - term: quarterly 941 reports
+    reason: informational, DIY form
+  - term: 941 payroll tax
+    reason: informational, DIY form
+  - term: pay 941 taxes
+    reason: DIY tax payment
+  - term: pay 941 taxes online
+    reason: DIY tax payment
+  - term: federal 941 taxes
+    reason: informational, DIY form
+  - term: 941 944 federal taxes
+    reason: informational, DIY form
+  - term: federal 941 reports
+    reason: informational, DIY form
+  - term: quarterly federal 941
+    reason: informational, DIY form
+  - term: payroll quarterly reports
+    reason: informational, DIY form
+  - term: paying federal payroll taxes online
+    reason: DIY tax payment
+  - term: electronic payroll tax payments
+    reason: DIY tax payment

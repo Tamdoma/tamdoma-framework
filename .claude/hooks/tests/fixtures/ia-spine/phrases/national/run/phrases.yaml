@@ -9,166 +9,302 @@ offices:
       - service: payroll-processing
         head_term: payroll services for small business
         volume: 8100
-        grouped_volume: 48490
+        grouped_volume: 51960
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - payroll services for small business
-          - small company payroll services
-          - paycheck processing
-          - cloud based payroll services
-          - payroll processing
-          - payroll processing services
-          - payroll processor services
-          - corporate payroll service
-          - payroll service providers
-          - online payroll services
-          - outsource payroll services
-          - company payroll processing
-          - online payroll services for small business
-          - paycheck processing companies
-          - payroll processing companies
-          - payroll processing firms
-          - payroll processing providers
-          - payroll service solution
-          - small business online payroll services
-          - payroll processing for small business
-          - best payroll service for small business
-          - best payroll service for small company
-          - low cost payroll services
-          - payroll service companies
-          - automated payroll processing
-          - best payroll service
-          - best rated payroll services
-          - business payroll services
-          - leading payroll providers
-          - payroll services for business
-          - top rated payroll services
-          - automated payroll service
-          - full payroll service
-          - full service payroll services
-          - managed payroll services
-          - outsource payroll processing
-          - payroll management services
-          - payroll services cost
-          - payroll services pricing
-          - hr and payroll service
-          - hr payroll services
-          - payroll processing services for small business
-          - payroll service for 1 employee
-          - payroll services for one employee
-          - single employee payroll service
-          - small business payroll processing services
-          - complete payroll service
-          - payroll administration service
-          - self payroll services
-          - best business payroll services
-          - online payroll processing
-          - payroll processing charges
-          - payroll processing costs
-          - payroll processing pricing
-          - payroll service bureau
-          - automated payroll system
-          - cost of payroll services for small business
-          - employee payroll services
-          - payroll processing system
-          - professional payroll service
-          - affordable payroll services
-          - payroll accounting services
-          - payroll and accounting services
-          - best online payroll services for small business
-          - payroll processing solutions
-          - payroll service providers for small business
-          - payroll service providers small business
-          - payroll services ca
-          - payroll services for self employed
-          - small business payroll service providers
-          - best online payroll services
-          - complete payroll processing
-          - major payroll services
-          - payroll processing companies for small business
-          - payroll service for independent contractors
-          - payroll service for sole proprietorship
-          - payroll services for accountants
-          - top payroll service providers
-          - top payroll services
-          - top small business payroll services
-          - automatic payroll systems
-          - cloud payroll service
-          - easy payroll for small business
-          - largest payroll service providers
-          - multi state payroll processing
-          - small business payroll accounting
-          - top payroll processing companies
-          - affordable payroll services for small business
-          - best payroll service for one employee
-          - employee payroll system
-          - least expensive payroll service
-          - online payroll services for one employee
+          - term: payroll services for small business
+            volume: 8100
+          - term: small company payroll services
+            volume: 8100
+          - term: paycheck processing
+            volume: 5400
+          - term: cloud based payroll services
+            volume: 3600
+          - term: payroll processing
+            volume: 2900
+          - term: payroll processing services
+            volume: 2900
+          - term: payroll processor services
+            volume: 2900
+          - term: payroll services near me
+            volume: 2900
+          - term: corporate payroll service
+            volume: 2400
+          - term: payroll service providers
+            volume: 2400
+          - term: online payroll services
+            volume: 1600
+          - term: outsource payroll services
+            volume: 1600
+          - term: company payroll processing
+            volume: 1300
+          - term: online payroll services for small business
+            volume: 1300
+          - term: paycheck processing companies
+            volume: 1300
+          - term: payroll processing companies
+            volume: 1300
+          - term: payroll processing firms
+            volume: 1300
+          - term: payroll processing providers
+            volume: 1300
+          - term: payroll service solution
+            volume: 1300
+          - term: small business online payroll services
+            volume: 1300
+          - term: payroll processing for small business
+            volume: 1000
+          - term: best payroll service for small business
+            volume: 880
+          - term: best payroll service for small company
+            volume: 880
+          - term: low cost payroll services
+            volume: 880
+          - term: payroll service companies
+            volume: 880
+          - term: automated payroll processing
+            volume: 720
+          - term: best payroll service
+            volume: 720
+          - term: best rated payroll services
+            volume: 720
+          - term: business payroll services
+            volume: 720
+          - term: leading payroll providers
+            volume: 720
+          - term: payroll services for business
+            volume: 720
+          - term: top rated payroll services
+            volume: 720
+          - term: automated payroll service
+            volume: 590
+          - term: payroll services for small business near me
+            volume: 480
+          - term: small business payroll services near me
+            volume: 480
+          - term: full payroll service
+            volume: 390
+          - term: full service payroll services
+            volume: 390
+          - term: managed payroll services
+            volume: 390
+          - term: outsource payroll processing
+            volume: 390
+          - term: payroll management services
+            volume: 390
+          - term: payroll services cost
+            volume: 390
+          - term: payroll services pricing
+            volume: 390
+          - term: hr and payroll service
+            volume: 320
+          - term: hr payroll services
+            volume: 320
+          - term: payroll processing services for small business
+            volume: 320
+          - term: payroll service for 1 employee
+            volume: 320
+          - term: payroll services for one employee
+            volume: 320
+          - term: single employee payroll service
+            volume: 320
+          - term: small business payroll processing services
+            volume: 320
+          - term: complete payroll service
+            volume: 260
+          - term: payroll administration service
+            volume: 260
+          - term: self payroll services
+            volume: 260
+          - term: best business payroll services
+            volume: 210
+          - term: online payroll processing
+            volume: 210
+          - term: payroll processing charges
+            volume: 210
+          - term: payroll processing costs
+            volume: 210
+          - term: payroll processing pricing
+            volume: 210
+          - term: payroll service bureau
+            volume: 170
+          - term: automated payroll system
+            volume: 140
+          - term: cost of payroll services for small business
+            volume: 140
+          - term: employee payroll services
+            volume: 140
+          - term: payroll processing system
+            volume: 140
+          - term: professional payroll service
+            volume: 140
+          - term: affordable payroll services
+            volume: 110
+          - term: payroll accounting services
+            volume: 110
+          - term: payroll and accounting services
+            volume: 110
+          - term: best online payroll services for small business
+            volume: 90
+          - term: local payroll services
+            volume: 90
+          - term: payroll processing near me
+            volume: 90
+          - term: payroll processing solutions
+            volume: 90
+          - term: payroll service providers for small business
+            volume: 90
+          - term: payroll service providers small business
+            volume: 90
+          - term: payroll services for self employed
+            volume: 90
+          - term: small business payroll service providers
+            volume: 90
+          - term: best online payroll services
+            volume: 70
+          - term: complete payroll processing
+            volume: 70
+          - term: major payroll services
+            volume: 70
+          - term: paycheck payroll service
+            volume: 70
+          - term: payroll processing companies for small business
+            volume: 70
+          - term: payroll service for independent contractors
+            volume: 70
+          - term: payroll service for sole proprietorship
+            volume: 70
+          - term: top payroll service providers
+            volume: 70
+          - term: top payroll services
+            volume: 70
+          - term: top small business payroll services
+            volume: 70
+          - term: automatic payroll systems
+            volume: 50
+          - term: cloud payroll service
+            volume: 50
+          - term: easy payroll for small business
+            volume: 50
+          - term: largest payroll service providers
+            volume: 50
+          - term: multi state payroll processing
+            volume: 50
+          - term: small business payroll accounting
+            volume: 50
+          - term: top payroll processing companies
+            volume: 50
+          - term: affordable payroll services for small business
+            volume: 40
+          - term: best payroll service for one employee
+            volume: 40
+          - term: employee payroll system
+            volume: 40
+          - term: least expensive payroll service
+            volume: 40
+          - term: online payroll services for one employee
+            volume: 40
       - service: employee-onboarding
         head_term: employee onboarding
         volume: 1000
-        grouped_volume: 4990
+        grouped_volume: 4690
         city_phrase: false
         pinned: false
         unsure: []
         terms:
-          - employee onboarding
-          - new employee onboarding
-          - on boarding new staff
-          - onboarding new staff
-          - onboarding of new staff
-          - new hire onboarding
-          - hr and onboarding
-          - hr onboarding
-          - human resources onboarding
-          - employee onboarding program
-          - onboarding packets
-          - onboarding program
-          - onboarding remote
-          - remote onboarding
-          - new hire tracking
-          - onboarding workflow
-          - pre onboarding
-          - automated employee onboarding
-          - onboard staff
-          - onboarding and recruitment
-          - onboarding company
-          - onboarding remote workers
-          - online onboarding
-          - recruitment and onboarding
-          - remote employee onboarding
-          - automated onboarding process
-          - hiring & onboarding
-          - hiring and onboarding
-          - onboarding hiring
-          - onboarding programs for new hires
-          - staff onboarding
-          - virtual onboarding
-          - digital employee onboarding
-          - new staff onboard
-          - onboarding program for new employees
-          - online employee onboarding
-          - employee onboarding solutions
-          - onboarding new employees program
+          - term: employee onboarding
+            volume: 1000
+          - term: new employee onboarding
+            volume: 720
+          - term: on boarding new staff
+            volume: 720
+          - term: onboarding new staff
+            volume: 720
+          - term: onboarding of new staff
+            volume: 720
+          - term: new hire onboarding
+            volume: 480
+          - term: hr and onboarding
+            volume: 390
+          - term: hr onboarding
+            volume: 390
+          - term: human resources onboarding
+            volume: 390
+          - term: employee onboarding program
+            volume: 210
+          - term: onboarding program
+            volume: 170
+          - term: onboarding remote
+            volume: 170
+          - term: remote onboarding
+            volume: 140
+          - term: new hire tracking
+            volume: 110
+          - term: onboarding workflow
+            volume: 110
+          - term: pre onboarding
+            volume: 110
+          - term: automated employee onboarding
+            volume: 90
+          - term: onboard staff
+            volume: 90
+          - term: onboarding company
+            volume: 90
+          - term: onboarding remote workers
+            volume: 90
+          - term: online onboarding
+            volume: 90
+          - term: remote employee onboarding
+            volume: 90
+          - term: automated onboarding process
+            volume: 70
+          - term: hiring & onboarding
+            volume: 70
+          - term: hiring and onboarding
+            volume: 70
+          - term: onboarding programs for new hires
+            volume: 70
+          - term: staff onboarding
+            volume: 70
+          - term: virtual onboarding
+            volume: 70
+          - term: digital employee onboarding
+            volume: 50
+          - term: new staff onboard
+            volume: 50
+          - term: onboarding program for new employees
+            volume: 50
+          - term: online employee onboarding
+            volume: 50
+          - term: employee onboarding solutions
+            volume: 40
+          - term: onboarding new employees program
+            volume: 40
       - service: payroll-tax-filing
         head_term: payroll tax filing
         volume: 140
-        grouped_volume: 570
+        grouped_volume: 430
         city_phrase: false
         pinned: false
         unsure:
           - unknown_volume
         terms:
-          - payroll and tax filing
-          - payroll quarterly reports
-          - payroll tax filing
-          - payroll tax filing services
-          - payroll filing
-          - payroll tax reporting
-          - file payroll taxes online
-          - online payroll tax filing
+          - term: payroll and tax filing
+            volume: 140
+          - term: payroll tax filing
+            volume: 140
+          - term: payroll tax filing services
+            volume: 110
+          - term: payroll filing
+            volume: 90
+          - term: payroll tax reporting
+            volume: 50
+          - term: file payroll taxes online
+            volume: 40
+          - term: online payroll tax filing
+            volume: 40
       - service: construction-contractors
         head_term: construction payroll services
         volume: 170
@@ -177,10 +313,14 @@ offices:
         pinned: false
         unsure: []
         terms:
-          - construction payroll services
-          - certified payroll service
-          - certified payroll processing
-          - payroll processing for construction contractors
+          - term: construction payroll services
+            volume: 170
+          - term: certified payroll service
+            volume: 90
+          - term: certified payroll processing
+            volume: 50
+          - term: payroll processing for construction contractors
+            volume: null
       - service: restaurants
         head_term: payroll processing for restaurants
         volume: 10
@@ -189,7 +329,8 @@ offices:
         pinned: false
         unsure: []
         terms:
-          - payroll processing for restaurants
+          - term: payroll processing for restaurants
+            volume: 10
 homepage:
   term: payroll services for small business
   region: null
