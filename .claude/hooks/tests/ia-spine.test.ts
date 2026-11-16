@@ -1798,7 +1798,10 @@ describe('stage 3: reads', () => {
     const lengths: number[] = [];
     for (const read of reads) {
       expect(read.results.some((result: SavedResult) => result.page === 1) && read.results.some((result: SavedResult) => result.page === 2), `${read.id}: pages 1 and 2`).toBe(true);
-      expect(read.results.map((result: SavedResult) => result.position)).toEqual(read.results.map((_: SavedResult, index: number) => index + 1));
+      for (const page of [1, 2] as const) {
+        const onPage = read.results.filter((result: SavedResult) => result.page === page);
+        expect(onPage.map((result: SavedResult) => result.position), `${read.id}: page ${page} positions`).toEqual(onPage.map((_: SavedResult, index: number) => (page - 1) * 10 + index + 1));
+      }
       expect(read.titles?.length, `${read.id}: one title per result`).toBe(read.results.length);
       for (const title of read.titles ?? []) expect(title.trim(), read.id).not.toBe('');
       lengths.push(...read.results.map((result: SavedResult) => result.path.length));
