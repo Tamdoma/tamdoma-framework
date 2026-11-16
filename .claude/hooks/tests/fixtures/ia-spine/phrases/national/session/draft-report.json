@@ -2,7 +2,7 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "d91537ea-acd3-4077-ab8a-51496e670617",
+    "id": "033505c4-73ae-46b5-b643-43b2366d64f1",
     "mode": "blueprint",
     "skill": "arch-research-keywords",
     "inputs": {
@@ -10,7 +10,7 @@
     },
     "outputs": {
       "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/keywords/",
-      "log_path": "/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-15-national-keyword-research.md"
+      "log_path": "/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-16-national-keyword-research.md"
     },
     "blueprint": "national-brand-website",
     "phase": "keyword-research",

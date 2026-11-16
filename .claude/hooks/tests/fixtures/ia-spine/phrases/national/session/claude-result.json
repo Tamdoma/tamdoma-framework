@@ -1,13 +1,13 @@
 {
-  "duration_api_ms": 125328,
+  "duration_api_ms": 119516,
   "stop_reason": "end_turn",
-  "session_id": "fa3e1bf1-1af8-4bb3-abb5-a279789f42e8",
-  "total_cost_usd": 0.7294163,
+  "session_id": "576a135e-afdd-4070-ab06-fd0baec3a0c4",
+  "total_cost_usd": 0.7820017999999999,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 21743,
-    "cache_read_input_tokens": 43419,
-    "output_tokens": 614,
+    "cache_creation_input_tokens": 22316,
+    "cache_read_input_tokens": 44276,
+    "output_tokens": 677,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 21743,
+      "ephemeral_1h_input_tokens": 22316,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 509,
-        "cache_read_input_tokens": 30879,
-        "cache_creation_input_tokens": 3404,
+        "output_tokens": 572,
+        "cache_read_input_tokens": 32906,
+        "cache_creation_input_tokens": 780,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 3404
+          "ephemeral_1h_input_tokens": 780
         },
         "type": "message"
       }
@@ -40,31 +40,31 @@
   "modelUsage": {
     "claude-sonnet-5-5": {
       "inputTokens": 4,
-      "outputTokens": 614,
-      "cacheReadInputTokens": 43419,
-      "cacheCreationInputTokens": 21743,
+      "outputTokens": 677,
+      "cacheReadInputTokens": 44276,
+      "cacheCreationInputTokens": 22316,
       "webSearchRequests": 0,
-      "costUSD": 0.0974619,
+      "costUSD": 0.10046959999999999,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
       "thinkingTokens": 0,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 21743,
+      "cacheCreationEphemeral1hInputTokens": 22316,
       "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     },
     "claude-opus-5-5": {
       "inputTokens": 25,
-      "outputTokens": 13835,
-      "cacheReadInputTokens": 536222,
-      "cacheCreationInputTokens": 49582,
+      "outputTokens": 12939,
+      "cacheReadInputTokens": 570786,
+      "cacheCreationInputTokens": 61699,
       "webSearchRequests": 0,
-      "costUSD": 0.6319543999999998,
+      "costUSD": 0.6815321999999999,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 3727,
-      "cacheCreationEphemeral5mInputTokens": 49582,
+      "thinkingTokens": 3138,
+      "cacheCreationEphemeral5mInputTokens": 61699,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
@@ -104,14 +104,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "Keyword research is done. `phrases.yaml` has 6 pages: the homepage and 5 offering pages.\n\n- **Cost:** No new DataForSEO calls ran. The keyword ideas came from answers already saved in `answers/`, so the cost was $0.\n- **Grouping:** 135 of 302 candidate terms went to the five offerings. 167 were marked unfit.\n- **Corrections:** The first build picked two bad head terms, \"payroll payroll services\" and \"restaurant payroll process\". I moved both to unfit and rebuilt.\n\n| Page | Head term | Monthly searches |\n|---|---|---|\n| home | payroll services for small business | 8100 |\n| offering/payroll-processing | payroll services for small business | 8100 |\n| offering/payroll-tax-filing | payroll tax filing | 140 (estimate) |\n| offering/restaurants | payroll processing for restaurants | 10 |\n| offering/employee-onboarding | employee onboarding | 1000 |\n| offering/construction-contractors | construction payroll services | 170 |\n\n**Risks**\n1. The homepage and the payroll-processing page target the same head term. The build script chose this, and the two pages will compete for it.\n2. The restaurants page gets only 10 searches a month.\n\nFiles:\n- `/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`\n- `/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-15-national-keyword-research.md`",
-  "ttft_ms": 1448,
+  "result": "`phrases.yaml` is built for the national route (United States, area 2840). The skill's log shows `result: DONE` and `coverage: complete`. DataForSEO cost $0 because the keyword ideas from an earlier run were reused.\n\n**Head terms:**\n\n| Page | Head term | Grouped volume |\n|---|---|---|\n| Homepage | payroll services for small business | |\n| Payroll processing | payroll services for small business | 58,390 |\n| Employee onboarding | employee onboarding | 38,090 - 33,100 (bare \"onboarding\" moved to unfit) |\n| Payroll tax filing | payroll tax filing | 570 |\n| Construction contractors | construction payroll services | 310 |\n| Restaurants | payroll processing for restaurants | 150 |\n\n**Calls to review:**\n1. 159 of the 302 candidate terms are marked unfit. They include brands, how-to terms, IRS form lookups, international and household payroll, and \"near me\" terms.\n2. The skill has no rule on \"near me\" terms. I treated them as local intent, which doesn't fit a national brand.\n3. The first build made bare \"onboarding\" (33,100) the homepage term and \"payroll payroll services\" the processing head. I moved both to unfit, plus \"restaurant payroll process\", and rebuilt. The grouping check printed `ok` both times.\n4. The tax filing entry is flagged `unknown_volume` because at least one of its terms has no volume data.\n\nFiles:\n- `/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml`\n- `/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-16-national-keyword-research.md`",
+  "ttft_ms": 2714,
   "type": "result",
-  "duration_ms": 126915,
-  "uuid": "753ad3b9-037b-4065-82de-156fc74c5fcd",
-  "ttft_stream_ms": 961,
+  "duration_ms": 121796,
+  "uuid": "630b42fe-7fa1-4b30-bf4e-4c34c598bc3a",
+  "ttft_stream_ms": 2325,
   "time_to_request_ms": 89,
-  "first_content_frame_ms": 961,
+  "first_content_frame_ms": 2325,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-11-25T10:02:54.606Z"
