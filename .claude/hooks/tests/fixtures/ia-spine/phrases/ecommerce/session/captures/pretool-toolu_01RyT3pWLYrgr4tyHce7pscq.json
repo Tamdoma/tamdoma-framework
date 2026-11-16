@@ -1,0 +1,17 @@
+{
+  "session_id": "0fa1ecd3-3e62-4c56-b53a-95519e6bdfbe",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-a461693a-run-rzdRwu-ia-spine-phrases-ef7OHR-phrases-ecommerce-consumer/0fa1ecd3-3e62-4c56-b53a-95519e6bdfbe.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "160b1400-3303-476a-9ff3-ab491a5b71c3",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-research-keywords",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/keyword-research.json"
+  },
+  "tool_use_id": "toolu_01RyT3pWLYrgr4tyHce7pscq"
+}

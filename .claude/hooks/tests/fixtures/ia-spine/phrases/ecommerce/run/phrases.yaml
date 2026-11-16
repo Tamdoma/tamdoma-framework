@@ -6,80 +6,18 @@ offices:
   - office: United States
     read_place: United States
     services:
-      - service: black-tea
-        head_term: black tea
-        volume: 49500
-        unknown_volume: false
-        terms:
-          - black tea
-          - black tea for chai
-          - black tea blends
-          - loose leaf black tea
-          - chinese black tea
-          - black tea iced tea
-          - iced black tea
-      - service: green-tea
-        head_term: green tea
-        volume: 135000
-        unknown_volume: false
-        terms:
-          - green tea
-          - green tea green tea
-          - green tea and matcha
-          - green tea japanese
-          - loose leaf green tea
-          - best green tea
-          - best green tea to drink
-          - good green tea
-          - green tea chinese
-          - green tea leaves
-          - best green tea brand
-      - service: assam
-        head_term: assam
-        volume: 18100
-        unknown_volume: true
-        terms:
-          - assam tea
-          - assam
-          - assam black tea
-      - service: earl-grey
-        head_term: earl gray black tea
-        volume: 60500
-        unknown_volume: false
-        terms:
-          - earl gray black tea
-          - earl grey black tea
-          - earl grey tea
-          - earth grey tea
-          - ergray tea
-          - earl and grey
-          - earl gray te
-          - earl gray tea
-          - earl grey
-          - earl gray loose leaf tea
-          - earl gray tea loose leaf
-          - earl grey loose leaf tea
-          - loose leaf earl grey
-          - bergamot tea
-      - service: sencha
-        head_term: sencha green tea
-        volume: 27100
-        unknown_volume: false
-        terms:
-          - sencha green tea
-          - sencha tea
-          - sencha tea green tea
-          - sencha
-          - japanese sencha green tea
-          - sencha japanese tea
       - service: matcha
         head_term: matcha
         volume: 823000
-        unknown_volume: false
+        grouped_volume: 1342400
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - matcha
           - matcha powder
           - ceremonial grade matcha
+          - green tea and matcha
           - matcha tea
           - matcha green tea
           - high quality matcha
@@ -96,36 +34,184 @@ offices:
           - uji matcha
           - best matcha
           - matcha tea powder
+          - organic matcha
           - green tea powder
           - ceremonial matcha powder
+          - flavored matcha
           - matcha leaves
           - matcha tea leaves
           - premium matcha
+          - decaf matcha
+          - decaf matcha green tea
+          - decaffeinated matcha
+          - organic matcha powder
           - unsweetened matcha powder
           - japanese matcha powder
+      - service: green-tea
+        head_term: green tea
+        volume: 135000
+        grouped_volume: 445600
+        city_phrase: false
+        pinned: false
+        unsure:
+          - unknown_volume
+        terms:
+          - drinking green tea
+          - green tea
+          - green tea green tea
+          - hojicha
+          - green tea japanese
+          - jasmine tea
+          - decaf green tea
+          - decaffeinated green tea
+          - genmai tea
+          - genmaicha
+          - genmaicha green tea
+          - genmaicha tea
+          - loose leaf green tea
+          - jasmine green tea
+          - long jing
+          - long jing tea
+          - longjing
+          - longjing tea
+          - lung ching tea
+          - best green tea
+          - best green tea to drink
+          - good green tea
+          - hojicha powder
+          - organic green tea
+          - green tea chinese
+          - hojicha tea
+          - green tea leaves
+          - gunpowder green tea
+          - gunpowder tea
+          - green tea bags
+          - green tea tea bags
+          - gyokuro
+          - gyokuro green tea
+          - gyokuro tea
+          - maghrebi mint tea
+          - moroccan mint tea
+          - dragonwell
+          - cold brew green tea
+          - houjicha
+          - best green tea brand
+      - service: black-tea
+        head_term: black tea
+        volume: 49500
+        grouped_volume: 199500
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - black tea
+          - british breakfast tea
+          - english breakfast tea
+          - english morning tea
+          - darjeeling black tea
+          - lapsang
+          - lapsang souchong
+          - lapsang souchong black tea
+          - lapsang souchong tea
+          - lapsang tea
+          - souchong tea
+          - te lapsang souchong
+          - tea darjeeling
+          - ceylon teas
+          - irish breakfast
+          - pekoe
+          - black tea for chai
+          - orange pekoe
+          - orange pekoe tea
+          - black tea blends
+          - decaf black tea
+          - decaffeinated black tea
+          - loose leaf black tea
+          - chinese black tea
+          - irish breakfast tea
+          - black tea iced tea
+          - iced black tea
+          - black ceylon tea
+      - service: earl-grey
+        head_term: earl gray black tea
+        volume: 60500
+        grouped_volume: 110600
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - earl gray black tea
+          - earl grey black tea
+          - earl grey tea
+          - earth grey tea
+          - ergray tea
+          - earl and grey
+          - earl gray te
+          - earl gray tea
+          - earl grey
+          - decaf earl gray
+          - decaf earl grey
+          - decaf earl grey tea
+          - decaffeinated earl grey tea
+          - earl gray decaf tea
+          - earl gray tea decaf
+          - earl gray tea bags
+          - earl grey tea bags
+          - earl grey teabag
+          - earl gray loose leaf tea
+          - earl gray tea loose leaf
+          - earl grey loose leaf tea
+          - loose leaf earl grey
+          - bergamot tea
+      - service: assam
+        head_term: assam
+        volume: 18100
+        grouped_volume: 55100
+        city_phrase: false
+        pinned: false
+        unsure:
+          - unknown_volume
+        terms:
+          - assam tea
+          - assam
+          - assam black tea
+      - service: sencha
+        head_term: sencha green tea
+        volume: 27100
+        grouped_volume: 47300
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - sencha green tea
+          - sencha tea
+          - sencha tea green tea
+          - sencha
+          - japanese sencha green tea
+          - sencha japanese tea
 homepage:
   term: matcha
   region: null
-towns: []
+geo_areas: []
 pages:
   - page: home
     queries:
       - matcha
-  - page: offering/black-tea
-    queries:
-      - black tea
-  - page: offering/green-tea
-    queries:
-      - green tea
-  - page: offering/assam
-    queries:
-      - assam
-  - page: offering/earl-grey
-    queries:
-      - earl gray black tea
-  - page: offering/sencha
-    queries:
-      - sencha green tea
   - page: offering/matcha
     queries:
       - matcha
+  - page: offering/green-tea
+    queries:
+      - green tea
+  - page: offering/black-tea
+    queries:
+      - black tea
+  - page: offering/earl-grey
+    queries:
+      - earl gray black tea
+  - page: offering/assam
+    queries:
+      - assam
+  - page: offering/sencha
+    queries:
+      - sencha green tea

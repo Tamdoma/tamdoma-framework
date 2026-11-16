@@ -1,6 +1,6 @@
 {
   "$schema": "handoff-v1",
-  "id": "91bf307c-69f0-49f6-b904-bcc344e776f4",
+  "id": "dc10e9a5-fca8-42e1-b137-2921970c2c09",
   "mode": "blueprint",
   "skill": "arch-research-keywords",
   "inputs": {
@@ -8,7 +8,7 @@
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/keywords/",
-    "log_path": "/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-15-ecommerce-keyword-research.md"
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-research-keywords/2026-11-16-ecommerce-keyword-research.md"
   },
   "blueprint": "ecommerce-website",
   "phase": "keyword-research",

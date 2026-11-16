@@ -39,7 +39,8 @@ offices:
   - office: United States
     read_place: United States
     ads_location_code: 2840
+    city_phrases: []
 regions: []
 refused_regions: []
-towns: []
-unresolved_towns: []
+geo_areas: []
+head_terms: []
