@@ -70,117 +70,194 @@ offices:
     read_place: Buffalo,New York,United States
     ads_location_code: 1022764
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_phrases:
+      - slug: ants
+        term: ant control buffalo
+      - slug: bed-bugs
+        term: bed bug exterminator buffalo
+      - slug: bees
+        term: bee removal buffalo
+      - slug: cockroaches
+        term: cockroach exterminator buffalo
+      - slug: fleas
+        term: flea exterminator buffalo
+      - slug: flies
+        term: fly exterminator buffalo
+      - slug: mice
+        term: mouse control buffalo
+      - slug: mosquitoes
+        term: mosquito exterminator buffalo
+      - slug: rats
+        term: rat exterminator buffalo
+      - slug: rodents
+        term: rodent control buffalo
+      - slug: ticks
+        term: tick exterminator buffalo
+      - slug: wasps
+        term: wasp removal buffalo
   - office: niagara-falls-ny
     read_place: Niagara Falls,New York,United States
     ads_location_code: 1023197
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_phrases:
+      - slug: ants
+        term: ant control niagara falls
+      - slug: bed-bugs
+        term: bed bug exterminator niagara falls
+      - slug: bees
+        term: bee removal niagara falls
+      - slug: cockroaches
+        term: cockroach exterminator niagara falls
+      - slug: fleas
+        term: flea exterminator niagara falls
+      - slug: flies
+        term: fly exterminator niagara falls
+      - slug: mice
+        term: mouse control niagara falls
+      - slug: mosquitoes
+        term: mosquito exterminator niagara falls
+      - slug: rats
+        term: rat exterminator niagara falls
+      - slug: rodents
+        term: rodent control niagara falls
+      - slug: ticks
+        term: tick exterminator niagara falls
+      - slug: wasps
+        term: wasp removal niagara falls
   - office: sanborn-ny
     read_place: Sanborn,New York,United States
     ads_location_code: 1023340
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_phrases:
+      - slug: ants
+        term: ant control sanborn
+      - slug: bed-bugs
+        term: bed bug exterminator sanborn
+      - slug: bees
+        term: bee removal sanborn
+      - slug: cockroaches
+        term: cockroach exterminator sanborn
+      - slug: fleas
+        term: flea exterminator sanborn
+      - slug: flies
+        term: fly exterminator sanborn
+      - slug: mice
+        term: mouse control sanborn
+      - slug: mosquitoes
+        term: mosquito exterminator sanborn
+      - slug: rats
+        term: rat exterminator sanborn
+      - slug: rodents
+        term: rodent control sanborn
+      - slug: ticks
+        term: tick exterminator sanborn
+      - slug: wasps
+        term: wasp removal sanborn
 regions:
   - region: Western New York
     phrase: pest control western new york
 refused_regions:
   - region: Buffalo Niagara
     office_city: Buffalo
-towns:
+geo_areas:
   - office: buffalo-ny
-    town: Alden
-    read_place: Alden,New York,United States
-    uule: w+CAIQICIcQWxkZW4sTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Alden
+    ads_location_code: 9222454
+    location_type: Municipality
   - office: buffalo-ny
-    town: Amherst
-    read_place: Amherst,New York,United States
-    uule: w+CAIQICIeQW1oZXJzdCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Amherst
+    ads_location_code: 9199127
+    location_type: Municipality
   - office: buffalo-ny
-    town: Cheektowaga
-    read_place: Cheektowaga,New York,United States
-    uule: w+CAIQICIiQ2hlZWt0b3dhZ2EsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Cheektowaga
+    ads_location_code: 9051720
+    location_type: City
   - office: buffalo-ny
-    town: Clarence
-    read_place: Clarence,New York,United States
-    uule: w+CAIQICIfQ2xhcmVuY2UsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Clarence
+    ads_location_code: 1022809
+    location_type: Municipality
   - office: buffalo-ny
-    town: Depew
-    read_place: Depew,New York,United States
-    uule: w+CAIQICIcRGVwZXcsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Depew
+    ads_location_code: 1022858
+    location_type: City
   - office: buffalo-ny
-    town: East Aurora
-    read_place: East Aurora,New York,United States
-    uule: w+CAIQICIiRWFzdCBBdXJvcmEsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: East Aurora
+    ads_location_code: 1022869
+    location_type: City
   - office: buffalo-ny
-    town: Eden
-    read_place: Eden,New York,United States
-    uule: w+CAIQICIbRWRlbixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Eden
+    ads_location_code: 9259748
+    location_type: Municipality
   - office: buffalo-ny
-    town: Hamburg
-    read_place: Hamburg,New York,United States
-    uule: w+CAIQICIeSGFtYnVyZyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Hamburg
+    ads_location_code: 1022968
+    location_type: City
   - office: buffalo-ny
-    town: Kaisertown
-    read_place: Kaisertown,New York,United States
-    uule: w+CAIQICIhS2Fpc2VydG93bixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Kaisertown
+    ads_location_code: 9213458
+    location_type: Neighborhood
   - office: buffalo-ny
-    town: Kenmore
-    read_place: Kenmore,New York,United States
-    uule: w+CAIQICIeS2VubW9yZSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Kenmore
+    ads_location_code: 9052223
+    location_type: City
   - office: buffalo-ny
-    town: Lackawanna
-    read_place: Lackawanna,New York,United States
-    uule: w+CAIQICIhTGFja2F3YW5uYSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Lackawanna
+    ads_location_code: 9052253
+    location_type: City
   - office: buffalo-ny
-    town: Lancaster
-    read_place: Lancaster,New York,United States
-    uule: w+CAIQICIgTGFuY2FzdGVyLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: Lancaster
+    ads_location_code: 9194094
+    location_type: Municipality
   - office: buffalo-ny
-    town: Orchard Park
-    read_place: Orchard Park,New York,United States
-    uule: w+CAIQICIjT3JjaGFyZCBQYXJrLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: North Buffalo
+    ads_location_code: null
+    location_type: null
   - office: buffalo-ny
-    town: West Seneca
-    read_place: West Seneca,New York,United States
-    uule: w+CAIQICIiV2VzdCBTZW5lY2EsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Orchard Park
+    ads_location_code: 9189365
+    location_type: Municipality
   - office: buffalo-ny
-    town: Williamsville
-    read_place: Williamsville,New York,United States
-    uule: w+CAIQICIkV2lsbGlhbXN2aWxsZSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: West Seneca
+    ads_location_code: 9053126
+    location_type: City
+  - office: buffalo-ny
+    area: Williamsville
+    ads_location_code: 9053167
+    location_type: City
   - office: niagara-falls-ny
-    town: Grand Island
-    read_place: Grand Island,New York,United States
-    uule: w+CAIQICIjR3JhbmQgSXNsYW5kLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: Grand Island
+    ads_location_code: 1022956
+    location_type: City
   - office: niagara-falls-ny
-    town: Lewiston
-    read_place: Lewiston,New York,United States
-    uule: w+CAIQICIfTGV3aXN0b24sTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Lewiston
+    ads_location_code: 1023085
+    location_type: City
   - office: niagara-falls-ny
-    town: Tonawanda
-    read_place: Tonawanda,New York,United States
-    uule: w+CAIQICIgVG9uYXdhbmRhLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: Tonawanda
+    ads_location_code: 1023426
+    location_type: City
   - office: niagara-falls-ny
-    town: Youngstown
-    read_place: Youngstown,New York,United States
-    uule: w+CAIQICIhWW91bmdzdG93bixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Youngstown
+    ads_location_code: 9215978
+    location_type: City
   - office: sanborn-ny
-    town: East Amherst
-    read_place: East Amherst,New York,United States
-    uule: w+CAIQICIjRWFzdCBBbWhlcnN0LE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: East Amherst
+    ads_location_code: 1022868
+    location_type: City
   - office: sanborn-ny
-    town: Gasport
-    read_place: Gasport,New York,United States
-    uule: w+CAIQICIeR2FzcG9ydCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    area: Gasport
+    ads_location_code: 9214685
+    location_type: City
   - office: sanborn-ny
-    town: Getzville
-    read_place: Getzville,New York,United States
-    uule: w+CAIQICIgR2V0enZpbGxlLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
+    area: Getzville
+    ads_location_code: 1022943
+    location_type: City
   - office: sanborn-ny
-    town: Lockport
-    read_place: Lockport,New York,United States
-    uule: w+CAIQICIfTG9ja3BvcnQsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+    area: Lockport
+    ads_location_code: 9193679
+    location_type: Municipality
   - office: sanborn-ny
-    town: Wheatfield
-    read_place: Wheatfield,New York,United States
-    uule: w+CAIQICIhV2hlYXRmaWVsZCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-unresolved_towns:
-  - office: buffalo-ny
-    town: North Buffalo (Buffalo)
+    area: Wheatfield
+    ads_location_code: 9197005
+    location_type: City
+head_terms: []

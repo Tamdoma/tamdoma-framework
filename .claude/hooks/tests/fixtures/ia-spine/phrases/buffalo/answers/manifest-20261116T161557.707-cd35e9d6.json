@@ -1,0 +1,112 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-16T16:15:57.707Z",
+  "totals": {
+    "spent": 0.36,
+    "highest_single_cost": 0.09,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9214685,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "2833f88b9c7f1ed1",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-16T16:16:04.479Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "search-volume-2833f88b9c7f1ed1.json",
+      "time": "2026-11-16T16:16:04.480Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 1022943,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "3d49950b8b78082e",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-16T16:16:06.190Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "search-volume-3d49950b8b78082e.json",
+      "time": "2026-11-16T16:16:06.191Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9193679,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "2f829322061ac926",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-16T16:16:09.276Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "search-volume-2f829322061ac926.json",
+      "time": "2026-11-16T16:16:09.276Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9197005,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "67c3b403ae3a29ac",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-16T16:16:15.231Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "search-volume-67c3b403ae3a29ac.json",
+      "time": "2026-11-16T16:16:15.231Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

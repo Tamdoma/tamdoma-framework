@@ -10,19 +10,40 @@ offices:
       - service: ants
         head_term: carpenter ant control
         volume: 170
-        unknown_volume: false
+        grouped_volume: 1750
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
+          - carpenter ants
+          - large ants
           - carpenter ant control
           - pest control carpenter ants
           - ant control
           - ant exterminator
           - ant pest control
+          - fire ants
+          - ants in sugar
           - flying ant control
           - pest control for flying ants
+          - sugar ants
+          - black ants
+          - pharaoh ants
           - spraying for ants
           - ant exterminator near me
           - ant pest control near me
+          - carpenter ants in house
           - fire ant control
+          - ghost ants
+          - little ants in house
+          - little black ants
+          - odorous house ants
+          - pavement ants
+          - small ants
+          - small black ants
+          - tiny ants in home
+          - tiny ants in house
+          - tiny black ants
           - 24 hour ant
           - ant and spider pest control
           - ant control in home
@@ -34,7 +55,28 @@ offices:
           - ant exterminator cost
           - ant exterminator price
           - ant fumigation
+          - ant hill inside
+          - ant hill inside house
           - ant hill removal
+          - ant hills all over yard
+          - ant hills in lawn
+          - ant hills in yard
+          - ant holes in ground
+          - ant in bed
+          - ant infestation
+          - ant infestation at home
+          - ant infestation in bathroom
+          - ant infestation in house
+          - ant infestation in kitchen
+          - ant infestation in yard
+          - ant mounds in lawn
+          - ant mounds in yard
+          - ant nest in house
+          - ant prevention
+          - ant problem
+          - ant problem in home
+          - ant problem in house
+          - ant problem in kitchen
           - ant removal
           - ant removal near me
           - ant removal service
@@ -42,13 +84,66 @@ offices:
           - ant treatment for home
           - ant treatment for house
           - ant treatment for yard
+          - ants all over house
+          - ants coming into house
+          - ants in attic
+          - ants in backyard
+          - ants in bathroom
+          - ants in bedroom
+          - ants in cupboard
+          - ants in garden
+          - ants in garden bed
+          - ants in garden soil
+          - ants in grass
+          - ants in home
+          - ants in house
+          - ants in house in spring
+          - ants in kitchen
+          - ants in lawn
+          - ants in my bathroom
+          - ants in my bed
+          - ants in my bedroom
+          - ants in my garden
+          - ants in my house
+          - ants in my kitchen
+          - ants in my lawn
+          - ants in my walls
+          - ants in raised garden bed
+          - ants in walls
+          - ants in walls of house
+          - ants in wood
+          - ants in yard
+          - ants in your house
+          - ants inside
+          - ants inside house
+          - ants invading home
+          - ants on kitchen counter
+          - argentine ants
           - best ant control
+          - black and orange ant
+          - black ant infestation
+          - black ants in house
+          - black garden ants
+          - black small ants in house
           - carpenter ant exterminator near me
+          - carpenter ant infestation
+          - carpenter ants in bathroom
+          - carpenter ants in home
           - fire ant pest control
+          - flying carpenter ants
+          - giant black ants
+          - large ants in house
+          - large black ants in house
+          - little black ants in house
+          - ants in kitchen and bathroom
+          - ants in my vegetable garden
       - service: bed-bugs
-        head_term: bed bug exterminator
+        head_term: bed bug control
         volume: 390
-        unknown_volume: true
+        grouped_volume: 1670
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - bed bug control
           - bed bug exterminator
@@ -114,12 +209,15 @@ offices:
           - bed bug thermal treatment cost
           - bed bug treatment cost
           - bed bug treatment exterminator
+          - bed bug treatment options
           - bed bugs removal
           - bedbug treatment near me
           - bedbugs exterminator cost
           - bedbugs exterminator near me
           - bedbugs treatment cost
           - best bed bug exterminator near me
+          - best bed bug prevention
+          - best bedbug treatment
           - best exterminator for bed bugs near me
           - best pest control for bed bugs near me
           - exterminator near me bed bugs
@@ -132,10 +230,51 @@ offices:
           - bed bug organic pest control
           - bed bugs control services near me
           - bed bugs professional extermination cost
+      - service: rodents
+        head_term: rodent control
+        volume: 260
+        grouped_volume: 1120
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - pest and rodent control near me
+          - pest control and rodent control
+          - rodent control
+          - rodent exterminator
+          - rodent pest control
+          - rodent
+          - rodent control services near me
+          - exterminator for rodents near me
+          - exterminator rodents near me
+          - pest control rodents near me
+          - rodent and pest control near me
+          - rodent control near me
+          - rat and mouse exterminator
+          - best rodent control near me
+          - residential rodent control
+          - mice mouse rat
+          - rats and mice
+          - rats and mouses
+          - rodent control companies near me
+          - 24 hour rodent control
+          - 24 hour rodent control near me
+          - 24 hour rodent removal
+          - affordable rodent control
+          - best rodent control service
+          - mice and rat exterminator
+          - mice rat extermination
+          - mouse rat extermination
+          - pest control rats mice
+          - rats mice pest control
+          - rodent control in my area
       - service: bees
-        head_term: bee exterminator near me
-        volume: 70
-        unknown_volume: false
+        head_term: bee exterminator
+        volume: 40
+        grouped_volume: 580
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - bee exterminator near me
           - bee hive removal near me
@@ -153,6 +292,11 @@ offices:
           - affordable bee removal
           - average cost of bee removal
           - average price for bee removal
+          - bee & wasp control
+          - bee and wasp control
+          - bee and wasp exterminator
+          - bee and wasp exterminator near me
+          - bee and wasp nest
           - bee catchers near me
           - bee collector
           - bee colony removal
@@ -165,6 +309,7 @@ offices:
           - bee exterminator near me cost
           - bee exterminator prices
           - bee handler
+          - bee hive in house wall
           - bee hive removal
           - bee hive removal price
           - bee hive removal service
@@ -174,6 +319,7 @@ offices:
           - bee nest removal near me
           - bee pest control near me
           - bee pest control services
+          - bee problem
           - bee relocation near me
           - bee relocators near me
           - bee removal company
@@ -184,6 +330,9 @@ offices:
           - bee service near me
           - bee specialist
           - bee spraying near me
+          - bee wasp control
+          - bee wasp exterminator
+          - bee wasp nest
           - beehive exterminator
           - beehive removal cost
           - beehive removal service
@@ -201,7 +350,10 @@ offices:
       - service: cockroaches
         head_term: cockroach exterminator
         volume: 260
-        unknown_volume: false
+        grouped_volume: 400
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - cockroach exterminator
           - cockroach pest control
@@ -227,37 +379,83 @@ offices:
           - best exterminator for roaches
           - best pest control for cockroaches
           - professional roach control
-      - service: fleas
-        head_term: flea exterminator
-        volume: 30
-        unknown_volume: true
+      - service: wasps
+        head_term: wasp nest removal
+        volume: 70
+        grouped_volume: 330
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
-          - exterminator and fleas
-          - flea and pest control
-          - flea control exterminator
-          - flea exterminator
-          - flea pest control
-          - flea treatment exterminator
-          - flea exterminator cost
-          - flea exterminator price
-          - flea pest control cost
-          - flea pest control prices
-          - professional flea exterminator
-          - professional pest control for fleas
-      - service: flies
-        head_term: fly exterminator
-        volume: 10
-        unknown_volume: true
+          - eliminating wasp nest
+          - wasp nest disposal
+          - wasp nest removal
+          - yellow jacket exterminator
+          - dirt dauber nest removal
+          - mud dauber nest removal
+          - mud wasp nest removal
+          - wasp exterminator
+          - wasp pest control
+          - wasp pest removal
+          - exterminator wasps near me
+          - pest control near me for wasps
+          - wasp control near me
+          - wasp exterminator near me
+          - wasp pest control near me
+          - yellow jacket nest extermination
+          - yellow jacket nest removal
+          - bald faced hornet nest removal
+          - bald faced hornet nest removal cost
+          - bald faced wasp nest removal
+          - bald hornet nest removal
+          - eliminate hornets nest
+          - european hornet nest removal
+          - hornet nest removal
+          - mud dauber removal
+          - pest control for wasps and hornets
+          - wasp removal
+          - average cost of wasp nest removal
+      - service: rats
+        head_term: rat control
+        volume: 40
+        grouped_volume: 300
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
-          - exterminator for house flies
-          - fly exterminator
-          - house fly exterminator
-          - house fly pest control
-          - housefly pest control
+          - norway rat
+          - norwegian rat
+          - pest control for rats
+          - rat and pest control
+          - rat control pest control
+          - rat and rodent control
+          - rat control
+          - rat rodent control
+          - roof rats
+          - exterminators near me for rats
+          - rat exterminator
+          - rat exterminator near me
+          - rat pest control near me
+          - 24 hour pest control rats
+          - 24 hour rat exterminator near me
+          - exterminator for rats cost
+          - pest control for rats cost
+          - rat exterminator cost
+          - rat exterminator price
+          - rat infestation
+          - rat pest control cost
+          - rat pest control prices
+          - rat removal
+          - rat removal cost
+          - rats in my house
+          - rats under decking
       - service: mice
         head_term: mouse pest control
         volume: 90
-        unknown_volume: false
+        grouped_volume: 270
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - mouse pest control
           - pest control for mice
@@ -287,9 +485,12 @@ offices:
           - mouse exterminator cost
           - mouse pest control cost
       - service: mosquitoes
-        head_term: mosquito mosquito control
-        volume: 70
-        unknown_volume: false
+        head_term: mosquito control treatment
+        volume: 10
+        grouped_volume: 200
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - mosquito mosquito control
           - mosquito control companies near me
@@ -311,108 +512,49 @@ offices:
           - mosquito exterminator
           - mosquito pest control
           - best mosquito treatment company
-      - service: rats
-        head_term: pest control for rats
-        volume: 50
-        unknown_volume: false
+      - service: fleas
+        head_term: flea control exterminator
+        volume: 30
+        grouped_volume: 50
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
-          - pest control for rats
-          - rat and pest control
-          - rat control pest control
-          - rat and rodent control
-          - rat control
-          - rat rodent control
-          - exterminators near me for rats
-          - rat exterminator
-          - rat exterminator near me
-          - rat pest control near me
-          - 24 hour pest control rats
-          - 24 hour rat exterminator near me
-          - exterminator for rats cost
-          - pest control for rats cost
-          - rat exterminator cost
-          - rat exterminator price
-          - rat pest control cost
-          - rat pest control prices
-          - rat removal
-          - rat removal cost
-      - service: rodents
-        head_term: rodent control
-        volume: 260
-        unknown_volume: true
+          - exterminator and fleas
+          - flea and pest control
+          - flea control exterminator
+          - flea exterminator
+          - flea pest control
+          - flea treatment exterminator
+          - flea exterminator cost
+          - flea exterminator price
+          - flea pest control cost
+          - flea pest control prices
+          - professional flea exterminator
+          - professional pest control for fleas
+      - service: flies
+        head_term: fly exterminator
+        volume: 10
+        grouped_volume: 20
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
-          - pest and rodent control near me
-          - pest control and rodent control
-          - rodent control
-          - rodent exterminator
-          - rodent pest control
-          - rodent control services near me
-          - exterminator for rodents near me
-          - exterminator rodents near me
-          - pest control rodents near me
-          - rodent and pest control near me
-          - rodent control near me
-          - rat and mouse exterminator
-          - best rodent control near me
-          - residential rodent control
-          - rodent control companies near me
-          - vole control
-          - 24 hour rodent control
-          - 24 hour rodent control near me
-          - 24 hour rodent removal
-          - affordable rodent control
-          - best rodent control service
-          - chipmunk extermination
-          - mice and rat exterminator
-          - mice rat extermination
-          - mouse rat extermination
-          - pest control rats mice
-          - rats mice pest control
-          - rodent control in my area
+          - exterminator for house flies
+          - fly exterminator
+          - house fly exterminator
+          - house fly pest control
+          - housefly pest control
       - service: ticks
         head_term: tick exterminator
         volume: 10
-        unknown_volume: true
+        grouped_volume: 20
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - pest control for ticks in house
           - tick exterminator
-      - service: wasps
-        head_term: wasp nest disposal
-        volume: 70
-        unknown_volume: false
-        terms:
-          - wasp nest disposal
-          - wasp nest removal
-          - yellow jacket exterminator
-          - dirt dauber nest removal
-          - mud dauber nest removal
-          - mud wasp nest removal
-          - wasp exterminator
-          - wasp pest control
-          - wasp pest removal
-          - exterminator wasps near me
-          - pest control near me for wasps
-          - wasp control near me
-          - wasp exterminator near me
-          - wasp pest control near me
-          - yellow jacket nest extermination
-          - yellow jacket nest removal
-          - bald faced hornet nest removal
-          - bald faced hornet nest removal cost
-          - bald faced wasp nest removal
-          - bald hornet nest removal
-          - bee & wasp control
-          - bee and wasp control
-          - bee and wasp exterminator
-          - bee and wasp exterminator near me
-          - bee wasp control
-          - bee wasp exterminator
-          - european hornet nest removal
-          - hornet nest removal
-          - mud dauber removal
-          - pest control for wasps and hornets
-          - wasp removal
-          - average cost of wasp nest removal
   - office: niagara-falls-ny
     read_place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
@@ -420,8 +562,13 @@ offices:
       - service: ants
         head_term: ant control
         volume: 10
-        unknown_volume: false
+        grouped_volume: 480
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
+          - carpenter ants
+          - large ants
           - ant control
           - ant control in home
           - ant control in house
@@ -432,33 +579,123 @@ offices:
           - ant exterminator near me
           - ant exterminator price
           - ant fumigation
+          - ant hill inside
+          - ant hills in yard
+          - ant infestation
+          - ant infestation at home
+          - ant infestation in house
+          - ant infestation in yard
+          - ant mounds in lawn
           - ant pest control
           - ant pest control near me
+          - ant problem
+          - ant problem in home
+          - ant problem in house
+          - ant problem in kitchen
           - ant treatment for home
+          - ants in backyard
+          - ants in bathroom
+          - ants in cupboard
+          - ants in garden
+          - ants in garden bed
+          - ants in home
+          - ants in house
+          - ants in house in spring
+          - ants in kitchen
+          - ants in kitchen and bathroom
+          - ants in my house
+          - ants in my kitchen
+          - ants in my vegetable garden
+          - ants in raised garden bed
+          - ants in sugar
+          - ants in walls
+          - ants in wood
+          - ants in yard
+          - ants inside
+          - ants inside house
+          - ants invading home
+          - ants on kitchen counter
+          - argentine ants
           - best ant control
+          - black and orange ant
+          - black ant infestation
+          - black ants
+          - black ants in house
+          - black garden ants
+          - black small ants in house
           - carpenter ant control
           - carpenter ant exterminator near me
+          - carpenter ant infestation
+          - carpenter ants in home
+          - carpenter ants in house
           - fire ant control
           - fire ant pest control
+          - fire ants
           - flying ant control
+          - flying carpenter ants
+          - ghost ants
+          - giant black ants
+          - large ants in house
+          - large black ants in house
+          - little ants in house
+          - little black ants
+          - little black ants in house
+          - odorous house ants
+          - pavement ants
           - pest control carpenter ants
           - pest control for flying ants
+          - pharaoh ants
+          - small ants
+          - small black ants
           - spraying for ants
+          - sugar ants
+          - tiny ants in home
+          - tiny ants in house
+          - tiny black ants
           - ant control service near me
+          - ant hill inside house
+          - ant hills in lawn
+          - ant in bed
+          - ant infestation in kitchen
+          - ant mounds in yard
+          - ant nest in house
+          - ant prevention
           - ant removal
           - ant removal near me
           - ant treatment
           - ant treatment for house
           - ant treatment for yard
+          - ants all over house
+          - ants coming into house
+          - ants in bedroom
+          - ants in grass
+          - ants in lawn
+          - ants in my bathroom
+          - ants in my bed
+          - ants in my bedroom
+          - ants in my garden
+          - ants in my lawn
+          - ants in your house
+          - carpenter ants in bathroom
           - 24 hour ant
           - ant and spider pest control
           - ant control in yard
           - ant hill removal
+          - ant hills all over yard
+          - ant holes in ground
+          - ant infestation in bathroom
           - ant removal service
+          - ants in attic
+          - ants in garden soil
+          - ants in my walls
+          - ants in walls of house
       - service: bed-bugs
-        head_term: bed bug exterminator
+        head_term: bed bug control
         volume: 40
-        unknown_volume: true
+        grouped_volume: 440
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - bed bug control
           - bed bug exterminator
@@ -521,6 +758,7 @@ offices:
           - bed bug thermal treatment cost
           - bed bug treatment cost
           - bed bug treatment exterminator
+          - bed bug treatment options
           - bed bugs control services near me
           - bed bugs professional extermination cost
           - bed bugs removal
@@ -529,6 +767,7 @@ offices:
           - bedbugs exterminator near me
           - bedbugs treatment cost
           - best bed bug exterminator near me
+          - best bedbug treatment
           - best exterminator for bed bugs near me
           - best pest control for bed bugs near me
           - exterminator near me bed bugs
@@ -542,15 +781,24 @@ offices:
           - local pest control for bed bugs
           - 24 hour bed bug exterminator
           - affordable bed bug exterminators near me
+          - best bed bug prevention
       - service: bees
-        head_term: bee removal
+        head_term: bee control
         volume: 10
-        unknown_volume: true
+        grouped_volume: 250
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - average cost of bee removal
           - average price for bee removal
+          - bee & wasp control
           - bee and pest control
           - bee and pest control near me
+          - bee and wasp control
+          - bee and wasp exterminator
+          - bee and wasp exterminator near me
+          - bee and wasp nest
           - bee catchers near me
           - bee collector
           - bee colony removal
@@ -565,6 +813,7 @@ offices:
           - bee exterminator near me cost
           - bee exterminator prices
           - bee handler
+          - bee hive in house wall
           - bee hive removal
           - bee hive removal near me
           - bee hive removal price
@@ -576,6 +825,7 @@ offices:
           - bee pest control
           - bee pest control near me
           - bee pest removal
+          - bee problem
           - bee relocation near me
           - bee relocators near me
           - bee removal
@@ -589,6 +839,9 @@ offices:
           - bee service near me
           - bee specialist
           - bee spraying near me
+          - bee wasp control
+          - bee wasp exterminator
+          - bee wasp nest
           - beehive exterminator
           - beehive removal cost
           - beehive removal service
@@ -608,66 +861,87 @@ offices:
           - bee pest control services
           - live bee removal near me
           - professional bee hive removal
-      - service: cockroaches
-        head_term: cockroach exterminator
-        volume: 20
-        unknown_volume: false
-        terms:
-          - cockroach exterminator
-          - cockroach pest control
-          - exterminator for roaches
-          - average cost for cockroach extermination
-          - average cost of an exterminator for roaches
-          - average cost of cockroach extermination
-          - average cost of exterminator for roaches
-          - average cost to exterminate roaches
-          - best cockroach exterminator
-          - best cockroach exterminator near me
-          - best exterminator for roaches
-          - best pest control for cockroaches
-          - cockroach extermination services
-          - cockroach exterminator near me
-          - cockroach pest control near me
-          - cockroach pest control services
-          - exterminator for cockroaches near me
-          - exterminator roaches near me
-          - german cockroach extermination
-          - german cockroach pest control
-          - palmetto bug exterminator
-          - professional roach control
-          - roach exterminator near me
-          - roaches extermination service
-      - service: fleas
-        head_term: flea exterminator
+      - service: rodents
+        head_term: residential rodent control
         volume: 10
-        unknown_volume: true
+        grouped_volume: 180
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
-          - exterminator and fleas
-          - flea and pest control
-          - flea control exterminator
-          - flea exterminator
-          - flea exterminator cost
-          - flea exterminator price
-          - flea pest control
-          - flea pest control cost
-          - flea pest control prices
-          - flea treatment exterminator
-          - professional flea exterminator
-          - professional pest control for fleas
-      - service: flies
-        head_term: fly exterminator
+          - pest and rodent control near me
+          - 24 hour rodent control
+          - 24 hour rodent control near me
+          - affordable rodent control
+          - best rodent control near me
+          - best rodent control service
+          - exterminator for rodents near me
+          - exterminator rodents near me
+          - mice and rat exterminator
+          - mice mouse rat
+          - mice rat extermination
+          - mouse rat extermination
+          - pest control and rodent control
+          - pest control rats mice
+          - pest control rodents near me
+          - rat and mouse exterminator
+          - rats and mice
+          - rats and mouses
+          - rats mice pest control
+          - residential rodent control
+          - rodent
+          - rodent and pest control near me
+          - rodent control
+          - rodent control companies near me
+          - rodent control in my area
+          - rodent control near me
+          - rodent control services near me
+          - rodent exterminator
+          - rodent pest control
+          - 24 hour rodent removal
+      - service: wasps
+        head_term: hornet nest removal
         volume: 10
-        unknown_volume: true
+        grouped_volume: 120
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
-          - exterminator for house flies
-          - fly exterminator
-          - house fly exterminator
-          - house fly pest control
-          - housefly pest control
+          - average cost of wasp nest removal
+          - bald faced hornet nest removal cost
+          - dirt dauber nest removal
+          - eliminate hornets nest
+          - eliminating wasp nest
+          - exterminator wasps near me
+          - hornet nest removal
+          - mud dauber nest removal
+          - mud dauber removal
+          - mud wasp nest removal
+          - pest control for wasps and hornets
+          - pest control near me for wasps
+          - wasp control near me
+          - wasp exterminator
+          - wasp exterminator near me
+          - wasp nest disposal
+          - wasp nest removal
+          - wasp pest control
+          - wasp pest control near me
+          - wasp pest removal
+          - wasp removal
+          - yellow jacket exterminator
+          - yellow jacket nest extermination
+          - yellow jacket nest removal
+          - bald faced hornet nest removal
+          - bald faced wasp nest removal
+          - bald hornet nest removal
+          - european hornet nest removal
       - service: mice
-        head_term: mouse control
+        head_term: mice control
         volume: 10
-        unknown_volume: true
+        grouped_volume: 110
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - average cost of exterminator for mice
           - best exterminator for mice
@@ -696,10 +970,45 @@ offices:
           - mice removal near me
           - mice removal service
           - 24 hour mouse exterminator
+      - service: cockroaches
+        head_term: cockroach exterminator
+        volume: 20
+        grouped_volume: 90
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - cockroach exterminator
+          - cockroach pest control
+          - exterminator for roaches
+          - average cost for cockroach extermination
+          - average cost of an exterminator for roaches
+          - average cost of cockroach extermination
+          - average cost of exterminator for roaches
+          - average cost to exterminate roaches
+          - best cockroach exterminator
+          - best cockroach exterminator near me
+          - best exterminator for roaches
+          - best pest control for cockroaches
+          - cockroach extermination services
+          - cockroach exterminator near me
+          - cockroach pest control near me
+          - cockroach pest control services
+          - exterminator for cockroaches near me
+          - exterminator roaches near me
+          - german cockroach extermination
+          - german cockroach pest control
+          - palmetto bug exterminator
+          - professional roach control
+          - roach exterminator near me
+          - roaches extermination service
       - service: mosquitoes
-        head_term: mosquito exterminator
-        volume: 0
-        unknown_volume: true
+        head_term: mosquito control treatment
+        volume: 10
+        grouped_volume: 90
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - average cost for mosquito control
           - best backyard mosquito control
@@ -722,12 +1031,17 @@ offices:
           - mosquito pest control
           - best mosquito treatment company
       - service: rats
-        head_term: rat exterminator
+        head_term: rat control
         volume: 10
-        unknown_volume: true
+        grouped_volume: 90
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - exterminator for rats cost
           - exterminators near me for rats
+          - norway rat
+          - norwegian rat
           - pest control for rats
           - pest control for rats cost
           - rat and pest control
@@ -738,91 +1052,61 @@ offices:
           - rat exterminator cost
           - rat exterminator near me
           - rat exterminator price
+          - rat infestation
           - rat pest control cost
           - rat pest control near me
           - rat pest control prices
           - rat removal
           - rat removal cost
           - rat rodent control
+          - roof rats
+          - rats in my house
+          - rats under decking
           - 24 hour pest control rats
           - 24 hour rat exterminator near me
-      - service: rodents
-        head_term: rodent control
+      - service: fleas
+        head_term: flea control exterminator
         volume: 10
-        unknown_volume: true
+        grouped_volume: 30
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
-          - pest and rodent control near me
-          - 24 hour rodent control
-          - 24 hour rodent control near me
-          - affordable rodent control
-          - best rodent control near me
-          - best rodent control service
-          - chipmunk extermination
-          - exterminator for rodents near me
-          - exterminator rodents near me
-          - mice and rat exterminator
-          - mice rat extermination
-          - mouse rat extermination
-          - pest control and rodent control
-          - pest control rats mice
-          - pest control rodents near me
-          - rat and mouse exterminator
-          - rats mice pest control
-          - residential rodent control
-          - rodent and pest control near me
-          - rodent control
-          - rodent control companies near me
-          - rodent control in my area
-          - rodent control near me
-          - rodent control services near me
-          - rodent exterminator
-          - rodent pest control
-          - vole control
-          - 24 hour rodent removal
+          - exterminator and fleas
+          - flea and pest control
+          - flea control exterminator
+          - flea exterminator
+          - flea exterminator cost
+          - flea exterminator price
+          - flea pest control
+          - flea pest control cost
+          - flea pest control prices
+          - flea treatment exterminator
+          - professional flea exterminator
+          - professional pest control for fleas
+      - service: flies
+        head_term: fly exterminator
+        volume: 10
+        grouped_volume: 20
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - exterminator for house flies
+          - fly exterminator
+          - house fly exterminator
+          - house fly pest control
+          - housefly pest control
       - service: ticks
         head_term: tick exterminator
         volume: 10
-        unknown_volume: false
+        grouped_volume: 10
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - tick exterminator
           - pest control for ticks in house
-      - service: wasps
-        head_term: wasp removal
-        volume: 10
-        unknown_volume: true
-        terms:
-          - average cost of wasp nest removal
-          - bald faced hornet nest removal cost
-          - bee & wasp control
-          - bee and wasp control
-          - bee and wasp exterminator
-          - bee and wasp exterminator near me
-          - bee wasp control
-          - bee wasp exterminator
-          - dirt dauber nest removal
-          - exterminator wasps near me
-          - hornet nest removal
-          - mud dauber nest removal
-          - mud dauber removal
-          - mud wasp nest removal
-          - pest control for wasps and hornets
-          - pest control near me for wasps
-          - wasp control near me
-          - wasp exterminator
-          - wasp exterminator near me
-          - wasp nest disposal
-          - wasp nest removal
-          - wasp pest control
-          - wasp pest control near me
-          - wasp pest removal
-          - wasp removal
-          - yellow jacket exterminator
-          - yellow jacket nest extermination
-          - yellow jacket nest removal
-          - bald faced hornet nest removal
-          - bald faced wasp nest removal
-          - bald hornet nest removal
-          - european hornet nest removal
   - office: sanborn-ny
     read_place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
@@ -830,28 +1114,86 @@ offices:
       - service: ants
         head_term: ant control
         volume: 10
-        unknown_volume: false
+        grouped_volume: 210
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - ant control
           - ant control near me
           - ant control services
           - ant exterminator
           - ant exterminator near me
+          - ant hill inside
+          - ant in bed
           - ant pest control
           - ant pest control near me
+          - ant prevention
+          - ant problem in home
+          - ant problem in house
           - ant removal near me
+          - ants in bedroom
+          - ants in home
+          - ants in my garden
+          - ants in my house
+          - ants in sugar
+          - ants invading home
+          - black ants
+          - black ants in house
+          - black garden ants
+          - black small ants in house
           - carpenter ant control
           - carpenter ant exterminator near me
+          - carpenter ant infestation
+          - carpenter ants
+          - carpenter ants in bathroom
+          - carpenter ants in home
+          - carpenter ants in house
           - fire ant control
           - fire ant pest control
+          - fire ants
           - flying ant control
+          - flying carpenter ants
+          - ghost ants
+          - giant black ants
+          - large ants
+          - large ants in house
+          - large black ants in house
+          - little ants in house
+          - little black ants
+          - little black ants in house
+          - odorous house ants
+          - pavement ants
           - pest control carpenter ants
           - pest control for flying ants
+          - pharaoh ants
+          - small ants
+          - small black ants
           - spraying for ants
+          - sugar ants
+          - tiny ants in home
+          - tiny ants in house
+          - tiny black ants
           - ant exterminator cost
           - ant exterminator price
+          - ant hills in lawn
+          - ant hills in yard
+          - ant infestation
+          - ant problem
           - ant treatment
+          - ants in grass
+          - ants in house
+          - ants in house in spring
+          - ants in kitchen
+          - ants in lawn
+          - ants in my kitchen
+          - ants in my lawn
+          - ants in walls
+          - ants in wood
+          - ants inside house
+          - ants on kitchen counter
           - best ant control
+          - black and orange ant
           - 24 hour ant
           - ant and spider pest control
           - ant control in home
@@ -859,16 +1201,53 @@ offices:
           - ant control in yard
           - ant control service near me
           - ant fumigation
+          - ant hill inside house
           - ant hill removal
+          - ant hills all over yard
+          - ant holes in ground
+          - ant infestation at home
+          - ant infestation in bathroom
+          - ant infestation in house
+          - ant infestation in kitchen
+          - ant infestation in yard
+          - ant mounds in lawn
+          - ant mounds in yard
+          - ant nest in house
+          - ant problem in kitchen
           - ant removal
           - ant removal service
           - ant treatment for home
           - ant treatment for house
           - ant treatment for yard
+          - ants all over house
+          - ants coming into house
+          - ants in attic
+          - ants in backyard
+          - ants in bathroom
+          - ants in cupboard
+          - ants in garden
+          - ants in garden bed
+          - ants in garden soil
+          - ants in kitchen and bathroom
+          - ants in my bathroom
+          - ants in my bed
+          - ants in my bedroom
+          - ants in my vegetable garden
+          - ants in my walls
+          - ants in raised garden bed
+          - ants in walls of house
+          - ants in yard
+          - ants in your house
+          - ants inside
+          - argentine ants
+          - black ant infestation
       - service: bed-bugs
-        head_term: bed bug exterminator
+        head_term: bed bug control
         volume: 10
-        unknown_volume: true
+        grouped_volume: 190
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - bed bug control
           - bed bug control cost
@@ -895,6 +1274,7 @@ offices:
           - bed bug removal cost
           - bed bug removal service
           - bed bug treatment cost
+          - bed bug treatment options
           - bed bugs and heat treatment
           - bed bugs removal
           - bedbug treatment near me
@@ -904,6 +1284,7 @@ offices:
           - bedbugs exterminator cost
           - bedbugs exterminator near me
           - bedbugs treatment cost
+          - best bed bug prevention
           - exterminator near me bed bugs
           - heat extermination for bed bugs
           - local exterminators for bed bugs
@@ -927,6 +1308,7 @@ offices:
           - bed bug thermal treatment cost
           - bed bugs control services near me
           - best bed bug exterminator near me
+          - best bedbug treatment
           - best exterminator for bed bugs near me
           - best pest control for bed bugs near me
           - 24 hour bed bug exterminator
@@ -953,9 +1335,12 @@ offices:
           - bed bug treatment exterminator
           - bed bugs professional extermination cost
       - service: bees
-        head_term: bee removal
+        head_term: bee control
         volume: 10
-        unknown_volume: true
+        grouped_volume: 130
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - 24 hour bee removal near me
           - bee and pest control
@@ -967,6 +1352,7 @@ offices:
           - bee pest control
           - bee pest control services
           - bee pest removal
+          - bee problem
           - bee removal
           - bee removal near me
           - bee removal service near me
@@ -983,6 +1369,7 @@ offices:
           - pest bee control
           - professional bee hive removal
           - professional bee removal
+          - bee and wasp nest
           - bee catchers near me
           - bee colony removal
           - bee control near me
@@ -996,17 +1383,23 @@ offices:
           - bee removal cost
           - bee removal prices
           - bee removal service
+          - bee wasp nest
           - beehive removal service
           - best bee exterminator near me
           - affordable bee removal
           - average cost of bee removal
           - average price for bee removal
+          - bee & wasp control
           - bee and pest control near me
+          - bee and wasp control
+          - bee and wasp exterminator
+          - bee and wasp exterminator near me
           - bee collector
           - bee control cost
           - bee control services
           - bee exterminator prices
           - bee handler
+          - bee hive in house wall
           - bee hive removal price
           - bee killers near me
           - bee nest removal cost
@@ -1015,69 +1408,90 @@ offices:
           - bee relocators near me
           - bee service near me
           - bee specialist
+          - bee wasp control
+          - bee wasp exterminator
           - beehive exterminator
           - beehive removal cost
           - beekeeper bee removal near me
-      - service: cockroaches
-        head_term: cockroach exterminator
+      - service: rats
+        head_term: rat control
         volume: 10
-        unknown_volume: true
+        grouped_volume: 100
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
-          - cockroach extermination services
-          - cockroach exterminator
-          - cockroach pest control
-          - cockroach pest control services
-          - exterminator for roaches
-          - palmetto bug exterminator
-          - professional roach control
-          - roaches extermination service
-          - best cockroach exterminator
-          - best exterminator for roaches
-          - best pest control for cockroaches
-          - cockroach exterminator near me
-          - cockroach pest control near me
-          - exterminator for cockroaches near me
-          - exterminator roaches near me
-          - roach exterminator near me
-          - average cost for cockroach extermination
-          - average cost of an exterminator for roaches
-          - average cost of cockroach extermination
-          - average cost of exterminator for roaches
-          - average cost to exterminate roaches
-          - best cockroach exterminator near me
-          - german cockroach extermination
-          - german cockroach pest control
-      - service: fleas
-        head_term: flea exterminator
+          - exterminator for rats cost
+          - exterminators near me for rats
+          - norway rat
+          - norwegian rat
+          - pest control for rats
+          - pest control for rats cost
+          - rat and pest control
+          - rat and rodent control
+          - rat control
+          - rat control pest control
+          - rat exterminator
+          - rat exterminator cost
+          - rat exterminator near me
+          - rat exterminator price
+          - rat infestation
+          - rat pest control cost
+          - rat pest control near me
+          - rat pest control prices
+          - rat removal
+          - rat removal cost
+          - rat rodent control
+          - rats in my house
+          - rats under decking
+          - roof rats
+          - 24 hour pest control rats
+          - 24 hour rat exterminator near me
+      - service: rodents
+        head_term: rodent control
         volume: 10
-        unknown_volume: true
+        grouped_volume: 100
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
-          - exterminator and fleas
-          - flea and pest control
-          - flea control exterminator
-          - flea exterminator
-          - flea exterminator cost
-          - flea exterminator price
-          - flea pest control
-          - flea pest control cost
-          - flea pest control prices
-          - flea treatment exterminator
-          - professional flea exterminator
-          - professional pest control for fleas
-      - service: flies
-        head_term: fly exterminator
-        volume: 0
-        unknown_volume: true
-        terms:
-          - exterminator for house flies
-          - house fly exterminator
-          - house fly pest control
-          - housefly pest control
-          - fly exterminator
+          - best rodent control near me
+          - exterminator for rodents near me
+          - exterminator rodents near me
+          - mice and rat exterminator
+          - mice mouse rat
+          - mice rat extermination
+          - mouse rat extermination
+          - pest and rodent control near me
+          - pest control and rodent control
+          - pest control rats mice
+          - pest control rodents near me
+          - rat and mouse exterminator
+          - rats and mice
+          - rats and mouses
+          - rats mice pest control
+          - rodent
+          - rodent and pest control near me
+          - rodent control
+          - rodent control companies near me
+          - rodent control in my area
+          - rodent control near me
+          - rodent control services near me
+          - rodent exterminator
+          - rodent pest control
+          - 24 hour rodent control
+          - residential rodent control
+          - 24 hour rodent control near me
+          - 24 hour rodent removal
+          - affordable rodent control
+          - best rodent control service
       - service: mice
-        head_term: mouse control
+        head_term: mice control
         volume: 10
-        unknown_volume: true
+        grouped_volume: 90
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - cost of pest control for mice
           - mice control
@@ -1106,105 +1520,20 @@ offices:
           - average cost of exterminator for mice
           - best exterminator for mice near me
           - best mice exterminator near me
-      - service: mosquitoes
-        head_term: mosquito exterminator
-        volume: 10
-        unknown_volume: true
-        terms:
-          - best mosquito control
-          - best mosquito control company near me
-          - best mosquito control for yard
-          - best mosquito exterminator
-          - best mosquito treatment company
-          - best rated mosquito control
-          - exterminator mosquito
-          - lawn mosquito control
-          - mosquito control backyard
-          - mosquito control companies near me
-          - mosquito control for yard
-          - mosquito control near me
-          - mosquito control pest control
-          - mosquito control treatment
-          - mosquito exterminator
-          - mosquito exterminator near me
-          - mosquito mosquito control
-          - mosquito pest control
-          - average cost for mosquito control
-          - best backyard mosquito control
-      - service: rats
-        head_term: rat exterminator
-        volume: 10
-        unknown_volume: true
-        terms:
-          - exterminator for rats cost
-          - exterminators near me for rats
-          - pest control for rats
-          - pest control for rats cost
-          - rat and pest control
-          - rat and rodent control
-          - rat control
-          - rat control pest control
-          - rat exterminator
-          - rat exterminator cost
-          - rat exterminator near me
-          - rat exterminator price
-          - rat pest control cost
-          - rat pest control near me
-          - rat pest control prices
-          - rat removal
-          - rat removal cost
-          - rat rodent control
-          - 24 hour pest control rats
-          - 24 hour rat exterminator near me
-      - service: rodents
-        head_term: rodent control
-        volume: 10
-        unknown_volume: true
-        terms:
-          - best rodent control near me
-          - chipmunk extermination
-          - exterminator for rodents near me
-          - exterminator rodents near me
-          - mice and rat exterminator
-          - mice rat extermination
-          - mouse rat extermination
-          - pest and rodent control near me
-          - pest control and rodent control
-          - pest control rats mice
-          - pest control rodents near me
-          - rat and mouse exterminator
-          - rats mice pest control
-          - rodent and pest control near me
-          - rodent control
-          - rodent control companies near me
-          - rodent control in my area
-          - rodent control near me
-          - rodent control services near me
-          - rodent exterminator
-          - rodent pest control
-          - vole control
-          - 24 hour rodent control
-          - residential rodent control
-          - 24 hour rodent control near me
-          - 24 hour rodent removal
-          - affordable rodent control
-          - best rodent control service
-      - service: ticks
-        head_term: tick exterminator
-        volume: 10
-        unknown_volume: true
-        terms:
-          - pest control for ticks in house
-          - tick exterminator
       - service: wasps
-        head_term: wasp removal
-        volume: 0
-        unknown_volume: true
+        head_term: hornet nest removal
+        volume: 10
+        grouped_volume: 90
+        city_phrase: false
+        pinned: false
+        unsure: []
         terms:
           - bald faced hornet nest removal
           - bald faced wasp nest removal
           - bald hornet nest removal
           - dirt dauber nest removal
+          - eliminate hornets nest
+          - eliminating wasp nest
           - european hornet nest removal
           - exterminator wasps near me
           - hornet nest removal
@@ -1227,138 +1556,293 @@ offices:
           - wasp removal
           - average cost of wasp nest removal
           - bald faced hornet nest removal cost
-          - bee & wasp control
-          - bee and wasp control
-          - bee and wasp exterminator
-          - bee and wasp exterminator near me
-          - bee wasp control
-          - bee wasp exterminator
+      - service: mosquitoes
+        head_term: mosquito control treatment
+        volume: 10
+        grouped_volume: 70
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - best mosquito control
+          - best mosquito control company near me
+          - best mosquito control for yard
+          - best mosquito exterminator
+          - best mosquito treatment company
+          - best rated mosquito control
+          - exterminator mosquito
+          - lawn mosquito control
+          - mosquito control backyard
+          - mosquito control companies near me
+          - mosquito control for yard
+          - mosquito control near me
+          - mosquito control pest control
+          - mosquito control treatment
+          - mosquito exterminator
+          - mosquito exterminator near me
+          - mosquito mosquito control
+          - mosquito pest control
+          - average cost for mosquito control
+          - best backyard mosquito control
+      - service: cockroaches
+        head_term: cockroach extermination services
+        volume: 10
+        grouped_volume: 20
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - cockroach extermination services
+          - cockroach exterminator
+          - cockroach pest control
+          - cockroach pest control services
+          - exterminator for roaches
+          - palmetto bug exterminator
+          - professional roach control
+          - roaches extermination service
+          - best cockroach exterminator
+          - best exterminator for roaches
+          - best pest control for cockroaches
+          - cockroach exterminator near me
+          - cockroach pest control near me
+          - exterminator for cockroaches near me
+          - exterminator roaches near me
+          - roach exterminator near me
+          - average cost for cockroach extermination
+          - average cost of an exterminator for roaches
+          - average cost of cockroach extermination
+          - average cost of exterminator for roaches
+          - average cost to exterminate roaches
+          - best cockroach exterminator near me
+          - german cockroach extermination
+          - german cockroach pest control
+      - service: fleas
+        head_term: flea control exterminator
+        volume: 10
+        grouped_volume: 20
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - exterminator and fleas
+          - flea and pest control
+          - flea control exterminator
+          - flea exterminator
+          - flea exterminator cost
+          - flea exterminator price
+          - flea pest control
+          - flea pest control cost
+          - flea pest control prices
+          - flea treatment exterminator
+          - professional flea exterminator
+          - professional pest control for fleas
+      - service: flies
+        head_term: house fly exterminator
+        volume: 10
+        grouped_volume: 10
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - exterminator for house flies
+          - house fly exterminator
+          - house fly pest control
+          - housefly pest control
+          - fly exterminator
+      - service: ticks
+        head_term: tick exterminator
+        volume: 10
+        grouped_volume: 10
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - pest control for ticks in house
+          - tick exterminator
 homepage:
   term: pest control
   region: null
-towns:
+geo_areas:
   - office: buffalo-ny
-    town: Alden
-    read_place: Alden,New York,United States
-    uule: w+CAIQICIcQWxkZW4sTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
-    term: pest control
+    area: Cheektowaga
+    ads_location_code: 9051720
+    location_type: City
+    volume: 90
+    eligible: true
+    reason: eligible
   - office: buffalo-ny
-    town: Amherst
-    read_place: Amherst,New York,United States
-    uule: w+CAIQICIeQW1oZXJzdCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-    term: pest control
+    area: West Seneca
+    ads_location_code: 9053126
+    location_type: City
+    volume: 90
+    eligible: true
+    reason: eligible
   - office: buffalo-ny
-    town: Cheektowaga
-    read_place: Cheektowaga,New York,United States
-    uule: w+CAIQICIiQ2hlZWt0b3dhZ2EsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
-    term: pest control
+    area: Amherst
+    ads_location_code: 9199127
+    location_type: Municipality
+    volume: 50
+    eligible: true
+    reason: eligible
   - office: buffalo-ny
-    town: Clarence
-    read_place: Clarence,New York,United States
-    uule: w+CAIQICIfQ2xhcmVuY2UsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
-    term: pest control
+    area: Orchard Park
+    ads_location_code: 9189365
+    location_type: Municipality
+    volume: 50
+    eligible: true
+    reason: eligible
   - office: buffalo-ny
-    town: Depew
-    read_place: Depew,New York,United States
-    uule: w+CAIQICIcRGVwZXcsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
-    term: pest control
+    area: Hamburg
+    ads_location_code: 1022968
+    location_type: City
+    volume: 40
+    eligible: true
+    reason: eligible
   - office: buffalo-ny
-    town: East Aurora
-    read_place: East Aurora,New York,United States
-    uule: w+CAIQICIiRWFzdCBBdXJvcmEsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
-    term: pest control
+    area: Clarence
+    ads_location_code: 1022809
+    location_type: Municipality
+    volume: 20
+    eligible: true
+    reason: eligible
   - office: buffalo-ny
-    town: Eden
-    read_place: Eden,New York,United States
-    uule: w+CAIQICIbRWRlbixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-    term: pest control
+    area: East Aurora
+    ads_location_code: 1022869
+    location_type: City
+    volume: 20
+    eligible: true
+    reason: eligible
   - office: buffalo-ny
-    town: Hamburg
-    read_place: Hamburg,New York,United States
-    uule: w+CAIQICIeSGFtYnVyZyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-    term: pest control
+    area: Kenmore
+    ads_location_code: 9052223
+    location_type: City
+    volume: 20
+    eligible: true
+    reason: eligible
   - office: buffalo-ny
-    town: Kaisertown
-    read_place: Kaisertown,New York,United States
-    uule: w+CAIQICIhS2Fpc2VydG93bixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-    term: pest control
+    area: Lackawanna
+    ads_location_code: 9052253
+    location_type: City
+    volume: 20
+    eligible: true
+    reason: eligible
   - office: buffalo-ny
-    town: Kenmore
-    read_place: Kenmore,New York,United States
-    uule: w+CAIQICIeS2VubW9yZSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-    term: pest control
+    area: Lancaster
+    ads_location_code: 9194094
+    location_type: Municipality
+    volume: 20
+    eligible: true
+    reason: eligible
   - office: buffalo-ny
-    town: Lackawanna
-    read_place: Lackawanna,New York,United States
-    uule: w+CAIQICIhTGFja2F3YW5uYSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-    term: pest control
-  - office: buffalo-ny
-    town: Lancaster
-    read_place: Lancaster,New York,United States
-    uule: w+CAIQICIgTGFuY2FzdGVyLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
-    term: pest control
-  - office: buffalo-ny
-    town: Orchard Park
-    read_place: Orchard Park,New York,United States
-    uule: w+CAIQICIjT3JjaGFyZCBQYXJrLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
-    term: pest control
-  - office: buffalo-ny
-    town: West Seneca
-    read_place: West Seneca,New York,United States
-    uule: w+CAIQICIiV2VzdCBTZW5lY2EsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
-    term: pest control
-  - office: buffalo-ny
-    town: Williamsville
-    read_place: Williamsville,New York,United States
-    uule: w+CAIQICIkV2lsbGlhbXN2aWxsZSxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-    term: pest control
+    area: Williamsville
+    ads_location_code: 9053167
+    location_type: City
+    volume: 20
+    eligible: true
+    reason: eligible
   - office: niagara-falls-ny
-    town: Grand Island
-    read_place: Grand Island,New York,United States
-    uule: w+CAIQICIjR3JhbmQgSXNsYW5kLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
-    term: pest control
+    area: Tonawanda
+    ads_location_code: 1023426
+    location_type: City
+    volume: 20
+    eligible: true
+    reason: eligible
+  - office: sanborn-ny
+    area: Lockport
+    ads_location_code: 9193679
+    location_type: Municipality
+    volume: 20
+    eligible: true
+    reason: eligible
+  - office: buffalo-ny
+    area: Alden
+    ads_location_code: 9222454
+    location_type: Municipality
+    volume: 10
+    eligible: false
+    reason: low_volume
+  - office: buffalo-ny
+    area: Depew
+    ads_location_code: 1022858
+    location_type: City
+    volume: 10
+    eligible: false
+    reason: low_volume
+  - office: buffalo-ny
+    area: Eden
+    ads_location_code: 9259748
+    location_type: Municipality
+    volume: 10
+    eligible: false
+    reason: low_volume
+  - office: buffalo-ny
+    area: Kaisertown
+    ads_location_code: 9213458
+    location_type: Neighborhood
+    volume: 10
+    eligible: false
+    reason: neighborhood
   - office: niagara-falls-ny
-    town: Lewiston
-    read_place: Lewiston,New York,United States
-    uule: w+CAIQICIfTGV3aXN0b24sTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
-    term: pest control
+    area: Grand Island
+    ads_location_code: 1022956
+    location_type: City
+    volume: 10
+    eligible: false
+    reason: low_volume
   - office: niagara-falls-ny
-    town: Tonawanda
-    read_place: Tonawanda,New York,United States
-    uule: w+CAIQICIgVG9uYXdhbmRhLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
-    term: pest control
+    area: Lewiston
+    ads_location_code: 1023085
+    location_type: City
+    volume: 10
+    eligible: false
+    reason: low_volume
   - office: niagara-falls-ny
-    town: Youngstown
-    read_place: Youngstown,New York,United States
-    uule: w+CAIQICIhWW91bmdzdG93bixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-    term: pest control
+    area: Youngstown
+    ads_location_code: 9215978
+    location_type: City
+    volume: 10
+    eligible: false
+    reason: low_volume
   - office: sanborn-ny
-    town: East Amherst
-    read_place: East Amherst,New York,United States
-    uule: w+CAIQICIjRWFzdCBBbWhlcnN0LE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
-    term: pest control
+    area: East Amherst
+    ads_location_code: 1022868
+    location_type: City
+    volume: 10
+    eligible: false
+    reason: low_volume
   - office: sanborn-ny
-    town: Gasport
-    read_place: Gasport,New York,United States
-    uule: w+CAIQICIeR2FzcG9ydCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-    term: pest control
+    area: Gasport
+    ads_location_code: 9214685
+    location_type: City
+    volume: 10
+    eligible: false
+    reason: low_volume
   - office: sanborn-ny
-    town: Getzville
-    read_place: Getzville,New York,United States
-    uule: w+CAIQICIgR2V0enZpbGxlLE5ldyBZb3JrLFVuaXRlZCBTdGF0ZXM=
-    term: pest control
+    area: Getzville
+    ads_location_code: 1022943
+    location_type: City
+    volume: 10
+    eligible: false
+    reason: low_volume
   - office: sanborn-ny
-    town: Lockport
-    read_place: Lockport,New York,United States
-    uule: w+CAIQICIfTG9ja3BvcnQsTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
-    term: pest control
-  - office: sanborn-ny
-    town: Wheatfield
-    read_place: Wheatfield,New York,United States
-    uule: w+CAIQICIhV2hlYXRmaWVsZCxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
-    term: pest control
+    area: Wheatfield
+    ads_location_code: 9197005
+    location_type: City
+    volume: 10
+    eligible: false
+    reason: low_volume
+  - office: buffalo-ny
+    area: North Buffalo
+    ads_location_code: null
+    location_type: null
+    volume: null
+    eligible: false
+    reason: no_ads_code
 pages:
   - page: home
+    queries:
+      - pest control
+  - page: city/buffalo
     queries:
       - pest control
   - page: city/buffalo/ants
@@ -1366,136 +1850,142 @@ pages:
       - carpenter ant control
   - page: city/buffalo/bed-bugs
     queries:
-      - bed bug exterminator
+      - bed bug control
+  - page: city/buffalo/rodents
+    queries:
+      - rodent control
   - page: city/buffalo/bees
     queries:
-      - bee exterminator near me
+      - bee exterminator
   - page: city/buffalo/cockroaches
     queries:
       - cockroach exterminator
-  - page: city/buffalo/fleas
+  - page: city/buffalo/wasps
     queries:
-      - flea exterminator
-  - page: city/buffalo/flies
+      - wasp nest removal
+  - page: city/buffalo/rats
     queries:
-      - fly exterminator
+      - rat control
   - page: city/buffalo/mice
     queries:
       - mouse pest control
   - page: city/buffalo/mosquitoes
     queries:
-      - mosquito mosquito control
-  - page: city/buffalo/rats
+      - mosquito control treatment
+  - page: city/buffalo/fleas
     queries:
-      - pest control for rats
-  - page: city/buffalo/rodents
+      - flea control exterminator
+  - page: city/buffalo/flies
     queries:
-      - rodent control
+      - fly exterminator
   - page: city/buffalo/ticks
     queries:
       - tick exterminator
-  - page: city/buffalo/wasps
+  - page: city/niagara-falls
     queries:
-      - wasp nest disposal
+      - pest control
   - page: city/niagara-falls/ants
     queries:
       - ant control
   - page: city/niagara-falls/bed-bugs
     queries:
-      - bed bug exterminator
+      - bed bug control
   - page: city/niagara-falls/bees
     queries:
-      - bee removal
+      - bee control
+  - page: city/niagara-falls/rodents
+    queries:
+      - residential rodent control
+  - page: city/niagara-falls/wasps
+    queries:
+      - hornet nest removal
+  - page: city/niagara-falls/mice
+    queries:
+      - mice control
   - page: city/niagara-falls/cockroaches
     queries:
       - cockroach exterminator
+  - page: city/niagara-falls/mosquitoes
+    queries:
+      - mosquito control treatment
+  - page: city/niagara-falls/rats
+    queries:
+      - rat control
   - page: city/niagara-falls/fleas
     queries:
-      - flea exterminator
+      - flea control exterminator
   - page: city/niagara-falls/flies
     queries:
       - fly exterminator
-  - page: city/niagara-falls/mice
-    queries:
-      - mouse control
-  - page: city/niagara-falls/mosquitoes
-    queries:
-      - mosquito exterminator
-  - page: city/niagara-falls/rats
-    queries:
-      - rat exterminator
-  - page: city/niagara-falls/rodents
-    queries:
-      - rodent control
   - page: city/niagara-falls/ticks
     queries:
       - tick exterminator
-  - page: city/niagara-falls/wasps
+  - page: city/sanborn
     queries:
-      - wasp removal
+      - pest control
   - page: city/sanborn/ants
     queries:
       - ant control
   - page: city/sanborn/bed-bugs
     queries:
-      - bed bug exterminator
+      - bed bug control
   - page: city/sanborn/bees
     queries:
-      - bee removal
-  - page: city/sanborn/cockroaches
-    queries:
-      - cockroach exterminator
-  - page: city/sanborn/fleas
-    queries:
-      - flea exterminator
-  - page: city/sanborn/flies
-    queries:
-      - fly exterminator
-  - page: city/sanborn/mice
-    queries:
-      - mouse control
-  - page: city/sanborn/mosquitoes
-    queries:
-      - mosquito exterminator
+      - bee control
   - page: city/sanborn/rats
     queries:
-      - rat exterminator
+      - rat control
   - page: city/sanborn/rodents
     queries:
       - rodent control
+  - page: city/sanborn/mice
+    queries:
+      - mice control
+  - page: city/sanborn/wasps
+    queries:
+      - hornet nest removal
+  - page: city/sanborn/mosquitoes
+    queries:
+      - mosquito control treatment
+  - page: city/sanborn/cockroaches
+    queries:
+      - cockroach extermination services
+  - page: city/sanborn/fleas
+    queries:
+      - flea control exterminator
+  - page: city/sanborn/flies
+    queries:
+      - house fly exterminator
   - page: city/sanborn/ticks
     queries:
       - tick exterminator
-  - page: city/sanborn/wasps
-    queries:
-      - wasp removal
   - page: service/ants
     queries:
       - carpenter ant control
   - page: service/bed-bugs
     queries:
-      - bed bug exterminator
+      - bed bug control
   - page: service/bees
     queries:
-      - bee exterminator near me
+      - bee exterminator
   - page: service/cockroaches
     queries:
       - cockroach exterminator
   - page: service/fleas
     queries:
-      - flea exterminator
+      - flea control exterminator
   - page: service/flies
     queries:
-      - fly exterminator
+      - house fly exterminator
   - page: service/mice
     queries:
       - mouse pest control
   - page: service/mosquitoes
     queries:
-      - mosquito mosquito control
+      - mosquito control treatment
   - page: service/rats
     queries:
-      - pest control for rats
+      - rat control
   - page: service/rodents
     queries:
       - rodent control
@@ -1504,76 +1994,4 @@ pages:
       - tick exterminator
   - page: service/wasps
     queries:
-      - wasp nest disposal
-  - page: town/buffalo-ny/alden
-    queries:
-      - pest control
-  - page: town/buffalo-ny/amherst
-    queries:
-      - pest control
-  - page: town/buffalo-ny/cheektowaga
-    queries:
-      - pest control
-  - page: town/buffalo-ny/clarence
-    queries:
-      - pest control
-  - page: town/buffalo-ny/depew
-    queries:
-      - pest control
-  - page: town/buffalo-ny/east-aurora
-    queries:
-      - pest control
-  - page: town/buffalo-ny/eden
-    queries:
-      - pest control
-  - page: town/buffalo-ny/hamburg
-    queries:
-      - pest control
-  - page: town/buffalo-ny/kaisertown
-    queries:
-      - pest control
-  - page: town/buffalo-ny/kenmore
-    queries:
-      - pest control
-  - page: town/buffalo-ny/lackawanna
-    queries:
-      - pest control
-  - page: town/buffalo-ny/lancaster
-    queries:
-      - pest control
-  - page: town/buffalo-ny/orchard-park
-    queries:
-      - pest control
-  - page: town/buffalo-ny/west-seneca
-    queries:
-      - pest control
-  - page: town/buffalo-ny/williamsville
-    queries:
-      - pest control
-  - page: town/niagara-falls-ny/grand-island
-    queries:
-      - pest control
-  - page: town/niagara-falls-ny/lewiston
-    queries:
-      - pest control
-  - page: town/niagara-falls-ny/tonawanda
-    queries:
-      - pest control
-  - page: town/niagara-falls-ny/youngstown
-    queries:
-      - pest control
-  - page: town/sanborn-ny/east-amherst
-    queries:
-      - pest control
-  - page: town/sanborn-ny/gasport
-    queries:
-      - pest control
-  - page: town/sanborn-ny/getzville
-    queries:
-      - pest control
-  - page: town/sanborn-ny/lockport
-    queries:
-      - pest control
-  - page: town/sanborn-ny/wheatfield
-    queries:
-      - pest control
+      - wasp nest removal

@@ -1,0 +1,180 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-16T16:10:55.031Z",
+  "totals": {
+    "spent": 0,
+    "highest_single_cost": 0,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9052253,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "e9b6af07e31361f7",
+      "state": "failed",
+      "cost": 0,
+      "attempts": [
+        {
+          "time": "2026-11-16T16:10:55.214Z",
+          "cost": 0,
+          "http_status": 200,
+          "task_status": 40202
+        }
+      ],
+      "http_status": 200,
+      "task_status": 40202,
+      "error": "task 40202 The rates limit per minute has been exceeded: 12 >= 12."
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9194094,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "3953a5fc1fb46b41",
+      "state": "failed",
+      "cost": 0,
+      "attempts": [
+        {
+          "time": "2026-11-16T16:10:55.370Z",
+          "cost": 0,
+          "http_status": 200,
+          "task_status": 40202
+        }
+      ],
+      "http_status": 200,
+      "task_status": 40202,
+      "error": "task 40202 The rates limit per minute has been exceeded: 12 >= 12."
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9189365,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "ac4733f70ba44c5a",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo search-volume: every task failed the same way (40202)"
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9053126,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "c8f8f42f4e3e4ad2",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo search-volume: every task failed the same way (40202)"
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9053167,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "da4c3b96701b5ce6",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo search-volume: every task failed the same way (40202)"
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 1022956,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "f4dba07e268490d6",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo search-volume: every task failed the same way (40202)"
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 1023085,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "e58c212ab6d00119",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo search-volume: every task failed the same way (40202)"
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 1023426,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "52f1f5ff5bc30010",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo search-volume: every task failed the same way (40202)"
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9215978,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "4834b37ca0420b3e",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo search-volume: every task failed the same way (40202)"
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 1022868,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "9f84228aa5e8680e",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo search-volume: every task failed the same way (40202)"
+    }
+  ]
+}

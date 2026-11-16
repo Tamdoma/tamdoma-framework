@@ -1,0 +1,17 @@
+{
+  "session_id": "32ae55a9-c53d-454c-99b0-006f119703fe",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-a461693a-run-2viQDq-ia-spine-phrases-aCIXVc-phrases-buffalo-consumer/32ae55a9-c53d-454c-99b0-006f119703fe.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "8fc9b909-6c21-4233-94a5-8c693958e0c9",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-research-keywords",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/keyword-research.json"
+  },
+  "tool_use_id": "toolu_01TxX1gohfYYyqJZkv5tAUGv"
+}

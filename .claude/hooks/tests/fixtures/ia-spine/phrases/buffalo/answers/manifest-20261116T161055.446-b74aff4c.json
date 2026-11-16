@@ -1,0 +1,90 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-16T16:10:55.446Z",
+  "totals": {
+    "spent": 0,
+    "highest_single_cost": 0,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9214685,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "2833f88b9c7f1ed1",
+      "state": "failed",
+      "cost": 0,
+      "attempts": [
+        {
+          "time": "2026-11-16T16:10:55.786Z",
+          "cost": 0,
+          "http_status": 200,
+          "task_status": 40202
+        }
+      ],
+      "http_status": 200,
+      "task_status": 40202,
+      "error": "task 40202 The rates limit per minute has been exceeded: 12 >= 12."
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 1022943,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "3d49950b8b78082e",
+      "state": "failed",
+      "cost": 0,
+      "attempts": [
+        {
+          "time": "2026-11-16T16:10:55.954Z",
+          "cost": 0,
+          "http_status": 200,
+          "task_status": 40202
+        }
+      ],
+      "http_status": 200,
+      "task_status": 40202,
+      "error": "task 40202 The rates limit per minute has been exceeded: 12 >= 12."
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9193679,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "2f829322061ac926",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo search-volume: every task failed the same way (40202)"
+    },
+    {
+      "task": {
+        "keywords": [
+          "pest control"
+        ],
+        "location_code": 9197005,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "67c3b403ae3a29ac",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo search-volume: every task failed the same way (40202)"
+    }
+  ]
+}
