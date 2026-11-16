@@ -4,7 +4,7 @@ place: United States
 kind: area
 location_honored: false
 status: ok
-read_at: '2026-11-15T23:32:00.751Z'
+read_at: '2026-11-16T20:09:10.357Z'
 pages:
   - offering/sencha
 results:
@@ -26,23 +26,23 @@ results:
     path: /products/japanese-sencha
   - position: 5
     page: 1
-    host: shop.sugimotousa.com
-    path: /catalog/category/tea-by-type/sencha/
+    host: rivalbros.com
+    path: /products/sencha-green-tea
   - position: 6
     page: 1
-    host: denstea.com
-    path: /collections/sencha-green-tea
+    host: shop.sugimotousa.com
+    path: /catalog/category/tea-by-type/sencha/
   - position: 7
     page: 1
     host: thespruceeats.com
     path: /sencha-765146
   - position: 8
     page: 1
-    host: senbirdtea.com
+    host: denstea.com
     path: /collections/sencha-green-tea
   - position: 9
     page: 1
-    host: kettl.co
+    host: senbirdtea.com
     path: /collections/sencha-green-tea
   - position: 10
     page: 2
@@ -54,25 +54,48 @@ results:
     path: /green-tea/
   - position: 12
     page: 2
+    host: kettl.co
+    path: /collections/sencha-green-tea
+  - position: 13
+    page: 2
     host: republicoftea.com
     path: /products/sencha-kyoto-full-leaf-loose-green-tea
-  - position: 13
+  - position: 14
     page: 2
     host: rishi-tea.com
     path: /products/organic-sencha-green-tea
-  - position: 14
+  - position: 15
     page: 2
     host: arborteas.com
     path: /products/organic-sencha-green-tea-html
-  - position: 15
+  - position: 16
     page: 2
     host: kusmitea.com
     path: /en/blogs/tea/what-are-the-benefits-of-sencha-green-tea
-  - position: 16
-    page: 2
-    host: walmart.com
-    path: /c/kp/sencha-green-teas
   - position: 17
     page: 2
-    host: ochaandco.com
-    path: /en-us/products/japanese-organic-sencha-green-tea-loose-leaf
+    host: fullleafteacompany.com
+    path: /products/organic-sencha
+  - position: 18
+    page: 2
+    host: kyotoyamasan-onlinestore.com
+    path: /products/organic-senchagreentea-sencha80g
+titles:
+  - 'Japanese Green Tea: SENCHA'
+  - Sencha
+  - Is Sencha the final boss, or is there a type of green tea I ...
+  - Japanese Sencha Green Tea
+  - Sencha | Green Tea 2oz
+  - Sencha Japanese Green Tea
+  - What Is Sencha Green Tea?
+  - Sencha
+  - Sencha 煎茶 - Organic Green Tea
+  - Sencha vs Green Tea - What's The Difference?
+  - How to Make Sencha Green Tea (Without Bitterness)
+  - Sencha Green Tea Collection
+  - Sencha Kyoto Full-Leaf Tea
+  - Sencha | Organic Loose Leaf Tea
+  - Organic Sencha Green Tea
+  - All the benefits of organic Sencha green tea
+  - Organic Sencha - Loose Leaf Green Tea
+  - Organic Sencha Green Tea (Loose Leaf)

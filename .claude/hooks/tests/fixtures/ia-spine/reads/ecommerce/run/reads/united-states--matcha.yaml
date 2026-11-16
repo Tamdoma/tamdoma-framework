@@ -4,7 +4,7 @@ place: United States
 kind: area
 location_honored: false
 status: ok
-read_at: '2026-11-15T23:31:05.249Z'
+read_at: '2026-11-16T20:01:40.077Z'
 pages:
   - home
   - offering/matcha
@@ -19,61 +19,74 @@ results:
     path: /
   - position: 3
     page: 1
-    host: naokimatcha.com
-    path: /
-  - position: 4
-    page: 1
     host: reddit.com
     path: /r/tea/comments/167baez/can_someone_please_explain_matcha_to_me/
+  - position: 4
+    page: 1
+    host: shop.sugimotousa.com
+    path: /catalog/category/tea-by-type/matcha/
   - position: 5
     page: 1
     host: teatulia.com
     path: /tea-varieties-101/what-is-matcha.html
   - position: 6
     page: 1
-    host: harney.com
-    path: /collections/matcha
-  - position: 7
-    page: 1
     host: healthline.com
     path: /nutrition/7-benefits-of-matcha-tea
-  - position: 8
+  - position: 7
     page: 1
-    host: pmc.ncbi.nlm.nih.gov
-    path: /articles/PMC9792400/
-  - position: 9
+    host: tezumi.com
+    path: /collections/matcha
+  - position: 8
     page: 2
     host: tezumi.com
     path: /collections/matcha
-  - position: 10
+  - position: 9
     page: 2
     host: health.com
     path: /nutrition/what-is-matcha
+  - position: 10
+    page: 2
+    host: starbucks.com
+    path: /menu/tea/matcha
   - position: 11
-    page: 2
-    host: republicoftea.com
-    path: /products/organic-matcha-to-go
-  - position: 12
-    page: 2
-    host: matchaeologist.com
-    path: /collections/matcha
-  - position: 13
-    page: 2
-    host: nm.org
-    path: /healthbeat/healthy-tips/nutrition/is-matcha-good-for-you-possible-health-benefi
-  - position: 14
-    page: 2
-    host: loveandlemons.com
-    path: /matcha-green-tea/
-  - position: 15
     page: 2
     host: youtube.com
     path: /watch
+  - position: 12
+    page: 2
+    host: lexiscleankitchen.com
+    path: /matcha-101/
+  - position: 13
+    page: 2
+    host: britannica.com
+    path: /topic/matcha
+  - position: 14
+    page: 2
+    host: nm.org
+    path: /healthbeat/healthy-tips/nutrition/is-matcha-good-for-you-possible-health-benefits-and-risks
+  - position: 15
+    page: 2
+    host: loveandlemons.com
+    path: /matcha-green-tea/
   - position: 16
     page: 2
     host: hgic.clemson.edu
     path: /what-is-matcha-a-guide-to-this-traditional-green-tea-powder/
-  - position: 17
-    page: 2
-    host: whittard.com
-    path: /blogs/tea/a-guide-to-matcha
+titles:
+  - Matcha
+  - Authentic Japanese Matcha Green Tea Powder
+  - 'Can someone please explain matcha to me? : r/tea'
+  - Matcha Powder & Tea
+  - What Is Matcha?
+  - 7 Potential Health Benefits of Matcha Tea
+  - Discover Japan's Finest Matcha
+  - Discover Japan's Finest Matcha
+  - 8 Proven Benefits of Matcha for Your Brain and Heart Health
+  - 'Matcha: Starbucks Coffee Company'
+  - How To Make Matcha
+  - What is Matcha and Everything Else You Should Know
+  - Matcha | Origins, Uses, Japanese Green Tea Type, & ...
+  - Is Matcha Good for You? Possible Health Benefits and Risks
+  - How to Make Matcha Tea Recipe
+  - What Is Matcha? A Guide to This Traditional Green Tea Powder

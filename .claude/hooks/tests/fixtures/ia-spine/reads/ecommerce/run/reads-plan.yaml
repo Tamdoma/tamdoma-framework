@@ -4,7 +4,6 @@ reads:
     query: matcha
     place: United States
     office: United States
-    bucket: service
     pages:
       - home
       - offering/matcha
@@ -15,7 +14,6 @@ reads:
     query: green tea
     place: United States
     office: United States
-    bucket: service
     pages:
       - offering/green-tea
     urls:
@@ -25,7 +23,6 @@ reads:
     query: earl gray black tea
     place: United States
     office: United States
-    bucket: service
     pages:
       - offering/earl-grey
     urls:
@@ -35,30 +32,27 @@ reads:
     query: black tea
     place: United States
     office: United States
-    bucket: service
     pages:
       - offering/black-tea
     urls:
       p1: https://www.google.com/search?q=black%20tea&hl=en&gl=US&pws=0
       p2: https://www.google.com/search?q=black%20tea&hl=en&gl=US&pws=0&start=10
-  - id: united-states--sencha-green-tea
-    query: sencha green tea
-    place: United States
-    office: United States
-    bucket: service
-    pages:
-      - offering/sencha
-    urls:
-      p1: https://www.google.com/search?q=sencha%20green%20tea&hl=en&gl=US&pws=0
-      p2: https://www.google.com/search?q=sencha%20green%20tea&hl=en&gl=US&pws=0&start=10
   - id: united-states--assam
     query: assam
     place: United States
     office: United States
-    bucket: service
     pages:
       - offering/assam
     urls:
       p1: https://www.google.com/search?q=assam&hl=en&gl=US&pws=0
       p2: https://www.google.com/search?q=assam&hl=en&gl=US&pws=0&start=10
+  - id: united-states--sencha-green-tea
+    query: sencha green tea
+    place: United States
+    office: United States
+    pages:
+      - offering/sencha
+    urls:
+      p1: https://www.google.com/search?q=sencha%20green%20tea&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=sencha%20green%20tea&hl=en&gl=US&pws=0&start=10
 unread: []

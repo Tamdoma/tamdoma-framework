@@ -4,7 +4,7 @@ place: United States
 kind: area
 location_honored: false
 status: ok
-read_at: '2026-11-15T23:31:18.549Z'
+read_at: '2026-11-16T20:03:04.143Z'
 pages:
   - offering/green-tea
 results:
@@ -30,8 +30,8 @@ results:
     path: /nutrition/top-10-evidence-based-health-benefits-of-green-tea
   - position: 6
     page: 1
-    host: pmc.ncbi.nlm.nih.gov
-    path: /articles/PMC11899301/
+    host: nccih.nih.gov
+    path: /health/green-tea
   - position: 7
     page: 1
     host: webmd.com
@@ -45,38 +45,62 @@ results:
     host: fullleafteacompany.com
     path: /collections/loose-leaf-green-tea
   - position: 10
+    page: 1
+    host: rishi-tea.com
+    path: /collections/green-tea
+  - position: 11
     page: 2
     host: health.clevelandclinic.org
     path: /green-tea-health-benefits
-  - position: 11
-    page: 2
-    host: whittard.com
-    path: /collections/green-tea
   - position: 12
     page: 2
     host: foodandwine.com
     path: /green-tea-taste-test-12199039
   - position: 13
     page: 2
+    host: pmc.ncbi.nlm.nih.gov
+    path: /articles/PMC11899301/
+  - position: 14
+    page: 2
     host: artoftea.com
     path: /blogs/tea-101/what-is-green-tea
-  - position: 14
+  - position: 15
+    page: 2
+    host: eatingwell.com
+    path: /green-tea-and-blood-pressure-12176068
+  - position: 16
+    page: 2
+    host: whittard.com
+    path: /collections/green-tea
+  - position: 17
     page: 2
     host: goodrx.com
     path: /well-being/diet-nutrition/the-health-benefits-green-tea
-  - position: 15
-    page: 2
-    host: nccih.nih.gov
-    path: /health/green-tea
-  - position: 16
-    page: 2
-    host: amazon.com
-    path: /Best-Sellers-Green-Tea/zgbs/grocery/16318471
-  - position: 17
+  - position: 18
     page: 2
     host: youtube.com
     path: /watch
-  - position: 18
+  - position: 19
     page: 2
     host: inpursuitoftea.com
     path: /collections/green-tea
+titles:
+  - Green tea
+  - 'Green tea: Health benefits, side effects, and research'
+  - Green Tea
+  - Green Tea
+  - 10 Evidence-Based Benefits of Green Tea
+  - 'Green Tea: Usefulness and Safety | NCCIH'
+  - Are There Health Benefits to Drinking Green Tea?
+  - Green Tea – Loose Leaf Farmhouse Blends
+  - Shop Green Tea - Loose Leaf, Premium
+  - Green Tea | Powder & Loose Leaf
+  - 10 Reasons Green Tea Is Good for You
+  - The 10 Most Popular Green Teas, Tested and Ranked
+  - 'Green Tea: Current Knowledge and Issues - PMC'
+  - What Is Green Tea? Types, History & How to Brew It
+  - What Happens to Your Blood Pressure When You Drink ...
+  - Green Tea | Jasmine, Matcha, & More
+  - 7 Health Benefits of Green Tea - Diet and Nutrition
+  - Did You Know These Benefits Of green Tea?
+  - Premium Green Tea

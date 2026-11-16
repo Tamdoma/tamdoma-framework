@@ -1,0 +1,17 @@
+{
+  "session_id": "abdd2338-e0ea-48a5-9bdc-4460f9124c25",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-open-ia-revamp-competition-read-skill-implementation-evidence-captures-r2-reads-ecommerce-consumer/abdd2338-e0ea-48a5-9bdc-4460f9124c25.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9f3c0bbf-130b-493e-8330-b998bbcb2418",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-extract-competition-data",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/competition-research.json"
+  },
+  "tool_use_id": "toolu_01QFRdL4FTv5EUiGptvZrL6k"
+}

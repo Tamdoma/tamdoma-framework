@@ -4,7 +4,7 @@ place: United States
 kind: area
 location_honored: false
 status: ok
-read_at: '2026-11-15T23:32:14.247Z'
+read_at: '2026-11-16T20:07:45.554Z'
 pages:
   - offering/assam
 results:
@@ -37,46 +37,55 @@ results:
     host: incredibleindia.gov.in
     path: /en/assam
   - position: 8
-    page: 1
+    page: 2
     host: audleytravel.com
     path: /us/india/places-to-go/assam
   - position: 9
-    page: 1
-    host: lonelyplanet.com
-    path: /articles/a-first-time-guide-to-assam
-  - position: 10
-    page: 2
-    host: lonelyplanet.com
-    path: /articles/a-first-time-guide-to-assam
-  - position: 11
     page: 2
     host: mapy.com
     path: /en/
-  - position: 12
-    page: 2
-    host: youtube.com
-    path: /watch
-  - position: 13
-    page: 2
-    host: ignca.gov.in
-    path: /divisionss/janapada-sampada/northeastern-regional-centre/introduction-assam/
-  - position: 14
+  - position: 10
     page: 2
     host: thehindu.com
     path: /news/national/assam/
-  - position: 15
+  - position: 11
     page: 2
     host: wikitravel.org
     path: /en/Assam
-  - position: 16
+  - position: 12
     page: 2
     host: aljazeera.com
-    path: /video/newsfeed/2026/11/14/14-11-sv-assam-muslim-families-evicted-demolition-dri
-  - position: 17
+    path: /news/2026/11/13/truck-and-bus-crash-in-indias-assam-state-kills-at-least-24-people
+  - position: 13
     page: 2
     host: assam.gov.in
     path: /about-us/394
-  - position: 18
+  - position: 14
     page: 2
     host: reuters.com
     path: /world/india/truck-bus-collision-indias-assam-kills-least-23-people-2026-11-13/
+  - position: 15
+    page: 2
+    host: tripadvisor.com
+    path: /Tourism-g297590-Assam-Vacations.html
+  - position: 16
+    page: 2
+    host: 7wonders.org
+    path: /asia/india/assam/
+titles:
+  - Assam
+  - Assam ❘ History, Map, Population, Capital, & Facts
+  - 'Assam State Portal: Home'
+  - Assam Tourism Your Next Travel Destination
+  - Assam – Travel guide at Wikivoyage
+  - ASSAM,THE LAND OF DIVERSITY
+  - Assam
+  - Visit Assam on a trip to India
+  - Assam (State)
+  - Assam - Latest news, Live Updates, Politics, Events
+  - Assam
+  - Truck and bus crash in India's Assam state kills at least 24 ...
+  - Assam History
+  - Truck and bus collision in India's Assam kills at least 23 ...
+  - 'Assam: All You Must Know Before You Go (2026)'
+  - 'Assam: Location, Wonders, Visiting | 7 Wonders'

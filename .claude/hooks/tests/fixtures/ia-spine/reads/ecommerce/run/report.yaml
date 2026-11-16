@@ -1,4 +1,5 @@
 kind: area
+built: '2026-11-16T20:09:14.066Z'
 planned: 6
 ok: 6
 failed: 0
@@ -29,13 +30,13 @@ reads:
     status: ok
     pages:
       - offering/black-tea
-  - id: united-states--sencha-green-tea
-    file: reads/united-states--sencha-green-tea.yaml
-    status: ok
-    pages:
-      - offering/sencha
   - id: united-states--assam
     file: reads/united-states--assam.yaml
     status: ok
     pages:
       - offering/assam
+  - id: united-states--sencha-green-tea
+    file: reads/united-states--sencha-green-tea.yaml
+    status: ok
+    pages:
+      - offering/sencha
