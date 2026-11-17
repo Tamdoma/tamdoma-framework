@@ -2734,6 +2734,7 @@ export async function main(args: string[]): Promise<number> {
           decided_by: 'judge',
           evidence: disposition.evidence,
         });
+        cycle.awaiting = cycle.awaiting.filter((item) => item !== prior);
       }
       const awaitingNow = cycle.awaiting.filter((a) => !a.sent_back);
       if (voided.length > 0) {
