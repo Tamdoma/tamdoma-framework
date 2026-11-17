@@ -2495,6 +2495,8 @@ describe('stage 4: IA tree and plan', () => {
     expect(checkPlan(recorded, inputs).status, 'a recorded model pair passes, wrapped or not').toBe(0);
     const oneLine = write('one-line', ['ants + bees keep their own pages: the model band with 2 shared real-competitor pages is too weak to merge']);
     expect(checkPlan(oneLine, inputs).status, 'a single-line record passes too').toBe(0);
+    const nested: string = write('nested', ['ants + bees\n  - Decision: keep\n  - Reason: the model band with 2 shared real-competitor pages is too weak to merge']);
+    expect(checkPlan(nested, inputs).status, 'nested fields stay with their decision record').toBe(0);
     const omitted = checkPlan(write('omitted', ['kept the live landing routes']), inputs);
     expect(omitted.status, 'a missing model-pair record is refused').toBe(1);
     expect(omitted.stderr).toContain('DECISION_MISSING');
