@@ -116,7 +116,7 @@ function seedManifest(name: string, ids: string[]): string {
 
 function factsLog(units: Array<{ unit_id: string; result: string }>): string {
   return '---\nskill: test-pa-worker\nresult: DONE\ncoverage: complete\nunits:\n'
-    + units.map((u) => `  - unit_id: ${u.unit_id}\n    result: ${u.result}\n    outputs: []\n    findings: []`).join('')
+    + units.map((u) => `  - unit_id: ${u.unit_id}\n    result: ${u.result}\n    outputs: []\n    findings: []\n`).join('')
     + '---\n\n# log\n';
 }
 
