@@ -191,7 +191,7 @@ Final-shape fill 2026-11-15 (A, autopilot; check slots/forks-final-check-{B,C,D}
 
 Installed path: /home/ivan/.claude/skills/chart-issues/assets/standing-design.md
 
-Interpretation for this leaf: the spine runs every stage on recordings at the final head; the two change-path criteria use copies of the Buffalo fixture and the existing batch and residue tools, with fresh model calls only for the stages the change re-specs, under the grant. It builds no machinery; a bug found in another leaf's code is fixed in-branch only under the standing slow-run rule with a fail-first test in the owning code's tests.
+Interpretation for this leaf: the spine runs every stage on recordings at the final head; the two change-path criteria use copies of the Buffalo fixture, hand or recorded inputs for every model stage, and the existing $0 scripts only. Amended 2026-11-17 by the chart door after plan.synthesis failed: no capture driver runs IA `targeted`, a wireframing re-entry or SEO planning plus write-content prep on a seeded copy (capture-ia.ts:445-456, capture-wireframes.ts:503-504, phase-capture.ts has no entry), and the operator's standing order is loose judgment over heavy machinery. It builds no machinery; a bug found in another leaf's code is fixed in-branch only under the standing slow-run rule with a fail-first test in the owning code's tests.
 
 ## Leaf architecture
 
@@ -199,7 +199,7 @@ Owned: the joined spine run (`bun test --isolate ./.claude/hooks/tests/ia-spine.
 
 Repair scope: fixes only where no locked decision changes, no feature is added and no acceptance rule changes. Final proof: deterministic stages and consumers at the final commit over recordings still valid; no clean full replay required.
 
-Depends on: wireframe-readers-move (blocked-by), and through it seo-planning-narrow, every other leaf of this issue and ia-revamp. Criterion 2 runs one stage capture per model stage (IA `targeted`, wireframe add, SEO planning, write-content prep) with existing capture tools.
+Depends on: wireframe-readers-move (blocked-by), and through it seo-planning-narrow, every other leaf of this issue and ia-revamp. Criteria 2 and 3 make no paid model call; the model stages they pass through are covered by the spine's recordings.
 
 Exclusions: new behavior of any stage (owned by its leaf).
 
