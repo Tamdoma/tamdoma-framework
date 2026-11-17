@@ -3836,7 +3836,7 @@ function expectReplayPasses(name: WfCase): WfSet {
   const stems = fs.readdirSync(path.join(set.wireframes, 'wireframes')).filter((file: string) => file.endsWith('.md')).map((file: string) => file.slice(0, -3));
   expect(stems.length).toBeGreaterThan(0);
   for (const stem of stems) {
-    const hookPath = path.join('.spec', 'workspaces', 'website', 'deliverables', 'architecture', 'wireframes', name, 'wireframes', `${stem}.md`);
+    const hookPath = `.spec/workspaces/website/deliverables/architecture/wireframes/${name}/wireframes/${stem}.md`;
     const verdict = validateSectionContract(hookPath, fs.readFileSync(w.stemList(stem), 'utf8'));
     expect(verdict.allowed, `${stem}: ${verdict.message}`).toBe(true);
   }
