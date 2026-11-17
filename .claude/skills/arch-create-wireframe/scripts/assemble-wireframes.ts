@@ -117,7 +117,7 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
     const operatorSection = (entry: { section_id: string; ref: string }): SectionEntry => ({
       section_id: entry.section_id,
       source: { kind: 'operator', ref: entry.ref },
-      required_topics: [],
+      required_topics: operatorTopics(entry.section_id),
       resolution_brief: patterns.get(entry.section_id)!,
       word_ceiling: null
     });
