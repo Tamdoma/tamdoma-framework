@@ -2,25 +2,27 @@
   "kind": "fidelity",
   "expectStatus": "fail",
   "expectIncludes": [
-    "Library authority: missing root \"mini\" inside \"comp-block-mini\"",
-    "Library authority: ambiguous root \"duo\" inside \"comp-block-duo\""
+    "Library authority: missing root \"mini\" inside \"comp-block-mini\""
   ],
   "expectExcludes": [
+    "missing root \"duo\"",
+    "ambiguous root \"duo\"",
     "missing root \"nested\"",
     "ambiguous root \"nested\"",
     "tag mismatch for \"comp-block-nested\"",
     "class mismatch for \"comp-block-nested\"",
     "tag mismatch for \"comp-extra-image\"",
     "class mismatch for \"comp-extra-image\"",
-    "has no matching data-section component"
+    "has no matching data-section component",
+    "multiple data-section"
   ],
   "mockup": "<!doctype html><html><body>\n<section data-section=\"mini\"></section>\n<section data-section=\"duo\"></section>\n<section data-section=\"nested\"></section>\n<section data-section=\"extra\"></section>\n</body></html>\n",
   "components": {
     "Mini.astro": "---\nconst {} = Astro.props;\n---\n<section data-section=\"mini\" class=\"px-6 py-10\"><p>built</p></section>\n",
-    "Duo.astro": "---\nconst {} = Astro.props;\n---\n<section data-section=\"duo\" class=\"px-6 py-10\"><p>built</p></section>\n",
+    "Duo.astro": "---\nconst {} = Astro.props;\n---\n<section data-section=\"duo\" class=\"b\"><p>built</p></section>\n",
     "Nested.astro": "---\nconst {} = Astro.props;\n---\n<div data-section=\"nested\" class=\"root-cls\"><p>built</p></div>\n",
     "Extra.astro": "---\nconst {} = Astro.props;\n---\n<div data-section=\"extra\" class=\"built-cls\"><p>built base</p></div>\n"
   },
-  "library": "<!doctype html><html><body>\n<div id=\"comp-block-mini\" class=\"comp-wrapper py-10\">\n  <div class=\"comp-label\">Mini</div>\n  <div class=\"px-6 py-10\"><p>No root here.</p></div>\n</div>\n<div id=\"comp-block-duo\" class=\"comp-wrapper py-10\">\n  <div class=\"comp-label\">Duo</div>\n  <div class=\"px-6 py-10\">\n    <div data-section=\"duo\" class=\"a\">first</div>\n    <div data-section=\"duo\" class=\"b\">second</div>\n  </div>\n</div>\n<div id=\"comp-block-nested\" class=\"comp-wrapper py-10\">\n  <div class=\"comp-label\">Nested</div>\n  <div class=\"px-6 py-10\">\n    <div data-section=\"nested\" class=\"root-cls\">root</div>\n    <div data-section=\"other\" class=\"block-cls\">nested block, different data-section</div>\n  </div>\n</div>\n<div id=\"comp-extra-image\" class=\"comp-wrapper py-10\">\n  <div class=\"comp-label\">Extra image</div>\n  <section data-section=\"extra-image\" class=\"lib-img-cls\"><p>img variant</p></section>\n</div>\n</body></html>\n",
-  "comment": "synthetic: comp-block-mini wrapper with no matching descendant (missing root error), comp-block-duo with two matching descendants (ambiguous root error), comp-block-nested with a nested block carrying a different data-section (must produce no error and no finding), comp-extra-image resolved to built data-section=\"extra\" by the base/image alias (variant-intent: alias skip means no comparison output). 'has no matching data-section component' is excluded to prove every wrapper resolved to a built component."
+  "library": "<!doctype html><html><body>\n<div id=\"comp-block-mini\" class=\"comp-wrapper py-10\">\n  <div class=\"comp-label\">Mini</div>\n  <div class=\"px-6 py-10\"><p>No root here.</p></div>\n</div>\n<div id=\"comp-block-duo\" class=\"comp-wrapper py-10\">\n  <div class=\"comp-label\">Duo</div>\n  <div class=\"px-6 py-10\">\n    <div data-section=\"duo\" class=\"a\">first</div>\n    <section data-section=\"duo\" class=\"b\">second</section>\n  </div>\n</div>\n<div id=\"comp-block-nested\" class=\"comp-wrapper py-10\">\n  <div class=\"comp-label\">Nested</div>\n  <div class=\"px-6 py-10\">\n    <div data-section=\"nested\" class=\"root-cls\">root</div>\n    <div data-section=\"other\" class=\"block-cls\">nested block, different data-section</div>\n  </div>\n</div>\n<div id=\"comp-extra-image\" class=\"comp-wrapper py-10\">\n  <div class=\"comp-label\">Extra image</div>\n  <section data-section=\"extra-image\" class=\"lib-img-cls\"><p>img variant</p></section>\n</div>\n</body></html>\n",
+  "comment": "synthetic: comp-block-mini wrapper with no matching descendant (missing root error, unchanged). comp-block-duo carries two state specimens of one root (<div class=a>, <section class=b>); the build matches specimen two, so under the state-specimen rule it contributes no authority error — the old code's 'ambiguous root'/'missing root' for duo appear nowhere (the mockup-lane class mismatch finding for duo predates this change and stays). comp-block-nested's nested block carrying a different data-section still produces no error and no finding. comp-extra-image resolves to built data-section=\"extra\" by the base/image alias (variant-intent: alias skip means no comparison output). 'has no matching data-section component' is excluded to prove every wrapper resolved to a built component."
 }

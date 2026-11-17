@@ -1,0 +1,18 @@
+{
+  "kind": "fidelity",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "Missing component",
+    "absent"
+  ],
+  "expectExcludes": [
+    "ambiguous",
+    "multiple data-section"
+  ],
+  "mockup": "<!doctype html><html><body>\n<section data-section=\"duo\"></section>\n<section data-section=\"absent\"></section>\n</body></html>\n",
+  "components": {
+    "Duo.astro": "---\nconst {} = Astro.props;\n---\n<section data-section=\"duo\" class=\"b\"><p>built</p></section>\n"
+  },
+  "library": "<!doctype html><html><body>\n<div id=\"comp-block-duo\" class=\"comp-wrapper py-10\">\n  <div class=\"comp-label\">Duo</div>\n  <div data-section=\"duo\" class=\"a\">state one</div>\n  <section data-section=\"duo\" class=\"b\">state two</section>\n</div>\n<div id=\"comp-block-absent\" class=\"comp-wrapper py-10\">\n  <div class=\"comp-label\">Absent</div>\n  <div data-section=\"absent\" class=\"x\">state one</div>\n  <div data-section=\"absent\" class=\"y\">state two</div>\n</div>\n</body></html>\n",
+  "comment": "multi-specimen wrappers: comp-block-duo carries two state specimens (<div class=a> and <section class=b>); the built component matches specimen two, so the wrapper contributes no error. comp-block-absent carries two specimens with no built component, failing through the mockup->component missing check. 'ambiguous' is excluded: the old code emitted 'ambiguous root' for both wrappers; 'multiple data-section' is excluded against the removed per-file rule. Pair with fidelity-library-wrap-synth (same duets, expected pass under a build matching specimen two) and the materialize-and-break test that swaps Duo's tag for one no specimen carries."
+}
