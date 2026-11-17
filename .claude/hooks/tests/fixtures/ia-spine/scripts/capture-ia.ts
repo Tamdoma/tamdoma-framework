@@ -329,7 +329,8 @@ const copyRun = (consumer: string, rel: string, dest: string): void => {
 function writeCase(consumer: ReplayConsumer, runDir: string, job: Job & { kind: 'case' }, spec: StageSpec, result: CaptureStageResult, session: StageSession): void {
   const root = consumer.root;
   const logRel = iaLogRel(spec.label);
-  requireFile(root, logRel, IA_SKILL);
+  // A titles run that halts after the two files still keeps them; its log is kept when written.
+  if (job.name !== 'titles') requireFile(root, logRel, IA_SKILL);
   const extra: JsonObject = {};
   if (job.name === 'titles') {
     for (const file of ['competitors.yaml', 'suggestions.yaml']) requireFile(root, IA_REL + '/' + file, IA_SKILL);
@@ -342,7 +343,7 @@ function writeCase(consumer: ReplayConsumer, runDir: string, job: Job & { kind: 
     extra.ia_file = doc;
     extra.log_rel = logRel;
   }
-  copyRun(root, logRel, path.join(runDir, 'run', 'log.md'));
+  if (fs.existsSync(path.join(root, logRel))) copyRun(root, logRel, path.join(runDir, 'run', 'log.md'));
   writeSession(root, path.join(runDir, 'session'), spec, result, session);
   writeJson(path.join(runDir, 'meta.json'), { ...baseMeta(consumer, job, spec, session, CASES[job.name].blueprint), ...extra });
 }
