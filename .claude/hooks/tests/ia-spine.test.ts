@@ -2197,7 +2197,7 @@ type IaCase = 'buffalo' | 'national' | 'ecommerce';
 type MarkClass = 'competitor' | 'directory' | 'marketplace' | 'article' | 'local' | 'other';
 type Mark = { read: string; position: number; class: MarkClass };
 type Marks = { marks: Mark[] };
-type Band = 'merge' | 'keep' | 'model' | 'thin' | 'unread' | 'city_phrase';
+type Band = 'merge' | 'keep' | 'model' | 'unread' | 'city_phrase';
 type PairCity = { city: string; reads: string[]; band: Band; shared: number };
 type Pair = { services: [string, string]; decision: 'merge' | 'keep' | 'model'; reason: string; cities: PairCity[] };
 type UnreadPage = { page: string; reason: 'service_limit' | 'hub_term' | 'skipped' | 'failed' | 'missing' };
@@ -2435,7 +2435,7 @@ describe('stage 4: IA tree and plan', () => {
     expect(pairOf(one, 'ants', 'bees'), 'one city-phrase read still merges').toMatchObject({ decision: 'merge' });
   });
 
-  test('[ia-c3] bands follow the settings: 3 shared real competitors merge, 1 keeps, 2 is the model\'s, fewer than 3 real is thin, page 2 and non-competitors never count (criterion 3)', () => {
+  test('[ia-c3] bands follow the settings: 3 shared real competitors merge, 1 keeps, 2 is the model\'s, a thin pair takes the same bands on its real shared count, page 2 and non-competitors never count (criterion 3)', () => {
     expect(readYaml<{ merge_bands: Setting<Record<string, number>> }>(KW_SETTINGS).merge_bands.value).toEqual({ merge_min_shared: 3, keep_max_shared: 1, model_decides_shared: 2, thin_real_competitors_below: 3 });
     const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }];
     const at = (aComp: string[], bComp: string[]): Pair => pairOf(selectionOf(planPages(handInputs(services, [
@@ -2445,8 +2445,14 @@ describe('stage 4: IA tree and plan', () => {
     expect(at(['rival-a.com/x', ...own('a')], ['rival-a.com/x/', ...own('b')]), 'one shared (trailing slash ignored)').toMatchObject({ decision: 'keep', reason: 'keep' });
     expect(at(['rival-a.com/x', 'rival-b.com/x', ...own('a')], ['RIVAL-A.com/x', 'rival-b.com/x', ...own('b')]).decision, 'two shared (host case ignored)').toBe('model');
     const thin = at(['rival-a.com/x', 'rival-b.com/x'], ['rival-a.com/x', 'rival-b.com/x', 'rival-c.com/x']);
-    expect(thin).toMatchObject({ decision: 'keep', reason: 'thin' });
-    expect(thin.cities.every((city: PairCity) => city.band === 'thin')).toBe(true);
+    expect(thin, 'a thin pair with 2 shared goes to the model, the thin flag only marks reads for title suggestions').toMatchObject({ decision: 'model', reason: 'shared' });
+    expect(thin.cities.every((city: PairCity) => city.band === 'model' && city.shared === 2)).toBe(true);
+    const thinOne = at(['rival-a.com/x', 'rival-b.com/x'], ['rival-a.com/x', 'rival-c.com/x', ...own('b')]);
+    expect(thinOne, 'a thin pair with 1 shared keeps, and shared holds the real count').toMatchObject({ decision: 'keep', reason: 'keep' });
+    expect(thinOne.cities.every((city: PairCity) => city.band === 'keep' && city.shared === 1)).toBe(true);
+    const thinNone = at(['rival-a.com/x', 'rival-b.com/x'], ['rival-c.com/x']);
+    expect(thinNone, 'a thin pair with 0 shared keeps').toMatchObject({ decision: 'keep', reason: 'keep' });
+    expect(thinNone.cities.every((city: PairCity) => city.band === 'keep' && city.shared === 0)).toBe(true);
   });
 
   test('[ia-c14] a superseded read file left in reads/ is never counted and its marks are refused (criterion 14)', () => {
