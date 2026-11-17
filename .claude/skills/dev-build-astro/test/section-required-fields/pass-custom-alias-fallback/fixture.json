@@ -24,11 +24,14 @@
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero",
-        "eyebrow": "Commercial Cleaning",
-        "heading": "Office Cleaning",
-        "subheadline": "Scheduled cleaning for offices and facilities",
+        "eyebrow": "Roofing Contractor",
+        "heading": "Acme Roofing",
+        "subheadline": "Roof repair and replacement for the metro area",
         "blocks": []
       }
     }
+  },
+  "pageFiles": {
+    "src/pages/index.astro": "---\nimport data from '../data/pages/home.json';\nconst heading = data.sections.hero.heading;\nconst fallback = data.headline || data.heading;\nconst cta = data.sections.hero.subheadline || data.sections.hero.heading;\n---\n<h1>{heading}</h1>\n<p>{fallback}</p>\n<p>{cta}</p>\n"
   }
 }

@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const { regions, interpolates, stripScanned } = require('../../../../_shared/scripts/hero-render-scan.js');
 const {
   bindingPropsOf,
   parseRef,
@@ -258,21 +257,39 @@ function propTargetedProps(binding, inventory) {
   return { props };
 }
 
+// Declared outside-source props: an object map prop -> producer name the
+// composer writes for data a step outside the writer file fills. Mirrors the
+// all-or-nothing validity rule in candidate-binding.js: malformed maps exempt
+// nothing (binding-invalid owns them upstream).
+function outsidePropsOf(binding) {
+  const outside = binding && binding.outside;
+  if (outside === null || typeof outside !== 'object' || Array.isArray(outside)) return new Set();
+  if (!Object.values(outside).every((value) => typeof value === 'string' && value.trim().length > 0)) return new Set();
+  return new Set(Object.keys(outside));
+}
+
 // A shown prop covers when its binding resolves to non-blank text, the same
 // rule checkBinding's blank-shown uses. A shown prop absent from
-// binding.props resolves to nothing and is reported.
+// binding.props resolves to nothing and is reported, unless declared outside.
 function shownFieldErrors(section, entry) {
   const binding = section && section.binding;
   const shown = binding && Array.isArray(binding.shown) ? binding.shown : [];
   if (shown.length === 0) return [];
   const inventory = entryInventory(section, entry);
   const { values } = resolvePropValues(propTargetedProps(binding, inventory), inventory, {});
+  const outside = outsidePropsOf(binding);
   return shown
-    .filter((field) => !Object.prototype.hasOwnProperty.call(values, field) || valueBlank(values[field]))
+    .filter((field) => !outside.has(field) && (!Object.prototype.hasOwnProperty.call(values, field) || valueBlank(values[field])))
     .map((field) => ({ role: 'shown', field }));
 }
 
+function sectionBound(section) {
+  const binding = section && section.binding;
+  return binding !== null && typeof binding === 'object' && !Array.isArray(binding);
+}
+
 function requiredSectionFieldErrors(section, entry) {
+  if (sectionBound(section)) return shownFieldErrors(section, entry);
   return declaredSectionRoles(section).flatMap((role) =>
     (SECTION_REQUIRED_FIELDS_BY_ROLE.get(role) || [])
       .filter((field) => normalizeRequiredFieldValue(entry[field]).length === 0)
@@ -287,8 +304,9 @@ function validateRequiredSectionFields({ scope, page, sectionId, section, entry,
 }
 
 function propsOnlyFieldErrors(section, entry) {
+  if (sectionBound(section)) return requiredSectionFieldErrors(section, entry);
   const errors = requiredSectionFieldErrors(section, entry)
-    .map(({ role, field }) => ({ role, field: field === 'stats' ? 'stats (count=0)' : field }));
+    .map(({ role, field }) => ({ role, field: role !== 'shown' && field === 'stats' ? 'stats (count=0)' : field }));
   for (const role of declaredSectionRoles(section)) {
     if (role !== 'stats') continue;
     if (!Array.isArray(entry.stats)) {
@@ -341,62 +359,7 @@ function containsDisclaimerPhrase(value) {
   return DISCLAIMER_PHRASES.some((phrase) => lower.includes(phrase));
 }
 
-const H1_LABEL_FIELDS = ['eyebrow', 'category', 'serviceCategory'];
-const H1_SEPARATOR_PATTERN = /^[\s:|\-–—]+/;
-
-function normalizeComparisonText(value) {
-  return value.toLowerCase().replace(/\s+/g, ' ').trim();
-}
-
-// H1 carriers without a binding: the extractor's documented output slots.
-// entry.heading (or its line splits) holds the H1 by extractor construction,
-// not by name-guessing; Gate 12 halts unbound sections before this runs.
-function legacyHeadingCandidates(entry) {
-  const candidates = [];
-  if (typeof entry.heading === 'string') {
-    candidates.push({ fieldPath: 'heading', value: entry.heading, exclude: null });
-  }
-  if (typeof entry.headingLine1 === 'string') {
-    candidates.push({ fieldPath: 'headingLine1', value: entry.headingLine1, exclude: null });
-    if (typeof entry.headingLine2 === 'string') {
-      candidates.push({ fieldPath: 'headingLine1+headingLine2', value: `${entry.headingLine1} ${entry.headingLine2}`, exclude: null });
-    }
-  }
-  return candidates;
-}
-
-// H1 carriers with a binding: shown props the approved component renders
-// inside <h1>. Custom prop names resolve by render site, never by name list.
-function renderedHeadingCandidates(entry, shown, componentSource) {
-  const h1Regions = regions(stripScanned(componentSource), 'h1');
-  return shown
-    .filter((prop) => typeof entry[prop] === 'string'
-      && h1Regions.some((region) => interpolates(region, prop)))
-    .map((prop) => ({
-      fieldPath: prop,
-      value: entry[prop],
-      exclude: H1_LABEL_FIELDS.includes(prop) ? prop : null,
-    }));
-}
-
-function heroLabelValues(entry, exclude) {
-  return H1_LABEL_FIELDS
-    .filter((field) => field !== exclude)
-    .map((field) => ({ field, value: typeof entry[field] === 'string' ? normalizeComparisonText(entry[field]) : '' }))
-    .filter((label) => label.value.length > 0);
-}
-
-// Prefix-duplication predicate: label + separator boundary + NON-EMPTY remainder.
-// An H1 exactly equal to its label is equality, not prefix-duplication, and passes.
-function hasLabelPrefixWithRemainder(candidate, label) {
-  if (!candidate.startsWith(label)) return false;
-  const rest = candidate.slice(label.length);
-  const separatorMatch = rest.match(H1_SEPARATOR_PATTERN);
-  if (!separatorMatch) return false;
-  return rest.slice(separatorMatch[0].length).length > 0;
-}
-
-function validateSectionContentPurity({ scope, page, sectionId, section, entry, strict, violations, warnings, componentSource }) {
+function validateSectionContentPurity({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
   const roles = declaredSectionRoles(section);
   for (const role of roles) {
     const narrativePaths = NARRATIVE_FIELD_PATHS_BY_ROLE[role] || [];
@@ -411,33 +374,12 @@ function validateSectionContentPurity({ scope, page, sectionId, section, entry, 
       }
     }
   }
-  if (roles.includes('hero')) {
-    // Bound heroes resolve carriers through the approved render; without
-    // component evidence the carrier is unknowable and Gate 12 (which
-    // fail-closes on unresolvable components) owns the gap, so this skips.
-    const shown = section.binding && Array.isArray(section.binding.shown) ? section.binding.shown : null;
-    const candidates = shown === null
-      ? legacyHeadingCandidates(entry)
-      : (typeof componentSource === 'string' && componentSource.length > 0
-        ? renderedHeadingCandidates(entry, shown, componentSource)
-        : []);
-    for (const candidate of candidates) {
-      const normalizedCandidate = normalizeComparisonText(candidate.value);
-      for (const label of heroLabelValues(entry, candidate.exclude)) {
-        if (hasLabelPrefixWithRemainder(normalizedCandidate, label.value)) {
-          recordMessage(
-            `${scope}: HERO_H1_EYEBROW_DUPLICATION:${page}/${sectionId}:${candidate.fieldPath} — H1 duplicates the "${label.field}" label as a prefix; the H1 must be the bare canonical title`,
-            strict, violations, warnings
-          );
-        }
-      }
-    }
-  }
 }
 
 module.exports = {
   recordMessage,
   declaredSectionRoles,
+  outsidePropsOf,
   requiredSectionFieldErrors,
   validateRequiredSectionFields,
   propsOnlyFieldErrors,

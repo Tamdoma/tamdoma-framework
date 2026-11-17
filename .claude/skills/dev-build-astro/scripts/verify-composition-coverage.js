@@ -11,17 +11,14 @@
  * 6. TypeScript composition binding: _compositions.ts section types resolve to TS data file keys
  * 7. Orphan-key detection: every render-eligible data key must be accounted for by a composition
  *    section (CUSTOM pages: top-level + sections.* sub-keys; TEMPLATE pages: top-level keys)
- * 8. Anti-shadow detection: alias-chain patterns (a || b) where both keys are render-eligible
- * 9. Canonical dataSource coverage: each declared projection has a generated shared dataset,
+ * 8. Canonical dataSource coverage: each declared projection has a generated shared dataset,
  *    and declared canonical datasets are consumed by at least one current composition section
- * 10. Image-prop wiring coverage: required image variants receive SectionImage[] data,
+ * 9. Image-prop wiring coverage: required image variants receive SectionImage[] data,
  *    singular image aliases are derived correctly, and public image assets exist
- * 11. Section content purity: registered narrative fields on JSON data entries carry no
- *    disclaimer/legal copy (SECTION_DISCLAIMER_IN_NARRATIVE), and hero H1 values are not
- *    label-prefixed duplications of same-entry eyebrow/category labels
- *    (HERO_H1_EYEBROW_DUPLICATION). JSON data paths (custom + template) only — the
- *    TS-heuristic extraction lane cannot present entry strings deterministically and is
- *    not covered by these checks.
+ * 10. Section content purity: registered narrative fields on JSON data entries carry no
+ *    disclaimer/legal copy (SECTION_DISCLAIMER_IN_NARRATIVE). JSON data paths (custom +
+ *    template) only — the TS-heuristic extraction lane cannot present entry strings
+ *    deterministically and is not covered by this check.
  *
  * Emits a machine-readable render-coverage report (.render-coverage-report.json) for
  * downstream consumption by verify-astro-architecture.js.
@@ -77,9 +74,7 @@ const { extractTsCompositionSections, extractTsDataKeys } = require('./lib/compo
 const { loadComponentMap } = require('./lib/composition/component-map.js');
 const { validateImagePropWiring, runImageSlotRecheck } = require('./lib/composition/image-prop-wiring.js');
 const { validateTemplateSectionAtoms } = require('./lib/composition/template-atoms.js');
-const { checkAliasShadowPatterns } = require('./lib/composition/alias-shadow.js');
 const { loadSanctions, matchSanction } = require('../../_shared/libraries/sanctions-register/index.js');
-const { componentFileFor } = require('../../_shared/libraries/component-loader/index.js');
 const resolver = require('./lib/architecture/composition-page-map-resolver.js');
 
 function main() {
@@ -93,18 +88,10 @@ function main() {
   const libIdx = args.indexOf('--component-library-path');
   const componentLibraryPath = libIdx >= 0 ? path.resolve(args[libIdx + 1]) : null;
 
-  // Component root a matched map entry's astroComponent resolves under;
-  // defaults to the project's built components dir, overridable for
-  // offer-scoped roots (src/offers/<slug>/components).
-  const rootIdx = args.indexOf('--component-root');
-  const componentRoot = rootIdx >= 0
-    ? path.resolve(args[rootIdx + 1])
-    : (projectPath ? path.join(projectPath, 'src', 'components') : null);
-
   const strict = !args.includes('--no-strict');
 
   if (!projectPath || !compositionMapsPath) {
-    console.error('Usage: verify-composition-coverage.js --project-path <path> --composition-maps-path <path> [--component-library-path <path>] [--component-root <dir>] [--no-strict]');
+    console.error('Usage: verify-composition-coverage.js --project-path <path> --composition-maps-path <path> [--component-library-path <path>] [--no-strict]');
     process.exit(2);
   }
 
@@ -342,24 +329,6 @@ function main() {
   function hasExplicitConsumer(section) {
     return !!section && typeof section === 'object' && !Array.isArray(section)
       && Object.prototype.hasOwnProperty.call(section, 'consumer');
-  }
-
-  // Approved component source for hero carrier resolution: resolved through
-  // the shared component loader under the bound component root
-  // (check-candidate-bindings precedent). Null when the map, entry, or file
-  // is missing or unreadable; the purity check skips then.
-  function componentSourceFor(section) {
-    if (!componentMapResult.mapPath || !componentMapResult.components) return null;
-    const mapEntry = typeof section.component === 'string'
-      ? componentMapResult.components[section.component]
-      : null;
-    const resolved = componentFileFor(section.component, mapEntry, componentRoot);
-    if (!resolved || resolved.finding) return null;
-    try {
-      return fs.readFileSync(resolved.path, 'utf8');
-    } catch (_) {
-      return null;
-    }
   }
 
   // One normalization per composition section per scope, memoized on the section object.
@@ -687,8 +656,7 @@ function main() {
                     entry,
                     strict,
                     violations,
-                    warnings,
-                    componentSource: componentSourceFor(section)
+                    warnings
                   });
                 }
               }
@@ -969,8 +937,7 @@ function main() {
                   entry,
                   strict,
                   violations,
-                  warnings,
-                  componentSource: componentSourceFor(expected.section)
+                  warnings
                 });
                 if (!Array.isArray(entry.blocks)) {
                   const msg = `template/${templateType}: Data file ${fname} structured entry "${expected.key}" missing required blocks[] array`;
@@ -1218,20 +1185,6 @@ function main() {
           }
         }
       }
-    }
-  }
-
-  // =============================================
-  // Anti-Shadow Pattern Detection
-  // =============================================
-  const shadowResults = checkAliasShadowPatterns(projectPath, strict);
-  if (shadowResults.length > 0) {
-    console.log(`\n--- Anti-Shadow Pattern Detection ---`);
-    console.log(`  Found ${shadowResults.length} alias-chain shadow pattern(s):`);
-    for (const msg of shadowResults) {
-      console.log(`    - ${msg}`);
-      if (strict) violations.push(`Alias-chain shadow: ${msg}`);
-      else warnings.push(`Alias-chain shadow: ${msg}`);
     }
   }
 

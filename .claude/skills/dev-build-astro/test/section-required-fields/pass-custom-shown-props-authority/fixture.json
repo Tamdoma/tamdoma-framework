@@ -11,7 +11,17 @@
         "order": 1,
         "component": "comp-hero",
         "shape": "hero",
-        "content_source": "hero"
+        "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero",
+          "props": {
+            "eyebrow": { "ref": "hero" },
+            "title": { "ref": "hero" }
+          },
+          "shown": ["eyebrow", "title"]
+        }
       }
     ]
   },
@@ -24,9 +34,8 @@
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero",
-        "eyebrow": "Office Cleaning",
-        "heading": "Office Cleaning",
-        "subheadline": "Scheduled cleaning for offices and facilities",
+        "eyebrow": "Roofing Contractor",
+        "title": "Acme Roofing",
         "blocks": []
       }
     }

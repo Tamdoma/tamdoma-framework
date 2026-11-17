@@ -354,6 +354,6 @@ When `assignment-manifest.json` exists under the composition maps directory, `ph
 
 ## G. Required Section Fields
 
-Required fields come from each composition section's `binding.shown` — the prop names the approved design renders, learned before output and recorded in the composition. Shape-defining collections (`stats`, related-links `links`, child-listing `items`) stay required by role via the section-shape vocabulary `required_fields`.
+Required fields come from each composition section's `binding.shown` — the prop names the approved design renders, learned before output and recorded in the composition — when the section carries a binding; a `binding.outside`-declared prop may stay empty. A section without a binding keeps the role's `required_fields` contract: shape-defining collections (`stats`, related-links `links`, child-listing `items`) stay required by role via the section-shape vocabulary. The same split holds for props-only sections — bound ones check `shown` only — while an unbound props-only section keeps the stats-item contract (each `stats[]` item's `value` and `label`).
 
 Hero presence is still required where the composition declares a hero section; a hero entry that exists but carries unreadable or empty data for a `shown` prop halts extraction. Consumed by `subroutines/finalize/coverage.md` Step 4.1.

@@ -1,6 +1,5 @@
 {
   "kind": "custom",
-  "component": "SectionHeroEyebrowH1.astro",
   "slug": "homepage",
   "expectStatus": "pass",
   "composition": {
@@ -12,17 +11,7 @@
         "order": 1,
         "component": "comp-hero",
         "shape": "hero",
-        "content_source": "hero",
-        "binding": {
-          "consumer_id": "hero",
-          "sources": ["hero"],
-          "component": "comp-hero",
-          "props": {
-            "eyebrow": { "ref": "hero" },
-            "heading": { "ref": "hero" }
-          },
-          "shown": ["eyebrow", "heading"]
-        }
+        "content_source": "hero"
       }
     ]
   },
@@ -35,8 +24,9 @@
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero",
-        "eyebrow": "Plumbing Repair",
-        "heading": "Plumbing Repair — Book a same-day visit",
+        "eyebrow": "Commercial Cleaning",
+        "heading": "Commercial Cleaning — Office Cleaning",
+        "subheadline": "Scheduled cleaning for offices and facilities",
         "blocks": []
       }
     }

@@ -1,10 +1,9 @@
 {
   "kind": "custom",
-  "component": "SectionHeroEyebrowH1.astro",
   "slug": "homepage",
   "expectStatus": "fail",
   "expectIncludes": [
-    "HERO_H1_EYEBROW_DUPLICATION:homepage/hero:eyebrow"
+    "SECTION_FIELD_EMPTY:homepage/hero:shown:title"
   ],
   "composition": {
     "$schema": "composition-v1",
@@ -22,10 +21,9 @@
           "component": "comp-hero",
           "props": {
             "eyebrow": { "ref": "hero" },
-            "heading": { "ref": "hero" },
-            "subheadline": { "ref": "hero" }
+            "title": { "ref": "hero" }
           },
-          "shown": ["eyebrow", "heading", "subheadline"]
+          "shown": ["eyebrow", "title"]
         }
       }
     ]
@@ -39,10 +37,8 @@
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero",
-        "category": "Areas",
-        "eyebrow": "Areas — Plumbing Repair",
-        "heading": "Plumbing Repair",
-        "subheadline": "Same-day licensed plumbers across Fairbrook",
+        "eyebrow": "Roofing Contractor",
+        "heading": "Acme Roofing",
         "blocks": []
       }
     }
