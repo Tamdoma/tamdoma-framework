@@ -4385,6 +4385,22 @@ describe('stage 6: wireframes', () => {
     }
   });
 
+  test('[wf-p4] assembly and traceability refuse a blank reason on a not-offered lock waiver', () => {
+    const set: WfSet = handFinal(['ants']);
+    expectOk(gateRun(set), 'traceability');
+    const stem: string = factOf(set, '/locations/buffalo-ny').stem;
+    editYaml<WfSidecar>(wfPaths(set.wireframes).sidecar(stem), (sidecar: WfSidecar) => ({
+      ...sidecar,
+      omission_waivers: sidecar.omission_waivers.map((waiver: WfWaiver) => (waiver.source_name === LOCK_NOT_OFFERED ? { ...waiver, reason: ' ' } : waiver))
+    }));
+    const before: Record<string, string> = snapshot(path.join(set.wireframes, 'wireframes'));
+    const assembled: Run = assemble(set);
+    expect(assembled.status, `${assembled.stdout}\n${assembled.stderr}`).toBe(1);
+    expect(snapshot(path.join(set.wireframes, 'wireframes')), 'briefs unchanged').toEqual(before);
+    const gated: Run = gateRun(set);
+    expect(gated.status, `${gated.stdout}\n${gated.stderr}`).toBe(1);
+  });
+
   test('[wf-f1] required topics survive an operator-added section on base and split stems', () => {
     const set: WfSet = handSet(['ants', 'mosquitoes']);
     expectOk(planUnits(set), 'plan-units');
