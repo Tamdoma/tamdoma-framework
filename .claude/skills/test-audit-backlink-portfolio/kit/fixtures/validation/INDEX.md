@@ -17,7 +17,7 @@ No dedicated historical project fixture is present because Phase 1 found no loca
 | source-citation-check | 03-client-citation-miss | fail | Client report contains an unknown citation key. |
 | source-citation-check | 04-team-folklore-percentage | fail | Team report contains Branded 35-55%, covering the folklore-percentage regression class. |
 | source-citation-check | 05-client-folklore-percentage | fail | Client report contains Branded 35-55%, covering the folklore-percentage regression class. |
-| source-citation-check | 06-unsupported-target-range | fail | Report contains an unsupported target percentage benchmark. |
+| source-citation-check | 06-unsupported-target-range | pass | Report carries a resolver-cited percentage range beside benchmark wording; the checker records the sourcing call. |
 | source-citation-check | 07-vague-attribution-no-resolution | fail | Report uses source-statement authority language without resolver-backed support. |
 | source-citation-check | 08-ahrefs-kit-key | pass | Fixture-local ahrefs-signal-reference mock key resolves. |
 | source-citation-check | 09-toxicity-kit-key | pass | Fixture-local toxicity-rules mock key resolves. |

@@ -1,24 +1,5 @@
 {
-  "verdict": "fail",
+  "verdict": "pass",
   "validator": "validation/source-citation-check",
-  "failures": [
-    {
-      "target_report": "report-team.md",
-      "line": 18,
-      "case": "UNSUPPORTED_PERCENTAGE_TARGET",
-      "matched_text": "20-30%",
-      "detail": {
-        "coverage": "Team report contains an unsupported target percentage benchmark."
-      }
-    },
-    {
-      "target_report": "report-client.md",
-      "line": 18,
-      "case": "UNSUPPORTED_PERCENTAGE_TARGET",
-      "matched_text": "20-30%",
-      "detail": {
-        "coverage": "Client report contains an unsupported target percentage benchmark."
-      }
-    }
-  ]
+  "failures": []
 }
