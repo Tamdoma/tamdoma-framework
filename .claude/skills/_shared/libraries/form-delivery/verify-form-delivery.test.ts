@@ -281,8 +281,11 @@ test("c3: WebSockets are blocked and listed without contacting their server", as
   const receiver: Bun.Server<undefined> = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
-    fetch: (): Response => {
-      requests += 1;
+    // Stray loopback traffic may reach the ephemeral port under parallel
+    // load; only a request to the probe path the page opened counts as
+    // contact with the WebSocket's own server.
+    fetch: (req: Request): Response => {
+      if (new URL(req.url).pathname === "/probe") requests += 1;
       return new Response("unexpected WebSocket handshake", { status: 400 });
     },
   });

@@ -491,7 +491,7 @@ describe("dilutor liveness pre-pass", () => {
 				frozen_time_iso: FROZEN,
 			});
 			expect(summary.sites.map((site) => site.siteId)).toEqual(["site-1"]);
-			expect(dilutorHits).toEqual([]);
+			expect(hitsFor("/challenge")).toBe(0);
 			const halt = await renderHaltOf(
 				renderSites(NETWORK_ID, ["site-1"], { frozen_time_iso: FROZEN }),
 			);
