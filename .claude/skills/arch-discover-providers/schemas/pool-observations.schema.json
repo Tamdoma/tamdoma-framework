@@ -68,9 +68,41 @@
       "items": {
         "$ref": "#/$defs/citationEntry"
       }
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/choiceRecord"
+      }
     }
   },
   "$defs": {
+    "choiceRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "choice",
+        "reason",
+        "evidence"
+      ],
+      "properties": {
+        "choice": {
+          "type": "string",
+          "enum": [
+            "keep",
+            "rewrite"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "sourcedString": {
       "type": "object",
       "additionalProperties": false,
