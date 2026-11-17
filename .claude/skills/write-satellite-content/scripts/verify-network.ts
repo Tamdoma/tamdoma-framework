@@ -2699,7 +2699,7 @@ export async function main(args: string[]): Promise<number> {
       // consumes it — no operator wait (satellite-spread-copy). A residual
       // without a valid accept disposition is a malformed verdict.
       const judgeConsumed: ConsumedEntry[] = [];
-      for (const [index, outcome] of outcomes.entries()) {
+      for (const outcome of outcomes) {
         if (!outcome.residual) continue;
         const disposition = outcome.finding.disposition;
         if (disposition === undefined) {
@@ -2726,10 +2726,10 @@ export async function main(args: string[]): Promise<number> {
           emitted: true,
           bound_pages: boundPages,
           verdict_sha256: verdictSha256,
-          // The finding sits at this index in the verdict, which this run's
+          // The ref names the finding's index in the verdict, which this run's
           // persist writes as the new snapshot — append post-rebase so the
           // binding survives verbatim replays.
-          snapshot_reference: index,
+          snapshot_reference: Number(outcome.ref.slice(1)),
           gate_handoff_id: handoff.id,
           decided_by: 'judge',
           evidence: disposition.evidence,
