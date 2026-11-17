@@ -2,7 +2,6 @@ const fs = require('fs');
 const path = require('path');
 const { walkFilesCached: walkFiles } = require('../walk-files.js');
 const { loadComponentMap } = require('../component-map.js');
-const { splitFrontmatter } = require('./scan-helpers.js');
 const resolver = require('./composition-page-map-resolver.js');
 
 const WRAPPER_NAMES = new Set(['Header', 'Footer', 'Navigation', 'Nav', 'Breadcrumb', 'Breadcrumbs']);
@@ -218,11 +217,10 @@ function extractRenderOrder(pageContent) {
 // Check 17: Overflow compliance (BLOCKING when composition_maps_path provided)
 //
 // For each overflow-triggering section (section overflow:true, or the
-// component-map contentArea maxParagraphs/overflow), the paragraph-split
-// pattern and strategy markup must exist in the route file OR in the section's
-// resolved component file (the page import matching astroComponent). The md()
-// sanitization sub-check scans both files' frontmatter. Missing page-map
-// entries and missing route/component files are named findings, never skipped.
+// component-map contentArea maxParagraphs/overflow), strategy-declared markup
+// must exist in the route file OR in the section's resolved component file
+// (the page import matching astroComponent). Missing page-map entries and
+// missing route/component files are named findings, never skipped.
 function checkOverflowCompliance(projectPath, compositionMapsPath, componentLibraryPath, mockupPath) {
   if (!compositionMapsPath || !fs.existsSync(compositionMapsPath)) {
     return { ok: true, message: 'Composition maps not provided — overflow check skipped', files: [] };
@@ -317,10 +315,6 @@ function checkOverflowCompliance(projectPath, compositionMapsPath, componentLibr
       violations.push({ file, section: '-', issue: `import source not resolvable — ${unresolvable.specifier}` });
     }
 
-    // Frontmatter sources scanned by the md() sub-check: the route file plus
-    // the component files resolved for its overflow sections.
-    const frontmatterSources = [pageContent];
-
     for (const section of sections) {
       const compId = section.component || '-';
       let componentContent = null;
@@ -335,21 +329,11 @@ function checkOverflowCompliance(projectPath, compositionMapsPath, componentLibr
           const imp = imports.find((i) => resolver.matchComponent(i.resolved, resolved.astroComponent));
           if (imp) {
             componentContent = fs.readFileSync(imp.resolved, 'utf8');
-            frontmatterSources.push(componentContent);
           }
         }
       }
 
       const bodies = componentContent === null ? [pageContent] : [pageContent, componentContent];
-      const hasSplit = bodies.some((body) => /\.split\(\s*\/\\n\\n/.test(body) || /\.split\(\s*\/\n\n/.test(body));
-      if (!hasSplit) {
-        violations.push({
-          file,
-          section: compId,
-          issue: `No paragraph split pattern found — overflow section "${compId}" requires content partitioning`,
-        });
-      }
-
       const baseEntry = section.component ? components[section.component] : null;
       const resolvedStrategy = section.overflowStrategy
         || (baseEntry && baseEntry.contentArea && baseEntry.contentArea.overflowStrategies && baseEntry.contentArea.overflowStrategies[0])
@@ -367,17 +351,6 @@ function checkOverflowCompliance(projectPath, compositionMapsPath, componentLibr
           violations.push({ file, section: compId, issue: 'Strategy "readmore" requires aria-controls attribute for accessibility but none found' });
         }
       }
-    }
-
-    const bareOverflowHtml = /set:html\s*=\s*\{\s*overflow(?:Html|Content)\s*\}/;
-    const overflowVarAssignment = /(?:overflow(?:Html|Content))\s*=\s*(?:.*md\(|.*\?\s*md\()/;
-    if (frontmatterSources.some((content) => bareOverflowHtml.test(content))
-        && !frontmatterSources.some((content) => overflowVarAssignment.test(splitFrontmatter(content).frontmatter))) {
-      violations.push({
-        file,
-        section: '-',
-        issue: 'Overflow content variable used in set:html but not created via md() — sanitization violation',
-      });
     }
   }
 

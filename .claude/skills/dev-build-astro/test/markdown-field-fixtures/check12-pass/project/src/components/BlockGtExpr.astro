@@ -1,7 +1,0 @@
----
-import { md } from '../utils/markdown';
-
-const { body, count } = Astro.props;
----
-
-<div class:list={[count > 2 && 'x-hidden', 'prose prose-grid antialiased']} set:html={md(body)} />

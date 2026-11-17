@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "title": "Page introuvable",
+    "description": "La page demandée est introuvable.",
+    "orgName": "Fixture SARL"
+  },
+  "hero": {
+    "eyebrow": "404",
+    "title": "Page introuvable",
+    "lead": "La page que vous cherchez n'est pas disponible."
+  },
+  "block": {
+    "heading": "Que faire",
+    "body": "Vérifiez l'adresse, ou retournez à l'accueil."
+  },
+  "home": "Retour à l'accueil"
+}

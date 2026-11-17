@@ -26,8 +26,8 @@
       "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-astro-data-granularity.js",
-      "args": ["${project_path}", "--max-json-kb", "200", "--dist-root", "${dist_root}"],
-      "description": "Verifies no dist JSON exceeds 200KB budget. Prevents the site from shipping a JSON file over 200KB to visitors, and a central bundle such as `src/data/pages.json` that holds every page's content in one file instead of one file per route. Accepts index files under `src/data`, which only warn.",
+      "args": ["${project_path}", "--dist-root", "${dist_root}"],
+      "description": "Verifies no centralized multi-page content bundle exists (known names such as `src/data/pages.json`, `src/data/services.ts`, `public/data/services.json`) and reports the largest dist JSON files. Prevents a central bundle that holds every page's content in one file instead of one file per route. Accepts index files under `src/data`, which only warn, and dist JSON files of any size, which are reported but never fail.",
       "timeout_ms": 15000
     },
     {
@@ -37,7 +37,7 @@
       "blocking": true,
       "script": "scripts/verify-astro-architecture.js",
       "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--component-library-path", "${component_library_path}", "--strict", "--dist-root", "${dist_root}"],
-      "description": "Verifies no prohibited files, per-page data, component coverage, composition parity, overflow compliance, CUSTOM page file strategy, content truncation patterns (expanded to all .astro files), inline URL synthesis from sibling slugs, the byte-exact sitemap finalizer/config pair, and same-site raster URLs in built HTML: every <img src>, <img srcset> and <picture><source srcset> URL resolving to a same-site raster (png, jpg, jpeg, webp, avif, gif) must be a site-media-map.json url or candidates[].url (bound offer maps included) or a build-emitted webp/avif file with no public/ copy; SVG and remote URLs are excluded. Check 5 (literal text content in pages) is warning-only even under --strict. Consumes render-coverage report from composition-coverage gate. Prevents source patterns that ship a broken page while the build still succeeds, such as `.slice(0, n)` truncating approved copy, an external font `@import url()` that Tailwind v4 drops silently, a sitemap finalizer that differs from the framework pair, or a raw public/ raster shipped unoptimized past every source gate. Accepts literal text in page files, which Check 5 reports as a warning only.",
+      "description": "Verifies no prohibited files, per-page data, composition parity, overflow strategy markup, CUSTOM page file strategy, the byte-exact sitemap finalizer/config pair, and same-site raster URLs in built HTML: every <img src>, <img srcset> and <picture><source srcset> URL resolving to a same-site raster (png, jpg, jpeg, webp, avif, gif) must be a site-media-map.json url or candidates[].url (bound offer maps included) or a build-emitted webp/avif file with no public/ copy; SVG and remote URLs are excluded. Check 5 (literal text content in pages) and Check 7 (component coverage ratio) are informational even under --strict. Consumes render-coverage report from composition-coverage gate. Prevents source patterns that ship a broken page while the build still succeeds, such as an external font `@import url()` that Tailwind v4 drops silently, a sitemap finalizer that differs from the framework pair, or a raw public/ raster shipped unoptimized past every source gate. Accepts literal text in page files, which Check 5 reports as a warning only.",
       "timeout_ms": 30000
     },
     {

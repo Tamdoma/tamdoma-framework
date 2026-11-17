@@ -1,0 +1,17 @@
+{
+  "orgName": "Fixture Org",
+  "meta": {
+    "title": "Page Not Found",
+    "description": "The requested fixture page could not be found."
+  },
+  "hero": {
+    "eyebrow": "404",
+    "title": "Page Not Found",
+    "lead": "The fixture page you are looking for is not available."
+  },
+  "block": {
+    "heading": "What to do",
+    "body": "Check the address, or head back to the fixture homepage."
+  },
+  "home": "Back to home"
+}

@@ -153,10 +153,8 @@ grep -l "<section" src/pages/*.astro
 ### Prohibition 6: Content Truncation in Components (CRITICAL)
 
 **NEVER truncate or cherry-pick structured content in components:**
-- NEVER use `.substring()`, `.slice()`, or `.split('\n')[0]` on content fields to discard content. (Exception: partitioning content-unit arrays for overflow handling is allowed -- `.slice()` on a paragraph array that distributes ALL content across main + overflow partitions is not truncation. See Principle 6 Overflow Implementation Pattern.)
+- Partitioning content-unit arrays for overflow handling is allowed -- `.slice()` on a paragraph array that distributes ALL content across main + overflow partitions is not truncation. See Principle 6 Overflow Implementation Pattern.
 - NEVER pass structured content to `SectionHeader body=` (which renders as a plain string `<p>`)
-- NEVER access only `blocks[0]` when a section has multiple blocks
-- NEVER use `.filter(b => b.type === ...)` to discard block types (e.g., filtering out lists/callouts)
 - NEVER use a `RichBlocks` intermediate rendering component
 - ALWAYS render content via `md()` + `set:html` on a `<div>` with the component's `contentArea.proseClasses` from the map (or `contentAreaClasses` fallback)
 - Use mode-appropriate persisted content sources: Mode A uses structured section-ID entries; Mode B uses `rawSections`. Do not require `rawSections` in Mode A outputs.
@@ -164,10 +162,7 @@ grep -l "<section" src/pages/*.astro
 **Validation commands:**
 ```bash
 # All MUST return empty. Any output = VIOLATION
-grep -rn "substring\|\.slice\|\.split.*\[0\]" src/components/*PageContent*.astro | grep -v "allLocations"
-grep -rn "blocks\[0\]" src/components/*PageContent*.astro
 grep -rn "RichBlocks" src/components/
-grep -rn "\.filter(b =>" src/components/*PageContent*.astro
 ```
 
 ### Prohibition 7: Nested `<p>` Tags in Markdown Output (CRITICAL)

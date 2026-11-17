@@ -32,6 +32,10 @@ import {
 import { PAGE_REPAIR_KINDS } from '../../_shared/scripts/gate-repairs';
 import { createLinkedRepo } from '../../../hooks/tests/harness/linked-repo';
 
+// tsc-in-subprocess tests need real compile time under the parallel merge
+// suite; the default 5s timeout has fired there.
+const SLOW: { timeout: number } = { timeout: 120000 };
+
 const SKILL = resolve(import.meta.dir, '..');
 const REPO_ROOT = resolve(SKILL, '..', '..', '..');
 const PROCEDURE = resolve(SKILL, 'subroutines/shared/repair-page-procedure.md');
@@ -214,7 +218,7 @@ describe('emitted code decode', () => {
     } finally {
       linked.cleanup();
     }
-  });
+  }, SLOW);
 
   test('a code with no record is a compile-time miss: deleting a record breaks the typecheck', () => {
     const linked = createLinkedRepo('finding-records-', {
@@ -243,7 +247,7 @@ describe('emitted code decode', () => {
     } finally {
       linked.cleanup();
     }
-  });
+  }, SLOW);
 
   test('assemble decodes a produced code strictly: an unknown emitted code throws its name', () => {
     const repo = mkdtempSync(join(tmpdir(), 'finding-records-assemble-'));

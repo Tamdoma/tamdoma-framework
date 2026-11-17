@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * generate-status-pages.mjs — emit thank-you / form-error / per-form thank_you_path
- * pages generated from the project's own layout, props, page data and components.
+ * generate-status-pages.mjs — emit the default 404 plus thank-you / form-error
+ * / per-form thank_you_path pages generated from the project's own layout,
+ * props, page data and components.
  *
  * Usage:
  *   node generate-status-pages.mjs --project <dir> --forms <json> [--status-lead <path>]
@@ -10,8 +11,8 @@
  * --forms is a JSON array of {name, form_key?, thank_you_path?}. Each form's
  * lead key is the entry's form_key verbatim (slashes survive because
  * status-lead.js URL-decodes params.get('form')); when form_key is absent the
- * key falls back to name slugified. Empty or absent file emits
- * nothing. Prints {written, written_data, components_written, preserved,
+ * key falls back to name slugified. Empty or absent file emits only the
+ * default 404. Prints {written, written_data, components_written, preserved,
  * skipped, findings, ...} JSON on stdout.
  * Exits non-zero only on invocation errors (missing flags, unreadable forms file).
  *
@@ -63,6 +64,13 @@ const STATUS_COPY = {
     description: 'The submission could not be sent.',
     hero: { eyebrow: 'Submission failed', title: 'Something went wrong', lead: 'The submission could not be sent.' },
     block: { heading: 'What to do', body: 'Try again, or reach us another way.' },
+    home: 'Return Home'
+  },
+  'not-found': {
+    title: 'Page Not Found',
+    description: 'The requested page could not be found.',
+    hero: { eyebrow: '404', title: 'Page Not Found', lead: 'The page you are looking for is not available.' },
+    block: { heading: 'What to do', body: 'Check the address, or head back to the homepage.' },
     home: 'Return Home'
   }
 };
@@ -260,9 +268,9 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
     }
   }
 
-  // Emission targets in deterministic order: shared thank-you, per-path pages
-  // in first-seen order, form-error last.
-  const targets = [];
+  // Emission targets in deterministic order: the default 404 first, then the
+  // shared thank-you, per-path pages in first-seen order, form-error last.
+  const targets = [{ rel: 'src/pages/404.astro', kind: 'not-found' }];
   if (entries.some((entry) => pagePathOf(entry) === null)) {
     targets.push({ rel: 'src/pages/thank-you.astro', kind: 'thank-you' });
   }
@@ -506,10 +514,10 @@ function selfTest() {
   check('A: main landmark id', reportA.main_landmark === 'content', String(reportA.main_landmark));
   check('A: transport gtm', reportA.transport === 'gtm', reportA.transport);
   check('A: written pages', JSON.stringify([...reportA.written].sort()) === JSON.stringify([
-    'src/pages/offers/x/thanks.astro', 'src/pages/offers/b/thanks.astro', 'src/pages/thank-you.astro'
+    'src/pages/404.astro', 'src/pages/offers/x/thanks.astro', 'src/pages/offers/b/thanks.astro', 'src/pages/thank-you.astro'
   ].sort()), JSON.stringify(reportA.written));
   check('A: missing data produced', JSON.stringify(reportA.written_data ?? []) === JSON.stringify([
-    'src/data/pages/offers/b/thanks.json'
+    'src/data/pages/404.json', 'src/data/pages/offers/b/thanks.json'
   ]), JSON.stringify(reportA.written_data));
   check('A: missing component produced', JSON.stringify(reportA.components_written ?? []) === JSON.stringify([
     'src/components/StatusPanel.astro'
@@ -574,7 +582,9 @@ function selfTest() {
   check('B: form-error no lead script', !feb.includes('initStatusLead') && !feb.includes('slot="head"'));
   check('B: authored component kept', (reportB.components_written ?? []).length === 0
     && fs.readFileSync(path.join(b, 'src/components/StatusPanel.astro'), 'utf8').includes('<section>{data.hero.title}</section>'));
-  check('B: authored data kept', (reportB.written_data ?? []).length === 0);
+  check('B: authored data kept', JSON.stringify(reportB.written_data ?? []) === JSON.stringify([
+    'src/data/pages/404.json'
+  ]), JSON.stringify(reportB.written_data));
 
   // --- fixture G: two offers, same stem different routes get own data ---
   const g = path.join(tmp, 'g');
@@ -588,10 +598,10 @@ function selfTest() {
     statusLeadPath: lead
   });
   check('G: both routes emitted', JSON.stringify([...reportG.written].sort()) === JSON.stringify([
-    'src/pages/offers/a/thanks.astro', 'src/pages/offers/b/thanks.astro', 'src/pages/form-error.astro'
+    'src/pages/404.astro', 'src/pages/offers/a/thanks.astro', 'src/pages/offers/b/thanks.astro', 'src/pages/form-error.astro'
   ].sort()), JSON.stringify(reportG.written));
   check('G: own data per route', JSON.stringify([...(reportG.written_data ?? [])].sort()) === JSON.stringify([
-    'src/data/pages/offers/a/thanks.json', 'src/data/pages/offers/b/thanks.json'
+    'src/data/pages/404.json', 'src/data/pages/offers/a/thanks.json', 'src/data/pages/offers/b/thanks.json'
   ].sort()), JSON.stringify(reportG.written_data));
   const gaPath = path.join(g, 'src/pages/offers/a/thanks.astro');
   const gbPath = path.join(g, 'src/pages/offers/b/thanks.astro');
@@ -640,9 +650,23 @@ function selfTest() {
   check('C: layout missing', reportC.findings.includes('STATUS_LAYOUT_MISSING'), JSON.stringify(reportC.findings));
   check('C: nothing written', reportC.written.length === 0 && !fs.existsSync(path.join(c, 'src/pages/thank-you.astro')));
 
-  // --- empty entries ---
-  const reportD = generateStatusPages({ project: a, entries: [], statusLeadPath: lead });
-  check('D: empty entries emit nothing', reportD.written.length === 0);
+  // --- empty entries: a fresh project emits only the default 404 ---
+  const d = path.join(tmp, 'd');
+  buildFixture(d);
+  const reportD = generateStatusPages({ project: d, entries: [], statusLeadPath: lead });
+  check('D: empty entries emit only the default 404', JSON.stringify(reportD.written) === JSON.stringify(['src/pages/404.astro']), JSON.stringify(reportD.written));
+
+  // --- fixture N: the default 404 is a generated status page ---
+  const n = path.join(tmp, 'n');
+  buildFixture(n);
+  const reportN = generateStatusPages({ project: n, entries: [], statusLeadPath: lead });
+  check('N: 404 page written', reportN.written.includes('src/pages/404.astro'), JSON.stringify(reportN.written));
+  check('N: 404 data produced', (reportN.written_data ?? []).includes('src/data/pages/404.json'), JSON.stringify(reportN.written_data));
+  const nf = fs.existsSync(path.join(n, 'src/pages/404.astro')) ? fs.readFileSync(path.join(n, 'src/pages/404.astro'), 'utf8') : '';
+  check('N: 404 binds noIndex + StatusPanel', nf.includes('noIndex={true}') && nf.includes('<StatusPanel data={data} />'));
+  check('N: 404 imports own data', nf.includes("import data from '../data/pages/404.json';"));
+  const nfData = fs.existsSync(path.join(n, 'src/data/pages/404.json')) ? JSON.parse(fs.readFileSync(path.join(n, 'src/data/pages/404.json'), 'utf8')) : {};
+  check('N: 404 seeded copy', typeof nfData.meta === 'object' && typeof nfData.meta.title === 'string' && nfData.meta.title !== '', JSON.stringify(nfData.meta));
 
   if (failures > 0) {
     console.error(failures + ' self-test failure(s)');

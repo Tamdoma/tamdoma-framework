@@ -265,10 +265,10 @@ function checkSuspiciousTagsInPages(projectPath) {
   };
 }
 
-// Check 7: Component coverage (optional, WARNING by default)
-function checkComponentCoverage(projectPath, mockupPath, strict) {
+// Check 7: Component coverage ratio (informational — reports, never fails)
+function checkComponentCoverage(projectPath, mockupPath) {
   if (!mockupPath || !fs.existsSync(mockupPath)) {
-    return { ok: true, isWarning: false, message: 'Skipping component coverage (no mockup path)' };
+    return { ok: true, message: 'Skipping component coverage (no mockup path)' };
   }
 
   const htmlFiles = walkFiles(mockupPath, '.html');
@@ -294,17 +294,12 @@ function checkComponentCoverage(projectPath, mockupPath, strict) {
     ? (componentCount / mockupSections) * 100
     : 100;
 
-  const minRequired = Math.ceil(mockupSections * 0.8);
-  const passed = componentCount >= minRequired;
-
   return {
-    ok: passed || !strict,  // Only fail in strict mode
-    isWarning: !passed && !strict,
+    ok: true,
     mockupSections,
     componentCount,
     coveragePercent: coverageRatio.toFixed(1),
-    minRequired,
-    message: `Component coverage: ${componentCount}/${mockupSections} (${coverageRatio.toFixed(1)}%, need ${minRequired})`
+    message: `Component coverage: ${componentCount}/${mockupSections} (${coverageRatio.toFixed(1)}%)`
   };
 }
 

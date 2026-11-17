@@ -209,7 +209,7 @@ For each CUSTOM page:
 
 **Route projection consumption:** When a composition section declares `dataSource.projection` as `service-family-routes` or `location-family-routes`, import `src/data/shared/<projection>.json` for the default variant or `src/data/shared/<projection>--<variant>.json` for a variant. Pass the imported array as a typed `routes` prop to the resolved component. When the projection is `related-page-routes`, the variant is mandatory: import `src/data/shared/related-page-routes--<page-route-slug>.json` and pass the imported array as the component's typed `links` prop instead — `links` is the dataSource-owned defining prop of `related-links` sections and never comes from composition `props`. Page assembly is the route-prop broker; components consume the supplied hrefs and do not derive sibling-family hrefs. Each section may declare only one projection. Multi-projection mapping is out of scope.
 
-**Render obligations:** All `blocks[]` entries MUST be rendered — never truncate to `blocks[0]`. Markdown content MUST be parsed before rendering via `set:html` or equivalent. Paragraph arrays render with `paragraphs.map(p => <p set:html={mdInline(p)} />)` or an equivalent inline-context helper shape; do not iterate paragraphs as bare `{p}`. See `kit/contracts.md` Section D.
+**Render obligations:** All `blocks[]` entries MUST be rendered. Markdown content MUST be parsed before rendering via `set:html` or equivalent. Paragraph arrays render with `paragraphs.map(p => <p set:html={mdInline(p)} />)` or an equivalent inline-context helper shape; do not iterate paragraphs as bare `{p}`. See `kit/contracts.md` Section D.
 
 **Section root id:** every section container receives `sectionId` set to the section's consumer id, the entry's own `sectionId` key. Spreading the entry passes it, and a container rendered without a spread passes `sectionId={entry.sectionId}`. The container root renders it as `id={sectionId}` (`kit/pattern-section-container.astro`), so a lock fragment `/<route>/#<consumer id>` lands on that root. This applies to CUSTOM and template pages alike.
 
@@ -308,7 +308,7 @@ const heroData = getSectionData(data, 'hero');
 
 **Route projection consumption:** When a template composition section declares `dataSource.projection` as `service-family-routes` or `location-family-routes`, import the matching shared projection file and pass it as a typed `routes` prop. Use `src/data/shared/<projection>--<variant>.json` when the route's current service or location selects a variant. When the projection is `related-page-routes`, the variant is mandatory: import `src/data/shared/related-page-routes--<page-route-slug>.json` for the consuming route and pass it as the component's typed `links` prop instead — `links` is the dataSource-owned defining prop of `related-links` sections and never comes from composition `props`. Components consume the supplied hrefs; they never synthesize sibling-family URLs from slugs.
 
-**Render obligations:** All `blocks[]` entries MUST be rendered — never truncate to `blocks[0]`. Markdown content MUST be parsed before rendering via `set:html` or equivalent. See `kit/contracts.md` Section D.
+**Render obligations:** All `blocks[]` entries MUST be rendered. Markdown content MUST be parsed before rendering via `set:html` or equivalent. See `kit/contracts.md` Section D.
 
 ```astro
 ---
@@ -429,7 +429,7 @@ The batch result also carries one binding per assembled page for `finalize/page-
 - [ ] When handoff-level `fidelity_sources` is present, the mockup fidelity gate ran and all corrections are logged
 - [ ] When handoff-level `fidelity_sources` is present, post-composition verification ran and all discrepancies are logged or halted
 - [ ] When handoff-level `fidelity_sources` is present, render verification receives built-output-normalized `approved_image_sources` derived from the canonical source
-- [ ] All `blocks[]` arrays are iterated fully (not just `blocks[0]`)
+- [ ] All `blocks[]` arrays are iterated fully
 - [ ] Markdown content is parsed before rendering via `set:html` or equivalent
 - [ ] When `offer_slug` is bound, pages exist only at `src/pages/<slug>/index.astro`, `src/pages/<slug>/v/<variant>.astro`, `src/pages/<slug>/disclaimer.astro`, `src/pages/<slug>/thank-you.astro` (and `src/pages/<slug>/privacy.astro` when the privacy split resolves per-offer), each with `export const prerender = true`
 - [ ] Every provider-backed form invocation carried `form_key`, page-scope `owner`, and `file_upload_field` when the unit's `form_keys` entry declares it; forms/formspark resolved the current receipt and rejected missing, unready, or other-scope entries

@@ -138,7 +138,7 @@ function breakArch(): void {
   const content: string = fs.readFileSync(file, 'utf8');
   const anchor = 'const { heading, body } = Astro.props;';
   if (!content.includes(anchor)) throw new Error('arch mutation anchor moved');
-  fs.writeFileSync(file, content.replace(anchor, anchor + '\nconst preview = body.substring(0, 40);'));
+  fs.writeFileSync(file, content.replace(anchor, "import RichBlocks from './RichBlocks.astro';\n" + anchor));
 }
 
 function breakSitemap(): void {
@@ -245,7 +245,7 @@ test('correct build passes the four gates through the gate-list procedure', (): 
 }, SLOW);
 
 const negatives: Array<{ id: string; finding: string; apply: () => void }> = [
-  { id: 'architecture-compliance', finding: '.substring(0,N) truncation', apply: breakArch },
+  { id: 'architecture-compliance', finding: 'RichBlocks', apply: breakArch },
   { id: 'sitemap-shape', finding: 'SITEMAP_MISSING_ROUTE:/contact', apply: breakSitemap },
   { id: 'consent-lifecycle', finding: 'CONSENT_LIFECYCLE_OPEN', apply: breakConsent },
   { id: 'schema-conformance', finding: 'SCHEMA_PLANNED_ROUTE_MISSING:/faq/', apply: breakSchema },

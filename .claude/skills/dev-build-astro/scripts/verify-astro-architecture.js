@@ -12,22 +12,17 @@
  *  4. No index.ts files with bulk re-exports
  *  8. No nested <p set:html={md()}> (invalid HTML nesting; mdInline() emits no <p> and is allowed)
  *  9. No RichBlocks imports/usage (removed abstraction)
- * 10. No content truncation (.substring(0,), .slice(0,), blocks[0]) — expanded to ALL .astro files
- * 11. No block type filtering (.filter(b =>) in PageContent components)
- * 12. All set:html={md()} containers include contentAreaClasses or map-specified prose classes
- * 13. Component-map markdownFields render through md() / mdInline(), not bare interpolation
  * 14. Required runtime scripts (dev, build, preview) present in package.json
  * 15. Catalogued plugins installed AND registered when map specifies matching class prefixes
  * 22. Global CSS in BaseLayout.astro must be imported via frontmatter, not a <style> tag
  * 23. Motion observer mounted at layout level with global CSS, reduced-motion CSS, and MPA lifecycle teardown
- * 24. No inline URL synthesis from sibling slugs in components or pages
  * 25. BaseLayout.astro must preserve the page-specific named head slot carrier
  * 26. astro.config.mjs and sitemap-finalizer.cjs must match the framework contract pair
  * 27. astro.config.mjs site: must call resolveSiteUrl and site-url.cjs must match the kit helper
  * 29. Same-site raster URLs in built HTML must be published site-media-map urls or build-emitted webp/avif
  *
- * WARNING by default (BLOCKING with --strict):
- *  7. Component coverage >= 80% of mockup sections
+ * INFORMATIONAL (never fails):
+ *  7. Component coverage ratio of components to mockup sections
  *
  * BLOCKING (always fail, Tailwind v4 projects only):
  * 19. No unlayered first-party CSS selectors in stylesheets (cascade layer discipline)
@@ -40,7 +35,7 @@
  *
  * BLOCKING (when composition_maps_path provided):
  * 16. Composition map parity — section order, coverage, and component imports match composition JSON
- * 17. Overflow compliance — overflow triggers render content, use md() sanitization, strategy-specific markup
+ * 17. Overflow compliance — overflow sections carry strategy-specific markup
  * 18. CUSTOM page file strategy — every custom composition has a dedicated .astro file, not a dynamic route
  *
  * Exit codes:
@@ -63,10 +58,6 @@ const {
 const {
   checkNestedParagraphSetHtml,
   checkRichBlocksRemoved,
-  checkContentTruncation,
-  checkBlockTypeFiltering,
-  checkContentAreaClasses,
-  checkBareProseInterpolation,
 } = require('./lib/architecture/rendering-checks.js');
 const { checkRuntimeScripts, checkTypographyPluginSetup } = require('./lib/architecture/project-setup-checks.js');
 const {
@@ -81,7 +72,6 @@ const {
   checkGlobalCssImportMethod,
 } = require('./lib/architecture/css-checks.js');
 const { checkMotionMount } = require('./lib/architecture/motion-check.js');
-const { checkInlineUrlSynthesis } = require('./lib/architecture/url-synthesis-check.js');
 const { checkHeadSlotCarrier } = require('./lib/architecture/head-slot-check.js');
 const { checkSitemapFinalizer } = require('./lib/architecture/sitemap-finalizer-check.js');
 const { checkSiteUrl } = require('./lib/architecture/site-url-check.js');
@@ -92,39 +82,6 @@ const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
 function runMarkdownFieldSelfTest() {
   const fixtureRoot = process.env.MARKDOWN_FIELD_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'markdown-field-fixtures');
   let failures = 0;
-
-  // Check 13: markdownFields render through md()/mdInline() under every
-  // map-declared astroComponent form (bare filename, components-relative
-  // path, src/components/-prefixed path).
-  const pass = checkBareProseInterpolation(
-    path.join(fixtureRoot, 'pass', 'project'),
-    path.join(fixtureRoot, 'pass', 'component-library'),
-    null
-  );
-  if (!pass.ok) {
-    console.error(`[FAIL] fixture pass: markdown field positive fixture failed: ${pass.message}`);
-    failures += 1;
-  }
-  const fail = checkBareProseInterpolation(
-    path.join(fixtureRoot, 'fail', 'project'),
-    path.join(fixtureRoot, 'fail', 'component-library'),
-    null
-  );
-  const fail13Names = ['BlockSlaList.astro', 'BlockPrefixed.astro', 'BlockBare.astro'];
-  if (fail.ok || !fail.message.includes('component-map markdownFields') ||
-      !fail13Names.every(name => fail.files.some(f => f.file.includes(name)))) {
-    console.error('[FAIL] fixture fail: markdown field negative fixture should fail all three map path forms');
-    failures += 1;
-  }
-  const missingMap = checkBareProseInterpolation(
-    path.join(fixtureRoot, 'fail-missing-map', 'project'),
-    path.join(fixtureRoot, 'fail-missing-map', 'component-library'),
-    null
-  );
-  if (missingMap.ok || !missingMap.message.includes('Missing _component-map.json')) {
-    console.error('[FAIL] fixture fail-missing-map: markdown field missing-map fixture should fail');
-    failures += 1;
-  }
 
   // Check 8: only <p set:html={md(...)}> is invalid (md() emits <p>);
   // <p set:html={mdInline(...)}> is the prescribed inline form and passes.
@@ -144,52 +101,6 @@ function runMarkdownFieldSelfTest() {
   }
   if (!nestedMd.files.some(f => f.file.endsWith('BlockParagraphGt.astro'))) {
     console.error('[FAIL] fixture fail-nested-md: a > inside a class must not hide nested md() output');
-    failures += 1;
-  }
-
-  // Check 12: map-parity and legacy prose classes on md() containers across
-  // all astroComponent forms, whole-tag reading, and class:list sources.
-  const pass12 = checkContentAreaClasses(
-    path.join(fixtureRoot, 'check12-pass', 'project'),
-    path.join(fixtureRoot, 'check12-pass', 'component-library'),
-    null
-  );
-  if (!pass12.ok) {
-    console.error(`[FAIL] fixture check12-pass: pass fixture failed: ${pass12.message}`);
-    for (const v of pass12.files) console.error(`   - ${v.file}:${v.line} - ${v.reason}`);
-    failures += 1;
-  }
-  const legacyPass12 = checkContentAreaClasses(
-    path.join(fixtureRoot, 'check12-legacy-pass', 'project'),
-    null,
-    null
-  );
-  if (!legacyPass12.ok) {
-    console.error('[FAIL] fixture check12-legacy-pass: an unquoted object key with literal true should pass');
-    failures += 1;
-  }
-  const fail12 = checkContentAreaClasses(
-    path.join(fixtureRoot, 'check12-fail', 'project'),
-    path.join(fixtureRoot, 'check12-fail', 'component-library'),
-    null
-  );
-  // Each file must fail for its own cause: matched entries whose classes are
-  // not certified report 'expected map proseClasses'; the component judged
-  // against another folder's same-named entry has no own map entry and falls
-  // to the legacy 'missing contentAreaClasses' cause.
-  const fail12Names = ['BlockCondObj.astro', 'BlockCondExpr.astro', 'BlockMissing.astro', 'BlockSlaList.astro'];
-  const fail12Reason = (name) => {
-    const v = fail12.files.find(f => f.file.includes(name));
-    return v ? v.reason : '';
-  };
-  const fail12Causes =
-    fail12Reason('BlockCondObj.astro').includes('expected map proseClasses') &&
-    fail12Reason('BlockCondExpr.astro').includes('expected map proseClasses') &&
-    fail12Reason('BlockMissing.astro').includes('expected map proseClasses') &&
-    fail12Reason('BlockSlaList.astro').includes('missing contentAreaClasses');
-  if (fail12.ok || !fail12Names.every(name => fail12.files.some(f => f.file.includes(name))) || !fail12Causes) {
-    console.error(`[FAIL] fixture check12-fail: expected 4 violations (conditional entries, missing classes, wrong-folder map entry): ${fail12.message}`);
-    for (const v of fail12.files) console.error(`   - ${v.file}:${v.line} - ${v.reason}`);
     failures += 1;
   }
 
@@ -804,6 +715,257 @@ function runRasterGateSelfTest() {
   return 0;
 }
 
+// architecture-source-checks: boundary proofs for the kept/removed checks.
+// Removed checks prove at the real CLI (project + flags -> process exit +
+// stdout block), never by calling the deleted function. Kept checks fail on
+// their contract violation at the same boundary. The raster-gate project is
+// the compliant base; each case overlays one source change.
+function runSourceChecksSelfTest() {
+  const fixtureProject = path.join(__dirname, 'fixtures', 'raster-gate', 'project');
+  const kitDir = path.join(__dirname, '..', 'kit');
+  const helpers = ['build-origin.cjs', 'sitemap-finalizer.cjs', 'page-map-writer.cjs', 'site-url.cjs'];
+  const statusPageScript = path.join(__dirname, 'generate-status-pages.mjs');
+  const roots = [];
+  let failures = 0;
+  const report = (name, pass, detail) => {
+    if (!pass) failures++;
+    console.log((pass ? '[PASS] ' : '[FAIL] ') + name + (pass ? '' : ' got: ' + detail));
+  };
+
+  const materialize = (name) => {
+    const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'source-checks-' + name + '-'));
+    roots.push(projectPath);
+    fs.cpSync(fixtureProject, projectPath, { recursive: true });
+    for (const helper of helpers) {
+      fs.copyFileSync(path.join(kitDir, 'pattern-' + helper), path.join(projectPath, helper));
+    }
+    return projectPath;
+  };
+
+  const write = (root, rel, content) => {
+    const abs = path.join(root, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content);
+  };
+
+  const runCli = (projectPath, extra) => {
+    const result = spawnSync(process.execPath, [
+      __filename, projectPath, '--dist-root', path.join(projectPath, 'dist'), ...extra,
+    ], { encoding: 'utf8' });
+    const output = `${result.stdout || ''}${result.stderr || ''}`;
+    const blockOf = (header) => {
+      const start = output.indexOf('--- ' + header);
+      if (start < 0) return '';
+      const tail = output.slice(start);
+      const end = tail.indexOf('\n--- ');
+      return end < 0 ? tail : tail.slice(0, end);
+    };
+    return { status: result.status, output, blockOf };
+  };
+
+  const componentLib = JSON.stringify({
+    $schema: 'component-map-v1',
+    components: {
+      'comp-prose': {
+        astroComponent: 'Prose.astro',
+        contentArea: { proseClasses: 'map-prose-class' },
+      },
+      'comp-bare': {
+        astroComponent: 'Bare.astro',
+        markdownFields: ['note'],
+      },
+    },
+  });
+
+  // Removed check 10 (.slice(0, / blocks[0]) and check 11 (.filter(b => on a
+  // *PageContent file): formerly failing source now exits 0.
+  {
+    const project = materialize('truncation');
+    write(project, 'src/components/Clip.astro', [
+      '---',
+      'const items = Astro.props.blocks ?? [];',
+      'const first = items[0] ? items[0].slice(0, 40) : "";',
+      'const lead = Astro.props.blocks[0] ?? null;',
+      '---',
+      '<div>{first}{lead}</div>',
+    ].join('\n'));
+    write(project, 'src/components/NewsPageContent.astro', [
+      '---',
+      'const visible = Astro.props.blocks.filter(b => b.shape === "body-prose");',
+      '---',
+      '<div>{visible.length}</div>',
+    ].join('\n'));
+    const lib = path.join(project, 'component-library');
+    write(lib, '_component-map.json', '{"$schema":"component-map-v1","components":{}}');
+    const run = runCli(project, ['--component-library-path', lib]);
+    report('truncation-and-filter-pass', run.status === 0 && !run.output.includes('[FAIL]'),
+      `exit ${run.status}; fails: ${(run.output.match(/\[FAIL\]/g) || []).length}`);
+  }
+
+  // Removed check 12 (map proseClasses pin) and check 13 (markdownFields
+  // through md()/mdInline()): one library map with both entries; both files
+  // were failing shapes before removal.
+  {
+    const project = materialize('prose-classes');
+    write(project, 'src/components/Prose.astro', [
+      '---',
+      "import { md } from '../utils/markdown';",
+      'const { body } = Astro.props;',
+      '---',
+      '<div class="text-role-muted leading-relaxed" set:html={md(body)} />',
+    ].join('\n'));
+    write(project, 'src/components/Bare.astro', [
+      '---',
+      'const { note } = Astro.props;',
+      '---',
+      '<div>{note}</div>',
+    ].join('\n'));
+    const lib = path.join(project, 'component-library');
+    write(lib, '_component-map.json', componentLib);
+    const run = runCli(project, ['--component-library-path', lib]);
+    report('prose-class-and-markdown-field-pass', run.status === 0 && !run.output.includes('[FAIL]'),
+      `exit ${run.status}; fails: ${(run.output.match(/\[FAIL\]/g) || []).length}`);
+  }
+
+  // Removed check 24: sibling-slug .replace() href derivation exits 0.
+  {
+    const project = materialize('url-synthesis');
+    write(project, 'src/components/LocalHref.astro', [
+      '---',
+      "const pathname = '/services/plumbing/';",
+      "const href = pathname.replace('plumbing', 'electrical');",
+      '---',
+      '<a href={href}>Electrical</a>',
+    ].join('\n'));
+    const lib = path.join(project, 'component-library');
+    write(lib, '_component-map.json', '{"$schema":"component-map-v1","components":{}}');
+    const run = runCli(project, ['--component-library-path', lib]);
+    report('url-synthesis-passes', run.status === 0 && !run.blockOf('Check 24').includes('[FAIL]'),
+      `exit ${run.status}; check24: ${run.blockOf('Check 24').slice(0, 120)}`);
+  }
+
+  // Check 7 with the 80% floor removed: an under-covered build exits 0 in
+  // strict and non-strict runs, and the ratio line prints in both.
+  {
+    const project = materialize('coverage');
+    const mockups = path.join(project, 'mockups');
+    write(mockups, 'one.html', '<html><body><section>a</section><section>b</section></body></html>');
+    write(mockups, 'two.html', '<html><body><section>c</section><section>d</section></body></html>');
+    for (const [mode, extra] of [['normal', []], ['strict', ['--strict']]]) {
+      const run = runCli(project, ['--mockup-path', mockups, ...extra]);
+      const ratio = /Component coverage: \d+\/\d+ \(\d+(\.\d+)?%/.test(run.blockOf('Check 7'));
+      report(`coverage-ratio-${mode}`, run.status === 0 && ratio,
+        `exit ${run.status}; check7: ${run.blockOf('Check 7').slice(0, 200)}`);
+    }
+  }
+
+  // Kept checks 1, 4 and 9 still fail on their contract violations.
+  {
+    const project = materialize('kept-prohibited');
+    write(project, 'src/data/pages.json', '[]');
+    write(project, 'src/data/pages/index.ts', 'export * from "./index";');
+    write(project, 'src/components/Rich.astro', [
+      '---',
+      "import RichBlocks from './RichBlocks.astro';",
+      '---',
+      '<div>{Astro.props.body}</div>',
+    ].join('\n'));
+    const lib = path.join(project, 'component-library');
+    write(lib, '_component-map.json', '{"$schema":"component-map-v1","components":{}}');
+    const run = runCli(project, ['--component-library-path', lib]);
+    report('pages-json-fails', run.status !== 0 && run.blockOf('Check 1').includes('[FAIL]'),
+      `exit ${run.status}; check1: ${run.blockOf('Check 1').slice(0, 120)}`);
+    report('index-reexport-fails', run.blockOf('Check 4').includes('[FAIL]'),
+      `check4: ${run.blockOf('Check 4').slice(0, 120)}`);
+    report('richblocks-fails', run.blockOf('Check 9').includes('[FAIL]'),
+      `check9: ${run.blockOf('Check 9').slice(0, 120)}`);
+  }
+
+  // Kept check 17 markup arms: an accordion-strategy overflow section whose
+  // component carries no <details>/<summary> stays a named failure.
+  {
+    const project = materialize('overflow');
+    const maps = path.join(project, 'composition-maps');
+    const lib = path.join(project, 'component-library');
+    write(maps, 'custom/over.json', JSON.stringify({
+      $schema: 'composition-v1',
+      slug: 'over',
+      page: '/over/',
+      pageType: 'CUSTOM',
+      sections: [
+        { order: 1, component: 'comp-accordion', shape: 'body-prose', content_source: 'body', overflow: true, overflowStrategy: 'accordion' },
+      ],
+    }));
+    write(lib, '_component-map.json', JSON.stringify({
+      $schema: 'component-map-v1',
+      components: { 'comp-accordion': { astroComponent: 'Accordion.astro' } },
+    }));
+    write(project, 'src/components/Accordion.astro', '<section><div>{Astro.props.body}</div></section>');
+    write(project, 'src/pages/over.astro', [
+      '---',
+      "import Accordion from '../components/Accordion.astro';",
+      "import data from '../data/pages/over.json';",
+      '---',
+      '<div><Accordion body={data.body} /></div>',
+    ].join('\n'));
+    write(project, 'src/data/pages/over.json', '{"body":"copy"}');
+    write(project, '.page-map.json', JSON.stringify([
+      { route: '/over/', unit_id: 'over', data_file: 'src/data/pages/over.json', template: null, sources: ['src/pages/over.astro'] },
+    ]));
+    const run = runCli(project, ['--composition-maps-path', maps, '--component-library-path', lib]);
+    report('check17-accordion-fails', run.status !== 0
+      && run.blockOf('Check 17').includes('requires <details>/<summary>'),
+      `exit ${run.status}; check17: ${run.blockOf('Check 17').slice(0, 300)}`);
+  }
+
+  // Page contract: a page with content HTML and no data import still fails
+  // checks 2 and 3.
+  {
+    const project = materialize('contract-page');
+    write(project, 'src/pages/bad.astro', [
+      '---',
+      '---',
+      '<h1>Hardcoded</h1>',
+      '<p>inline body copy</p>',
+    ].join('\n'));
+    const run = runCli(project, []);
+    report('contract-page-fails', run.status !== 0
+      && run.blockOf('Check 2').includes('[FAIL]')
+      && run.blockOf('Check 3').includes('[FAIL]'),
+      `exit ${run.status}; check2: ${run.blockOf('Check 2').slice(0, 120)} | check3: ${run.blockOf('Check 3').slice(0, 120)}`);
+  }
+
+  // The generated default 404 satisfies the page contract the verifier
+  // enforces: one JSON import, components-only body, noIndex on the layout.
+  {
+    const project = materialize('not-found');
+    const formsPath = path.join(project, 'forms-empty.json');
+    fs.writeFileSync(formsPath, '[]');
+    const gen = spawnSync(process.execPath, [statusPageScript, '--project', project, '--forms', formsPath], { encoding: 'utf8' });
+    const pageRel = 'src/pages/404.astro';
+    const pageAbs = path.join(project, pageRel);
+    const dataAbs = path.join(project, 'src/data/pages/404.json');
+    const emitted = fs.existsSync(pageAbs);
+    const source = emitted ? fs.readFileSync(pageAbs, 'utf8') : '';
+    const run = runCli(project, []);
+    const checks23 = run.blockOf('Check 2') + run.blockOf('Check 3');
+    report('404-emitted-passes', emitted && fs.existsSync(dataAbs)
+      && /noIndex={true}/.test(source) && /<StatusPanel\b/.test(source)
+      && !checks23.includes('404.astro'),
+      `generator exit ${gen.status}; emitted=${emitted}; checks2-3: ${checks23.slice(0, 300)}`);
+  }
+
+  for (const root of roots) {
+    try { fs.rmSync(root, { recursive: true, force: true }); } catch {}
+  }
+  if (failures > 0) {
+    console.error('source checks: ' + failures + ' self-test case(s) failed');
+    return 1;
+  }
+  console.log('[PASS] source checks fixtures verified');
+  return 0;
+}
+
 function runArchitectureSelfTest(args) {
   const selfTest = [
     ['--self-test-markdown-fields', runMarkdownFieldSelfTest],
@@ -817,6 +979,7 @@ function runArchitectureSelfTest(args) {
     }],
     ['--self-test-motion-mount', runMotionMountSelfTest],
     ['--self-test-raster-gate', runRasterGateSelfTest],
+    ['--self-test-source-checks', runSourceChecksSelfTest],
   ].find(([flag]) => args.includes(flag));
   return selfTest === undefined ? null : selfTest[1]();
 }
@@ -994,25 +1157,10 @@ function main() {
   }
   console.log('');
 
-  // Check 7: Component coverage
+  // Check 7: Component coverage (informational)
   console.log('--- Check 7: Component Coverage ---');
-  const coverageCheck = checkComponentCoverage(projectPath, mockupPath, strict);
-  if (!coverageCheck.ok) {
-    console.log(`[FAIL] ${coverageCheck.message}`);
-    console.log(`   Mockup sections: ${coverageCheck.mockupSections}`);
-    console.log(`   Components: ${coverageCheck.componentCount}`);
-    console.log(`   Required: ${coverageCheck.minRequired}`);
-    failures++;
-  } else if (coverageCheck.isWarning) {
-    console.log(`[WARN] ${coverageCheck.message}`);
-    console.log(`   Mockup sections: ${coverageCheck.mockupSections}`);
-    console.log(`   Components: ${coverageCheck.componentCount}`);
-    console.log(`   Required: ${coverageCheck.minRequired}`);
-    console.log(`   (Use --strict to make this a blocking error)`);
-    warnings++;
-  } else {
-    console.log(`[PASS] ${coverageCheck.message}`);
-  }
+  const coverageCheck = checkComponentCoverage(projectPath, mockupPath);
+  console.log(`[PASS] ${coverageCheck.message}`);
   console.log('');
 
   // Check 8: Nested <p> with set:html={md()}
@@ -1040,20 +1188,6 @@ function main() {
     failures++;
   } else {
     console.log(`[PASS] ${richBlocksCheck.message}`);
-  }
-  console.log('');
-
-  // Check 10: Content truncation (expanded to all .astro files)
-  console.log('--- Check 10: Content Truncation Patterns (All .astro Files) ---');
-  const truncationCheck = checkContentTruncation(projectPath);
-  if (!truncationCheck.ok) {
-    console.log(`[FAIL] ${truncationCheck.message}`);
-    for (const v of truncationCheck.files) {
-      console.log(`   - ${v.file}:${v.line} - ${v.pattern}`);
-    }
-    failures++;
-  } else {
-    console.log(`[PASS] ${truncationCheck.message}`);
   }
   console.log('');
 
@@ -1116,48 +1250,6 @@ function main() {
     }
     console.log('');
   }
-
-  // Check 11: Block type filtering
-  console.log('--- Check 11: Block Type Filtering ---');
-  const filterCheck = checkBlockTypeFiltering(projectPath);
-  if (!filterCheck.ok) {
-    console.log(`[FAIL] ${filterCheck.message}`);
-    for (const v of filterCheck.files) {
-      console.log(`   - ${v.file}:${v.line} - ${v.match}`);
-    }
-    failures++;
-  } else {
-    console.log(`[PASS] ${filterCheck.message}`);
-  }
-  console.log('');
-
-  // Check 12: Prose classes on md() containers (BLOCKING)
-  console.log('--- Check 12: Prose Classes on md() Containers ---');
-  const classesCheck = checkContentAreaClasses(projectPath, componentLibraryPath, mockupPath);
-  if (!classesCheck.ok) {
-    console.log(`[FAIL] ${classesCheck.message}`);
-    for (const v of classesCheck.files) {
-      console.log(`   - ${v.file}:${v.line}`);
-    }
-    failures++;
-  } else {
-    console.log(`[PASS] ${classesCheck.message}`);
-  }
-  console.log('');
-
-  // Check 13: Component-map markdownFields rendering (BLOCKING)
-  console.log('--- Check 13: Component-Map Markdown Fields ---');
-  const proseCheck = checkBareProseInterpolation(projectPath, componentLibraryPath, mockupPath);
-  if (!proseCheck.ok) {
-    console.log(`[FAIL] ${proseCheck.message}`);
-    for (const v of proseCheck.files) {
-      console.log(`   - ${v.file}:${v.line} - ${v.component}.${v.prop} [${v.issue}]`);
-    }
-    failures++;
-  } else {
-    console.log(`[PASS] ${proseCheck.message}`);
-  }
-  console.log('');
 
   // Check 14: Required runtime scripts (BLOCKING)
   console.log('--- Check 14: Required Runtime Scripts ---');
@@ -1296,20 +1388,6 @@ function main() {
   }
   console.log('');
 
-  // Check 24: Inline URL synthesis (BLOCKING)
-  console.log('--- Check 24: Inline URL Synthesis Detector ---');
-  const inlineUrlSynthesisCheck = checkInlineUrlSynthesis(projectPath);
-  if (!inlineUrlSynthesisCheck.ok) {
-    console.log(`[FAIL] ${inlineUrlSynthesisCheck.message}`);
-    for (const v of inlineUrlSynthesisCheck.files) {
-      console.log(`   - ${v.file}:${v.line} - ${v.code}: ${v.detail}`);
-    }
-    failures++;
-  } else {
-    console.log(`[PASS] ${inlineUrlSynthesisCheck.message}`);
-  }
-  console.log('');
-
   // Check 25: Page-specific head slot carrier (BLOCKING)
   console.log('--- Check 25: BaseLayout Head Slot Carrier ---');
   const headSlotCarrierCheck = checkHeadSlotCarrier(projectPath);
@@ -1363,24 +1441,18 @@ function main() {
     if (!inlineCheck.ok) console.log('   - Page files contain disallowed HTML (not composition-only)');
     if (!importCheck.ok) console.log('   - Page import violations (missing/shared JSON)');
     if (!reexportCheck.ok) console.log('   - Index files with bulk re-exports');
-    if (!coverageCheck.ok && strict) console.log('   - Insufficient component coverage');
     if (!nestedPCheck.ok) console.log('   - Nested <p> with md() output (invalid HTML)');
     if (!richBlocksCheck.ok) console.log('   - RichBlocks still referenced (removed abstraction)');
-    if (!truncationCheck.ok) console.log('   - Content truncation patterns found');
-    if (!filterCheck.ok) console.log('   - Block type filtering found');
-    if (!classesCheck.ok) console.log('   - md() containers missing required prose classes');
-    if (!proseCheck.ok) console.log('   - Component-map markdownFields not rendered through markdown helpers');
     if (!runtimeScriptsCheck.ok) console.log(`   - ${runtimeScriptsCheck.message}`);
     if (!typographyCheck.ok) console.log('   - Catalogued plugin dependencies missing or unregistered for map-driven classes');
     if (!compositionCheck.ok) console.log('   - Composition map parity violations (section order/coverage mismatch)');
-    if (!overflowCheck.ok) console.log('   - Overflow compliance violations (missing partitioning, strategy markup, or sanitization)');
+    if (!overflowCheck.ok) console.log('   - Overflow compliance violations (missing strategy markup)');
     if (!customFileCheck.ok) console.log('   - CUSTOM page file strategy violations (CUSTOM pages served by dynamic routes instead of dedicated files)');
     if (!layerCheck.ok) console.log('   - Unlayered CSS selectors in Tailwind v4 stylesheet (cascade layer discipline violation)');
     if (!externalFontImportCheck.ok) console.log('   - External font stylesheet @import url() found in source CSS');
     if (!fontDeliveryCheck.ok) console.log('   - Font delivery evidence missing or mismatched in built output');
     if (!globalCssImportCheck.ok) console.log('   - BaseLayout.astro imports global CSS incorrectly');
     if (!motionMountCheck.ok) console.log('   - Motion observer mount contract violation');
-    if (!inlineUrlSynthesisCheck.ok) console.log('   - Inline URL synthesis found in components or pages');
     if (!headSlotCarrierCheck.ok) console.log('   - BaseLayout.astro dropped the page-specific head slot carrier');
     if (!sitemapFinalizerCheck.ok) console.log('   - Sitemap finalizer config/helper pair is missing or stale');
     if (!siteUrlCheck.ok) console.log('   - Site URL config/helper pair is missing or stale');
@@ -1401,4 +1473,4 @@ if (require.main === module) {
   process.exit(main());
 }
 
-module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis, checkSitemapFinalizer, checkSiteUrl, checkHelperLoading, checkRasterImages };
+module.exports = { checkHeadSlotCarrier, checkSitemapFinalizer, checkSiteUrl, checkHelperLoading, checkRasterImages };

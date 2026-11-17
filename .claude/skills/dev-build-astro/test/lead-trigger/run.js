@@ -29,9 +29,9 @@ const PROJECTS = [
   {
     name: 'shared-gtm',
     spec: 'e2e/shared-gtm.spec.ts',
-    generated: ['src/pages/thank-you.astro', 'src/pages/form-error.astro'],
+    generated: ['src/pages/404.astro', 'src/pages/thank-you.astro', 'src/pages/form-error.astro'],
     expectReport(report) {
-      assertSorted(report.written, ['src/pages/form-error.astro', 'src/pages/thank-you.astro'], 'written');
+      assertSorted(report.written, ['src/pages/404.astro', 'src/pages/form-error.astro', 'src/pages/thank-you.astro'], 'written');
       check(report.transport === 'gtm', 'transport=gtm, got ' + report.transport);
       check(report.main_landmark === 'content', 'main_landmark=content, got ' + report.main_landmark);
       check(report.findings.length === 0, 'no findings, got ' + JSON.stringify(report.findings));
@@ -40,9 +40,10 @@ const PROJECTS = [
   {
     name: 'distinct-ga4',
     spec: 'e2e/distinct-ga4.spec.ts',
-    generated: ['src/pages/merci/contact.astro', 'src/pages/merci/devis.astro', 'src/pages/form-error.astro'],
+    generated: ['src/pages/404.astro', 'src/pages/merci/contact.astro', 'src/pages/merci/devis.astro', 'src/pages/form-error.astro'],
     expectReport(report) {
       assertSorted(report.written, [
+        'src/pages/404.astro',
         'src/pages/form-error.astro',
         'src/pages/merci/contact.astro',
         'src/pages/merci/devis.astro',
@@ -55,10 +56,10 @@ const PROJECTS = [
   {
     name: 'owned-none',
     spec: 'e2e/owned-none.spec.ts',
-    generated: ['src/pages/info-thanks.astro', 'src/pages/form-error.astro'],
+    generated: ['src/pages/404.astro', 'src/pages/info-thanks.astro', 'src/pages/form-error.astro'],
     authoredTarget: 'src/pages/thank-you.astro',
     expectReport(report) {
-      assertSorted(report.written, ['src/pages/form-error.astro', 'src/pages/info-thanks.astro'], 'written');
+      assertSorted(report.written, ['src/pages/404.astro', 'src/pages/form-error.astro', 'src/pages/info-thanks.astro'], 'written');
       check(report.transport === 'none', 'transport=none, got ' + report.transport);
       check(
         report.preserved.length === 1 && report.preserved[0].path === 'src/pages/thank-you.astro',

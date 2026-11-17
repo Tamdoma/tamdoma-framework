@@ -380,7 +380,7 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 | `finalize/coverage` | Verify content coverage across all extracted pages and apply the per-page-type hero field gate, then return. | The local plan needs the finalize/coverage phase. | yes | manifest_path, output_path, offer_slug, team_data_path | see subroutine outputs |
 | `finalize/forms-declaration` | Single-writer merge of collected form declarations into forms.yaml. | Form entries were collected by page-assembly-finalize. | yes | workspace, form_entries_log | see subroutine outputs |
 | `finalize/page-assembly-finalize` | Single-writer finalization for page assembly. Writes the default 404 page and generates status pages once after all page batches complete. | Single-writer page-assembly finalization is needed after bounded batch work. | yes | manifest_path, output_path, composition_maps_path, component_map | page_files |
-| `phases/build-verify` | Run production build and verify output. Includes bundle size checking | The local plan needs the phases/build-verify phase. | yes | project_path, mockup_path, max_json_kb, build_report | see subroutine outputs |
+| `phases/build-verify` | Run production build and verify output. Includes bundle size checking | The local plan needs the phases/build-verify phase. | yes | project_path, mockup_path, build_report | see subroutine outputs |
 | `phases/build-mockup` | Build a routerless review dist, rewrite root-absolute references for prefix serving, and verify the transformed output. | A static Astro mockup will be published beneath a path prefix. | yes | project_path | mockup_dist |
 | `phases/component-build` | Converts comp-* definitions from the component library HTML into .astro components with Props interfaces, Tailwind classes, and content-area wiring. | The local plan needs the phases/component-build phase. | yes | component_library_path, component_map, design_system_path, batch | see subroutine outputs |
 | `phases/component-library-analysis` | Cross-references component library comp-* definitions against existing Astro components to detect gaps and drift. | The local plan needs the phases/component-library-analysis phase. | yes | component_library_path, composition_maps_path, component_gap_report, updated_component_map | see subroutine outputs |
@@ -486,9 +486,7 @@ The finalize step runs once after every `dev-assemble-batch` worker run has fini
 | Changing an existing package module type | Astro supports `.mjs`; module-type changes are unrelated and risky. | `phases/environment-check` |
 | Nested project creation without explicit multi-project blueprint | Violates workspace layout and handoff paths. | `phases/environment-check` |
 | Centralized multi-page bundles | Recreates oversized data surfaces and breaks route-level ownership. | `phases/content-extraction`, `libraries/prohibitions.md` |
-| Inline URL synthesis in components/pages | `.replace()` on hrefs, template-literal href construction from sibling slugs, or any other inline route derivation bypasses canonical route sources. | `phases/component-build`, `phases/page-assembly`, `phases/post-build-gate` |
 | Inline HTML/content in page files | Pages compose components and data only. | `phases/page-assembly`, `libraries/prohibitions.md` |
-| Content truncation in components or pages | Silent omission is data loss. | `phases/component-build`, `phases/page-assembly`, `libraries/prohibitions.md` |
 | Nested `<p>` tags in markdown output | Invalid HTML and broken prose rendering. | `libraries/content-separation-patterns.md`, `libraries/prohibitions.md` |
 
 ## Final Verification

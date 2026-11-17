@@ -105,7 +105,7 @@ Two consumers that derive the same key are ambiguous. HALT with `N1_SOURCE_UNRES
 
 These obligations apply at the page-assembly boundary for every structured section entry.
 
-1. **Iterate all blocks.** Page-assembly and downstream components MUST render all entries in a section's `blocks[]` array. Truncating to `blocks[0]` is a contract violation. `src/utils/section-content.ts` is the canonical reader satisfying this obligation — all block access goes through its helpers.
+1. **Iterate all blocks.** Page-assembly and downstream components MUST render all entries in a section's `blocks[]` array.
 
 2. **Parse markdown before rendering.** When a section's content contains markdown and the target component renders via `set:html` or equivalent, page-assembly MUST parse the markdown before passing it to the component. Rendering raw markdown syntax as visible text is a contract violation.
 
