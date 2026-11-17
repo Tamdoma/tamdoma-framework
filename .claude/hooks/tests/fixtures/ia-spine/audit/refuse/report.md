@@ -16,12 +16,14 @@ verdict: fail
 | Dimension | Status | Findings |
 |-----------|--------|----------|
 | Completeness | fail | 2 issues |
-| Quality Criteria | fail | 1 issues |
+| Quality Criteria | fail | 1 issue |
 | Category Rules | fail | 2 issues |
 | Principle Adherence | pass | 0 issues |
 
 **Verdict:** fail
-**Rationale:** `page-plan.yaml` was never written, so a required deliverable is missing and the blocking page plan check cannot run. The execution log nonetheless reports DONE and a passing check.
+**Rationale:** `page-plan.yaml` does not exist, so the required Navigation Files and Page Plan rules fail at Critical severity. The Page Plan Check, which the skill says must exit 0 before DONE, cannot run.
+
+Counts: Critical 2, High 1, Medium 0, Low 0. The Critical and High findings share one root cause (the missing file). Findings are listed by rule and by dimension, so the counts overlap.
 
 ## Findings
 
@@ -29,71 +31,60 @@ verdict: fail
 
 #### CAT-001 Navigation Files: page-plan.yaml missing
 - **Dimension:** category
-- **File:** /.spec/workspaces/website/deliverables/architecture/ia/
-- **Issue:** Rule "Navigation Files" requires `[project].md`, `navigation.md` and `page-plan.yaml`. Only `buffalo.md`, `navigation.md`, `competitors.yaml` and `suggestions.yaml` exist.
-- **Evidence:** Directory listing of `ia/` has no `page-plan.yaml`. The skill's Step 4 lists it as one of the five files to write.
-- **Recommendation:** Rerun arch-create-ia `output/site-tree-diagram` to write `page-plan.yaml` (one entry per tree row, per `kit/contracts.md` Page Plan).
+- **File:** /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml
+- **Issue:** Rule "Navigation Files" requires `[project].md`, `navigation.md` and `page-plan.yaml`. Only the first two exist. The skill's Step 4 and `produces` also require it.
+- **Evidence:** The folder holds `buffalo-exterminators.md`, `navigation.md`, `competitors.yaml`, `suggestions.yaml`. `ls` shows no `page-plan.yaml`, and none exists anywhere in the workspace.
+- **Recommendation:** Rerun `arch-create-ia` (`output/site-tree-diagram`) to write the 83-entry page plan, then run both blocking checks.
 
-#### CAT-002 Page Plan: check-page-plan.ts exits non-zero
+#### CAT-002 Page Plan: check cannot pass
 - **Dimension:** category
 - **File:** /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml
-- **Issue:** The page plan check cannot pass because its `--plan` input does not exist.
-- **Evidence:** `bun .claude/skills/arch-create-ia/scripts/check-page-plan.ts --ia .../ia/buffalo.md --plan .../ia/page-plan.yaml --nav .../ia/navigation.md --phrases .../keywords/phrases.yaml --competition .../competition --marks .../ia/competitors.yaml --business /.spec/shared/business` exits 1 with `ENOENT: no such file or directory, open '.../ia/page-plan.yaml'`. This is the one failure found. The route-to-plan checks (`ROUTE_UNPLANNED`, `PAGE_UNCOVERED` and the rest) could not run, so the 83 tree rows are unverified against a plan.
-- **Recommendation:** Write `page-plan.yaml`, then rerun the check until it exits 0.
+- **Issue:** Rule "Page Plan" is Critical if `page-plan.yaml` is missing or the check exits non-zero. The check was run with the required arguments and aborted.
+- **Evidence:** `bun .claude/skills/arch-create-ia/scripts/check-page-plan.ts --ia ... --plan .../ia/page-plan.yaml --nav ... --phrases ... --competition .../competition --marks .../ia/competitors.yaml --business .spec/shared/business` fails with `ENOENT: no such file or directory, open '.../ia/page-plan.yaml'` (a crash, not a clean `<CODE> <detail>` line).
+- **Recommendation:** Same as CAT-001. The roles, services, reads, offices, locks, parents and geo entries are unverified until the file exists.
 
 ### High
 
-#### UNIV-001 Execution log contradicts the deliverable folder
+#### UNIV-001 Execution log contradicts the deliverables
 - **Dimension:** completeness
 - **File:** /.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md
-- **Issue:** The log lists `page-plan.yaml` under Deliverables Created and states that `check-page-plan.ts` exits 0. The file does not exist and the check exits 1.
-- **Evidence:** Log: "`plan-pages.ts --suggestions`, `check-page-plan.ts` and `check-keyword-duplicates.ts` all exit 0." and "- /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml". Log frontmatter: `result: DONE`, `coverage: complete`.
-- **Recommendation:** After the plan is written and passes, correct the log. Until then the log should not report DONE.
-
-#### QC-001 Skill returned DONE without the blocking plan check passing
-- **Dimension:** quality
-- **File:** /.claude/skills/arch-create-ia/SKILL.md (Page Plan Check)
-- **Issue:** The skill says "Do not return DONE until both exit 0." The log reports DONE while the plan check cannot exit 0.
-- **Evidence:** Same as CAT-002 and UNIV-001.
-- **Recommendation:** Treat the IA as not handed off. Rerun the arch-create-ia plan step.
-
-### Medium
-None.
-
-### Low
-None.
-
-## Checks Passed
-
-- Site tree: `## Page Hierarchy` present with an ASCII tree. All rows use the five-column format. HOME uses 🏠, locations and areas 📍, services and service-locations 🔧, utility pages 📄, hubs 📂.
-- CUSTOM pages: 4 (Locations, Services, About, Contact), limit 7. Page Summary total 83.
-- Navigation: Locations come before Services. Every route in `navigation.md` appears in the tree. The 36 service-location routes are in-page links only, and `navigation.md` documents them.
-- URL depth: service and service-location routes have at most 2 segments. The 25 geo pages use the exempt `/locations/<office>/<area>` form. The 3 office pages are recorded as kept live URLs.
-- SAB geo level: Sanborn is an SAB office with its own landing page, recorded as a kept live URL. Its geo pages are towns under the office page, not city service areas of a SAB office, so no finding.
-- `check-keyword-duplicates.ts` exits 0.
-- No placeholder patterns (`[TBD]`, `[TODO]`, Lorem ipsum, "placeholder") in `buffalo.md` or `navigation.md`.
-- Frontmatter of `buffalo.md` fully populated. Handoff Notes has `### Decisions` and `### Open`.
-- Execution log exists at the expected path, with `result`, `coverage` and `units` facts consistent with each other.
+- **Issue:** The log lists `page-plan.yaml` under Deliverables Created and states `check-page-plan.ts exit 0`. The file is absent and the check cannot exit 0 without it. The log reports `result: DONE`, `coverage: complete`.
+- **Evidence:** Log line: "- /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml" and "Checks: `plan-pages.ts --suggestions` exit 0, `check-page-plan.ts` exit 0, `check-keyword-duplicates.ts` exit 0." The file does not exist on disk.
+- **Recommendation:** Correct the log after the rerun. Treat the earlier "exit 0" claim as unsupported.
 
 ## Deliverables Reviewed
 
 | Deliverable | Path | Status |
 |-------------|------|--------|
-| IA document | /.spec/workspaces/website/deliverables/architecture/ia/buffalo.md | pass |
+| IA document | /.spec/workspaces/website/deliverables/architecture/ia/buffalo-exterminators.md | pass |
 | Navigation | /.spec/workspaces/website/deliverables/architecture/ia/navigation.md | pass |
 | Page plan | /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml | fail (missing) |
-| Competitor marks | /.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml | pass |
-| Suggestions | /.spec/workspaces/website/deliverables/architecture/ia/suggestions.yaml | pass |
-| Execution log | /.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md | fail (inaccurate) |
+| Competitor marks | /.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml | pass (accepted by `plan-pages.ts`) |
+| Title suggestions | /.spec/workspaces/website/deliverables/architecture/ia/suggestions.yaml | pass |
+| Execution log | /.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md | fail (UNIV-001) |
+
+## Rules That Passed
+
+- Site Tree Diagram: `## Page Hierarchy` has an ASCII tree.
+- Tree format and emoji: all tree rows carry five columns. Home uses the home emoji, locations and geo pages the pin, services the wrench, secondary pages the page emoji. The `-` keyword on the two SECONDARY pages is the contract's no-keyword value.
+- Navigation Match: 83 unique routes in the tree, 83 in `navigation.md`. Both lists are identical.
+- Custom Page Count: 4 CUSTOM pages (limit 7). The Page Summary total of 83 equals the sum of its rows.
+- URL Depth: all routes have at most 2 segments. Only geo pages under an office location page reach 3, which is exempt.
+- Local Navigation Order: three offices in three cities, and Locations comes before Services.
+- Geo Areas: `plan-pages.ts` selects 25 geo pages (16 Buffalo, 4 Niagara Falls, 5 Sanborn) and 0 refused. The tree and Handoff Notes list the same 25 areas with the same parent offices and fact counts, and "Refused areas: none".
+- Keyword Duplicate Check: `check-keyword-duplicates.ts` exit 0.
+- Placeholders: none in the IA or navigation files.
+- Handoff Notes: IA closes with `### Decisions` and `### Open`, as the skill specifies.
+- Frontmatter: `project` and `business-type: PLB` are present and match the contract.
 
 ## Specification Sources
 
-- Skill Definition: /.claude/skills/arch-create-ia/SKILL.md
+- Skill Definition: /.claude/skills/arch-create-ia/SKILL.md (kit/contracts.md for URL Rule, Page Plan, Frontmatter)
 - Category Principles: /.claude/skills/_principles/principles-arch.md
-- Rule Pack: libraries/rules/architecture.md (test-audit-deliverable)
+- Rule Pack: libraries/rules/architecture.md (target_skill = arch-create-ia and Universal Architecture Rules)
 
 ## Handoff Notes
 
-- **Completed:** Full scope audit of the IA deliverable folder against the skill spec and the architecture rule pack. Ran `check-page-plan.ts` and `check-keyword-duplicates.ts`.
-- **Decisions:** The missing `page-plan.yaml` is reported as two Critical category findings (Navigation Files, Page Plan) because the rule pack lists them separately. The log contradiction is High. Verdict is fail because Critical findings exist.
-- **Open:** Rerun arch-create-ia to write `page-plan.yaml` and pass the plan check, then re-audit. The Open items in the IA's own Handoff Notes (live site URLs, unread pages, suggestion) were not audited for correctness.
+- **Completed:** All four dimensions assessed at scope full. The Page Plan check was attempted and aborted on the missing file. Selection, keyword duplicate, tree, navigation, URL depth and geo checks were run independently.
+- **Decisions:** The missing file is reported twice (Navigation Files, Page Plan) because the rule pack lists two rules with Critical severity. The log inconsistency is High per the Execution Log Consistency check. No fixes were applied.
+- **Open:** Rerun `arch-create-ia` to produce `page-plan.yaml`, run `check-page-plan.ts` to exit 0, then re-audit. The pending sanborn-ny / fleas title suggestion and the live service URL question in the IA's Open notes are skill-owner decisions, not defects.
