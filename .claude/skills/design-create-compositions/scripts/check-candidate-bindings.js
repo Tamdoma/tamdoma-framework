@@ -48,10 +48,12 @@
  * unproven, never a finding) and exit 0.
  *
  * --mockup <file> binds the page's approved mockup markup: its quoted
- * id="..." attributes join the page's fragment anchors in addition to writer
- * heading slugs. Valid only on single-page compositions; a template
+ * id="..." attributes join the page's rendered section consumer ids
+ * (and writer heading slugs in landing census mode).
+ * Valid only on single-page compositions; a template
  * composition never carries one bound mockup and halts INVALID_INPUT. Absent
- * the flag no mockup is read and anchors resolve on writer slugs alone.
+ * the flag no mockup is read and anchors resolve on section consumer ids
+ * (plus writer heading slugs in landing census mode).
  * Landing-copy files (write-draft-landing-copy contract H1 'Landing Page
  * Copy:') treat their `##`/`###` headings as structural labels, not required
  * copy units.
@@ -77,10 +79,10 @@
  * section root, so a sliced, multi-source or consumer-renamed section never
  * offers '#<writer section id>'.
  *
- * Fragment anchors resolve against writer heading slugs per page route plus
- * rendered section consumer ids plus bound mockup ids or bound
- * mounted-component ids; '#top' always passes and unknown routes pass
- * unproven.
+ * Composed website routes resolve fragments against rendered section consumer ids
+ * plus bound mockup ids or bound mounted-component ids. Routes with no
+ * supplied composition and landing census routes retain writer heading slugs;
+ * '#top' always passes and unknown routes pass unproven.
  *
  * id-collision: an active section's consumer id that equals an id in the
  * page's bound markup (the --mockup file, or a template member's mounted
@@ -541,8 +543,8 @@ function main() {
   const pages = compositionPages(composition);
 
   // Rendered section ids: every composition's active sections render their
-  // consumer id on the section root, so those ids join the anchors of the
-  // routes the composition renders. The composition under check always counts.
+  // consumer id on the section root, so those ids replace website writer
+  // heading slugs. Landing census keeps its own anchor contract.
   const renderedCompositions = [
     ...(flags['--compositions'] ? readCompositionDir(flags['--compositions']) : []),
     composition,
@@ -554,7 +556,8 @@ function main() {
       const ids = entries
         .filter((entry) => entry.consumer !== null && activeOn(entry, page.writerPage))
         .map((entry) => entry.consumer);
-      fragments[page.route] = [...new Set([...(fragments[page.route] || []), ...ids])];
+      const headingAnchors = census ? (fragments[page.route] || []) : [];
+      fragments[page.route] = [...new Set([...headingAnchors, ...ids])];
     }
   }
 
@@ -565,8 +568,7 @@ function main() {
   // 'always' — into that member route's anchor list before any member check
   // runs, so same-page and cross-route fragment refs resolve per member.
   // Members without a writer route also gain that route as their own so
-  // '#frag' resolves against it; writer pages lacking a route still contribute
-  // their heading slugs under the slug fallback. The mounted ids that are not
+  // '#frag' resolves against it. The mounted ids that are not
   // a data-section root are the member's bound markup for id-collision.
   const memberLooseIds = new Map();
   if (isTemplate && libraryAnchors !== null) {
@@ -604,8 +606,7 @@ function main() {
     };
     if (writerPage && writerPage.route) pageArg.routes.push(writerPage.route);
 
-    // Bound mockup ids join the page's fragment anchors, in addition to the
-    // writer heading slugs already collected.
+    // Bound mockup ids join the page's rendered section consumer ids.
     if (mockupAnchors) {
       const mockupRoutes = new Set();
       if (typeof pageArg.route === 'string') mockupRoutes.add(normalizeRouteValue(pageArg.route));
