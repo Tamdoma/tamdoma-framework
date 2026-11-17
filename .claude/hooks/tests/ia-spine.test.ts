@@ -4396,12 +4396,18 @@ const seoSourceKey = (sources: SeoSources, route: string): string => {
   expect(key, `sources for ${route}`).toBeDefined();
   return key!;
 };
-const seoForeignSection = (set: WfSet, route: string): string => {
+// The first plan route with a section id that only another stem holds, and that id.
+const seoForeignSection = (set: WfSet): { route: string; section: string } => {
   const wireframes = readWireframes(set.wireframes);
-  const own = new Set(joinRoute(wireframes, route).sections);
-  const foreign = [...wireframes.stems.values()].flatMap((stem) => stem.list).find((id: string) => !own.has(id));
-  expect(foreign, `a section of another stem than ${route}'s`).toBeDefined();
-  return foreign!;
+  const all = [...wireframes.stems.values()].flatMap((stem) => stem.list);
+  const found = seoPlanRoutes(set)
+    .map((route: string) => {
+      const own = new Set(joinRoute(wireframes, route).sections);
+      return { route, section: all.find((id: string) => !own.has(id)) };
+    })
+    .find((entry) => entry.section !== undefined);
+  expect(found, 'a plan route with a section of another stem').toBeDefined();
+  return { route: found!.route, section: found!.section! };
 };
 const seoLines = (result: Run, code: string): string[] => result.stdout.split('\n').filter((line: string) => line.includes(code));
 const expectSeoRefusal = (result: Run, code: string, route: string): void => {
@@ -4445,9 +4451,11 @@ describe('stage 7: SEO planning', () => {
         seoEditRow(dir, route, (cells, header) => cells.map((cell: string, index: number) => (header[index] === 'h1' ? '' : cell)));
       };
 
+      const foreign = seoForeignSection(set);
+      const other = routes.find((route: string) => route !== foreign.route)!;
       const section = seoCopy(name);
-      setSource(section, first, { section: seoForeignSection(set, first) });
-      expectSeoRefusal(seoCheck(set, section), 'SEO_PLAN_SECTION_MISSING', first);
+      setSource(section, foreign.route, { section: foreign.section });
+      expectSeoRefusal(seoCheck(set, section), 'SEO_PLAN_SECTION_MISSING', foreign.route);
 
       const missingFile = seoCopy(name);
       setSource(missingFile, last, { fact: 'facts/no-such-record.yaml' });
@@ -4488,11 +4496,11 @@ describe('stage 7: SEO planning', () => {
       expectSeoRefusal(seoCheck(set, faq), 'SEO_PLAN_FAQPAGE', first);
 
       const both = seoCopy(name);
-      setSource(both, first, { section: seoForeignSection(set, first) });
-      blankH1(both, last);
+      setSource(both, foreign.route, { section: foreign.section });
+      blankH1(both, other);
       const together = seoCheck(set, both);
-      expectSeoRefusal(together, 'SEO_PLAN_SECTION_MISSING', first);
-      expectSeoRefusal(together, 'SEO_PLAN_H1_MISSING', last);
+      expectSeoRefusal(together, 'SEO_PLAN_SECTION_MISSING', foreign.route);
+      expectSeoRefusal(together, 'SEO_PLAN_H1_MISSING', other);
     });
   }
 
