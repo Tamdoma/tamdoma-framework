@@ -793,6 +793,12 @@ describe("research session choice records", () => {
       doc.choices = [{ choice: "keep", reason: "", evidence: "formulaic pattern: x" }];
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
   });
+
+  test.each(["reason", "evidence"] as const)("a choices record with whitespace-only %s fails the schema", async (field: "reason" | "evidence"): Promise<void> => {
+    await expectHalt((doc: ObsFile): void => {
+      doc.choices = [{ choice: "keep", reason: "sourced wording", evidence: "formulaic pattern: x", [field]: " \t\n " }];
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
+  });
 });
 
 // Criterion 4's semantic inspection consumes this test's printed step-7 text;
