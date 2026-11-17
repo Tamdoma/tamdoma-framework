@@ -1,0 +1,26 @@
+{
+  "session_id": "c79cb29a-34b1-4c38-8fdf-3a02802332c4",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-e7d22197-run-noQ89h-ia-spine-ia-7j5Iu9-ia-buffalo-consumer/c79cb29a-34b1-4c38-8fdf-3a02802332c4.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9ac47835-9911-4a7d-a72c-1d1840bc20a9",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-create-ia",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/information-architecture.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "arch-create-ia",
+    "status": "forked",
+    "agentId": "af22b595585367bdb",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Read</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01XR3LVWpgmJ84zNSpuFLiGx",
+  "duration_ms": 265940
+}
