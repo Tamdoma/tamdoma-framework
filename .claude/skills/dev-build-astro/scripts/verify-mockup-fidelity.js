@@ -219,13 +219,9 @@ function main() {
 
     const markers = extractDataSections(content, file);
     if (markers.length === 0) continue;
-    if (markers.length > 1) {
-      // One section per component is the framework contract; multiple markers implies drift/merge.
-      console.error(`ERROR: multiple data-section markers found in component: ${file}`);
-      for (const mk of markers) console.error(`- ${mk.key} (${mk.tag})`);
-      process.exit(1);
-    }
-    componentMarkers.push({ ...markers[0], file });
+    // A file may carry several literal markers (a composed component or
+    // several state specimens); every marker is checked per key below.
+    for (const mk of markers) componentMarkers.push({ ...mk, file });
   }
 
   const { map: componentByKey, dupes: componentDupes } = uniqueByKey(componentMarkers.filter(m => m.key && !m.key.startsWith('__INVALID_')), 'components');
@@ -342,10 +338,15 @@ function main() {
         // The contract puts comp-* ids on a div.comp-wrapper showcase container
         // around the real root (design-create-components kit/contracts.md): the
         // authority is the descendant carrying data-section="<root>", never the
-        // wrapper's own tag or showcase classes. Elements without the
+        // wrapper's own tag or showcase classes. A wrapper may show the
+        // component in several states, each carrying data-section="<root>"
+        // (#641): the built component passes when it matches any one specimen,
+        // and a no-match compares against the first tag-matching specimen (or
+        // the first specimen when no tag matches). Elements without the
         // comp-wrapper class keep the legacy direct comparison.
         let libTag = lib.tag;
         let libClass = lib.class;
+        let libSpecimenCount = 0;
         const isWrapped = (lib.class || '').split(/\s+/).includes('comp-wrapper');
         if (isWrapped) {
           const roots = descendantDataSections(lib, libraryElements).filter((d) => d.value === sectionKey);
@@ -353,17 +354,29 @@ function main() {
             errors.push(`Library authority: missing root "${sectionKey}" inside "${lib.compId}"`);
             continue;
           }
-          if (roots.length > 1) {
-            errors.push(`Library authority: ambiguous root "${sectionKey}" inside "${lib.compId}" (${roots.length} matches)`);
-            continue;
-          }
-          libTag = roots[0].tag;
-          libClass = roots[0].class;
+          libSpecimenCount = roots.length;
+          const compStrippedTag = comp.tag;
+          const compStrippedCls = stripSectionPadding(comp.class);
+          // A specimen is satisfied when the built component matches its tag
+          // and class comparison produces no error.
+          const matchesSpecimen = (s) => {
+            if (s.tag !== compStrippedTag) return false;
+            const stripped = stripSectionPadding(s.class);
+            if (stripped === compStrippedCls) return true;
+            if (normalizeClassTokens(stripped) === normalizeClassTokens(compStrippedCls)) return true;
+            const compTokens = new Set((compStrippedCls || '').split(/\s+/));
+            return !(stripped || '').split(/\s+/).some((token) => token && !compTokens.has(token));
+          };
+          const matched = roots.find(matchesSpecimen);
+          const authority = matched || roots.find((s) => s.tag === compStrippedTag) || roots[0];
+          libTag = authority.tag;
+          libClass = authority.class;
         }
 
         // Verify tag match
         if (libTag !== comp.tag) {
-          errors.push(`Library authority: tag mismatch for "${lib.compId}": library <${libTag}> vs component <${comp.tag}> (${comp.sourceLabel})`);
+          const specimenNote = libSpecimenCount > 1 ? ` (none of ${libSpecimenCount} specimens)` : '';
+          errors.push(`Library authority: tag mismatch for "${lib.compId}": library <${libTag}> vs component <${comp.tag}>${specimenNote} (${comp.sourceLabel})`);
         }
 
         // Verify class match (library is authoritative; section padding excluded per Principle 5)
