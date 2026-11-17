@@ -1,23 +1,13 @@
 ---
-created: 2026-11-14
+created: 2026-11-17
 skill: arch-create-ia
 business-type: ecommerce
+ecommerce-model: DTC
 status: draft
-project: emberline-ironworks
+project: fernhollow-tea
 ---
 
-# Emberline Ironworks — Site Architecture
-
-## Business Context
-
-| Field | Value |
-|-------|-------|
-| Type | E-commerce |
-| E-commerce Model | DTC |
-| Industry | Cast iron cookware |
-| Catalog Size | 7 products |
-| Departments | 2 category pages (Dutch Ovens, Cast Iron Care) plus 2 products placed directly under Shop |
-| Target Audience | Home cooks buying cast iron cookware direct from the maker |
+# Fernhollow Tea Co. — Site Architecture
 
 ## Legend
 
@@ -38,27 +28,23 @@ project: emberline-ironworks
 ## Page Hierarchy
 
 ```
-🏠 Home | / | HOME | CUSTOM | "emberline ironworks"
-├── 📂 Shop | /shop | CUSTOM | CUSTOM | "cast iron cookware"
-│   ├── 🛒 10-Inch Cast Iron Skillet | /products/10-inch-cast-iron-skillet | PRODUCT | PRODUCT | "10 inch cast iron skillet"
-│   ├── 🛒 Reversible Grill Griddle | /products/reversible-grill-griddle | PRODUCT | PRODUCT | "reversible cast iron grill griddle"
-│   ├── 📦 Dutch Ovens | /shop/dutch-ovens | CATEGORY | CATEGORY | "cast iron dutch ovens"
-│   │   ├── 🛒 5.5 Qt Cast Iron Dutch Oven | /products/5-5-qt-cast-iron-dutch-oven | PRODUCT | PRODUCT | "5.5 qt cast iron dutch oven"
-│   │   ├── 🛒 7 Qt Cast Iron Dutch Oven | /products/7-qt-cast-iron-dutch-oven | PRODUCT | PRODUCT | "7 qt cast iron dutch oven"
-│   │   └── 🛒 3.5 Qt Enameled Dutch Oven | /products/3-5-qt-enameled-dutch-oven | PRODUCT | PRODUCT | "3.5 qt enameled dutch oven"
-│   └── 📦 Cast Iron Care | /shop/cast-iron-care | CATEGORY | CATEGORY | "cast iron care products"
-│       ├── 🛒 Cast Iron Seasoning Oil | /products/cast-iron-seasoning-oil | PRODUCT | PRODUCT | "cast iron seasoning oil"
-│       └── 🛒 Chainmail Scrubber | /products/chainmail-scrubber | PRODUCT | PRODUCT | "chainmail scrubber"
-├── 📖 How to Choose a Cast Iron Skillet | /guides/how-to-choose-a-cast-iron-skillet | BUYING-GUIDE | BUYING-GUIDE | "how to choose a cast iron skillet"
-├── ⚖️ Enameled vs Bare Cast Iron Dutch Oven | /compare/enameled-vs-bare-cast-iron-dutch-oven | COMPARISON | COMPARISON | "enameled vs bare cast iron dutch oven"
+🏠 Home | / | HOME | CUSTOM | "loose leaf tea"
+├── 📂 Shop | /shop | CUSTOM | CUSTOM | "green and black tea"
+│   ├── 📦 Green Tea | /shop/green-tea | CATEGORY | CATEGORY | "green tea"
+│   │   ├── 📦 Matcha | /shop/matcha | CATEGORY | CATEGORY | "matcha"
+│   │   └── 📦 Sencha | /shop/sencha | CATEGORY | CATEGORY | "sencha green tea"
+│   │       └── 🛒 Sencha 100 g | /products/sencha-100g | PRODUCT | PRODUCT | "sencha loose leaf tea 100g"
+│   └── 📦 Black Tea | /shop/black-tea | CATEGORY | CATEGORY | "black tea"
+│       ├── 📦 Earl Grey | /shop/earl-grey | CATEGORY | CATEGORY | "earl gray black tea"
+│       └── 📦 Assam | /shop/assam | CATEGORY | CATEGORY | "assam"
+│           └── 🛒 Assam 100 g | /products/assam-100g | PRODUCT | PRODUCT | "assam loose leaf tea 100g"
+├── 📂 Our Story | /about | CUSTOM | CUSTOM | "about fernhollow tea"
+├── 📄 Contact | /contact | SECONDARY | SECONDARY | "contact fernhollow tea"
 ├── ⚙️ Cart | /cart | FUNCTIONAL | FUNCTIONAL | -
 ├── ⚙️ Checkout | /checkout | FUNCTIONAL | FUNCTIONAL | -
-├── ⚙️ Order Tracking | /order-tracking | FUNCTIONAL | FUNCTIONAL | -
-├── 📂 About | /about | CUSTOM | CUSTOM | "emberline ironworks story"
-├── 📄 Contact | /contact | SECONDARY | SECONDARY | "contact emberline ironworks"
-├── 📄 FAQ | /faq | SECONDARY | SECONDARY | "emberline ironworks faq"
-├── 📄 Shipping | /shipping | SECONDARY | SECONDARY | "emberline ironworks shipping policy"
-├── 📄 Returns | /returns | SECONDARY | SECONDARY | "emberline ironworks returns policy"
+├── ⚙️ Order Tracking | /order-tracking | FUNCTIONAL | FUNCTIONAL | "fernhollow tea order tracking"
+├── 📄 Shipping | /shipping | SECONDARY | SECONDARY | "fernhollow tea shipping policy"
+├── 📄 Returns | /returns | SECONDARY | SECONDARY | "fernhollow tea returns policy"
 ├── 📄 Privacy Policy | /privacy | SECONDARY | SECONDARY | -
 └── 📄 Terms of Service | /terms | SECONDARY | SECONDARY | -
 ```
@@ -67,61 +53,73 @@ project: emberline-ironworks
 
 | Template Type | Count | Pages |
 |--------------|-------|-------|
-| CUSTOM | 3 | Home, Shop, About |
-| PRODUCT | 7 | 10-Inch Cast Iron Skillet, Reversible Grill Griddle, 5.5 Qt Cast Iron Dutch Oven, 7 Qt Cast Iron Dutch Oven, 3.5 Qt Enameled Dutch Oven, Cast Iron Seasoning Oil, Chainmail Scrubber |
-| CATEGORY | 2 | Dutch Ovens, Cast Iron Care |
+| CUSTOM | 3 | Home, Shop, Our Story |
+| PRODUCT | 2 | Sencha 100 g, Assam 100 g |
+| CATEGORY | 6 | Green Tea, Matcha, Sencha, Black Tea, Earl Grey, Assam |
 | COLLECTION | 0 | - |
-| BUYING-GUIDE | 1 | How to Choose a Cast Iron Skillet |
-| COMPARISON | 1 | Enameled vs Bare Cast Iron Dutch Oven |
+| BUYING-GUIDE | 0 | - |
+| COMPARISON | 0 | - |
 | FUNCTIONAL | 3 | Cart, Checkout, Order Tracking |
-| SECONDARY | 6 | Contact, FAQ, Shipping, Returns, Privacy Policy, Terms of Service |
-| **Total** | **23** | |
+| SECONDARY | 5 | Contact, Shipping, Returns, Privacy Policy, Terms of Service |
+| **Total** | **19** | |
 
-## Template Type Registry
+## Page Details
 
-| pageType | Chrome | Content Area |
-|----------|--------|--------------|
-| PRODUCT | Standard header with cart icon, standard footer, no sidebar, breadcrumb | Gallery (3+ images), H1, price and Add to Cart in the first phone screen, variant/quantity selector, description (150+ words), specs table, reviews, one cross-sell module |
-| CATEGORY | Standard header, standard footer, no sidebar, breadcrumb | H1, 150-300 words of category copy, product grid with count, link to the related guide or comparison |
-| BUYING-GUIDE | Standard header, standard footer, no sidebar, breadcrumb | Long-form article answering the buyer's question, product recommendation cards with links, "see also" link to the comparison |
-| COMPARISON | Standard header, standard footer, no sidebar, breadcrumb | Side-by-side comparison table, written analysis with pros and cons, links to every compared product |
-| FUNCTIONAL | Minimal header (logo, cart), minimal footer, no sidebar, noindex | Cart line items and totals, checkout flow as one page, order lookup form |
+| Page | URL | Sections |
+|------|-----|----------|
+| Home | / | Hero with shop CTA, Green Tea and Black Tea department tiles, featured products, US shipping and 30-day returns strip, brand story teaser |
+| Shop | /shop | Department tiles (Green Tea, Black Tea), category links, all products grid |
+| Green Tea | /shop/green-tea | Category intro, Matcha and Sencha tiles, product grid, FDA disclosure |
+| Matcha | /shop/matcha | Category intro, product grid, link back to Green Tea, FDA disclosure |
+| Sencha | /shop/sencha | Category intro, product grid, link back to Green Tea, FDA disclosure |
+| Black Tea | /shop/black-tea | Category intro, Earl Grey and Assam tiles, product grid, FDA disclosure |
+| Earl Grey | /shop/earl-grey | Category intro, product grid, link back to Black Tea, FDA disclosure |
+| Assam | /shop/assam | Category intro, product grid, link back to Black Tea, FDA disclosure |
+| Sencha 100 g | /products/sencha-100g | Gallery, title, price (14.00 USD) and Add to Cart in first phone screen, description, specs, shipping and returns note, related products, FDA disclosure |
+| Assam 100 g | /products/assam-100g | Gallery, title, price (12.00 USD) and Add to Cart in first phone screen, description, specs, shipping and returns note, related products, FDA disclosure |
+| Our Story | /about | Brand story, sourcing, contact CTA |
+| Contact | /contact | Contact form |
+| Cart | /cart | Cart lines, quantity update, checkout CTA (noindex) |
+| Checkout | /checkout | Single checkout flow (noindex) |
+| Order Tracking | /order-tracking | Order lookup form |
+| Shipping | /shipping | US-only shipping, 3-5 business day standard delivery |
+| Returns | /returns | 30-day returns on unopened tea, how to return |
+| Privacy Policy | /privacy | Legal prose |
+| Terms of Service | /terms | Legal prose |
 
 ## Catalog Taxonomy
 
-| Parent | Category Page | Products | Product Count |
-|--------|---------------|----------|---------------|
-| Shop | - (no Skillets page) | 10-Inch Cast Iron Skillet | 1 |
-| Shop | - (no Griddles page) | Reversible Grill Griddle | 1 |
-| Shop | Dutch Ovens | 5.5 Qt Cast Iron Dutch Oven, 7 Qt Cast Iron Dutch Oven, 3.5 Qt Enameled Dutch Oven | 3 |
-| Shop | Cast Iron Care | Cast Iron Seasoning Oil, Chainmail Scrubber | 2 |
+| Department | Categories | Product Count |
+|-----------|-----------|---------------|
+| Green Tea | Matcha, Sencha | 1 (Sencha 100 g) |
+| Black Tea | Earl Grey, Assam | 1 (Assam 100 g) |
 
-Breadcrumbs follow the tree:
-- Home > Shop > 10-Inch Cast Iron Skillet
-- Home > Shop > Reversible Grill Griddle
-- Home > Shop > Dutch Ovens > [Dutch oven product]
-- Home > Shop > Cast Iron Care > [Care product]
+Breadcrumbs follow the tree: Home > Shop > Green Tea > Sencha > Sencha 100 g, and Home > Shop > Black Tea > Assam > Assam 100 g. Filters and sort stay as URL parameters, noindexed and canonical to the base category URL.
 
 ## Content-Commerce Map
 
 | Content Page | Linked Products/Categories |
 |-------------|---------------------------|
-| How to Choose a Cast Iron Skillet | 10-Inch Cast Iron Skillet, Reversible Grill Griddle, Cast Iron Seasoning Oil, Chainmail Scrubber, Shop; "see also" Enameled vs Bare Cast Iron Dutch Oven |
-| Enameled vs Bare Cast Iron Dutch Oven | 3.5 Qt Enameled Dutch Oven, 5.5 Qt Cast Iron Dutch Oven, 7 Qt Cast Iron Dutch Oven, Dutch Ovens; "read the guide" link to How to Choose a Cast Iron Skillet |
-| Dutch Ovens (category) | "Need help choosing?" link to Enameled vs Bare Cast Iron Dutch Oven |
-| 10-Inch Cast Iron Skillet (product) | Link to How to Choose a Cast Iron Skillet |
+| - | No buying guide or comparison is planned (see Decisions) |
 
 ## Handoff Notes
 
-- **Completed:** Full e-commerce IA for a 7-product DTC catalog: 23 pages, all new URLs within 2 levels, unique keyword per indexable URL.
-- **Decisions:**
-  - Skillets and Griddles get no category page. Each holds one product, so a category page would answer the same query as that product. The skillet and griddle sit directly under Shop and stay reachable from the Shop page and Shop menu.
-  - Dutch Ovens (3 products) and Cast Iron Care (2 products) get category pages because each answers a broader query than any of its products. "Care" is renamed "Cast Iron Care" for shoppers.
-  - Shop owns the head term "cast iron cookware" because it lists the whole catalog. Home owns the brand query "emberline ironworks".
-  - No Collections hub, no Guides hub and no blog. The records list no collections, and two content pages do not justify a hub. The guide and comparison sit at root level under Home and appear in a Guides dropdown.
-  - No account or wishlist pages (`has_accounts: false`, `has_wishlist: false`).
-  - Order Tracking is FUNCTIONAL and carries `-` (noindex) per the e-commerce keyword rule.
-  - The buying guide covers a category with one product. It is kept because the owner asked for it. It links to the skillet plus the griddle and both care products to reach 3+ product links.
-  - The handoff sets `has_ecommerce: false` with ECOMMERCE scope. The ECOMMERCE route ignores the flag, so it changed nothing.
-- **Content Strategy:** One buying guide (skillet) and one comparison (enameled vs bare Dutch oven), cross-linked to each other and to their products and categories.
-- **Open:** No live site URLs are listed in the business records. If emberline.example.com is already live, list its URLs so any live page this IA replaces can keep its URL.
+### Decisions
+
+- No merges. plan-pages.ts kept every service pair on its own page. Pairs among matcha, green-tea, earl-grey, black-tea and sencha share 0 real competitor pages (keep band). Every pair with assam is kept because the assam read is thin (0 real competitors).
+- Homepage/offering keyword: the homepage term "matcha" is also the matcha offering's query. The Matcha category (/shop/matcha) holds "matcha" because shops rank on that results page with matcha category and collection pages (shop.sugimotousa.com, tezumi.com). Home takes "loose leaf tea", which describes the whole store (green and black tea), not one category.
+- Catalog depth: 2 recorded products, so the tree uses the 2 departments and 4 categories the business records name, with no subcategories. Each category answers a broader query than its products.
+- No buying guides or comparisons: no category has 5 or more recorded products, so there is nothing to recommend yet. No /guides hub and no blog are planned.
+- No collections: the 2 recorded products each have one category, so no cross-category grouping is needed.
+- DTC model: About is labelled Our Story in navigation.
+- Cart and checkout are noindex. Order tracking, shipping and returns stay indexable.
+- No kept live URLs: the business records list no live site.
+
+### Open
+
+- Assam keyword intent: the "assam" read has 0 real competitors on page 1. Every result is about the Indian state (Wikipedia, Britannica, the state portal, tourism sites, news). A shopper does not search "assam" to buy tea. The page plan keeps the current head term "assam". The same service group holds "assam tea" (22,200) and "assam black tea" (14,800), both above "assam" (18,100). Recommend switching /shop/assam to "assam tea" through the targeted route.
+- Title suggestions: assam is due (unsure: unknown_volume, thin read). No suggestion was possible because no page-1 result is a real competitor (none: no_titles). No other service is due.
+- Unread pages: none. Geo pages: none. Refused areas: none.
+- Matcha and Earl Grey have no product records. Their category pages are planned from the department records and will be empty until products are added.
+- Accounts and wishlist: no business record says the store has customer accounts or a wishlist, so /account, /account/orders and /account/wishlist are not planned. Confirm and add them if the store supports them.
+- No page was dropped because of a recorded fact.
