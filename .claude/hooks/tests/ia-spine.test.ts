@@ -78,8 +78,10 @@ import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter
 import { validateSectionContract } from '../validation/validate-section-contract';
 import { readSettings } from '../../skills/arch-research-keywords/scripts/keyword-research';
 import { scopeFile, scopeOf } from './fixtures/ia-spine/scripts/cut-scope';
-import { joinRoute, readWireframes } from '../../skills/_shared/libraries/wireframe/wireframe';
+import { joinRoute, readWireframes, sectionBriefs, WireframeError, type RouteView, type Wireframes } from '../../skills/_shared/libraries/wireframe/wireframe';
+import { evaluateAttempt, unfinishedUnits } from '../../skills/_shared/scripts/unit-outcomes';
 import { expectCarriedSpec } from './harness/carried-spec';
+import { createScratchRepo } from './harness/scratch-repo';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const FIXTURES = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'ia-spine');
@@ -4694,5 +4696,264 @@ describe('stage 8: write-content prep', () => {
   test('[wcp-c7] stages.json lists write-content prep as stage 8', () => {
     const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
     expect(table.stages.find((stage) => stage.n === 8)).toMatchObject({ n: 8, name: 'write-content prep', mode: 'real' });
+  });
+});
+
+// ---------- joined run (serp-wireframe-e2e) ----------
+
+type E2eUnit = { unit_id: string; unit_type: string; path: string; spec_path: string; source_paths: string[]; route: string; title: string; status: string; batch_id: string; batch_sequence: number };
+type E2eManifest = { blueprint: string; skill: string; output_dir: string; inventory_generation: number; total_units: number; batching: { parallel_max: number; total_batches: number }; units: E2eUnit[]; rewrite?: { unit_ids: string[]; prep_run: string } };
+type E2eLane = { dir: string; manifest: string; assignments: string };
+type E2ePlan = { routes: (PlanEntry & WcpPlanEntry)[] };
+const LANE = path.join(ROOT, '.claude', 'skills', '_shared', 'scripts', 'batch-lane.ts');
+const WRITER = 'write-batch';
+const WF_WORKER = 'arch-template-build-batch';
+const E2E_CAP = 8;
+const e2eRec = (round: 'first' | 'run', kind: 'evidence' | 'wireframes'): string => recDeliverable(path.join(wfRec('buffalo'), round), kind, 'buffalo');
+const e2eIds = (routes: string[]): string[] => routes.map(wcpUnitId).sort();
+const e2eManifestIds = (file: string): string[] => readYaml<{ units: { unit_id: string }[] }>(file).units.map((unit: { unit_id: string }) => unit.unit_id);
+const e2eUnfinished = (lane: E2eLane): string[] => [...unfinishedUnits(lane.dir, readYaml<E2eManifest>(lane.manifest))].sort();
+const e2eLines = (stdout: string): string[] => stdout.split('\n').filter((line: string) => line.trim() !== '');
+
+// batch-lane.ts takes paths under its repo root, so the lanes it reconciles live in a scratch repo whose .claude is the real tree.
+function e2eRepo(): string {
+  const repo = createScratchRepo('ia-spine-e2e-');
+  scratch.push(repo.root);
+  return repo.root;
+}
+const lane = (repo: string, args: string[]): Run => {
+  const result = spawnSync('bun', [LANE, ...args], { cwd: repo, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: repo } });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+};
+function e2eInRepo(set: WfSet, repo: string): WfSet {
+  const root = path.join(repo, '.temp', 'set');
+  fs.cpSync(set.root, root, { recursive: true });
+  const move = (file: string): string => path.join(root, path.relative(set.root, file));
+  return { ...set, root, deliverables: move(set.deliverables), business: move(set.business), evidence: move(set.evidence), wireframes: move(set.wireframes), specs: move(set.specs) };
+}
+
+// The fields of a joined route view the write-content carry copies into a unit spec, plus the parent's locks its link reads.
+const e2eCarried = (w: Wireframes, route: string, parent: string | undefined): string => {
+  const view: RouteView = joinRoute(w, route);
+  return JSON.stringify({
+    stem: view.stem,
+    sections: view.sections,
+    blocks: view.stem_brief.blocks,
+    prohibited_topics: view.page_brief?.prohibited_topics ?? [],
+    prohibited_sections: (view.page_brief ?? view.stem_brief).prohibited_sections,
+    briefs: sectionBriefs(view),
+    parent_locks: parent === undefined ? [] : joinRoute(w, parent).locks
+  });
+};
+
+// A finished write-content inventory over the specs: one row and one page per unit, batches of E2E_CAP, every outcome
+// recorded complete through one write-batch attempt.
+function e2eWriterLane(dir: string, specs: string, routes: string[]): E2eLane {
+  const units: E2eUnit[] = routes.map((route: string, index: number): E2eUnit => {
+    const id = wcpUnitId(route);
+    return { unit_id: id, unit_type: wcpRead(specs, route).unit_type, path: `pages/${id}.md`, spec_path: wcpSpecFile(specs, route), source_paths: [], route, title: id, status: 'complete', batch_id: `b${Math.floor(index / E2E_CAP) + 1}`, batch_sequence: index % E2E_CAP };
+  });
+  const batchIds = [...new Set(units.map((unit: E2eUnit) => unit.batch_id))];
+  for (const unit of units) {
+    fs.mkdirSync(path.join(dir, 'out', 'pages'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'out', unit.path), `# ${unit.unit_id}\n\nPage for ${unit.route}.\n`);
+  }
+  const manifest = path.join(dir, 'manifest.yaml');
+  const assignments = path.join(dir, 'assignments.yaml');
+  writeYaml(manifest, { blueprint: 'website', skill: 'write-content', output_dir: 'out', inventory_generation: 1, total_units: units.length, batching: { parallel_max: 5, total_batches: batchIds.length }, units } satisfies E2eManifest);
+  writeYaml(assignments, {
+    config: { parallel_max: 5, units_per_agent_per_round: E2E_CAP, total_units: units.length, total_batches: batchIds.length },
+    batches: batchIds.map((id: string) => {
+      const members = units.filter((unit: E2eUnit) => unit.batch_id === id).map((unit: E2eUnit) => unit.unit_id);
+      return { batch_id: id, unit_ids: members, unit_count: members.length };
+    })
+  });
+  const handoff = path.join(dir, 'seed.json');
+  const log = path.join(dir, 'seed.md');
+  const pageOf = (unit: E2eUnit): string => path.join(dir, 'out', unit.path);
+  fs.writeFileSync(handoff, JSON.stringify({ $schema: 'handoff-v1', id: 'seed', mode: 'blueprint', skill: WRITER, inputs: { manifest_path: manifest }, outputs: { log_path: log }, work: { batchId: 'b1', items: units.map((unit: E2eUnit) => ({ unit_id: unit.unit_id, path: pageOf(unit) })) } }));
+  fs.writeFileSync(log, `---\n${dump({ skill: WRITER, result: 'DONE', coverage: 'complete', units: units.map((unit: E2eUnit) => ({ unit_id: unit.unit_id, result: 'done', outputs: [pageOf(unit)], findings: [] })) })}---\n\n# seed log\n`);
+  evaluateAttempt(handoff, log);
+  return { dir, manifest, assignments };
+}
+
+// The write-content prep base specs (the stage 8 stand-in for the prep model part) with the output path reconcile reads.
+function e2eSpecs(set: WfSet, plan: string, specs: string): string {
+  fs.cpSync(wcpSpecs(set, seoOut('buffalo'), plan), specs, { recursive: true });
+  for (const entry of readYaml<E2ePlan>(plan).routes) editYaml<WcpSpec>(wcpSpecFile(specs, entry.route), (spec) => ({ ...spec, output_relpath: `pages/${spec.unit_id}.md`, title: spec.unit_id }));
+  return specs;
+}
+
+describe('joined run (serp-wireframe-e2e)', () => {
+  test('[e2e-c2] a withheld service page added back to the plan reaches a page brief and a unit spec, and voids only the write-content units whose inputs changed', () => {
+    // Before: the first round on the plan without the cockroach pages, wireframed and written.
+    const repo = e2eRepo();
+    const set: WfSet = { ...e2eInRepo(replaySet('buffalo'), repo), scope: path.join(wfRec('buffalo'), 'inputs', 'scope-first.yaml') };
+    fs.rmSync(set.evidence, { recursive: true });
+    fs.cpSync(e2eRec('first', 'evidence'), set.evidence, { recursive: true });
+    fs.cpSync(e2eRec('first', 'wireframes'), set.wireframes, { recursive: true });
+    expectOk(planUnits(set), 'first plan-units');
+    expect(snapshot(path.join(set.evidence, 'units'))).toEqual(snapshot(path.join(e2eRec('first', 'evidence'), 'units')));
+    const beforeW = path.join(tempDir('e2e-before'), 'wireframes');
+    fs.cpSync(set.wireframes, beforeW, { recursive: true });
+    const firstRoutes = readYaml<E2ePlan>(set.scope).routes.map((entry) => entry.route);
+    const specs = e2eSpecs(set, set.scope, path.join(repo, '.temp', 'write-specs'));
+    expectOk(carry(set, seoOut('buffalo'), set.scope, specs, []), 'first carry');
+    const writer = e2eWriterLane(path.join(repo, '.temp', 'writer'), specs, firstRoutes);
+    expect(e2eUnfinished(writer), 'first write finished').toEqual([]);
+
+    // The hand page-plan edit standing in for IA targeted output: the withheld entries inserted where IA writes them.
+    const full = readYaml<E2ePlan>(path.join(wfRec('buffalo'), 'inputs', 'scope.yaml'));
+    const withheld = full.routes.filter((entry) => !firstRoutes.includes(entry.route));
+    expect(withheld.map((entry) => entry.route)).toEqual(['/cockroaches', '/cockroaches/buffalo-ny']);
+    const at = full.routes.findIndex((entry) => entry.route === withheld[0]!.route);
+    const firstEntries = readYaml<E2ePlan>(set.scope).routes;
+    const plan = path.join(set.root, 'page-plan.yaml');
+    writeYaml(plan, { ...readYaml<E2ePlan>(set.scope), routes: [...firstEntries.slice(0, at), ...withheld, ...firstEntries.slice(at)] });
+    expect(readYaml<E2ePlan>(plan)).toEqual(full);
+    const after: WfSet = { ...set, scope: plan };
+
+    // Evidence on saved parses: build-digests refuses a task with no saved response, so no fetch is needed.
+    expectOk(wf('build-parse-list.ts', ['--plan', plan, '--competition', readRun('buffalo'), '--marks', marksOf('buffalo'), ...target(after.deliverables, after.project)]), 'build-parse-list');
+    expect(readYaml<object>(path.join(after.evidence, 'parse-list.yaml'))).toEqual(readYaml<object>(path.join(e2eRec('run', 'evidence'), 'parse-list.yaml')));
+    expectOk(buildDigests(after.deliverables, after.project), 'build-digests');
+
+    // Wireframing: new units into a scratch inventory, joined to the live one by reconcile --add.
+    const scratchSpecs = path.join(tempDir('e2e-rerun'), 'unit-specs');
+    expectOk(planUnits({ ...after, specs: scratchSpecs }), 'plan-units');
+    expect(snapshot(path.join(after.evidence, 'units'))).toEqual(snapshot(path.join(e2eRec('run', 'evidence'), 'units')));
+    const live = e2eManifestIds(path.join(set.specs, 'manifest.yaml'));
+    const added = e2eManifestIds(path.join(scratchSpecs, 'manifest.yaml')).filter((id: string) => !live.includes(id));
+    expect(added).toEqual(['buffalo-new-york-united-states--cockroach-exterminator']);
+    const addSpecs = added.map((id: string): string => {
+      const file = path.join(set.specs, 'added', `${id}.yaml`);
+      writeYaml(file, { ...readYaml<object>(path.join(after.evidence, 'units', `${id}.yaml`)), unit_id: id, unit_type: 'read-card', output_relpath: `cards/${id}.yaml` });
+      return file;
+    });
+    const wfAdd = lane(repo, ['reconcile', path.join(set.specs, 'manifest.yaml'), path.join(set.specs, '_batch-assignments.yaml'), '--skill', WF_WORKER, '--add', addSpecs.join(',')]);
+    expectOk(wfAdd, 'wireframing reconcile --add');
+    expect(e2eLines(wfAdd.stdout)).toEqual(added);
+    expect(e2eManifestIds(path.join(set.specs, 'manifest.yaml')).sort()).toEqual([...live, ...added].sort());
+
+    // The recorded round-2 cards and finalize sidecars, then assembly over the first-round wireframes.
+    fs.cpSync(path.join(e2eRec('run', 'evidence'), 'cards'), path.join(after.evidence, 'cards'), { recursive: true });
+    pool(after);
+    fs.cpSync(path.join(e2eRec('run', 'wireframes'), '_section-source-map'), path.join(after.wireframes, '_section-source-map'), { recursive: true });
+    const assembled = assemble(after);
+    expectOk(assembled, 'assemble');
+    expect(snapshot(path.join(after.wireframes, 'wireframes'))).toEqual(snapshot(path.join(e2eRec('run', 'wireframes'), 'wireframes')));
+    const newRoutes = tagged(assembled.stdout, 'NEW');
+    const changedRoutes = tagged(assembled.stdout, 'CHANGED');
+    expect(newRoutes).toEqual(withheld.map((entry) => entry.route).sort());
+
+    // CHANGED is every first-round page whose carried inputs differ in the shared reader, and some page is untouched.
+    const before = readWireframes(beforeW);
+    const now = readWireframes(after.wireframes);
+    const parentOf = new Map(full.routes.map((entry) => [entry.route, entry.parent?.route]));
+    const differs = firstRoutes.filter((route: string) => e2eCarried(before, route, parentOf.get(route)) !== e2eCarried(now, route, parentOf.get(route))).sort();
+    expect(changedRoutes).toEqual(differs);
+    const untouched = firstRoutes.filter((route: string) => !changedRoutes.includes(route));
+    expect(untouched.length, 'a first-round page the add leaves alone').toBeGreaterThan(0);
+    expect(differs.length, 'a first-round page the add changes').toBeGreaterThan(0);
+    const voided = e2eIds([...newRoutes, ...differs]);
+
+    // write-content prep in rewrite mode: base specs for the added pages, the carry over added and changed pages,
+    // the rewrite mark on the changed ones, and reconcile --add of the added specs.
+    const rewriteIds = e2eIds(changedRoutes);
+    const respec = [...newRoutes, ...changedRoutes];
+    const fresh = e2eSpecs(after, plan, path.join(repo, '.temp', 'fresh-specs'));
+    for (const route of newRoutes) fs.copyFileSync(wcpSpecFile(fresh, route), wcpSpecFile(specs, route));
+    expectOk(carry(after, seoOut('buffalo'), plan, specs, e2eIds(respec)), 'rewrite carry');
+    editYaml<E2eManifest>(writer.manifest, (manifest) => ({ ...manifest, rewrite: { unit_ids: rewriteIds, prep_run: 'e2e-c2' } }));
+    const writerAdd = lane(repo, ['reconcile', writer.manifest, writer.assignments, '--skill', WRITER, '--add', newRoutes.map((route: string) => wcpSpecFile(specs, route)).join(',')]);
+    expectOk(writerAdd, 'write-content reconcile --add');
+    expect(e2eLines(writerAdd.stdout).sort()).toEqual(voided);
+
+    // Only the added and changed units are unfinished; each added page has its brief and a carried spec.
+    expect(e2eUnfinished(writer)).toEqual(voided);
+    const rows = wcpMeta(seoOut('buffalo'));
+    for (const route of newRoutes) {
+      expect(fs.existsSync(pageBriefFile(after.wireframes, route)), `${route} page brief`).toBe(true);
+      expectCarriedSpec(wcpRead(specs, route), joinRoute(now, route), rows.get(seoMeta.normalizeRouteKey(route))!.h1);
+    }
+  });
+
+  test('[e2e-c3] a project wireframed in the old format reads in the new format after the rerun, and every write-content outcome is voided', () => {
+    const set = replaySet('buffalo');
+    const recorded = path.join(e2eRec('run', 'wireframes'), 'wireframes');
+    const stems = fs.readdirSync(recorded).filter((file: string) => file.endsWith('.md')).map((file: string) => file.slice(0, -3)).filter((stem: string) => stem !== 'home');
+    expect(stems.length).toBeGreaterThan(0);
+    // The old format: stem lists, old-tier sidecars, the notes file, no briefs folder and no homepage wireframe.
+    for (const stem of stems) {
+      const list = path.join(set.wireframes, 'wireframes', `${stem}.md`);
+      fs.mkdirSync(path.dirname(list), { recursive: true });
+      fs.copyFileSync(path.join(recorded, `${stem}.md`), list);
+      const ids = stemListIds(list);
+      writeYaml(wfPaths(set.wireframes).sidecar(stem), {
+        sections: ids.map((id: string, index: number) => ({ id, source_tier: index === ids.length - 1 ? 'ia_gap' : 'ia_extraction', source_name: id })),
+        omission_waivers: []
+      });
+    }
+    fs.writeFileSync(path.join(set.wireframes, '_wireframe-notes.md'), '# Wireframe notes\n\nOld-format run.\n');
+    expect(fs.existsSync(path.join(set.wireframes, 'wireframes', 'briefs'))).toBe(false);
+    const routes = readYaml<E2ePlan>(set.scope).routes.map((entry) => entry.route);
+    const specs = e2eSpecs(replayOf('buffalo').set, set.scope, tempDir('e2e-old-specs'));
+    const writer = e2eWriterLane(tempDir('e2e-writer'), specs, routes);
+    expect(e2eUnfinished(writer), 'old write finished').toEqual([]);
+
+    // Before the rerun the shared reader and the carry refuse the old format.
+    expect(() => readWireframes(set.wireframes)).toThrow(WireframeError);
+    expect(() => readWireframes(set.wireframes)).toThrow('LAYOUT_INVALID');
+    const untouched = wcpSnapshot(specs);
+    const refused = carry(set, seoOut('buffalo'), set.scope, specs, []);
+    expect(refused.status, `${refused.stdout}\n${refused.stderr}`).toBe(1);
+    expect(wcpSnapshot(specs)).toEqual(untouched);
+
+    // The stage 6 recorded new-format output laid over it, then assembly and the gate.
+    expectOk(planUnits(set), 'plan-units');
+    fs.cpSync(path.join(e2eRec('run', 'evidence'), 'cards'), path.join(set.evidence, 'cards'), { recursive: true });
+    pool(set);
+    fs.cpSync(path.join(e2eRec('run', 'wireframes'), '_section-source-map'), path.join(set.wireframes, '_section-source-map'), { recursive: true });
+    expectOk(assemble(set), 'assemble');
+    expect(snapshot(path.join(set.wireframes, 'wireframes'))).toEqual(snapshot(recorded));
+    const gate = gateRun(set);
+    expect(gate.status, `${gate.stdout}\n${gate.stderr}`).toBe(0);
+    const now = readWireframes(set.wireframes);
+    for (const route of routes) expect(joinRoute(now, route).route).toBe(route);
+
+    // write-content prep re-specs every page, so every recorded outcome is voided through its input revision.
+    const respec: string[] = [];
+    expectOk(carry(set, seoOut('buffalo'), set.scope, specs, respec), 'carry');
+    expect(e2eUnfinished(writer)).toEqual(e2eIds(routes));
+  });
+
+  test('[e2e-c4] split stems sharing a template type reach write-content as separate unit specs with the stem of each route', () => {
+    const split: WfSplit = { route: '/mosquitoes/buffalo-ny', suffix: 'seasonal' };
+    const other = '/ants/buffalo-ny';
+    const set = handSet(['ants', 'mosquitoes']);
+    expectOk(planUnits(set), 'plan-units');
+    writeCards(set);
+    pool(set);
+    writeSidecars(set, split);
+    expectOk(assemble(set), 'assemble');
+    const expected = new Map([
+      [split.route, `${factOf(set, split.route).stem}-${split.suffix}`],
+      [other, factOf(set, other).stem]
+    ]);
+    const w = wfPaths(set.wireframes);
+    const types = [...expected.values()].map((stem: string) => readYaml<WfStemBrief>(w.stemBrief(stem)).template_type);
+    expect(new Set(types).size, `one template_type for ${[...expected.values()].join(', ')}`).toBe(1);
+
+    const specs = e2eSpecs(set, set.scope, tempDir('e2e-split-specs'));
+    expectOk(carry(set, seoOut('buffalo'), set.scope, specs, []), 'carry');
+    expect(new Set([...expected.keys()].map((route: string) => wcpSpecFile(specs, route))).size).toBe(2);
+    for (const [route, stem] of expected) {
+      const spec = wcpRead(specs, route);
+      expect(spec.inputs.page_brief?.stem, route).toBe(stem);
+      expect(spec.inputs.sections, route).toEqual(stemListIds(w.stemList(stem)));
+    }
+    const wireframes = readWireframes(set.wireframes);
+    const rows = wcpMeta(seoOut('buffalo'));
+    for (const entry of readYaml<E2ePlan>(set.scope).routes) expectCarriedSpec(wcpRead(specs, entry.route), joinRoute(wireframes, entry.route), rows.get(seoMeta.normalizeRouteKey(entry.route))!.h1);
   });
 });

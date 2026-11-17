@@ -49,6 +49,12 @@
       "name": "write-content prep",
       "mode": "real",
       "provenance": "wireframe-readers-move: carry-wireframe-briefs.ts runs real on the stage 6 replayed wireframes, the stage 7 recorded meta-mapping and each case page plan (Buffalo's copy adds one kept and one dropped parent lock); refusal and rewrite cases run on copies"
+    },
+    {
+      "n": 9,
+      "name": "joined run",
+      "mode": "real",
+      "provenance": "serp-wireframe-e2e: on Buffalo copies built from the stage 6 to 8 inputs and recordings, build-parse-list.ts, build-digests.ts, plan-units.ts, batch-lane.ts reconcile --add, pool-cards.ts, count-topics.ts, assemble-wireframes.ts, verify-section-traceability.ts, carry-wireframe-briefs.ts, the shared wireframe reader and unit-outcomes.ts run real for an added page, an old-format rerun and a hand split-stem set; no model stage reruns"
     }
   ]
 }
