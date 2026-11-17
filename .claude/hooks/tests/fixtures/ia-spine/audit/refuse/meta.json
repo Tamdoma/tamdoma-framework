@@ -1,0 +1,72 @@
+{
+  "case": "audit-refuse",
+  "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-ia.ts --audit refuse",
+  "source_revision": "78ecd5979dd9e99fc8ab1f1093f9d86a6f9620a4",
+  "recorded_at": "2026-11-17T04:03:44.978Z",
+  "claude_version": "2.1.326 (Claude Code)",
+  "workspace": "website",
+  "blueprint": null,
+  "phase": "direct",
+  "skill": "test-audit-deliverable",
+  "parent_pin": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "child_pin": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "session_id": "3c149181-ee93-4982-91c9-e13286554cb8",
+  "model_usage": {
+    "claude-opus-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 459,
+      "cacheReadInputTokens": 46095,
+      "cacheCreationInputTokens": 21541,
+      "webSearchRequests": 0,
+      "costUSD": 0.190743,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 18,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 21541,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 6843,
+      "cacheReadInputTokens": 402204,
+      "cacheCreationInputTokens": 72193,
+      "webSearchRequests": 0,
+      "costUSD": 0.28916089999999994,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 969,
+      "cacheCreationEphemeral5mInputTokens": 72193,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "total_cost_usd": 0.47990389999999994,
+  "wall_ms": 67077,
+  "launch_command": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-opus-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-audit-deliverable\" and args \"/.spec/workspaces/website/orchestrator/handoffs/ia-audit.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "audited": "ia/buffalo/run/",
+  "staged_without": [
+    "page-plan.yaml"
+  ]
+}

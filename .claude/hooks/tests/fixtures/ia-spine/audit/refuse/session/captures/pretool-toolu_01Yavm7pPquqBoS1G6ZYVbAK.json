@@ -1,0 +1,17 @@
+{
+  "session_id": "3c149181-ee93-4982-91c9-e13286554cb8",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-e7d22197-run-xBgHd2-ia-spine-ia-tg0cbF-ia-audit-refuse-consumer/3c149181-ee93-4982-91c9-e13286554cb8.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "acb7b0d0-7f53-4434-9304-5b84fd636602",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-deliverable",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/ia-audit.json"
+  },
+  "tool_use_id": "toolu_01Yavm7pPquqBoS1G6ZYVbAK"
+}
