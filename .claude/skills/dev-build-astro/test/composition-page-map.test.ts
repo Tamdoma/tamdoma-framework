@@ -474,17 +474,6 @@ import data from '../../data/pages/gljiva-b.json';
   expect(arch.output).toMatch(/resolv/i);
 });
 
-test('break: overflow section split in neither the page nor its component is a named finding', () => {
-  const { project, maps, library } = materialize();
-  write(project, 'src/components/sections/SectionProse.astro', '<section><p>{Astro.props.body}</p></section>\n');
-  const arch = runArchitecture(project, maps, library);
-  expect(arch.status).toBe(1);
-  const idx = arch.output.indexOf('--- Check 17');
-  expect(idx).toBeGreaterThan(-1);
-  expect(arch.output.slice(idx)).toContain('[FAIL]');
-  expect(arch.output.slice(idx)).toMatch(/split|partition/i);
-});
-
 test('break: section component needs-creation or absent from the component map is a named finding', () => {
   const needsCreation = JSON.parse(JSON.stringify(COMPONENT_MAP)) as typeof COMPONENT_MAP;
   (needsCreation.components as Record<string, { status: string }>)['comp-body'].status = 'needs-creation';

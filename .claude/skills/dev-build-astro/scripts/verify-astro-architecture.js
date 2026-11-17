@@ -804,6 +804,257 @@ function runRasterGateSelfTest() {
   return 0;
 }
 
+// architecture-source-checks: boundary proofs for the kept/removed checks.
+// Removed checks prove at the real CLI (project + flags -> process exit +
+// stdout block), never by calling the deleted function. Kept checks fail on
+// their contract violation at the same boundary. The raster-gate project is
+// the compliant base; each case overlays one source change.
+function runSourceChecksSelfTest() {
+  const fixtureProject = path.join(__dirname, 'fixtures', 'raster-gate', 'project');
+  const kitDir = path.join(__dirname, '..', 'kit');
+  const helpers = ['build-origin.cjs', 'sitemap-finalizer.cjs', 'page-map-writer.cjs', 'site-url.cjs'];
+  const statusPageScript = path.join(__dirname, 'generate-status-pages.mjs');
+  const roots = [];
+  let failures = 0;
+  const report = (name, pass, detail) => {
+    if (!pass) failures++;
+    console.log((pass ? '[PASS] ' : '[FAIL] ') + name + (pass ? '' : ' got: ' + detail));
+  };
+
+  const materialize = (name) => {
+    const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'source-checks-' + name + '-'));
+    roots.push(projectPath);
+    fs.cpSync(fixtureProject, projectPath, { recursive: true });
+    for (const helper of helpers) {
+      fs.copyFileSync(path.join(kitDir, 'pattern-' + helper), path.join(projectPath, helper));
+    }
+    return projectPath;
+  };
+
+  const write = (root, rel, content) => {
+    const abs = path.join(root, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content);
+  };
+
+  const runCli = (projectPath, extra) => {
+    const result = spawnSync(process.execPath, [
+      __filename, projectPath, '--dist-root', path.join(projectPath, 'dist'), ...extra,
+    ], { encoding: 'utf8' });
+    const output = `${result.stdout || ''}${result.stderr || ''}`;
+    const blockOf = (header) => {
+      const start = output.indexOf('--- ' + header);
+      if (start < 0) return '';
+      const tail = output.slice(start);
+      const end = tail.indexOf('\n--- ');
+      return end < 0 ? tail : tail.slice(0, end);
+    };
+    return { status: result.status, output, blockOf };
+  };
+
+  const componentLib = JSON.stringify({
+    $schema: 'component-map-v1',
+    components: {
+      'comp-prose': {
+        astroComponent: 'Prose.astro',
+        contentArea: { proseClasses: 'map-prose-class' },
+      },
+      'comp-bare': {
+        astroComponent: 'Bare.astro',
+        markdownFields: ['note'],
+      },
+    },
+  });
+
+  // Removed check 10 (.slice(0, / blocks[0]) and check 11 (.filter(b => on a
+  // *PageContent file): formerly failing source now exits 0.
+  {
+    const project = materialize('truncation');
+    write(project, 'src/components/Clip.astro', [
+      '---',
+      'const items = Astro.props.blocks ?? [];',
+      'const first = items[0] ? items[0].slice(0, 40) : "";',
+      'const lead = Astro.props.blocks[0] ?? null;',
+      '---',
+      '<div>{first}{lead}</div>',
+    ].join('\n'));
+    write(project, 'src/components/NewsPageContent.astro', [
+      '---',
+      'const visible = Astro.props.blocks.filter(b => b.shape === "body-prose");',
+      '---',
+      '<div>{visible.length}</div>',
+    ].join('\n'));
+    const lib = path.join(project, 'component-library');
+    write(lib, '_component-map.json', '{"$schema":"component-map-v1","components":{}}');
+    const run = runCli(project, ['--component-library-path', lib]);
+    report('truncation-and-filter-pass', run.status === 0 && !run.output.includes('[FAIL]'),
+      `exit ${run.status}; fails: ${(run.output.match(/\[FAIL\]/g) || []).length}`);
+  }
+
+  // Removed check 12 (map proseClasses pin) and check 13 (markdownFields
+  // through md()/mdInline()): one library map with both entries; both files
+  // were failing shapes before removal.
+  {
+    const project = materialize('prose-classes');
+    write(project, 'src/components/Prose.astro', [
+      '---',
+      "import { md } from '../utils/markdown';",
+      'const { body } = Astro.props;',
+      '---',
+      '<div class="text-role-muted leading-relaxed" set:html={md(body)} />',
+    ].join('\n'));
+    write(project, 'src/components/Bare.astro', [
+      '---',
+      'const { note } = Astro.props;',
+      '---',
+      '<div>{note}</div>',
+    ].join('\n'));
+    const lib = path.join(project, 'component-library');
+    write(lib, '_component-map.json', componentLib);
+    const run = runCli(project, ['--component-library-path', lib]);
+    report('prose-class-and-markdown-field-pass', run.status === 0 && !run.output.includes('[FAIL]'),
+      `exit ${run.status}; fails: ${(run.output.match(/\[FAIL\]/g) || []).length}`);
+  }
+
+  // Removed check 24: sibling-slug .replace() href derivation exits 0.
+  {
+    const project = materialize('url-synthesis');
+    write(project, 'src/components/LocalHref.astro', [
+      '---',
+      "const pathname = '/services/plumbing/';",
+      "const href = pathname.replace('plumbing', 'electrical');",
+      '---',
+      '<a href={href}>Electrical</a>',
+    ].join('\n'));
+    const lib = path.join(project, 'component-library');
+    write(lib, '_component-map.json', '{"$schema":"component-map-v1","components":{}}');
+    const run = runCli(project, ['--component-library-path', lib]);
+    report('url-synthesis-passes', run.status === 0 && !run.blockOf('Check 24').includes('[FAIL]'),
+      `exit ${run.status}; check24: ${run.blockOf('Check 24').slice(0, 120)}`);
+  }
+
+  // Check 7 with the 80% floor removed: an under-covered build exits 0 in
+  // strict and non-strict runs, and the ratio line prints in both.
+  {
+    const project = materialize('coverage');
+    const mockups = path.join(project, 'mockups');
+    write(mockups, 'one.html', '<html><body><section>a</section><section>b</section></body></html>');
+    write(mockups, 'two.html', '<html><body><section>c</section><section>d</section></body></html>');
+    for (const [mode, extra] of [['normal', []], ['strict', ['--strict']]]) {
+      const run = runCli(project, ['--mockup-path', mockups, ...extra]);
+      const ratio = /Component coverage: \d+\/\d+ \(\d+(\.\d+)?%/.test(run.blockOf('Check 7'));
+      report(`coverage-ratio-${mode}`, run.status === 0 && ratio,
+        `exit ${run.status}; check7: ${run.blockOf('Check 7').slice(0, 200)}`);
+    }
+  }
+
+  // Kept checks 1, 4 and 9 still fail on their contract violations.
+  {
+    const project = materialize('kept-prohibited');
+    write(project, 'src/data/pages.json', '[]');
+    write(project, 'src/data/pages/index.ts', 'export * from "./index";');
+    write(project, 'src/components/Rich.astro', [
+      '---',
+      "import RichBlocks from './RichBlocks.astro';",
+      '---',
+      '<div>{Astro.props.body}</div>',
+    ].join('\n'));
+    const lib = path.join(project, 'component-library');
+    write(lib, '_component-map.json', '{"$schema":"component-map-v1","components":{}}');
+    const run = runCli(project, ['--component-library-path', lib]);
+    report('pages-json-fails', run.status !== 0 && run.blockOf('Check 1').includes('[FAIL]'),
+      `exit ${run.status}; check1: ${run.blockOf('Check 1').slice(0, 120)}`);
+    report('index-reexport-fails', run.blockOf('Check 4').includes('[FAIL]'),
+      `check4: ${run.blockOf('Check 4').slice(0, 120)}`);
+    report('richblocks-fails', run.blockOf('Check 9').includes('[FAIL]'),
+      `check9: ${run.blockOf('Check 9').slice(0, 120)}`);
+  }
+
+  // Kept check 17 markup arms: an accordion-strategy overflow section whose
+  // component carries no <details>/<summary> stays a named failure.
+  {
+    const project = materialize('overflow');
+    const maps = path.join(project, 'composition-maps');
+    const lib = path.join(project, 'component-library');
+    write(maps, 'custom/over.json', JSON.stringify({
+      $schema: 'composition-v1',
+      slug: 'over',
+      page: '/over/',
+      pageType: 'CUSTOM',
+      sections: [
+        { order: 1, component: 'comp-accordion', shape: 'body-prose', content_source: 'body', overflow: true, overflowStrategy: 'accordion' },
+      ],
+    }));
+    write(lib, '_component-map.json', JSON.stringify({
+      $schema: 'component-map-v1',
+      components: { 'comp-accordion': { astroComponent: 'Accordion.astro' } },
+    }));
+    write(project, 'src/components/Accordion.astro', '<section><div>{Astro.props.body}</div></section>');
+    write(project, 'src/pages/over.astro', [
+      '---',
+      "import Accordion from '../components/Accordion.astro';",
+      "import data from '../data/pages/over.json';",
+      '---',
+      '<div><Accordion body={data.body} /></div>',
+    ].join('\n'));
+    write(project, 'src/data/pages/over.json', '{"body":"copy"}');
+    write(project, '.page-map.json', JSON.stringify([
+      { route: '/over/', unit_id: 'over', data_file: 'src/data/pages/over.json', template: null, sources: ['src/pages/over.astro'] },
+    ]));
+    const run = runCli(project, ['--composition-maps-path', maps, '--component-library-path', lib]);
+    report('check17-accordion-fails', run.status !== 0
+      && run.blockOf('Check 17').includes('requires <details>/<summary>'),
+      `exit ${run.status}; check17: ${run.blockOf('Check 17').slice(0, 300)}`);
+  }
+
+  // Page contract: a page with content HTML and no data import still fails
+  // checks 2 and 3.
+  {
+    const project = materialize('contract-page');
+    write(project, 'src/pages/bad.astro', [
+      '---',
+      '---',
+      '<h1>Hardcoded</h1>',
+      '<p>inline body copy</p>',
+    ].join('\n'));
+    const run = runCli(project, []);
+    report('contract-page-fails', run.status !== 0
+      && run.blockOf('Check 2').includes('[FAIL]')
+      && run.blockOf('Check 3').includes('[FAIL]'),
+      `exit ${run.status}; check2: ${run.blockOf('Check 2').slice(0, 120)} | check3: ${run.blockOf('Check 3').slice(0, 120)}`);
+  }
+
+  // The generated default 404 satisfies the page contract the verifier
+  // enforces: one JSON import, components-only body, noIndex on the layout.
+  {
+    const project = materialize('not-found');
+    const formsPath = path.join(project, 'forms-empty.json');
+    fs.writeFileSync(formsPath, '[]');
+    const gen = spawnSync(process.execPath, [statusPageScript, '--project', project, '--forms', formsPath], { encoding: 'utf8' });
+    const pageRel = 'src/pages/404.astro';
+    const pageAbs = path.join(project, pageRel);
+    const dataAbs = path.join(project, 'src/data/pages/404.json');
+    const emitted = fs.existsSync(pageAbs);
+    const source = emitted ? fs.readFileSync(pageAbs, 'utf8') : '';
+    const run = runCli(project, []);
+    const checks23 = run.blockOf('Check 2') + run.blockOf('Check 3');
+    report('404-emitted-passes', emitted && fs.existsSync(dataAbs)
+      && /noIndex={true}/.test(source) && /<StatusPanel\b/.test(source)
+      && !checks23.includes('404.astro'),
+      `generator exit ${gen.status}; emitted=${emitted}; checks2-3: ${checks23.slice(0, 300)}`);
+  }
+
+  for (const root of roots) {
+    try { fs.rmSync(root, { recursive: true, force: true }); } catch {}
+  }
+  if (failures > 0) {
+    console.error('source checks: ' + failures + ' self-test case(s) failed');
+    return 1;
+  }
+  console.log('[PASS] source checks fixtures verified');
+  return 0;
+}
+
 function runArchitectureSelfTest(args) {
   const selfTest = [
     ['--self-test-markdown-fields', runMarkdownFieldSelfTest],
@@ -817,6 +1068,7 @@ function runArchitectureSelfTest(args) {
     }],
     ['--self-test-motion-mount', runMotionMountSelfTest],
     ['--self-test-raster-gate', runRasterGateSelfTest],
+    ['--self-test-source-checks', runSourceChecksSelfTest],
   ].find(([flag]) => args.includes(flag));
   return selfTest === undefined ? null : selfTest[1]();
 }

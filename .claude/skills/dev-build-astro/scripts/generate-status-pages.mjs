@@ -642,7 +642,19 @@ function selfTest() {
 
   // --- empty entries ---
   const reportD = generateStatusPages({ project: a, entries: [], statusLeadPath: lead });
-  check('D: empty entries emit nothing', reportD.written.length === 0);
+  check('D: empty entries emit only the default 404', JSON.stringify(reportD.written) === JSON.stringify(['src/pages/404.astro']), JSON.stringify(reportD.written));
+
+  // --- fixture N: the default 404 is a generated status page ---
+  const n = path.join(tmp, 'n');
+  buildFixture(n);
+  const reportN = generateStatusPages({ project: n, entries: [], statusLeadPath: lead });
+  check('N: 404 page written', reportN.written.includes('src/pages/404.astro'), JSON.stringify(reportN.written));
+  check('N: 404 data produced', (reportN.written_data ?? []).includes('src/data/pages/404.json'), JSON.stringify(reportN.written_data));
+  const nf = fs.existsSync(path.join(n, 'src/pages/404.astro')) ? fs.readFileSync(path.join(n, 'src/pages/404.astro'), 'utf8') : '';
+  check('N: 404 binds noIndex + StatusPanel', nf.includes('noIndex={true}') && nf.includes('<StatusPanel data={data} />'));
+  check('N: 404 imports own data', nf.includes("import data from '../data/pages/404.json';"));
+  const nfData = fs.existsSync(path.join(n, 'src/data/pages/404.json')) ? JSON.parse(fs.readFileSync(path.join(n, 'src/data/pages/404.json'), 'utf8')) : {};
+  check('N: 404 seeded copy', typeof nfData.meta === 'object' && typeof nfData.meta.title === 'string' && nfData.meta.title !== '', JSON.stringify(nfData.meta));
 
   if (failures > 0) {
     console.error(failures + ' self-test failure(s)');

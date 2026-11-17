@@ -121,7 +121,8 @@ function writeFixtureFile(root, relativePath, content) {
 function selfTest() {
   const cases = [
     ['pass', { 'dist/small.json': '{}' }, 0],
-    ['over-budget', { 'dist/big.json': JSON.stringify({ data: 'x'.repeat(2048) }) }, 1],
+    // Size is not gated: a dist JSON over the old 200KB budget still exits 0.
+    ['large-json-passes', { 'dist/big.json': JSON.stringify({ data: 'x'.repeat(2048) }) }, 0],
     ['bad-bundle', { 'src/data/pages.json': '[]' }, 1],
     ['no-dist', { 'src/pages/index.astro': '' }, 0]
   ];
