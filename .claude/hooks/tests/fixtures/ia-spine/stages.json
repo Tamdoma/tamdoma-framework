@@ -24,7 +24,7 @@
       "n": 4,
       "name": "IA tree and plan",
       "mode": "real",
-      "provenance": "ia-skill-revamp: plan-pages.ts, check-page-plan.ts, check-keyword-duplicates.ts and allocate-area-facts.ts run real on the recorded output of one arch-create-ia run per case (ia/buffalo, ia/national, ia/ecommerce, on the stage 2 phrases and stage 3 reads) and of one run on the hand-written ia-hand/titles/ inputs (ia/titles), plus two test-audit-deliverable runs on the Buffalo deliverable with and without page-plan.yaml (audit/accept, audit/refuse), all recorded by scripts/capture-ia.ts; the selection cases run the scripts on hand inputs built in the test"
+      "provenance": "ia-skill-revamp: plan-pages.ts, check-page-plan.ts, check-keyword-duplicates.ts and allocate-area-facts.ts run real on the recorded output of one arch-create-ia run per case (ia/buffalo, ia/national, ia/ecommerce, on the stage 2 phrases and stage 3 reads) and of one run on the hand-written ia-hand/titles/ inputs (ia/titles), plus two test-audit-deliverable runs on the Buffalo deliverable with and without page-plan.yaml (audit/accept, audit/refuse), all recorded by scripts/capture-ia.ts; the selection cases run the scripts on hand inputs built in the test; ia-page-detail-drop re-recorded ia/buffalo, ia/national, ia/ecommerce, audit/accept and keyword-intent without Page Summary, Page Details or page sections"
     }
   ]
 }
