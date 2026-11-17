@@ -187,7 +187,7 @@ const isThin = (inputs: Inputs, read: SavedRead): boolean => competitorIndexes(i
 
 // ---------- selection (D3-D7) ----------
 
-type Band = 'merge' | 'keep' | 'model' | 'thin' | 'unread' | 'city_phrase';
+type Band = 'merge' | 'keep' | 'model' | 'unread' | 'city_phrase';
 type PairCity = { city: string; reads: string[]; band: Band; shared: number };
 type Pair = { services: [string, string]; decision: 'merge' | 'keep' | 'model'; reason: string; cities: PairCity[] };
 type UnreadReason = 'service_limit' | 'hub_term' | 'skipped' | 'failed' | 'missing';
@@ -218,7 +218,6 @@ function cityBand(inputs: Inputs, city: string, office: OfficePhrases, a: string
   const reads = [readA.id, readB.id];
   const cityPhrase = (service: string): boolean => office.services.some((entry: ServicePhrase) => entry.service === service && entry.city_phrase);
   if (cityPhrase(a) && cityPhrase(b)) return { city, reads, band: 'city_phrase', shared: 0 };
-  if (isThin(inputs, readA) || isThin(inputs, readB)) return { city, reads, band: 'thin', shared: 0 };
   const pagesOf = (read: SavedRead): Set<string> => new Set(competitorIndexes(inputs, read).map((index: number) => resultPage(read.results[index]!)));
   const other = pagesOf(readB);
   const shared = [...pagesOf(readA)].filter((page: string) => other.has(page)).length;
@@ -229,7 +228,7 @@ function cityBand(inputs: Inputs, city: string, office: OfficePhrases, a: string
 function pairOf(inputs: Inputs, a: string, b: string): Pair {
   const cities = citiesOf(inputs).map(({ city, office }) => cityBand(inputs, city, office, a, b));
   const any = (band: Band): boolean => cities.some((city: PairCity) => city.band === band);
-  const keep = (['unread', 'city_phrase', 'keep', 'thin'] as const).find(any);
+  const keep = (['unread', 'city_phrase', 'keep'] as const).find(any);
   const services: [string, string] = [a, b];
   if (keep !== undefined) return { services, decision: 'keep', reason: keep, cities };
   return { services, decision: cities.every((city: PairCity) => city.band === 'merge') ? 'merge' : 'model', reason: 'shared', cities };
