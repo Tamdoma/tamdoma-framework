@@ -1,0 +1,48 @@
+id: buffalo-new-york-united-states--flea-control-near-me
+query: flea control near me
+place: Buffalo,New York,United States
+uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Buffalo, New York
+status: ok
+read_at: '2026-11-17T10:00:00.000Z'
+pages:
+  - city/buffalo/fleas
+results:
+  - position: 1
+    page: 1
+    host: queencitypest.com
+    path: /fleas/
+  - position: 2
+    page: 1
+    host: yelp.com
+    path: /search
+  - position: 3
+    page: 1
+    host: lakeshorepest.com
+    path: /fleas/
+  - position: 4
+    page: 1
+    host: niagarabugguys.com
+    path: /fleas/
+  - position: 5
+    page: 1
+    host: angi.com
+    path: /companylist/us/ny/buffalo/pest-control.htm
+  - position: 6
+    page: 1
+    host: bbb.org
+    path: /us/ny/buffalo/category/pest-control
+  - position: 7
+    page: 1
+    host: thumbtack.com
+    path: /ny/buffalo/pest-control
+  - position: 8
+    page: 1
+    host: reddit.com
+    path: /r/Buffalo/comments/abc/pest_control_recs
+  - position: 9
+    page: 1
+    host: orkin.com
+    path: /pests/how-to-choose
