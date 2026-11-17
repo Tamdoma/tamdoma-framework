@@ -198,7 +198,6 @@ Services (dropdown):
 ```
 
 - Do NOT have URLs
-- Do NOT appear in page counts
 - Do NOT appear in the site tree diagram
 - Breadcrumbs skip non-clickable levels
 
