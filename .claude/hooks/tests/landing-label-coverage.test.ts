@@ -39,7 +39,8 @@ test('landing labels do not hide omitted display heading, bridge or note bodies'
         candidate, '-', '--mockup', path.join(candidate, 'mockup/landing-page.html'),
       ], { cwd: root, encoding: 'utf8' });
       expect(result.stderr.toString()).toBe('');
-      detected.push(result.status === 1 && result.stdout.toString().includes('unbound-unit ' + refs[1]));
+      detected.push(result.status === 0 && result.stdout.toString().includes('EVIDENCE') &&
+        result.stdout.toString().includes('unbound-unit ' + refs[1]));
     }
 
     const data: LandingData = JSON.parse(fs.readFileSync(path.join(extracted, 'data/page.json'), 'utf8'));
@@ -56,7 +57,8 @@ test('landing labels do not hide omitted display heading, bridge or note bodies'
       '--asset-root', extracted, '--ia', path.join(extracted, 'ia.md'),
     ], { cwd: root, encoding: 'utf8' });
     expect(result.stderr.toString()).toBe('');
-    detected.push(result.status === 1 && result.stdout.toString().includes('unbound-unit hero#paragraph-2'));
+    detected.push(result.status === 0 && result.stdout.toString().includes('EVIDENCE') &&
+      result.stdout.toString().includes('unbound-unit hero#paragraph-2'));
     expect(detected).toEqual([true, true, true, true]);
   } finally {
     fs.rmSync(temporary, { recursive: true, force: true });

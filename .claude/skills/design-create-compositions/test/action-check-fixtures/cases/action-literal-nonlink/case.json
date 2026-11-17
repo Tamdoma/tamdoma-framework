@@ -1,0 +1,9 @@
+{
+  "name": "action-literal-nonlink",
+  "ia": null,
+  "flags": {},
+  "expectFindings": [],
+  "expectUnverified": ["UNVERIFIED page1 form delivery-unverified shopify-cart-add"],
+  "expectEvidence": [],
+  "expectExit": 0
+}

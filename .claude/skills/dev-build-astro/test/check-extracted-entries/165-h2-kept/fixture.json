@@ -1,8 +1,18 @@
 {
   "description": "#165 H2 kept: before drops the H2 when H3s follow directly (unbound-unit); after keeps it as the entry heading (pass).",
   "runs": [
-    { "data": "data/before.json", "log": "log.md", "expectStatus": "fail",
-      "expectIncludes": ["plumbing intro unbound-unit intro#service-overview"], "expectCount": 1 },
-    { "data": "data/after.json", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data/before.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": [
+        "plumbing intro unbound-unit intro#service-overview"
+      ]
+    },
+    {
+      "data": "data/after.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

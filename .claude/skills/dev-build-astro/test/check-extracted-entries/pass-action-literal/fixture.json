@@ -1,0 +1,6 @@
+{
+  "description": "Criterion 1 (#643): a non-link action literal (component hook, not a route) produces no unresolved-ref; values judge by shape, not by prop name.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass", "expectEvidence": [] }
+  ]
+}

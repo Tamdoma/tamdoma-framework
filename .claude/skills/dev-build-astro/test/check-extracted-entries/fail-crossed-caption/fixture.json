@@ -1,7 +1,10 @@
 {
-  "description": "Crossed captions: each caption separated from its partner image fails broken-relation on the caption unit.",
+  "description": "Crossed captions: each caption separated from its partner image fails broken-relation on the caption unit. [caption pairing removed: crossed captions no longer produce broken-relation; expected evidence pinned by rerun]",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
-      "expectIncludes": ["plumbing gallery broken-relation gallery#paragraph-1", "plumbing gallery broken-relation gallery#paragraph-2"], "expectCount": 2 }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

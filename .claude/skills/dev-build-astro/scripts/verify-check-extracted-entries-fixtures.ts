@@ -3,7 +3,7 @@
  * verify-check-extracted-entries-fixtures.ts — fixture runner for check-extracted-entries.js.
  *
  * Each case dir under test/check-extracted-entries/ holds literal inputs:
- *   fixture.json       — description + runs[] ({data, log, expectStatus, expectIncludes, expectCount})
+ *   fixture.json       — description + runs[] ({data, log, expectStatus, expectIncludes, expectCount, expectEvidence})
  *                        + optional fixture fields, each defaulting to the layout above:
  *                          "composition"     — file or dir under the fixture root, default composition.json
  *                          "component_map"   — component map file under the fixture root, default component-map.json
@@ -37,6 +37,7 @@ interface FixtureRun {
   expectStatus: 'pass' | 'fail';
   expectIncludes?: string[];
   expectCount?: number;
+  expectEvidence?: string[];
 }
 
 interface Fixture {
@@ -100,19 +101,30 @@ for (const name of cases) {
         const stdout = (result.stdout ?? '').trim();
         const stderr = (result.stderr ?? '').trim();
         const lines = stdout.length === 0 ? [] : stdout.split('\n');
+        const blocking = lines.filter((line) => !line.startsWith('EVIDENCE '));
+        const evidence = lines.filter((line) => line.startsWith('EVIDENCE '));
         const label = `${name} ${run.data} ${run.log}`;
         assert(stderr.length === 0, `${label}: stderr must be empty (no HALT):\n${stderr}`);
+        for (const needle of run.expectEvidence ?? []) {
+          assert(evidence.some((line) => line.includes(needle)),
+            `${label}: missing evidence ${needle}:\n${stdout}`);
+        }
+        if (run.expectEvidence !== undefined) {
+          assert(evidence.length === run.expectEvidence.length,
+            `${label}: expected ${run.expectEvidence.length} evidence lines, got ${evidence.length}:\n${stdout}`);
+        }
         if (run.expectStatus === 'pass') {
           assert(status === 0, `${label}: expected exit 0, got ${status}:\n${stdout}`);
-          assert(lines.length === 0, `${label}: expected no findings, got:\n${stdout}`);
+          assert(blocking.length === 0, `${label}: expected no findings, got:\n${stdout}`);
         } else {
           assert(status === 1, `${label}: expected exit 1, got ${status}:\n${stdout}`);
           for (const needle of run.expectIncludes ?? []) {
-            assert(stdout.includes(needle), `${label}: missing finding ${needle}:\n${stdout}`);
+            assert(blocking.some((line) => line.includes(needle)),
+              `${label}: missing finding ${needle}:\n${stdout}`);
           }
           const expected = run.expectCount ?? (run.expectIncludes ?? []).length;
-          assert(lines.length === expected,
-            `${label}: expected ${expected} findings, got ${lines.length}:\n${stdout}`);
+          assert(blocking.length === expected,
+            `${label}: expected ${expected} findings, got ${blocking.length}:\n${stdout}`);
         }
       }
     } finally {

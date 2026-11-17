@@ -182,8 +182,8 @@ test('a source paragraph cannot be certified by a truncated substring', () => {
     }));
     const result: SpawnSyncReturns<string> = checkEntries(root, COMPOSITION);
     expect(result.stderr).toBe('');
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain('plumbing service-body unbound-unit');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('EVIDENCE plumbing service-body unbound-unit');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

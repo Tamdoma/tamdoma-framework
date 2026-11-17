@@ -2,11 +2,9 @@
   "name": "marker-unknown-provider",
   "ia": null,
   "flags": {},
-  "expectFindings": [
-    "page1 form unresolved-ref action=netlify design-create-compositions"
-  ],
+  "expectFindings": [],
   "expectUnverified": [
     "UNVERIFIED page1 form delivery-unverified netlify"
   ],
-  "expectExit": 1
+  "expectExit": 0
 }

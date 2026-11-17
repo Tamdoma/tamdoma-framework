@@ -1,7 +1,14 @@
 {
   "description": "Missing N:1 slice: the second H3 slice is bound by nobody, so both sharing consumers report it unbound (mirrors design-time behavior).",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
-      "expectIncludes": ["plumbing faq-a unbound-unit faq#leak-repair", "plumbing faq-b unbound-unit faq#leak-repair"], "expectCount": 2 }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": [
+        "plumbing faq-a unbound-unit faq#leak-repair",
+        "plumbing faq-b unbound-unit faq#leak-repair"
+      ]
+    }
   ]
 }

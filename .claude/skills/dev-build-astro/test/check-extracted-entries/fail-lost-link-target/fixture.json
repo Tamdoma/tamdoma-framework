@@ -1,7 +1,17 @@
 {
   "description": "Lost link target: dropped ctaHref fails blank-shown and leaves the link unit unbound.",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
-      "expectIncludes": ["plumbing cta blank-shown ctaHref", "plumbing cta unbound-unit cta#link-1"], "expectCount": 2 }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "plumbing cta blank-shown ctaHref"
+      ],
+      "expectCount": 1,
+      "expectEvidence": [
+        "unbound-unit cta#link-1"
+      ]
+    }
   ]
 }
