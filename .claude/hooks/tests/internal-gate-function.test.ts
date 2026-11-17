@@ -239,6 +239,19 @@ test('fidelity rejects a required recorded library class removed without a tag c
   expect(result.status, result.output).toBe(1);
 });
 
+test('fidelity rejects a multi-specimen wrapper the built component matches none of', () => {
+  const { extraArgs } = materializeFixture('fidelity-library-multi-specimen');
+  const duoPath: string = path.join(extraArgs[0], 'src', 'components', 'Duo.astro');
+  const markup: string = fs.readFileSync(duoPath, 'utf8');
+  // Neither specimen is a <span>: the tag-mismatch path must report against a
+  // specimen, never an 'ambiguous root' refusal.
+  fs.writeFileSync(duoPath, markup.replaceAll('<section', '<span').replaceAll('</section', '</span'));
+  const result: { status: number | null; output: string } = runVerifier(FIDELITY_VERIFIER, extraArgs, REPO_ROOT);
+  expect(result.status, result.output).toBe(1);
+  expect(result.output.includes('Library authority: tag mismatch'), result.output).toBe(true);
+  expect(result.output.includes('ambiguous'), result.output).toBe(false);
+});
+
 // --- lane: live recording replay ---
 
 function loadIndex(): { entries: IndexEntry[] } | { error: string } {
