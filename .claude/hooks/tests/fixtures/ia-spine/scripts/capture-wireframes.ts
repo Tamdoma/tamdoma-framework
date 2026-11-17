@@ -19,7 +19,7 @@
  * deliverables when the first finalize closed). It starts from inputs/scope-first.yaml with
  * inputs/gbp-profiles.yaml over facts/gbp-profiles.yaml. The prep gate must print THIN_READ
  * /bed-bugs (step prep-gate, exit 1); the THIN_READ problems are answered good enough
- * (step accept-thin) and prep closes through advance-phase.ts (step prep-close). After the first finalize,
+ * (step accept-thin), and prep closes there. The next stage is pinned like every other stage. After the first finalize,
  * inputs/scope.yaml becomes the page plan, the evidence scripts and plan-units.ts rerun, the new
  * read units join through batch-lane.ts reconcile --add (step reconcile-add), are dispatched and
  * synced with --units (step sync-units), and wireframing-finalize reruns (step finalize-rerun).
@@ -317,7 +317,7 @@ const THIN_READ = /\bTHIN_READ \//;
 const thinProblems = (problems: TriageEntry[]): TriageEntry[] =>
   problems.filter((problem) => problem.acceptable && problem.phase === 'wireframing-prep' && (THIN_READ.test(problem.obligation) || THIN_READ.test(problem.evidence)));
 
-/** Answers every THIN_READ prep problem good enough (step accept-thin), then closes prep with advance-phase (step prep-close). */
+/** Answers every THIN_READ prep problem good enough (step accept-thin). */
 function acceptThin(run: Run): void {
   const root = run.consumer.root;
   const printed = spawnBun(run.consumer, [ACCEPTANCE, '--print-report']);
@@ -331,8 +331,6 @@ function acceptThin(run: Run): void {
   const accepted = step(run, 'accept-thin', [ACCEPTANCE, '--report', reportRel, '--answers', answersRel], [0]);
   const { recorded } = JSON.parse(accepted.stdout) as { recorded: string[] };
   if (recorded.length !== thin.length) fail('accept-thin recorded ' + recorded.length + ' of ' + thin.length + ' problems: ' + accepted.stdout);
-  // advance-phase exits 0 on the advance and on the just-left no-op.
-  step(run, 'prep-close', ['.claude/workflow/scripts/advance-phase.ts', '--from', 'wireframing-prep'], [0]);
 }
 
 async function cards(run: Run): Promise<void> {
