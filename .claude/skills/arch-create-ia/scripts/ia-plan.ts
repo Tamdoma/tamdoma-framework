@@ -1,0 +1,528 @@
+// Library for the arch-create-ia scripts: competitor marks, the merge bands, unread pages, geo pages and title
+// suggestions (plan-pages.ts), and the page-plan check (check-page-plan.ts).
+import { existsSync, readFileSync } from 'fs';
+import * as path from 'path';
+import {
+  type Bad,
+  type OfficePhrases,
+  type Phrases,
+  type ServicePhrase,
+  type Settings,
+  type Shape,
+  cityOf,
+  list,
+  num,
+  object,
+  optional,
+  readPhrases,
+  readSettings,
+  readYamlFile,
+  runCli,
+  slugify,
+  str,
+  text
+} from '../../arch-research-keywords/scripts/keyword-research';
+import {
+  CompetitionReadsError,
+  type ReadKind,
+  type ReadsPlan,
+  type ReadsReport,
+  type SavedRead,
+  type SavedResult,
+  readPlan,
+  readReport,
+  readSavedRead
+} from '../../arch-extract-competition-data/scripts/competition-reads';
+import { type GbpProfiles, type MarketFacts, type YamlRecord, isRecord, loadYaml, readGbpProfiles, readMarketFacts } from '../../admin-add-business-records/scripts/business-facts';
+import { type LocalFacts, LocalFactsError, parseLocalFacts } from '../../write-research-voc/scripts/check-local-facts';
+import { type IaRow, parseIaRows } from '../../write-content/scripts/map-unit-types';
+
+export type IaPlanCode = 'MARKS_INVALID' | 'SUGGESTIONS_INVALID' | 'GEO_AREA_SHARED' | 'GEO_READ_MISSING' | 'PAGE_PLAN_INVALID';
+
+export class IaPlanError extends Error {
+  constructor(
+    readonly code: IaPlanCode,
+    readonly detail: string
+  ) {
+    super(`${code}: ${detail}`);
+  }
+}
+
+const RERUN = 'rerun information architecture (arch-create-ia)';
+const refuse =
+  (code: IaPlanCode, file: string): Bad =>
+  (where, detail) => {
+    throw new IaPlanError(code, `${file}: ${where}: ${detail}; ${RERUN}`);
+  };
+
+// ---------- shapes ----------
+
+const choice =
+  <T extends string>(values: readonly T[]): Shape<T> =>
+  (value, where, bad) =>
+    typeof value === 'string' && (values as readonly string[]).includes(value) ? (value as T) : bad(where, `must be one of ${values.join('|')}`);
+const nullable =
+  <T>(item: Shape<T>): Shape<T | null> =>
+  (value, where, bad) =>
+    value === null ? null : item(value, where, bad);
+
+const MARK_CLASSES = ['competitor', 'directory', 'marketplace', 'article', 'local', 'other'] as const;
+export type MarkClass = (typeof MARK_CLASSES)[number];
+const MARKS_SHAPE = object({ marks: list(object({ read: text, position: num, class: choice(MARK_CLASSES) })) });
+
+const NONE_REASONS = ['no_titles', 'no_agreement', 'business_type_only'] as const;
+const SUGGESTIONS_SHAPE = object({
+  suggestions: list(object({ office: text, service: text, read: text, term: text, titles: list(str), volume: nullable(num) })),
+  none: list(object({ office: text, service: text, read: text, reason: choice(NONE_REASONS) }))
+});
+
+// Page role -> the tree TYPE values its route may carry (D9).
+const ROLE_TYPES = {
+  home: ['HOME'],
+  gbp_landing_page: ['HOME', 'LOCATION'],
+  service: ['SERVICE'],
+  city_service: ['SERVICE', 'SERVICE-LOCATION'],
+  geo_area: ['SERVICE-AREA'],
+  hub: ['CUSTOM'],
+  utility: ['CUSTOM', 'SECONDARY'],
+  trust_credentials_page: ['CUSTOM'],
+  footer_support_hub: ['CUSTOM'],
+  offering: ['SOLUTION', 'INDUSTRY', 'CATEGORY', 'PRODUCT', 'COLLECTION'],
+  article: ['RESOURCE', 'BUYING-GUIDE', 'COMPARISON'],
+  functional: ['FUNCTIONAL']
+} as const satisfies Record<string, readonly string[]>;
+type PageRole = keyof typeof ROLE_TYPES;
+const PAGE_ROLES = Object.keys(ROLE_TYPES) as PageRole[];
+
+const PLAN_ENTRY_SHAPE = object({
+  route: text,
+  page_role: optional(choice(PAGE_ROLES)),
+  pages: optional(list(text)),
+  services: optional(list(text)),
+  reads: optional(list(text)),
+  offices: optional(list(object({ office: text, office_type: choice(['plb', 'sab'] as const) }))),
+  locks: optional(list(text)),
+  office: optional(text),
+  area: optional(text),
+  parent: optional(object({ route: text, lock: optional(text) }))
+});
+const PAGE_PLAN_SHAPE = object({ routes: list(PLAN_ENTRY_SHAPE) });
+type PlanEntry = ReturnType<typeof PLAN_ENTRY_SHAPE>;
+
+export const readPagePlan = (file: string): PlanEntry[] => PAGE_PLAN_SHAPE(readYamlFile(file), '', refuse('PAGE_PLAN_INVALID', file)).routes;
+
+// ---------- inputs ----------
+
+type Bands = Settings['merge_bands']['value'];
+export type Inputs = {
+  phrases: Phrases;
+  kind: ReadKind;
+  readsPlan: ReadsPlan;
+  report: ReadsReport;
+  okReads: SavedRead[];
+  classes: ReadonlyMap<string, MarkClass>;
+  localFacts: LocalFacts | null;
+  bands: Bands;
+};
+export type InputFiles = { phrases: string; competition: string; marks: string; business: string };
+
+const markKey = (read: string, position: number): string => `${read}#${position}`;
+
+// One mark per result of every current read (report.yaml reads only; reads/ is never scanned).
+function readMarks(file: string, current: readonly SavedRead[]): Map<string, MarkClass> {
+  const bad = refuse('MARKS_INVALID', file);
+  const marks = MARKS_SHAPE(readYamlFile(file), '', bad).marks;
+  const expected = new Set(current.flatMap((read: SavedRead) => read.results.map((result: SavedResult) => markKey(read.id, result.position))));
+  const classes = new Map<string, MarkClass>();
+  marks.forEach((mark, index: number) => {
+    const key = markKey(mark.read, mark.position);
+    if (!expected.has(key)) bad(`marks[${index}]`, `${key} is not a result of a current read in report.yaml`);
+    if (classes.has(key)) bad(`marks[${index}]`, `${key} is marked twice`);
+    classes.set(key, mark.class);
+  });
+  const missing = [...expected].find((key: string) => !classes.has(key));
+  if (missing !== undefined) bad('marks', `${missing} has no mark`);
+  return classes;
+}
+
+export function readInputs(files: InputFiles): Inputs {
+  const report = readReport(files.competition);
+  const current = report.reads.map((entry) => readSavedRead(path.join(files.competition, entry.file)));
+  const localFile = path.join(files.business, 'facts', 'local.md');
+  return {
+    phrases: readPhrases(files.phrases),
+    kind: report.kind,
+    readsPlan: readPlan(files.competition),
+    report,
+    okReads: current.filter((read: SavedRead) => read.status === 'ok'),
+    classes: readMarks(files.marks, current),
+    localFacts: existsSync(localFile) ? parseLocalFacts(readFileSync(localFile, 'utf8')) : null,
+    bands: readSettings().merge_bands.value
+  };
+}
+
+// ---------- page keys and reads ----------
+
+const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
+const sameSet = (a: readonly string[], b: readonly string[]): boolean => [...a].sort().join('\n') === [...b].sort().join('\n');
+export const routeKey = (route: string): string => (route === '/' ? '/' : route.replace(/\/+$/, ''));
+const officeCity = (office: OfficePhrases): string => slugify(cityOf(office.read_place));
+const servicePage = (kind: ReadKind, city: string, service: string): string => (kind === 'city' ? `city/${city}/${service}` : `offering/${service}`);
+const servicesOfPage = (page: string): string[] => {
+  const parts = page.split('/');
+  return parts[0] === 'city' && parts.length === 3 ? [parts[2]!] : (parts[0] === 'service' || parts[0] === 'offering') && parts.length === 2 ? [parts[1]!] : [];
+};
+// Pages that may share a route when their services merge: the same city, or the same hub level.
+const levelOf = (page: string): string => (servicesOfPage(page).length === 0 ? page : page.slice(0, page.lastIndexOf('/')));
+
+const readHolding = (inputs: Inputs, page: string): SavedRead | undefined => inputs.okReads.find((read: SavedRead) => read.pages.includes(page));
+const homeReads = (inputs: Inputs, office: string): string[] =>
+  inputs.phrases.offices
+    .filter((entry: OfficePhrases) => entry.office === office)
+    .flatMap((entry: OfficePhrases) => inputs.okReads.filter((read: SavedRead) => read.pages.includes(`city/${officeCity(entry)}`)).map((read: SavedRead) => read.id));
+
+const resultPage = (result: SavedResult): string => `${result.host.toLowerCase()}${result.path.replace(/\/+$/, '')}`;
+// Indexes into results of the page-1 results marked competitor.
+const competitorIndexes = (inputs: Inputs, read: SavedRead): number[] =>
+  read.results.flatMap((result: SavedResult, index: number) => (result.page === 1 && inputs.classes.get(markKey(read.id, result.position)) === 'competitor' ? [index] : []));
+const isThin = (inputs: Inputs, read: SavedRead): boolean => competitorIndexes(inputs, read).length < inputs.bands.thin_real_competitors_below;
+
+// ---------- selection (D3-D7) ----------
+
+type Band = 'merge' | 'keep' | 'model' | 'thin' | 'unread' | 'city_phrase';
+type PairCity = { city: string; reads: string[]; band: Band; shared: number };
+type Pair = { services: [string, string]; decision: 'merge' | 'keep' | 'model'; reason: string; cities: PairCity[] };
+type UnreadReason = 'service_limit' | 'hub_term' | 'skipped' | 'failed' | 'missing';
+type GeoPage = { office: string; area: string; read: string; facts: number };
+type GeoRefused = { office: string; area: string; reason: 'no_place' | 'no_facts' };
+type Due = { office: string; service: string; read: string; why: ('unsure' | 'thin')[] };
+export type Selection = {
+  pairs: Pair[];
+  unread: { page: string; reason: UnreadReason }[];
+  thin: string[];
+  geo_pages: GeoPage[];
+  geo_refused: GeoRefused[];
+  suggestions_due: Due[];
+};
+
+// Cities in page order; an area route has its one area.
+const citiesOf = (inputs: Inputs): { city: string; office: OfficePhrases }[] => {
+  const order = (city: string): number => inputs.phrases.pages.findIndex((page) => page.page === `city/${city}`);
+  return inputs.phrases.offices.map((office: OfficePhrases) => ({ city: officeCity(office), office })).sort((a, b) => order(a.city) - order(b.city));
+};
+
+function cityBand(inputs: Inputs, city: string, office: OfficePhrases, a: string, b: string): PairCity {
+  const readA = readHolding(inputs, servicePage(inputs.kind, city, a));
+  const readB = readHolding(inputs, servicePage(inputs.kind, city, b));
+  if (readA === undefined || readB === undefined) {
+    return { city, reads: [readA, readB].flatMap((read: SavedRead | undefined) => (read === undefined ? [] : [read.id])), band: 'unread', shared: 0 };
+  }
+  const reads = [readA.id, readB.id];
+  const cityPhrase = (service: string): boolean => office.services.some((entry: ServicePhrase) => entry.service === service && entry.city_phrase);
+  if (cityPhrase(a) && cityPhrase(b)) return { city, reads, band: 'city_phrase', shared: 0 };
+  if (isThin(inputs, readA) || isThin(inputs, readB)) return { city, reads, band: 'thin', shared: 0 };
+  const pagesOf = (read: SavedRead): Set<string> => new Set(competitorIndexes(inputs, read).map((index: number) => resultPage(read.results[index]!)));
+  const other = pagesOf(readB);
+  const shared = [...pagesOf(readA)].filter((page: string) => other.has(page)).length;
+  const band: Band = shared >= inputs.bands.merge_min_shared ? 'merge' : shared <= inputs.bands.keep_max_shared ? 'keep' : 'model';
+  return { city, reads, band, shared };
+}
+
+function pairOf(inputs: Inputs, a: string, b: string): Pair {
+  const cities = citiesOf(inputs).map(({ city, office }) => cityBand(inputs, city, office, a, b));
+  const any = (band: Band): boolean => cities.some((city: PairCity) => city.band === band);
+  const keep = (['unread', 'city_phrase', 'keep', 'thin'] as const).find(any);
+  const services: [string, string] = [a, b];
+  if (keep !== undefined) return { services, decision: 'keep', reason: keep, cities };
+  return { services, decision: cities.every((city: PairCity) => city.band === 'merge') ? 'merge' : 'model', reason: 'shared', cities };
+}
+
+function unreadReason(inputs: Inputs, page: string): UnreadReason {
+  const planned = inputs.readsPlan.unread.find((entry) => entry.pages.includes(page));
+  if (planned !== undefined) return planned.reason;
+  if (inputs.report.reads.some((entry) => entry.status === 'failed' && entry.pages.includes(page))) return 'failed';
+  return inputs.readsPlan.reads.some((entry) => entry.pages.includes(page)) ? 'skipped' : 'missing';
+}
+
+function geoPages(inputs: Inputs): { geo_pages: GeoPage[]; geo_refused: GeoRefused[] } {
+  const areas = inputs.phrases.geo_areas;
+  areas.forEach((row, index: number) => {
+    const twin = areas.slice(index + 1).find((other) => other.area.toLowerCase() === row.area.toLowerCase() && other.office !== row.office);
+    if (twin !== undefined) throw new IaPlanError('GEO_AREA_SHARED', `${row.area} is a geo area of ${row.office} and ${twin.office}; keep it under one office in phrases.yaml`);
+  });
+  const rows = areas.map((row) => {
+    const placed = inputs.localFacts?.scope.places.some((place) => place.place === row.area && place.location === row.office) ?? false;
+    const facts = inputs.localFacts?.entries.filter((entry) => entry.place === row.area).length ?? 0;
+    return { ...row, placed, facts };
+  });
+  return {
+    geo_pages: rows
+      .filter((row) => row.placed && row.facts > 0)
+      .map((row) => {
+        const read = homeReads(inputs, row.office)[0];
+        if (read === undefined) throw new IaPlanError('GEO_READ_MISSING', `${row.office} has no current ok home read for geo area ${row.area}; rerun competition reads`);
+        return { office: row.office, area: row.area, read, facts: row.facts };
+      }),
+    geo_refused: rows.filter((row) => !row.placed || row.facts === 0).map((row) => ({ office: row.office, area: row.area, reason: row.placed ? 'no_facts' : 'no_place' }))
+  };
+}
+
+function suggestionsDue(inputs: Inputs): Due[] {
+  return inputs.phrases.offices.flatMap((office: OfficePhrases) =>
+    office.services.flatMap((service: ServicePhrase): Due[] => {
+      const read = readHolding(inputs, servicePage(inputs.kind, officeCity(office), service.service));
+      if (read === undefined) return [];
+      const why: Due['why'] = [...(service.unsure.length > 0 ? (['unsure'] as const) : []), ...(isThin(inputs, read) ? (['thin'] as const) : [])];
+      return why.length === 0 ? [] : [{ office: office.office, service: service.service, read: read.id, why }];
+    })
+  );
+}
+
+export function selectPages(inputs: Inputs): Selection {
+  const services = unique(inputs.phrases.offices.flatMap((office: OfficePhrases) => office.services.map((entry: ServicePhrase) => entry.service)));
+  return {
+    pairs: services.flatMap((a: string, index: number) => services.slice(index + 1).map((b: string) => pairOf(inputs, a, b))),
+    unread: inputs.phrases.pages
+      .filter((page) => readHolding(inputs, page.page) === undefined)
+      .map((page) => ({ page: page.page, reason: unreadReason(inputs, page.page) })),
+    thin: inputs.okReads.filter((read: SavedRead) => isThin(inputs, read)).map((read: SavedRead) => read.id),
+    ...geoPages(inputs),
+    suggestions_due: suggestionsDue(inputs)
+  };
+}
+
+// ---------- title suggestions (D7) ----------
+
+const TITLE_COMPETITORS = 3;
+
+// Page-1 titles of the first 3 real competitors, or of the first one on a thin read.
+const expectedTitles = (inputs: Inputs, read: SavedRead): string[] =>
+  competitorIndexes(inputs, read)
+    .slice(0, isThin(inputs, read) ? 1 : TITLE_COMPETITORS)
+    .flatMap((index: number) => (read.titles?.[index] === undefined ? [] : [read.titles[index]!]));
+
+export function checkSuggestions(inputs: Inputs, due: readonly Due[], file: string): void {
+  const parsed = SUGGESTIONS_SHAPE(readYamlFile(file), '', refuse('SUGGESTIONS_INVALID', file));
+  const bad = (detail: string): never => {
+    throw new IaPlanError('SUGGESTIONS_INVALID', `${file}: ${detail}; ${RERUN}`);
+  };
+  const key = (entry: { office: string; service: string }): string => `${entry.office}/${entry.service}`;
+  const listed = [...parsed.suggestions, ...parsed.none];
+  const stray = listed.find((entry) => !due.some((row: Due) => key(row) === key(entry)));
+  if (stray !== undefined) bad(`${key(stray)} is not due a title suggestion`);
+  for (const row of due) {
+    const count = listed.filter((entry) => key(entry) === key(row)).length;
+    if (count !== 1) bad(`${key(row)} is listed ${count} times; list it once under suggestions or none`);
+    const read = inputs.okReads.find((entry: SavedRead) => entry.id === row.read)!;
+    const suggestion = parsed.suggestions.find((entry) => key(entry) === key(row));
+    const none = parsed.none.find((entry) => key(entry) === key(row));
+    if (suggestion?.read !== row.read && none?.read !== row.read) bad(`${key(row)}: read must be ${row.read}`);
+    if ((read.titles ?? []).length === 0 && none?.reason !== 'no_titles') bad(`${key(row)}: read ${row.read} has no titles; list it under none with reason no_titles`);
+    if (suggestion === undefined) continue;
+    const titles = expectedTitles(inputs, read);
+    if (suggestion.titles.join('\n') !== titles.join('\n')) bad(`${key(row)}: titles must be ${JSON.stringify(titles)}`);
+    const office = inputs.phrases.offices.find((entry: OfficePhrases) => entry.office === row.office)!;
+    const volume = office.services.find((entry: ServicePhrase) => entry.service === row.service)!.terms.find((term) => term.term === suggestion.term)?.volume ?? null;
+    if (suggestion.volume !== volume) bad(`${key(row)}: volume of "${suggestion.term}" must be ${volume}`);
+  }
+}
+
+// ---------- page-plan check (D9-D11) ----------
+
+export type Problem = { code: string; detail: string };
+const problem = (code: string, detail: string): Problem => ({ code, detail });
+
+type Context = {
+  inputs: Inputs;
+  selection: Selection;
+  plan: PlanEntry[];
+  rows: IaRow[];
+  gbp: GbpProfiles | null;
+  market: MarketFacts;
+  front: YamlRecord;
+  nav: string;
+};
+
+const HUB_ROUTES = ['/resources', '/blog'];
+const PLACEHOLDER = /[[\]<>{}]|TBD|TODO/;
+const isLanding = (entry: PlanEntry): boolean => entry.page_role === 'gbp_landing_page';
+const landingOf = (plan: readonly PlanEntry[], office: string): PlanEntry | undefined =>
+  plan.find((entry: PlanEntry) => isLanding(entry) && (entry.offices ?? []).some((item) => item.office === office));
+const childRoute = (parent: string, area: string): string => `${routeKey(parent) === '/' ? '' : routeKey(parent)}/${slugify(area)}`;
+
+function routeProblems({ plan, rows }: Context): Problem[] {
+  const treeRoutes = unique(rows.map((row: IaRow) => routeKey(row.route)));
+  const planRoutes = plan.map((entry: PlanEntry) => routeKey(entry.route));
+  return [
+    ...unique([...planRoutes, ...treeRoutes]).filter((route: string) => PLACEHOLDER.test(route)).map((route: string) => problem('PLACEHOLDER_ROUTE', `${route} holds a placeholder`)),
+    ...treeRoutes.filter((route: string) => !planRoutes.includes(route)).map((route: string) => problem('ROUTE_UNPLANNED', `${route} is in ia.md but not in page-plan.yaml`)),
+    ...planRoutes.filter((route: string) => !treeRoutes.includes(route)).map((route: string) => problem('PLAN_ROUTE_UNKNOWN', `${route} is in page-plan.yaml but not in the ia.md tree`))
+  ];
+}
+
+function pageProblems({ inputs, plan }: Context): Problem[] {
+  const keys = inputs.phrases.pages.map((page) => page.page);
+  const cityPages = keys.filter((page: string) => /^city\/[^/]+$/.test(page));
+  const sharingAllowed = (pages: readonly string[]): boolean =>
+    pages.length <= 1 ||
+    (pages.every((page: string) => servicesOfPage(page).length === 1) && unique(pages.map(levelOf)).length === 1) ||
+    (cityPages.length === 1 && sameSet(pages, ['home', cityPages[0]!]));
+  return [
+    ...plan.flatMap((entry: PlanEntry) =>
+      (entry.pages ?? []).filter((page: string) => !keys.includes(page)).map((page: string) => problem('PAGE_KEY_UNKNOWN', `${entry.route}: ${page} is not a page in phrases.yaml`))
+    ),
+    ...keys.flatMap((page: string) => {
+      const holders = plan.filter((entry: PlanEntry) => (entry.pages ?? []).includes(page)).map((entry: PlanEntry) => entry.route);
+      if (holders.length === 0) return [problem('PAGE_UNCOVERED', `${page} is on no route`)];
+      return holders.length > 1 ? [problem('PAGE_TWICE', `${page} is on ${holders.join(', ')}`)] : [];
+    }),
+    ...plan
+      .filter((entry: PlanEntry) => !sharingAllowed(entry.pages ?? []))
+      .map((entry: PlanEntry) => problem('MERGE_REFUSED', `${entry.route}: ${(entry.pages ?? []).join(', ')} may not share a route; only a merged pair at one level shares one`))
+  ];
+}
+
+function entryProblems({ inputs, plan, rows }: Context): Problem[] {
+  const local = inputs.kind === 'city';
+  const typeOf = (route: string): string | undefined => rows.find((row: IaRow) => routeKey(row.route) === routeKey(route))?.type;
+  const byRoute = (route: string): PlanEntry | undefined => plan.find((entry: PlanEntry) => routeKey(entry.route) === routeKey(route));
+  return plan.flatMap((entry: PlanEntry): Problem[] => {
+    const services = unique((entry.pages ?? []).flatMap(servicesOfPage));
+    const reads =
+      entry.page_role === 'geo_area'
+        ? homeReads(inputs, entry.office ?? '')
+        : unique(inputs.okReads.filter((read: SavedRead) => (entry.pages ?? []).some((page: string) => read.pages.includes(page))).map((read: SavedRead) => read.id));
+    const type = typeOf(entry.route);
+    const parent = entry.parent === undefined ? undefined : byRoute(entry.parent.route);
+    return [
+      ...(sameSet(entry.services ?? [], services) ? [] : [problem('SERVICES_MISMATCH', `${entry.route}: services must be [${services.join(', ')}]`)]),
+      ...(sameSet(entry.reads ?? [], reads) ? [] : [problem('READS_MISMATCH', `${entry.route}: reads must be [${reads.join(', ')}]`)]),
+      ...(entry.page_role === undefined && local ? [problem('ROLE_MISSING', `${entry.route} has no page_role`)] : []),
+      ...(entry.page_role !== undefined && type !== undefined && !(ROLE_TYPES[entry.page_role] as readonly string[]).includes(type)
+        ? [problem('ROLE_TYPE_MISMATCH', `${entry.route}: page_role ${entry.page_role} allows ${ROLE_TYPES[entry.page_role].join('|')}, the tree says ${type}`)]
+        : []),
+      ...(entry.parent !== undefined && (parent === undefined || !isLanding(parent)) ? [problem('PARENT_INVALID', `${entry.route}: parent ${entry.parent.route} is not a gbp_landing_page entry`)] : []),
+      ...(entry.parent?.lock !== undefined && parent !== undefined && isLanding(parent) && !(parent.locks ?? []).includes(entry.parent.lock)
+        ? [problem('LOCK_MISMATCH', `${entry.route}: parent lock "${entry.parent.lock}" is not a lock of ${parent.route}`)]
+        : [])
+    ];
+  });
+}
+
+function officeProblems({ plan, gbp }: Context): Problem[] {
+  if (gbp === null) return [];
+  return plan.filter(isLanding).flatMap((entry: PlanEntry): Problem[] => {
+    const names = (entry.offices ?? []).map((item) => item.office);
+    const locks = unique(gbp.offices.filter((office) => names.includes(office.name)).flatMap((office) => office.secondary_categories));
+    return [
+      ...((entry.locks ?? []).join('\n') === locks.join('\n') ? [] : [problem('LOCK_MISMATCH', `${entry.route}: locks must be [${locks.join(', ')}]`)]),
+      ...(entry.offices ?? [])
+        .filter((item) => gbp.offices.find((office) => office.name === item.office)?.office_type !== item.office_type)
+        .map((item) => problem('OFFICE_TYPE_MISMATCH', `${entry.route}: ${item.office} office_type ${item.office_type} does not match facts/gbp-profiles.yaml`))
+    ];
+  });
+}
+
+function mergeProblems({ inputs, selection, plan }: Context): Problem[] {
+  const keys = new Set(inputs.phrases.pages.map((page) => page.page));
+  const holder = (page: string): PlanEntry | undefined => plan.find((entry: PlanEntry) => (entry.pages ?? []).includes(page));
+  return selection.pairs.flatMap((pair: Pair): Problem[] => {
+    const [a, b] = pair.services;
+    if (pair.decision === 'keep') {
+      return plan
+        .filter((entry: PlanEntry) => (entry.services ?? []).includes(a) && (entry.services ?? []).includes(b))
+        .map((entry: PlanEntry) => problem('MERGE_REFUSED', `${entry.route}: ${a} and ${b} keep their own pages (${pair.reason})`));
+    }
+    if (pair.decision !== 'merge') return [];
+    const levels = [...pair.cities.map((city: PairCity) => [servicePage(inputs.kind, city.city, a), servicePage(inputs.kind, city.city, b)]), [`service/${a}`, `service/${b}`]];
+    return levels
+      .filter((pages: string[]) => pages.every((page: string) => keys.has(page)))
+      .filter(([pageA, pageB]: string[]) => holder(pageA!) === undefined || holder(pageA!) !== holder(pageB!))
+      .map(([pageA, pageB]: string[]) => problem('MERGE_MISSING', `${pageA} and ${pageB} merge (${a} + ${b}) and must share one route`));
+  });
+}
+
+function geoProblems({ selection, plan }: Context): Problem[] {
+  const geo = plan.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
+  const actual = geo.map((entry: PlanEntry) => `${entry.office}|${entry.area}`).join('\n');
+  const expected = selection.geo_pages.map((row: GeoPage) => `${row.office}|${row.area}`).join('\n');
+  return [
+    ...(actual === expected ? [] : [problem('GEO_MISMATCH', `geo_area entries must be, in order: ${selection.geo_pages.map((row: GeoPage) => `${row.office}/${row.area}`).join(', ')}`)]),
+    ...geo.flatMap((entry: PlanEntry): Problem[] => {
+      const landing = landingOf(plan, entry.office ?? '');
+      if (landing === undefined) return [problem('GEO_ROUTE', `${entry.route}: office ${entry.office} has no gbp_landing_page entry`)];
+      const route = childRoute(landing.route, entry.area ?? '');
+      return [
+        ...(routeKey(entry.route) === route ? [] : [problem('GEO_ROUTE', `${entry.route} must be ${route}`)]),
+        ...(entry.parent !== undefined && routeKey(entry.parent.route) === routeKey(landing.route) ? [] : [problem('GEO_ROUTE', `${entry.route}: parent must be ${landing.route}`)])
+      ];
+    })
+  ];
+}
+
+function hubProblems({ plan, rows, nav }: Context): Problem[] {
+  const treeRoutes = rows.map((row: IaRow) => routeKey(row.route));
+  const hubs = unique([
+    ...plan.filter((entry: PlanEntry) => entry.page_role === 'footer_support_hub').map((entry: PlanEntry) => routeKey(entry.route)),
+    ...treeRoutes.filter((route: string) => HUB_ROUTES.includes(route))
+  ]);
+  const footer = nav.split(/^## Footer Navigation\s*$/m)[1]?.split(/^## /m)[0] ?? '';
+  const links = unique((footer.match(/(?<![\w.])\/[a-z0-9][a-z0-9\-/]*/gi) ?? []).map(routeKey));
+  return [
+    ...hubs
+      .filter((hub: string) => !rows.some((row: IaRow) => row.type === 'RESOURCE' && routeKey(row.route).startsWith(`${hub}/`)))
+      .map((hub: string) => problem('HUB_WITHOUT_ARTICLE', `${hub} holds no RESOURCE row; drop the hub or add an article under it`)),
+    ...links
+      .filter((link: string) => HUB_ROUTES.includes(link) && !treeRoutes.includes(link))
+      .map((link: string) => problem('HUB_WITHOUT_ARTICLE', `## Footer Navigation links ${link} but the tree holds no hub row`))
+  ];
+}
+
+function frontmatterProblems({ inputs, gbp, market, front }: Context): Problem[] {
+  const expect = (key: string, value: string | undefined): Problem[] =>
+    value === undefined || front[key] === value ? [] : [problem('FRONTMATTER_MISMATCH', `ia.md ${key} must be ${value}`)];
+  if (inputs.kind === 'city') return expect('business-type', gbp!.offices.some((office) => office.office_type === 'plb') ? 'PLB' : 'SAB');
+  return market.ecommerce_model !== undefined ? expect('ecommerce-model', market.ecommerce_model) : expect('business-model', market.business_model);
+}
+
+export type CheckFiles = InputFiles & { ia: string; plan: string; nav: string };
+
+export function checkPagePlan(files: CheckFiles): Problem[] {
+  const inputs = readInputs(files);
+  const plan = readPagePlan(files.plan);
+  const iaText = readFileSync(files.ia, 'utf8');
+  const frontText = iaText.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+  const front = frontText === undefined ? null : loadYaml(frontText, files.ia);
+  if (!isRecord(front)) return [problem('FRONTMATTER_MISMATCH', `${files.ia} has no frontmatter mapping`)];
+  const context: Context = {
+    inputs,
+    selection: selectPages(inputs),
+    plan,
+    rows: parseIaRows(iaText),
+    gbp: inputs.kind === 'city' || plan.some(isLanding) ? readGbpProfiles(files.business) : null,
+    market: readMarketFacts(files.business),
+    front,
+    nav: readFileSync(files.nav, 'utf8')
+  };
+  return [routeProblems, pageProblems, entryProblems, officeProblems, mergeProblems, geoProblems, hubProblems, frontmatterProblems].flatMap((check) => check(context));
+}
+
+// ---------- CLI ----------
+
+// runCli with this skill's, the reads' and the local facts' refusals printed as `<script>: <CODE>: <detail>` and exit 1.
+export function runIaCli<R extends string, O extends string>(
+  script: string,
+  required: readonly R[],
+  optionalFlags: readonly O[],
+  main: (args: Record<R, string> & Partial<Record<O, string>>, usage: (message: string) => never) => string[]
+): void {
+  runCli(script, required, optionalFlags, (args, usage) => {
+    try {
+      return main(args, usage);
+    } catch (error) {
+      if (!(error instanceof IaPlanError) && !(error instanceof CompetitionReadsError) && !(error instanceof LocalFactsError)) throw error;
+      console.error(`${script}: ${error.message}`);
+      return process.exit(1);
+    }
+  });
+}
