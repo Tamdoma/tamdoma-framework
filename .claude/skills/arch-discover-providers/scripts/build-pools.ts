@@ -163,7 +163,7 @@ const GROUP_MINIMUMS = { article: { parent: 'topic_hub', min: 3 }, comparison: {
 // Plan D4: fetched-title substrings split into bot-check pages and error pages;
 // match is case-insensitive and reports the constant token.
 const BOT_CHECK_TOKENS = ['attention required', 'just a moment', 'verify you are human', 'checking your browser'];
-const ERROR_PAGE_TOKENS = ['access denied', 'forbidden', 'not found', 'page not found', '403', '404'];
+export const ERROR_PAGE_TOKENS = ['access denied', 'forbidden', 'not found', 'page not found', '403', '404'];
 
 function citationRejection(citation: CitationEntry): string | undefined {
   if (citation.probe.http_status < 200 || citation.probe.http_status > 299) {

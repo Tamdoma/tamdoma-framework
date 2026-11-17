@@ -143,7 +143,7 @@ Write the artifacts under `output_path`:
 - `citations.json`: frozen citations with per-item sources.
 - `topic-ownership-judgments.json` and `pools/topic-ownership.json`: the per-site topic ownership judged by `discovery/topic-ownership` and its normalized frozen copy, bound to the config and the three topic stock files.
 - `dilutor-eligibility.json`: `schema_version` `1.0.0`, `network_id`, `generated_at`, `binding` (`config_sha256`, `pages_sha256`, `citations_sha256`), one `pages` entry per planned page with its judged `eligible` URLs, and the optional `recording` block.
-- `captures/`: one `<sha256(url)>.json` record per fetched source, carrying the normalized text, its digest, status, chars and usable flag.
+- `captures/`: one `<sha256(url)>.json` record per fetched source, carrying the normalized text, its digest, status, chars and usable flag — usable means a 2xx status with non-empty text.
 - `topic-facts.json`: `_schema_version` `1.0.0`, `network_id`, `generated_at`, `binding` (`config_sha256`, `pages_sha256`, `citations_sha256`, `captures_sha256`), one `pages` entry per drawn topic page with its judged `facts`, and the optional `recording` block.
 
 On a preflight pass with `OK` from `dilutor-fit.ts --check` and `topic-facts.ts --check` nothing is written.

@@ -6,7 +6,7 @@ Produce `<output_path>/topic-facts.json`: for every planned topic page, verbatim
 
 ## The excerpt rule
 
-A fact is a verbatim span copied character-for-character from the capture's normalized text that directly answers the page's `display_title` for a reader of that page. Never paraphrase, combine, or retype an excerpt. The freeze re-normalizes the captured text and rejects any span it cannot find. Sources come from the frozen citations first; a targeted WebSearch runs only for topic pages no citation capture answers, and a source found that way enters `topic-facts.json` only, never `citations.json`. Captures below the minimum size are unusable and supply no facts.
+A fact is a verbatim span copied character-for-character from the capture's normalized text that directly answers the page's `display_title` for a reader of that page. Never paraphrase, combine, or retype an excerpt. The freeze re-normalizes the captured text and rejects any span it cannot find. Sources come from the frozen citations first; a targeted WebSearch runs only for topic pages no citation capture answers, and a source found that way enters `topic-facts.json` only, never `citations.json`. Only 2xx captures holding normalized text are usable; the verbatim excerpt rule owns content judgment, so short real text supplies facts.
 
 ## Procedure
 
@@ -21,7 +21,7 @@ bun scripts/topic-facts.ts --preview \
   --out <output_path>/facts-input.json
 ```
 
-Exit code 0 writes `facts-input.json` with `binding`, one `topic_pages` entry per drawn topic page (`site_id`, `slug`, `page_kind`, `display_title`), every citation as `{url, title, publisher?}`, and every capture as `{file, url, chars, usable}`. Exit code 1 is a preview halt; fix the named pools or providers, never the facts step, and rerun.
+Exit code 0 writes `facts-input.json` with `binding`, one `topic_pages` entry per drawn topic page (`site_id`, `slug`, `page_kind`, `display_title`), every citation as `{url, title, publisher?}`, and every capture as `{file, url, chars, usable, error_page_tokens}` where `error_page_tokens` lists the error-page title tokens ('access denied', 'forbidden', 'not found', 'page not found', '403', '404') found in the capture text — evidence for your judgment, never a threshold. Exit code 1 is a preview halt; fix the named pools or providers, never the facts step, and rerun.
 
 2. Capture every citation URL the judgment will use:
 
@@ -31,7 +31,7 @@ bun scripts/topic-facts.ts --capture \
   --output-dir <output_path>
 ```
 
-Each run writes one record under `<output_path>/captures/` carrying the normalized text, its digest and a `usable` flag; a record below the minimum text size is unusable. A transport failure exits 1 and writes nothing; a non-2xx page still writes an unusable record, which counts as an observation, not a source. A non-text body (a PDF, an image, any content-type that is not `text/*` or an XML/JSON type) records an unusable record with no stored text; a PDF is never a usable fact source.
+Each run writes one record under `<output_path>/captures/` carrying the normalized text, its digest and a `usable` flag; usable means a 2xx status with non-empty normalized text. A transport failure exits 1 and writes nothing; a non-2xx page still writes an unusable record, which counts as an observation, not a source. A non-text body (a PDF, an image, any content-type that is not `text/*` or an XML/JSON type) records an unusable record with no stored text; a PDF is never a usable fact source.
 
 3. Judge every `topic_pages` entry against the captured sources, applying the excerpt rule above, and write `<output_path>/topic-facts-judgments.json`:
 
@@ -41,7 +41,7 @@ Each run writes one record under `<output_path>/captures/` carrying the normaliz
 
 One entry per topic page, each carrying at least one fact; pages of other kinds carry no entry. The `source_url` of every fact must name a URL with a usable capture on disk.
 
-4. Targeted search, only for topic pages no citation capture answers. Run a WebSearch for the page's subject, capture each chosen source with `--capture --url <url> --publisher <name>` (`--publisher` records the publisher for credit; the minimum-size floor still applies), and add its facts to the judgments. A searched source stays out of `citations.json` so dilutor eligibility is not re-judged. A topic page still unanswered after the search is reported, not silently passed: the freeze halts `TOPIC_FACTS_UNCOVERED` naming every uncovered site, slug and display title together.
+4. Targeted search, only for topic pages no citation capture answers. Run a WebSearch for the page's subject, capture each chosen source with `--capture --url <url> --publisher <name>` (`--publisher` records the publisher for credit), and add its facts to the judgments. A searched source stays out of `citations.json` so dilutor eligibility is not re-judged. A topic page still unanswered after the search is reported, not silently passed: the freeze halts `TOPIC_FACTS_UNCOVERED` naming every uncovered site, slug and display title together.
 
 5. Freeze:
 

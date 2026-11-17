@@ -1,8 +1,9 @@
 // topic-facts.test.ts: the research finalize facts script on a sandboxed
 // plumbing fixture. Proves topic-facts-research done-criteria 1-5:
 // --freeze writes a bound artifact only when every judged excerpt occurs in
-// its capture under the shared normalize (C1); a below-floor capture is
-// unusable, supplies no facts and is named in --preview output (C2);
+// its capture under the shared normalize (C1); a 2xx capture with text is
+// usable at any size, supplies facts, prints chars and error-page tokens
+// in --preview output (C2, publisher-natural-names);
 // --check prints MISSING/STALE <axis> and build-pools --check exits 4
 // carrying those verdicts (C3); an uncovered topic page halts
 // TOPIC_FACTS_UNCOVERED naming every uncovered site/slug/title (C4); a
@@ -20,10 +21,10 @@ import { main as dilutorFitMain } from '../scripts/dilutor-fit';
 import { writeEligibility } from './fit-helpers';
 import { writeBoundOwnership } from './ownership-helpers';
 import {
-  CAPTURE_MIN_CHARS,
   buildCaptureRecord,
   captureFileName,
   main as topicFactsMain,
+  normalizeCaptureText,
   runCapture,
   type CaptureRecord,
   type CliArgs
@@ -148,28 +149,125 @@ test('C1: --freeze writes the bound artifact; one altered excerpt refuses naming
   expect(existsSync(factsPath), 'a refused freeze writes nothing').toBe(false);
 });
 
-test('C2: a capture below the floor is unusable, named in --preview output, and supplies no facts', async () => {
-  const shortText = 'Human Verification';
-  const record = buildCaptureRecord({ url: 'https://botwall.example/check', final_url: 'https://botwall.example/check', status: 200, captured_at: NOW, html: '<title>Human Verification</title><p>' + shortText + '</p>' });
-  expect(record.usable, 'a floor-size capture must be unusable').toBe(false);
-  expect(record.chars).toBeLessThan(CAPTURE_MIN_CHARS);
-  const published = buildCaptureRecord({ url: 'https://botwall.example/check', final_url: 'https://botwall.example/check', status: 200, captured_at: NOW, html: '<title>Human Verification</title><p>' + shortText + '</p>', publisher: 'Example Publisher' });
-  expect(published.usable, 'a publisher does not lift the floor').toBe(false);
-  expect(published.chars).toBeLessThan(CAPTURE_MIN_CHARS);
+test('C2: a 2xx capture with text is usable at any size, supplies facts, and its length prints; an absent excerpt still halts', async () => {
+  const shortText = 'Clinic hours run eight to five.';
+  const shortUrl = 'https://short.example/brief';
+  const record = buildCaptureRecord({ url: shortUrl, final_url: shortUrl, status: 200, captured_at: NOW, html: '<p>' + shortText + '</p>', publisher: 'Example Publisher' });
+  expect(record.usable, 'a 2xx capture with text is usable at any size').toBe(true);
+  expect(record.chars, 'chars records the normalized length').toBe(normalizeCaptureText(shortText).length);
+  expect(record.chars).toBeLessThan(2000);
   writeFileSync(join(capturesDir, record.url_sha256 + '.json'), stableJsonForHash(record as never), 'utf8');
   const previewOut = await runFacts(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', factsInputPath]);
   expect(previewOut.code).toBe(0);
-  const listed = (JSON.parse(readFileSync(factsInputPath, 'utf8')) as { captures: Array<{ url: string; usable: boolean }> }).captures;
-  expect(listed.find((entry) => entry.url === 'https://botwall.example/check')?.usable).toBe(false);
+  const listed = (JSON.parse(readFileSync(factsInputPath, 'utf8')) as { captures: Array<{ url: string; chars: number; usable: boolean }> }).captures;
+  const entry = listed.find((captureEntry) => captureEntry.url === shortUrl);
+  expect(entry?.usable).toBe(true);
+  expect(entry?.chars).toBe(record.chars);
 
-  writeJudgments(defaultJudgments().map((page, index) =>
-    index === 0 ? { ...page, facts: [{ excerpt: shortText, source_url: 'https://botwall.example/check' }] } : page
-  ));
-  const frozen = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
-  expect(frozen.code).toBe(1);
-  expect(frozen.stderr).toContain('TOPIC_FACTS_INVALID');
-  expect(frozen.stderr).toContain('botwall.example/check');
-  rmSync(join(capturesDir, record.url_sha256 + '.json'), { force: true });
+  const captured = await runCapture(
+    { mode: 'capture', outputDir: net00, url: 'https://gone.example/lost' },
+    () => undefined,
+    (() => Promise.resolve(new Response('<p>page not found</p>', { status: 404, headers: { 'content-type': 'text/html' } }))) as unknown as typeof fetch
+  );
+  expect(captured).toBe(0);
+  const missing = JSON.parse(readFileSync(join(capturesDir, captureFileName('https://gone.example/lost')), 'utf8')) as CaptureRecord;
+  expect(missing.usable, 'a non-2xx record stays unusable').toBe(false);
+  rmSync(join(capturesDir, captureFileName('https://gone.example/lost')), { force: true });
+
+  try {
+    writeJudgments(defaultJudgments().map((page, index) =>
+      index === 0 ? { ...page, facts: [{ excerpt: shortText, source_url: shortUrl }] } : page
+    ));
+    rmSync(factsPath, { force: true });
+    const frozen = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+    expect(frozen.code, 'the short capture supplies a fact: ' + frozen.stderr).toBe(0);
+    const fact = (JSON.parse(readFileSync(factsPath, 'utf8')) as FactsFile)
+      .pages[0].facts.find((entry) => (entry as { source_url: string }).source_url === shortUrl) as { publisher: string } | undefined;
+    expect(fact?.publisher, 'the frozen fact carries the capture publisher').toBe('Example Publisher');
+
+    writeJudgments(defaultJudgments().map((page, index) =>
+      index === 0 ? { ...page, facts: [{ excerpt: 'A sentence never captured.', source_url: shortUrl }] } : page
+    ));
+    rmSync(factsPath, { force: true });
+    const absent = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+    expect(absent.code).toBe(1);
+    expect(absent.stderr).toContain('TOPIC_FACTS_EXCERPT_ABSENT');
+    expect(absent.stderr).toContain(shortUrl);
+    expect(existsSync(factsPath), 'a refused freeze writes nothing').toBe(false);
+  } finally {
+    writeJudgments(defaultJudgments());
+    rmSync(factsPath, { force: true });
+    rmSync(join(capturesDir, record.url_sha256 + '.json'), { force: true });
+  }
+});
+
+test('C2: --preview prints the error-page tokens found in each capture text', async () => {
+  const goneUrl = 'https://gone.example/not-here';
+  const gone = buildCaptureRecord({ url: goneUrl, final_url: goneUrl, status: 200, captured_at: NOW, html: '<p>Sorry, page not found. Try the homepage.</p>' });
+  writeFileSync(join(capturesDir, gone.url_sha256 + '.json'), stableJsonForHash(gone as never), 'utf8');
+  const previewOut = await runFacts(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', factsInputPath]);
+  expect(previewOut.code).toBe(0);
+  const listed = (JSON.parse(readFileSync(factsInputPath, 'utf8')) as { captures: Array<{ url: string; error_page_tokens: string[] }> }).captures;
+  const goneEntry = listed.find((captureEntry) => captureEntry.url === goneUrl);
+  expect(goneEntry?.error_page_tokens, 'an error-page token prints for the capture model').toContain('not found');
+  const cleanEntry = listed.find((captureEntry) => captureEntry.url === sourceUrl(0));
+  expect(cleanEntry?.error_page_tokens, 'a clean capture prints an empty token list').toEqual([]);
+  rmSync(join(capturesDir, gone.url_sha256 + '.json'), { force: true });
+});
+
+test('--preview prints error-page tokens from the capitalized EPA error title', async () => {
+  const url = 'https://www.epa.gov/plumbing-note-site-1-1';
+  const record = buildCaptureRecord({ url, final_url: url, status: 404, captured_at: NOW, html: '<title>Page Not Found | US EPA</title>' });
+  const capturePath = join(capturesDir, record.url_sha256 + '.json');
+  const original = readFileSync(capturePath, 'utf8');
+  writeFileSync(capturePath, stableJsonForHash(record as never), 'utf8');
+  try {
+    const previewOut = await runFacts(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', factsInputPath]);
+    expect(previewOut.code).toBe(0);
+    const listed = (JSON.parse(readFileSync(factsInputPath, 'utf8')) as { captures: Array<{ url: string; error_page_tokens: string[] }> }).captures;
+    expect(listed.find((entry) => entry.url === url)?.error_page_tokens).toEqual(['not found', 'page not found']);
+  } finally {
+    writeFileSync(capturePath, original, 'utf8');
+  }
+});
+
+test('a fact credits the citation publisher before the capture publisher, then the hostname', async () => {
+  const citationUrl = sourceUrl(0);
+  const original = readFileSync(citationsPath, 'utf8');
+  const citationsDoc = JSON.parse(original) as { citations: Array<{ url: string; publisher?: string }> };
+  const citationEntry = citationsDoc.citations.find((citation) => citation.url === citationUrl);
+  expect(citationEntry, 'the fixture names a usable citation').toBeTruthy();
+  citationEntry!.publisher = 'Citation House';
+  writeFileSync(citationsPath, JSON.stringify(citationsDoc, null, 2) + '\n');
+  writeCapture(citationUrl, 'Citation House guidance sentence. ' + 'More plumbing guidance text. '.repeat(40), 'Capture House');
+  const searchUrl = 'https://unnamed.example/search-result';
+  const searchExcerpt = 'Search source guidance sentence.';
+  writeCapture(searchUrl, searchExcerpt + ' ' + 'Search source detail text. '.repeat(40));
+  try {
+    writeJudgments(defaultJudgments().map((page, index) => {
+      if (index === 0) {
+        return { ...page, facts: [{ excerpt: 'Citation House guidance sentence.', source_url: citationUrl }] };
+      }
+      if (index === 1) {
+        return { ...page, facts: [{ excerpt: searchExcerpt, source_url: searchUrl }] };
+      }
+      return page;
+    }));
+    rmSync(factsPath, { force: true });
+    const frozen = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+    expect(frozen.code, 'freeze with publisher sources: ' + frozen.stderr).toBe(0);
+    const file = JSON.parse(readFileSync(factsPath, 'utf8')) as FactsFile;
+    const citationFact = file.pages[0].facts.find((fact) => (fact as { source_url: string }).source_url === citationUrl) as { publisher: string };
+    const searchFact = file.pages[1].facts.find((fact) => (fact as { source_url: string }).source_url === searchUrl) as { publisher: string };
+    expect(citationFact.publisher, 'the citation publisher wins over the capture publisher').toBe('Citation House');
+    expect(searchFact.publisher, 'an unnamed source falls back to the final-url hostname').toBe('unnamed.example');
+  } finally {
+    writeFileSync(citationsPath, original);
+    writeJudgments(defaultJudgments());
+    writeCapture(citationUrl, answeringExcerpt + ' ' + 'General plumbing guidance text. '.repeat(60));
+    rmSync(join(capturesDir, captureFileName(searchUrl)), { force: true });
+    rmSync(factsPath, { force: true });
+  }
 });
 
 test('C3: --check prints MISSING then OK then STALE; build-pools --check exits 4 on each facts verdict', async () => {
@@ -282,7 +380,7 @@ test('a non-text body (PDF) captures as unusable; a text body does not', async (
   const htmlCode = await runCapture(args(htmlUrl), () => undefined, stub('text/html', '<p>' + 'Article body text. '.repeat(200) + '</p>'));
   expect(htmlCode).toBe(0);
   const htmlRecord = JSON.parse(readFileSync(join(capturesDir, captureFileName(htmlUrl)), 'utf8')) as CaptureRecord;
-  expect(htmlRecord.usable, 'a text/html page above the floor stays usable').toBe(true);
+  expect(htmlRecord.usable, 'a text/html page stays usable').toBe(true);
   rmSync(join(capturesDir, htmlRecord.url_sha256 + '.json'), { force: true });
 });
 

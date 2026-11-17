@@ -28,12 +28,12 @@ import {
 } from '../../_shared/libraries/artifact-contract';
 import type { DrawPreview, FitPageSource } from '../../_shared/scripts/site-draws';
 import { boundFitInput, writeJsonFile } from './dilutor-fit';
+import { ERROR_PAGE_TOKENS } from './build-pools';
 import type { FitRecording } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 
 declare const Bun: { argv: string[] };
 
 export const TOPIC_PAGE_KINDS = ['blog_post', 'article', 'topic_hub', 'question_detail', 'topic_cluster', 'geo_cluster'] as const;
-export const CAPTURE_MIN_CHARS = 2000;
 export const FACTS_FILENAME = 'topic-facts.json';
 const CAPTURES_DIR = 'captures';
 const FETCH_TIMEOUT_MS = 20_000;
@@ -207,8 +207,8 @@ export function captureFileName(url: string): string {
   return sha256(url) + '.json';
 }
 
-// usable means the capture may supply facts: a 2xx status and normalized
-// text at or above the floor, the floor marks bot-check pages unusable.
+// usable means the capture may supply facts: a 2xx status and non-empty
+// normalized text; the verbatim excerpt check owns content judgment.
 export function buildCaptureRecord(args: {
   url: string;
   final_url: string;
@@ -226,7 +226,7 @@ export function buildCaptureRecord(args: {
     captured_at: args.captured_at,
     sha256: sha256(text),
     chars: text.length,
-    usable: args.status >= 200 && args.status < 300 && text.length >= CAPTURE_MIN_CHARS,
+    usable: args.status >= 200 && args.status < 300 && text.length > 0,
     text,
     url_sha256: sha256(args.url),
     ...(args.publisher === undefined ? {} : { publisher: args.publisher })
@@ -553,9 +553,8 @@ async function runCheck(args: CliArgs, stdout: (chunk: string) => void): Promise
 }
 
 // Only a textual body normalizes into usable capture text; binary media
-// (application/pdf, image/*, ...) decodes to garbage that could pass the
-// size floor, so it records unusable with no stored text. A missing
-// content-type stays readable.
+// (application/pdf, image/*, ...) decodes to garbage, so it stores empty
+// text and records unusable. A missing content-type stays readable.
 function isTextualContentType(contentType: string | null): boolean {
   if (contentType === null) return true;
   const mime = contentType.split(';')[0].trim().toLowerCase();
@@ -622,7 +621,8 @@ export async function main(
           file: entry.file,
           url: entry.record.url,
           chars: entry.record.chars,
-          usable: entry.record.usable
+          usable: entry.record.usable,
+          error_page_tokens: ERROR_PAGE_TOKENS.filter((token) => entry.record.text.toLowerCase().includes(token))
         }))
       });
       stdout('wrote ' + (args.out as string) + '\n');
