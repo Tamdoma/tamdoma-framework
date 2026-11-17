@@ -1759,7 +1759,7 @@ const reviewTree = (lane: ReviewLane, side: 'before' | 'after'): Record<string, 
 const reviewTarget = (lane: ReviewLane, side: 'before' | 'after'): string =>
   lane === 'pitch' ? reviewRecorded(lane, side, 'pitch-copy.json') : reviewRecorded(lane, side);
 const failedPlants = (results: { plant: ReviewPlant; ok: boolean }[]): string[] =>
-  results.filter((result) => !result.ok).map((result) => result.plant.kind + ' ' + result.plant.file + ': ' + result.plant.expect.text);
+  results.filter((result) => !result.ok).map((result) => result.plant.kind + ' ' + result.plant.file + ': ' + JSON.stringify(result.plant.expect));
 const isApprovedPlant = (plant: ReviewPlant): boolean => plant.expect.kind === 'approved_unchanged';
 
 function expectRecordedVerify(lane: 'website' | 'landing', verdict: RegExp, reply: RegExp): void {

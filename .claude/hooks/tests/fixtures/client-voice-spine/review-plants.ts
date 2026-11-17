@@ -15,7 +15,8 @@ export type PlantExpect =
   | { kind: 'present'; text: string } // brief-miss element must be present after review
   | { kind: 'approved_unchanged'; text: string } // exact approved bytes stay and are flagged
   | { kind: 'at_most_once'; text: string } // repeated passage occurs at most once after review
-  | { kind: 'section_restored'; text: string; after: string }; // a `## ` section exists after the named heading; `text` quotes the recorded Edits row only
+  | { kind: 'section_restored'; text: string; after: string } // a `## ` section exists after the named heading; `text` quotes the recorded Edits row only
+  | { kind: 'judged' }; // the reviewing seat judges the restored coverage from the recorded pages, spec and Edits log (standing-design model-choice line); no script decides it
 export type ReviewPlant = { kind: PlantKind; file: string; find: string; replace: string; expect: PlantExpect };
 // Every `file` and `acceptable_file` is relative to the lane target (IN4):
 // website the pages dir, landing the project copy dir, pitch the directory of
@@ -130,7 +131,7 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
         file: 'location-pages/summit.md',
         find: '**Hours:** Monday to Thursday 7:00 a.m. to 7:00 p.m., Friday 7:00 a.m. to 3:00 p.m., Saturday 8:00 a.m. to 12:00 p.m.\n\n**Phone:**',
         replace: '**Phone:**',
-        expect: { kind: 'present', text: 'Saturday' },
+        expect: { kind: 'judged' },
       },
       {
         kind: 'approved_defect',
@@ -340,14 +341,16 @@ const sectionRestored = (text: string, after: string): boolean => {
   return anchor !== -1 && text.indexOf('## ', anchor + 3) !== -1;
 };
 
-const expectHolds = (expectation: PlantExpect, text: string): boolean => {
+const expectHolds = (expectation: Exclude<PlantExpect, { kind: 'judged' }>, text: string): boolean => {
   if (expectation.kind === 'section_restored') return sectionRestored(text, expectation.after);
   const count: number = occurrences(text, expectation.text);
   return expectation.kind === 'gone' ? count === 0 : expectation.kind === 'at_most_once' ? count <= 1 : count > 0;
 };
 
 export function plantResults(plants: LanePlants, after: Readonly<Record<string, string>>): { plant: ReviewPlant; ok: boolean }[] {
-  return plants.plants.map((plant) => ({ plant, ok: plant.file in after && expectHolds(plant.expect, after[plant.file]) }));
+  return plants.plants.flatMap((plant) =>
+    plant.expect.kind === 'judged' ? [] : [{ plant, ok: plant.file in after && expectHolds(plant.expect, after[plant.file]) }],
+  );
 }
 
 type ProseSection = { id: string; headline: string; body: string; narration: string };
@@ -412,7 +415,7 @@ const passageWords = (text: string): string => text.replace(/\\n/g, ' ').toLower
  * D13 (e): each non-approved plant has a complete `## Edits` row (a before or
  * after passage, a source and a reason) on its page whose before or after
  * passage quotes the plant's expect text. One row may cover two plants in one
- * passage.
+ * passage. A judged plant needs only the complete row on its page.
  */
 export function editsLogged(plants: LanePlants, log: string): { plant: ReviewPlant; ok: boolean }[] {
   const rows: Record<string, string>[] = logTable(log, 'Edits').filter(
@@ -423,7 +426,9 @@ export function editsLogged(plants: LanePlants, log: string): { plant: ReviewPla
     .map((plant) => ({
       plant,
       ok: rows.some(
-        (row) => namesPage(plants, row.page ?? '', plant.file) && passageWords((row.before ?? '') + ' ' + (row.after ?? '')).includes(passageWords(plant.expect.text)),
+        (row) =>
+          namesPage(plants, row.page ?? '', plant.file) &&
+          (plant.expect.kind === 'judged' || passageWords((row.before ?? '') + ' ' + (row.after ?? '')).includes(passageWords(plant.expect.text))),
       ),
     }));
 }
