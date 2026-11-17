@@ -1,0 +1,7 @@
+slug: architecture-source-checks
+phase: plan.synthesis
+created: '2026-11-17'
+repo: framework
+blocked-by: [extraction-coverage-evidence, section-field-authority]
+sources: 
+  - "Tamdoma/tamdoma-framework#656"

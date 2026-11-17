@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: fidelity gate functions
+    command: "bun test ./.claude/hooks/tests/internal-gate-function.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 5de547004a
+    date: '2026-11-17'
+    result: "17 pass; proof:internal-gate-function refused dirty-worktree"
+    cleanup: "none"
+    limits: "consumer build proof not run"
+    record: issues/chart/framework-proxy-gates/forks/proofs.md

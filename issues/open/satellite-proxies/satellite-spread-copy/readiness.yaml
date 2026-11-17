@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: COPY_BOUND and COPY_RESIDUAL
+    command: "bun test ./.claude/skills/write-satellite-content/test/verify-network.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 5de547004a
+    date: '2026-11-17'
+    result: "185 pass 0 fail"
+    cleanup: "none"
+    limits: "operator wait still in place"
+    record: issues/chart/framework-proxy-gates/forks/proofs.md
+  - operation: renderer freeze path
+    command: "bun test ./.claude/skills/dev-render-satellite/test/site-address-binding.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 5de547004a
+    date: '2026-11-17'
+    result: "11 pass 0 fail"
+    cleanup: "none"
+    limits: "a new release was not frozen"
+    record: issues/chart/framework-proxy-gates/forks/proofs.md

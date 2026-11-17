@@ -1,0 +1,7 @@
+# Brief: leaf review as implementer (framework-proxy-gates)
+
+Drafts: /home/ivan/Work/infra/tamdoma/framework/issues/chart/framework-proxy-gates/slots/leaf-draft/ (EPIC.md, 8 issue folders, 12 leaves, each brief.md, design.md, readiness.yaml, state.yaml). Binding records: /home/ivan/Work/infra/tamdoma/framework/issues/chart/framework-proxy-gates/forks/widened.md, forks/scope-and-remedy.md, forks/signposts.md. Rules: /home/ivan/.akrogon/current/skills/chart-issues/assets/shapes.md sections "## Leaf files" and "## Preflight and validation", and standing-design.md "Standing design lines".
+
+Review each leaf as the seat that will implement it, against current code at main. Return disagreements only, each with evidence (path:line): a criterion you could not meet inside the owned files, a wrong path or symbol, a consumer the design misses, a criterion resting on a count or text match with no named source, a criterion naming a test file or count, a missing or wrong blocked-by, a file two leaves change with no order. "none" per leaf you accept. Under 60 lines total. Reading rule: named sections, batch independent reads, bounded output, never line ranges.
+
+Write /home/ivan/Work/infra/tamdoma/framework/issues/chart/framework-proxy-gates/slots/leaf-review-<your letter>.md, then run: hc send t1xr "done <your letter>: /home/ivan/Work/infra/tamdoma/framework/issues/chart/framework-proxy-gates/slots/leaf-review-<your letter>.md"

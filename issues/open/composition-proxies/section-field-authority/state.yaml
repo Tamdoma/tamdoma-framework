@@ -1,0 +1,11 @@
+slug: section-field-authority
+phase: plan.synthesis
+created: '2026-11-17'
+repo: framework
+blocked-by: [extraction-coverage-evidence]
+sources: 
+  - "Tamdoma/tamdoma-framework#643"
+  - "Tamdoma/tamdoma-framework#644"
+  - "Tamdoma/tamdoma-framework#645"
+  - "Tamdoma/tamdoma-framework#658"
+  - "Tamdoma/tamdoma-framework#659"

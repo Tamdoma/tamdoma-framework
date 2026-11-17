@@ -1,0 +1,14 @@
+# Widened rebuttal D: framework-proxy-gates
+
+Nothing new was read. Evidence is what I held at main 5de547004a, 2026-11-17. (r) marks a reader's line I did not re-open. `S/` = `.claude/skills/`.
+
+- V1, V3, V4, V5, V7 to V15, V17, V18: none.
+- R1 V6: I withdraw the dissent, with one condition. A residual is a finding that routes to no page in this run (`S/write-satellite-content/scripts/verify-network.ts:2228`, r). The judge's recorded disposition must not turn a real cross-site defect on a peer page into a silent pass. The S8 design names what still catches it or states the gap (operator rule 2026-11-11, `issues/chart/writer-checker-rule-source/forks/check-reduction.md`, Taken).
+- R2 V2: alias-shadow should be REMOVE, not EVIDENCE. It is a regex on page code, not a number a model weighs (`S/dev-build-astro/scripts/verify-composition-coverage.js:80,1227`). Printing it keeps a file nobody reads.
+- R3 V16: the wording is off. `DENSITY_CAP_EXCEEDED` already "emits non-blocking calibration findings" (`S/test-audit-design-impeccable/SKILL.md:116`, r). The only blocking class is `hard-fail` (`:115`, r), and no shipped rule uses it. If S12 removes anything it is that empty class.
+- R4 S10 misses a file. `S/arch-create-wireframe/scripts/verify-section-traceability.ts:209-210` recomputes `punished` and refuses any other lock drop as `UNADDRESSED_LOCK`. Without that edit the gate rejects every model pick. Add it to S10.
+- R5 S1 and S2 need one file. The outside-source form for #659 must also quiet `blank-shown`, which lives in S1's `S/design-create-compositions/scripts/lib/candidate-binding.js:894` (r) and S1's `check-extracted-entries.js:722` (r). Otherwise the empty list fails at data save before S2's gate runs. Fix: S1 owns the form's reader, and S2 is blocked-by S1.
+- R6 S8 needs blocked-by S5. S8 edits satellite instruction text for the caps (`S/write-satellite-content/subroutines/targeted/display-copy.md:37`, r). S5's test files still pin that text until S5 lands (`S/write-satellite-content/test/display-copy-rule-context.test.ts:120-121`, `chrome-label-context.test.ts:270`, r). S8 first means a red merge on a prose pin.
+- R7 S7 file list is short. `pool-smell` is also called from `S/_shared/scripts/site-draws.ts` and `S/write-satellite-content/scripts/forecast-content.ts` (grep today). S7 owns both or states they need no edit.
+- R8 S8 file list is short. The spread rule text is also referenced in `S/_shared/libraries/site-design-constraint.ts` and `S/design-satellite-homepage/test/design-instructions.test.ts` (grep today).
+- R9 S9 has a second consumer. The thin test also sets the title-suggestion duty (`S/arch-create-ia/scripts/ia-plan.ts:273,294-300`, r). Removing the settings key breaks it. S9 removes thin from the merge band only, or its design names that consumer and decides.

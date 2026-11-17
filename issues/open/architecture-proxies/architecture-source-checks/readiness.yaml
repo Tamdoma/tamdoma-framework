@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: markdown-leak-dist gate
+    command: "node .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <tmp> --dist-root <tmp>/dist"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 5de547004a
+    date: '2026-11-17'
+    result: "leaked bold exits 1 MARKDOWN_LEAK_DETECTED, clean exits 0"
+    cleanup: "scratchpad folder removed"
+    limits: "bold leak only"
+    record: issues/chart/framework-proxy-gates/forks/proofs.md

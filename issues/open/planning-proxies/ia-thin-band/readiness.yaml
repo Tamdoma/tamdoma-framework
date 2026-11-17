@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: IA and wireframe spine replay
+    command: "bun test ./.claude/hooks/tests/ia-spine.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 5de547004a
+    date: '2026-11-17'
+    result: "110 pass 0 fail"
+    cleanup: "none"
+    limits: "recordings under the current rules"
+    record: issues/chart/framework-proxy-gates/forks/proofs.md

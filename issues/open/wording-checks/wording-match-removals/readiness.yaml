@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: citation validation fixtures
+    command: "python3 -I .claude/skills/test-audit-backlink-portfolio/scripts/verify-validation-fixtures.py"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 5de547004a
+    date: '2026-11-17'
+    result: "passed"
+    cleanup: "none"
+    limits: "proximity reject still in place"
+    record: issues/chart/framework-proxy-gates/forks/proofs.md
+  - operation: variant-count proof
+    command: "bun test ./.claude/hooks/tests/variant-count-proofs.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 5de547004a
+    date: '2026-11-17'
+    result: "3 pass 0 fail"
+    cleanup: "none"
+    limits: "recordings under the current rule"
+    record: issues/chart/framework-proxy-gates/forks/proofs.md

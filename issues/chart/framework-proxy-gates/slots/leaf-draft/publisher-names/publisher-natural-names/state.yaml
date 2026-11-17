@@ -1,0 +1,7 @@
+slug: publisher-natural-names
+phase: plan.synthesis
+created: '2026-11-17'
+repo: framework
+blocked-by: [satellite-research-counts]
+sources: 
+  - "Tamdoma/tamdoma-framework#635"
