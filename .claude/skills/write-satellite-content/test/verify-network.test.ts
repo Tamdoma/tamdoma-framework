@@ -3401,6 +3401,44 @@ describe('verify-network', () => {
       }
     });
 
+    test('A F1: a bound decision reusing a judge reference emits only the operator disposition', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      expect((await firstWave(repo, handoff, {
+        finding: 'peer overlap',
+        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
+        disposition: { choice: 'accept', reason: 'judge accepts the peer overlap', evidence: 'peer judged passage' }
+      })).code).toBe(0);
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
+      writeEvidence(repo, 'site-1', 'page-01');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      const affected = {
+        finding: 'affected collision',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+      };
+      writeVerdict(repo, 'findings', [affected]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{ ...affected, reference: 0 }]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('VERIFY_COPY_BOUND');
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'operator accepts this bound finding' }]);
+      const resolved = await runVerifyOnce(repo, handoff, decisions);
+      expect(resolved.code, resolved.stderr).toBe(0);
+      const envelope = readEnvelope(repo);
+      const dispositions = envelope.operator_dispositions as { unit_id: string; judgment: string }[];
+      expect(dispositions.map((entry) => ({ unit_id: entry.unit_id, judgment: entry.judgment }))).toEqual([
+        { unit_id: 'f0', judgment: 'operator accepts this bound finding' }
+      ]);
+      const consumed = readCopyState(repo)!.consumed as { reference: string; decided_by?: string }[];
+      expect(consumed).toHaveLength(2);
+      expect(consumed.filter((entry) => entry.decided_by === 'judge')).toHaveLength(1);
+      const replay = await runVerifyOnce(repo, handoff, decisions);
+      expect(replay.code, replay.stderr).toBe(0);
+      expect(readEnvelope(repo)).toEqual(envelope);
+    });
+
     test('criterion 4: an accept decision for a bound finding emits dispositions and empty repairs', async () => {
       const repo = makeRepo();
       copyRepo(repo);
