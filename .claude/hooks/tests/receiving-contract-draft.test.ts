@@ -96,6 +96,7 @@ function stageDeliverables(): void {
   stage(`${DELIV}/architecture/ia/${PROJECT}.md`, path.join(SPINE_FAMILY, 'ia', 'architecture.md'));
   stage(`${DELIV}/writing/pages/${PROJECT}/`, path.join(SPINE_FAMILY, 'content'));
   stage(`${DELIV}/design/systems/${PROJECT}/tokens.yaml`, path.join(SPINE_FAMILY, 'design-system', 'tokens.yaml'));
+  stage(`${DELIV}/architecture/wireframes/${PROJECT}/`, path.join(FIXTURES, 'composition-spine', 'live', 'wireframes'));
   // finalize's output_path is a path-typed overlay input and must exist on disk.
   fs.mkdirSync(path.join(tempRoot, DELIV, 'design', 'compositions', PROJECT), { recursive: true });
 }
