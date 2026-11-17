@@ -1197,15 +1197,18 @@ describe("scriptless-menu upgrade path", () => {
 				join(siteRoot, "05-design-system", "site-design", "plan-inputs.json"),
 				JSON.stringify(designPlanInputs(siteRoot)),
 			);
-			// Pre-state: both sites are recorded at the previous frozen
-			// version, so each resolves 1.17.2 without an upgrade line.
+			// Pre-state: site-1 is recorded at the previous frozen version;
+			// site-2 stays pinned at 1.17.2, the last frozen bundle that still
+			// emits the menu script (1.17.3 went script-free), so the unlisted
+			// pin keeps observable scripted-menu output.
+			const pinnedVersion = siteId === "site-2" ? "1.17.2" : PREVIOUS_RENDERER;
 			mkdirSync(join(siteRoot, "07-build"), { recursive: true });
 			writeFileSync(
 				join(siteRoot, "07-build", "build-record.json"),
 				JSON.stringify({
 					_schema_version: "1.0.0",
 					site_id: siteId,
-					renderer_version: PREVIOUS_RENDERER,
+					renderer_version: pinnedVersion,
 					site_url: `https://${siteId}.fixture.test`,
 					dist_tree_hash: createHash("sha256").update(siteId + "-dist").digest("hex"),
 					input_hashes: Object.fromEntries(
@@ -1281,7 +1284,7 @@ describe("scriptless-menu upgrade path", () => {
 				expect(nonJsonLd(readFileSync(file, "utf8")), file).toBe(0);
 			}
 			// Unlisted site: keeps the 1.17.2 pin and its menu script.
-			expect(recordOf("site-2").renderer_version).toBe(PREVIOUS_RENDERER);
+			expect(recordOf("site-2").renderer_version).toBe("1.17.2");
 			const site2Index = readFileSync(
 				join(chainRoot(ctx), "site-2", "07-build", "dist", "index.html"),
 				"utf8",

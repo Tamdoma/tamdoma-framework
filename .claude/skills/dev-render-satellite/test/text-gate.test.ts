@@ -358,7 +358,12 @@ describe('build gate refusal', () => {
     ));
     const prep = runDesignPrep();
     expect(prep.status).toBe(0);
-    expect(handoffFiles().filter((name) => name.startsWith('site-'))).toEqual([]);
+    // satellite-spread-copy: concentrated directions no longer refuse, so
+    // prep now routes site-7's legitimate home-rebind (its built package's
+    // home template lacks {{{display.lines}}}). What the text gate must
+    // leave alone is the retained request's carrier — site-9 — not every
+    // site file.
+    expect(handoffFiles()).not.toContain('site-9.json');
     expect(JSON.parse(readFileSync(blockedPath(), 'utf8'))).toEqual([]);
     const afterPrep = JSON.parse(readFileSync(requestPath, 'utf8'));
     expect(afterPrep.consumed_at).toBeUndefined();
