@@ -31,7 +31,8 @@ interface CatalogEntry {
 
 
 const WEBSITE_UNIT_EXECUTION_PHASE_NAMES = [
-  'wireframing',
+  'wireframing-prep',
+  'wireframing-finalize',
   'seo-planning',
   'content-writing-prep',
   'content-writing-finalize',
@@ -504,16 +505,16 @@ test('ordered non-batch targets pass without evidence and mixed fired dispatches
   expect(unitsMixedWithDirect.code, 'units mixed mandate code').toBe(PARALLEL_EXECUTION_MANDATE_CODE);
 });
 
-test('shipped unit-execution catalog remains 75 lane-shaped entries', () => {
+test('shipped unit-execution catalog remains 74 lane-shaped entries', () => {
   const catalog = discoverUnitExecutionCatalog();
 
   const batchEntries = catalog.entries.filter((entry) => entry.partition === 'batch');
   const unitEntries = catalog.entries.filter((entry) => entry.partition === 'units');
   const nonUnitEntries = catalog.entries.filter((entry) => entry.partition !== 'units');
-  expect(catalog.entries.length, 'catalog entry count').toBe(75);
+  expect(catalog.entries.length, 'catalog entry count').toBe(74);
   expect(batchEntries.length, 'batch partition is deleted').toBe(0);
   expect(unitEntries.length, 'units entry count').toBe(17);
-  expect(nonUnitEntries.length, 'non-units entry count').toBe(58);
+  expect(nonUnitEntries.length, 'non-units entry count').toBe(57);
 
   let laneShapedAdmits = 0;
   for (const entry of catalog.entries) {
@@ -531,7 +532,7 @@ test('shipped unit-execution catalog remains 75 lane-shaped entries', () => {
     expect(result.allowed, `lane-shaped dispatch ${entry.skill}/${entry.target}`).toBe(true);
     laneShapedAdmits++;
   }
-  expect(laneShapedAdmits, 'lane-shaped catalog admits').toBe(75);
+  expect(laneShapedAdmits, 'lane-shaped catalog admits').toBe(74);
 
   let noEvidenceAdmits = 0;
   for (const entry of nonUnitEntries) {
@@ -545,7 +546,7 @@ test('shipped unit-execution catalog remains 75 lane-shaped entries', () => {
     expect(result.allowed, `no-evidence dispatch ${entry.skill}/${entry.target}`).toBe(true);
     noEvidenceAdmits++;
   }
-  expect(noEvidenceAdmits, 'no-evidence non-units admits').toBe(58);
+  expect(noEvidenceAdmits, 'no-evidence non-units admits').toBe(57);
 
   const nonUnitPartitions = [...new Set(nonUnitEntries.map((entry) => entry.partition))].sort();
   const representativeByPartition = new Map<string, CatalogEntry>();
