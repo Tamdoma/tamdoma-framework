@@ -2483,6 +2483,48 @@ describe('stage 4: IA tree and plan', () => {
     expect(checked.status, checked.stderr).toBe(0);
   });
 
+  test('[ia-c5] single-city Buffalo keeps geo URLs under locations while the homepage is their parent (F3)', () => {
+    const source: IaInputs = recordedInputs('buffalo');
+    const dir: string = tempDir('ia-single-city');
+    const phrases: Phrases = readYaml<Phrases>(source.phrases);
+    const office: OfficePhrases = phrases.offices.find((entry: OfficePhrases) => entry.office === 'buffalo-ny')!;
+    const pages: string[] = ['home', 'city/buffalo', 'city/buffalo/ants'];
+    const inputs: IaInputs = { ...source, phrases: path.join(dir, 'phrases.yaml') };
+    fs.writeFileSync(inputs.phrases, dump({
+      ...phrases,
+      offices: [{ ...office, services: office.services.filter((entry: ServicePhrase) => entry.service === 'ants') }],
+      pages: phrases.pages.filter((entry: Page) => pages.includes(entry.page)),
+      geo_areas: phrases.geo_areas.filter((entry: PlanGeo) => entry.office === office.office)
+    }));
+    const original: PlanEntry[] = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes;
+    const home: PlanEntry = original.find((entry: PlanEntry) => entry.route === '/')!;
+    const landing: PlanEntry = original.find((entry: PlanEntry) => entry.pages?.includes('city/buffalo'))!;
+    const routes: PlanEntry[] = original.filter((entry: PlanEntry) =>
+      entry.route === '/' || entry.pages?.includes('city/buffalo/ants') || (entry.page_role === 'geo_area' && entry.office === office.office)
+    ).map((entry: PlanEntry): PlanEntry => entry.route === '/' ? {
+      ...home, page_role: 'gbp_landing_page', pages: ['home', 'city/buffalo'],
+      reads: [...new Set([...home.reads!, ...landing.reads!])], offices: landing.offices, locks: landing.locks
+    } : { ...entry, parent: { ...entry.parent, route: '/' } });
+    const sourceText: string = fs.readFileSync(path.join(iaRun('buffalo'), 'ia.md'), 'utf8');
+    const sourceRows: TreeRow[] = treeRowsOf(sourceText);
+    const write = (entries: PlanEntry[]): void => {
+      const rows: string[] = entries.map((entry: PlanEntry, index: number): string => {
+        const sourceRow: TreeRow = sourceRows.find((row: TreeRow) => row.route === routes[index]!.route)!;
+        return `Page ${index} | ${entry.route} | ${sourceRow.type} | ${sourceRow.type === 'HOME' ? 'CUSTOM' : sourceRow.type} | "${sourceRow.keyword}"`;
+      });
+      fs.writeFileSync(path.join(dir, 'ia.md'), `${sourceText.slice(0, sourceText.indexOf('\n---', 4) + 4)}\n\n## Page Hierarchy\n\n\`\`\`\n${rows.join('\n')}\n\`\`\`\n`);
+      fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: entries }));
+      fs.writeFileSync(path.join(dir, 'navigation.md'), '# Navigation\n');
+    };
+    write(routes);
+    const valid: Run = checkPlan(dir, inputs);
+    expect(valid.status, valid.stderr).toBe(0);
+    write(routes.map((entry: PlanEntry): PlanEntry => entry.page_role === 'geo_area' ? { ...entry, route: `/${slug(entry.area!)}` } : entry));
+    const rootGeo: Run = checkPlan(dir, inputs);
+    expect(rootGeo.status, rootGeo.stderr).toBe(1);
+    expect(rootGeo.stderr).toContain('GEO_ROUTE');
+  });
+
   test('[ia-c1] Buffalo: merges follow the bands, every merge is named with its reason, and the plan, page-plan and duplicate checks pass on the recording (criterion 1)', () => {
     const selection = selectionOf(planPages(recordedInputs('buffalo')), 'buffalo');
     const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
