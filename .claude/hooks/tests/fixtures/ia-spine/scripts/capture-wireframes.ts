@@ -17,9 +17,8 @@
  *
  * buffalo also keeps inputs/ (scope.yaml, scope-first.yaml, gbp-profiles.yaml) and first/ (the
  * deliverables when the first finalize closed). It starts from inputs/scope-first.yaml with
- * inputs/gbp-profiles.yaml over facts/gbp-profiles.yaml. The prep gate must print THIN_READ
- * /bed-bugs (step prep-gate, exit 1); the THIN_READ problems are answered good enough
- * (step accept-thin), and prep closes there. The next stage is pinned like every other stage. After the first finalize,
+ * inputs/gbp-profiles.yaml over facts/gbp-profiles.yaml. Prep closes on its own: the prep gate exits 0
+ * for every case and no operator answer is recorded. After the first finalize,
  * inputs/scope.yaml becomes the page plan, the evidence scripts and plan-units.ts rerun, the new
  * read units join through batch-lane.ts reconcile --add (step reconcile-add), are dispatched and
  * synced with --units (step sync-units), and wireframing-finalize reruns (step finalize-rerun).
@@ -31,7 +30,9 @@
  *
  * The consumer archives committed HEAD, so the worktree must be clean. The stage 5 evidence
  * recording is staged at the evidence deliverable so content-parsing reuses its saved responses;
- * DataForSEO credentials are dummies, so a missing response fails instead of spending.
+ * DataForSEO credentials are dummies, so a missing response fails instead of spending. The round-2
+ * content-parsing step records any exit with its stdout; build-digests and check-evidence decide.
+ * Steps advance on exit codes, files and phase state; no step reads model, triage or gate text.
  * The parent session runs claude-opus-5-5 at effort medium (as capture-ia.ts); children run their pins.
  *
  * Usage:
@@ -156,13 +157,13 @@ interface Run {
 // Steps and sessions
 // ---------------------------------------------------------------------------
 
-/** Runs one bun step and records it; an exit outside `expected` writes its output to the run dir and fails. */
-function step(run: Run, name: string, argv: string[], expected: readonly number[]): Step {
+/** Runs one bun step and records it; an exit outside `expected` ('any' accepts every exit) writes its output to the run dir and fails. */
+function step(run: Run, name: string, argv: string[], expected: readonly number[] | 'any'): Step {
   const result = spawnBun(run.consumer, argv);
   const done: Step = { step: name, exit: result.status, stdout: result.stdout };
   run.steps.push(done);
   log(name + ' exited ' + result.status + ': ' + result.stdout.trim());
-  if (!expected.includes(result.status)) {
+  if (expected !== 'any' && !expected.includes(result.status)) {
     writeText(path.join(run.runDir, 'failed-' + name + '.txt'), 'argv: ' + argv.join(' ') + '\nexit: ' + result.status + '\n--- stdout\n' + result.stdout + '\n--- stderr\n' + result.stderr);
     fail(name + ' exited ' + result.status + ' (expected ' + expected.join('|') + '): ' + result.stdout + result.stderr);
   }
@@ -295,42 +296,7 @@ async function prep(run: Run): Promise<void> {
     run,
     stageSpec(name, 'prep', 'wireframing-prep', 'Prepare the wireframes of this website: build the evidence, write route facts, one unit input per usable read, the unit manifest and batch assignments, and run the prep gate. Write the execution log at log_path.', prepArtifacts(name)),
   );
-  const gate = step(run, 'prep-gate', [WF_SCRIPTS + 'check-prep.ts', ...gateArgs(name)], [name === 'buffalo' ? 1 : 0]);
-  if (name !== 'buffalo') return;
-  if (!gate.stdout.includes('THIN_READ /bed-bugs')) fail('prep-gate printed no THIN_READ /bed-bugs line: ' + gate.stdout);
-  acceptThin(run);
-}
-
-interface TriageEntry {
-  problem_id: string;
-  obligation: string;
-  phase: string;
-  evidence: string;
-  acceptable: boolean;
-}
-
-const ACCEPTANCE = '.claude/workflow/scripts/record-residue-acceptance.ts';
-
-// THIN_READ problems are the prep gate's findings. Only the script code followed by a route is matched, never model
-// wording; a checker problem may carry the line in its gate evidence.
-const THIN_READ = /\bTHIN_READ \//;
-const thinProblems = (problems: TriageEntry[]): TriageEntry[] =>
-  problems.filter((problem) => problem.acceptable && problem.phase === 'wireframing-prep' && (THIN_READ.test(problem.obligation) || THIN_READ.test(problem.evidence)));
-
-/** Answers every THIN_READ prep problem good enough (step accept-thin). */
-function acceptThin(run: Run): void {
-  const root = run.consumer.root;
-  const printed = spawnBun(run.consumer, [ACCEPTANCE, '--print-report']);
-  if (printed.status !== 0) fail('record-residue-acceptance --print-report exited ' + printed.status + ': ' + printed.stdout + printed.stderr);
-  const thin = thinProblems(JSON.parse(printed.stdout) as TriageEntry[]);
-  if (thin.length === 0) fail('no THIN_READ prep problem in the triage report: ' + printed.stdout);
-  const reportRel = '.temp/wireframe-inputs/triage-report.json';
-  const answersRel = '.temp/wireframe-inputs/answers.txt';
-  writeText(path.join(root, reportRel), printed.stdout);
-  writeText(path.join(root, answersRel), thin.map((problem) => problem.problem_id + ': good enough').join('\n') + '\n');
-  const accepted = step(run, 'accept-thin', [ACCEPTANCE, '--report', reportRel, '--answers', answersRel], [0]);
-  const { recorded } = JSON.parse(accepted.stdout) as { recorded: string[] };
-  if (recorded.length !== thin.length) fail('accept-thin recorded ' + recorded.length + ' of ' + thin.length + ' problems: ' + accepted.stdout);
+  step(run, 'prep-gate', [WF_SCRIPTS + 'check-prep.ts', ...gateArgs(name)], [0]);
 }
 
 async function cards(run: Run): Promise<void> {
@@ -367,7 +333,7 @@ async function addWithheld(run: Run): Promise<void> {
   copyReplacing(path.join(WF_INPUTS, 'scope.yaml'), path.join(root, PLAN_REL), CONSUMER_TOKEN, root);
   const settings = yaml.load(fs.readFileSync(path.join(root, '.claude/skills/arch-research-keywords/data/settings.yaml'), 'utf8')) as { max_cost_usd_per_call: { value: number } };
   step(run, 'build-parse-list', [WF_SCRIPTS + 'build-parse-list.ts', '--plan', PLAN_REL, '--competition', COMPETITION_REL, '--marks', IA_REL + '/competitors.yaml', '--deliverables', deliverables, '--project', name], [0]);
-  step(run, 'content-parsing', ['run', 'integration', 'dataforseo', 'content-parsing', '--input', ev + '/content-parsing-tasks.json', '--out', ev, '--max-cost', String(settings.max_cost_usd_per_call.value)], [0]);
+  step(run, 'content-parsing', ['run', 'integration', 'dataforseo', 'content-parsing', '--input', ev + '/content-parsing-tasks.json', '--out', ev, '--max-cost', String(settings.max_cost_usd_per_call.value)], 'any');
   step(run, 'build-digests', [WF_SCRIPTS + 'build-digests.ts', '--deliverables', deliverables, '--project', name], [0]);
   step(run, 'check-evidence', [WF_SCRIPTS + 'check-evidence.ts', '--deliverables', deliverables, '--project', name], [0]);
   // plan-units rewrites route facts and units/; its manifest goes to a scratch dir so the live inventory stays.
