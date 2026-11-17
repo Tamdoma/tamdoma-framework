@@ -441,17 +441,24 @@ function mergeProblems({ inputs, selection, plan }: Context): Problem[] {
 }
 
 // Every merge and model pair lands under Handoff Notes ### Decisions naming both services and a reason
-// (SKILL.md Final Step, local-pages.md). A bullet holds a reason when a word survives the service names and punctuation.
+// (SKILL.md Final Step, local-pages.md). Indented continuation lines stay in their bullet. The record
+// check is structural only — presence and nonblank: a word must survive the service names, the field
+// labels and the decision words themselves; whether the prose gives the reason stays with the reviewer.
 function decisionProblems({ selection, ia }: Context): Problem[] {
   const notes = ia.split(/^## Handoff Notes\s*$/m)[1]?.split(/^## /m)[0] ?? '';
   const section = notes.split(/^#{3,6}\s+Decisions\s*$/m)[1]?.split(/^#{1,6} /m)[0] ?? '';
-  const bullets = section.split('\n').map((line) => line.replace(/^\s*[-*]\s*/, ''));
+  const bullets = section.split('\n').reduce((acc: string[], line) => {
+    const item = line.replace(/^\s*[-*]\s*/, '');
+    if (/^\s*[-*]\s+/.test(line) || acc.length === 0) acc.push(item);
+    else acc[acc.length - 1] = `${acc[acc.length - 1]}\n${item}`;
+    return acc;
+  }, []);
   const named = (service: string): RegExp => new RegExp(`\\b${service.replace(/[^\w-]/g, '\\$&').replace(/-/g, '[ -]')}\\b`, 'i');
   const reasoned = (bullet: string, a: string, b: string): boolean =>
-    /\w/.test(bullet.replace(named(a), '').replace(named(b), '').replace(/[+()\[\],.:;\/\-*'"]/g, ''));
+    /\w/.test(bullet.replace(named(a), '').replace(named(b), '').replace(/[+()\[\],.:;\/\-*'"]/g, '').replace(/\b(decision|reason|choice|keep|merge|merged|model|band)s?\b/gi, ''));
   return selection.pairs
     .filter((pair: Pair) => pair.decision !== 'keep')
-    .filter((pair: Pair) => !bullets.some((line: string) => named(pair.services[0]).test(line) && named(pair.services[1]).test(line) && reasoned(line, pair.services[0], pair.services[1])))
+    .filter((pair: Pair) => !bullets.some((entry: string) => named(pair.services[0]).test(entry) && named(pair.services[1]).test(entry) && reasoned(entry, pair.services[0], pair.services[1])))
     .map((pair: Pair) => problem('DECISION_MISSING', `${pair.services.join(' + ')} is ${pair.decision} and must be named in Handoff Notes Decisions with its reason`));
 }
 
