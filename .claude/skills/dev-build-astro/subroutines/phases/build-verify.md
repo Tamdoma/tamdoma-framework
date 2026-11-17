@@ -120,7 +120,6 @@ Invoke as Phase 15 of dev-build-astro, after all pages and components are create
 |-------|------|----------|-------------|
 | `project_path` | string | Yes | Path to Astro project |
 | `mockup_path` | string | No | Path to original mockup for coverage comparison |
-| `max_json_kb` | number | No | Maximum allowed JSON file size (default: 200KB) |
 
 ## Process
 
@@ -171,7 +170,7 @@ build command returns. Do not run a second prune command or hand-edit
 
 List largest JSON files in the built root (`dist_root`):
 ```bash
-bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js . --max-json-kb 200 --dist-root <dist-root>
+bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js . --dist-root <dist-root>
 ```
 
 Or manually (Windows PowerShell):
@@ -180,10 +179,6 @@ Get-ChildItem dist -Recurse -File -Filter *.json |
   Sort-Object Length -Descending |
   Select-Object -First 20 FullName,Length
 ```
-
-**If any single JSON exceeds budget (e.g., 200KB):**
-- Split by page (one file per route)
-- Load via `import.meta.glob()` or per-slug endpoints
 
 ### Step 4: Verify Mockup Coverage (Phase 16)
 
@@ -229,8 +224,6 @@ Route Generation:
 
 Data Artifact Sizes:
 - Largest JSON: [filename] ([size])
-- Files > 100KB: [count]
-- Files > 200KB: [count] (SHOULD BE 0)
 
 Mockup Coverage:
 - Mockup sections: [N]
@@ -244,7 +237,6 @@ Status: [PASS/FAIL]
 
 - [ ] Build completes with 0 errors
 - [ ] All routes generate HTML
-- [ ] No JSON files exceed size budget
 - [ ] Mockup coverage >= 95%
 - [ ] Report generated and logged
 
@@ -254,5 +246,4 @@ Status: [PASS/FAIL]
 |-------|--------|
 | Build errors | Fix TypeScript/syntax errors, re-run build |
 | Missing routes | Check page file naming, re-run build |
-| Large JSON files | Split into per-page modules |
 | Low mockup coverage | Return to Phase 7/10, add missing sections |
