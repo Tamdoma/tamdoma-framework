@@ -856,7 +856,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Generates:**
 - Title tags for all pages (50-60 characters, topical keywords)
 - Meta descriptions for all pages (150-160 characters)
-- JSON-LD schema templates: Organization, Product, Article, FAQ, HowTo, BreadcrumbList
+- JSON-LD schema templates: Organization, Product, Article, HowTo, BreadcrumbList
 - Implementation notes for developer
 
 ---
