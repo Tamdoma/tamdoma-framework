@@ -354,6 +354,8 @@ async function runWriterPrep(stageDir: string): Promise<StageCapture> {
       business_scope: 'LOCAL',
       has_ecommerce: false,
       project: 'spine',
+      // The spine proves composition wiring, not voice: no VoC fixture, so prep Step 0b needs the approval.
+      no_customer_words_approval: 'operator, ' + new Date().toISOString().slice(0, 10) + ', approved drafting without customer words for the composition-spine fixture run',
     },
     verified_inputs: ['output_path', 'ia_path', 'wireframes_path', 'meta_mapping_path', 'page_plan_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'business_data_path', 'brand_voice_path'],
     outputs: {
