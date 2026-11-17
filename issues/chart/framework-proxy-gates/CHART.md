@@ -27,7 +27,7 @@ Route: lifecycle
 ## Pending steps
 
 - P13 bounds: done 2026-11-17, A dropped both caps under full autopilot (scope-and-remedy 6); satellite-spread-copy removes them. WORD_FLOOR 4 stays, an exemption (D).
-- serp-wireframe-e2e blocked-by wireframe-punished-evidence: Owner: door. Edited in the working tree; issues/open/serp-wireframing/ is untracked on main (another door's uncommitted handoff), so the edit lands with that folder's commit. Status: pending.
+- Paused 2026-11-17 by operator ("ok, pause the 5"): satellite-research-counts, satellite-spread-copy, ia-thin-band, wireframe-punished-evidence, wording-match-removals, with `akrogon stop`. They wait for a consumer report that one of their checks refused correct output (D3 trigger), then `akrogon start <leaf>`. publisher-natural-names no longer waits on satellite-research-counts and serp-wireframe-e2e no longer waits on wireframe-punished-evidence; whichever lands second takes the shared-file merge. Status: paused.
 
 ## Mode record
 
