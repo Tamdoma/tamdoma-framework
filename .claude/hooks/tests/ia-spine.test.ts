@@ -3941,6 +3941,8 @@ describe('stage 6: wireframes', () => {
       editYaml<WfCard>(cardFile(copy, READ_OF.ants!), change);
       const refused = assemble(copy);
       expect(refused.status, `${label}\n${refused.stdout}\n${refused.stderr}`).toBe(1);
+      const said = `${refused.stdout}\n${refused.stderr}`;
+      expect(said.includes('WIREFRAME_INVALID') && said.includes(cardFile(copy, READ_OF.ants!)) && said.includes('call'), `${label} is the card reader's refusal\n${said}`).toBe(true);
     }
   });
 
