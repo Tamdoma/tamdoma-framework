@@ -1,0 +1,17 @@
+{
+  "route": "default",
+  "objective": "Audit the arch-create-ia deliverable in /.spec/workspaces/website/deliverables/architecture/ia/ (scope full) against its specification and the architecture rule pack. The IA was built from phrases at /.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml, the competition report at /.spec/workspaces/website/deliverables/architecture/competition/report.yaml and the business folder at /.spec/shared/business/. Write the QA report under deliverable_dir and the execution log at log_path.",
+  "inputs": {
+    "target_skill": "arch-create-ia",
+    "deliverable_paths": [
+      "/.spec/workspaces/website/deliverables/architecture/ia/"
+    ],
+    "category": "architecture",
+    "scope": "full",
+    "execution_log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/testing/qa-reports/",
+    "log_path": "/.spec/workspaces/website/logs/testing/test-audit-deliverable/2026-11-17-ia-audit-accept.md"
+  }
+}

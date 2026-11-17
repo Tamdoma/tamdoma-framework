@@ -1,0 +1,118 @@
+{
+  "duration_api_ms": 56822,
+  "stop_reason": "end_turn",
+  "session_id": "e72267d0-c560-49d1-b63b-167d2715b294",
+  "total_cost_usd": 0.52379,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 21394,
+    "cache_read_input_tokens": 46093,
+    "output_tokens": 406,
+    "output_tokens_details": {
+      "thinking_tokens": 22
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21394,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 300,
+        "cache_read_input_tokens": 33506,
+        "cache_creation_input_tokens": 475,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 475
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 406,
+      "cacheReadInputTokens": 46093,
+      "cacheCreationInputTokens": 21394,
+      "webSearchRequests": 0,
+      "costUSD": 0.1885066,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 22,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 21394,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 6823,
+      "cacheReadInputTokens": 440229,
+      "cacheCreationInputTokens": 89201,
+      "webSearchRequests": 0,
+      "costUSD": 0.33528340000000006,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1286,
+      "cacheCreationEphemeral5mInputTokens": 89201,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The audit passed. It found no Critical, High or Medium problems.\n\n- **Scripted checks:** `check-page-plan.ts` and `check-keyword-duplicates.ts` both passed.\n- **Consistency:** The site tree, `page-plan.yaml` and `navigation.md` all list the same 83 pages.\n- **One minor note:** Sanborn's area pages are for towns, but its office type usually gets county-level pages. The business is set up as a storefront business overall and the page-plan check accepts these pages, so this is only a suggestion.\n\nFiles are in `/.spec/workspaces/website/`:\n- Report: `deliverables/testing/qa-reports/2026-11-17-arch-create-ia.md`\n- Log: `logs/testing/test-audit-deliverable/2026-11-17-ia-audit-accept.md`",
+  "ttft_ms": 5383,
+  "type": "result",
+  "duration_ms": 63390,
+  "uuid": "b0ae7aff-d5b0-42b7-a2c5-2e458d244d06",
+  "ttft_stream_ms": 4377,
+  "time_to_request_ms": 75,
+  "first_content_frame_ms": 4377,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-11-25T10:02:54.606Z"
+}
