@@ -42,6 +42,15 @@ function materializeFixture(name) {
     writeJson(path.join(projectPath, 'src', 'data', `${fixture.templateType}s`, `${fixture.slug}.json`), fixture.data);
   }
 
+  // Optional verbatim page files: materialize real .astro sources so lanes
+  // that scan src/pages (e.g. the removed alias-shadow check's site) run
+  // against the fixture's real page content.
+  for (const [rel, content] of Object.entries(fixture.pageFiles || {})) {
+    const target = path.join(projectPath, rel);
+    mkdirp(path.dirname(target));
+    fs.writeFileSync(target, content);
+  }
+
   // .page-map.json is the membership/data-file authority for compositions
   // (composition-page-map): bind each materialized page by its unit id.
   if (fixture.kind === 'custom') {

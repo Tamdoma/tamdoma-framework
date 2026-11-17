@@ -1,0 +1,46 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "SECTION_FIELD_EMPTY:homepage/hero:shown:title"
+  ],
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero",
+        "shape": "hero",
+        "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero",
+          "props": {
+            "eyebrow": { "ref": "hero" },
+            "title": { "ref": "hero" }
+          },
+          "shown": ["eyebrow", "title"]
+        }
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero",
+        "eyebrow": "Roofing Contractor",
+        "heading": "Acme Roofing",
+        "blocks": []
+      }
+    }
+  }
+}
