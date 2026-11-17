@@ -72,6 +72,7 @@ const USAGE =
 // the hooks tsconfig's checked set (same precedent as residue-triage).
 // The evaluator is required for close: a missing module refuses the close.
 type OutcomesApi = {
+  isUnitDispatch: (handoff: Record<string, unknown> | null | undefined) => boolean;
   unfinishedUnits: (manifestDir: string, manifest: { units: unknown[]; blueprint?: unknown; output_dir?: unknown; request_manifest_path?: string }) => Set<string>;
   unitStatus: (manifestDir: string, unit: { unit_id: string }) => 'complete' | 'pending';
   readOutcomes: (manifestDir: string) => {
@@ -367,6 +368,7 @@ function acceptedCoverageUnits(state: HookStateData, from: string, fresh: { phas
 function manifestDirForRecords(records: PhaseRecord[]): string | null {
   for (const entry of records) {
     if (isRepairRecord(entry.handoff)) continue;
+    if (!unitOutcomes().isUnitDispatch(entry.handoff)) continue;
     const value = entry.handoff.inputs?.manifest_path;
     if (typeof value === 'string' && value !== '') {
       return path.dirname(resolveRepoPathField(value));
@@ -471,7 +473,11 @@ export function checkManifestRule(
   const manifestAbs = resolveRepoPathField(manifestArg);
   const admitted = records.filter((entry) => entry.record.opened_at > enteredAt);
   const generation = admitted.filter((entry) => !isRepairRecord(entry.handoff));
+  // A review record naming inputs.unit_ids plus a domain manifest is not a
+  // unit dispatch: its manifest counts for neither comparison (#652), while
+  // the record stays in the unfinished/failed-dispatch loop below.
   const recordManifest = (entry: PhaseRecord): string | null => {
+    if (!unitOutcomes().isUnitDispatch(entry.handoff)) return null;
     const value = entry.handoff.inputs?.manifest_path;
     return typeof value === 'string' && value !== '' ? resolveRepoPathField(value) : null;
   };

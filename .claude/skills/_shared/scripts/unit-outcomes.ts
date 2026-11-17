@@ -443,6 +443,22 @@ const handoffUnitItems = (handoff: Record<string, unknown>): Unit[] => {
   return work.items.filter(isRecord);
 };
 
+// The one unit-dispatch signal every store read/write and manifest-comparison
+// gate routes through (#652): a handoff dispatched batch units only when it
+// carries a non-empty work.items and a manifest. A review record naming
+// inputs.unit_ids plus a domain manifest is no unit dispatch; a worker
+// handoff with items but no manifest never reaches the evaluator.
+export function isUnitDispatch(handoff: Record<string, unknown> | null | undefined): boolean {
+  if (!isRecord(handoff)) return false;
+  const work = handoff.work;
+  const inputs = handoff.inputs;
+  return isRecord(work)
+    && Array.isArray(work.items)
+    && work.items.length > 0
+    && isRecord(inputs)
+    && typeof inputs.manifest_path === 'string';
+}
+
 const evaluateUnits = (
   handoff: Record<string, unknown>,
   manifest: Record<string, unknown>,
