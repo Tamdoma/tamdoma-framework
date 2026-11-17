@@ -29,7 +29,7 @@
           "component": "comp-section-links",
           "props": {
             "ownText": { "literal": "Details" },
-            "ownHref": { "literal": "#details" }
+            "ownHref": { "literal": "#links" }
           },
           "shown": ["ownText", "ownHref"]
         }
