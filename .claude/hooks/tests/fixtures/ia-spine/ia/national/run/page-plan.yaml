@@ -1,92 +1,37 @@
 routes:
   - route: /
     page_role: home
-    pages:
-      - home
-    reads:
-      - united-states--payroll-services-for-small-business
+    pages: [home]
+    reads: [united-states--payroll-services-for-small-business]
   - route: /solutions
     page_role: hub
   - route: /solutions/payroll-processing
     page_role: offering
-    pages:
-      - offering/payroll-processing
-    services:
-      - payroll-processing
-    reads:
-      - united-states--payroll-services-for-small-business
-  - route: /solutions/employee-onboarding
-    page_role: offering
-    pages:
-      - offering/employee-onboarding
-    services:
-      - employee-onboarding
-    reads:
-      - united-states--employee-onboarding
+    pages: [offering/payroll-processing]
+    services: [payroll-processing]
+    reads: [united-states--payroll-services-for-small-business]
   - route: /solutions/payroll-tax-filing
     page_role: offering
-    pages:
-      - offering/payroll-tax-filing
-    services:
-      - payroll-tax-filing
-    reads:
-      - united-states--payroll-tax-filing
+    pages: [offering/payroll-tax-filing]
+    services: [payroll-tax-filing]
+    reads: [united-states--payroll-tax-filing]
+  - route: /solutions/employee-onboarding
+    page_role: offering
+    pages: [offering/employee-onboarding]
+    services: [employee-onboarding]
+    reads: [united-states--employee-onboarding]
   - route: /industries
     page_role: hub
   - route: /industries/construction
     page_role: offering
-    pages:
-      - offering/construction-contractors
-    services:
-      - construction-contractors
-    reads:
-      - united-states--construction-payroll-services
+    pages: [offering/construction-contractors]
+    services: [construction-contractors]
+    reads: [united-states--construction-payroll-services]
   - route: /industries/restaurants
     page_role: offering
-    pages:
-      - offering/restaurants
-    services:
-      - restaurants
-    reads:
-      - united-states--payroll-processing-for-restaurants
-  - route: /resources
-    page_role: hub
-  - route: /resources/small-business-payroll-guide
-    page_role: article
-  - route: /resources/payroll-services-cost
-    page_role: article
-  - route: /resources/payroll-for-one-employee
-    page_role: article
-  - route: /resources/how-to-choose-a-payroll-service
-    page_role: article
-  - route: /resources/weekly-vs-biweekly-payroll
-    page_role: article
-  - route: /resources/multi-state-payroll
-    page_role: article
-  - route: /resources/payroll-taxes-guide
-    page_role: article
-  - route: /resources/how-to-file-payroll-taxes
-    page_role: article
-  - route: /resources/payroll-tax-deadlines
-    page_role: article
-  - route: /resources/new-york-payroll-taxes
-    page_role: article
-  - route: /resources/new-jersey-payroll-taxes
-    page_role: article
-  - route: /resources/pennsylvania-payroll-taxes
-    page_role: article
-  - route: /resources/new-hire-onboarding
-    page_role: article
-  - route: /resources/employee-onboarding-program
-    page_role: article
-  - route: /resources/onboarding-workflow
-    page_role: article
-  - route: /resources/pre-onboarding
-    page_role: article
-  - route: /resources/remote-employee-onboarding
-    page_role: article
-  - route: /resources/new-hire-paperwork
-    page_role: article
+    pages: [offering/restaurants]
+    services: [restaurants]
+    reads: [united-states--payroll-processing-for-restaurants]
   - route: /pricing
     page_role: utility
   - route: /about

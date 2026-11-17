@@ -112,7 +112,7 @@ marks:
     class: article
   - read: united-states--payroll-tax-filing
     position: 2
-    class: other
+    class: article
   - read: united-states--payroll-tax-filing
     position: 3
     class: article
