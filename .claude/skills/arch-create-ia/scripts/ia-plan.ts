@@ -2,6 +2,7 @@
 // suggestions (plan-pages.ts), and the page-plan check (check-page-plan.ts).
 import { existsSync, readFileSync } from 'fs';
 import * as path from 'path';
+import MarkdownIt, { type Token } from 'markdown-it';
 import {
   type Bad,
   type OfficePhrases,
@@ -441,18 +442,17 @@ function mergeProblems({ inputs, selection, plan }: Context): Problem[] {
 }
 
 // Every merge and model pair lands under Handoff Notes ### Decisions naming both services and a reason
-// (SKILL.md Final Step, local-pages.md). Indented continuation lines stay in their bullet. The record
+// (SKILL.md Final Step, local-pages.md). Markdown list items include their nested fields. The record
 // check is structural only — presence and nonblank: a word must survive the service names, the field
 // labels and the decision words themselves; whether the prose gives the reason stays with the reviewer.
 function decisionProblems({ selection, ia }: Context): Problem[] {
   const notes = ia.split(/^## Handoff Notes\s*$/m)[1]?.split(/^## /m)[0] ?? '';
   const section = notes.split(/^#{3,6}\s+Decisions\s*$/m)[1]?.split(/^#{1,6} /m)[0] ?? '';
-  const bullets = section.split('\n').reduce((acc: string[], line) => {
-    const item = line.replace(/^\s*[-*]\s*/, '');
-    if (/^\s*[-*]\s+/.test(line) || acc.length === 0) acc.push(item);
-    else acc[acc.length - 1] = `${acc[acc.length - 1]}\n${item}`;
-    return acc;
-  }, []);
+  const lines: string[] = section.split('\n');
+  const bullets: string[] = new MarkdownIt()
+    .parse(section, {})
+    .filter((token: Token): boolean => token.type === 'list_item_open' || token.type === 'paragraph_open')
+    .map((token: Token): string => lines.slice(...token.map!).join('\n'));
   const named = (service: string): RegExp => new RegExp(`\\b${service.replace(/[^\w-]/g, '\\$&').replace(/-/g, '[ -]')}\\b`, 'i');
   const reasoned = (bullet: string, a: string, b: string): boolean =>
     /\w/.test(bullet.replace(named(a), '').replace(named(b), '').replace(/[+()\[\],.:;\/\-*'"]/g, '').replace(/\b(decision|reason|choice|keep|merge|merged|model|band)s?\b/gi, ''));
