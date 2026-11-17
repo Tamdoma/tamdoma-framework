@@ -63,6 +63,7 @@ import { fingerprintTask, setDataforseoRuntimeForTests } from '../../../integrat
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
 import { readSettings } from '../../skills/arch-research-keywords/scripts/keyword-research';
+import { scopeFile, scopeOf } from './fixtures/ia-spine/scripts/cut-scope';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const FIXTURES = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'ia-spine');
@@ -2904,5 +2905,573 @@ describe('stage 4: IA tree and plan', () => {
   test('[ia-c13] stage 4 is listed as real (criterion 13)', () => {
     const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
     expect(table.stages[3]).toMatchObject({ n: 4, name: 'IA tree and plan', mode: 'real' });
+  });
+});
+
+// ---------- stage 5: evidence (wireframe-evidence) ----------
+//
+// The scripts are spawned, never imported, so this file loads while they are missing. Expected values are computed
+// here from the saved reads, marks and recordings, never from script output.
+
+const WF_SKILL = path.join(ROOT, '.claude', 'skills', 'arch-create-wireframe');
+const WF_SCRIPTS = path.join(WF_SKILL, 'scripts');
+const WF_DEFAULTS = path.join(WF_SKILL, 'data', 'wireframe-defaults.json');
+const EV_REC = path.join(FIXTURES, 'evidence');
+const CP_ENDPOINT = 'on_page/content_parsing/live';
+const RAW_FILE = /^(content-parsing-[0-9a-f]{16}|manifest-.+)\.json$/;
+const BUFFALO_OFFICE_READS = 11;
+
+type EvCase = 'buffalo' | 'national' | 'ecommerce';
+type EvIndex = { id: string; read: string; position: number; mark: string };
+type ParseList = { reads: string[]; pages: { id: string; url: string }[]; index: EvIndex[] };
+type Digest = {
+  id: string;
+  headings: { id: string; text: string; level: number; words: number }[];
+  excerpt: string;
+  flags: { question: boolean; steps: boolean; table: boolean; price: boolean };
+  usable: boolean;
+};
+type ReadCountsFile = { reads: { read: string; usable_page1: number; usable_page2: number; thin: boolean }[] };
+type TopicCounts = {
+  topic: string;
+  usable_page1: number;
+  usable_page2: number;
+  winners_with: number;
+  page2_with: number;
+  punished: boolean;
+  inconclusive: boolean;
+  not_offered: boolean;
+};
+type CountsFile = { reads: { read: string; topics: TopicCounts[] }[] };
+type DefaultKey = 'parse_cap_page1' | 'parse_cap_page2' | 'punish_min_usable_side' | 'punish_page2_share' | 'thin_min_usable_page1' | 'excerpt_chars';
+type Defaults = Record<DefaultKey, { value: number; source: string }>;
+type Ref = { read: string; position: number; url: string };
+type ManifestRow = { fingerprint: string; state: string; task_status?: number };
+
+const EV_CASES: EvCase[] = ['buffalo', 'national', 'ecommerce'];
+const DEFAULT_KEYS: DefaultKey[] = ['parse_cap_page1', 'parse_cap_page2', 'punish_min_usable_side', 'punish_page2_share', 'thin_min_usable_page1', 'excerpt_chars'];
+
+const wf = (script: string, args: string[]): Run => run(path.join(WF_SCRIPTS, script), args);
+const evOut = (deliverables: string, project: string): string => path.join(deliverables, 'architecture', 'evidence', project);
+const evRec = (name: EvCase): string => path.join(EV_REC, name);
+const pageId = (url: string): string => fingerprintTask({ url }, CP_ENDPOINT);
+const target = (deliverables: string, project: string): string[] => ['--deliverables', deliverables, '--project', project];
+const marksOf = (name: EvCase): string => path.join(iaRun(name), 'competitors.yaml');
+const writeYaml = (file: string, value: object): void => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, dump(value, { lineWidth: -1, noRefs: true }), 'utf8');
+};
+const writeDefaults = (dir: string, change: Partial<Record<DefaultKey, number>>): string => {
+  const defaults = JSON.parse(fs.readFileSync(WF_DEFAULTS, 'utf8')) as Defaults;
+  for (const [key, value] of Object.entries(change) as [DefaultKey, number][]) defaults[key] = { ...defaults[key], value };
+  const file = path.join(dir, 'wireframe-defaults.json');
+  fs.writeFileSync(file, JSON.stringify(defaults, null, 2), 'utf8');
+  return file;
+};
+const buildParseList = (name: EvCase, deliverables: string, project: string = name, extra: string[] = [], marks: string = marksOf(name)): Run =>
+  wf('build-parse-list.ts', ['--plan', scopeFile(name), '--competition', readRun(name), '--marks', marks, ...target(deliverables, project), ...extra]);
+const buildDigests = (deliverables: string, project: string, extra: string[] = []): Run => wf('build-digests.ts', [...target(deliverables, project), ...extra]);
+const countTopics = (deliverables: string, project: string, topics: string, business: string, route: string, extra: string[] = []): Run =>
+  wf('count-topics.ts', [...target(deliverables, project), '--topics', topics, '--business', business, '--route', route, ...extra]);
+const keysDeep = (value: unknown): string[] =>
+  Array.isArray(value) ? value.flatMap(keysDeep) : value !== null && typeof value === 'object' ? Object.entries(value).flatMap(([key, entry]) => [key, ...keysDeep(entry)]) : [];
+const refKey = (ref: { read: string; position: number }): string => `${ref.read}#${ref.position}`;
+const omittedOf = (stdout: string): string[] =>
+  stdout
+    .split('\n')
+    .flatMap((line: string) => {
+      const match = /^OMITTED (\S+) position (\d+) (\S+)$/.exec(line.trim());
+      return match === null ? [] : [`${match[1]}#${match[2]} ${match[3]}`];
+    })
+    .sort();
+const thinOf = (stdout: string): string[] => stdout.split('\n').flatMap((line: string) => /^THIN (\S+)/.exec(line.trim())?.slice(1, 2) ?? []).sort();
+
+// Per read and side, the first `cap` results marked competitor, from the saved reads and marks of the scope's reads.
+function expectedParse(name: EvCase, cap1 = 8, cap2 = 8): { reads: string[]; refs: Ref[]; omitted: Ref[] } {
+  const scopeReads = new Set(readYaml<PagePlan>(scopeFile(name)).routes.flatMap((entry: PlanEntry) => entry.reads ?? []));
+  const classes = new Map(readYaml<Marks>(marksOf(name)).marks.map((mark: Mark) => [refKey(mark), mark.class]));
+  const reads = readYaml<ReadsReport>(path.join(readRun(name), 'report.yaml')).reads.filter((entry) => entry.status === 'ok' && scopeReads.has(entry.id));
+  const sides = reads.map((entry) => {
+    const saved = readYaml<SavedRead>(path.join(readRun(name), entry.file));
+    const competitors = (page: 1 | 2): Ref[] =>
+      saved.results
+        .filter((result: SavedResult) => result.page === page && classes.get(refKey({ read: entry.id, position: result.position })) === 'competitor')
+        .map((result: SavedResult): Ref => ({ read: entry.id, position: result.position, url: `https://${result.host}${result.path}` }));
+    return { p1: competitors(1), p2: competitors(2) };
+  });
+  return {
+    reads: reads.map((entry) => entry.id),
+    refs: sides.flatMap((side) => [...side.p1.slice(0, cap1), ...side.p2.slice(0, cap2)]),
+    omitted: sides.flatMap((side) => [...side.p1.slice(cap1), ...side.p2.slice(cap2)])
+  };
+}
+
+// Copies a case's committed responses and manifests into a fresh evidence folder and builds its parse list there.
+function stageEvidence(name: EvCase, deliverables: string, project: string = name): string {
+  const out = evOut(deliverables, project);
+  fs.mkdirSync(out, { recursive: true });
+  for (const file of fs.readdirSync(evRec(name)).filter((entry: string) => RAW_FILE.test(entry))) fs.copyFileSync(path.join(evRec(name), file), path.join(out, file));
+  const listed = buildParseList(name, deliverables, project);
+  expect(listed.status, `${name} parse list: ${listed.stderr}`).toBe(0);
+  return out;
+}
+
+// Usable pages per read and side, joined here from the parse list index and the digests.
+function usableSides(list: ParseList, digests: Digest[]): Map<string, { p1: number; p2: number }> {
+  const usable = new Set(digests.filter((digest: Digest) => digest.usable).map((digest: Digest) => digest.id));
+  return new Map(
+    list.reads.map((read: string) => {
+      const count = (inSide: (position: number) => boolean): number =>
+        new Set(list.index.filter((entry: EvIndex) => entry.read === read && inSide(entry.position) && usable.has(entry.id)).map((entry: EvIndex) => entry.id)).size;
+      return [read, { p1: count((position: number) => position <= 10), p2: count((position: number) => position > 10) }];
+    })
+  );
+}
+
+// ---------- hand inputs for the counts (criterion 4) ----------
+
+const HAND_READS = { a: 'hand-a', b: 'hand-b' } as const;
+// [name, read, position, usable]; b1 is page 2 of read A and page 1 of read B.
+const HAND_PAGES: [string, string, number, boolean][] = [
+  ['a1', 'hand-a', 1, true], ['a2', 'hand-a', 2, true], ['a3', 'hand-a', 3, true], ['a4', 'hand-a', 4, true], ['a5', 'hand-a', 5, true], ['au', 'hand-a', 6, false],
+  ['b1', 'hand-a', 11, true], ['b2', 'hand-a', 12, true], ['b3', 'hand-a', 13, true], ['b4', 'hand-a', 14, true], ['b5', 'hand-a', 15, true], ['bu', 'hand-a', 16, false],
+  ['c1', 'hand-b', 1, true], ['c2', 'hand-b', 2, true], ['c3', 'hand-b', 3, true], ['b1', 'hand-b', 4, true],
+  ['d1', 'hand-b', 11, true], ['d2', 'hand-b', 12, true], ['d3', 'hand-b', 13, true], ['d4', 'hand-b', 14, true], ['d5', 'hand-b', 15, true]
+];
+const handUrl = (name: string): string => `https://hand.example/${name}`;
+const handHeading = (name: string): string => `${pageId(handUrl(name))}.1`;
+type HandTopic = { read: string; topic: string; service?: string; heading_ids: string[] };
+const handTopic = (read: string, topic: string, pages: string[], service?: string): HandTopic => ({
+  read,
+  topic,
+  ...(service === undefined ? {} : { service }),
+  heading_ids: pages.map(handHeading)
+});
+const HAND_GOOD: HandTopic[] = [
+  handTopic(HAND_READS.a, 'pricing', ['b1', 'b2', 'b3', 'au', 'bu']),
+  handTopic(HAND_READS.a, 'guarantee', ['a1', 'b1', 'b2', 'b3', 'b4', 'b5']),
+  handTopic(HAND_READS.a, 'same-day', ['b1', 'b2']),
+  handTopic(HAND_READS.a, 'termites', ['b4'], 'termite control'),
+  handTopic(HAND_READS.a, 'bedbug heat', ['b4'], 'bedbug'),
+  handTopic(HAND_READS.a, 'tick spray', ['b5'], 'ticks'),
+  handTopic(HAND_READS.a, 'bed bug info', ['b5'], 'Bed Bugs'),
+  handTopic(HAND_READS.a, 'faq', ['a2']),
+  handTopic(HAND_READS.b, 'pricing', ['b1'])
+];
+const handCounts = (topic: string, u1: number, u2: number, winners: number, page2: number, flags: Partial<Pick<TopicCounts, 'punished' | 'inconclusive' | 'not_offered'>> = {}): TopicCounts => ({
+  topic,
+  usable_page1: u1,
+  usable_page2: u2,
+  winners_with: winners,
+  page2_with: page2,
+  punished: flags.punished ?? false,
+  inconclusive: flags.inconclusive ?? false,
+  not_offered: flags.not_offered ?? false
+});
+
+// Writes the hand parse list, digests and business folder; returns the paths count-topics needs.
+function handEvidence(label: string): { deliverables: string; business: string; topics: (entries: object[]) => string } {
+  const deliverables = tempDir(label);
+  const out = evOut(deliverables, 'hand');
+  const names = [...new Set(HAND_PAGES.map(([name]) => name))];
+  const usable = new Map(HAND_PAGES.map(([name, , , ok]) => [name, ok]));
+  writeYaml(path.join(out, 'parse-list.yaml'), {
+    reads: [HAND_READS.a, HAND_READS.b],
+    pages: names.map((name: string) => ({ id: pageId(handUrl(name)), url: handUrl(name) })),
+    index: HAND_PAGES.map(([name, read, position]) => ({ id: pageId(handUrl(name)), read, position, mark: 'competitor' }))
+  });
+  const digests: Digest[] = names
+    .map((name: string): Digest => ({
+      id: pageId(handUrl(name)),
+      headings: [{ id: handHeading(name), text: `Heading of ${name}`, level: 2, words: usable.get(name) ? 40 : 0 }],
+      excerpt: usable.get(name) ? `Text of ${name}.` : '',
+      flags: { question: false, steps: false, table: false, price: false },
+      usable: usable.get(name)!
+    }))
+    .sort((x: Digest, y: Digest) => x.id.localeCompare(y.id));
+  writeYaml(path.join(out, 'digests.yaml'), { digests });
+  const business = path.join(deliverables, 'business');
+  fs.mkdirSync(path.join(business, 'services'), { recursive: true });
+  fs.writeFileSync(path.join(business, 'services', 'bed-bugs.md'), '# Bed Bugs\n', 'utf8');
+  fs.writeFileSync(path.join(business, 'services', 'mice.md'), '# Mice\n', 'utf8');
+  writeYaml(path.join(business, 'facts', 'services.yaml'), { never_page: ['ticks'], aliases: { 'bed-bugs': ['bedbug'] } });
+  let maps = 0;
+  return {
+    deliverables,
+    business,
+    topics: (entries: object[]): string => {
+      maps += 1;
+      const file = path.join(deliverables, `topic-map-${maps}.yaml`);
+      writeYaml(file, { topics: entries });
+      return file;
+    }
+  };
+}
+const countsOf = (deliverables: string): CountsFile => readYaml<CountsFile>(path.join(evOut(deliverables, 'hand'), 'counts.yaml'));
+const topicOf = (counts: CountsFile, read: string, topic: string): TopicCounts | undefined =>
+  counts.reads.find((entry) => entry.read === read)?.topics.find((entry: TopicCounts) => entry.topic === topic);
+
+describe('stage 5: evidence', () => {
+  test('[we-c1] the Buffalo parse list holds each read\'s marked competitors per side up to the cap, each URL once with every reference, and logs the omitted ranks (criterion 1)', () => {
+    const deliverables = tempDir('ev-c1');
+    const result = buildParseList('buffalo', deliverables);
+    expect(result.status, result.stderr).toBe(0);
+    const out = evOut(deliverables, 'buffalo');
+    const list = readYaml<ParseList>(path.join(out, 'parse-list.yaml'));
+    const expected = expectedParse('buffalo');
+    expect(expected.reads).toHaveLength(BUFFALO_OFFICE_READS);
+    expect(expected.refs).toHaveLength(94);
+    expect(list.reads).toEqual(expected.reads);
+    const urls = [...new Set(expected.refs.map((ref: Ref) => ref.url))].sort();
+    expect(urls.length, 'Buffalo reads share pages').toBeLessThan(expected.refs.length);
+    expect(list.pages.map((page) => page.url).sort(), 'each URL once').toEqual(urls);
+    for (const page of list.pages) expect(page.id, page.url).toBe(pageId(page.url));
+    const urlOf = new Map(list.pages.map((page) => [page.id, page.url]));
+    const refs = (entries: Ref[]): string[] => entries.map((ref: Ref) => `${refKey(ref)} ${ref.url}`).sort();
+    expect(refs(list.index.map((entry: EvIndex) => ({ read: entry.read, position: entry.position, url: urlOf.get(entry.id)! }))), 'every read and position reference').toEqual(refs(expected.refs));
+    expect(list.index.every((entry: EvIndex) => entry.mark === 'competitor')).toBe(true);
+    const mouse = 'buffalo-new-york-united-states--mouse-exterminator-near-me';
+    const mouseIndex = list.index.filter((entry: EvIndex) => entry.read === mouse);
+    expect(mouseIndex.filter((entry: EvIndex) => entry.position > 10), 'page-2 cap').toHaveLength(8);
+    expect(mouseIndex.filter((entry: EvIndex) => entry.position <= 10), 'page 1 untouched by the page-2 cap').toHaveLength(4);
+    const tasks = JSON.parse(fs.readFileSync(path.join(out, 'content-parsing-tasks.json'), 'utf8')) as { url: string }[];
+    expect(tasks).toEqual(list.pages.map((page) => ({ url: page.url })));
+    expect(expected.omitted.map((ref: Ref) => ref.read)).toEqual([mouse]);
+    expect(omittedOf(result.stdout), 'run log names the omitted ranks').toEqual(refs(expected.omitted));
+    expect(list).toEqual(readYaml<ParseList>(path.join(evRec('buffalo'), 'parse-list.yaml')));
+    expect(tasks).toEqual(JSON.parse(fs.readFileSync(path.join(evRec('buffalo'), 'content-parsing-tasks.json'), 'utf8')));
+  });
+
+  test('[we-c2] a read with an unmarked saved position is refused naming the read, and nothing is written (criterion 2)', () => {
+    const deliverables = tempDir('ev-c2');
+    const read = 'buffalo-new-york-united-states--ant-exterminator';
+    const marks = readYaml<Marks>(marksOf('buffalo')).marks;
+    const dropped = marks.find((mark: Mark) => mark.read === read && mark.position > 10)!;
+    const file = path.join(deliverables, 'competitors.yaml');
+    writeYaml(file, { marks: marks.filter((mark: Mark) => mark !== dropped) });
+    const result = buildParseList('buffalo', deliverables, 'buffalo', [], file);
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('MARKS_INVALID');
+    expect(result.stderr).toContain(`${read}#${dropped.position}`);
+    const out = evOut(deliverables, 'buffalo');
+    expect(fs.existsSync(out) ? fs.readdirSync(out) : [], 'no file written').toEqual([]);
+  });
+
+  test('[we-c3] the recorded Buffalo responses replay at $0 and give digests with the listed fields, opaque sorted ids and no rank (criterion 3)', () => {
+    const deliverables = tempDir('ev-c3');
+    const out = stageEvidence('buffalo', deliverables);
+    const list = readYaml<ParseList>(path.join(out, 'parse-list.yaml'));
+    const rows = fs
+      .readdirSync(evRec('buffalo'))
+      .filter((file: string) => file.startsWith('manifest-'))
+      .flatMap((file: string) => (JSON.parse(fs.readFileSync(path.join(evRec('buffalo'), file), 'utf8')) as { tasks: ManifestRow[] }).tasks);
+    const answered = rows.filter((row: ManifestRow) => row.state === 'answered').map((row: ManifestRow) => row.fingerprint);
+    const vendorFailed = rows.filter((row: ManifestRow) => row.state === 'failed' && row.task_status !== undefined).map((row: ManifestRow) => row.fingerprint);
+    expect(new Set(answered).size, 'each page answered once').toBe(answered.length);
+    expect([...new Set([...answered, ...vendorFailed])].sort(), 'the recording covers the parse list').toEqual(list.pages.map((page) => page.id).sort());
+
+    const replay = tempDir('ev-c3-replay');
+    fs.copyFileSync(path.join(out, 'content-parsing-tasks.json'), path.join(replay, 'content-parsing-tasks.json'));
+    for (const id of answered) fs.copyFileSync(path.join(out, `content-parsing-${id}.json`), path.join(replay, `content-parsing-${id}.json`));
+    const fetched = spawnSync(
+      'bun',
+      [path.join(ROOT, 'integrations', '_runner.ts'), 'dataforseo', 'content-parsing', '--input', path.join(replay, 'content-parsing-tasks.json'), '--out', replay, '--max-cost', '0.01'],
+      { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DATAFORSEO_LOGIN: 'replay', DATAFORSEO_PASSWORD: 'replay' } }
+    );
+    if (vendorFailed.length === 0) {
+      expect(fetched.status, fetched.stderr).toBe(0);
+      expect(JSON.parse(fetched.stdout) as { reused: number; answered: number; spent: number }).toMatchObject({ reused: list.pages.length, answered: 0, spent: 0 });
+    }
+
+    const result = buildDigests(deliverables, 'buffalo');
+    expect(result.status, result.stderr).toBe(0);
+    const digests = readYaml<{ digests: Digest[] }>(path.join(out, 'digests.yaml')).digests;
+    expect(digests.map((digest: Digest) => digest.id), 'one digest per page, sorted by id').toEqual(list.pages.map((page) => page.id).sort());
+    const excerptChars = (JSON.parse(fs.readFileSync(WF_DEFAULTS, 'utf8')) as Defaults).excerpt_chars.value;
+    for (const digest of digests) {
+      expect(Object.keys(digest).sort()).toEqual(['excerpt', 'flags', 'headings', 'id', 'usable']);
+      expect(Object.keys(digest.flags).sort()).toEqual(['price', 'question', 'steps', 'table']);
+      for (const heading of digest.headings) {
+        expect(Object.keys(heading).sort()).toEqual(['id', 'level', 'text', 'words']);
+        expect(heading.id.startsWith(`${digest.id}.`), heading.id).toBe(true);
+      }
+      expect(digest.excerpt.length).toBeLessThanOrEqual(excerptChars);
+    }
+    expect(digests.some((digest: Digest) => digest.usable)).toBe(true);
+    const leaked = keysDeep(digests).filter((key: string) => ['position', 'mark', 'read'].includes(key));
+    expect(leaked, 'no rank or mark in the model-read digest').toEqual([]);
+    expect(digests).toEqual(readYaml<{ digests: Digest[] }>(path.join(evRec('buffalo'), 'digests.yaml')).digests);
+    const reads = readYaml<ReadCountsFile>(path.join(out, 'reads.yaml')).reads;
+    const sides = usableSides(list, digests);
+    expect(reads.map((entry) => [entry.read, entry.usable_page1, entry.usable_page2])).toEqual(list.reads.map((read: string) => [read, sides.get(read)!.p1, sides.get(read)!.p2]));
+    expect(reads).toEqual(readYaml<ReadCountsFile>(path.join(evRec('buffalo'), 'reads.yaml')).reads);
+  });
+
+  test('[we-c3a] a page whose parse holds no main content is not usable, a vendor-failed page is not usable, and a missing response is refused (criterion 3)', () => {
+    const recorded = readYaml<{ digests: Digest[] }>(path.join(evRec('buffalo'), 'digests.yaml')).digests;
+    const source = recorded.find((digest: Digest) => digest.usable)!;
+    const body = JSON.parse(fs.readFileSync(path.join(evRec('buffalo'), `content-parsing-${source.id}.json`), 'utf8')) as {
+      tasks: { result: { items: { page_content: { main_topic: unknown[] } }[] | null }[] }[];
+    };
+    const noMain = structuredClone(body);
+    noMain.tasks[0]!.result[0]!.items![0]!.page_content.main_topic = [];
+    const noItems = structuredClone(body);
+    noItems.tasks[0]!.result[0]!.items = null;
+    const pages = { control: handUrl('control'), noMain: handUrl('no-main'), noItems: handUrl('no-items'), failed: handUrl('vendor-failed'), missing: handUrl('missing') };
+    const stage = (label: string, urls: string[]): { deliverables: string; out: string } => {
+      const deliverables = tempDir(label);
+      const out = evOut(deliverables, 'hand');
+      writeYaml(path.join(out, 'parse-list.yaml'), {
+        reads: ['hand-a'],
+        pages: urls.map((url: string) => ({ id: pageId(url), url })),
+        index: urls.map((url: string, index: number) => ({ id: pageId(url), read: 'hand-a', position: index + 1, mark: 'competitor' }))
+      });
+      fs.writeFileSync(path.join(out, `content-parsing-${pageId(pages.control)}.json`), JSON.stringify(body), 'utf8');
+      fs.writeFileSync(path.join(out, `content-parsing-${pageId(pages.noMain)}.json`), JSON.stringify(noMain), 'utf8');
+      fs.writeFileSync(path.join(out, `content-parsing-${pageId(pages.noItems)}.json`), JSON.stringify(noItems), 'utf8');
+      fs.writeFileSync(
+        path.join(out, 'manifest-20261117T000000Z-hand.json'),
+        JSON.stringify({
+          integration: 'dataforseo',
+          profile: 'local',
+          created: '2026-11-17T00:00:00.000Z',
+          totals: { spent: 0, highest_single_cost: null, cost_state: 'exact' },
+          tasks: [{ task: { url: pages.failed }, endpoint: CP_ENDPOINT, fingerprint: pageId(pages.failed), state: 'failed', cost: 0, attempts: [], task_status: 40501, error: 'task 40501 hand' }]
+        }),
+        'utf8'
+      );
+      return { deliverables, out };
+    };
+    const ok = stage('ev-c3a', [pages.control, pages.noMain, pages.noItems, pages.failed]);
+    const result = buildDigests(ok.deliverables, 'hand');
+    expect(result.status, result.stderr).toBe(0);
+    const usable = new Map(readYaml<{ digests: Digest[] }>(path.join(ok.out, 'digests.yaml')).digests.map((digest: Digest) => [digest.id, digest.usable]));
+    expect(usable.get(pageId(pages.control)), 'control').toBe(true);
+    expect(usable.get(pageId(pages.noMain)), 'no main content').toBe(false);
+    expect(usable.get(pageId(pages.noItems)), 'no items').toBe(false);
+    expect(usable.get(pageId(pages.failed)), 'vendor-failed').toBe(false);
+
+    const missing = stage('ev-c3a-missing', [pages.control, pages.missing]);
+    const refused = buildDigests(missing.deliverables, 'hand');
+    expect(refused.status, refused.stderr).toBe(1);
+    expect(refused.stderr).toContain('RESPONSE_MISSING');
+    expect(refused.stderr).toContain(pages.missing);
+    expect(fs.existsSync(path.join(missing.out, 'digests.yaml')), 'no digests written').toBe(false);
+  });
+
+  test('[we-c4] the counts mark punished only when all three thresholds hold, inconclusive below the floor, and not_offered by the record rule (criterion 4)', () => {
+    const hand = handEvidence('ev-c4');
+    const result = countTopics(hand.deliverables, 'hand', hand.topics(HAND_GOOD), hand.business, 'local');
+    expect(result.status, result.stderr).toBe(0);
+    const counts = countsOf(hand.deliverables);
+    const a = HAND_READS.a;
+    expect(topicOf(counts, a, 'pricing'), 'all three hold at the exact boundary 3/5; unusable pages ignored').toEqual(handCounts('pricing', 5, 5, 0, 3, { punished: true }));
+    expect(topicOf(counts, a, 'guarantee'), 'one winner').toEqual(handCounts('guarantee', 5, 5, 1, 5));
+    expect(topicOf(counts, a, 'same-day'), 'page-2 share 2/5').toEqual(handCounts('same-day', 5, 5, 0, 2));
+    expect(topicOf(counts, HAND_READS.b, 'pricing'), 'read B: b1 counts on its own page 1, 4 usable winners').toEqual(handCounts('pricing', 4, 5, 1, 0, { inconclusive: true }));
+    expect(topicOf(counts, a, 'termites'), 'service with no record offering').toEqual(handCounts('termites', 5, 5, 0, 1, { not_offered: true }));
+    expect(topicOf(counts, a, 'bedbug heat'), 'alias of a record offering').toEqual(handCounts('bedbug heat', 5, 5, 0, 1));
+    expect(topicOf(counts, a, 'tick spray'), 'never_page service with no record').toEqual(handCounts('tick spray', 5, 5, 0, 1));
+    expect(topicOf(counts, a, 'bed bug info'), 'record name').toEqual(handCounts('bed bug info', 5, 5, 0, 1));
+    expect(topicOf(counts, a, 'faq'), 'no service').toEqual(handCounts('faq', 5, 5, 1, 0));
+
+    const otherRead = handTopic(a, 'stray', ['d1']);
+    const unknownHeading = { read: a, topic: 'ghost', heading_ids: [`${pageId(handUrl('a1'))}.9`] };
+    const unknownKey = { ...handTopic(a, 'weighted', ['a1']), weight: 2 };
+    for (const [label, entry, names] of [
+      ['heading of another read', otherRead, [a, handHeading('d1')]],
+      ['unknown heading', unknownHeading, [a, unknownHeading.heading_ids[0]!]],
+      ['unknown key', unknownKey, ['weight', 'wireframe evidence']]
+    ] as [string, object, string[]][]) {
+      const bad = handEvidence(`ev-c4-${label.replace(/ /g, '-')}`);
+      const refused = countTopics(bad.deliverables, 'hand', bad.topics([entry]), bad.business, 'local');
+      expect(refused.status, `${label}: ${refused.stderr}`).toBe(1);
+      expect(refused.stderr, label).toContain('TOPIC_MAP_INVALID');
+      for (const name of names) expect(refused.stderr, label).toContain(name);
+      expect(fs.existsSync(path.join(evOut(bad.deliverables, 'hand'), 'counts.yaml')), `${label}: no counts written`).toBe(false);
+    }
+  });
+
+  test('[we-c5] every threshold and cap comes from wireframe-defaults.json with its source, a change changes the outcome, and a cap below the floor is refused (criterion 5)', () => {
+    const defaults = JSON.parse(fs.readFileSync(WF_DEFAULTS, 'utf8')) as Defaults;
+    expect(Object.keys(defaults).sort()).toEqual([...DEFAULT_KEYS].sort());
+    for (const key of DEFAULT_KEYS) {
+      expect(Object.keys(defaults[key]).sort(), key).toEqual(['source', 'value']);
+      expect(typeof defaults[key].value, key).toBe('number');
+      expect(defaults[key].source.trim().length, key).toBeGreaterThan(0);
+    }
+
+    const capped = tempDir('ev-c5-cap');
+    const cap2 = buildParseList('buffalo', capped, 'buffalo', ['--defaults', writeDefaults(capped, { parse_cap_page2: 7 })]);
+    expect(cap2.status, cap2.stderr).toBe(0);
+    const expected7 = expectedParse('buffalo', 8, 7).omitted;
+    expect(expected7).toHaveLength(4);
+    expect(omittedOf(cap2.stdout)).toEqual(expected7.map((ref: Ref) => `${refKey(ref)} ${ref.url}`).sort());
+
+    for (const key of ['parse_cap_page1', 'parse_cap_page2'] as const) {
+      const dir = tempDir(`ev-c5-${key}`);
+      const refused = buildParseList('buffalo', dir, 'buffalo', ['--defaults', writeDefaults(dir, { [key]: 4 })]);
+      expect(refused.status, `${key}: ${refused.stderr}`).toBe(1);
+      expect(refused.stderr).toContain('DEFAULTS_INVALID');
+      expect(refused.stderr).toContain(key);
+      expect(refused.stderr).toContain('punish_min_usable_side');
+      const out = evOut(dir, 'buffalo');
+      expect(fs.existsSync(out) ? fs.readdirSync(out) : [], `${key}: no file written`).toEqual([]);
+    }
+
+    for (const [change, expected] of [
+      [{ punish_min_usable_side: 6 }, handCounts('pricing', 5, 5, 0, 3, { inconclusive: true })],
+      [{ punish_page2_share: 0.7 }, handCounts('pricing', 5, 5, 0, 3)]
+    ] as [Partial<Record<DefaultKey, number>>, TopicCounts][]) {
+      const hand = handEvidence('ev-c5-counts');
+      const result = countTopics(hand.deliverables, 'hand', hand.topics(HAND_GOOD), hand.business, 'local', ['--defaults', writeDefaults(hand.deliverables, change)]);
+      expect(result.status, result.stderr).toBe(0);
+      expect(topicOf(countsOf(hand.deliverables), HAND_READS.a, 'pricing'), JSON.stringify(change)).toEqual(expected);
+    }
+
+    const committed = tempDir('ev-c5-thin');
+    const out = stageEvidence('buffalo', committed);
+    const digested = buildDigests(committed, 'buffalo');
+    expect(digested.status, digested.stderr).toBe(0);
+    const list = readYaml<ParseList>(path.join(out, 'parse-list.yaml'));
+    const sides = usableSides(list, readYaml<{ digests: Digest[] }>(path.join(out, 'digests.yaml')).digests);
+    const thinMin = defaults.thin_min_usable_page1.value;
+    expect(thinOf(digested.stdout), 'THIN lines at the committed value').toEqual(list.reads.filter((read: string) => sides.get(read)!.p1 < thinMin).sort());
+    for (const read of list.reads) expect(defaults.thin_min_usable_page1.source, 'source cites the Buffalo recorded counts').toContain(`${read} ${sides.get(read)!.p1}`);
+    const raised = tempDir('ev-c5-thin-raised');
+    stageEvidence('buffalo', raised);
+    const highest = Math.max(...[...sides.values()].map((side) => side.p1));
+    const thinAll = buildDigests(raised, 'buffalo', ['--defaults', writeDefaults(raised, { thin_min_usable_page1: highest + 1 })]);
+    expect(thinAll.status, thinAll.stderr).toBe(0);
+    expect(thinOf(thinAll.stdout), 'every read thin above the highest count').toEqual([...list.reads].sort());
+
+    const short = tempDir('ev-c5-excerpt');
+    const shortOut = stageEvidence('buffalo', short);
+    const excerpted = buildDigests(short, 'buffalo', ['--defaults', writeDefaults(short, { excerpt_chars: 50 })]);
+    expect(excerpted.status, excerpted.stderr).toBe(0);
+    const excerpts = readYaml<{ digests: Digest[] }>(path.join(shortOut, 'digests.yaml')).digests.map((digest: Digest) => digest.excerpt);
+    expect(excerpts.every((excerpt: string) => excerpt.length <= 50)).toBe(true);
+    expect(readYaml<{ digests: Digest[] }>(path.join(evRec('buffalo'), 'digests.yaml')).digests.some((digest: Digest) => digest.excerpt.length > 50), 'the committed excerpts are longer').toBe(true);
+  });
+
+  test('[we-c6] one national and one e-commerce read give a parse list, digests and counts from committed marks and one recorded batch each (criterion 6)', () => {
+    for (const name of ['national', 'ecommerce'] as const) {
+      const deliverables = tempDir(`ev-c6-${name}`);
+      const out = stageEvidence(name, deliverables);
+      const list = readYaml<ParseList>(path.join(out, 'parse-list.yaml'));
+      expect(list.reads, name).toHaveLength(1);
+      expect(list, name).toEqual(readYaml<ParseList>(path.join(evRec(name), 'parse-list.yaml')));
+      expect(fs.readdirSync(evRec(name)).filter((file: string) => file.startsWith('manifest-')), `${name}: one recorded batch`).toHaveLength(1);
+      const digested = buildDigests(deliverables, name);
+      expect(digested.status, `${name}: ${digested.stderr}`).toBe(0);
+      expect(readYaml<{ digests: Digest[] }>(path.join(out, 'digests.yaml')), name).toEqual(readYaml<{ digests: Digest[] }>(path.join(evRec(name), 'digests.yaml')));
+      expect(readYaml<ReadCountsFile>(path.join(out, 'reads.yaml')), name).toEqual(readYaml<ReadCountsFile>(path.join(evRec(name), 'reads.yaml')));
+      const counted = countTopics(deliverables, name, path.join(evRec(name), 'topic-map.yaml'), CASES[name].business, CASES[name].route);
+      expect(counted.status, `${name}: ${counted.stderr}`).toBe(0);
+      const counts = readYaml<CountsFile>(path.join(out, 'counts.yaml'));
+      expect(counts, name).toEqual(readYaml<CountsFile>(path.join(evRec(name), 'counts.yaml')));
+      expect(counts.reads.map((entry) => entry.read), name).toEqual(list.reads);
+      expect(counts.reads.every((entry) => entry.topics.length > 0), name).toBe(true);
+    }
+  });
+
+  test('[we-c6a] the committed Buffalo scope is the page plan cut to the Buffalo office reads, its read-less pages and its geo pages (criterion 6a)', () => {
+    const scope = readYaml<PagePlan>(scopeFile('buffalo'));
+    expect(scope).toEqual(scopeOf('buffalo'));
+    const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    const readsPlan = readYaml<ReadsPlan>(path.join(readRun('buffalo'), 'reads-plan.yaml'));
+    const officeReads = readsPlan.reads.filter((read: PlannedRead) => read.office === 'buffalo-ny').map((read: PlannedRead) => read.id);
+    expect(officeReads).toHaveLength(BUFFALO_OFFICE_READS);
+    expect(scope.routes).toHaveLength(42);
+    expect([...new Set(scope.routes.flatMap((entry: PlanEntry) => entry.reads ?? []))].sort(), 'every Buffalo office read and no other').toEqual([...officeReads].sort());
+    const geo = (entries: PlanEntry[]): PlanEntry[] => entries.filter((entry: PlanEntry) => entry.page_role === 'geo_area' && entry.office === 'buffalo-ny');
+    expect(geo(scope.routes)).toHaveLength(16);
+    expect(geo(scope.routes)).toEqual(geo(plan.routes));
+    const home = readsPlan.reads.find((read: PlannedRead) => read.office === 'buffalo-ny' && read.pages.includes('city/buffalo'))!.id;
+    for (const entry of geo(scope.routes)) expect(entry.reads, entry.route).toEqual([home]);
+    expect(scope.routes.filter((entry: PlanEntry) => entry.reads === undefined).flatMap((entry: PlanEntry) => entry.pages ?? []).sort(), 'read-less pages').toEqual([
+      'city/buffalo/flies',
+      'city/buffalo/ticks',
+      'service/flies',
+      'service/ticks'
+    ]);
+    const list = readYaml<ParseList>(path.join(evRec('buffalo'), 'parse-list.yaml'));
+    expect(list.reads, 'geo and read-less pages add no read').toEqual(expectedParse('buffalo').reads);
+    for (const name of ['national', 'ecommerce'] as const) {
+      expect(readYaml<PagePlan>(scopeFile(name)), name).toEqual(scopeOf(name));
+      expect(new Set(readYaml<PagePlan>(scopeFile(name)).routes.flatMap((entry: PlanEntry) => entry.reads ?? [])).size, name).toBe(1);
+    }
+  });
+
+  test('[we-c7] the evidence stage is listed as real and replays on the Buffalo scope and both synthetic fixtures (criterion 7)', () => {
+    const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string; provenance: string }[] };
+    expect(table.stages[4]).toMatchObject({ n: 5, name: 'evidence', mode: 'real' });
+    expect(table.stages[4]!.provenance).toContain('wireframe-evidence');
+    for (const name of EV_CASES) {
+      const deliverables = tempDir(`ev-c7-${name}`);
+      const out = stageEvidence(name, deliverables);
+      const digested = buildDigests(deliverables, name);
+      expect(digested.status, `${name}: ${digested.stderr}`).toBe(0);
+      const counted = countTopics(deliverables, name, path.join(evRec(name), 'topic-map.yaml'), CASES[name].business, CASES[name].route);
+      expect(counted.status, `${name}: ${counted.stderr}`).toBe(0);
+      for (const file of ['parse-list.yaml', 'digests.yaml', 'reads.yaml', 'counts.yaml']) {
+        expect(readYaml<object>(path.join(out, file)), `${name} ${file}`).toEqual(readYaml<object>(path.join(evRec(name), file)));
+      }
+      const checked = wf('check-evidence.ts', target(deliverables, name));
+      expect(checked.status, `${name}: ${checked.stderr}`).toBe(0);
+    }
+  });
+
+  test('[we-c8] evidence YAML sits under deliverables/architecture/evidence/<project>/, refuses one unknown key naming wireframe evidence, and vendor keys outside the shape still parse (criterion 8)', () => {
+    const deliverables = tempDir('ev-c8');
+    const out = stageEvidence('national', deliverables, 'p');
+    expect(buildDigests(deliverables, 'p').status).toBe(0);
+    const counted = countTopics(deliverables, 'p', path.join(evRec('national'), 'topic-map.yaml'), CASES.national.business, CASES.national.route);
+    expect(counted.status, counted.stderr).toBe(0);
+    const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
+    const written = walk(deliverables);
+    expect(written.filter((file: string) => path.dirname(file) !== out), 'nothing outside the evidence folder').toEqual([]);
+    for (const file of ['parse-list.yaml', 'digests.yaml', 'reads.yaml', 'counts.yaml']) expect(written, file).toContain(path.join(out, file));
+    const control = wf('check-evidence.ts', target(deliverables, 'p'));
+    expect(control.status, control.stderr).toBe(0);
+
+    const planted: [string, (value: Record<string, unknown>) => void, string][] = [
+      ['parse-list.yaml', (value) => { value.extra_key = 1; }, 'extra_key'],
+      ['digests.yaml', (value) => { value.extra_key = 1; }, 'extra_key'],
+      ['digests.yaml', (value) => { ((value.digests as Digest[])[0]!.headings[0] as unknown as Record<string, unknown>).nested_key = 1; }, 'nested_key'],
+      ['reads.yaml', (value) => { value.extra_key = 1; }, 'extra_key'],
+      ['counts.yaml', (value) => { value.extra_key = 1; }, 'extra_key']
+    ];
+    for (const [file, plant, key] of planted) {
+      const copy = tempDir('ev-c8-key');
+      const copyOut = evOut(copy, 'p');
+      fs.mkdirSync(copyOut, { recursive: true });
+      for (const entry of fs.readdirSync(out)) fs.copyFileSync(path.join(out, entry), path.join(copyOut, entry));
+      const value = readYaml<Record<string, unknown>>(path.join(copyOut, file));
+      plant(value);
+      writeYaml(path.join(copyOut, file), value);
+      const refused = wf('check-evidence.ts', target(copy, 'p'));
+      expect(refused.status, `${file} ${key}: ${refused.stderr}`).toBe(1);
+      for (const name of [file, key, 'wireframe evidence']) expect(refused.stderr, `${file} ${key}`).toContain(name);
+    }
+
+    const vendor = tempDir('ev-c8-vendor');
+    const vendorOut = stageEvidence('national', vendor, 'p');
+    const usable = readYaml<{ digests: Digest[] }>(path.join(evRec('national'), 'digests.yaml')).digests.find((digest: Digest) => digest.usable)!;
+    const file = path.join(vendorOut, `content-parsing-${usable.id}.json`);
+    const body = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+      vendor_top?: number;
+      tasks: { vendor_task?: number; result: { items: { vendor_item?: number; page_content: { vendor_content?: number; main_topic: Record<string, unknown>[] } }[] }[] }[];
+    };
+    body.vendor_top = 1;
+    body.tasks[0]!.vendor_task = 1;
+    const item = body.tasks[0]!.result[0]!.items[0]!;
+    item.vendor_item = 1;
+    item.page_content.vendor_content = 1;
+    item.page_content.main_topic[0]!.vendor_heading = 1;
+    fs.writeFileSync(file, JSON.stringify(body), 'utf8');
+    const digested = buildDigests(vendor, 'p');
+    expect(digested.status, digested.stderr).toBe(0);
+    expect(readYaml<{ digests: Digest[] }>(path.join(vendorOut, 'digests.yaml'))).toEqual(readYaml<{ digests: Digest[] }>(path.join(evRec('national'), 'digests.yaml')));
   });
 });
