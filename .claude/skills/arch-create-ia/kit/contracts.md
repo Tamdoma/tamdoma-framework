@@ -13,13 +13,12 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 | Type | Emoji | Description |
 |------|-------|-------------|
 | HOME | 🏠 | Root page ("/") |
-| CUSTOM | 📂 | Hub/landing pages (5-7 max; exception: may exceed if `category_hub_pages = true`) |
-| LOCATION | 📍 | Physical location pages (PLB) |
-| SERVICE-AREA | 📍 | County/region geo-targeted pages (SAB) |
-| SERVICE | 🔧 | Individual service pages |
-| SERVICE-LOCATION | 🔧 | Service + city combo (PLB) |
-| SERVICE-AREA-COMBO | 🔧 | Service + county combo (SAB) |
-| SECONDARY | 📄 | Utility pages (privacy, terms, contact) |
+| CUSTOM | 📂 | Hub pages, About, Contact (5-7 max; exception: may exceed if `category_hub_pages = true`) |
+| LOCATION | 📍 | Office landing page (GBP landing page) |
+| SERVICE-AREA | 📍 | Geo area page under its office landing page |
+| SERVICE | 🔧 | Service hub page |
+| SERVICE-LOCATION | 🔧 | Service in one office city |
+| SECONDARY | 📄 | Utility pages (privacy, terms) |
 
 ### National Scope
 
@@ -53,7 +52,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 | 🏠 | HOME | All |
 | 📂 | CUSTOM | All |
 | 📍 | LOCATION, SERVICE-AREA | Local |
-| 🔧 | SERVICE, SERVICE-LOCATION, SERVICE-AREA-COMBO | Local |
+| 🔧 | SERVICE, SERVICE-LOCATION | Local |
 | 💡 | SOLUTION | National |
 | 🏭 | INDUSTRY | National |
 | 📚 | RESOURCE | National |
@@ -69,7 +68,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 
 ### Count
 
-A level is a non-empty path segment. Home `/` is 0 levels. A URL has at most 2 levels. Query, fragment and trailing slash add nothing to the count. Routes keep the spelling the project's URL policy serves (see Site Tree Format Specification).
+A level is a non-empty path segment. Home `/` is 0 levels. A URL has at most 2 levels. One exception: a geo page under an office location may sit at `/locations/<location-slug>/<area-slug>/` (3 levels). Query, fragment and trailing slash add nothing to the count. Routes keep the spelling the project's URL policy serves (see Site Tree Format Specification).
 
 ### Where It Applies
 
@@ -84,6 +83,8 @@ Name every kept route in the IA's Handoff Notes **Decisions**, so a later target
 ### Patterns per Scope
 
 **Local**
+- An office landing page keeps the live URL the business records list, else `/locations/<city-slug>`. A single-city site uses `/` as its landing page.
+- A geo page is `<landing route>/<area-slug>` (the 3-level exception above).
 - `/services` is a one-segment hub page with nothing under it in the path.
 - Every main service sits at root: `/<service>`.
 - Category hubs sit at root `/<category>` and stay opt-in (`category_hub_pages` default false). A category hub's specialised child may sit at `/<category>/<child>`.
@@ -108,13 +109,14 @@ Name every kept route in the IA's Handoff Notes **Decisions**, so a later target
 
 ### Worked Examples
 
-Local (PLB):
+Local (two office towns):
 
 ```
 🏠 Home | / | HOME | CUSTOM | "med spa new jersey"
 ├── 📂 Locations | /locations | CUSTOM | CUSTOM | "med spa locations"
-│   ├── 📍 Summit NJ | /locations/summit-nj | LOCATION | LOCATION | "med spa summit nj"
-│   └── 📍 Morristown NJ | /locations/morristown-nj | LOCATION | LOCATION | "med spa morristown nj"
+│   ├── 📍 Summit NJ | /locations/summit-nj | LOCATION | LOCATION | "med spa new jersey summit"
+│   │   └── 📍 Chatham | /locations/summit-nj/chatham | SERVICE-AREA | SERVICE-AREA | "med spa new jersey chatham"
+│   └── 📍 Morristown NJ | /locations/morristown-nj | LOCATION | LOCATION | "med spa new jersey morristown"
 ├── 📂 Services | /services | CUSTOM | CUSTOM | "med spa services"
 │   ├── 🔧 Botox | /botox | SERVICE | SERVICE | "botox treatments"
 │   │   ├── 🔧 Botox in Morristown | /botox/morristown-nj | SERVICE-LOCATION | SERVICE-LOCATION | "botox morristown nj"
@@ -164,11 +166,8 @@ E-commerce:
 
 ## Navigation Ordering Rules
 
-### Local — PLB
-1. Home → 2. **Locations** (TOP PRIORITY) → 3. Services → 4. About → 5. Contact
-
-### Local — SAB
-1. Home → 2. **Service Areas** (TOP PRIORITY) → 3. Services → 4. About → 5. Contact
+### Local
+1. Home → 2. **Locations** (TOP PRIORITY, omitted when the site has one office city) → 3. Services → 4. About → 5. Contact
 
 ### National — B2B
 1. Home → 2. **Solutions/Products** → 3. Industries → 4. Resources → 5. Pricing → 6. About → 7. Contact/Demo
@@ -227,6 +226,14 @@ Routes are written in the form the project's URL policy serves (the `fileUrl` fo
 - A noindex page carries `-`.
 - Write every page's keyword in one pass. Then read all keywords as one list and fix any two rows that claim the same query: give the query to the page that answers it, and give the other page the query it answers itself.
 
+### Keyword Cells
+
+- `/` holds `phrases.yaml` `homepage.term`.
+- A city landing page holds the homepage term plus the city name. A geo page holds the homepage term plus the area name.
+- A city service page holds its head term plus the city name, unless its `city_phrase` is true or the term already names the city.
+- Hub and offering pages hold their bare query.
+- When the homepage term is also an offering's query, exactly one of the two rows holds it and the other takes another phrase. Name the choice in Handoff Notes **Decisions**.
+
 ### pageType Values
 
 - `CUSTOM` — Bespoke composition; unique layout per page
@@ -254,3 +261,50 @@ Routes are written in the form the project's URL policy serves (the `fileUrl` fo
 - Indent child nodes with proper spacing to align with parent
 - All pages at same depth level should align vertically
 - Every page has exactly five columns: Name | URL | TYPE | pageType | Keyword
+
+## Page Plan
+
+`page-plan.yaml` is `{routes: [entry]}`, one entry per tree row, in tree order. Keys are strict: no other key is allowed at any depth.
+
+| Key | Holds | Present on |
+|-----|-------|------------|
+| `route` | The tree row's route | Every entry |
+| `page_role` | One role from the table below | Required on local, optional on national and e-commerce |
+| `pages` | `phrases.yaml` page keys the route answers | Routes that answer page keys |
+| `services` | `phrases.yaml` services the route covers | Routes that cover services |
+| `reads` | Competition read ids behind the route | Routes with a read |
+| `offices` | `[{office, office_type}]`, `office_type` from `facts/gbp-profiles.yaml` | `gbp_landing_page` only |
+| `locks` | `[topic]`: the offices' secondary GBP categories in record order | `gbp_landing_page` only |
+| `office`, `area` | Parent office and geo area | `geo_area` only |
+| `parent` | `{route, lock?}`: a `gbp_landing_page` route, and one of its locks | Entries linked up to a landing page |
+
+`pages`, `services` and `reads` are always lists, written only where they apply. There is no `serp`, `geo_areas`, singular `service`, `read` or `page`, or version field.
+
+| page_role | Allowed TYPE |
+|-----------|--------------|
+| `home` | HOME |
+| `gbp_landing_page` | HOME, LOCATION |
+| `service` | SERVICE |
+| `city_service` | SERVICE, SERVICE-LOCATION |
+| `geo_area` | SERVICE-AREA |
+| `hub` | CUSTOM |
+| `utility` | CUSTOM, SECONDARY |
+| `trust_credentials_page` | CUSTOM |
+| `footer_support_hub` | CUSTOM |
+| `offering` | SOLUTION, INDUSTRY, CATEGORY, PRODUCT, COLLECTION |
+| `article` | RESOURCE, BUYING-GUIDE, COMPARISON |
+| `functional` | FUNCTIONAL |
+
+## Recorded Facts
+
+No page is planned when it contradicts a recorded business fact, for example no pricing page when `business/info.md` says prices are not published. Write the conflict under Handoff Notes **Open**.
+
+## Frontmatter
+
+| Field | Scope | Value |
+|-------|-------|-------|
+| `project` | All | Project slug |
+| `business-type` | Local | `PLB` when any office in `facts/gbp-profiles.yaml` is `plb`, else `SAB` |
+| `business-type` | National, e-commerce | `national`, `ecommerce` |
+| `business-model` | National | `facts/market.yaml` `business_model` |
+| `ecommerce-model` | E-commerce | `facts/market.yaml` `ecommerce_model` |

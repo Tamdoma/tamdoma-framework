@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Build solution hierarchy for national brand IA, mapping solutions or products to personas, URLs, and cross-links.
+Build solution hierarchy for national brand IA, mapping solutions or products to URLs and cross-links.
 
 ## When to Use
 
@@ -93,7 +93,6 @@ Sub-solutions: `/solutions/[parent-slug]-[feature-slug]` — pageType = SOLUTION
 
 Returns:
 - Solution hierarchy (3-7 core solutions with optional sub-solutions)
-- Persona-to-solution mapping
 - Cross-links between solutions
 - URL assignments for all solution pages
 - pageType assignments

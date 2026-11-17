@@ -1,7 +1,7 @@
 ---
 name: targeted/apply-change
 parent_skill: arch-create-ia
-version: "1.0.0"
+version: "2.0.0"
 description: |
   Focused modification to an existing information architecture artifact without rerunning the full IA discovery and mapping process.
 inputs:
@@ -21,8 +21,31 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 
 ## Domain Notes
 
-- Load the parent IA libraries for geography, locations, content hubs, national keywords, industry pages, ecommerce IA, and product pages.
+- Read the IA frontmatter, then read only the libraries of its scope:
+  - local (`business-type` PLB or SAB): `libraries/location-page-guide.md`, `libraries/geo-hierarchy-guide.md`
+  - national: `libraries/content-hub-guide.md`, `libraries/national-keyword-guide.md`, `libraries/industry-page-guide.md`
+  - e-commerce: `libraries/ecommerce-ia-guide.md`, `libraries/product-page-guide.md`
 - Read `_principles/principles-arch.md` before editing.
 - Preserve page taxonomy, URL hierarchy, navigation structure, and `pageType` classifications.
 - Do not write page content; IA remains structural authority only.
-- After editing the IA, run `bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/check-keyword-duplicates.ts" <ia_path>` on the edited IA. On a non-zero exit, fix the named keyword and rerun until it exits 0, before returning.
+- Edit `ia/[project].md`, `navigation.md` and `page-plan.yaml` together, so every tree row keeps one page plan entry.
+
+## Accepted Title Suggestion
+
+The operator picks a suggestion at the information-architecture checkpoint. The chain runs in this order:
+
+1. The keyword skill (`arch-research-keywords`) runs its `targeted` route with `office` and `head_terms` (service to accepted term). It pins the term and rewrites that office's phrases.
+2. The competition skill (`arch-extract-competition-data`) runs its `targeted` route. It reads only the new read, and `report.yaml` drops the superseded read.
+3. This route then:
+   - marks every result of the new read in `competitors.yaml` per `detection/competitors`,
+   - removes every mark of the superseded read (its read file stays in `reads/` as history),
+   - reruns `plan-pages.ts` and `check-page-plan.ts` (SKILL.md Page Plan Check),
+   - edits only that service's routes, rows and Handoff Notes lines. Every other route stays.
+
+## First Article
+
+The first RESOURCE article of a site adds, in one change: the `/resources` or `/blog` hub row, the article row, their page plan entries, their navigation entries, and the hub link in `navigation.md` `## Footer Navigation`. A hub never ships without its article.
+
+## Checks
+
+After editing, run the Keyword Duplicate Check and the Page Plan Check from SKILL.md on the edited files. Fix and rerun until both exit 0, before returning.

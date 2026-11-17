@@ -1,22 +1,13 @@
 ---
 created: [YYYY-MM-DD]
 skill: arch-create-ia
-business-type: national-b2c
+business-type: national
+business-model: B2C
 status: draft
 project: [project-name]
 ---
 
 # [Business Name] — Site Architecture
-
-## Business Context
-
-| Field | Value |
-|-------|-------|
-| Type | National B2C |
-| Business Model | B2C |
-| Industry | [industry] |
-| Products/Features | [count] |
-| Target Audience | [description] |
 
 ## Legend
 
@@ -42,9 +33,6 @@ project: [project-name]
 │   ├── 💡 [Use Case 1] | /use-cases/[slug] | SOLUTION | SOLUTION | "how to [verb]"
 │   └── 💡 [Use Case 2] | /use-cases/[slug] | SOLUTION | SOLUTION | "how to [verb]"
 ├── 📂 Pricing | /pricing | CUSTOM | CUSTOM | "[pricing keyword]"
-├── 📂 Blog | /blog | CUSTOM | CUSTOM | "[blog keyword]"
-│   ├── 📚 [Article 1] | /blog/[slug] | RESOURCE | RESOURCE | "[topic keyword]"
-│   └── 📚 [Article 2] | /blog/[slug] | RESOURCE | RESOURCE | "[topic keyword]"
 ├── 📂 About | /about | CUSTOM | SECONDARY | "about [company]"
 ├── 📄 Help Center | /help | SECONDARY | SECONDARY | "[company] help"
 ├── 📄 Contact | /contact | SECONDARY | SECONDARY | "contact [company]"
@@ -62,7 +50,15 @@ project: [project-name]
 | SECONDARY | [n] | [list] |
 | **Total** | **[n]** | |
 
+## Page Details
+
+| Page | URL | Sections |
+|------|-----|----------|
+| [Page] | [/url] | [sections] |
+
 ## Content Hub Map
+
+Written only when `mapping/content-hub` returns at least one article. The hub row and its article rows then join the tree.
 
 | Pillar | Spoke Articles | Target Cluster |
 |--------|---------------|----------------|
@@ -70,7 +66,10 @@ project: [project-name]
 
 ## Handoff Notes
 
-- **Completed:** [what was done]
-- **Decisions:** [choices made and why]
-- **Content Strategy:** [description of content approach]
-- **Open:** [questions or incomplete items]
+### Decisions
+
+- [every merge with its reason; kept live URLs; the homepage/offering keyword choice]
+
+### Open
+
+- [unread pages with reasons; title suggestions; recorded-fact conflicts]

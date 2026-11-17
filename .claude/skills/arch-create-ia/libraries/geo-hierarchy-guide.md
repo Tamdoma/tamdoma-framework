@@ -21,31 +21,11 @@ Service Area Business (SAB) pages should target **one geo level UP** from where 
 | Edison, NJ | Middlesex County |
 | Cherry Hill, NJ | Camden County |
 
-## Keyword Format
-
-`[business type] [county] ([base location])`
-
-**Examples:**
-- "plumber Somerset County (Franklin Township)"
-- "electrician Union County (Summit)"
-- "HVAC contractor Morris County (Morristown)"
-
-The base location in parentheses:
-- Shows where the business is actually located
-- Adds local credibility
-- Differentiates from competitors in other parts of the county
-
 ## When Business Spans Multiple Counties
 
 If the SAB serves multiple counties:
 1. Create a SERVICE-AREA page for each county
-2. Each page uses the same base location in parentheses
-3. Primary county (where business is based) should be featured first
-
-**Example for Franklin Township plumber serving 3 counties:**
-- Somerset County (Franklin Township) - Primary
-- Middlesex County (Franklin Township)
-- Hunterdon County (Franklin Township)
+2. Primary county (where business is based) should be featured first
 
 ## Service Area Page Content
 
@@ -63,6 +43,5 @@ Each SERVICE-AREA page should include:
 | Mistake | Correction |
 |---------|------------|
 | Targeting city level | Target county level |
-| Missing base location | Always include ([base]) |
 | Same geo as base | Go one level UP |
 | Creating city pages | Create county pages instead |

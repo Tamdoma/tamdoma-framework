@@ -1,21 +1,12 @@
 ---
 created: [YYYY-MM-DD]
 skill: arch-create-ia
-business-type: physical-location-business
+business-type: PLB
 status: draft
 project: [project-name]
 ---
 
 # [Business Name] - Site Architecture
-
-## Business Context
-
-| Field | Value |
-|-------|-------|
-| Type | Physical Location Business |
-| Headquarters | [main address] |
-| Phone | [phone] |
-| Locations | [count] physical locations |
 
 ## Legend
 
@@ -23,7 +14,7 @@ project: [project-name]
 |-------|------|
 | 🏠 | HOME (root page only) |
 | 📂 | CUSTOM (hub/landing pages, 5-7 max) |
-| 📍 | LOCATION (physical location pages) |
+| 📍 | LOCATION (office landing page) / SERVICE-AREA (geo page) |
 | 🔧 | SERVICE / SERVICE-LOCATION |
 | 📄 | SECONDARY (utility pages) |
 
@@ -31,14 +22,17 @@ project: [project-name]
 
 ## Page Hierarchy
 
+Offices in different towns. The tree shape follows `mapping/local-pages`.
+
 ```
-🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
+🏠 Home | / | HOME | CUSTOM | "[homepage term]"
 ├── 📂 Locations | /locations | CUSTOM | CUSTOM | -
-│   ├── 📍 [Location 1] | /locations/[slug] | LOCATION | LOCATION | "[business] in [city]"
-│   └── 📍 [Location 2] | /locations/[slug] | LOCATION | LOCATION | "[business] in [city]"
+│   ├── 📍 [City 1] | /locations/[city-slug] | LOCATION | LOCATION | "[homepage term] [city]"
+│   │   └── 📍 [Area] | [landing route]/[area-slug] | SERVICE-AREA | SERVICE-AREA | "[homepage term] [area]"
+│   └── 📍 [City 2] | /locations/[city-slug] | LOCATION | LOCATION | "[homepage term] [city]"
 ├── 📂 Services | /services | CUSTOM | CUSTOM | "[services keyword]"
-│   └── 🔧 [Service] | /[service-slug] | SERVICE | SERVICE | "[service keyword]"
-│       └── 🔧 [Service] in [City] | /[service-slug]/[city-slug] | SERVICE-LOCATION | SERVICE-LOCATION | "[service] [city]"
+│   └── 🔧 [Service] | /[service-slug] | SERVICE | SERVICE | "[service query]"
+│       └── 🔧 [Service] in [City] | /[service-slug]/[city-slug] | SERVICE-LOCATION | SERVICE-LOCATION | "[head term] [city]"
 ├── 📂 About | /about | CUSTOM | CUSTOM | -
 ├── 📂 Contact | /contact | CUSTOM | CUSTOM | -
 ├── 📄 Privacy Policy | /privacy | SECONDARY | SECONDARY | -
@@ -51,14 +45,24 @@ project: [project-name]
 |--------------|-------|-------|
 | CUSTOM | [n] | [list] |
 | LOCATION | [n] | [list] |
+| SERVICE-AREA | [n] | [list] |
 | SERVICE | [n] | [list] |
 | SERVICE-LOCATION | [n] | [list] |
 | SECONDARY | [n] | [list] |
 | **Total** | **[n]** | |
 
+## Page Details
+
+| Page | URL | Sections |
+|------|-----|----------|
+| [Page] | [/url] | [sections] |
+
 ## Handoff Notes
 
-- **Completed:** [what was done]
-- **Decisions:** [choices made and why]
-- **Writer Note:** Location pages should mention surrounding geo areas for wider search reach
-- **Open:** [questions or incomplete items]
+### Decisions
+
+- [every merge with its reason; kept live URLs; the homepage/offering keyword choice]
+
+### Open
+
+- [unread pages with reasons; title suggestions; geo pages; refused areas; recorded-fact conflicts]
