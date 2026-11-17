@@ -1,0 +1,70 @@
+reads:
+  - united-states--sencha-green-tea
+pages:
+  - id: b74ecc3d73ed1b24
+    url: https://harney.com/products/japanese-sencha
+  - id: e4203892efde2122
+    url: https://rivalbros.com/products/sencha-green-tea
+  - id: 9f2f2aa96326e289
+    url: https://shop.sugimotousa.com/catalog/category/tea-by-type/sencha/
+  - id: 9e3ce2cebeba5ae8
+    url: https://denstea.com/collections/sencha-green-tea
+  - id: bacdd5a11c3394a2
+    url: https://senbirdtea.com/collections/sencha-green-tea
+  - id: 574f342ef7333dc7
+    url: https://kettl.co/collections/sencha-green-tea
+  - id: 6572063ac89f8b15
+    url: https://republicoftea.com/products/sencha-kyoto-full-leaf-loose-green-tea
+  - id: 5eb444dc41bada4e
+    url: https://rishi-tea.com/products/organic-sencha-green-tea
+  - id: 28b540d88fe6a39a
+    url: https://arborteas.com/products/organic-sencha-green-tea-html
+  - id: 8fafe839d24f2912
+    url: https://fullleafteacompany.com/products/organic-sencha
+  - id: 52c9bdf720979813
+    url: https://kyotoyamasan-onlinestore.com/products/organic-senchagreentea-sencha80g
+index:
+  - id: b74ecc3d73ed1b24
+    read: united-states--sencha-green-tea
+    position: 4
+    mark: competitor
+  - id: e4203892efde2122
+    read: united-states--sencha-green-tea
+    position: 5
+    mark: competitor
+  - id: 9f2f2aa96326e289
+    read: united-states--sencha-green-tea
+    position: 6
+    mark: competitor
+  - id: 9e3ce2cebeba5ae8
+    read: united-states--sencha-green-tea
+    position: 8
+    mark: competitor
+  - id: bacdd5a11c3394a2
+    read: united-states--sencha-green-tea
+    position: 9
+    mark: competitor
+  - id: 574f342ef7333dc7
+    read: united-states--sencha-green-tea
+    position: 13
+    mark: competitor
+  - id: 6572063ac89f8b15
+    read: united-states--sencha-green-tea
+    position: 14
+    mark: competitor
+  - id: 5eb444dc41bada4e
+    read: united-states--sencha-green-tea
+    position: 15
+    mark: competitor
+  - id: 28b540d88fe6a39a
+    read: united-states--sencha-green-tea
+    position: 16
+    mark: competitor
+  - id: 8fafe839d24f2912
+    read: united-states--sencha-green-tea
+    position: 18
+    mark: competitor
+  - id: 52c9bdf720979813
+    read: united-states--sencha-green-tea
+    position: 19
+    mark: competitor

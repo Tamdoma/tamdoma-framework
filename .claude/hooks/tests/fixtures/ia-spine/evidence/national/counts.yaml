@@ -1,0 +1,27 @@
+reads:
+  - read: united-states--payroll-services-for-small-business
+    topics:
+      - topic: pricing
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 3
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: automatic tax filing
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: frequently asked questions
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false

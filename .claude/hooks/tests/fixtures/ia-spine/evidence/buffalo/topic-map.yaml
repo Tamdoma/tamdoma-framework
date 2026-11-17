@@ -1,0 +1,29 @@
+# Hand-written topic map on the recorded Buffalo digests (stands in for the page unit's model mapping).
+topics:
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: frequently asked questions
+    heading_ids: [cb8fe8062c197344.16, aa8d36964024b404.11, c51afe5f536e8904.13, e97485f129e1c28b.23, 373f2ffe9fe9bef7.28, b045f91ae3c03cbf.9, 9a2b53b96ac02290.5]
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: treatment cost
+    heading_ids: [c51afe5f536e8904.14, 11658cda100d00e2.6]
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: satisfaction guarantee
+    heading_ids: [aa8d36964024b404.3, 11658cda100d00e2.2, b045f91ae3c03cbf.4]
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: tick control
+    service: ticks
+    heading_ids: [cb8fe8062c197344.4, b045f91ae3c03cbf.1, e97485f129e1c28b.8]
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: termite control
+    service: termites
+    heading_ids: [cc03718410c96352.8, 373f2ffe9fe9bef7.11, 373f2ffe9fe9bef7.16]
+  - read: buffalo-new-york-united-states--pest-control
+    topic: satisfaction guarantee
+    heading_ids: [43b17600cfe4400e.5, 2d9d0f0c9c0d4ef3.3]
+  - read: buffalo-new-york-united-states--pest-control
+    topic: termite treatment
+    service: termites
+    heading_ids: [a87480d8d212b640.13, 373f2ffe9fe9bef7.11]
+  - read: buffalo-new-york-united-states--pest-control
+    topic: frequently asked questions
+    heading_ids: [a87480d8d212b640.16, 373f2ffe9fe9bef7.28]

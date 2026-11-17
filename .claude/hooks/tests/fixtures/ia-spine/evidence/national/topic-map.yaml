@@ -1,0 +1,12 @@
+# Hand-written topic map on the recorded national digests (stands in for the page unit's model mapping).
+topics:
+  - read: united-states--payroll-services-for-small-business
+    topic: pricing
+    heading_ids: [04e0cc053e5bbb08.22, efdfd678f64b2eff.14, d360281cc78b8984.5, 9e0ae8fc71746942.18, 8048ebef0f3831d7.7]
+  - read: united-states--payroll-services-for-small-business
+    topic: automatic tax filing
+    service: Payroll Tax Filing
+    heading_ids: [04e0cc053e5bbb08.4, efdfd678f64b2eff.3, 0a7f36b66eb75d14.4, b226e063dbd6cde2.10, 9e0ae8fc71746942.13]
+  - read: united-states--payroll-services-for-small-business
+    topic: frequently asked questions
+    heading_ids: [b226e063dbd6cde2.21, d360281cc78b8984.8]

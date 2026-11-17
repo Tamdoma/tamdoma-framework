@@ -1,0 +1,69 @@
+reads:
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topics:
+      - topic: frequently asked questions
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 4
+        page2_with: 3
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: treatment cost
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: satisfaction guarantee
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 1
+        page2_with: 2
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: tick control
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 2
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: termite control
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 1
+        page2_with: 2
+        punished: false
+        inconclusive: false
+        not_offered: true
+  - read: buffalo-new-york-united-states--pest-control
+    topics:
+      - topic: satisfaction guarantee
+        usable_page1: 5
+        usable_page2: 2
+        winners_with: 2
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: termite treatment
+        usable_page1: 5
+        usable_page2: 2
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: true
+      - topic: frequently asked questions
+        usable_page1: 5
+        usable_page2: 2
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false

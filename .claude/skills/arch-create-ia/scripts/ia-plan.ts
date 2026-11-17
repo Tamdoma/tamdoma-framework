@@ -127,7 +127,7 @@ export type InputFiles = { phrases: string; competition: string; marks: string; 
 const markKey = (read: string, position: number): string => `${read}#${position}`;
 
 // One mark per result of every current read (report.yaml reads only; reads/ is never scanned).
-function readMarks(file: string, current: readonly SavedRead[]): Map<string, MarkClass> {
+export function readMarks(file: string, current: readonly SavedRead[]): Map<string, MarkClass> {
   const bad = refuse('MARKS_INVALID', file);
   const marks = MARKS_SHAPE(readYamlFile(file), '', bad).marks;
   const expected = new Set(current.flatMap((read: SavedRead) => read.results.map((result: SavedResult) => markKey(read.id, result.position))));

@@ -108,7 +108,7 @@ export const toYaml = (value: object): string => dump(value, { lineWidth: -1, no
 
 // ---------- settings ----------
 
-const setting = <T>(value: Shape<T>) => object({ value, source: text });
+export const setting = <T>(value: Shape<T>) => object({ value, source: text });
 const sourceShape = object({ folders: list(text), fact_keys: list(text) });
 const SETTINGS_SHAPE = object({
   language_code: setting(text),

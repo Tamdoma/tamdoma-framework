@@ -25,6 +25,12 @@
       "name": "IA tree and plan",
       "mode": "real",
       "provenance": "ia-skill-revamp: plan-pages.ts, check-page-plan.ts, check-keyword-duplicates.ts and allocate-area-facts.ts run real on the recorded output of one arch-create-ia run per case (ia/buffalo, ia/national, ia/ecommerce, on the stage 2 phrases and stage 3 reads) and of one run on the hand-written ia-hand/titles/ inputs (ia/titles), plus two test-audit-deliverable runs on the Buffalo deliverable with and without page-plan.yaml (audit/accept, audit/refuse), all recorded by scripts/capture-ia.ts; the selection cases run the scripts on hand inputs built in the test; ia-page-detail-drop re-recorded ia/buffalo, ia/national, ia/ecommerce, audit/accept and keyword-intent without Page Summary, Page Details or page sections"
+    },
+    {
+      "n": 5,
+      "name": "evidence",
+      "mode": "real",
+      "provenance": "wireframe-evidence: build-parse-list.ts, build-digests.ts, count-topics.ts and check-evidence.ts run real on the stage 3 reads, the stage 4 marks, the committed scopes (evidence/<case>/scope.yaml, cut by scripts/cut-scope.ts) and one DataForSEO content-parsing batch per case recorded 2026-11-17 (evidence/buffalo, evidence/national, evidence/ecommerce), with hand-written topic maps on the recorded heading ids; the threshold and refusal cases run the scripts on hand inputs built in the test"
     }
   ]
 }

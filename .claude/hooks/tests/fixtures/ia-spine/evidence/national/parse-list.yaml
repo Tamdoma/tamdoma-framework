@@ -1,0 +1,70 @@
+reads:
+  - united-states--payroll-services-for-small-business
+pages:
+  - id: e6525a8cbc8ab69b
+    url: https://adp.com/what-we-offer/payroll/payroll-for-1-49-employees
+  - id: 04e0cc053e5bbb08
+    url: https://paychex.com/payroll/small-business-payroll
+  - id: efdfd678f64b2eff
+    url: https://gusto.com/product/payroll
+  - id: 0a7f36b66eb75d14
+    url: https://squareup.com/us/en/payroll/small-business
+  - id: 4cf791c1f2b1fd6e
+    url: https://quickbooks.intuit.com/payroll/
+  - id: b226e063dbd6cde2
+    url: https://paylocity.com/who-we-serve/company-size/small/payroll/
+  - id: d360281cc78b8984
+    url: https://surepayroll.com/solutions/small-business
+  - id: 9e0ae8fc71746942
+    url: https://chase.com/business/banking/payroll
+  - id: 7ad384e74cd0d094
+    url: https://patriotsoftware.com/
+  - id: 8e91393d642d4f36
+    url: https://bankofamerica.com/smallbusiness/online-banking/payroll/
+  - id: 8048ebef0f3831d7
+    url: https://onpay.com/
+index:
+  - id: e6525a8cbc8ab69b
+    read: united-states--payroll-services-for-small-business
+    position: 1
+    mark: competitor
+  - id: 04e0cc053e5bbb08
+    read: united-states--payroll-services-for-small-business
+    position: 2
+    mark: competitor
+  - id: efdfd678f64b2eff
+    read: united-states--payroll-services-for-small-business
+    position: 3
+    mark: competitor
+  - id: 0a7f36b66eb75d14
+    read: united-states--payroll-services-for-small-business
+    position: 5
+    mark: competitor
+  - id: 4cf791c1f2b1fd6e
+    read: united-states--payroll-services-for-small-business
+    position: 7
+    mark: competitor
+  - id: b226e063dbd6cde2
+    read: united-states--payroll-services-for-small-business
+    position: 8
+    mark: competitor
+  - id: d360281cc78b8984
+    read: united-states--payroll-services-for-small-business
+    position: 13
+    mark: competitor
+  - id: 9e0ae8fc71746942
+    read: united-states--payroll-services-for-small-business
+    position: 15
+    mark: competitor
+  - id: 7ad384e74cd0d094
+    read: united-states--payroll-services-for-small-business
+    position: 18
+    mark: competitor
+  - id: 8e91393d642d4f36
+    read: united-states--payroll-services-for-small-business
+    position: 19
+    mark: competitor
+  - id: 8048ebef0f3831d7
+    read: united-states--payroll-services-for-small-business
+    position: 20
+    mark: competitor

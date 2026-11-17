@@ -1,0 +1,955 @@
+{
+    "version": "0.1.20261103",
+    "status_code": 20000,
+    "status_message": "Ok.",
+    "time": "10.7221 sec.",
+    "cost": 0.00015,
+    "tasks_count": 1,
+    "tasks_error": 0,
+    "tasks": [
+        {
+            "id": "11170709-2778-0495-0000-c6994b066cbc",
+            "status_code": 20000,
+            "status_message": "Ok.",
+            "time": "10.6352 sec.",
+            "cost": 0.00015,
+            "result_count": 1,
+            "path": [
+                "v3",
+                "on_page",
+                "content_parsing",
+                "live"
+            ],
+            "data": {
+                "api": "on_page",
+                "function": "content_parsing",
+                "url": "https:\/\/orkin.com\/pest-control\/cockroaches"
+            },
+            "result": [
+                {
+                    "crawl_progress": "finished",
+                    "crawl_status": null,
+                    "items_count": 1,
+                    "items": [
+                        {
+                            "type": "content_parsing_element",
+                            "fetch_time": "2026-11-17 07:09:49 +00:00",
+                            "status_code": 200,
+                            "page_content": {
+                                "header": {
+                                    "primary_content": null,
+                                    "secondary_content": [
+                                        {
+                                            "text": "Call 877-819-5061",
+                                            "url": null,
+                                            "urls": null
+                                        },
+                                        {
+                                            "text": "Find My Branch",
+                                            "url": null,
+                                            "urls": null
+                                        }
+                                    ],
+                                    "table_content": null
+                                },
+                                "footer": {
+                                    "primary_content": [
+                                        {
+                                            "text": "Subscribe to Our Newsletter",
+                                            "url": null,
+                                            "urls": null
+                                        }
+                                    ],
+                                    "secondary_content": [
+                                        {
+                                            "text": "© 2026 Orkin LLC",
+                                            "url": null,
+                                            "urls": null
+                                        }
+                                    ],
+                                    "table_content": null
+                                },
+                                "main_topic": [
+                                    {
+                                        "h_title": "Cockroach Pest Control Service",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 1,
+                                        "primary_content": [
+                                            {
+                                                "text": "If you’ve had enough of setting traps, gels, and spraying for roaches, call Orkin to create an effective roach treatment plan for your home.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": [
+                                            {
+                                                "text": "or call 877-819-5061",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Get a quote today",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Discover What Customers Are Saying About Orkin Roach Removal Services",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "“I had a fantastic outcome after hiring Orkin as our pest control service. I no longer have cockroaches in my kitchen area…I highly recommend it to anyone with a roach infestation or other pest. My pest control technician is the best and always so kind and helpful.” – Julia K.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Is there powder that kills cockroaches?",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "Boric acid is a powder used to kill cockroaches and correct use is key for it to be effective. Orkin Pros know how to track roach activity to find the right spots to apply treatment that will kill the pest without causing problems for people or pets.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Does roach killer gel work?",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "Using gel bait to kill cockroaches is often ineffective as this method requires them to eat the gel provided, and some may not be attracted to it. Roaches that don’t eat the bait will live on and reproduce.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "What about an electric roach killer?",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "Electronic roach killers or repellents claim to work by producing sounds that are supposed to repel cockroaches. While they may keep a few away, they are not an effective method for killing cockroaches or getting rid of an infestation.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "The Most Effective Roach Control Near You",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "Cockroach infestations are one of the most common and stubborn problems. That’s why Orkin Pros create customized roach treatment programs to meet each home’s unique needs. Getting rid of roaches for good is a multi-step process, not a one-time treatment.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Inspect",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "We begin with a thorough inspection to identify cockroach species like American cockroaches, Asian cockroaches, or German cockroaches, then locate activity hotspots, and uncover the conditions that allow roaches to hide, feed, and reproduce.",
+                                                "url": "https:\/\/www.orkin.com\/pests\/cockroaches",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/pests\/cockroaches",
+                                                        "anchor_text": "cockroach"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/american-cockroaches",
+                                                        "anchor_text": "American cockroaches"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/asian-cockroaches",
+                                                        "anchor_text": "Asian cockroaches"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/german-cockroaches",
+                                                        "anchor_text": "German cockroaches"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Diagnose",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "Using expert knowledge of over 30 common cockroach species, we determine exactly which type is present and identify the contributing factors, such as moisture, food access, or structural gaps, that fuel the infestation.",
+                                                "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/how-to-identify-different-cockroach-species",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/how-to-identify-different-cockroach-species",
+                                                        "anchor_text": "30 common cockroach species"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Protect",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "We apply targeted treatments, including perimeter applications and safe interior methods, to eliminate roaches while sealing cracks and gaps to block their entry and prevent reinfestation.",
+                                                "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/keep-cockroaches-from-invading-your-home",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/keep-cockroaches-from-invading-your-home",
+                                                        "anchor_text": "prevent reinfestation"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Monitor",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "We install roach monitors in key areas like kitchens, bathrooms, utility rooms, and garages to track ongoing activity and adjust treatments to keep populations under control.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Report",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "After each visit, we provide a clear, detailed cockroach treatment report outlining findings, treatments applied, and customized recommendations to help keep your home free of cockroaches.",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/how-long-does-it-take-for-roaches-to-die-after-exterminator-visits",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/how-long-does-it-take-for-roaches-to-die-after-exterminator-visits",
+                                                        "anchor_text": "treatments applied"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Pet-friendly Pest Control for Your Home",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "Orkin's exclusive Points of Service™ approach strives to provide cockroach pest control in the safest manner possible. Your home, family, and pets are always considered when applying pesticides to surface areas in and around your home.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Cockroach Pest Control Service",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 1,
+                                        "primary_content": [
+                                            {
+                                                "text": "What is the best powder to kill cockroaches?",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "How often should pest control be done for roaches?",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "How much is pest control for roaches?",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Is exterminator roach spray effective?",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Your Satisfaction Guaranteed — or Your Money Back",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "With free touch-up visits and a money back guarantee, keeping your home and business safe and providing peace of mind is what we do best.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Eliminate pests and prevent future problems.",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "We are here for you 24 hours a day, 7 days a week.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    }
+                                ],
+                                "secondary_topic": [
+                                    {
+                                        "h_title": "Get a Free Roach Control Quote",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Seeing roaches? We can help.",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "The Orkin Guarantee",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "Upfront pricing, 30-Day Money Back Guarantee, and free returns if cockroaches come back between treatments.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Home Roach Control",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Tired of spraying for roaches?",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Our Cockroach Treatment Process",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Orkin Roach Removal",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Orkin Roach Removal",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Pest Control and Safety",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Is there pet-safe pest control?",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Is there pet-safe pest control?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/do-you-have-pet-friendly-pest-control",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/do-you-have-pet-friendly-pest-control",
+                                                        "anchor_text": "Is there pet-safe pest control?"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Pesticides for household insects like roaches are designed to be applied at low concentrations effectively killing small insects but with no threat to people or pets. For added safety, pets should be kept from the treated area until the surface area dries.",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/do-you-have-pet-friendly-pest-control",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/do-you-have-pet-friendly-pest-control",
+                                                        "anchor_text": "Pesticides for household insects like roaches are designed to be applied at low concentrations effectively killing small insects but with no threat to people or pets. For added safety, pets should be kept from the treated area until the surface area dries."
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Is pest control safe for humans?",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Is pest control safe for humans?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/is-pest-control-safe-for-newborn-babies",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/is-pest-control-safe-for-newborn-babies",
+                                                        "anchor_text": "Is pest control safe for humans?"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Roach pest control treatments are applied in the safest manner possible with customized treatments to accommodate your needs. Our low-concentration pesticides are safely applied with people and pets in mind to effectively kill small insects like roaches.",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/is-pest-control-safe-for-newborn-babies",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/is-pest-control-safe-for-newborn-babies",
+                                                        "anchor_text": "Roach pest control treatments are applied in the safest manner possible with customized treatments to accommodate your needs. Our low-concentration pesticides are safely applied with people and pets in mind to effectively kill small insects like roaches."
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Environmentally Safe Pest Control",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Environmentally Safe Pest Control",
+                                                "url": "https:\/\/www.orkin.com\/about\/environmental-responsibility",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/about\/environmental-responsibility",
+                                                        "anchor_text": "Environmentally Safe Pest Control"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Orkin offers environmentally safe roach pest control through Integrated Pest Management programs using a combination of treatment methods to achieve acceptable levels of control with minimal impact on humans, non-target organisms, and the environment.",
+                                                "url": "https:\/\/www.orkin.com\/about\/environmental-responsibility",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/about\/environmental-responsibility",
+                                                        "anchor_text": "Orkin offers environmentally safe roach pest control through Integrated Pest Management programs using a combination of treatment methods to achieve acceptable levels of control with minimal impact on humans, non-target organisms, and the environment."
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Frequently Asked Questions",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Resources",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Protect Your Home from Cockroaches",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Where do you place baits?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-you-place-cockroach-baits",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-you-place-cockroach-baits",
+                                                        "anchor_text": "Where do you place baits?"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Q",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Q",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-you-place-cockroach-baits",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-you-place-cockroach-baits",
+                                                        "anchor_text": "Q"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "We just remodeled and don't want the bait in our new cabinets. Where do you put it?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-you-place-cockroach-baits",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-you-place-cockroach-baits",
+                                                        "anchor_text": "We just remodeled and don't want the bait in our new cabinets. Where do you put it?"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Where do cockroaches nest in your house?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-cockroaches-nest-in-your-house",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-cockroaches-nest-in-your-house",
+                                                        "anchor_text": "Where do cockroaches nest in your house?"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Q",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Q",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-cockroaches-nest-in-your-house",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-cockroaches-nest-in-your-house",
+                                                        "anchor_text": "Q"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Where do cockroaches nest in your house?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-cockroaches-nest-in-your-house",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/where-do-cockroaches-nest-in-your-house",
+                                                        "anchor_text": "Where do cockroaches nest in your house?"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Where Do Roaches Live? | Where Do Roaches Hide?",
+                                                "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/where-do-cockroaches-live",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/where-do-cockroaches-live",
+                                                        "anchor_text": "Where Do Roaches Live? | Where Do Roaches Hide?"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "What kind of roaches are white in color?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/what-kind-of-roaches-are-white-in-color",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/what-kind-of-roaches-are-white-in-color",
+                                                        "anchor_text": "What kind of roaches are white in color?"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Q",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Q",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/what-kind-of-roaches-are-white-in-color",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/what-kind-of-roaches-are-white-in-color",
+                                                        "anchor_text": "Q"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "What kind of roaches are white in color?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/what-kind-of-roaches-are-white-in-color",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/what-kind-of-roaches-are-white-in-color",
+                                                        "anchor_text": "What kind of roaches are white in color?"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "What Does a Cockroach Look Like?",
+                                                "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/what-does-a-cockroach-look-like",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/what-does-a-cockroach-look-like",
+                                                        "anchor_text": "What Does a Cockroach Look Like?"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "What bug looks like a roach with wings?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/bug-that-looks-like-a-roach-with-wings",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/bug-that-looks-like-a-roach-with-wings",
+                                                        "anchor_text": "What bug looks like a roach with wings?"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Q",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Q",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/bug-that-looks-like-a-roach-with-wings",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/bug-that-looks-like-a-roach-with-wings",
+                                                        "anchor_text": "Q"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "I do not see them fly, they are a light brown, and are out in the daytime. What is it?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/bug-that-looks-like-a-roach-with-wings",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/bug-that-looks-like-a-roach-with-wings",
+                                                        "anchor_text": "I do not see them fly, they are a light brown, and are out in the daytime. What is it?"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "What attracts cockroaches in your home?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/what-attracts-cockroaches-in-your-home",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/what-attracts-cockroaches-in-your-home",
+                                                        "anchor_text": "What attracts cockroaches in your home?"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Q",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Q",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/what-attracts-cockroaches-in-your-home",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/what-attracts-cockroaches-in-your-home",
+                                                        "anchor_text": "Q"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "What attracts cockroaches in your home?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/what-attracts-cockroaches-in-your-home",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/what-attracts-cockroaches-in-your-home",
+                                                        "anchor_text": "What attracts cockroaches in your home?"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "What are the tiny black pellets on my kitchen counter and in my silverware drawer?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/tiny-black-pellets",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/tiny-black-pellets",
+                                                        "anchor_text": "What are the tiny black pellets on my kitchen counter and in my silverware drawer?"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Q",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Q",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/tiny-black-pellets",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/tiny-black-pellets",
+                                                        "anchor_text": "Q"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Recently, I found a few tiny black pellets on the kitchen counter and in the silverware drawer. What are they?",
+                                                "url": "https:\/\/www.orkin.com\/ask-orkin\/tiny-black-pellets",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/ask-orkin\/tiny-black-pellets",
+                                                        "anchor_text": "Recently, I found a few tiny black pellets on the kitchen counter and in the silverware drawer. What are they?"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "What are Cockroaches' Natural Predators?",
+                                                "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/what-are-cockroaches-natural-predators",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/what-are-cockroaches-natural-predators",
+                                                        "anchor_text": "What are Cockroaches' Natural Predators?"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Turkestan Cockroaches",
+                                                "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/turkestan-cockroaches",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.orkin.com\/pests\/cockroaches\/turkestan-cockroaches",
+                                                        "anchor_text": "Turkestan Cockroaches"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "The Orkin Guarantee",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "125+",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Years in Business",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "400+",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Locations Worldwide",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "160",
+                                        "main_title": "Cockroach Pest Control Service",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Hours of Training",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "table_content": null
+                                    }
+                                ],
+                                "ratings": null,
+                                "offers": null,
+                                "comments": null,
+                                "contacts": {
+                                    "telephones": [
+                                        "877-819-5061"
+                                    ],
+                                    "emails": null
+                                }
+                            },
+                            "page_as_markdown": null
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

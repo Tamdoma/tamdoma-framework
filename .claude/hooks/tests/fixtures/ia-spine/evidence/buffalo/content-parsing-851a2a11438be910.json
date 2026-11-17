@@ -1,0 +1,860 @@
+{
+    "version": "0.1.20261103",
+    "status_code": 20000,
+    "status_message": "Ok.",
+    "time": "1.4376 sec.",
+    "cost": 0.00015,
+    "tasks_count": 1,
+    "tasks_error": 0,
+    "tasks": [
+        {
+            "id": "11170709-2778-0495-0000-6962f6bfcec7",
+            "status_code": 20000,
+            "status_message": "Ok.",
+            "time": "1.3169 sec.",
+            "cost": 0.00015,
+            "result_count": 1,
+            "path": [
+                "v3",
+                "on_page",
+                "content_parsing",
+                "live"
+            ],
+            "data": {
+                "api": "on_page",
+                "function": "content_parsing",
+                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/cockroach-exterminator\/"
+            },
+            "result": [
+                {
+                    "crawl_progress": "finished",
+                    "crawl_status": null,
+                    "items_count": 1,
+                    "items": [
+                        {
+                            "type": "content_parsing_element",
+                            "fetch_time": "2026-11-17 07:09:37 +00:00",
+                            "status_code": 200,
+                            "page_content": {
+                                "header": {
+                                    "primary_content": null,
+                                    "secondary_content": [
+                                        {
+                                            "text": "Stink Bugs",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/how-to-get-rid-of-stink-bugs\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/how-to-get-rid-of-stink-bugs\/",
+                                                    "anchor_text": "Stink Bugs"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Residential Mosquito Control",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/mosquito-control\/residential\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/mosquito-control\/residential\/",
+                                                    "anchor_text": "Residential Mosquito Control"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Mosquito Stations in Buffalo",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/mosquito-stations\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/mosquito-stations\/",
+                                                    "anchor_text": "Mosquito Stations in Buffalo"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Smart Repellant System",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/smart-repellant-system\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/smart-repellant-system\/",
+                                                    "anchor_text": "Smart Repellant System"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Communities & Municipalities",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/community-municipality\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/community-municipality\/",
+                                                    "anchor_text": "Communities & Municipalities"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Rodent Control",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/rodent-control\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/rodent-control\/",
+                                                    "anchor_text": "Rodent Control"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Deer Control",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/deer-control\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/deer-control\/",
+                                                    "anchor_text": "Deer Control"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Perimeter Pest Control",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/pest-control-for-your-home\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/pest-control-for-your-home\/",
+                                                    "anchor_text": "Perimeter Pest Control"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Flea Control",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/flea-control\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/flea-control\/",
+                                                    "anchor_text": "Flea Control"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Bee, Yellowjacket & Wasp Service",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/bee-yellowjacket-wasp-service\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/bee-yellowjacket-wasp-service\/",
+                                                    "anchor_text": "Bee, Yellowjacket & Wasp Service"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Tick Prevention Treatments",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/tick-flea-control\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/tick-flea-control\/",
+                                                    "anchor_text": "Tick Prevention Treatments"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Special Events",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/special-events\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/special-events\/",
+                                                    "anchor_text": "Special Events"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Commercial Pest Control in Buffalo",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/commercial-perimeter-pest-control\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/commercial-perimeter-pest-control\/",
+                                                    "anchor_text": "Commercial Pest Control in Buffalo"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Commercial Mosquito Control",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/commercial-mosquito-control\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/commercial-mosquito-control\/",
+                                                    "anchor_text": "Commercial Mosquito Control"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Pest Library",
+                                            "url": "https:\/\/mosquitohunters.com\/pest-library\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/pest-library\/",
+                                                    "anchor_text": "Pest Library"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "About Us",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/why-mosquito-hunters\/about-us\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/why-mosquito-hunters\/about-us\/",
+                                                    "anchor_text": "About Us"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Contact Us",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/contact-us\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/contact-us\/",
+                                                    "anchor_text": "Contact Us"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Business Partners",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/business-partners\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/business-partners\/",
+                                                    "anchor_text": "Business Partners"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Where’s Gunther?",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/wheres-gunther\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/wheres-gunther\/",
+                                                    "anchor_text": "Where’s Gunther?"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Types of Mosquitoes",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/mosquito-facts\/types-of-mosquitoes\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/mosquito-facts\/types-of-mosquitoes\/",
+                                                    "anchor_text": "Types of Mosquitoes"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Mosquito Control vs. Pest Control",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/mosquito-control-vs-pest-control\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/mosquito-control-vs-pest-control\/",
+                                                    "anchor_text": "Mosquito Control vs. Pest Control"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "ZIKA Virus",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/zika-virus\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/zika-virus\/",
+                                                    "anchor_text": "ZIKA Virus"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Tick Facts",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/tick-facts\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/tick-facts\/",
+                                                    "anchor_text": "Tick Facts"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Tick Health",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/tick-health\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/tick-health\/",
+                                                    "anchor_text": "Tick Health"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Mosquito Facts",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/mosquito-facts\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/mosquito-facts\/",
+                                                    "anchor_text": "Mosquito Facts"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "Your Health",
+                                            "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/your-health\/",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/your-health\/",
+                                                    "anchor_text": "Your Health"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "table_content": null
+                                },
+                                "footer": null,
+                                "main_topic": [
+                                    {
+                                        "h_title": "Cockroach Exterminator in Buffalo",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 1,
+                                        "primary_content": [
+                                            {
+                                                "text": "The sight of a cockroach inside your home can be truly horrifying, but with expert help from Mosquito Hunters™, you can get rid of these pests and restore your peace of mind. As a trusted cockroach exterminator serving the Buffalo area, we provide trusted solutions to get rid of these pests and prevent them from coming back.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "What You Need to Know About Cockroaches",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "The most important thing to understand about cockroaches is that they are incredibly resilient. These pests can survive for a month without food and for a week without water. Plus, they have strong and durable exoskeletons and a massive output of offspring. This all adds up to create a pest infestation that is very difficult to overcome without professional support.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "How Our Cockroach Exterminator Service Can Protect Your Home in Buffalo",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "With trusted cockroach exterminator services from Mosquito Hunters, you can expect:",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Inspections. We conduct detailed inspections of your property to find the entry points cockroaches are using to enter your home.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Cockroach extermination treatment. We will use our pest control treatment to target cockroach-prone areas and stop this problem at the source.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Convenient service. Our team works quickly to deliver great results without causing you any stress or inconvenience.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "DIY guidance. Along with our professional treatments, we also provide comprehensive DIY guidance to help you prevent cockroaches in your day-to-day life.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Expert Support Covered by Our Client Happiness Promise",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "With proven solutions, top-quality products, and detailed expert guidance, Mosquito Hunters is proud to be a trusted cockroach exterminator serving homes throughout Buffalo, Lancaster, Williamsville, Bowmansville, Clarence, Hamburg, Amherst, Lockport, and the surrounding areas.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "We aim to provide consistent protection to keep these pests out of your home, so please let us know if our work ever falls short. Every treatment is backed by our simple Client Happiness Promise, which means that if you’re not happy with your service, just call us in between treatments, and we will re-treat your property free of charge. For any reason. Period. We guarantee it.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "To learn more about our cockroach exterminator services in Buffalo, contact Mosquito Hunters today!",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/contact-us\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/contact-us\/",
+                                                        "anchor_text": "contact Mosquito Hunters"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Cockroach Exterminator in Buffalo",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 1,
+                                        "primary_content": [
+                                            {
+                                                "text": "Select your accessibility profile",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Reduces distractions, improves focus",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "This website uses cookies so that we can provide you with the best user experience possible. Cookie information is stored in your browser and performs functions such as recognising you when you return to our website and helping our team to understand which sections of the website you find most interesting and useful.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": [
+                                            {
+                                                "text": "Powered by OneTap",
+                                                "url": "https:\/\/wponetap.com\/?utm_source=frontend-link&utm_medium=link&utm_campaign=ref-link-toolbar",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/wponetap.com\/?utm_source=frontend-link&utm_medium=link&utm_campaign=ref-link-toolbar",
+                                                        "anchor_text": "OneTap"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Vision Impaired Mode",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Seizure Safe Profile",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "ADHD Friendly Mode",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Blindness Mode",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Epilepsy Safe Mode",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Privacy Overview",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Strictly Necessary Cookies",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "table_content": null
+                                    }
+                                ],
+                                "secondary_topic": [
+                                    {
+                                        "h_title": "Cockroach Exterminator in Buffalo",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 1,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Quick and Easy Quote",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Get A Free Quote",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "CALL US ANY TIME 716 219-5003",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Quick and Easy Quote",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "CALL US ANY TIME (716) 219-5003",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "Yes, I agree to receive text messages from Mosquito Hunters. Message frequency varies and may include appointment reminders, service or order information, etc. Message and data rates may apply. Opt out at any time by replying \"STOP\" or \"CANCEL\". Reply \"HELP\" to ask for help.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "No, I do not want to receive text messages from Mosquito Hunters.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "By submitting this form\/clicking here and signing up for texts, you consent to receive informational text messages (e.g. promos, appointment reminders, account notifications, ) from Mosquito Hunters at the number provided. Consent is not a condition of purchase. Msg & data rates may apply. Msg frequency varies. Unsubscribe at any time by replying STOP or clicking the unsubscribe link (where available). HELP for assistance. See our privacy policy and terms.",
+                                                "url": "https:\/\/mosquitohunters.com\/privacy-policy\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/privacy-policy\/",
+                                                        "anchor_text": "privacy policy"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/terms-conditions\/",
+                                                        "anchor_text": "terms"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Customer service was awesome. Very knowledgeable and helpful. Would highly recommend.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Customer service is exceptional! I have a very large yard with a lot of standing water and with that comes a lot of bugs. I am very confident with their services and looks forward to doing business with them for many years to come.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Anthony has a top notch work ethic! I highly recommend him and Mosquito Hunters of Buffalo for a clean , safe, environmental workmanship for your property!",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Really enjoyed working with Mosquito Hunters of Buffalo! The staff was very informative and answered any questions I had regarding their product. This company takes pride in offering the best customer service and it truly shows!! Getting a quote was easy, and the price was great for the services provided. Highly recommend Mosquito Hunters of Buffalo!!",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": [
+                                            {
+                                                "text": "Wonderful customer service!",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Quick and Easy Quote",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "CALL US ANY TIME (716) 219-5003",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "Yes, I agree to receive text messages from Mosquito Hunters. Message frequency varies and may include appointment reminders, service or order information, etc. Message and data rates may apply. Opt out at any time by replying \"STOP\" or \"CANCEL\". Reply \"HELP\" to ask for help.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "No, I do not want to receive text messages from Mosquito Hunters.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "By submitting this form\/clicking here and signing up for texts, you consent to receive informational text messages (e.g. promos, appointment reminders, account notifications, ) from Mosquito Hunters at the number provided. Consent is not a condition of purchase. Msg & data rates may apply. Msg frequency varies. Unsubscribe at any time by replying STOP or clicking the unsubscribe link (where available). HELP for assistance. See our privacy policy and terms.",
+                                                "url": "https:\/\/mosquitohunters.com\/privacy-policy\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/privacy-policy\/",
+                                                        "anchor_text": "privacy policy"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/terms-conditions\/",
+                                                        "anchor_text": "terms"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Find Your Nearest Mosquito Hunters:",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Client Happiness Promise",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 4,
+                                        "primary_content": [
+                                            {
+                                                "text": "If you are not happy with your service, just call us in between treatments and we will re-treat your property free of charge. For any reason. Period. We guarantee it.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Services",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Services",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/",
+                                                        "anchor_text": "Services"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Mosquito Control",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/mosquito-control\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/mosquito-control\/",
+                                                        "anchor_text": "Mosquito Control"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Tick Prevention",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/tick-flea-control\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/tick-flea-control\/",
+                                                        "anchor_text": "Tick Prevention"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Flea Control",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/flea-control\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/flea-control\/",
+                                                        "anchor_text": "Flea Control"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Special Events in Buffalo",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/special-events\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/services\/special-events\/",
+                                                        "anchor_text": "Special Events in Buffalo"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Why Mosquito Hunters",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Why Mosquito Hunters",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/our-company\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/our-company\/",
+                                                        "anchor_text": "Why Mosquito Hunters"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Why Mosquito Hunters",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/our-company\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/our-company\/",
+                                                        "anchor_text": "Why Mosquito Hunters"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Mosquito Hunters of Buffalo Careers",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/why-mosquito-hunters\/careers\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/why-mosquito-hunters\/careers\/",
+                                                        "anchor_text": "Mosquito Hunters of Buffalo Careers"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Contact Us",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/contact-us\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/contact-us\/",
+                                                        "anchor_text": "Contact Us"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Start a Franchise",
+                                                "url": "https:\/\/mosquitohuntersfranchise.com\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohuntersfranchise.com\/",
+                                                        "anchor_text": "Start a Franchise"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Privacy Policy",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/privacy-policy\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/privacy-policy\/",
+                                                        "anchor_text": "Privacy Policy"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Education\/FAQs",
+                                        "main_title": "Cockroach Exterminator in Buffalo",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Mosquito Facts",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/mosquito-facts\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/mosquito-facts\/",
+                                                        "anchor_text": "Mosquito Facts"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "ZIKA Virus",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/zika-virus\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/zika-virus\/",
+                                                        "anchor_text": "ZIKA Virus"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Tick Facts",
+                                                "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/tick-facts\/",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/mosquitohunters.com\/buffalo-ny\/zika-more\/tick-facts\/",
+                                                        "anchor_text": "Tick Facts"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "2026 Mosquito Hunters. All Rights Reserved.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "table_content": null
+                                    }
+                                ],
+                                "ratings": null,
+                                "offers": null,
+                                "comments": null,
+                                "contacts": {
+                                    "telephones": [
+                                        "(716) 219-5003",
+                                        "716 219-5003",
+                                        "(716) 219-5003"
+                                    ],
+                                    "emails": null
+                                }
+                            },
+                            "page_as_markdown": null
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
