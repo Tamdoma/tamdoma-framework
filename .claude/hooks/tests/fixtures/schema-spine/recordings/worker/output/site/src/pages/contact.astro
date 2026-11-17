@@ -4,49 +4,40 @@ import ContentBlock from '../components/ContentBlock.astro';
 import { sectionParts } from '../utils/section-content';
 import data from '../data/pages/contact.json';
 
-const schemaGraph = {
+const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      "@type": "Plumber",
-      "@id": "https://spine.example.com/#organization",
-      "name": "Spine Plumbing Co",
-      "url": "https://spine.example.com/",
-      "telephone": "+1-555-013-4477",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "12 Foundry Row",
-        "addressLocality": "Harrison",
-        "addressRegion": "OH",
-        "postalCode": "45030"
+      '@type': 'Plumber',
+      '@id': 'https://spine.example.com#organization',
+      name: 'Spine Plumbing Co',
+      url: 'https://spine.example.com',
+      telephone: '+1-555-013-4477',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '12 Foundry Row',
+        addressLocality: 'Harrison',
+        addressRegion: 'OH',
+        postalCode: '45030',
       },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": "39.2615",
-        "longitude": "-84.8124"
-      }
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: '39.2615',
+        longitude: '-84.8124',
+      },
     },
     {
-      "@type": "ContactPage",
-      "@id": "https://spine.example.com/contact/#webpage",
-      "url": "https://spine.example.com/contact/",
-      "mainEntity": {
-        "@id": "https://spine.example.com/#organization"
-      }
-    }
+      '@type': 'ContactPage',
+      '@id': 'https://spine.example.com/contact/#webpage',
+      url: 'https://spine.example.com/contact/',
+      mainEntity: { '@id': 'https://spine.example.com#organization' },
+    },
   ],
 };
-const jsonLd: string = JSON.stringify(schemaGraph).replace(/<\/script/gi, '<\\/script');
-JSON.parse(jsonLd);
-if (/\[[A-Za-z_ ]+\]/.test(jsonLd)) {
-  throw new Error(`Unresolved schema token in JSON-LD for /contact/`);
-}
-if (sectionParts(data.sections.body).length === 0) {
-  throw new Error('Section "body" has no blocks for /contact/');
-}
+const jsonLdString: string = JSON.stringify(jsonLd).replace(/<\/script/gi, '<\\/script');
+JSON.parse(jsonLdString);
 ---
-
 <BaseLayout title={data.meta.title} description={data.meta.description}>
-  <script type="application/ld+json" slot="head" set:html={jsonLd} />
-  <ContentBlock entry={data.sections.body} />
+  <script type="application/ld+json" is:inline set:html={jsonLdString} />
+  <ContentBlock {...data.sections.body} blocks={sectionParts(data.sections.body)} className="bg-surface-base" />
 </BaseLayout>

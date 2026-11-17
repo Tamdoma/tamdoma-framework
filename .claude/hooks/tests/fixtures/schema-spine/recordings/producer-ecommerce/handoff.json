@@ -6,10 +6,12 @@
   "route": "planning-ecommerce",
   "blueprint": null,
   "phase": null,
-  "objective": "Run planning-ecommerce schema and meta planning for the spine-ecommerce IA. Write schema-recommendations.md and meta-mapping.md (and content-cluster-map.md when the route declares it) into /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/. In the marked machine plan, stamp every route tokens map with the fully resolved site-url and page-url values so downstream checks never see a bracket literal.",
+  "objective": "Run planning-ecommerce schema and meta planning for the spine-ecommerce page plan and wireframes. Write schema-recommendations.md and meta-mapping.md into /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/. In the marked machine plan, stamp every route tokens map with the fully resolved site-url and page-url values so downstream checks never see a bracket literal.",
   "inputs": {
     "scope": "planning",
-    "ia_path": "/.spec/workspaces/schema-spine/deliverables/architecture/spine-ecommerce-ia/ia.md",
+    "page_plan_path": "/.spec/workspaces/schema-spine/deliverables/architecture/ia/page-plan.yaml",
+    "wireframes_path": "/.spec/workspaces/schema-spine/deliverables/architecture/wireframes/spine-ecommerce/",
+    "business_data_path": "/.spec/shared/business/",
     "business_name": "Spine Outfitters",
     "business_type": "D2C",
     "business_scope": "ECOMMERCE",
@@ -17,13 +19,15 @@
   },
   "verified_inputs": [
     "scope",
-    "ia_path",
+    "page_plan_path",
+    "wireframes_path",
+    "business_data_path",
     "business_name",
     "business_type"
   ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/",
-    "log_path": "/.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-10-08-producer-ecommerce.md"
+    "log_path": "/.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-11-17-producer-ecommerce.md"
   },
   "user_confirmation": {
     "proceed": true

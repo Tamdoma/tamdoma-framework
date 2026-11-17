@@ -1,0 +1,14 @@
+stem: home
+template_type: HOME
+routes:
+  - /
+blocks: []
+required_sections:
+  - section_id: body
+    source:
+      kind: default
+      ref: body
+    required_topics: []
+    resolution_brief: Spine Plumbing Co is a plumber for Harrison homes and shops. Say what it fixes and how to book.
+    word_ceiling: null
+prohibited_sections: []

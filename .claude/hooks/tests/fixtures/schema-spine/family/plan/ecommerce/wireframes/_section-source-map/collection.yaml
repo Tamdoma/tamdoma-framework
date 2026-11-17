@@ -1,0 +1,18 @@
+stem: collection
+template_type: COLLECTION
+routes:
+  - /collections/packs/
+blocks: []
+sections:
+  - id: collection-intro
+    source_tier: default
+    source_name: collection-intro
+    topics: []
+    resolution_brief: Say what the packs collection holds and who it suits.
+  - id: product-grid
+    source_tier: default
+    source_name: product-grid
+    topics: []
+    resolution_brief: List every pack with name, price and image.
+omission_waivers: []
+borrowed_bans: []

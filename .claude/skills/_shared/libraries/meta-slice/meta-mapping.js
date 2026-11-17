@@ -1,3 +1,11 @@
+class MetaMappingError extends Error {
+  constructor(code, message) {
+    super(`${code}: ${message}`);
+    this.name = 'MetaMappingError';
+    this.code = code;
+  }
+}
+
 function normalizeRouteKey(route) {
   const unquoted = route.replace(/^`|`$/g, '');
   const withoutFragment = unquoted.split('#')[0];
@@ -33,6 +41,10 @@ function cleanFieldName(value) {
 }
 
 function parseQuickReferenceTable(lines, startIndex, records) {
+  const h1Index = splitMarkdownRow(lines[startIndex]).findIndex(cell => cell.toLowerCase() === 'h1');
+  if (h1Index === -1) {
+    throw new MetaMappingError('META_MAPPING_H1_MISSING', 'Quick Reference Table has no H1 column; rerun seo-planning');
+  }
   for (let index = startIndex + 2; index < lines.length; index += 1) {
     const line = lines[index];
     if (!line.trim().startsWith('|')) return;
@@ -42,6 +54,7 @@ function parseQuickReferenceTable(lines, startIndex, records) {
       route: cells[0],
       title: cells[1],
       description: cells[2],
+      h1: cells[h1Index] || '',
       primary_keyword: ''
     });
   }
@@ -58,6 +71,7 @@ function parsePageMappingTables(lines, records) {
         route: existing.route,
         title: existing.title || current.title || '',
         description: existing.description || current.description || '',
+        h1: existing.h1 || current.h1 || '',
         primary_keyword: current.primary_keyword || existing.primary_keyword || ''
       });
     }
@@ -73,6 +87,7 @@ function parsePageMappingTables(lines, records) {
     if (field === 'url') current.route = cells[1];
     if (field === 'title tag') current.title = cells[1];
     if (field === 'meta description') current.description = cells[1];
+    if (field === 'h1') current.h1 = cells[1];
     if (field === 'target keyword') current.primary_keyword = cells[1];
   }
   commit();
@@ -94,5 +109,6 @@ function parseMetaMapping(markdown) {
 
 module.exports = {
   parseMetaMapping,
-  normalizeRouteKey
+  normalizeRouteKey,
+  MetaMappingError
 };

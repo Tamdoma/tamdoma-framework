@@ -1,0 +1,21 @@
+stem: secondary-contact
+template_type: SECONDARY
+routes:
+  - /contact/
+blocks: []
+required_sections:
+  - section_id: contact-form
+    source:
+      kind: default
+      ref: contact-form
+    required_topics: []
+    resolution_brief: Give the form to reach sales.
+    word_ceiling: null
+  - section_id: contact-details
+    source:
+      kind: default
+      ref: contact-details
+    required_topics: []
+    resolution_brief: Give the phone, email, address and office hours.
+    word_ceiling: null
+prohibited_sections: []

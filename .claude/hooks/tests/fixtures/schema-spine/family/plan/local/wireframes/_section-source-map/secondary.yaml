@@ -1,0 +1,13 @@
+stem: secondary
+template_type: SECONDARY
+routes:
+  - /thank-you/
+blocks: []
+sections:
+  - id: body
+    source_tier: default
+    source_name: body
+    topics: []
+    resolution_brief: Confirm the request was sent and say when the office replies.
+omission_waivers: []
+borrowed_bans: []

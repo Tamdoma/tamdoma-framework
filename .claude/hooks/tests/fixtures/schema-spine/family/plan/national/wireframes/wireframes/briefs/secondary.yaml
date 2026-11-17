@@ -1,0 +1,21 @@
+stem: secondary
+template_type: SECONDARY
+routes:
+  - /about/
+blocks: []
+required_sections:
+  - section_id: company-story
+    source:
+      kind: default
+      ref: company-story
+    required_topics: []
+    resolution_brief: Say when the company started, where it is based and who it serves.
+    word_ceiling: null
+  - section_id: leadership
+    source:
+      kind: default
+      ref: leadership
+    required_topics: []
+    resolution_brief: Name the leaders and their roles.
+    word_ceiling: null
+prohibited_sections: []

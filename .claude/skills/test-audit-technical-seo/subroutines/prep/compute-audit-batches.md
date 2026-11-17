@@ -7,9 +7,12 @@ description: |
   Stages _batch-assignments.candidate.yaml and publishes immutable _batch-assignments.yaml for meta-tag and schema batch agents once both fit checks pass.
 inputs:
   required:
-    - key: ia_path
+    - key: page_plan_path
       type: path
-      description: "Path to IA deliverable"
+      description: "IA page plan (page-plan.yaml); its routes[] are the planned pages"
+    - key: wireframes_path
+      type: path
+      description: "Wireframes dir, read per route through read-wireframes.ts"
     - key: output_path
       type: path
       description: "Output directory for audit deliverables"
@@ -30,13 +33,14 @@ outputs:
 
 ## Purpose
 
-Reads the IA deliverable to enumerate all pages and template types, then partitions them into batches for parallel meta-tag generation and schema recommendation.
+Reads the page plan and each route's wireframe view to enumerate all pages and template types, then partitions them into batches for parallel meta-tag generation and schema recommendation.
 
 ## Input
 
 | Input | Type | Required | Description |
 |-------|------|----------|-------------|
-| `ia_path` | path | Yes | Path to IA deliverable |
+| `page_plan_path` | path | Yes | IA page plan; its `routes[]` are the pages |
+| `wireframes_path` | path | Yes | Wireframes dir, read per route through the shared reader |
 | `output_path` | path | Yes | Output directory for audit deliverables |
 | `business_scope` | string | No | LOCAL, NATIONAL, or ECOMMERCE |
 
@@ -44,8 +48,8 @@ Reads the IA deliverable to enumerate all pages and template types, then partiti
 
 ### Step 1: Enumerate Pages and Template Types
 
-1. Read IA deliverable at `ia_path`
-2. Extract all pages with their template types — local: HOME, CUSTOM, LOCATION, SERVICE-AREA, SERVICE, SERVICE-LOCATION, SERVICE-AREA-COMBO, SECONDARY; national: HOME, CUSTOM, SOLUTION, INDUSTRY, RESOURCE, SECONDARY; ecommerce: HOME, CUSTOM, PRODUCT, CATEGORY, COLLECTION, BUYING-GUIDE, COMPARISON, FUNCTIONAL, SECONDARY
+1. Read `page_plan_path`. The pages are exactly its `routes[]`.
+2. Read each route's template type from its view: `bun .claude/skills/_shared/scripts/read-wireframes.ts --wireframes <wireframes_path> --route <route>` prints `template_type`. Expected types — local: HOME, CUSTOM, LOCATION, SERVICE-AREA, SERVICE, SERVICE-LOCATION, SERVICE-AREA-COMBO, SECONDARY; national: HOME, CUSTOM, SOLUTION, INDUSTRY, RESOURCE, SECONDARY; ecommerce: HOME, CUSTOM, PRODUCT, CATEGORY, COLLECTION, BUYING-GUIDE, COMPARISON, FUNCTIONAL, SECONDARY
 3. Group pages by template type for schema recommendation batching
 4. If zero pages found: `HALT: NO_PAGES_FOR_BATCHING`
 
@@ -125,7 +129,7 @@ Schema batches: [M2]
 
 ## Validation Checklist
 
-- [ ] All pages from IA accounted for
+- [ ] All pages from the page plan accounted for
 - [ ] Every batch lists `unit_ids` matching manifest `unit_id` values
 - [ ] Manifest has top-level `blueprint:`, `output_dir:`, and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
 - [ ] Output paths under `.spec/`

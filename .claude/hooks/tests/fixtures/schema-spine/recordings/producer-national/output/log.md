@@ -1,62 +1,54 @@
 ---
-skill: "test-audit-technical-seo"
-scope: "planning"
-status: success
+skill: test-audit-technical-seo
 result: DONE
-written: 3
-failed: 0
-warnings: 1
-started: "2026-10-08T07:59:32Z"
-completed: "2026-10-08T08:03:52Z"
+status: success
+coverage: complete
+units: []
+inventory:
+  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md
+  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md
+local_plans:
+  - planning/national-meta-tag-generation
+  - planning/national-schema-recommendation
 ---
 
 # Execution Log: test-audit-technical-seo (producer-national)
 
-Route: planning-national
-
 ## Summary
 
-Ran the `planning-national` route in order (`planning/national-meta-tag-generation`, `planning/national-schema-recommendation`, `planning/content-cluster-mapping`) over the 4-page spine-national IA for Spine Cloud Systems (B2B, NATIONAL, no ecommerce). Wrote meta mapping, schema recommendations with one `schema-plan/v1` machine plan (scope `national`, 9 templates, 4 routes, each route stamped with resolved `site-url` and `page-url`), and a content cluster map that records no clusters.
-Coverage: complete
+Ran route `planning-national` from handoff `schema-spine-producer-national`. The route's targets ran inline in order: `planning/national-meta-tag-generation`, then `planning/national-schema-recommendation`. Both deliverables pass `check-seo-plan.ts` with `SEO_PLAN_OK pages=4`.
 
-## Startup
+Startup: handoff `$schema` is `handoff-v1`. The page plan, wireframes dir and business folder all exist. Scope is NATIONAL from the route, `has_ecommerce` is false, so no ecommerce subroutines ran.
 
-- Handoff `/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-national.json` validated: `$schema: handoff-v1`, scope `planning`, `ia_path` exists.
-- Route `planning-national` carries 3 entries. Executed inline in route order. No local planning.
-- Hybrid ecommerce rule not triggered (`has_ecommerce: false`).
+Inputs read:
+- Page plan: 4 routes (`/`, `/platform/`, `/about/`, `/contact/`).
+- Wireframe views via `read-wireframes.ts`: `/` HOME (stem home), `/platform/` SOLUTION (stem solution), `/about/` SECONDARY (stem secondary), `/contact/` SECONDARY (stem secondary-contact). Every `page_brief` is null.
+- Business records: `business/info.md` (the only record).
 
 ## Deliverables
 
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md`
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md`
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/content-cluster-map.md`
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md`: title, description and H1 for all 4 routes. `meta-plan-summary.js` reports no `plan_violations`. Titles are 51-58 chars and descriptions 154-156 chars.
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md`: JSON-LD for 9 national template types, one `schema-plan:v1` block (`scope: national`, `producer_revision: national-schema-recommendation@1.0.2`) and one `schema-sources:v1` block.
 
-## Verification
-
-- `parseSchemaPlan` over schema-recommendations.md: no error, scope `national`, 9 templates, routes `/`, `/platform/`, `/about/`, `/contact/`, every route binds a declared template.
-- `inject-schema-facts.ts` with an empty facts file (`{}` per route): `site-url`, `page-url`, `business-name`, and `page-name` resolve on every route from producer-stamped tokens. Only residual tokens: `[logo-url]`, `[social-urls]` on `/` and `[offer-price]`, `[price-currency]` on `/platform/`.
-- `meta-plan-summary.js --mapping meta-mapping.md`: 4 plan records, `plan_violations: []`. Titles 51-60 chars, descriptions 154-160 chars, all unique.
+Verification:
+- `check-seo-plan.ts` exit 0, `SEO_PLAN_OK pages=4`.
+- `parseSchemaPlan` parses the plan with no error.
+- `inject-schema-facts.ts` with an empty facts file (`{}` per route) leaves 0 bracket tokens in any planned route's graph. The plan's own route tokens resolve everything.
 
 ## Decisions
 
-- Current-page token is `page-url`, not `current-url`. The handoff objective names `page-url`, and the kit template and conformance fixtures use `[page-url]`. Graph tokens and stamped route tokens must share one name or the stamped value never substitutes.
-- `site-url` is stamped as `https://spine.example.com/` (trailing slash) so `[site-url]#organization` resolves to `https://spine.example.com/#organization` and `[site-url]` equals the `/` page URL.
-- `business-name`, `page-name`, `solution-name`, and `solution-description` are also stamped because the IA supplies them. This removes bracket literals downstream without inventing data.
-- `logo-url`, `social-urls`, `offer-price`, and `price-currency` stay unresolved. The IA does not supply them and the skill prohibits inventing them. The facts file must provide them.
-- SOLUTION uses SoftwareApplication (B2B SaaS). The Organization link is `publisher`, not `brand`, because `brand` is not a SoftwareApplication property.
-- IA templates ABOUT and CONTACT bind to plan templates SECONDARY-ABOUT and SECONDARY-CONTACT, the names the subroutine requires.
-- No WebSite `SearchAction` and no FAQPage on any route. The IA declares no site search and no FAQ section.
-- BreadcrumbList is on every template, including HOME (1 item). Top-level templates use 2 levels. INDUSTRY, RESOURCE, and CASE-STUDY use the 3-level example with `[parent-section]`/`[parent-url]` since those pages are normally nested.
-- Title separator is ` - `, not ` | `. The meta-mapping parser splits table cells on every `|`, so a pipe in a title would corrupt the parsed title. The kit template allows either separator.
-- Contact title adds "With Sales" to the `Contact [Brand] - Get in Touch` format, which is 42 chars and below the 50-char floor.
-- Content cluster map records no clusters. The IA has zero RESOURCE pages, so there is nothing to infer pillars or spokes from.
-
-## Warnings
-
-- W1: `/` and `/platform/` will fail the post-build `SCHEMA_RESIDUAL_TOKEN` check unless the facts file supplies `logo-url`, `social-urls`, `offer-price`, and `price-currency`.
+1. Route binding: views give `SECONDARY` for both `/about/` and `/contact/`. The plan keys secondary templates as SECONDARY-ABOUT, SECONDARY-CONTACT and SECONDARY-OTHER, so `/about/` binds SECONDARY-ABOUT (stem secondary, sections company-story and leadership) and `/contact/` binds SECONDARY-CONTACT (stem secondary-contact).
+2. Tokens: `[site-url]` is `https://spine.example.com/` (website from `business/info.md` plus trailing slash), giving the organization `@id` `https://spine.example.com/#organization`. `[page-url]` is used for the per-page URL as the handoff objective names it, in place of the subroutine's `current-url`.
+3. Route token stamping: each route's `tokens` map holds `site-url`, `page-url` and every other token its bound template uses (business name, logo, social URLs, page name, product name and description), all taken from `business/info.md` or the page plan. No bracket literal is left for a planned route.
+4. SOLUTION uses `SoftwareApplication` (B2B SaaS), not `Product`.
+5. No `offers` on SoftwareApplication. The business records hold no price, and inventing one is prohibited.
+6. No SearchAction on WebSite. The wireframes plan no site search.
+7. Breadcrumb depth: HOME has one item. SOLUTION, SECONDARY-ABOUT and SECONDARY-CONTACT have two items because the page plan gives their routes no parent. Unbound templates (INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-OTHER) keep the subroutine's three-level example.
+8. Sources: organization and website cite `business/info.md`. Page entities cite their route's own sections (hero, feature-grid, company-story, contact-details).
+9. Target Keyword is `-` on every row because no route has a page brief read.
 
 ## Handoff Notes
 
-- Next: dev-extract-batch consumes `meta-mapping.md`. dev-assemble-batch consumes `schema-recommendations.md` through `inject-schema-facts.ts`.
-- Facts file needs a `routes` entry for each of `/`, `/platform/`, `/about/`, `/contact/` (`{}` is enough for `/about/` and `/contact/`), plus the 4 values in W1.
-- Rerun `planning/content-cluster-mapping` if RESOURCE pages are added to the IA.
+- Next skill: dev-build-astro.
+- SoftwareApplication on `/platform/` will not qualify for a software rich result until `offers.price` exists. Add a price record to the business folder, then add `offers` to the SOLUTION template.
+- The `product-description` token reuses the business summary from `business/info.md`. Replace it once platform copy is written.

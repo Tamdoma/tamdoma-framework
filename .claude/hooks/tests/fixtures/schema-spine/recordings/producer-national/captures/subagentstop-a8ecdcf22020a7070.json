@@ -1,0 +1,18 @@
+{
+  "session_id": "2dec808f-7f56-457d-904c-4de79c999249",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/2dec808f-7f56-457d-904c-4de79c999249.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "2e0d03d0-a540-45d1-a6a1-d54bbb62087d",
+  "permission_mode": "auto",
+  "agent_id": "a8ecdcf22020a7070",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/2dec808f-7f56-457d-904c-4de79c999249/subagents/agent-a8ecdcf22020a7070.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-11-17-producer-national.md\n\nI ran the `planning-national` route on all 4 page-plan routes (`/`, `/platform/`, `/about/`, `/contact/`). The planning check passes with `SEO_PLAN_OK pages=4`, and the meta summary script reports no violations. I also ran the schema-facts injector with an empty facts file, and no bracket tokens were left on any route.\n\nFiles written (absolute paths under `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer`):\n- `.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md` has the title, description and H1 for each route. Titles are 51-58 characters and descriptions 154-156.\n- `.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md` has 9 national templates, one `schema-plan:v1` block and one `schema-sources:v1` block.\n\nDecisions you may want to check:\n1. **Route tokens:** each route's tokens map holds `site-url` (`https://spine.example.com/`) and `page-url`, plus every other token its template uses. All values come from `business/info.md` or the page plan.\n2. **Token name:** I used `page-url`, as the handoff asks. The subroutine calls it `current-url`.\n3. **Secondary pages:** both `/about/` and `/contact/` have template type `SECONDARY`. I bound them to `SECONDARY-ABOUT` and `SECONDARY-CONTACT` based on their wireframe stems.\n4. **No `offers` on the `/platform/` software entry:** the business records have no price. Without one, the page won't qualify for Google's software rich result until a price record is added.\n5. **No site search entry on the home page:** the wireframes don't plan site search.\n6. **Product description:** the `product-description` value reuses the business summary. Replace it once the platform copy is written.",
+  "background_tasks": [],
+  "session_crons": []
+}

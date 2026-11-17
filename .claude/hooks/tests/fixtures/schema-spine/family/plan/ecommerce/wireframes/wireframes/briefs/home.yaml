@@ -1,0 +1,28 @@
+stem: home
+template_type: HOME
+routes:
+  - /
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Spine Outfitters sells packs and field gear direct. Say what the store carries.
+    word_ceiling: null
+  - section_id: collection-grid
+    source:
+      kind: default
+      ref: collection-grid
+    required_topics: []
+    resolution_brief: Link the main collections, starting with packs.
+    word_ceiling: null
+  - section_id: value-props
+    source:
+      kind: default
+      ref: value-props
+    required_topics: []
+    resolution_brief: State shipping, returns and warranty terms.
+    word_ceiling: null
+prohibited_sections: []

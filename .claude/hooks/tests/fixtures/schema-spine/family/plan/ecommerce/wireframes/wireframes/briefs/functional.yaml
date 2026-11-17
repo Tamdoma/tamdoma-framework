@@ -1,0 +1,21 @@
+stem: functional
+template_type: FUNCTIONAL
+routes:
+  - /cart/
+blocks: []
+required_sections:
+  - section_id: cart-items
+    source:
+      kind: default
+      ref: cart-items
+    required_topics: []
+    resolution_brief: List the items in the cart with quantity and price.
+    word_ceiling: null
+  - section_id: checkout-cta
+    source:
+      kind: default
+      ref: checkout-cta
+    required_topics: []
+    resolution_brief: 'Give one action: go to checkout.'
+    word_ceiling: null
+prohibited_sections: []

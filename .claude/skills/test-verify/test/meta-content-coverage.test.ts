@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -18,6 +18,7 @@ type MetaMappingRecord = {
   route: string;
   title: string;
   description: string;
+  h1: string;
   primary_keyword: string;
 };
 
@@ -55,8 +56,12 @@ function writePage(distPath: string, page: FixturePage): void {
   writeFileSync(filePath, html(page));
 }
 
+function plannedH1(row: FixturePage): string {
+  return (row.h1 === undefined ? '<h1>Heading</h1>' : row.h1).replace(/<[^>]+>/g, '').trim();
+}
+
 function metaMapping(rows: FixturePage[]): string {
-  const tableRows = rows.map(row => `| ${row.route} | ${row.title} | ${row.description} |`).join('\n');
+  const tableRows = rows.map(row => `| ${row.route} | ${row.title} | ${row.description} | ${plannedH1(row)} |`).join('\n');
   const detailRows = rows.map(row => `### ${row.route}
 
 | Field | Value | Notes |
@@ -65,13 +70,14 @@ function metaMapping(rows: FixturePage[]): string {
 | **Target Keyword** | ${row.title.toLowerCase()} keyword | - |
 | **Title Tag** | ${row.title} | ${row.title.length} |
 | **Meta Description** | ${row.description} | ${row.description.length} |
+| **H1** | ${plannedH1(row)} | - |
 `).join('\n');
   return `# SEO Meta Mapping
 
 ## Quick Reference Table
 
-| Page URL | Title Tag | Meta Description |
-|----------|-----------|------------------|
+| Page URL | Title Tag | Meta Description | H1 |
+|----------|-----------|------------------|----|
 ${tableRows}
 
 ## Page-by-Page Mapping
@@ -120,6 +126,25 @@ test('meta-mapping parser reads primary keyword overlay from page-by-page tables
   expect(about?.primary_keyword).toBe('about keyword');
 });
 
+test('meta-mapping parser returns the H1 of each page and refuses a table with no H1 column', () => {
+  const mapping = parseMetaMapping(metaMapping([
+    { route: '/', title: 'Home', description: 'Home description', h1: '<h1>Home Heading</h1>' },
+    { route: '/about/', title: 'About', description: 'About description', h1: '<h1>About \\| Us</h1>' }
+  ]));
+  expect(mapping.get('/')?.h1).toBe('Home Heading');
+  expect(mapping.get('/about')?.h1).toBe('About | Us');
+
+  const legacy = `# SEO Meta Mapping
+
+## Quick Reference Table
+
+| Page URL | Title Tag | Meta Description |
+|----------|-----------|------------------|
+| / | Home | Home description |
+`;
+  expect(() => parseMetaMapping(legacy)).toThrow(/META_MAPPING_H1_MISSING/);
+});
+
 test('meta-plan-summary emits plan rows, over-cap violations, and rendered rows', () => {
   const root = mkdtempSync(join(tmpdir(), 'meta-plan-summary-'));
   try {
@@ -154,10 +179,6 @@ test('meta-plan-summary emits plan rows, over-cap violations, and rendered rows'
 
 const recordingsRoot = join(__dirname, '..', '..', '..', 'hooks', 'tests', 'fixtures', 'schema-spine', 'recordings');
 
-function recording(name: string): string {
-  return readFileSync(join(recordingsRoot, name, 'output', 'meta-mapping.md'), 'utf8');
-}
-
 test('meta-plan-summary emits one enriched plan row per summary row on recorded mappings', () => {
   const expected: Record<string, string[]> = {
     'producer-local': ['/', '/services/drain-cleaning/', '/contact/', '/thank-you/'],
@@ -183,39 +204,44 @@ test('meta-plan-summary emits one enriched plan row per summary row on recorded 
   }
 });
 
+const HAND_PAGES: FixturePage[] = [
+  { route: '/', title: 'Plumber in Harrison - Spine Plumbing Co', description: 'Home description', h1: '<h1>Your Harrison Plumber</h1>' },
+  { route: '/services/drain-cleaning/', title: 'Drain Cleaning Services - Harrison', description: 'Drain description', h1: '<h1>Drain Cleaning</h1>' },
+  { route: '/contact/', title: 'Contact Your Plumber in Harrison', description: 'Contact description', h1: '<h1>Contact Us</h1>' },
+  { route: '/thank-you/', title: 'Thank You - Spine Plumbing Co', description: 'Thank you description', h1: '<h1>Thank You</h1>' }
+];
+
 test('meta-mapping parser keeps escaped pipes as literal pipes in summary cells (synthetic)', () => {
-  const markdown = recording('producer-local').replaceAll(
-    'Drain Cleaning Services - Harrison - Spine Plumbing Co',
-    'Drain Cleaning \\| Repair Services - Harrison'
-  );
+  const markdown = metaMapping(HAND_PAGES.map(page =>
+    page.route === '/services/drain-cleaning/' ? { ...page, title: 'Drain Cleaning \\| Repair Services - Harrison' } : page));
   const mapping = parseMetaMapping(markdown);
   expect(mapping.size).toBe(4);
   const drain = mapping.get('/services/drain-cleaning');
   expect(drain?.title).toBe('Drain Cleaning | Repair Services - Harrison');
-  expect(drain?.primary_keyword).toBe('drain cleaning harrison');
+  expect(drain?.primary_keyword).toBe('drain cleaning | repair services - harrison keyword');
 });
 
 test('meta-mapping parser ignores detail blocks for routes the summary table lacks (synthetic)', () => {
-  const markdown = recording('producer-local') + `\n### Orphan Page\n\n| Field | Value | Notes |\n|-------|-------|-------|\n| **URL** | /orphan/ | - |\n| **Target Keyword** | orphan keyword | - |\n| **Title Tag** | Orphan Title | - |\n| **Meta Description** | Orphan description | - |\n`;
+  const markdown = metaMapping(HAND_PAGES) + `\n### Orphan Page\n\n| Field | Value | Notes |\n|-------|-------|-------|\n| **URL** | /orphan/ | - |\n| **Target Keyword** | orphan keyword | - |\n| **Title Tag** | Orphan Title | - |\n| **Meta Description** | Orphan description | - |\n`;
   const mapping = parseMetaMapping(markdown);
   expect(mapping.size).toBe(4);
   expect(mapping.has('/orphan')).toBe(false);
 });
 
 test('meta-mapping parser matches backticked and plain routes to the same row (synthetic)', () => {
-  const markdown = recording('producer-local').replace(
+  const markdown = metaMapping(HAND_PAGES).replace(
     '| /contact/ | Contact Your Plumber',
     '| `/contact/` | Contact Your Plumber'
   );
   const mapping = parseMetaMapping(markdown);
   expect(mapping.size).toBe(4);
   const contact = mapping.get('/contact');
-  expect(contact?.primary_keyword).toBe('plumber contact harrison');
+  expect(contact?.primary_keyword).toBe('contact your plumber in harrison keyword');
 });
 
 test('meta-mapping parser drops a page whose summary row is removed (synthetic)', () => {
-  const markdown = recording('producer-local').replace(
-    '| /contact/ | Contact Your Plumber in Harrison - Spine Plumbing Co | Contact Spine Plumbing Co, your plumber in Harrison. Send a request for drain cleaning or plumbing help, and our team will reply soon to set up your visit. |\n',
+  const markdown = metaMapping(HAND_PAGES).replace(
+    '| /contact/ | Contact Your Plumber in Harrison | Contact description | Contact Us |\n',
     ''
   );
   const mapping = parseMetaMapping(markdown);

@@ -165,3 +165,34 @@ akrogon run-check --name wf-rec-<case> -- bun .claude/hooks/tests/fixtures/ia-sp
 The driver seeds a consumer from committed HEAD, runs the three phases with dummy DataForSEO credentials (a page with no saved response fails instead of spending), advances on exit codes, files and phase state only, and keeps a failed case's partial workspace under `--evidence-root`.
 
 Restart boundary: a case. Re-record a case when its model-facing inputs change: the `arch-create-wireframe` or `arch-template-build-batch` prose, the stage 4 IA or stage 5 evidence of that case, the Buffalo inputs, or a script whose output a session reads (`plan-units.ts`, `check-prep.ts`, `pool-cards.ts`, `count-topics.ts`, `borrow-candidates.ts`). A change to `assemble-wireframes.ts` or the gate alone needs no re-record: the replay reruns them on the recorded cards and sidecars.
+
+## Stage 7: SEO planning
+
+Inputs, the same ones `replayOf(case).set` replays stage 6 with:
+
+- The page plan the wireframes were built from: Buffalo `wireframes/buffalo/inputs/scope.yaml`, national and e-commerce `evidence/<case>/scope.yaml`.
+- The recorded wireframes `wireframes/<case>/run/deliverables/architecture/wireframes/<case>/` from stage 6.
+- The business folder: Buffalo `buffalo/business` with `wireframes/buffalo/inputs/gbp-profiles.yaml` over `facts/gbp-profiles.yaml`, `<case>/business` for the others.
+
+Recordings in `seo-planning/<case>/`, one `test-audit-technical-seo` run of the `seo-planning` phase per case on route `planning-local` (Buffalo), `planning-national` or `planning-ecommerce`:
+
+- `handoff.json` (the resolved handoff with `page_plan_path`, `wireframes_path` and `business_data_path`), `session.json`, `transcript-child.jsonl`.
+- `output/`: `meta-mapping.md`, `schema-recommendations.md` and the execution log `log.md`, byte for byte.
+- `meta.json`: case, steps with exit and stdout (`check-seo-plan`), capture command, source revision, UTC time, claude version, blueprint, phase, route, parent and child pins, cost, wall time and sessions.
+
+Record, from a clean committed worktree, per case:
+
+```bash
+akrogon run-check --name seo-rec-<case> -- bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --case <case>
+```
+
+The driver seeds a consumer from committed HEAD without the ia-spine and schema-spine fixtures or their tests, stages the inputs at their deliverable paths (business folder at `.spec/shared/business/`), drafts the handoff through the resolver, and runs one session. The driver gives the operator values the resolver does not fill: `scope: planning` and, for Buffalo, `business_schema_type`. After the session it runs `check-seo-plan.ts` on the output as the recorded step `check-seo-plan`, and a nonzero exit fails the case. A failed case keeps its partial workspace under the evidence root and writes nothing here.
+
+Stage 7 replays the recorded output with `check-seo-plan.ts` on `replayOf(case).set` (page plan, replayed wireframes, business folder) and plants defects into copies of it.
+
+Restart boundary: a case. Re-record a case when any of these change:
+
+- the `test-audit-technical-seo` planning subroutines, kit templates or SKILL.md planning text
+- the case page plan
+- the case recorded wireframes
+- the case business folder

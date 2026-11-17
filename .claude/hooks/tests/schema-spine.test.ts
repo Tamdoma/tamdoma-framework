@@ -345,6 +345,34 @@ describe('stages 1-3: producer recordings', () => {
   }
 });
 
+describe('stages 1-3: producer recordings made from the page plan and wireframes', () => {
+  const SCOPE_OF = { 'producer-local': 'local', 'producer-national': 'national', 'producer-ecommerce': 'ecommerce' } as const;
+  const CHECK = path.join(ROOT, 'skills', 'test-audit-technical-seo', 'scripts', 'check-seo-plan.ts');
+  const { parseMetaMapping, normalizeRouteKey } = require('../../skills/_shared/libraries/meta-slice/meta-mapping.js') as {
+    parseMetaMapping: (markdown: string) => Map<string, { title: string; description: string; h1: string }>;
+    normalizeRouteKey: (route: string) => string;
+  };
+
+  for (const stage of PRODUCER_STAGES) {
+    test(stage + ' recorded plan was made from the page plan and wireframes and passes the planning check', () => {
+      const inputs = path.join(FIXTURES, 'family', 'plan', SCOPE_OF[stage]);
+      const handoff = readJson(path.join(REC, stage, 'handoff.json')) as { inputs: Record<string, unknown> };
+      expect(Object.keys(handoff.inputs)).toEqual(expect.arrayContaining(['page_plan_path', 'wireframes_path', 'business_data_path']));
+      expect(Object.keys(handoff.inputs)).not.toContain('ia_path');
+      const r = run(['bun', CHECK, '--plan', path.join(inputs, 'page-plan.yaml'), '--wireframes', path.join(inputs, 'wireframes'),
+        '--business', path.join(inputs, 'business'), '--deliverables', path.join(REC, stage, 'output')], ROOT);
+      expect(r.status, r.stdout + '\n' + r.stderr).toBe(0);
+      const mapping = parseMetaMapping(fs.readFileSync(path.join(REC, stage, 'output', 'meta-mapping.md'), 'utf8'));
+      const routes = (yaml.load(fs.readFileSync(path.join(inputs, 'page-plan.yaml'), 'utf8')) as { routes: { route: string }[] }).routes;
+      for (const { route } of routes) {
+        const record = mapping.get(normalizeRouteKey(route));
+        expect(record, stage + ' meta-mapping row for ' + route).toBeDefined();
+        expect(record!.h1.trim(), stage + ' H1 for ' + route).not.toBe('');
+      }
+    });
+  }
+});
+
 describe('stage 4: shared reader over the recorded plans', () => {
   const expected = { 'producer-local': 'local', 'producer-national': 'national', 'producer-ecommerce': 'ecommerce' };
 

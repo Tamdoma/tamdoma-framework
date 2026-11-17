@@ -1,0 +1,22 @@
+# Business Info
+
+- business_name: Spine Outfitters
+- business_type: D2C
+- business_schema_type: OnlineStore
+- industry: outdoor gear retail
+- service_area: United States
+- summary: Spine Outfitters sells packs and field gear direct to hikers through its own online store.
+- services: Packs, Field Gear
+- website: https://spine.example.com
+- phone: +1-555-013-6600
+- email: support@spine.example.com
+- street: 88 Trailhead Road
+- city: Bend
+- state: OR
+- zip: 97701
+- latitude: 44.0582
+- longitude: -121.3153
+- logo_url: https://spine.example.com/logo.png
+- price_range: $$
+- hours: Mo-Fr 08:00-17:00
+- same_as: https://instagram.com/spineoutfitters, https://facebook.com/spineoutfitters

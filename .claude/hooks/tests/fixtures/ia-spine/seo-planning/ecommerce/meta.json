@@ -1,0 +1,69 @@
+{
+  "case": "ecommerce",
+  "steps": [
+    {
+      "step": "check-seo-plan",
+      "exit": 0,
+      "stdout": "SEO_PLAN_OK pages=1\n"
+    }
+  ],
+  "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --case ecommerce",
+  "source_revision": "600d090b5e473ac02945596727f50ba3d5af90fc",
+  "recorded_at": "2026-11-17T16:32:04.751Z",
+  "claude_version": "2.1.326 (Claude Code)",
+  "workspace": "website",
+  "blueprint": "ecommerce-website",
+  "phase": "seo-planning",
+  "route": "planning-ecommerce",
+  "skill": "test-audit-technical-seo",
+  "parent_pin": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "total_cost_usd": 2.682846,
+  "wall_ms": 411405,
+  "sessions": [
+    {
+      "label": "seo-planning",
+      "skill": "test-audit-technical-seo",
+      "phase": "seo-planning",
+      "child_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "high"
+      },
+      "session_id": "da99b14c-f869-4007-8785-32269c510779",
+      "model_usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 73,
+          "outputTokens": 28663,
+          "cacheReadInputTokens": 3154135,
+          "cacheCreationInputTokens": 269711,
+          "webSearchRequests": 0,
+          "costUSD": 2.682846,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 9063,
+          "cacheCreationEphemeral5mInputTokens": 226407,
+          "cacheCreationEphemeral1hInputTokens": 43304,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 2.682846,
+      "wall_ms": 411405,
+      "launch_command": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-opus-5-5",
+        "--effort",
+        "medium",
+        "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \"/.spec/workspaces/website/orchestrator/handoffs/seo-planning.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ]
+    }
+  ]
+}

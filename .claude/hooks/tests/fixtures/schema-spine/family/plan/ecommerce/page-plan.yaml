@@ -1,0 +1,9 @@
+routes:
+  - route: /
+    page_role: home
+  - route: /products/trail-pack/
+    page_role: offering
+  - route: /collections/packs/
+    page_role: offering
+  - route: /cart/
+    page_role: functional

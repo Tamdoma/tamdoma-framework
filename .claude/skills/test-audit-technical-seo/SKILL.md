@@ -32,7 +32,7 @@ inputs:
   optional:
     - key: ia_path
       type: path
-      description: "Path to IA deliverable (planning mode)"
+      description: "Path to IA deliverable (validation)"
     - key: target_url
       type: string
       description: "Website URL or local project path (validation modes)"
@@ -80,9 +80,15 @@ inputs:
     - when:
         scope: planning
       required:
-        - key: ia_path
+        - key: page_plan_path
           type: path
-          description: "Path to IA deliverable (architecture.md)"
+          description: "IA page plan (page-plan.yaml); its routes[] are the planned pages"
+        - key: wireframes_path
+          type: path
+          description: "Wireframes dir, read per route through read-wireframes.ts"
+        - key: business_data_path
+          type: path
+          description: "Client business folder"
       optional:
         - key: business_schema_type
           type: string
@@ -217,9 +223,6 @@ context_loading:
           - libraries/schema-structured-data-guide.md
           - libraries/security-technical-guide.md
           - libraries/site-architecture-guide.md
-      planning/content-cluster-mapping:
-        libraries:
-          - libraries/site-architecture-guide.md
       planning/ecommerce-meta-tag-generation:
         libraries:
           - libraries/on-page-elements-guide.md
@@ -320,7 +323,6 @@ routes:
   planning-national:
     - planning/national-meta-tag-generation
     - planning/national-schema-recommendation
-    - planning/content-cluster-mapping
   validation-national:
     - validation/crawling-analysis
     - validation/security-audit
@@ -361,16 +363,15 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 |---|---|---|---|---|---|
 | `finalize/audit-merge` | Aggregate batch outputs into final metadata and schema deliverables. | Parallel planning batches need consolidation. | yes | batch outputs | meta mapping, schema recommendations |
 | `phases/whole-skill-crawl` | Run remote SEO Spider crawl and verify crawl artifacts. | `scope=crawl` or crawl objective without explicit targets. | no | target_url | crawl artifacts, log |
-| `phases/whole-skill-planning` | Generate SEO planning deliverables from IA. | `scope=planning` or metadata/schema planning objective. | no | ia_path, business inputs | meta mapping, schema recommendations, log |
+| `phases/whole-skill-planning` | Generate SEO planning deliverables from the page plan and wireframes, then check them with `check-seo-plan.ts` at P5. | `scope=planning` or metadata/schema planning objective. | no | page_plan_path, wireframes_path, business_data_path | meta mapping, schema recommendations, log |
 | `phases/whole-skill-setup` | Run SEO Spider doctor-first setup and preflight readiness. | `scope=setup` or setup objective. | no | optional target_url | readiness log |
 | `phases/whole-skill-validation` | Run technical SEO validation and findings report generation. | validation/full/crawl-only/architecture-only/security-only objective. | no | target_url, pages, prior_meta_mapping | audit report, log |
-| `planning/content-cluster-mapping` | Map pillar-spoke internal linking for content clusters. | National planning requires content cluster structure. | yes | ia_path, page inventory | content cluster map |
-| `planning/ecommerce-meta-tag-generation` | Generate product-focused ecommerce title tags and meta descriptions. | Ecommerce scope or hybrid ecommerce addon planning. | yes | ia_path, products/categories | ecommerce metadata |
-| `planning/ecommerce-schema-recommendation` | Recommend Product, Offer, and ItemList JSON-LD. | Ecommerce scope or hybrid ecommerce addon planning. | yes | ia_path, products/categories | ecommerce schema recommendations |
-| `planning/meta-tag-generation` | Generate local title tags and meta descriptions from IA. | Local planning scope. | yes | ia_path, business_name | local metadata |
-| `planning/national-meta-tag-generation` | Generate national meta tags without geo modifiers. | National planning scope. | yes | ia_path, business_name | national metadata |
-| `planning/national-schema-recommendation` | Recommend Organization, Product, and Article schema for national brands. | National planning scope. | yes | ia_path, business_type | national schema recommendations |
-| `planning/schema-recommendation` | Recommend local JSON-LD schema types per page type. | Local planning scope. | yes | ia_path, business_schema_type | local schema recommendations |
+| `planning/ecommerce-meta-tag-generation` | Generate product-focused ecommerce title tags and meta descriptions. | Ecommerce scope or hybrid ecommerce addon planning. | yes | page_plan_path, wireframes_path, business_data_path | ecommerce metadata |
+| `planning/ecommerce-schema-recommendation` | Recommend Product, Offer, and ItemList JSON-LD. | Ecommerce scope or hybrid ecommerce addon planning. | yes | page_plan_path, wireframes_path, business_data_path | ecommerce schema recommendations |
+| `planning/meta-tag-generation` | Generate local title tags, meta descriptions and H1s from the page plan. | Local planning scope. | yes | page_plan_path, wireframes_path, business_data_path, business_name | local metadata |
+| `planning/national-meta-tag-generation` | Generate national meta tags without geo modifiers. | National planning scope. | yes | page_plan_path, wireframes_path, business_data_path, business_name | national metadata |
+| `planning/national-schema-recommendation` | Recommend Organization, Product, and Article schema for national brands. | National planning scope. | yes | page_plan_path, wireframes_path, business_data_path, business_type | national schema recommendations |
+| `planning/schema-recommendation` | Recommend local JSON-LD schema types per page type. | Local planning scope. | yes | page_plan_path, wireframes_path, business_data_path, business_schema_type | local schema recommendations |
 | `prep/compute-audit-batches` | Partition pages and template types into audit batches. | Unit execution needs batch assignments. | yes | pages, output paths | manifest, batch assignments |
 | `prep/redirect-inventory` | Build the canonical old-site URL set from a live crawl and/or supplied URL lists. | A selected redirect continuity extension needs the old-site URL set. | yes | existing_url_inventory_path, optional target_url, old_origin, url_lists_root, approved_redirect_map_path | existing-url-inventory.json |
 | `validation/content-cluster-validation` | Verify pillar-spoke link integrity. | National validation includes content clusters. | yes | target_url or project path | cluster findings |
@@ -427,7 +428,7 @@ execution_log_entry:
 
 | prohibition | rationale | enforcement owner |
 |---|---|---|
-| Inventing missing IA, target URL, business scope, or schema type | SEO output becomes false when source inputs are fabricated. | startup, phases |
+| Inventing missing IA, page plan, wireframes, target URL, business scope, or schema type | SEO output becomes false when source inputs are fabricated. | startup, phases |
 | Reordering resolved route targets | The controller owns non-empty selected-target order. | dispatch contract |
 | Running sibling subroutines through separate workers | Subroutines are leaf procedures executed inline. | phase files |
 | Dropping ecommerce hybrid handling | Local or national projects with ecommerce addons need both primary and ecommerce outputs. | `phases/whole-skill-planning` |
@@ -435,6 +436,14 @@ execution_log_entry:
 | Pretending crawl success | Missing latest, manifest, or raw exports is a concrete failure. | `phases/whole-skill-crawl` |
 
 ## Final Verification
+
+When `handoff.inputs.scope` is `planning`, after the selected route targets or whole-skill procedure finish, check both planning deliverables before returning `DONE`:
+
+```bash
+bun .claude/skills/test-audit-technical-seo/scripts/check-seo-plan.ts --plan <page_plan_path> --wireframes <wireframes_path> --business <business_data_path> --deliverables <deliverable_dir>
+```
+
+Exit 0 prints `SEO_PLAN_OK pages=<n>`. Exit 1 prints one `<CODE> <route> <detail>` line per fault (`SEO_PLAN_PAGE_MISSING`, `SEO_PLAN_TITLE_MISSING`, `SEO_PLAN_META_MISSING`, `SEO_PLAN_H1_MISSING`, `SEO_PLAN_SOURCE_MISSING`, `SEO_PLAN_SECTION_MISSING`, `SEO_PLAN_FACT_MISSING`, `SEO_PLAN_FAQPAGE`): repair the named rows or entries and rerun until exit 0. Exit 2 means an unreadable input: halt with its message.
 
 Before completing, verify the execution log exists, includes Summary, Deliverables, Decisions, and Handoff Notes, and return only:
 
