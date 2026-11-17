@@ -234,7 +234,7 @@ Load and parse YAML from `subroutine_spec_path` or `subroutine_spec`.
 Dispatch to `spec/validate-schema` subroutine. This enforces:
 - **ID Gating**: Exactly 2 kebab-case segments
 - **Path Gating**: Target under `/.claude/skills/`, SKILL.md exists
-- **Content Gating**: Required fields present, verification has 3+ items
+- **Content Gating**: Required fields present, verification is non-empty
 
 If validation fails → HALT with specific errors.
 
@@ -361,7 +361,7 @@ Verification:
 - [ ] inputs_required is non-empty array
 - [ ] outputs_written is non-empty array
 - [ ] halt_conditions includes MISSING_INPUT
-- [ ] verification has at least 3 items
+- [ ] verification is a non-empty array
 - [ ] direct_mode_or_whole_skill_impact is provided
 - [ ] skill_table_update includes `id`, `purpose`, `use_when`, and `multi_fit`
 - [ ] Subroutine file written to correct path
@@ -420,7 +420,6 @@ target_skill_path: ./astro  # Not under /.claude/skills/
 - `HALT: SUBROUTINE_EXISTS: [id]` – Subroutine exists and overwrite_policy is `halt`
 - `HALT: CONTRACTS_VERIFY_FAILED: [finding_kind] [blueprint_path]` – Blueprint or skill edits do not pass the framework contract verifier
 - `HALT: MISSING_REQUIRED_FIELD: [field]` – Required spec field is missing
-- `HALT: INSUFFICIENT_VERIFICATION: [count]` – Fewer than 3 verification items
 
 ## Handoff Notes Template
 

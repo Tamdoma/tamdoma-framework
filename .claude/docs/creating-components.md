@@ -44,7 +44,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Semantic description optimized for routing. Use specific domain examples
-  (plumber, dentist) not generic terms (business). 2-4 sentences, 40-80 words.
+  (plumber, dentist) not generic terms (business). 2-4 sentences.
 model: sonnet                        # opus|sonnet|haiku
 tools: Read, Write, Glob, Grep
 output-type: artifact                # artifact or log
@@ -74,7 +74,7 @@ Fill in the sections:
 - **Process** — 5-10 numbered, actionable steps
 - **Output** — Location and format template
 - **Acceptance Criteria** — Hard requirements for completion
-- **Validation Checklist** — 7+ binary checks (including 3+ domain-specific)
+- **Validation Checklist** — binary checks covering the skill's verification input and structural requirements
 - **Handoff Requirements** — What the orchestrator needs
 
 ### Step 3: Add Input Manifest
@@ -325,8 +325,6 @@ Every skill must have:
 | Requirement | Minimum |
 |-------------|---------|
 | Process steps | 5-10 |
-| Validation checklist items | 7+ |
-| Domain-specific checks | 3+ |
 | Quality criteria | Good AND Bad examples |
 | Total lines | 80-150 |
 

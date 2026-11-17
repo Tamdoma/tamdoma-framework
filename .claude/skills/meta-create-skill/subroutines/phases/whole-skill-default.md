@@ -55,7 +55,7 @@ Orchestrator spawns meta-agent with this skill when:
 - **description:** one sentence describing what this skill produces
 - **output-type:** `artifact` (deliverable IS the work) or `log` (work happens elsewhere)
 - **process-steps:** 5-10 actionable steps for producing the output
-- **validation-checks:** 3+ domain-specific verification items
+- **validation-checks:** domain-specific verification items
 
 ### Handoff JSON (CC2.x Pattern)
 
@@ -120,7 +120,7 @@ name: [prefix]-[action]-[object]  # e.g., arch-create-wireframe, dev-build-astro
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  [Semantic description clear and discoverable. 40-80 words, 2-4 sentences.
+  [Semantic description clear and discoverable. 2-4 sentences.
   Include specific domain examples users would search for.]
 model: claude-opus-5-5
 effort: medium
@@ -229,7 +229,7 @@ Load template from `kit/skill-template.md` and populate:
   2. HALT if Missing ("HALT: MISSING_INPUT: [list]")
 - Skills should not search for missing inputs - orchestrator resolves inputs before spawning
 - Process steps must be numbered, specific, and actionable
-- Validation Checklist must have 7+ items (including 3+ domain-specific)
+- Validation Checklist must include the `validation-checks` input plus the structural checks below
 - Validation Checklist must include Input Validation section
 - Quality Criteria must have Good AND Bad examples
 
@@ -251,7 +251,7 @@ Use the 3-Layer Expansion technique:
 - Layer 2: Specific Examples (domains/industries/use cases)
 - Layer 3: Methods + Deliverables (how it works, what files it creates)
 
-**Target:** 40-80 words, 2-4 sentences
+**Target:** 2-4 dense sentences
 
 **Disambiguation:** If similar skills exist, add distinguishing context or explicit negation ("Does NOT implement code").
 
@@ -415,12 +415,13 @@ Partitioned-template anti-patterns:
 
 ### 7. Build Validation Checklist
 
-Minimum 7 items including:
+Include every `validation-checks` input item plus the structural checks:
 - Output file exists at correct path
 - All frontmatter fields populated
-- 3+ domain-specific checks (from input)
 - Handoff Notes section included
 - No placeholder text remains
+
+When a check is a mechanical (script) check, name the source that gives it one right answer — operator words for that outcome, an outside standard or provider limit, or a schema or literal contract. Without such a source the call is the model's: the author records the decision and its reason instead of inventing a threshold.
 
 ### 8. Create Quality Criteria
 
@@ -431,7 +432,7 @@ Add concrete Good and Bad examples:
 
 ### 9. Apply Robustness Layers
 
-**Layer 1:** Validation Checklist with 7+ items
+**Layer 1:** Validation Checklist covering the input's checks
 **Layer 2:** YAML frontmatter matches schema
 **Layer 3:** NO placeholder text `[...]` in final output
 
@@ -542,7 +543,7 @@ Before completing, verify:
 - [ ] Target folder created at `/.claude/skills/[prefix]-[name]/`
 - [ ] SKILL.md exists with all required sections
 - [ ] YAML frontmatter: name matches `[prefix]-[a-z0-9-]+` (prefix: admin|arch|cast|design|dev|meta|test|write)
-- [ ] YAML frontmatter: description is 40-80 words (semantic optimization)
+- [ ] YAML frontmatter: description is 2-4 sentences (semantic optimization)
 - [ ] YAML frontmatter: description uses specific domain examples (not generic categories)
 - [ ] YAML frontmatter: description has clear SPO structure (Subject -> Verb -> Object)
 - [ ] YAML frontmatter: version is semver format
@@ -555,8 +556,7 @@ Before completing, verify:
 - [ ] **Input Validation has 2-step protocol: check inputs, HALT if missing**
 - [ ] **HALT format uses "HALT: MISSING_INPUT: [list]"**
 - [ ] **Skills do not search for inputs - orchestrator resolves before spawning**
-- [ ] Validation Checklist has 7+ items
-- [ ] Validation Checklist has 3+ domain-specific checks
+- [ ] Validation Checklist covers the `validation-checks` input
 - [ ] **Validation Checklist has Input Validation section**
 - [ ] Quality Criteria has Good AND Bad examples
 - [ ] Skill body is appropriately sized for its declared shape (issue 04 owns the line-count threshold; do not block here)

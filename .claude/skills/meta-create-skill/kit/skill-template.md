@@ -3,7 +3,7 @@ name: [prefix]-[action]-[object]  # e.g., arch-create-wireframe, dev-build-astro
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  [Clear, discoverable description. Write 2-4 sentences (40-80 words) with specific outputs, domains, and methods.]
+  [Clear, discoverable description. Write 2-4 sentences with specific outputs, domains, and methods.]
 model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep

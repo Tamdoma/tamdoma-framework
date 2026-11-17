@@ -50,7 +50,7 @@ Re-anchor to skill's key deliverable every 2-3 clauses.
 
 ### Target Length
 
-40-80 words, 2-4 sentences.
+2-4 dense sentences.
 
 ### Disambiguation
 
@@ -58,11 +58,11 @@ If similar skills exist, add distinguishing context or explicit negation.
 
 ## Output
 
-Returns optimized YAML description string (40-80 words).
+Returns optimized YAML description string.
 
 ## Validation
 
-- [ ] Description is 40-80 words
+- [ ] Description is 2-4 sentences
 - [ ] Uses specific domain examples (not generic categories)
 - [ ] Has clear SPO structure in each sentence
 - [ ] Related terms within 5-7 words

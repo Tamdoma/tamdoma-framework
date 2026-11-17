@@ -47,12 +47,15 @@ const plusJoin = '\\' + '+'; // literal '+' inside regex fragments
 
 const FORBIDDEN: ReadonlyArray<{ label: string; pattern: RegExp }> = [
   { label: 'INSUFFICIENT_VERIFICATION halt', pattern: new RegExp(HALT_CODE) },
-  // a stated word bound on descriptions: "40-80 words", "40–80 words", "(40-80 words)", "under 30 words", "over 80 words"
-  { label: 'description word bound', pattern: /\b\d+\s*[-–—]\s*\d+\s*words?\b/i },
+  // a stated word bound on descriptions: "40-80 words", "40–80 words", "(40-80 words)", "under 30 words", "over 80 words".
+  // "within 5-7 words" (token proximity) is a distance rule, not a bound, so ranges below 10 are excluded.
+  { label: 'description word bound', pattern: /\b[1-9]\d+\s*[-–—]\s*\d+\s*words?\b/i },
   { label: 'description word bound', pattern: /\b(?:under|over|fewer than|at least|no more than|maximum of|minimum of)\s+\d+\s*words?\b/i },
-  // a stated minimum count of checks / verification items
+  // a stated minimum count of checks / verification items. Bare "items" is only
+  // pinned in N+ form (checklist quotas); "at least N items" belongs to other
+  // contracts (procedure_steps) and is not a check count.
   { label: 'check-count quota', pattern: new RegExp('\\b\\d+' + plusJoin + '\\s*(?:binary\\s+|domain-specific\\s+)?(?:checks?|items?|verification items?)\\b', 'i') },
-  { label: 'check-count quota', pattern: /\b(?:at\s+least|minimum(?:\s+of)?|must\s+have|has|require[sd]?)\s+\d+\s*(?:binary\s+|domain-specific\s+|\(yes\/no\)\s+)*(?:checks?|items?|verification items?)\b/i },
+  { label: 'check-count quota', pattern: /\b(?:at\s+least|minimum(?:\s+of)?|must\s+have|has|require[sd]?)\s+\d+\s*(?:binary\s+|domain-specific\s+|\(yes\/no\)\s+)*(?:checks?|verification items?)\b/i },
 ];
 
 describe('criterion 1: authoring text carries no count quotas', () => {

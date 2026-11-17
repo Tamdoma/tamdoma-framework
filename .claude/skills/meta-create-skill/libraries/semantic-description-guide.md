@@ -165,9 +165,8 @@ description: |
 
 ## Length Guidance
 
-- Under 30 words: usually too vague
-- 40-80 words: best default
-- Over 80 words: trim repetition unless the skill truly spans multiple outputs
+- Long enough to carry the 6 principles: concrete examples, disambiguation, deliverable anchoring
+- Trim repetition unless the skill truly spans multiple outputs
 
 ## Review Checklist
 

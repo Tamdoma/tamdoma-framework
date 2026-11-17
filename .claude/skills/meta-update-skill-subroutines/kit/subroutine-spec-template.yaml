@@ -83,10 +83,12 @@ halt_conditions:  # [REQUIRED] At least one MISSING_INPUT condition
 
 # VERIFICATION
 # ------------
-verification:  # [REQUIRED] At least 3 binary (yes/no) checks
-  - "[check 1 - must be verifiable as true/false]"
-  - "[check 2]"
-  - "[check 3]"
+# Binary (yes/no) checks. For a mechanical (script) check, name the source that
+# gives it one right answer (operator words for that outcome, an outside standard
+# or provider limit, or a schema or literal contract). Without a source the call
+# is the model's: record the decision and its reason instead of a threshold.
+verification:  # [REQUIRED] Non-empty array of binary (yes/no) checks
+  - "[check - must be verifiable as true/false]"
   # Examples:
   # - "Output file exists at expected path"
   # - "No placeholder brackets remain in output"
