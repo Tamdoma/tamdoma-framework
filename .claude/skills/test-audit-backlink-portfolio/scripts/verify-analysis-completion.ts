@@ -48,6 +48,20 @@ const buildRun = (mutate: (runRoot: string) => void): string => {
     mkdirSync(dirname(dest), { recursive: true });
     copyFileSync(join(seedDir, rel), dest);
   }
+  // The recorded validator session predates the sourcing_calls contract;
+  // stamp a valid record onto the replayed results without editing captures.
+  const sourcingCall = {
+    claim: "percentage-range claim in report",
+    call: "supported",
+    reason: "resolver-backed citation present",
+    evidence: "[ahrefs-anchor-study-2020-04-03] resolves",
+  };
+  for (const side of ["team", "client"]) {
+    const target = join(runRoot, "analysis", `source-citation-${side}.json`);
+    const data = JSON.parse(readFileSync(target, "utf8")) as Record<string, unknown>;
+    data.sourcing_calls = [sourcingCall];
+    writeFileSync(target, `${JSON.stringify(data, null, 2)}\n`);
+  }
   mutate(runRoot);
   return runRoot;
 };
@@ -149,6 +163,30 @@ const main = (): void => {
   });
   expectFailNaming("malformed result", "analysis/source-citation-client.json", (root) => {
     writeFileSync(join(root, "analysis/source-citation-client.json"), "{not json\n");
+  });
+  expectFailNaming("missing sourcing_calls", "analysis/source-citation-team.json", (root) => {
+    const target = join(root, "analysis/source-citation-team.json");
+    const data = JSON.parse(readFileSync(target, "utf8")) as Record<string, unknown>;
+    delete data.sourcing_calls;
+    writeFileSync(target, `${JSON.stringify(data, null, 2)}\n`);
+  });
+  expectFailNaming("sourcing_calls not an array", "analysis/source-citation-client.json", (root) => {
+    const target = join(root, "analysis/source-citation-client.json");
+    const data = JSON.parse(readFileSync(target, "utf8")) as Record<string, unknown>;
+    data.sourcing_calls = {};
+    writeFileSync(target, `${JSON.stringify(data, null, 2)}\n`);
+  });
+  expectFailNaming("sourcing_calls invalid call state", "analysis/source-citation-team.json", (root) => {
+    const target = join(root, "analysis/source-citation-team.json");
+    const data = JSON.parse(readFileSync(target, "utf8")) as { sourcing_calls: Record<string, unknown>[] } & Record<string, unknown>;
+    data.sourcing_calls[0].call = "maybe";
+    writeFileSync(target, `${JSON.stringify(data, null, 2)}\n`);
+  });
+  expectFailNaming("sourcing_calls blank reason", "analysis/source-citation-client.json", (root) => {
+    const target = join(root, "analysis/source-citation-client.json");
+    const data = JSON.parse(readFileSync(target, "utf8")) as { sourcing_calls: Record<string, unknown>[] } & Record<string, unknown>;
+    data.sourcing_calls[0].reason = "  ";
+    writeFileSync(target, `${JSON.stringify(data, null, 2)}\n`);
   });
   expectFailNaming("result sha mismatch", "analysis/source-citation-client.json", (root) => {
     const target = join(root, "analysis/source-citation-client.json");
