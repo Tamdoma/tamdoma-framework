@@ -1,0 +1,109 @@
+topics:
+  - read: united-states--sencha-green-tea
+    topic: Sencha product overview
+    service: sencha
+    heading_ids:
+      - 28b540d88fe6a39a.1
+      - 28b540d88fe6a39a.2
+      - 52c9bdf720979813.1
+      - 52c9bdf720979813.2
+      - 5eb444dc41bada4e.1
+      - 5eb444dc41bada4e.5
+      - 6572063ac89f8b15.1
+      - 6572063ac89f8b15.2
+      - 6572063ac89f8b15.4
+      - 8fafe839d24f2912.1
+      - 8fafe839d24f2912.3
+      - 9e3ce2cebeba5ae8.1
+      - 9f2f2aa96326e289.1
+      - b74ecc3d73ed1b24.1
+      - b74ecc3d73ed1b24.3
+      - bacdd5a11c3394a2.1
+      - e4203892efde2122.1
+  - read: united-states--sencha-green-tea
+    topic: What sencha is
+    service: sencha
+    heading_ids:
+      - 9e3ce2cebeba5ae8.2
+  - read: united-states--sencha-green-tea
+    topic: Flavor and aroma
+    service: sencha
+    heading_ids:
+      - 9e3ce2cebeba5ae8.3
+      - b74ecc3d73ed1b24.13
+  - read: united-states--sencha-green-tea
+    topic: Origin and growing region
+    service: sencha
+    heading_ids:
+      - 28b540d88fe6a39a.3
+      - 52c9bdf720979813.4
+      - 5eb444dc41bada4e.2
+      - 5eb444dc41bada4e.4
+      - 8fafe839d24f2912.2
+      - 9e3ce2cebeba5ae8.4
+  - read: united-states--sencha-green-tea
+    topic: Organic certification
+    service: sencha
+    heading_ids:
+      - 52c9bdf720979813.3
+      - b74ecc3d73ed1b24.11
+  - read: united-states--sencha-green-tea
+    topic: Cultivars and harvest
+    service: sencha
+    heading_ids:
+      - 9e3ce2cebeba5ae8.5
+      - 9e3ce2cebeba5ae8.6
+      - 6572063ac89f8b15.3
+  - read: united-states--sencha-green-tea
+    topic: Processing and steaming level
+    service: sencha
+    heading_ids:
+      - 52c9bdf720979813.5
+      - 52c9bdf720979813.6
+      - 9e3ce2cebeba5ae8.7
+  - read: united-states--sencha-green-tea
+    topic: Brewing instructions
+    service: sencha
+    heading_ids:
+      - 28b540d88fe6a39a.4
+      - 9e3ce2cebeba5ae8.8
+      - b74ecc3d73ed1b24.2
+      - b74ecc3d73ed1b24.6
+      - b74ecc3d73ed1b24.7
+  - read: united-states--sencha-green-tea
+    topic: Cold brew and iced sencha
+    service: sencha
+    heading_ids:
+      - 52c9bdf720979813.7
+      - 52c9bdf720979813.8
+      - b74ecc3d73ed1b24.12
+  - read: united-states--sencha-green-tea
+    topic: Caffeine content
+    service: sencha
+    heading_ids:
+      - 5eb444dc41bada4e.3
+      - b74ecc3d73ed1b24.8
+  - read: united-states--sencha-green-tea
+    topic: Health benefits
+    service: sencha
+    heading_ids:
+      - 28b540d88fe6a39a.8
+  - read: united-states--sencha-green-tea
+    topic: Customer reviews
+    service: sencha
+    heading_ids:
+      - 28b540d88fe6a39a.5
+      - 28b540d88fe6a39a.6
+      - 28b540d88fe6a39a.7
+  - read: united-states--sencha-green-tea
+    topic: Brand heritage and sourcing story
+    heading_ids:
+      - b74ecc3d73ed1b24.4
+      - b74ecc3d73ed1b24.5
+  - read: united-states--sencha-green-tea
+    topic: Common buyer questions
+    service: sencha
+    heading_ids:
+      - 8fafe839d24f2912.4
+      - b74ecc3d73ed1b24.9
+      - b74ecc3d73ed1b24.10

@@ -1,0 +1,58 @@
+stem: category
+template_type: CATEGORY
+routes:
+  - /shop/sencha
+blocks:
+  - table
+  - faq
+required_sections:
+  - section_id: hero
+    source:
+      kind: consensus
+      ref: united-states--sencha-green-tea#Sencha product overview
+    required_topics: []
+    resolution_brief: This category sells Japanese steamed green tea as loose leaf for daily cups. The hero names the tea, the form and pack size on offer, and gives a one-line taste summary.
+    word_ceiling: null
+  - section_id: product-card-grid
+    source:
+      kind: default
+      ref: product-card-grid
+    required_topics: []
+    resolution_brief: These are the teas in this category, each with its pack size and price. The grid lets a shopper compare them and open or add one to the cart.
+    word_ceiling: null
+  - section_id: tea-profile
+    source:
+      kind: rare
+      ref: united-states--sencha-green-tea#What sencha is
+    required_topics: []
+    resolution_brief: Sencha is Japan's everyday steeped green tea, grassy and lightly sweet. The section defines the tea, sets it apart from other Japanese greens and describes how it tastes and smells.
+    word_ceiling: null
+  - section_id: product-specs
+    source:
+      kind: rare
+      ref: united-states--sencha-green-tea#Origin and growing region
+    required_topics: []
+    resolution_brief: The leaves come from a named Japanese growing region, cultivar and harvest, steamed to a stated level. The section lists those facts plus any organic certification and says how each one shapes the cup.
+    word_ceiling: null
+  - section_id: brewing-guide
+    source:
+      kind: rare
+      ref: united-states--sencha-green-tea#Brewing instructions
+    required_topics: []
+    resolution_brief: Brew with water below boiling, a set leaf amount and a short steep. The section gives the hot method, re-steeping, how to avoid bitterness and a cold brew method.
+    word_ceiling: null
+  - section_id: caffeine-and-health
+    source:
+      kind: rare
+      ref: united-states--sencha-green-tea#Caffeine content
+    required_topics: []
+    resolution_brief: Sencha has caffeine, usually less than coffee. The section gives the amount per cup, names the green tea compounds people ask about without medical claims, and carries the FDA disclosure.
+    word_ceiling: null
+  - section_id: faq
+    source:
+      kind: rare
+      ref: united-states--sencha-green-tea#Common buyer questions
+    required_topics: []
+    resolution_brief: The section answers the practical questions shoppers ask before ordering, most asked first. It covers milk or sweetener, loose leaf versus sachets, and storage.
+    word_ceiling: null
+prohibited_sections: []

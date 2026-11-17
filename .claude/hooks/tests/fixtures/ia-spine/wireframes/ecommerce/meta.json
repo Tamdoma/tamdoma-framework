@@ -1,0 +1,182 @@
+{
+  "case": "ecommerce",
+  "steps": [
+    {
+      "step": "prep-gate",
+      "exit": 0,
+      "stdout": "PREP_OK 1 pages\n"
+    },
+    {
+      "step": "batch-create",
+      "exit": 0,
+      "stdout": "/var/tmp/akr-1000/6855/658183ec/claude-1000/-home-ivan--akrogon-worktrees-framework-wireframe-skill-revamp/5a96971c-8bb4-4381-913f-160067e00860/scratchpad/wf-ecommerce-8/wireframes-ecommerce/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\n"
+    },
+    {
+      "step": "wireframing",
+      "exit": 0,
+      "stdout": "1 complete\n"
+    },
+    {
+      "step": "finalize",
+      "exit": 0,
+      "stdout": "PASS section traceability\nTRUST_FACT_GAP licences\nTRUST_FACT_GAP insurance\n"
+    }
+  ],
+  "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case ecommerce",
+  "source_revision": "723255b2ee61c81eb16954c2f8f311d5558fceea",
+  "recorded_at": "2026-11-17T11:26:57.253Z",
+  "claude_version": "2.1.326 (Claude Code)",
+  "workspace": "website",
+  "blueprint": "ecommerce-website",
+  "skill": "arch-create-wireframe",
+  "parent_pin": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "total_cost_usd": 2.3351334,
+  "wall_ms": 329337,
+  "sessions": [
+    {
+      "label": "prep",
+      "skill": "arch-create-wireframe",
+      "phase": "wireframing-prep",
+      "child_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "high"
+      },
+      "session_id": "ceb5c8d5-44fc-4247-a1f8-6d2bfbe144ce",
+      "model_usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 29,
+          "outputTokens": 6687,
+          "cacheReadInputTokens": 667179,
+          "cacheCreationInputTokens": 71164,
+          "webSearchRequests": 0,
+          "costUSD": 0.6881817999999998,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 458,
+          "cacheCreationEphemeral5mInputTokens": 49474,
+          "cacheCreationEphemeral1hInputTokens": 21690,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 0.6881817999999998,
+      "wall_ms": 91103,
+      "launch_command": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-opus-5-5",
+        "--effort",
+        "medium",
+        "Invoke the Skill tool with skill \"arch-create-wireframe\" and args \"/.spec/workspaces/website/orchestrator/handoffs/prep.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ]
+    },
+    {
+      "label": "cards-1",
+      "skill": "meta-batch-slot-1",
+      "phase": "wireframing",
+      "child_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "session_id": "245da5ab-908a-4b45-8ce4-02cd7edff509",
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 208,
+          "cacheReadInputTokens": 46084,
+          "cacheCreationInputTokens": 21072,
+          "webSearchRequests": 0,
+          "costUSD": 0.09098439999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 21072,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 6,
+          "outputTokens": 5374,
+          "cacheReadInputTokens": 82440,
+          "cacheCreationInputTokens": 50384,
+          "webSearchRequests": 0,
+          "costUSD": 0.375912,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1557,
+          "cacheCreationEphemeral5mInputTokens": 50384,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 0.46689640000000004,
+      "wall_ms": 57054,
+      "launch_command": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-1\" and args \"/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ]
+    },
+    {
+      "label": "finalize",
+      "skill": "arch-create-wireframe",
+      "phase": "wireframing-finalize",
+      "child_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "high"
+      },
+      "session_id": "3a8c6298-d9c3-4180-a355-00fcd677bf28",
+      "model_usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 37,
+          "outputTokens": 15071,
+          "cacheReadInputTokens": 1237436,
+          "cacheCreationInputTokens": 112673,
+          "webSearchRequests": 0,
+          "costUSD": 1.1800552,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 4554,
+          "cacheCreationEphemeral5mInputTokens": 90128,
+          "cacheCreationEphemeral1hInputTokens": 22545,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 1.1800552,
+      "wall_ms": 181180,
+      "launch_command": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-opus-5-5",
+        "--effort",
+        "medium",
+        "Invoke the Skill tool with skill \"arch-create-wireframe\" and args \"/.spec/workspaces/website/orchestrator/handoffs/finalize.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+routes:
+  - route: /shop/sencha
+    page_role: offering
+    pages:
+      - offering/sencha
+    services:
+      - sencha
+    reads:
+      - united-states--sencha-green-tea

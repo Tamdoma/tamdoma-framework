@@ -1,0 +1,34 @@
+stem: home
+template_type: HOME
+routes: []
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Fernhollow Tea Co. is an online loose-leaf tea shop shipping across the United States. The hero says what the shop sells and points shoppers to the catalog.
+    word_ceiling: null
+  - section_id: services-grid
+    source:
+      kind: default
+      ref: services-grid
+    required_topics: []
+    resolution_brief: The shop sells green and black loose-leaf teas. The section shows each department and its categories so a shopper can pick a starting point.
+    word_ceiling: null
+  - section_id: trust-signals
+    source:
+      kind: default
+      ref: trust-signals
+    required_topics: []
+    resolution_brief: Buying here is low risk. The section shows the shop's guarantees and pricing stance from its trust records.
+    word_ceiling: null
+  - section_id: service-area-map
+    source:
+      kind: default
+      ref: service-area-map
+    required_topics: []
+    resolution_brief: The shop ships to the United States only. The section shows that delivery area and the standard delivery time.
+    word_ceiling: null
+prohibited_sections: []

@@ -1,0 +1,275 @@
+route: /shop/sencha
+stem: category
+evidence:
+  kind: read
+  read:
+    id: united-states--sencha-green-tea
+    query: sencha green tea
+    place: United States
+  call:
+    use: sections
+    rationale: Ten usable digests, five of them on page 1, are almost all single-product or collection pages for sencha. Their headings agree on what a buyer looks for, namely origin, processing, taste, brewing, caffeine and cold brew. That is enough shared structure to shape the sencha product page.
+required_sections:
+  - section_id: hero
+    source:
+      kind: consensus
+      ref: united-states--sencha-green-tea#Sencha product overview
+    required_topics:
+      - topic: Sencha product overview
+        source:
+          kind: consensus
+          ref: united-states--sencha-green-tea#Sencha product overview
+      - topic: Tea type and style of sencha
+        source:
+          kind: consensus
+          ref: united-states--sencha-green-tea#Sencha product overview
+      - topic: Pack size and form
+        source:
+          kind: consensus
+          ref: united-states--sencha-green-tea#Sencha product overview
+      - topic: Everyday drinking occasion
+        source:
+          kind: consensus
+          ref: united-states--sencha-green-tea#Sencha product overview
+      - topic: Short taste summary
+        source:
+          kind: consensus
+          ref: united-states--sencha-green-tea#Sencha product overview
+    resolution_brief: This is a Japanese steamed green tea sold as loose leaf, made for everyday drinking. The section must say what the buyer gets, in what form and size, and why it suits daily cups.
+    word_ceiling: 80
+  - section_id: product-card-grid
+    source:
+      kind: default
+      ref: product-card-grid
+    required_topics: []
+    resolution_brief: These are the teas in this category, each with its pack size and price. The grid lets a shopper compare them and open or add one to the cart.
+    word_ceiling: null
+  - section_id: tea-profile
+    source:
+      kind: rare
+      ref: united-states--sencha-green-tea#What sencha is
+    required_topics:
+      - topic: What sencha is
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#What sencha is
+      - topic: Meaning of the name
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#What sencha is
+      - topic: How it differs from matcha and other Japanese greens
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#What sencha is
+      - topic: Its place in Japanese daily tea drinking
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#What sencha is
+      - topic: Flavor and aroma
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Flavor and aroma
+      - topic: Tasting notes
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Flavor and aroma
+      - topic: Body and bitterness level
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Flavor and aroma
+      - topic: Factors that shape flavor such as steaming and harvest
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Flavor and aroma
+    heading_directive: Phrase as a plain question about what the word sencha means.
+    resolution_brief: Sencha is Japan's most common green tea, named for leaves that are steeped rather than whisked. The section must define the term and place it among Japanese green teas.
+    word_ceiling: 30
+  - section_id: product-specs
+    source:
+      kind: rare
+      ref: united-states--sencha-green-tea#Origin and growing region
+    required_topics:
+      - topic: Origin and growing region
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Origin and growing region
+      - topic: Prefecture or region of origin
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Origin and growing region
+      - topic: Growing conditions
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Origin and growing region
+      - topic: Effect of region on taste
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Origin and growing region
+      - topic: Cultivars and harvest
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Cultivars and harvest
+      - topic: Tea cultivar
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Cultivars and harvest
+      - topic: First or second flush and harvest season
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Cultivars and harvest
+      - topic: Leaf blend in the package
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Cultivars and harvest
+      - topic: Processing and steaming level
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Processing and steaming level
+      - topic: Steaming level such as light, medium or deep
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Processing and steaming level
+      - topic: Production steps from steaming to drying
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Processing and steaming level
+      - topic: Blending method
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Processing and steaming level
+      - topic: Organic certification
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Organic certification
+      - topic: Certifying body
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Organic certification
+      - topic: What the certification covers
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Organic certification
+      - topic: Organic or decaf alternatives
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Organic certification
+    resolution_brief: The section opens by naming the region in Japan where this tea is grown. It must explain how that region's climate and soil show up in the cup.
+    word_ceiling: 60
+  - section_id: brewing-guide
+    source:
+      kind: rare
+      ref: united-states--sencha-green-tea#Brewing instructions
+    required_topics:
+      - topic: Brewing instructions
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Brewing instructions
+      - topic: Water temperature
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Brewing instructions
+      - topic: Leaf amount per cup
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Brewing instructions
+      - topic: Steep time
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Brewing instructions
+      - topic: Number of re-steeps
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Brewing instructions
+      - topic: Avoiding a bitter cup
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Brewing instructions
+      - topic: Cold brew and iced sencha
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Cold brew and iced sencha
+      - topic: Cold brew ratio and time
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Cold brew and iced sencha
+      - topic: How cold brew changes taste
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Cold brew and iced sencha
+      - topic: Adding fruit or other variations
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Cold brew and iced sencha
+    heading_directive: Phrase as how to brew sencha.
+    resolution_brief: The section opens with the water temperature, leaf amount and steep time for a hot cup. It must cover re-steeping and how to avoid bitterness.
+    word_ceiling: 50
+  - section_id: caffeine-and-health
+    source:
+      kind: rare
+      ref: united-states--sencha-green-tea#Caffeine content
+    required_topics:
+      - topic: Caffeine content
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Caffeine content
+      - topic: Caffeine per cup
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Caffeine content
+      - topic: Comparison with coffee and other teas
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Caffeine content
+      - topic: How brewing affects caffeine
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Caffeine content
+      - topic: Health benefits
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Health benefits
+      - topic: Antioxidants and catechins
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Health benefits
+      - topic: L-theanine
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Health benefits
+      - topic: Careful, non-medical wording
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Health benefits
+      - topic: These statements have not been evaluated by the Food and Drug Administration. This product is not intended to diagnose, treat, cure, or prevent any disease.
+        source:
+          kind: client_fact
+          ref: facts/trust.yaml#disclosures
+    heading_directive: Phrase as whether sencha has caffeine.
+    resolution_brief: Yes, sencha contains caffeine, usually less than coffee. The section must give an amount per cup and compare it to common drinks.
+    word_ceiling: 40
+  - section_id: faq
+    source:
+      kind: rare
+      ref: united-states--sencha-green-tea#Common buyer questions
+    required_topics:
+      - topic: Common buyer questions
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Common buyer questions
+      - topic: Adding milk or sweetener
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Common buyer questions
+      - topic: Loose leaf versus sachets
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Common buyer questions
+      - topic: Storage and freshness
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Common buyer questions
+    resolution_brief: The section answers the practical questions buyers ask before ordering, starting with the most asked one. It must cover serving and format questions not answered elsewhere.
+    word_ceiling: 50
+prohibited_topics: []
+prohibited_sections: []
+locks: []

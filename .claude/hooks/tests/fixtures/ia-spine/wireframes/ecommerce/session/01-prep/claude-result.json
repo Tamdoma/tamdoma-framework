@@ -1,0 +1,102 @@
+{
+  "duration_api_ms": 80569,
+  "stop_reason": "end_turn",
+  "session_id": "ceb5c8d5-44fc-4247-a1f8-6d2bfbe144ce",
+  "total_cost_usd": 0.6881817999999998,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 21690,
+    "cache_read_input_tokens": 46155,
+    "output_tokens": 439,
+    "output_tokens_details": {
+      "thinking_tokens": 17
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21690,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 336,
+        "cache_read_input_tokens": 33568,
+        "cache_creation_input_tokens": 709,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 709
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 29,
+      "outputTokens": 6687,
+      "cacheReadInputTokens": 667179,
+      "cacheCreationInputTokens": 71164,
+      "webSearchRequests": 0,
+      "costUSD": 0.6881817999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 458,
+      "cacheCreationEphemeral5mInputTokens": 49474,
+      "cacheCreationEphemeral1hInputTokens": 21690,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The wireframe prep step finished and its evidence check (`prep-evidence`) passed. The log is at `/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-ecommerce-prep.md`.\n\n- **Input:** one Google results read covering 11 pages, 10 of them usable. It cost $0 because all 11 earlier results were reused.\n- **Output:** one page in scope, `/shop/sencha`, as a category page with one FDA disclosure. It became one work unit (`united-states--sencha-green-tea`) that fits in a single batch.\n\nThe handoff paths start with `/`, and the scripts read that as the filesystem root, so the first run failed with \"file not found\". The run passed after rerunning the scripts with paths relative to the project root. That leading `/` will hit later steps the same way unless the handoff paths or the scripts are fixed.\n\nI stopped here as you asked. The batch and finalize steps have not run.",
+  "ttft_ms": 3552,
+  "type": "result",
+  "duration_ms": 88235,
+  "uuid": "1fbd20f1-9078-4ba7-8fb0-f7638484de72",
+  "ttft_stream_ms": 2597,
+  "time_to_request_ms": 80,
+  "first_content_frame_ms": 2597,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-11-25T10:02:54.606Z"
+}
