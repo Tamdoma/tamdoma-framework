@@ -67,7 +67,7 @@ Sections:
 
 Borrowed bans:
 
-- `borrowed_bans` lists the candidate topics the stem's `captcha_skipped` and `unread` pages should not cover, as `{route, topic, rationale}`. Pick only from that stem's `BORROW_CANDIDATE` lines, weighing each line's counts and reads. The `rationale` says why the page should not cover the topic, in your own words. Write `borrowed_bans: []` when you pick none.
+- `borrowed_bans` lists the candidate topics the stem's `captcha_skipped` and `unread` pages should not cover, as `{route, topic, rationale}`. Pick only from that stem's `BORROW_CANDIDATE` lines, weighing each line's counts and reads. The `rationale` says why the page should not cover the topic, in your own words. Skip a candidate topic that `W/overrides.yaml` bans or requires on the stem, because the operator's entry already decides it. Write `borrowed_bans: []` when you pick none.
 
 Do not copy operator overrides into sidecars. `assemble-wireframes.ts` applies `W/overrides.yaml`.
 
@@ -83,7 +83,7 @@ Exit 1 writes nothing:
 
 - `OVERRIDE_STALE: <file>: <key>`: halt. The operator corrects `W/overrides.yaml`.
 - `WIREFRAME_INVALID` on a sidecar: fix that sidecar and rerun Step 3.
-- A `borrowed_bans` pick that is not a `BORROW_CANDIDATE` line: assembly stops naming the pick. Fix that sidecar from the candidate lines and rerun Step 3.
+- A `borrowed_bans` pick that is not a `BORROW_CANDIDATE` line, or names a topic `W/overrides.yaml` bans or requires on the stem: assembly stops naming the pick. Fix that sidecar from the candidate lines and rerun Step 3.
 - `WIREFRAME_INVALID` on a card: halt naming the card. The read's unit must rerun in `wireframing`.
 
 Never write a brief or a stem list by hand. A page brief carries the sections of its stem, never more or fewer.
