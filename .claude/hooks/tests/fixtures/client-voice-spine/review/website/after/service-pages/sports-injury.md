@@ -1,66 +1,65 @@
 ---
-created: 2026-10-20
+created: 2026-11-17
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: "service"
-slug: "sports-injury"
+page_type: service
+slug: sports-injury
 route: "/services/sports-injury/"
 target_location: "Summit, NJ"
 ---
 
 <!-- section: hero -->
-# Sports Injury Rehabilitation
+# Sports Injury Rehabilitation in Summit
 
-Get back to the run, the court or the course.
+Sports injury rehabilitation for athletes and runners in Summit who are sidelined by an injury.
 
-One licensed physical therapist works with you for the whole hour in Summit, NJ, and you do return-to-sport testing before you are discharged.
+Every visit is one-on-one with a licensed physical therapist for the full hour, from evaluation to return-to-sport testing.
 
-[Book a visit](/contact/)
+[Book a one-on-one visit](/contact/)
 
 <!-- section: service-intro -->
-## What Is Sports Injury Rehabilitation?
+## Who sports injury rehabilitation helps
 
-Sports injury rehabilitation is physical therapy for injuries from running and other sports. At Hollow Brook, that means running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
+We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains. The clinic works with Summit High School athletes and adult recreational runners.
 
-We work with Summit High School athletes and adult recreational runners. Dana Kessler, PT, DPT, OCS, the clinic's owner, is a board-certified orthopaedic clinical specialist. Her focus is orthopaedics and sports.
+Before you are discharged, you go through return-to-sport testing. Getting back to the thing you love is the point.
+
+Dana Kessler, PT, DPT, OCS, is our owner and a board-certified orthopaedic clinical specialist whose focus is orthopaedics and sports. You can see more about [our Summit clinic](/locations/summit/) or [all of our physical therapy services](/services/).
 
 <!-- section: what-to-expect -->
-## What to Expect From Sports Injury Rehabilitation
+## From evaluation to discharge
 
 **1. Evaluation**
-Your first visit is an evaluation with your therapist. They tell you what is going on and what it will take to get you back.
+Your therapist looks at the injury and explains what is going on.
 
-**2. One-on-one treatment**
-Each visit is the full hour, one-on-one, with the same therapist from evaluation to discharge.
+**2. One-on-one visits**
+Your therapist works with you for the full hour, and no aides run your exercises.
 
 **3. Return-to-sport testing**
-Before discharge, you do return-to-sport testing. You leave knowing where you stand.
+Testing checks that you are ready to go back to your sport.
+
+**4. Discharge**
+You finish with the same therapist you started with. Read [what to expect at your first visit](/new-patients/).
 
 <!-- section: faq -->
-## Common Questions About Sports Injury Rehabilitation
+## Common questions about sports injury rehabilitation
 
-**Will an aide run my exercises?**
-No. There are no aides running exercises and no double-booking.
+### Will I see the same therapist every visit?
+Yes. You see the same licensed physical therapist from evaluation to discharge.
 
-**How will I know I am ready to go back to my sport?**
-The decision to go back is based on a test, not a guess.
-
-**Do you take my insurance?**
-We accept most commercial plans. Self-pay is $145 per visit. Call (908) 555-0142 and Sam Whitfield, who runs our front desk and insurance, can help.
-
-**When can I come in?**
-We are open Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00 at [Our Summit clinic](/locations/summit/).
+### Do you take my insurance?
+Most commercial plans are accepted. Self-pay is $145 per visit. Call (908) 555-0142 and the front desk can answer questions about your plan.
 
 <!-- section: cta -->
-## Book Your Sports Injury Visit
+## Book a one-on-one visit
 
-Call (908) 555-0142 or [Contact the clinic](/contact/). Not sure what to expect at a first visit? Read our [Patient resources](/new-patients/), or see all of our [Physical therapy services](/services/).
+Ready to get back to your sport? [Book a one-on-one visit](/contact/) or call [(908) 555-0142](tel:+19085550142).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, what-to-expect, faq, cta.
-- Decisions: Process steps use only what the records state: evaluation, full-hour one-on-one care, return-to-sport testing before discharge. No visit count or timeline is given for sports injuries because the records give a typical plan only for post-surgical care. No address on this page because the spec does not carry it, so the page links to the Summit clinic page. The VOC file has no Hollow Brook quotes, so none were used. Its aide-handoff objection shaped the "no aides" answers.
-- Open: no typical length of care for sports injuries in the records.
+- Decisions: Four steps drawn only from the records (evaluation, one-on-one visits, return-to-sport testing, discharge). No timelines or visit counts, since the records give none for sports injury. Dry needling is not mentioned (prohibited topic). Dana's credential is explained in plain words next to OCS.
+- Open: Records give no detail on what return-to-sport testing includes, so the page does not describe it.
