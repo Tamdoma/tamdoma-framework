@@ -142,3 +142,26 @@ Then copy `<scratch>/architecture/evidence/<case>/` into `evidence/<case>/` and 
 Restart boundary: a case; inside a case, a page. Rerunning the fetch with the same `--out` reuses every saved response at $0 and pays only the missing pages (it adds a manifest).
 
 Re-record when a case's `parse-list.yaml` changes: the stage 3 reads, the stage 4 marks or page plan, the scope, or the parse caps. Rebuild `digests.yaml`, `reads.yaml` and `counts.yaml` (no paid call) when the digest or count rules, the other defaults, or a topic map change, and update the `thin_min_usable_page1` source when the Buffalo `reads.yaml` changes.
+
+## Stage 6: wireframes
+
+Inputs:
+
+- The recorded `ia/<case>/run/` from stage 4 and `evidence/<case>/` from stage 5 (staged at the evidence deliverable so content-parsing reuses every saved response), the stage 3 reads and the stage 1 business folders.
+- National and e-commerce use `evidence/<case>/scope.yaml` as the page plan. Buffalo uses `wireframes/buffalo/inputs/`: `scope.yaml` (the evidence scope with the office page locks set to one offered and one not-offered key), `scope-first.yaml` (the same without the cockroach hub and city pages) and `gbp-profiles.yaml` (the `buffalo-ny` secondary categories set to those two keys).
+
+Recordings in `wireframes/<case>/`, one model run per case under the wireframe-skill-revamp grant:
+
+- `run/deliverables/architecture/evidence/<case>/`: `route-facts.yaml`, `units/`, `cards/`, `topic-map.yaml`, `counts.yaml`. `run/deliverables/architecture/wireframes/<case>/`: `_section-source-map/` (the finalize model's sidecars) and `wireframes/` (stem lists and briefs from `assemble-wireframes.ts`).
+- `meta.json` (steps with exit and stdout, command, source revision, UTC time), `log.md` and `session/` (each session's handoff, transcript and hook captures).
+- Buffalo also: `first/` (the deliverables when the first finalize closed) and the round-2 steps `build-parse-list`, `content-parsing`, `build-digests`, `check-evidence`, `plan-units`, `reconcile-add`, `batch-rewrite`, `sync-units`, `finalize-rerun`.
+
+Record, from a clean committed worktree, per case:
+
+```bash
+akrogon run-check --name wf-rec-<case> -- bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case <case> --evidence-root <scratch dir>
+```
+
+The driver seeds a consumer from committed HEAD, runs the three phases with dummy DataForSEO credentials (a page with no saved response fails instead of spending), advances on exit codes, files and phase state only, and keeps a failed case's partial workspace under `--evidence-root`.
+
+Restart boundary: a case. Re-record a case when its model-facing inputs change: the `arch-create-wireframe` or `arch-template-build-batch` prose, the stage 4 IA or stage 5 evidence of that case, the Buffalo inputs, or a script whose output a session reads (`plan-units.ts`, `check-prep.ts`, `pool-cards.ts`, `count-topics.ts`, `borrow-candidates.ts`). A change to `assemble-wireframes.ts` or the gate alone needs no re-record: the replay reruns them on the recorded cards and sidecars.

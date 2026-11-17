@@ -52,6 +52,13 @@
  *   stage 4 marks, the committed scopes (evidence/<case>/scope.yaml) and one recorded content-parsing batch per case
  * - hand inputs built in the test cover the punish, inconclusive and not_offered thresholds, missing and failed
  *   responses, defaults changes and strict keys with no paid call
+ *
+ * Stage 6, wireframes (wireframe-skill-revamp):
+ * - plan-units.ts, pool-cards.ts, count-topics.ts, assemble-wireframes.ts and verify-section-traceability.ts replay
+ *   the recorded cards and sidecars of one wireframing run per case (wireframes/<case>/) to the recorded briefs
+ * - Buffalo's second round joins the withheld pages through batch-lane reconcile, rewrite and sync --units
+ * - hand sets built in the test cover the gate faults, thin-read calls, borrowed-ban picks, disclosures, overrides,
+ *   finalize reruns and strict keys with no model run
  */
 
 import * as fs from 'fs';
