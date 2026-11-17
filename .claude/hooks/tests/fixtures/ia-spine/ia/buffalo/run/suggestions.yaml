@@ -2,8 +2,8 @@ suggestions:
   - office: sanborn-ny
     service: fleas
     read: sanborn-new-york-united-states--flea-exterminator
-    term: fleas pest control treatment & removal services
+    term: flea pest control
     titles:
       - Fleas Pest Control Treatment & Removal Services
-    volume: null
+    volume: 10
 none: []

@@ -496,7 +496,7 @@ marks:
     class: competitor
   - read: buffalo-new-york-united-states--rat-exterminator
     position: 8
-    class: competitor
+    class: article
   - read: buffalo-new-york-united-states--rat-exterminator
     position: 11
     class: other
@@ -1006,7 +1006,7 @@ marks:
     class: competitor
   - read: niagara-falls-new-york-united-states--cockroach-exterminator
     position: 17
-    class: directory
+    class: article
   - read: niagara-falls-new-york-united-states--cockroach-exterminator
     position: 18
     class: competitor
@@ -1720,7 +1720,7 @@ marks:
     class: article
   - read: sanborn-new-york-united-states--cockroach-exterminator
     position: 14
-    class: directory
+    class: article
   - read: sanborn-new-york-united-states--cockroach-exterminator
     position: 15
     class: competitor

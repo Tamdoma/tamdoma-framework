@@ -12,25 +12,25 @@ local_plans:
   - output/site-tree-diagram
 ---
 
-# arch-create-ia - Buffalo - 2026-11-17
+# arch-create-ia - 2026-11-17 - Buffalo Exterminators
 
 ## Summary
 
-Route `default` (local scope, PLB). Three office towns (Buffalo, Niagara Falls, Sanborn), 12 services, 25 geo areas. 83 pages: Home, 4 CUSTOM (Locations, Services, About, Contact), 3 LOCATION, 25 SERVICE-AREA, 12 SERVICE hubs, 36 SERVICE-LOCATION, 2 SECONDARY.
+Route `default` (local scope, business-type PLB). Three offices in three towns: Buffalo (plb), Niagara Falls (plb), Sanborn (sab). The plan has 83 pages: home, two hubs, three office landing pages, 25 geo pages, 12 service hubs, 36 city service pages, about, contact and two legal pages.
 
-- Marked all 597 results of the 33 current reads: 306 competitor, 136 directory, 128 article, 8 marketplace, 19 other (includes the client's own site).
-- `plan-pages.ts`: every service pair keep, 8 unread pages, 1 thin read, 25 geo pages, 0 refused areas, 1 suggestion due.
-- `plan-pages.ts --suggestions`, `check-page-plan.ts` and `check-keyword-duplicates.ts` all exit 0.
+All 597 saved results of the 33 current reads are marked (305 competitor, 134 directory, 131 article, 8 marketplace, 19 other). The client site buffaloexterminators.com, a Canadian-side company and a honey seller are marked other. The selection merges no service pairs. One read is thin (Sanborn fleas), which gave one title suggestion.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["detection/competitors", "mapping/title-suggestions", "mapping/local-pages", "structure/url-design", "output/site-tree-diagram"]
-  rationale: "default route, full local IA"
+  rationale: "Handoff route default with no entries; the objective asks for the full local IA outcome."
 ```
+
+Checks: `plan-pages.ts --suggestions` exit 0, `check-page-plan.ts` exit 0, `check-keyword-duplicates.ts` exit 0.
 
 ## Deliverables Created
 
-- /.spec/workspaces/website/deliverables/architecture/ia/buffalo.md
+- /.spec/workspaces/website/deliverables/architecture/ia/buffalo-exterminators.md
 - /.spec/workspaces/website/deliverables/architecture/ia/navigation.md
 - /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml
 - /.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml
@@ -40,43 +40,52 @@ execution_log_entry:
 
 ### Decisions
 
-- No merges. `plan-pages.ts` keeps every service pair on its own routes. The closest pairs are rodents + mice (merge band in Niagara Falls with 3 shared competitor pages, model in Sanborn, keep in Buffalo) and rodents + rats (merge band in Buffalo with 3 shared, model in Niagara Falls, keep in Sanborn). A keep city in each pair makes the site decision keep. No pair carries a site-level `model` decision.
-- Kept live URL /locations/buffalo-ny: it replaces the live Buffalo location page the business records list (locations/buffalo-ny/info.md).
-- Kept live URL /locations/niagara-falls-ny: it replaces the live Niagara Falls location page the business records list (locations/niagara-falls-ny/info.md).
-- Kept live URL /locations/sanborn-ny: it replaces the live Sanborn location page the business records list (locations/sanborn-ny/info.md).
-- Three office towns, so each gets a full city set: a landing page, 12 city service pages at /<service>/<office-slug>, and one /<service> hub per service. The homepage term "pest control" is no offering's query, so no homepage/offering keyword choice was needed.
-- Sanborn is an SAB office (`office_type: sab`) with secondary category "Service establishment". It keeps its own landing page because the records list a live location page for it.
+- No service pair merges. The selection marks all 66 service pairs `keep`: 45 share at most one real competitor page in every city, and the 21 pairs with flies or ticks have no read. Every service keeps its own hub and city pages.
+- Homepage term "pest control" is not any offering's query, so `/` holds it alone. Each office landing page holds "pest control" plus its city.
+- City service keywords drop "near me" when the city name is added (for example "bee removal near me" becomes "bee removal buffalo"). The city replaces the "near me" place signal. Service hubs keep the bare query with "near me".
+- Kept live URL /locations/buffalo-ny: it replaces the live Buffalo location page the business records list.
+- Kept live URL /locations/niagara-falls-ny: it replaces the live Niagara Falls location page the business records list.
+- Kept live URL /locations/sanborn-ny: it replaces the live Sanborn location page the business records list.
+- Service routes use the service keys at root (`/bed-bugs`, `/rodents`). City service pages add the office slug to the service route (`/bed-bugs/buffalo-ny`), using the office slugs of the live location URLs.
 
 ### Open
 
-- Live site URLs: the records name buffaloexterminators.com but list only the three location page URLs. The competition reads also show the live pages buffaloexterminators.com/ and /near/youngstown-ny/, and the geo-area source cites an archived /services/bed-bug-exterminator/ page. Confirm which other live URLs exist so they can be kept or redirected.
-- Unread page city/buffalo/flies, city/buffalo/ticks, city/niagara-falls/flies, city/niagara-falls/ticks, city/sanborn/flies, city/sanborn/ticks: reason `service_limit` (service past the per-office read cap). Each keeps its own route.
-- Unread page service/flies, service/ticks: reason `hub_term` (service hub with no planned read). Each keeps its own route.
-- Title suggestion for Sanborn fleas (thin read sanborn-new-york-united-states--flea-exterminator, 2 real competitors on page 1): "fleas pest control treatment & removal services", from the source title "Fleas Pest Control Treatment & Removal Services" (orkin.com). Volume: null (not in phrases.yaml terms). The plan keeps the current head term "flea exterminator" (volume 10). Accepting it runs the targeted route.
-- Geo page Alden (parent office buffalo-ny, 8 local facts). No search volume.
-- Geo page Amherst (parent office buffalo-ny, 9 local facts). No search volume.
-- Geo page Cheektowaga (parent office buffalo-ny, 10 local facts). No search volume.
-- Geo page Clarence (parent office buffalo-ny, 10 local facts). No search volume.
-- Geo page Depew (parent office buffalo-ny, 10 local facts). No search volume.
-- Geo page East Aurora (parent office buffalo-ny, 9 local facts). No search volume.
-- Geo page Eden (parent office buffalo-ny, 9 local facts). No search volume.
-- Geo page Hamburg (parent office buffalo-ny, 9 local facts). No search volume.
-- Geo page Kaisertown (parent office buffalo-ny, 9 local facts). No search volume.
-- Geo page Kenmore (parent office buffalo-ny, 9 local facts). No search volume.
-- Geo page Lackawanna (parent office buffalo-ny, 10 local facts). No search volume.
-- Geo page Lancaster (parent office buffalo-ny, 10 local facts). No search volume.
-- Geo page North Buffalo (parent office buffalo-ny, 9 local facts). No search volume.
-- Geo page Orchard Park (parent office buffalo-ny, 8 local facts). No search volume.
-- Geo page West Seneca (parent office buffalo-ny, 10 local facts). No search volume.
-- Geo page Williamsville (parent office buffalo-ny, 8 local facts). No search volume.
-- Geo page Grand Island (parent office niagara-falls-ny, 10 local facts). No search volume.
-- Geo page Lewiston (parent office niagara-falls-ny, 10 local facts). No search volume.
-- Geo page Tonawanda (parent office niagara-falls-ny, 10 local facts). No search volume.
-- Geo page Youngstown (parent office niagara-falls-ny, 8 local facts). No search volume.
-- Geo page East Amherst (parent office sanborn-ny, 8 local facts). No search volume.
-- Geo page Gasport (parent office sanborn-ny, 8 local facts). No search volume.
-- Geo page Getzville (parent office sanborn-ny, 6 local facts). No search volume.
-- Geo page Lockport (parent office sanborn-ny, 10 local facts). No search volume.
-- Geo page Wheatfield (parent office sanborn-ny, 10 local facts). No search volume.
+- Unread pages (no competition read). They keep their own routes:
+  - city/buffalo/flies: service_limit (past the per-office service read limit)
+  - city/buffalo/ticks: service_limit (past the per-office service read limit)
+  - city/niagara-falls/flies: service_limit (past the per-office service read limit)
+  - city/niagara-falls/ticks: service_limit (past the per-office service read limit)
+  - city/sanborn/flies: service_limit (past the per-office service read limit)
+  - city/sanborn/ticks: service_limit (past the per-office service read limit)
+  - service/flies: hub_term (hub term not read)
+  - service/ticks: hub_term (hub term not read)
+- Title suggestion for sanborn-ny / fleas (thin read, 2 real competitors on page 1): "flea pest control", volume 10. Source title: "Fleas Pest Control Treatment & Removal Services" (orkin.com). The plan keeps "flea exterminator". Accepting it runs through the targeted route.
+- Geo pages (no search volume):
+  - Alden: parent office buffalo-ny, 8 facts
+  - Amherst: parent office buffalo-ny, 9 facts
+  - Cheektowaga: parent office buffalo-ny, 10 facts
+  - Clarence: parent office buffalo-ny, 10 facts
+  - Depew: parent office buffalo-ny, 10 facts
+  - East Aurora: parent office buffalo-ny, 9 facts
+  - Eden: parent office buffalo-ny, 9 facts
+  - Hamburg: parent office buffalo-ny, 9 facts
+  - Kaisertown: parent office buffalo-ny, 9 facts
+  - Kenmore: parent office buffalo-ny, 9 facts
+  - Lackawanna: parent office buffalo-ny, 10 facts
+  - Lancaster: parent office buffalo-ny, 10 facts
+  - North Buffalo: parent office buffalo-ny, 9 facts
+  - Orchard Park: parent office buffalo-ny, 8 facts
+  - West Seneca: parent office buffalo-ny, 10 facts
+  - Williamsville: parent office buffalo-ny, 8 facts
+  - Grand Island: parent office niagara-falls-ny, 10 facts
+  - Lewiston: parent office niagara-falls-ny, 10 facts
+  - Tonawanda: parent office niagara-falls-ny, 10 facts
+  - Youngstown: parent office niagara-falls-ny, 8 facts
+  - East Amherst: parent office sanborn-ny, 8 facts
+  - Gasport: parent office sanborn-ny, 8 facts
+  - Getzville: parent office sanborn-ny, 6 facts
+  - Lockport: parent office sanborn-ny, 10 facts
+  - Wheatfield: parent office sanborn-ny, 10 facts
 - Refused areas: none.
-- Pages not planned because of a recorded fact: none. No pricing page is planned, matching the pricing stance "Free estimate with a customized treatment plan after an onsite inspection".
+- Live service URLs: the service records cite the buffaloexterminators.com service pages but list no URLs. If live service pages exist (an archived page sits at /services/bed-bug-exterminator/), confirm whether the new service pages should keep those URLs.
+- No pricing page: facts/trust.yaml records a free estimate with a custom treatment plan after an onsite inspection, so no published prices exist.
