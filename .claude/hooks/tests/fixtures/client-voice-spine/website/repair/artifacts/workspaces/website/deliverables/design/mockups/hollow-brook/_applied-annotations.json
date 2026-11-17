@@ -5,34 +5,34 @@
       "round": 1,
       "base_file": "variant-01-plain.html",
       "snapshot_pulled_at": "2026-10-09T00:00:00.000Z",
-      "page_scope": "homepage",
+      "page_scope": "https://hollowbrookpt.example/",
       "entries": [
         {
           "id": "hb-a1",
-          "fingerprint": "c505bd179cce1b5bc2ec86ed3a513dc61e4d0f58cbe064936e8036d81ce576db",
+          "fingerprint": "4d6aa1d1735f738b5e189e9080edc1edc3b31877c6c1a42fad454ba4d2092c56",
           "disposition": "applied_content",
-          "approved": true,
           "applied_text": "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.",
-          "replaced_text": "You work with one licensed physical therapist in Summit, NJ, from your evaluation to your discharge. No aides running your exercises. No double-booking.",
+          "replaced_text": "You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking.",
+          "approved": true,
           "section_ids": ["hero"],
           "edit_evidence": {
             "paths": ["final.html", "core-pages/homepage.md"],
             "present": ["One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."],
-            "absent": ["You work with one licensed physical therapist in Summit, NJ, from your evaluation to your discharge. No aides running your exercises. No double-booking."]
+            "absent": ["You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking."]
           }
         },
         {
           "id": "hb-a2",
-          "fingerprint": "f69d03cf35ebd379c95506aa6ec342da16a94b69bbefb42f2e2cc63af55ac2d4",
+          "fingerprint": "fb75a02b7639e13912a8899aaa033f7f41060d6c9a4c3d91c50cb05eb6eb76cb",
           "disposition": "applied_content",
+          "applied_text": "self-pay is $145 per visit, including your first evaluation",
+          "replaced_text": "self-pay is $145 per visit",
           "approved": true,
-          "applied_text": "Self-pay is $145 per visit, including your first evaluation",
-          "replaced_text": "Self-pay is $145 per visit",
           "section_ids": ["what-makes-us-different"],
           "edit_evidence": {
             "paths": ["final.html", "core-pages/homepage.md"],
-            "present": ["Self-pay is $145 per visit, including your first evaluation"],
-            "absent": ["Self-pay is $145 per visit."]
+            "present": ["self-pay is $145 per visit, including your first evaluation"],
+            "absent": ["self-pay is $145 per visit. Read"]
           }
         }
       ],

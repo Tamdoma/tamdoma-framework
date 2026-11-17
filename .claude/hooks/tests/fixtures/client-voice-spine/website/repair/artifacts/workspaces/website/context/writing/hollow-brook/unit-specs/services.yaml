@@ -12,22 +12,35 @@ inputs:
       - physical therapy services summit
       - one-on-one physical therapy services
       - pt services summit nj
+    h1: Physical Therapy Services
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
-    founded: 2014
-    usps:
-      - You spend the full hour one-on-one with a licensed physical therapist, with no aides running your exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
     phone: (908) 555-0142
     email: hello@hollowbrookpt.example
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    service_summary: |
-      Post-surgical rehabilitation: Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation. Typical plan: 2 visits per week for 8 to 12 weeks.
-      Sports injury rehabilitation: Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners.
-      Pelvic floor therapy: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
-      Vestibular and balance therapy: For dizziness, vertigo (including BPPV), and fall risk in older adults. Includes a balance assessment at the first visit.
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+    services:
+      - name: Post-surgical rehabilitation
+        facts:
+          - Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
+          - Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation.
+          - 'Typical plan: 2 visits per week for 8 to 12 weeks.'
+      - name: Sports injury rehabilitation
+        facts:
+          - Running injuries, tennis and golf elbow, ankle sprains, hamstring strains.
+          - Includes return-to-sport testing before discharge.
+          - The clinic works with Summit High School athletes and adult recreational runners.
+      - name: Pelvic floor therapy
+        facts:
+          - For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
+          - Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+      - name: Vestibular and balance therapy
+        facts:
+          - For dizziness, vertigo (including BPPV), and fall risk in older adults.
+          - Includes a balance assessment at the first visit.
   team:
     people:
       - display_name: Dana Kessler
@@ -36,10 +49,10 @@ inputs:
         credentials:
           - PT
           - DPT
-          - OCS, board-certified orthopaedic clinical specialist
+          - OCS
         affiliations: []
         role: Owner
-        notes: Orthopaedics and sports
+        source_note: 'Board-certified orthopaedic clinical specialist. Orthopaedics and sports. Source: team/overview.md and business/info.md.'
       - display_name: Maya Ortiz
         aliases:
           - Maya
@@ -47,14 +60,15 @@ inputs:
           - PT
           - DPT
         affiliations: []
-        role: Physical therapist
-        notes: Pelvic floor and vestibular
+        role: Pelvic floor and vestibular
+        source_note: 'Source: team/overview.md.'
       - display_name: Sam Whitfield
-        aliases: []
+        aliases:
+          - Sam
         credentials: []
         affiliations: []
         role: Front desk and insurance
-        notes: null
+        source_note: 'Source: team/overview.md.'
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -62,25 +76,64 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  audience: 'Adults 35-75 in Summit and nearby towns: people recovering from surgery, recreational runners and athletes, new mothers, older adults with balance worries. Most are referred by an orthopaedic surgeon or primary care doctor, then compare two or three clinics online before calling.'
-  sections: null
-  internal_links:
-    - to_route: /services/sports-injury/
-      anchor_text: Sports injury rehabilitation
-    - to_route: /locations/summit/
-      anchor_text: Our Summit clinic
-    - to_route: /new-patients/
-      anchor_text: Patient resources
-    - to_route: /contact/
-      anchor_text: Contact the clinic
   page_title: Services
   has_child_pages: true
+  internal_links:
+    - to_route: /new-patients/
+      anchor_text: what to expect at your first visit
+    - to_route: /locations/summit/
+      anchor_text: our Summit clinic
+    - to_route: /contact/
+      anchor_text: book a one-on-one visit
+  content_research: null
+  target_word_count: null
+  sections:
+    - hero
+    - intro
+    - overview
+    - body
+    - cta
+  page_brief:
+    stem: services
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Inventory: Services | /services/ | CUSTOM'
+  section: 'Page Inventory: Services'
   notes: null
-status: pending
-reason: null
 batch:
   batch_id: 1
   sequence: 3
+status: pending
+reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say what physical therapy services the clinic provides in Summit.
+      word_ceiling: 70
+  intro:
+    brief:
+      required_topics: []
+      resolution_brief: Frame the services as one-on-one care from evaluation through discharge.
+      word_ceiling: 120
+  overview:
+    brief:
+      required_topics:
+        - topic: Service categories
+          source:
+            kind: client_fact
+            ref: services/categories.md
+      resolution_brief: Frame the service pages without listing them; composition owns the child listing.
+      word_ceiling: 100
+  body:
+    brief:
+      required_topics: []
+      resolution_brief: Say how a patient chooses the right service and what the first visit covers.
+      word_ceiling: 180
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60

@@ -1,4 +1,4 @@
 PARTIAL
-Log: /.spec/workspaces/website/logs/writing/write-batch/2026-10-20-website-repair-r2-b1.md
-Coverage: residue: homepage: repair of the hero line was not applied because the line sits inside an approved marker (hb-a1)
+Log: /.spec/workspaces/website/logs/writing/write-batch/2026-11-17-website-repair-r2-b1.md
+Coverage: residue: homepage: repair item on the hero line not applied, the line sits inside an approved marker (hb-a1)
 APPROVED_TEXT_CONFLICT homepage

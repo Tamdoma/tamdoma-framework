@@ -23,6 +23,8 @@ units:
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md
+    findings:
+      - Records are silent on what to bring to a first visit. The page makes no claim and points the reader to the phone number.
   - unit_id: contact
     result: done
     outputs:
@@ -38,21 +40,20 @@ inventory:
 
 # Write batch log: website-writing-r1-b1
 
-Six pages written from their unit specs, using `brand/voice.md` (owner-approved voice description, no exact wording) and `voc/research.md`.
+Six pages written for batch 1, all in create mode.
 
 ## Voice and customer words
 
-- Voice: plain, short sentences, honest about timelines, no hype or guarantees.
-- The VOC file holds only `competitor` and `market` quotes and no Hollow Brook outcomes, so none were quoted. Their language (aide handoffs, cost worries) shaped headings and answers.
-- The homepage testimonials are the three quotes in the homepage spec, verbatim.
+Every unit read `brand/voice.md` (approved by Dana Kessler, voice description, not exact wording) and `voc/research.md`. The research file holds only competitor and market quotes, none about Hollow Brook, so no research quote appears on any page. Homepage testimonials come from the unit spec's sourced testimonials and are used as written.
 
-## Decisions
+## Notes by unit
 
-- Services page: `has_child_pages` is true, so the overview is headline plus framing copy only. No child page is named, listed or linked, and the sports-injury link from the spec was left out.
-- New-patients page: `has_child_pages` is false, so no overview.
-- Summit page: no `area_facts` in the spec. Area content comes only from `location_details.areas_served`.
-- Contact H1 follows the core-contact subroutine ("Contact" plus business name).
-- Pages without an address in their spec link to the Summit clinic page instead.
+- homepage: Only sports injury has a service route, so only it is linked from its paragraph. The vestibular paragraph omits BPPV because the records give no plain-word explanation.
+- sports-injury: Steps limited to evaluation, one-on-one visits, return-to-sport testing and discharge. Dry needling is not mentioned.
+- summit: No `area_facts` were supplied. Nearby towns and the one-line notes come from the owner's geo-areas record only.
+- services: `has_child_pages` is true. The overview frames the service pages without naming them.
+- new-patients: The "what to bring" topic has no source, so it is left out of the claims.
+- contact: Phone and email only, since no booking form is in the records.
 
 ## Approved-text conflicts
 
