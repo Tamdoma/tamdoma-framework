@@ -101,6 +101,7 @@ export type Sidecar = {
     ref?: string;
   }[];
   borrowed_bans: { route: string; topic: string; rationale: string }[];
+  punished_bans?: { route: string; topic: string; rationale: string }[];
 };
 export type Card = {
   read: string;
@@ -208,7 +209,8 @@ const SIDECAR: Shape<Sidecar> = object({
       ref: optional(text)
     })
   ),
-  borrowed_bans: list(object({ route: text, topic: text, rationale: text }))
+  borrowed_bans: list(object({ route: text, topic: text, rationale: text })),
+  punished_bans: optional(list(object({ route: text, topic: text, rationale: text })))
 });
 const CARD: Shape<Card> = object({
   read: text,
