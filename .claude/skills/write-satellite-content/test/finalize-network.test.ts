@@ -783,8 +783,12 @@ describe('finalize-network', () => {
     expect(halted.stderr).not.toContain('batch-lane.ts rewrite');
     expectUnchanged(before, snapshotTree(contentDir(repo, 'site-1')));
 
-    const specPath = path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json');
-    const assembled = await runMain(assembleMain, [specPath, bodyPath], {
+    // The printed command's own arguments feed the recovery run: the halt
+    // resolves spec and body, never the test.
+    const assembleLine = halted.stderr.split('\n').find((line) => line.includes('assemble-page.ts '));
+    expect(assembleLine, 'halt prints the resolved assemble command').toBeDefined();
+    const assembleArgs = assembleLine!.trim().split(/\s+/);
+    const assembled = await runMain(assembleMain, assembleArgs.slice(-2), {
       repoRoot: repo.root,
       specRoot: specRoot(repo)
     });
