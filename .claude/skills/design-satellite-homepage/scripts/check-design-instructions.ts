@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { SITE_DESIGN_CONSTRAINT_OVERRIDE, SITE_DESIGN_CONSTRAINT_RULE } from "../../_shared/libraries/site-design-constraint";
-import { ARRANGEMENT_SPREAD_RULE, DIRECTION_SPREAD_RULE } from "./check-homepage-directions";
+import { ARRANGEMENT_SPREAD_NOTE, DIRECTION_SPREAD_NOTE } from "./check-homepage-directions";
 
 const DEFAULT_SUBROUTINES_DIR = join(import.meta.dir, "..", "subroutines");
 // Steering tokens count only in key position: the instructions name them
@@ -74,14 +74,14 @@ export function checkSubroutines(dir: string = DEFAULT_SUBROUTINES_DIR): string[
 	if (!networkPlan.includes("check-homepage-directions.ts")) {
 		failures.push(fail("network-plan", "units/network-plan.md: missing check-homepage-directions.ts"));
 	}
-	// directions-variety-axes D2 and kind-arrangement-spread 3a: both spread
-	// rules are authored once in check-homepage-directions.ts;
-	// network-plan.md must carry each verbatim.
-	if (!networkPlan.includes(DIRECTION_SPREAD_RULE)) {
-		failures.push(fail("network-plan", "units/network-plan.md: missing the directions spread rule text verbatim"));
+	// satellite-spread-copy: both spread notes are authored once in
+	// check-homepage-directions.ts; network-plan.md must carry each
+	// verbatim.
+	if (!networkPlan.includes(DIRECTION_SPREAD_NOTE)) {
+		failures.push(fail("network-plan", "units/network-plan.md: missing the directions spread note text verbatim"));
 	}
-	if (!networkPlan.includes(ARRANGEMENT_SPREAD_RULE)) {
-		failures.push(fail("network-plan", "units/network-plan.md: missing the arrangement spread rule text verbatim"));
+	if (!networkPlan.includes(ARRANGEMENT_SPREAD_NOTE)) {
+		failures.push(fail("network-plan", "units/network-plan.md: missing the arrangement spread note text verbatim"));
 	}
 	// network-design-draw: network-plan is a writer too — the same verbatim
 	// pair keeps plan and sites bound to the one rule definition.

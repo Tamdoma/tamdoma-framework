@@ -1610,6 +1610,7 @@ interface CopyVerdictFinding {
   finding: string;
   pages: CopyVerdictPage[];
   reference?: number;
+  disposition?: { choice: string; reason: string; evidence: string };
 }
 
 interface CopyVerdict {
@@ -1627,7 +1628,9 @@ function isCopyVerdictPage(value: unknown): value is CopyVerdictPage {
 
 // The verdict is a session artifact parsed defensively: any unreadable file
 // or wrong shape is INVALID, and anything naming a page the collected
-// evidence does not cover is rejected at routing time.
+// evidence does not cover is rejected at routing time. A finding may carry
+// the copy judge's `disposition` ({choice, reason, evidence}) — required
+// when the finding routes to no affected page (a residual).
 function loadCopyVerdict(file: string): CopyVerdict | null {
   if (!existsSync(file)) return null;
   let parsed: unknown;
@@ -1645,7 +1648,13 @@ function loadCopyVerdict(file: string): CopyVerdict | null {
     && findings.every((entry) => {
       if (typeof entry !== 'object' || entry === null) return false;
       const finding = entry as Record<string, unknown>;
-      return typeof finding.finding === 'string' && Array.isArray(finding.pages) && finding.pages.every(isCopyVerdictPage)
+      const dispositionOk = finding.disposition === undefined
+        || (typeof finding.disposition === 'object' && finding.disposition !== null
+          && typeof (finding.disposition as Record<string, unknown>).choice === 'string'
+          && typeof (finding.disposition as Record<string, unknown>).reason === 'string'
+          && typeof (finding.disposition as Record<string, unknown>).evidence === 'string');
+      return dispositionOk
+        && typeof finding.finding === 'string' && Array.isArray(finding.pages) && finding.pages.every(isCopyVerdictPage)
         && (finding.reference === undefined || (typeof finding.reference === 'number' && Number.isInteger(finding.reference) && finding.reference >= 0));
     });
   if (!shapeOk) throw haltErr('COPY_VERDICT_INVALID: ' + file + ': wrong shape');
@@ -1661,8 +1670,10 @@ function loadCopyVerdict(file: string): CopyVerdict | null {
 // to the content-verify phase entry that started it. A findings verdict whose
 // judged pages changed on rerun is re-judged; verdict findings carry an
 // optional `reference` index back into the snapshot they recheck. Findings
-// routing to no affected page are residuals (operator decisions resolve
-// them), and the third routed wave halts COPY_BOUND at round 2.
+// routing to no affected page are residuals — the copy judge disposes each
+// with a `disposition` in the verdict (satellite-spread-copy); bound and
+// voided entries still resolve through operator decisions — and the third
+// routed wave halts COPY_BOUND at round 2.
 
 const COPY_CYCLE_FILE = 'copy-judgment-state.json';
 const COPY_CYCLE_ROUNDS_BOUND = 2;
@@ -1702,6 +1713,8 @@ interface ConsumedEntry {
   verdict_sha256: string;
   snapshot_reference: number | null;
   gate_handoff_id: string;
+  decided_by?: string;
+  evidence?: string;
 }
 
 interface CopyCycle {
@@ -1837,6 +1850,7 @@ const validateCopyCycle = ajv.compile({
           bound_pages: { $ref: '#/$defs/binding' }, verdict_sha256: { type: 'string' },
           snapshot_reference: { type: ['integer', 'null'], minimum: 0 },
           gate_handoff_id: { type: 'string' },
+          decided_by: { type: 'string' }, evidence: { type: 'string' },
         },
       },
     },
@@ -2648,17 +2662,22 @@ export async function main(args: string[]): Promise<number> {
       const baseline = judgedBaseline(collected);
       // Every persist records this run's verdict as the new snapshot and the
       // collected judged entries as the new baseline; a null verdict keeps
-      // the prior snapshot.
-      const persistedCycle = (extraConsumed: ConsumedEntry[], over: Partial<CopyCycle>): CopyCycle => ({
+      // the prior snapshot. Operator decisions rebase against the prior
+      // snapshot; judge dispositions bind their verdict index, which is the
+      // new snapshot index, so they append post-rebase.
+      const persistedCycle = (extraConsumed: ConsumedEntry[], postRebase: ConsumedEntry[], over: Partial<CopyCycle>): CopyCycle => ({
         ...cycle,
         verdict_snapshot: copyVerdict === null
           ? cycle.verdict_snapshot
           : { bound_evidence_sha256: String(evidenceDocJson.evidence_sha256), findings: copyVerdict.findings },
         baseline: copyVerdict === null ? cycle.baseline : baseline,
-        consumed: rebaseCopyDecisions([...cycle.consumed, ...extraConsumed], copyVerdict, cycle.verdict_snapshot),
+        consumed: [
+          ...rebaseCopyDecisions([...cycle.consumed, ...extraConsumed], copyVerdict, cycle.verdict_snapshot),
+          ...postRebase,
+        ],
         ...over,
       });
-      const persist = (extraConsumed: ConsumedEntry[]): void => writeCopyCycle(stateFile, persistedCycle(extraConsumed, {}));
+      const persist = (extraConsumed: ConsumedEntry[], postRebase: ConsumedEntry[]): void => writeCopyCycle(stateFile, persistedCycle(extraConsumed, postRebase, {}));
       const verdictSha256 = sha256(JSON.stringify(copyVerdict));
       const { pending, voided } = applyCopyDecisions(cycle, decisions, judged, affectedIds, verdictSha256, handoff.id);
       let outcomes: CopyFindingOutcome[] = [];
@@ -2675,31 +2694,63 @@ export async function main(args: string[]): Promise<number> {
           prior?.generation ?? consumed?.generation ?? cycle.awaiting_generation++,
           prior?.repaired_once === true || consumed?.choice === 'repair_again');
       };
-      // An unchanged replay leaves an awaiting residual unanswered;
-      // a changed verdict refreshes its finding and bound pages.
-      const replay: boolean = copyVerdict !== null && copyVerdictReplay(copyVerdict, cycle.verdict_snapshot);
-      const residualEntries = outcomes
-        .filter((o) => o.residual)
-        .filter((o) => !replay || o.snapshotReference === null
-          || !cycle.awaiting.some((entry) => entry.ref === 'f' + String(o.snapshotReference)))
-        .map(awaitingRecordFor);
+      // A residual is a verdict finding routing to no affected page: the
+      // copy judge records its disposition in the verdict and the cycle
+      // consumes it — no operator wait (satellite-spread-copy). A residual
+      // without a valid accept disposition is a malformed verdict.
+      const judgeConsumed: ConsumedEntry[] = [];
+      for (const [index, outcome] of outcomes.entries()) {
+        if (!outcome.residual) continue;
+        const disposition = outcome.finding.disposition;
+        if (disposition === undefined) {
+          throw haltErr('COPY_VERDICT_INVALID: residual finding ' + outcome.ref + ' carries no disposition: ' + JSON.stringify(outcome.finding.finding));
+        }
+        if (disposition.choice !== 'accept') {
+          throw haltErr('COPY_VERDICT_INVALID: residual finding ' + outcome.ref + ' disposition choice ' + JSON.stringify(disposition.choice));
+        }
+        if (disposition.reason.trim() === '' || disposition.evidence.trim() === '') {
+          throw haltErr('COPY_VERDICT_INVALID: residual finding ' + outcome.ref + ' disposition needs non-blank reason and evidence');
+        }
+        const prior = outcome.kept ? cycle.awaiting.find((item) => item.ref === 'f' + String(outcome.snapshotReference)) : undefined;
+        const consumed = outcome.kept ? [...cycle.consumed].reverse().find((item) => item.snapshot_reference === outcome.snapshotReference) : undefined;
+        const boundPages = outcome.finding.pages.map((page) => ({
+          site_id: page.site_id,
+          slug: page.slug,
+          judged_entry: judged.get(page.site_id + '/' + page.slug) ?? null,
+        }));
+        judgeConsumed.push({
+          generation: prior?.generation ?? consumed?.generation ?? cycle.awaiting_generation++,
+          reference: outcome.ref,
+          choice: 'accept',
+          reason: disposition.reason,
+          emitted: true,
+          bound_pages: boundPages,
+          verdict_sha256: verdictSha256,
+          // The finding sits at this index in the verdict, which this run's
+          // persist writes as the new snapshot — append post-rebase so the
+          // binding survives verbatim replays.
+          snapshot_reference: index,
+          gate_handoff_id: handoff.id,
+          decided_by: 'judge',
+          evidence: disposition.evidence,
+        });
+      }
       const awaitingNow = cycle.awaiting.filter((a) => !a.sent_back);
-      if (residualEntries.length > 0 || voided.length > 0) {
-        mergeAwaiting(cycle, [...residualEntries, ...voided]);
-        persist(pending);
-        const named = [...residualEntries, ...voided];
-        throw haltErr('COPY_RESIDUAL: ' + residualDetail(named));
+      if (voided.length > 0) {
+        mergeAwaiting(cycle, voided);
+        persist(pending, judgeConsumed);
+        throw haltErr('COPY_RESIDUAL: ' + residualDetail(voided));
       }
       // Only an operator's sent-back attempt is exempt from the round bound.
       const boundEligible = outcomes.filter((o) => !o.residual && !o.sentBack);
       if (cycle.rounds >= COPY_CYCLE_ROUNDS_BOUND && boundEligible.length > 0) {
         const records = boundEligible.map(awaitingRecordFor);
         mergeAwaiting(cycle, records);
-        persist(pending);
+        persist(pending, judgeConsumed);
         throw haltErr('COPY_BOUND: round bound ' + String(COPY_CYCLE_ROUNDS_BOUND) + ' reached: ' + residualDetail(records));
       }
       if (awaitingNow.length > 0) {
-        persist(pending);
+        persist(pending, judgeConsumed);
         throw haltErr('COPY_RESIDUAL: unanswered ' + residualDetail(awaitingNow));
       }
       addCopyRepairs(buckets, outcomes);
@@ -2707,11 +2758,14 @@ export async function main(args: string[]): Promise<number> {
       // sent-back pass does not spend a round.
       pendingCopyState = {
         file: stateFile,
-        cycle: persistedCycle([], {
+        cycle: persistedCycle(pending, [], {
           rounds: cycle.rounds + (outcomes.some((o) => !o.residual && !o.sentBack) ? 1 : 0),
           awaiting: awaitingNow,
-          consumed: rebaseCopyDecisions([...cycle.consumed, ...pending], copyVerdict, cycle.verdict_snapshot)
-            .map((c) => c.choice === 'accept' && !c.emitted ? { ...c, emitted: true } : c),
+          consumed: [
+            ...rebaseCopyDecisions([...cycle.consumed, ...pending], copyVerdict, cycle.verdict_snapshot)
+              .map((c) => c.choice === 'accept' && !c.emitted ? { ...c, emitted: true } : c),
+            ...judgeConsumed,
+          ],
         }),
       };
       // A re-presented accept decision re-emits its disposition so an

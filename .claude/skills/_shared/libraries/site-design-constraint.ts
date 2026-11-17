@@ -13,7 +13,7 @@
 // beside every re-capture.
 //
 // The writer-facing rule text and its override clause are authored once here
-// (DIRECTION_SPREAD_RULE precedent): the site-design, site-design-repair and
+// (DIRECTION_SPREAD_NOTE precedent): the site-design, site-design-repair and
 // network-plan subroutines carry them verbatim and check-design-instructions
 // refuses a subroutine whose text differs.
 
