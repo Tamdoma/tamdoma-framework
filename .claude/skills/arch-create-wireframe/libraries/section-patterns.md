@@ -33,6 +33,7 @@ Common section names for physical location businesses (PLB) and service area bus
 | `location-details` | Location page, Contact page | Address, contact info, hours |
 | `hours-table` | Location page sidebar | Clear operating hours |
 | `service-area-map` | Service area pages | Coverage area visualization |
+| `local-area` | City service pages, Location pages | Nearby towns, neighbourhoods, landmarks and local market content |
 
 ## Call-to-Action Sections
 
@@ -60,3 +61,20 @@ Common section names for physical location businesses (PLB) and service area bus
 | Section ID | Best For | Purpose |
 |------------|----------|---------|
 | `footer` | All pages | Secondary navigation, contact info, legal |
+
+## Fixed homepage list
+
+A `home` stem with no usable read takes these sections in this order, tier `default`:
+
+1. `hero`
+2. `services-grid`
+3. `trust-signals`
+4. `service-area-map`
+
+## Blocks
+
+The closed `blocks` vocabulary. A stem lists a block when one of its sections must resolve its subject in that form. Blocks are stem level and carry no counts. The signal is the digest flags (`E/digests.yaml`) of the pages whose headings the section's hosted topics cite.
+
+- `table`: the section compares options, prices or specifications side by side. Choose it when those pages carry the `table` or `price` flag.
+- `steps`: the section explains an ordered process. Choose it when those pages carry the `steps` flag.
+- `faq`: the section answers several separate questions. Choose it when those pages carry the `question` flag.

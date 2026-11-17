@@ -1,5 +1,5 @@
 ---
-version: "3.0.0"
+version: "4.0.0"
 skill: arch-create-wireframe
 bindings:
   - path: libraries/section-patterns.md
@@ -9,62 +9,45 @@ bindings:
 
 # Wireframe Quick Reference
 
-Default-loaded context. The three libraries are injected automatically for the definition, patterns, wireframe-merge and targeted subroutines (and the `full` target); no manual loading needed.
+Default-loaded context. The three libraries are injected for the definition, finalize and targeted subroutines and the `full` target.
 
 ## What This Skill Produces
 
-**Section lists** — an ordered list of section identifiers (kebab-case IDs) per wireframe. Nothing more. No element contracts, no paragraph mandates, no layout prescriptions.
+- **Stem lists** `W/wireframes/<stem>.md`: an ordered list of kebab-case section ids per stem. Nothing more.
+- **Briefs** `W/wireframes/briefs/<stem>.yaml` and `W/wireframes/briefs/<stem>/<route-key>.yaml`: per section what it must resolve, its required topics with sources and its word ceiling, plus per page prohibited topics, prohibited sections and lock outcomes.
 
-Section IDs use the format from `/.claude/skills/_shared/constants/section-markers.json`.
+Section ids use the format from `/.claude/skills/_shared/constants/section-markers.json`.
 
-## Template-to-Wireframe Mapping
+## Flow
 
-See `kit/contracts.md` for complete mapping tables per scope (local, national, e-commerce).
+1. Prep (`prep/plan-units`): scripts write route facts, one unit input per usable read, the manifest and batch assignments. The `prep-evidence` gate checks thin reads, missing disclosure text and stale overrides.
+2. Units (`patterns/topic-card`): one card per read, one topic per subject and per lock.
+3. Finalize (`finalize/pool-stems`, `finalize/section-traceability`, `finalize/wireframe-merge`): scripts pool and count the topics, the model writes one sidecar per stem, a script assembles briefs and stem lists, the gate checks them.
 
-**Rule:** One wireframe per manifest row (one per emitted stem). A template type may expand to multiple stems; `manifest.yaml` is the authoritative stem list.
+## Stems
+
+`/` is `home`. CUSTOM pages use their route key. Geo pages use their parent's stem. Other types use `BASE_STEMS` in `.claude/skills/_shared/libraries/wireframe/wireframe.ts`. Split stems `<base>-<suffix>` declare `base_stem`. Full rule in `kit/contracts.md` §Stems.
 
 ## Section Pattern Library Routing
 
-| Scope | Pattern Library |
+| Scope | Pattern Libraries |
 |-------|----------------|
 | Local (PLB/SAB) | `libraries/section-patterns.md` |
-| National (B2B/B2C) | `libraries/national-section-patterns.md` |
-| E-commerce | `libraries/ecommerce-section-patterns.md` |
+| National (B2B/B2C) | `libraries/section-patterns.md` + `libraries/national-section-patterns.md` |
+| E-commerce | `libraries/section-patterns.md` + `libraries/ecommerce-section-patterns.md` |
 
-All scopes also use `libraries/section-patterns.md` for common patterns (hero, CTA, footer, FAQ).
-
-## Research-Enriched Flow
-
-After IA extraction (Step 2) and before section definition (Step 4), run Step 2.5: **Research Section Intelligence**.
-
-**Three intelligence sources:**
-1. **Competitive analysis** — WebSearch + browser automation to extract section structure from top-ranking competitor pages
-2. **Domain knowledge** — `/.spec/shared/business/` files (USPs, audience, conversion goals)
-3. **Expert methodology** — Covert, NN/g, Krug, Baymard, CXL frameworks
-
-**Gap analysis output (`_section-research.yaml`):**
-- **Consensus** (must-have) — majority of competitors have it
-- **IA gaps** (recommended) — competitors have it, IA doesn't
-- **Opportunity** (domain-driven) — competitors lack it, but domain knowledge warrants it
-- **Anti-patterns** — competitors have it, but expert methodology says avoid it
+`libraries/section-patterns.md` also holds the fixed homepage list and the closed `blocks` list.
 
 ## Section ID Guidelines
 
-- Kebab-case (e.g., `hero`, `service-intro`, `faq`, `cta-banner`)
-- Consistent across templates — same ID for same concept
-- Match library names where possible
-- Descriptive and specific (e.g., `service-benefits` not `content-area`)
+- Kebab-case (`hero`, `service-intro`, `faq`, `cta-banner`)
+- Same id for the same concept across stems
+- Library ids where one fits
+- Specific (`service-benefits`, not `content-area`)
 
-## Quality Criteria
+## Never
 
-**Good wireframes:**
-- Clear section purposes (WHY, not just WHAT)
-- Consistent naming across all wireframes
-- Section order reflects user journey
-- Minimal — just names and order
-
-**Bad wireframes:**
-- Vague section names ("content-area")
-- Element contracts (Required/Optional lists)
-- Word/element counts
-- Inconsistent section naming across templates
+- Write a brief, stem list or evidence file by hand
+- Put a position, rank, competitor name or copied competitor text in a card or sidecar
+- Put a `heading_directive` on a hero section
+- Write `W/overrides.yaml` (operator only)
