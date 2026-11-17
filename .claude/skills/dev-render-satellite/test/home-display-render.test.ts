@@ -163,12 +163,6 @@ describe('criterion 1: home title sources from the sidecar', () => {
 
 	test('the same site on its old pinned bundle renders as before', async () => {
 		const { siteRoot } = stageChainSite('c1-old', 'site-1');
-		// Frozen bundles predate this leaf: the 22-char label cap still applies
-		// to them, so the old render runs on the pre-cap chrome copy.
-		writeJson(
-			join(siteRoot, '04-content', 'chrome.json'),
-			readJson<Record<string, unknown>>(join(CHAIN, 'seed', 'sites', 'site-1', 'chrome-pre-cap.json')),
-		);
 		try {
 			const versionDir = join(SKILL_DIR, 'renderers', '1.15.0');
 			stagePersonasFor(versionDir, [siteRoot]);
@@ -455,7 +449,9 @@ describe('criterion 5: frozen new version', () => {
 	test('the frozen RENDERER_VERSION bundle renders four lines and an over-cap nav label', async () => {
 		// satellite-spread-copy: the three-line cap and the 22-char label cap
 		// are dropped — the new frozen bundle renders a fourth display line
-		// and the seed chrome's 30-character nav label.
+		// and a 30-character nav label. The shared seed chrome keeps the old
+		// ≤22 label so pre-1.18.0 bundles still parse it; the long label comes
+		// from the checked-in chrome-long-label record for this test only.
 		const fourth = 'A fourth display line past the retired cap.';
 		const { siteRoot } = stageChainSite('c5-caps', 'site-1', {
 			sidecar: {
@@ -466,6 +462,10 @@ describe('criterion 5: frozen new version', () => {
 			homeTemplate: HOME_TEMPLATE_LINES,
 		});
 		try {
+			writeJson(
+				join(siteRoot, '04-content', 'chrome.json'),
+				readJson<Record<string, unknown>>(join(CHAIN, 'seed', 'sites', 'site-1', 'chrome-long-label.json')),
+			);
 			const versionDir = join(SKILL_DIR, 'renderers', RENDERER_VERSION);
 			expect(existsSync(join(versionDir, 'render.js')), 'frozen bundle exists').toBe(true);
 			stagePersonasFor(versionDir, [siteRoot]);

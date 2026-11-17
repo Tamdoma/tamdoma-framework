@@ -280,7 +280,14 @@ describe('retired wording leaves the writer surfaces', () => {
 describe('contexts without page-prose writers are untouched', () => {
   test('routes and a prose-less batch are byte-for-byte the base build', async () => {
     const base = process.env.AKROGON_BASE ?? 'HEAD';
-    const source = execFileSync('git', ['show', `${base}:${CONTEXT_BUILD_REL}`], { cwd: REPO_ROOT, encoding: 'utf8' });
+    let source = execFileSync('git', ['show', `${base}:${CONTEXT_BUILD_REL}`], { cwd: REPO_ROOT, encoding: 'utf8' });
+    // satellite-spread-copy: a base build predating the cap removal imports
+    // MAX_LABEL_LENGTH, which the live chrome-copy library no longer
+    // exports; shim the deleted export so the base build stays comparable.
+    source = source.replace(
+      "import { MAX_LABEL_LENGTH } from '../libraries/chrome-copy';",
+      'const MAX_LABEL_LENGTH = 22;',
+    );
     const linked = createLinkedRepo('writer-contract-base-', {
       dirs: ['.claude'],
       links: ['node_modules'],
@@ -289,14 +296,17 @@ describe('contexts without page-prose writers are untouched', () => {
     try {
       writeFileSync(join(linked.root, CONTEXT_BUILD_REL), source);
       const baseBuild = (await import(join(linked.root, CONTEXT_BUILD_REL))) as typeof import('../../_shared/scripts/context-build');
+      // satellite-spread-copy: chrome-writer contexts (the prep route and
+      // the chrome repair batch) drop the `## Chrome facts` label-limit
+      // section and the instruction wording changed — they left this
+      // byte-equal set. Their new shapes are asserted in
+      // chrome-label-context.test.ts.
       const cases: { name: string; args: BuildArgs }[] = [
         { name: 'dilutor-only batch', args: { skillName: 'write-satellite-batch', handoffPath: dilutorBatchHandoff } },
         // satellite-body-routes: the article batch is a writer context —
         // page-kind-article carries the route rule, so it differs by design.
-        { name: 'chrome repair batch', args: { skillName: 'write-satellite-batch', handoffPath: chromeRepairBatchHandoff } },
         { name: 'verify route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' } },
         { name: 'finalize route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'finalize' } },
-        { name: 'prep route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'prep' } },
         { name: 'default route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'default' } },
       ];
       for (const c of cases) {

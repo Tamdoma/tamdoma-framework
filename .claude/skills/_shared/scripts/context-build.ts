@@ -390,9 +390,9 @@ export const buildContext = (args: {
     }
   }
 
-  // Chrome writers get the instruction file and the label limit printed from
-  // its owner: prep's selected phase doc, or a batch carrying a chrome repair
-  // unit (chrome-label-owner). Both writers share one rule with no second copy.
+  // Chrome writers get the instruction file: prep's selected phase doc, or a
+  // batch carrying a chrome repair unit (chrome-label-owner). Both writers
+  // share one rule with no second copy.
   const chromeWriter =
     (batch && skillName === 'write-satellite-batch' && selected.includes('targeted/repair-chrome')) ||
     (!batch && skillName === 'write-satellite-content' && selected.includes('phases/prep'));

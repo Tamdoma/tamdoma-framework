@@ -1,12 +1,12 @@
 {
   "capture_command": "bun run chain-evidence:capture",
-  "captured_at": "2026-11-17T22:23:15.938Z",
+  "captured_at": "2026-11-17T23:18:11.268Z",
   "states": {
     "site-1": {
-      "captured_at": "2026-11-17T22:23:15.938Z",
-      "evidence_key": "57801c04497a742e1130154ceb3e86baaf92d513d7dbd3e5aec87c561a6e767b",
+      "captured_at": "2026-11-17T23:18:11.268Z",
+      "evidence_key": "8171828667614c1b64c4bf4cc87482ae796407a0fe9c2faa44f9ea2d5e2f4379",
       "inputs": {
-        "build_input_hashes.chrome": "4b53b63a823e2cf3900aa7880871646d6fc4f5719436ac42a05ca70bc3342051",
+        "build_input_hashes.chrome": "6ae82537938cd548ec7fd109a892c3ff0779e139794b8b21a61d457206ae329f",
         "build_input_hashes.chrome_plan": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "build_input_hashes.content": "d28a4ff8106d241c9fb110d6076c21d24c84083158deb2847d33b974ac5fd473",
         "build_input_hashes.design": "690de8fea445baf6382fe92b34e5f35cb55b143b0d90051d5505dd4f8a9d2266",
@@ -27,7 +27,7 @@
         "chain.renderer_upgrade": "70c774738cbcd1cbc79c207b17afcab679a767f4d654c21d1d8c173024312a42",
         "content.bodies": "cc21904f2706c46e101eb0c2f956aceb803f9d424349a1065bef9fa4e289a153",
         "content.briefs": "f43bfa7ea0aedbe4bb26a775a8773f462eacebba33ed352af5cfa169de9cb36a",
-        "content.chrome_json": "4b53b63a823e2cf3900aa7880871646d6fc4f5719436ac42a05ca70bc3342051",
+        "content.chrome_json": "6ae82537938cd548ec7fd109a892c3ff0779e139794b8b21a61d457206ae329f",
         "content.evidence": "30e51ea13aec6fc61181615222a02bba37dce08555677a7cc7f92a85d630d101",
         "design_system.chosen_ds": "0ac6bde679c5d28c329c34a4471c227214924d9a3e1f935573aa615524c828aa",
         "versions.chromium_revision": "1243",

@@ -286,6 +286,15 @@ describe('grouped site nav', () => {
 	test('criterion 1: frozen new version renders both groups on site-1', () => {
 		const siteRoot = stageSite('c1', 'site-1');
 		withNavLinks(siteRoot);
+		// satellite-spread-copy: the shared seed chrome keeps a ≤22 label so
+		// pre-1.18.0 bundles still parse it; the checked-in chrome-long-label
+		// record supplies the retired-cap-breaking label for the new bundle.
+		writeJson(
+			join(siteRoot, '04-content', 'chrome.json'),
+			readJson<Record<string, unknown>>(
+				join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network', 'homepage-chain', 'seed', 'sites', 'site-1', 'chrome-long-label.json'),
+			),
+		);
 		frozenRender(RENDERER_VERSION, siteRoot, 'site-1');
 		const root = distIndex(siteRoot);
 
@@ -419,14 +428,8 @@ describe('grouped site nav', () => {
 	}, 120000);
 
 	test('criterion 9: 1.13.5 stays flat; the new version is frozen on disk', () => {
-		// Frozen bundles predate this leaf: the retired 22-char label cap still
-		// applies to them, so the old render runs on the pre-cap chrome copy.
-		const preCapChrome = readJson<Record<string, unknown>>(
-			join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network', 'homepage-chain', 'seed', 'sites', 'site-1', 'chrome-pre-cap.json'),
-		);
 		const siteRoot = stageSite('c9', 'site-1');
 		// Committed chrome (no {{{nav_links}}}): the phone menu only.
-		writeJson(join(siteRoot, '04-content', 'chrome.json'), preCapChrome);
 		frozenRender('1.13.5', siteRoot, 'site-1');
 		const index135 = readFileSync(join(siteRoot, '07-build', 'dist', 'index.html'), 'utf8');
 		expect(index135).not.toContain('site-nav-group');
@@ -436,7 +439,6 @@ describe('grouped site nav', () => {
 		// Even with {{{nav_links}}}, 1.13.5 emits no group markup.
 		const siteRoot2 = stageSite('c9b', 'site-1');
 		withNavLinks(siteRoot2);
-		writeJson(join(siteRoot2, '04-content', 'chrome.json'), preCapChrome);
 		frozenRender('1.13.5', siteRoot2, 'site-1');
 		const index135b = readFileSync(join(siteRoot2, '07-build', 'dist', 'index.html'), 'utf8');
 		expect(index135b).not.toContain('site-nav-group');
