@@ -1032,4 +1032,37 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
 // same state- and root-aware read (#276). Re-exported here unchanged.
 const { loadComponentProps } = require('../../../_shared/libraries/component-loader/index.js');
 
-module.exports = { PROVIDER_MARKERS, EXTERNAL_SCHEME, buildInventory, checkBinding, isLandingCopyMarkdown, loadComponentProps, resolvePropValues, normalizeRouteValue };
+function checkCoverageChoices(log, evidence) {
+  const errors = [];
+  const records = new Map();
+  for (const line of log.split(/\r?\n/)) {
+    if (!line.startsWith('EVIDENCE-CHOICE ')) continue;
+    const match = /^EVIDENCE-CHOICE\s+(\S+)\s+choice=(\S+)\s+reason=(.*?)\s+evidence=(.*)$/.exec(line);
+    if (!match) {
+      errors.push('invalid record: ' + line);
+      continue;
+    }
+    const [, page, choice, reason, targets] = match;
+    if (records.has(page)) errors.push(page + ': duplicate coverage choice');
+    if (!['kept', 'missing'].includes(choice)) errors.push(page + ': invalid choice=' + choice);
+    if (!reason.trim()) errors.push(page + ': blank reason');
+    records.set(page, targets.split(',').map((target) => target.trim()));
+  }
+  const pages = new Map();
+  for (const { page, target } of evidence) {
+    if (!pages.has(page)) pages.set(page, new Set());
+    pages.get(page).add(target);
+  }
+  for (const [page, targets] of pages) {
+    if (!records.has(page)) {
+      errors.push(page + ': missing coverage choice');
+      continue;
+    }
+    for (const target of records.get(page)) {
+      if (!targets.has(target)) errors.push(page + ': invalid evidence reference=' + target);
+    }
+  }
+  return errors;
+}
+
+module.exports = { checkCoverageChoices, PROVIDER_MARKERS, EXTERNAL_SCHEME, buildInventory, checkBinding, isLandingCopyMarkdown, loadComponentProps, resolvePropValues, normalizeRouteValue };

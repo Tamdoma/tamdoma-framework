@@ -369,6 +369,8 @@ EVIDENCE-CHOICE <page> choice=<kept|missing> reason=<why> evidence=<comma-separa
 
 `kept` means the composition carries the content the page needs. For `missing`, repair the composition and rerun the check before completing validation, then update the record with the current choice and evidence. Carry the evidence lines into the report regardless of the choice. Findings are never HALT-skipped silently.
 
+After writing the records, rerun each Gate 12 command with `--coverage-log <output_path>/_composition-notes.md`. This validates record presence, allowed keys and choice states, nonblank reasons and evidence references for that command’s pages with evidence. Repair any record errors before completing validation. It never judges the choice or the reason’s wording.
+
 ### Gate 13: Action Function
 
 Reuse Gate 12's selected input shape over every composition file and every member page, adding the action-function flags. On website blueprints:

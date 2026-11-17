@@ -68,6 +68,8 @@ EVIDENCE-CHOICE <page> choice=<kept|missing> reason=<why> evidence=<comma-separa
 
 `kept` means the page's content is complete as written; `missing` means content the page needs is absent — fix the page data and rerun the check. The record names the evidence lines it weighed, no matter which way the choice falls.
 
+After writing the records, rerun the same `check-extracted-entries.js` command with `--coverage-log <log_path>`. This validates record presence, allowed keys and choice states, nonblank reasons and evidence references for pages that still have evidence. A validation error must be repaired before saving approved data. It never judges the choice or the reason’s wording.
+
 When a prior approved revision exists, run `scripts/approved-page-data.js diff --root <data-root>`, resolve the reported drift, and rerun the check. After the final files pass with zero findings (evidence lines are not findings), save the approved revision with `scripts/approved-page-data.js save --root <data-root>` (`src/data/`, or `src/offers/<slug>/data/` when `offer_slug` is bound). This snapshot includes the integrated gallery, hero-image and provider data. Downstream assembly reads `<data-root>/_approved/`.
 
 ### Step 4.1: Hero Data Gate

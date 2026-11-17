@@ -75,7 +75,7 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
-const { buildInventory, checkBinding, isLandingCopyMarkdown, EXTERNAL_SCHEME } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
+const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { FIELD_ROLES_BY_ROLE, declaredSectionRoles } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
@@ -1039,6 +1039,12 @@ function main() {
         report(unit.unit_id, entry.cons, 'unbound-unit', gap);
       }
     }
+  }
+
+  if (args['coverage-log']) {
+    const errors = checkCoverageChoices(fs.readFileSync(args['coverage-log'], 'utf8'),
+      findings.filter((finding) => finding.kind === 'unbound-unit').map((finding) => ({ page: finding.unit_id, target: finding.source_ref })));
+    if (errors.length > 0) halt('INVALID_COVERAGE_CHOICE', errors.join('; '));
   }
 
   for (const finding of findings) {
