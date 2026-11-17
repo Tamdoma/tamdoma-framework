@@ -2713,7 +2713,9 @@ describe('verify-network', () => {
   // cycle. The first judged verdict is a full judgment; later judged passes
   // are rechecks keeping findings by `reference` into the stored verdict
   // snapshot, new findings route only to changed affected pages, copy repair
-  // rounds are bounded by 2, and residuals resolve through a decisions file.
+  // rounds are bounded by 2, and residuals resolve through the judge's
+  // disposition recorded in the verdict; bound and voided entries still
+  // resolve through a decisions file (satellite-spread-copy).
   describe('copy cycle bound', () => {
     // copy-repair-directions contract: every member a finding may route a
     // repair to carries a non-empty direction; distinct text keeps routed
@@ -2748,20 +2750,22 @@ describe('verify-network', () => {
       return runVerifyOnce(repo, handoff);
     }
 
-    async function seedResidual(repo: RepoFixture, handoff: string): Promise<void> {
-      const wave1 = await firstWave(repo, handoff, {
-        finding: 'peer colliding framing',
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
+    // Two routed waves followed by a third routed verdict halt COPY_BOUND
+    // and leave the finding awaiting as f0: the operator-decision surface
+    // that remains after the copy judge disposes residuals in its verdict
+    // (satellite-spread-copy).
+    async function seedBound(repo: RepoFixture, handoff: string): Promise<void> {
+      const finding = (): Record<string, unknown> => ({
+        finding: 'same opening framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
       });
-      expect(wave1.code, 'wave1: ' + wave1.stderr).toBe(0);
-      writeVerdict(repo, 'findings', [{
-        finding: 'peer colliding framing',
-        reference: 0,
-        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
-      }]);
-      const residual = await runVerifyOnce(repo, handoff);
-      expect(residual.code, 'residual halt: ' + residual.stderr).toBe(1);
-      expect(residual.stderr).toContain('VERIFY_COPY_RESIDUAL');
+      expect((await firstWave(repo, handoff, finding())).code).toBe(0);
+      writeVerdict(repo, 'findings', [{ ...finding(), reference: 0 }]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{ ...finding(), reference: 0 }]);
+      const bound = await runVerifyOnce(repo, handoff);
+      expect(bound.code, 'bound halt: ' + bound.stderr).toBe(1);
+      expect(bound.stderr).toContain('VERIFY_COPY_BOUND');
     }
 
     test('F1 a new finding at the round bound halts instead of routing a third wave', async () => {
@@ -2861,25 +2865,23 @@ describe('verify-network', () => {
       expect(fs.existsSync(repairsPath(repo))).toBe(false);
     });
 
-    test('F9 acceptance binds the residual subset rather than pages already removed', async () => {
+    test('F9 acceptance binds the finding pages rather than pages already removed', async () => {
       const repo = makeRepo();
       copyRepo(repo);
       const handoff = writeGateHandoff(repo);
-      await seedResidual(repo, handoff);
-      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
-      writeEvidence(repo, 'site-1', 'page-01');
-      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      await seedBound(repo, handoff);
+      writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
       expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
       writeVerdict(repo, 'findings', [{
-        finding: 'peer colliding framing',
+        finding: 'same opening framing',
         reference: 0,
-        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
       }]);
-      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'unchanged peer passage is acceptable' }]);
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'peer drift is outside the bound pages' }]);
       const result = await runVerifyOnce(repo, handoff, decisions);
       expect(result.code).toBe(0);
       expect(readRepairs(repo).repairs).toEqual([]);
-      expect((readEnvelope(repo).operator_dispositions as { judgment: string }[])[0].judgment).toBe('unchanged peer passage is acceptable');
+      expect((readEnvelope(repo).operator_dispositions as { judgment: string }[])[0].judgment).toBe('peer drift is outside the bound pages');
     });
 
     test('F5 repeating the same repair decision does not consume another attempt', async () => {
@@ -2924,8 +2926,8 @@ describe('verify-network', () => {
       const repo = makeRepo();
       copyRepo(repo);
       const handoff = writeGateHandoff(repo);
-      await seedResidual(repo, handoff);
-      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'approved peer residual' }]);
+      await seedBound(repo, handoff);
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'approved bound finding' }]);
       expect((await runVerifyOnce(repo, handoff, decisions)).code).toBe(0);
       writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
       writeEvidence(repo, 'site-1', 'page-01');
@@ -2933,7 +2935,10 @@ describe('verify-network', () => {
       expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
       const later = { finding: 'different framing collision', pages: [COLLIDING('site-1', 'page-01', 'site-1 changes its opening')] };
       writeVerdict(repo, 'findings', [later]);
-      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      // The bound cycle is already at the round bound: the f0 accept cannot
+      // carry an unrelated finding — the wave halts COPY_BOUND, not closed.
+      const laterRun = await runVerifyOnce(repo, handoff);
+      expect(laterRun.stderr).toContain('VERIFY_COPY_BOUND');
       writeVerdict(repo, 'findings', [{ ...later, reference: 0 }]);
       const result = await runVerifyOnce(repo, handoff);
       expect(result.stderr).toContain('VERIFY_COPY_BOUND');
@@ -3205,7 +3210,10 @@ describe('verify-network', () => {
       expect(awaiting.map((a) => a.ref)).toEqual(['f0']);
     });
 
-    test('criterion 3: a finding that routes to no affected page halts naming the residual with no repairs file', async () => {
+    test('criterion 3: a finding that routes to no affected page is invalid without the judge disposition and completes with it', async () => {
+      // satellite-spread-copy criterion 2: a residual no longer waits for an
+      // operator answer — the copy judge records its disposition inside the
+      // verdict and the cycle consumes it into the persisted state.
       const repo = makeRepo();
       copyRepo(repo);
       const handoff = writeGateHandoff(repo);
@@ -3214,26 +3222,114 @@ describe('verify-network', () => {
         pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
       });
       expect(wave1.code).toBe(0);
+      // No disposition: the judge's verdict is malformed, not an opening.
       writeVerdict(repo, 'findings', [{
         finding: 'peer colliding framing',
         reference: 0,
         pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
       }]);
-      const residual = await runVerifyOnce(repo, writeGateHandoff(repo, 'gate-2'));
-      expect(residual.code).toBe(1);
-      expect(residual.stderr).toContain('VERIFY_COPY_RESIDUAL');
-      expect(residual.stderr).toContain('f0');
-      expect(residual.stderr).toContain('peer-9');
+      const invalid = await runVerifyOnce(repo, writeGateHandoff(repo, 'gate-2'));
+      expect(invalid.code).toBe(1);
+      expect(invalid.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
       expect(fs.existsSync(path.join(repo.control, 'verify', 'gate-2', 'repairs.json'))).toBe(false);
+      // The same finding carrying the judge's disposition completes the
+      // cycle with no operator wait and no envelope dispositions.
+      writeVerdict(repo, 'findings', [{
+        finding: 'peer colliding framing',
+        reference: 0,
+        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
+        disposition: { choice: 'accept', reason: 'the shared peer passage is acceptable', evidence: 'peer-9/page-01 keeps its recorded sentence' }
+      }]);
+      const resolved = await runVerifyOnce(repo, handoff);
+      expect(resolved.code, 'disposed residual: ' + resolved.stderr).toBe(0);
+      // handoff.json still names gate-2, so the resolved envelope lands there.
+      const envelope = JSON.parse(fs.readFileSync(path.join(repo.control, 'verify', 'gate-2', 'repairs.json'), 'utf8')) as Record<string, unknown>;
+      expect(envelope.repairs).toEqual([]);
+      expect(envelope.operator_dispositions).toBeUndefined();
+      const state = readCopyState(repo)!;
+      expect(state.awaiting).toEqual([]);
+      expect(state.consumed).toMatchObject([{
+        reference: 'f0',
+        choice: 'accept',
+        decided_by: 'judge',
+        reason: 'the shared peer passage is acceptable',
+        evidence: 'peer-9/page-01 keeps its recorded sentence',
+        emitted: true
+      }]);
     });
 
-    test('criterion 4: an accept decision for every residual emits dispositions and empty repairs', async () => {
+    test('a verdict mixing a routed finding and a disposed residual routes and consumes in one run', async () => {
       const repo = makeRepo();
       copyRepo(repo);
       const handoff = writeGateHandoff(repo);
-      await seedResidual(repo, handoff);
+      const wave1 = await firstWave(repo, handoff, {
+        finding: 'peer colliding framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
+      });
+      expect(wave1.code).toBe(0);
+      // A new finding routes only on pages whose judged entry changed since
+      // the snapshot baseline: site-1's opening moves so the collision is real.
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 expands on the field work.\n\nsite-1 field notes.\n');
+      writeEvidence(repo, 'site-1', 'page-01');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      // Any verdict binds stale evidence until one run recollects.
+      writeVerdict(repo, 'findings', []);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'findings', [
+        {
+          finding: 'peer colliding framing',
+          reference: 0,
+          pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
+          disposition: { choice: 'accept', reason: 'accepted', evidence: 'unchanged peer passage' }
+        },
+        {
+          finding: 'a rewrite created an affected collision',
+          pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+        }
+      ]);
+      const mixed = await runVerifyOnce(repo, handoff);
+      expect(mixed.code, 'mixed: ' + mixed.stderr).toBe(0);
+      // Only site-1 changed since the baseline, so only site-1 routes.
+      expect(readRepairs(repo).repairs.map((e) => e.unit_id).sort()).toEqual(['site-1/page-01']);
+      const state = readCopyState(repo)!;
+      expect(state.consumed).toMatchObject([{ reference: 'f0', choice: 'accept', decided_by: 'judge' }]);
+      expect(state.awaiting).toEqual([]);
+    });
+
+    test('a malformed disposition on a residual is invalid naming the field', async () => {
+      for (const disposition of [
+        { choice: 'accept', evidence: 'peer passage unchanged' },
+        { choice: 'accept', reason: '   ', evidence: 'peer passage unchanged' },
+        { choice: 'accept', reason: 'accepted' },
+        { choice: 'accept', reason: 'accepted', evidence: 12 },
+        { choice: 'stop', reason: 'judge refused', evidence: 'peer passage' },
+      ]) {
+        const repo = makeRepo();
+        copyRepo(repo);
+        const handoff = writeGateHandoff(repo);
+        expect((await firstWave(repo, handoff, {
+          finding: 'peer colliding framing',
+          pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
+        })).code).toBe(0);
+        writeVerdict(repo, 'findings', [{
+          finding: 'peer colliding framing',
+          reference: 0,
+          pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
+          disposition
+        }]);
+        const result = await runVerifyOnce(repo, handoff);
+        expect(result.code, 'disposition ' + JSON.stringify(disposition) + ': ' + result.stderr).toBe(1);
+        expect(result.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
+      }
+    });
+
+    test('criterion 4: an accept decision for a bound finding emits dispositions and empty repairs', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      await seedBound(repo, handoff);
       const decisions = writeDecisions(repo, [
-        { reference: 'f0', choice: 'accept', reason: 'the shared peer passage is a sourced quotation' }
+        { reference: 'f0', choice: 'accept', reason: 'the shared framing is a sourced quotation' }
       ]);
       const rerun = await runVerifyOnce(repo, handoff, decisions);
       expect(rerun.code, 'accept rerun: ' + rerun.stderr).toBe(0);
@@ -3241,7 +3337,7 @@ describe('verify-network', () => {
       expect(envelope.repairs).toEqual([]);
       const dispositions = envelope.operator_dispositions as { unit_id: string; judgment: string }[];
       expect(dispositions.map((d) => ({ unit_id: d.unit_id, judgment: d.judgment }))).toEqual([
-        { unit_id: 'f0', judgment: 'the shared peer passage is a sourced quotation' }
+        { unit_id: 'f0', judgment: 'the shared framing is a sourced quotation' }
       ]);
       const state = readCopyState(repo)!;
       expect(state.awaiting).toEqual([]);
@@ -3264,17 +3360,23 @@ describe('verify-network', () => {
       expect(first.code, 'floor routed without verdict: ' + first.stderr).toBe(0);
       writeVerdict(repo, 'findings', [{
         finding: 'peer colliding framing',
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
       }]);
       const wave = await runVerifyOnce(repo, handoff);
       expect(wave.code, 'wave: ' + wave.stderr).toBe(0);
       writeVerdict(repo, 'findings', [{
         finding: 'peer colliding framing',
         reference: 0,
-        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
       }]);
-      const residual = await runVerifyOnce(repo, handoff);
-      expect(residual.code).toBe(1);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      writeVerdict(repo, 'findings', [{
+        finding: 'peer colliding framing',
+        reference: 0,
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+      }]);
+      const bound = await runVerifyOnce(repo, handoff);
+      expect(bound.code).toBe(1);
       const decisions = writeDecisions(repo, [
         { reference: 'f0', choice: 'accept', reason: 'accepted wording' }
       ]);
@@ -3296,19 +3398,21 @@ describe('verify-network', () => {
         const repo = makeRepo();
         copyRepo(repo);
         const handoff = writeGateHandoff(repo);
-        await seedResidual(repo, handoff);
+        await seedBound(repo, handoff);
         const decisions = writeDecisions(repo, [
           { reference: 'f0', choice: 'accept', reason: 'accepted wording' }
         ]);
-        // The residual names only the peer page; editing the bound page's
-        // judged entry voids the acceptance.
-        writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens differently.\n\npeer notes.\n');
+        // The bound finding names site-1 and site-2; editing one bound
+        // page's judged entry voids the acceptance.
+        writePage(repo, 'site-1', 'page-01', 'article', 'site-1 reopens differently.\n\nsite-1 field notes.\n');
+        writeEvidence(repo, 'site-1', 'page-01');
+        writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
         const stale = await runVerifyOnce(repo, handoff, decisions);
         expect(stale.stderr).toContain('COPY_VERDICT_STALE');
         writeVerdict(repo, 'findings', [{
-          finding: 'peer colliding framing',
+          finding: 'same opening framing',
           reference: 0,
-          pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+          pages: [COLLIDING('site-1', 'page-01', 'site-1 reopens differently'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
         }]);
         const voided = await runVerifyOnce(repo, handoff, decisions);
         expect(voided.code).toBe(1);
@@ -3324,18 +3428,20 @@ describe('verify-network', () => {
         const repo = makeRepo();
         copyRepo(repo);
         const handoff = writeGateHandoff(repo);
-        await seedResidual(repo, handoff);
+        await seedBound(repo, handoff);
         const decisions = writeDecisions(repo, [
           { reference: 'f0', choice: 'accept', reason: 'accepted wording' }
         ]);
-        // A body-only edit on the bound peer page keeps the acceptance.
-        writePage(repo, 'peer-9', 'page-01', 'article', 'peer opens.\n\npeer notes.\n\na closing aside the judge never sees.\n');
+        // A body-only edit on a bound page keeps the acceptance.
+        writePage(repo, 'site-1', 'page-01', 'article', 'site-1 opens the note.\n\nsite-1 field notes.\n\na closing aside the judge never sees.\n');
+        writeEvidence(repo, 'site-1', 'page-01');
+        writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
         const stale = await runVerifyOnce(repo, handoff, decisions);
         expect(stale.stderr).toContain('COPY_VERDICT_STALE');
         writeVerdict(repo, 'findings', [{
-          finding: 'peer colliding framing',
+          finding: 'same opening framing',
           reference: 0,
-          pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+          pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
         }]);
         const kept = await runVerifyOnce(repo, handoff, decisions);
         expect(kept.code, 'body-only keeps accept: ' + kept.stderr).toBe(0);
@@ -3349,7 +3455,7 @@ describe('verify-network', () => {
       const repo = makeRepo();
       copyRepo(repo);
       const handoff = writeGateHandoff(repo);
-      await seedResidual(repo, handoff);
+      await seedBound(repo, handoff);
       const decisions = writeDecisions(repo, [
         { reference: 'f9', choice: 'accept', reason: 'no such residual' }
       ]);
@@ -3363,7 +3469,7 @@ describe('verify-network', () => {
       const repo = makeRepo();
       copyRepo(repo);
       const handoff = writeGateHandoff(repo);
-      await seedResidual(repo, handoff);
+      await seedBound(repo, handoff);
       const decisions = writeDecisions(repo, [
         { reference: 'f0', choice: 'accept', reason: 'accepted wording' }
       ]);
@@ -3415,11 +3521,25 @@ describe('verify-network', () => {
       expect(refused.stderr).toContain('VERIFY_COPY_DECISION_INVALID');
     });
 
-    test('criterion 5: a residual that routes to no page cannot be repaired again', async () => {
+    test('criterion 5: an un-disposed residual gives no reference to repair again', async () => {
+      // satellite-spread-copy: a residual without a judge disposition is
+      // invalid, so no awaiting ref exists for repair_again to name.
       const repo = makeRepo();
       copyRepo(repo);
       const handoff = writeGateHandoff(repo);
-      await seedResidual(repo, handoff);
+      expect((await firstWave(repo, handoff, {
+        finding: 'peer colliding framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
+      })).code).toBe(0);
+      writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'findings', [{
+        finding: 'peer colliding framing',
+        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+      }]);
+      const invalid = await runVerifyOnce(repo, handoff);
+      expect(invalid.code).toBe(1);
+      expect(invalid.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
       const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'repair_again' }]);
       const refused = await runVerifyOnce(repo, handoff, decisions);
       expect(refused.code).toBe(1);
@@ -3430,7 +3550,7 @@ describe('verify-network', () => {
       const repo = makeRepo();
       copyRepo(repo);
       const handoff = writeGateHandoff(repo);
-      await seedResidual(repo, handoff);
+      await seedBound(repo, handoff);
       const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'stop' }]);
       const stopped = await runVerifyOnce(repo, writeGateHandoff(repo, 'gate-3'), decisions);
       expect(stopped.code).toBe(1);
@@ -3518,7 +3638,11 @@ describe('verify-network', () => {
       expect(readRepairs(repo)).toEqual(envelope);
     });
 
-    test('replay: verbatim verdict replay after COPY_RESIDUAL accepts; unanswered and repair_again still halt', async () => {
+    test('replay: a residual verdict disposition consumes the judgment; un-disposed stays invalid', async () => {
+      // satellite-spread-copy: the judge's accept disposition on a residual
+      // finding closes the cycle in the same run; the identical rerun is a
+      // no-op and a residual missing its disposition stays a malformed
+      // verdict, never an operator opening.
       const repo = makeRepo();
       copyRepo(repo);
       const handoff = writeGateHandoff(repo);
@@ -3526,44 +3650,34 @@ describe('verify-network', () => {
         finding: 'peer colliding framing',
         pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
       })).code).toBe(0);
-      // An unreferenced verdict naming only the read-only peer halts
-      // COPY_RESIDUAL; the halt's verdict becomes the stored snapshot.
       writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
       expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
       writeVerdict(repo, 'findings', [{
         finding: 'peer colliding framing',
         pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
       }]);
-      const residual = await runVerifyOnce(repo, handoff);
-      expect(residual.code).toBe(1);
-      expect(residual.stderr).toContain('VERIFY_COPY_RESIDUAL');
-      expect(residual.stderr).toContain('f0');
-      // repair_again still refuses on the identical replay: the residual
-      // routes to no affected page, exactly as verify.md section 5 states.
-      const repairAgain = writeDecisions(repo, [{ reference: 'f0', choice: 'repair_again' }]);
-      const refused = await runVerifyOnce(repo, handoff, repairAgain);
-      expect(refused.code).toBe(1);
-      expect(refused.stderr).toContain('VERIFY_COPY_DECISION_INVALID');
-      // The same verdict rerun without a decision answers nothing: the
-      // residual stays awaiting and halts unanswered, not invalid.
-      const unanswered = await runVerifyOnce(repo, handoff);
-      expect(unanswered.code).toBe(1);
-      expect(unanswered.stderr).toContain('VERIFY_COPY_RESIDUAL');
-      expect(unanswered.stderr).toContain('unanswered');
-      expect(unanswered.stderr).not.toContain('COPY_VERDICT_INVALID');
-      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'unchanged peer passage is acceptable' }]);
-      const rerun = await runVerifyOnce(repo, handoff, decisions);
-      expect(rerun.code, 'residual replay accept: ' + rerun.stderr).toBe(0);
+      const invalid = await runVerifyOnce(repo, handoff);
+      expect(invalid.code).toBe(1);
+      expect(invalid.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
+      writeVerdict(repo, 'findings', [{
+        finding: 'peer colliding framing',
+        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
+        disposition: { choice: 'accept', reason: 'unchanged peer passage is acceptable', evidence: 'the bound pages still match their judged entries' }
+      }]);
+      const rerun = await runVerifyOnce(repo, handoff);
+      expect(rerun.code, 'judge-disposed residual: ' + rerun.stderr).toBe(0);
       const envelope = readEnvelope(repo);
       expect(envelope.repairs).toEqual([]);
-      const dispositions = envelope.operator_dispositions as { unit_id: string; judgment: string }[];
-      expect(dispositions.map((d) => ({ unit_id: d.unit_id, judgment: d.judgment }))).toEqual([
-        { unit_id: 'f0', judgment: 'unchanged peer passage is acceptable' }
-      ]);
-      expect(readCopyState(repo)!.awaiting).toEqual([]);
+      expect(envelope.operator_dispositions).toBeUndefined();
+      const state = readCopyState(repo)!;
+      expect(state.awaiting).toEqual([]);
+      expect(state.consumed).toMatchObject([{ reference: 'f0', choice: 'accept', decided_by: 'judge', reason: 'unchanged peer passage is acceptable' }]);
+      const again = await runVerifyOnce(repo, handoff);
+      expect(again.code, 'repeat no-op: ' + again.stderr).toBe(0);
+      expect(readCopyState(repo)).toEqual(state);
     });
 
-    test('replay: mixed kept and new findings bind by index, floor items still route, the repeat is a no-op', async () => {
+    test('replay: mixed kept and new residuals consume their dispositions while floor items still route', async () => {
       const repo = makeRepo();
       copyRepo(repo);
       // A shared sentence flags site-1 and site-2 as floor findings.
@@ -3582,70 +3696,81 @@ describe('verify-network', () => {
       expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
       // Wave 2: the peer page changes; the recheck keeps finding 0 on its
       // peer subset and adds one new residual finding. Both route to no
-      // affected page, so the halt's awaiting set names f0 and f1.
+      // affected page, so the judge records a disposition per finding and
+      // the run completes.
       writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
       expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
       writeVerdict(repo, 'findings', [
-        { finding: 'peer colliding framing', reference: 0, pages: [COLLIDING('peer-9', 'page-01', 'peer notes')] },
-        { finding: 'reworded peer framing', pages: [COLLIDING('peer-9', 'page-01', 'peer reopens the note')] }
+        {
+          finding: 'peer colliding framing',
+          reference: 0,
+          pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
+          disposition: { choice: 'accept', reason: 'first residual accepted', evidence: 'peer-9/page-01 judged entry unchanged' }
+        },
+        {
+          finding: 'reworded peer framing',
+          pages: [COLLIDING('peer-9', 'page-01', 'peer reopens the note')],
+          disposition: { choice: 'accept', reason: 'second residual accepted', evidence: 'peer-9/page-01 new wording acceptable' }
+        }
       ]);
-      const residual = await runVerifyOnce(repo, handoff);
-      expect(residual.code).toBe(1);
-      expect(residual.stderr).toContain('VERIFY_COPY_RESIDUAL');
-      const awaiting = (readCopyState(repo)!.awaiting as { ref: string }[]);
-      expect(awaiting.map((a) => a.ref).sort()).toEqual(['f0', 'f1']);
-      const decisions = writeDecisions(repo, [
-        { reference: 'f0', choice: 'accept', reason: 'first residual accepted' },
-        { reference: 'f1', choice: 'accept', reason: 'second residual accepted' }
-      ]);
-      const rerun = await runVerifyOnce(repo, handoff, decisions);
-      expect(rerun.code, 'mixed replay: ' + rerun.stderr).toBe(0);
+      const rerun = await runVerifyOnce(repo, handoff);
+      expect(rerun.code, 'mixed residuals: ' + rerun.stderr).toBe(0);
       const envelope = readEnvelope(repo);
       const units = (envelope.repairs as { unit_id: string; items: string[] }[]).map((e) => e.unit_id).sort();
       expect(units).toEqual(['site-1/page-01', 'site-2/page-01']);
       for (const entry of envelope.repairs as { items: string[] }[]) {
         expect(entry.items.some((item) => item.startsWith('cross_site_sentence_repeat:'))).toBe(true);
       }
-      // Each f<i> decision bound to the finding the halt named at index i.
-      const dispositions = envelope.operator_dispositions as { unit_id: string; judgment: string; items: string[] }[];
-      expect(dispositions.map((d) => ({ unit_id: d.unit_id, judgment: d.judgment }))).toEqual([
-        { unit_id: 'f0', judgment: 'first residual accepted' },
-        { unit_id: 'f1', judgment: 'second residual accepted' }
+      // Each f<i> judge accept bound to the finding at index i.
+      const consumed = readCopyState(repo)!.consumed as { reference: string; choice: string; decided_by?: string; reason: string }[];
+      expect(consumed.map((c) => ({ reference: c.reference, reason: c.reason }))).toEqual([
+        { reference: 'f0', reason: 'first residual accepted' },
+        { reference: 'f1', reason: 'second residual accepted' }
       ]);
-      expect(dispositions[0].items[0]).toContain('peer colliding framing');
-      expect(dispositions[1].items[0]).toContain('reworded peer framing');
+      expect(consumed.every((c) => c.decided_by === 'judge')).toBe(true);
+      expect(envelope.operator_dispositions).toBeUndefined();
       const state = readCopyState(repo);
       const repairsJson = readRepairs(repo);
-      const again = await runVerifyOnce(repo, handoff, decisions);
+      const again = await runVerifyOnce(repo, handoff);
       expect(again.code, 'repeat no-op: ' + again.stderr).toBe(0);
       expect(readCopyState(repo)).toEqual(state);
       expect(readRepairs(repo)).toEqual(repairsJson);
     });
 
-    test('replay: a changed peer residual recheck refreshes its acceptance binding', async () => {
+    test('replay: a changed peer residual recheck rebinds the judge acceptance', async () => {
       const repo = makeRepo();
       copyRepo(repo);
       const handoff = writeGateHandoff(repo);
-      await seedResidual(repo, handoff);
+      expect((await firstWave(repo, handoff, {
+        finding: 'peer colliding framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
+      })).code).toBe(0);
+      writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'findings', [{
+        finding: 'peer colliding framing',
+        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
+        disposition: { choice: 'accept', reason: 'first accept', evidence: 'unchanged passage' }
+      }]);
+      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
+      // A judged-entry change on the bound peer page voids the recorded
+      // judge accept; the rechecked finding re-residuals until the verdict
+      // re-disposes it.
       writePage(repo, 'peer-9', 'page-01', 'article', 'peer revised opening.\n\npeer notes.\n');
       expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
       writeVerdict(repo, 'findings', [{
         finding: 'peer colliding framing, rechecked after peer update',
         reference: 0,
-        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
+        disposition: { choice: 'accept', reason: 'accept current peer wording after recheck', evidence: 'revised opening still acceptable' }
       }]);
       const rechecked = await runVerifyOnce(repo, handoff);
-      expect(rechecked.code).toBe(1);
-      expect(rechecked.stderr).toContain('VERIFY_COPY_RESIDUAL');
-      const reason = 'accept current peer wording after recheck';
-      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason }]);
-      const accepted = await runVerifyOnce(repo, handoff, decisions);
-      expect(accepted.code, accepted.stderr).toBe(0);
+      expect(rechecked.code, 're-disposed: ' + rechecked.stderr).toBe(0);
       const envelope = readEnvelope(repo);
       expect(envelope.repairs).toEqual([]);
-      expect(envelope.operator_dispositions).toEqual([
-        expect.objectContaining({ unit_id: 'f0', judgment: reason })
-      ]);
+      expect(envelope.operator_dispositions).toBeUndefined();
+      const consumed = readCopyState(repo)!.consumed as { decided_by?: string; reason: string }[];
+      expect(consumed.some((c) => c.decided_by === 'judge' && c.reason === 'accept current peer wording after recheck')).toBe(true);
     });
 
     test('replay: a changed verdict is judged by the current rules, not replayed', async () => {
@@ -3689,9 +3814,8 @@ describe('verify-network', () => {
         expect(rebound.code).toBe(1);
         expect(rebound.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
       }
-      // Arm B: the replay itself passes the earlier acceptance check, but a
-      // verdict rebound after a bound page's judged entry changed voids the
-      // acceptance exactly as a normal recheck would.
+      // Arm B: the judge's recorded accept voids on a bound page's judged
+      // entry change; the rebound verdict re-residuals until re-disposed.
       {
         const repo = makeRepo();
         copyRepo(repo);
@@ -3704,23 +3828,26 @@ describe('verify-network', () => {
         expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
         const residualVerdict = [{
           finding: 'peer colliding framing',
-          pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+          pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
+          disposition: { choice: 'accept', reason: 'unchanged peer passage is acceptable', evidence: 'bound pages match' }
         }];
         writeVerdict(repo, 'findings', residualVerdict);
-        expect((await runVerifyOnce(repo, handoff)).stderr).toContain('VERIFY_COPY_RESIDUAL');
-        const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'unchanged peer passage is acceptable' }]);
-        expect((await runVerifyOnce(repo, handoff, decisions)).code).toBe(0);
+        expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
         // A judged-entry change on the bound peer page voids the consumed
-        // acceptance; the rebound verdict re-residuals the finding.
+        // acceptance; the rebound verdict re-residuals the finding and the
+        // judge's re-disposition replaces the dropped accept.
         writePage(repo, 'peer-9', 'page-01', 'article', 'peer opens once more.\n\npeer notes.\n');
         expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
-        writeVerdict(repo, 'findings', residualVerdict);
-        const voided = await runVerifyOnce(repo, handoff);
-        expect(voided.code).toBe(1);
-        expect(voided.stderr).toContain('VERIFY_COPY_RESIDUAL');
+        writeVerdict(repo, 'findings', [{
+          ...residualVerdict[0],
+          disposition: { choice: 'accept', reason: 'rebound accept after peer rewrite', evidence: 'revised wording still acceptable' }
+        }]);
+        const rebound = await runVerifyOnce(repo, handoff);
+        expect(rebound.code, 'rebound re-disposed: ' + rebound.stderr).toBe(0);
         const state = readCopyState(repo)!;
-        expect((state.consumed ?? []) as unknown[]).toEqual([]);
-        expect((state.awaiting as { ref: string }[]).map((a) => a.ref)).toContain('f0');
+        const consumed = state.consumed as { decided_by?: string; reason: string }[];
+        expect(consumed.every((c) => c.decided_by === 'judge')).toBe(true);
+        expect(consumed.some((c) => c.reason === 'rebound accept after peer rewrite')).toBe(true);
       }
     });
   });
@@ -4132,7 +4259,7 @@ describe('verify-network', () => {
       { name: 'nav_routes duplicate', write: () => mutate((d) => { d.nav_routes = ['/topics', '/about', '/about']; }), match: /site-1 \/about nav_routes:\/about/ },
       { name: 'nav_routes missing', write: () => mutate((d) => { delete d.nav_routes; }), match: /nav_routes/ },
       { name: 'label for non-root', write: () => mutate((d) => { (d.nav_labels as Record<string, string>)['/missing'] = 'Ghost'; }), match: /site-1 \/missing nav_labels:\/missing/ },
-      { name: 'label over 22 chars', write: () => mutate((d) => { (d.nav_labels as Record<string, string>)['/topics'] = 'x'.repeat(23); }), match: /site-1 \/topics nav_labels:\/topics: label over 22 chars/ },
+      { name: 'non-string label', write: () => mutate((d) => { (d.nav_labels as Record<string, unknown>)['/topics'] = 42; }), match: /site-1 \/topics \/topics: expected string, got number/ },
       { name: 'blank required field', write: () => mutate((d) => { d.footer_line = '   '; }), match: /site-1 - footer_line: blank/ }
     );
     const handoff = writeGateHandoff(repo);
@@ -4163,9 +4290,8 @@ describe('verify-network', () => {
       { route: '/topics', kind: 'topic_hub', display_title: 'Topics' },
       { route: '/about', kind: 'about', display_title: 'About' }
     ]);
-    // The chrome repair brief carries no label constraints: the repair
-    // writer's limit is the value printed in its injected context, owned by
-    // MAX_LABEL_LENGTH (chrome-label-owner leaf).
+    // The chrome repair brief carries no label constraints: the writer's
+    // label rule lives in its injected context (chrome-copy-instruction).
     expect('label_constraints' in brief).toBe(false);
   });
 

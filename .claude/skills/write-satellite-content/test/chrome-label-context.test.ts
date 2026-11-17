@@ -1,15 +1,15 @@
 /**
  * chrome-label-context.test.ts
  *
- * The label limit's single owner reaching the two chrome-copy writers
- * (chrome-label-owner leaf):
+ * The label rule's single instruction reaching the two chrome-copy writers:
  * (a) the prep context and a chrome-repair batch context each carry
- *     subroutines/shared/chrome-copy-instruction.md once and one printed
- *     `Label limit:` line bearing the value of MAX_LABEL_LENGTH;
- * (b) a patched owner's value moves both contexts and parseChromeJson's
- *     verdict together;
- * (c) contexts for batches and routes that write no chrome copy are
+ *     subroutines/shared/chrome-copy-instruction.md once and the rule line
+ *     it prints in the `## Chrome facts` block;
+ * (b) contexts for batches and routes that write no chrome copy are
  *     byte-for-byte the base build's output.
+ *
+ * satellite-spread-copy: the label rule is non-blank only — the printed
+ * `Label limit:` line and the MAX_LABEL_LENGTH owner export are gone.
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -18,14 +18,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildContext, buildSlotRender } from '../../_shared/scripts/context-build';
-import { MAX_LABEL_LENGTH, parseChromeJson } from '../../_shared/libraries/chrome-copy';
 import { createLinkedRepo } from '../../../hooks/tests/harness/linked-repo';
 
 const SKILL = resolve(import.meta.dir, '..');
 const REPO_ROOT = resolve(SKILL, '..', '..', '..');
 const INSTRUCTION = join(SKILL, 'subroutines/shared/chrome-copy-instruction.md');
 const CONTEXT_BUILD_REL = '.claude/skills/_shared/scripts/context-build.ts';
-const CHROME_COPY_REL = '.claude/skills/_shared/libraries/chrome-copy.ts';
 const PROCEDURE_FILE = join(SKILL, 'subroutines/shared/repair-page-procedure.md');
 
 const tmp = mkdtempSync(join(tmpdir(), 'chrome-label-context-'));
@@ -111,24 +109,22 @@ type BuildArgs = { skillName: string; handoffPath: string; routeArg?: string };
 const expectChromeWriterContext = (text: string, label: string): void => {
   expect(countOccurrences(text, '## Subroutine: shared/chrome-copy-instruction'), label + ' instruction section once').toBe(1);
   expect(countOccurrences(text, '## Label rules (both contracts)'), label + ' label rules once').toBe(1);
-  // Documents name the `## Chrome facts` section where the limit is printed;
-  // once-ness binds on the printed fact itself.
-  const facts = text.match(/## Chrome facts\n\n- Label limit: \d+ characters/g) ?? [];
-  expect(facts.length, label + ' chrome facts section once').toBe(1);
-  expect(countOccurrences(text, 'Label limit:'), label + ' limit line once').toBe(1);
-  expect(text, label + ' prints the owner value').toContain('Label limit: ' + MAX_LABEL_LENGTH + ' characters');
+  // satellite-spread-copy: the `## Chrome facts` block existed only to print
+  // the label limit; with the cap gone the section and its line are gone.
+  expect(text, label + ' no printed character limit').not.toContain('Label limit:');
+  expect(text, label + ' no chrome facts block').not.toContain('## Chrome facts');
   expect(text, label + ' carries the instruction file').toContain(readFileSync(INSTRUCTION, 'utf8').trim());
 };
 
-describe('chrome label owner context', () => {
-  test('the prep context carries the instruction and the printed limit once', () => {
+describe('chrome label instruction context', () => {
+  test('the prep context carries the instruction once', () => {
     const result = buildContext({ skillName: 'write-satellite-content', handoffPath: prepHandoff, routeArg: 'prep' });
     expect(result.status === 'fail' ? result.reason : 'ok').toBe('ok');
     if (result.status !== 'ok') return;
     expectChromeWriterContext(result.text, 'prep');
   });
 
-  test('a batch with a chrome repair unit carries the instruction and the printed limit once', () => {
+  test('a batch with a chrome repair unit carries the instruction once', () => {
     const result = buildContext({ skillName: 'write-satellite-batch', handoffPath: chromeBatchHandoff });
     expect(result.status === 'fail' ? result.reason : 'ok').toBe('ok');
     if (result.status !== 'ok') return;
@@ -136,62 +132,24 @@ describe('chrome label owner context', () => {
     expectChromeWriterContext(result.text, 'chrome batch');
   });
 
-  test('the slot render the batch-size-fit measures carries the printed limit', () => {
+  test('the slot render the batch-size-fit measures carries the instruction', () => {
     const render = buildSlotRender('fit-probe', chromeBatchHandoff);
     expect(render.status === 'fail' ? render.reason : 'ok').toBe('ok');
     if (render.status !== 'ok') return;
-    expect(render.text).toContain('Label limit: ' + MAX_LABEL_LENGTH + ' characters');
-  });
-
-  test('a changed owner value moves both contexts and the checker verdict together', async () => {
-    const patchedLimit = 34;
-    const linked = createLinkedRepo('chrome-label-owner-', {
-      dirs: ['.claude'],
-      links: ['node_modules'],
-      realFiles: [CONTEXT_BUILD_REL, CHROME_COPY_REL],
-    });
-    try {
-      const copyChrome = join(linked.root, CHROME_COPY_REL);
-      writeFileSync(
-        copyChrome,
-        readFileSync(copyChrome, 'utf8').replace(
-          'export const MAX_LABEL_LENGTH = 22;',
-          `export const MAX_LABEL_LENGTH = ${patchedLimit};`,
-        ),
-      );
-      const copyBuild = (await import(join(linked.root, CONTEXT_BUILD_REL))) as typeof import('../../_shared/scripts/context-build');
-      const copyLib = (await import(copyChrome)) as typeof import('../../_shared/libraries/chrome-copy');
-      expect(copyLib.MAX_LABEL_LENGTH, 'patched owner did not take').toBe(patchedLimit);
-      for (const args of [
-        { skillName: 'write-satellite-content', handoffPath: prepHandoff, routeArg: 'prep' },
-        { skillName: 'write-satellite-batch', handoffPath: chromeBatchHandoff },
-      ] satisfies BuildArgs[]) {
-        const result = copyBuild.buildContext(args);
-        if (result.status !== 'ok') throw new Error('copy build failed: ' + (result.status === 'fail' ? result.reason : ''));
-        expect(result.text, args.skillName + ' prints the patched limit').toContain('Label limit: ' + patchedLimit + ' characters');
-      }
-      const chrome = {
-        _schema_version: '1.0.0',
-        site_id: 'site-7',
-        nav_labels: { '/about/': 'About' },
-        menu_label: 'x'.repeat(patchedLimit),
-        not_found: { heading: 'Missing', body: 'Gone.', return_link: 'Back' },
-        footer_line: 'A footer.',
-      };
-      // The copy's checker accepts what the live checker refuses, and each
-      // refuses one character over its own limit: one export moved both.
-      expect(copyLib.parseChromeJson(chrome, 'site-7').menu_label).toBe(chrome.menu_label);
-      expect(() => copyLib.parseChromeJson({ ...chrome, menu_label: 'x'.repeat(patchedLimit + 1) }, 'site-7')).toThrow('CHROME_COPY_INVALID');
-      expect(() => parseChromeJson(chrome, 'site-7')).toThrow('CHROME_COPY_INVALID');
-      expect(() => parseChromeJson({ ...chrome, menu_label: 'x'.repeat(MAX_LABEL_LENGTH + 1) }, 'site-7')).toThrow('CHROME_COPY_INVALID');
-    } finally {
-      linked.cleanup();
-    }
+    expect(render.text).toContain(readFileSync(INSTRUCTION, 'utf8').trim());
+    expect(render.text).not.toContain('Label limit:');
   });
 
   test('contexts without chrome-copy writers carry only the display-rule delta over the base build', async () => {
     const base = process.env.AKROGON_BASE ?? 'HEAD';
-    const source = execFileSync('git', ['show', `${base}:${CONTEXT_BUILD_REL}`], { cwd: REPO_ROOT, encoding: 'utf8' });
+    let source = execFileSync('git', ['show', `${base}:${CONTEXT_BUILD_REL}`], { cwd: REPO_ROOT, encoding: 'utf8' });
+    // satellite-spread-copy: a base build predating the cap removal imports
+    // MAX_LABEL_LENGTH, which the live chrome-copy library no longer exports;
+    // shim the deleted export so the base build stays comparable.
+    source = source.replace(
+      "import { MAX_LABEL_LENGTH } from '../libraries/chrome-copy';",
+      'const MAX_LABEL_LENGTH = 22;',
+    );
     const linked = createLinkedRepo('chrome-label-base-', {
       dirs: ['.claude'],
       links: ['node_modules'],

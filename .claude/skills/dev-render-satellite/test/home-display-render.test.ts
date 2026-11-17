@@ -163,6 +163,12 @@ describe('criterion 1: home title sources from the sidecar', () => {
 
 	test('the same site on its old pinned bundle renders as before', async () => {
 		const { siteRoot } = stageChainSite('c1-old', 'site-1');
+		// Frozen bundles predate this leaf: the 22-char label cap still applies
+		// to them, so the old render runs on the pre-cap chrome copy.
+		writeJson(
+			join(siteRoot, '04-content', 'chrome.json'),
+			readJson<Record<string, unknown>>(join(CHAIN, 'seed', 'sites', 'site-1', 'chrome-pre-cap.json')),
+		);
 		try {
 			const versionDir = join(SKILL_DIR, 'renderers', '1.15.0');
 			stagePersonasFor(versionDir, [siteRoot]);
@@ -441,6 +447,45 @@ describe('criterion 5: frozen new version', () => {
 			const lines = index.querySelectorAll('p.display-line');
 			expect(lines.length).toBe(3);
 			expect(lines[0].text).toBe(LINES[0]);
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('the frozen RENDERER_VERSION bundle renders four lines and an over-cap nav label', async () => {
+		// satellite-spread-copy: the three-line cap and the 22-char label cap
+		// are dropped — the new frozen bundle renders a fourth display line
+		// and the seed chrome's 30-character nav label.
+		const fourth = 'A fourth display line past the retired cap.';
+		const { siteRoot } = stageChainSite('c5-caps', 'site-1', {
+			sidecar: {
+				schema_version: 1,
+				headline: { text: HEADLINE, claims: [] },
+				lines: [...LINES.map((text) => ({ text, claims: [] as unknown[] })), { text: fourth, claims: [] }],
+			},
+			homeTemplate: HOME_TEMPLATE_LINES,
+		});
+		try {
+			const versionDir = join(SKILL_DIR, 'renderers', RENDERER_VERSION);
+			expect(existsSync(join(versionDir, 'render.js')), 'frozen bundle exists').toBe(true);
+			stagePersonasFor(versionDir, [siteRoot]);
+			mkdirSync(join(siteRoot, '07-build'), { recursive: true });
+			const requestPath = join(siteRoot, '07-build', '.render-request.json');
+			writeFileSync(
+				requestPath,
+				JSON.stringify({ site_root: siteRoot, site_id: 'site-1', site_url: SITE_URL, seed: 'site-1' }),
+			);
+			const proc = spawnSync('bun', [join(versionDir, 'render.js'), requestPath], {
+				encoding: 'utf8',
+				cwd: SKILL_DIR,
+			});
+			rmSync(requestPath, { force: true });
+			expect(proc.status, String(proc.stderr).slice(-400)).toBe(0);
+			const index = parseHtml(readDist(siteRoot, 'index.html'));
+			const lines = index.querySelectorAll('p.display-line');
+			expect(lines.length).toBe(4);
+			expect(lines[3].text).toBe(fourth);
+			expect(readDist(siteRoot, 'index.html')).toContain('Plumbing Installation Services');
 		} finally {
 			cleanup();
 		}

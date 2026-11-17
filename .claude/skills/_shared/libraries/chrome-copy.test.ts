@@ -4,7 +4,6 @@ import { expect, test } from 'bun:test';
 import Ajv2020 from 'ajv/dist/2020';
 import {
   ChromeCopyHalt,
-  MAX_LABEL_LENGTH,
   chromeStrings,
   normalizeChromeString,
   parseChromeJson,
@@ -126,31 +125,18 @@ test('parseChromeJson halts on blank required fields', () => {
   );
 });
 
-test('parseChromeJson accepts a four-word label inside the length cap', () => {
-  // The label rule is a character limit only: a label of four or more words
-  // passes while it fits (chrome-label-owner leaf; the word rule was deleted).
-  const fourWords = 'x'.repeat(MAX_LABEL_LENGTH - 4).replace(/^(.{5})(.{5})(.{5})/, '$1 $2 $3 ');
-  expect(fourWords.trim().length, 'four-word fixture inside cap').toBeLessThanOrEqual(MAX_LABEL_LENGTH);
-  expect(fourWords.trim().split(/\s+/).length, 'four-word fixture').toBe(4);
-  expect(parseChromeJson({ ...VALID_CHROME, menu_label: fourWords }, 'site-7', ROOTS).menu_label).toBe(fourWords);
+test('parseChromeJson accepts a label past the retired length cap', () => {
+  // satellite-spread-copy: the label rule is non-blank only — there is no
+  // word count and no character cap, so a long label validates unchanged.
+  const longLabel = 'Claims Process Details Screen';
+  expect(parseChromeJson({ ...VALID_CHROME, menu_label: longLabel }, 'site-7', ROOTS).menu_label).toBe(longLabel);
   expect(
     parseChromeJson(
-      { ...VALID_CHROME, nav_labels: { ...VALID_CHROME.nav_labels, '/hvac-repair/': fourWords } },
+      { ...VALID_CHROME, nav_labels: { ...VALID_CHROME.nav_labels, '/hvac-repair/': longLabel } },
       'site-7',
       ROOTS,
     ).nav_labels['/hvac-repair/'],
-  ).toBe(fourWords);
-});
-
-test('parseChromeJson accepts a label at exactly the length cap and halts one char over', () => {
-  const atCap = 'x'.repeat(MAX_LABEL_LENGTH);
-  expect(parseChromeJson({ ...VALID_CHROME, menu_label: atCap }, 'site-7', ROOTS).menu_label).toBe(atCap);
-  const halt = expectChromeHalt(
-    () => parseChromeJson({ ...VALID_CHROME, menu_label: 'x'.repeat(MAX_LABEL_LENGTH + 1) }, 'site-7', ROOTS),
-    'menu_label',
-    '-',
-  );
-  expect(halt.code).toBe('CHROME_COPY_INVALID');
+  ).toBe(longLabel);
 });
 
 test('parseChromeJson halts on a blank label', () => {
@@ -160,24 +146,6 @@ test('parseChromeJson halts on a blank label', () => {
     '-',
   );
   expect(halt.code).toBe('CHROME_COPY_INVALID');
-});
-
-test('parseChromeJson halts on labels over the length cap', () => {
-  const longLabel = 'x'.repeat(MAX_LABEL_LENGTH + 1);
-  expectChromeHalt(
-    () => parseChromeJson({ ...VALID_CHROME, menu_label: longLabel }, 'site-7', ROOTS),
-    'menu_label',
-    '-',
-  );
-  expectChromeHalt(
-    () => parseChromeJson(
-      { ...VALID_CHROME, nav_labels: { ...VALID_CHROME.nav_labels, '/hvac-repair/': longLabel } },
-      'site-7',
-      ROOTS,
-    ),
-    'nav_labels:/hvac-repair/',
-    '/hvac-repair/',
-  );
 });
 
 test('parseChromeJson halts on blank strapline when present', () => {

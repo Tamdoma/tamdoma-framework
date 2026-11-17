@@ -103,12 +103,13 @@ describe('parseHomeDisplay', () => {
     ).toHaveLength(3);
   });
 
-  test('rejects wrong schema_version, missing headline, four lines and a malformed claim', () => {
+  test('rejects wrong schema_version, missing headline and a malformed claim; four lines validate', () => {
     expect(() => parseHomeDisplay({ ...display(field('h')), schema_version: 2 }, 'site-1')).toThrow(/HOME_DISPLAY_INVALID/);
     expect(() => parseHomeDisplay({ schema_version: 1, lines: [] }, 'site-1')).toThrow(/HOME_DISPLAY_INVALID/);
-    expect(() =>
-      parseHomeDisplay(display(field('h'), [field('a'), field('b'), field('c'), field('d')]), 'site-1')
-    ).toThrow(/HOME_DISPLAY_INVALID/);
+    // satellite-spread-copy: the three-line cap is dropped — a fourth line validates.
+    expect(
+      parseHomeDisplay(display(field('h'), [field('a'), field('b'), field('c'), field('d')]), 'site-1').lines
+    ).toHaveLength(4);
     const badClaim = display(field('h'), [{ text: 'rated 4.9', claims: [{ claim: 'x', provider: 'Sunward Air' } as unknown as ClaimBinding] }]);
     expect(() => parseHomeDisplay(badClaim, 'site-1')).toThrow(/HOME_DISPLAY_INVALID/);
   });
