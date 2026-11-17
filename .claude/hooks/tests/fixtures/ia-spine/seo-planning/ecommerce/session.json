@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-opus-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \"/.spec/workspaces/website/orchestrator/handoffs/seo-planning.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "e315b93b-03a2-472f-b5f8-cd3fd6469174",
+  "dispatches": [
+    {
+      "session_id": "e315b93b-03a2-472f-b5f8-cd3fd6469174",
+      "skill": "test-audit-technical-seo",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/seo-planning.json",
+      "tool_use_id": "toolu_01Cb6z75T7QmXE17uYWvcQBu",
+      "agent_id": "a18cec96a3040517a",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-11-17T15:25:27.341Z",
+      "stopped_at": "2026-11-17T15:29:08.768Z"
+    }
+  ]
+}
