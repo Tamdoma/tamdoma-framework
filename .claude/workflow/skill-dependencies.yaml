@@ -393,8 +393,12 @@ input_producers:
     description: Directory containing simplified wireframe files (section lists) for each page template
     format: directory
     note: >-
-      Produced by arch-create-wireframe. Consumed by write-content (section definitions), design-create-compositions
-      (section ordering), and dev-build-astro (content extraction keys).
+      Produced by arch-create-wireframe. The wireframe set root W: stem lists W/wireframes/<stem>.md, stem and page
+      briefs under W/wireframes/briefs/, sidecars under W/_section-source-map/. Read only through the shared reader
+      (_shared/libraries/wireframe, CLI _shared/scripts/read-wireframes.ts). Consumed by write-content prep
+      (carry-wireframe-briefs.ts writes sections, briefs and lock links into unit specs), design-create-compositions
+      page-planner (each route stem list as wireframe_path); dev-build-astro reads section ids from compositions, not
+      wireframes.
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/wireframes/[project]/
     producer_skill: arch-create-wireframe
   workspace_state_path:
