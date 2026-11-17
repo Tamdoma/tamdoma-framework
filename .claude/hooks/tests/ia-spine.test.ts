@@ -46,6 +46,12 @@
  * - ia-page-detail-drop: the scope templates and the re-recorded runs hold no Page Summary, Page Details or page
  *   sections, the marks cover every saved position of every current read, Buffalo keeps its geo pages, suggestions
  *   and areas-with-no-fact list, the dropped roles are refused, and the audit ran on the current Buffalo recording
+ *
+ * Stage 5, evidence (wireframe-evidence):
+ * - build-parse-list.ts, build-digests.ts, count-topics.ts and check-evidence.ts run real on the stage 3 reads, the
+ *   stage 4 marks, the committed scopes (evidence/<case>/scope.yaml) and one recorded content-parsing batch per case
+ * - hand inputs built in the test cover the punish, inconclusive and not_offered thresholds, missing and failed
+ *   responses, defaults changes and strict keys with no paid call
  */
 
 import * as fs from 'fs';

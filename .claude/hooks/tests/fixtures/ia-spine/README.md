@@ -110,3 +110,35 @@ Re-record when any of these change:
 - the recorded phrases or reads
 - the skill's model pin
 - `test-audit-deliverable` (audit cases)
+
+## Stage 5: evidence
+
+Inputs:
+
+- The recorded `reads/<case>/run/` from stage 3 and `ia/<case>/run/competitors.yaml` and `page-plan.yaml` from stage 4, plus the stage 1 business folders.
+- `evidence/<case>/scope.yaml`: the page plan cut by `scripts/cut-scope.ts`. Buffalo keeps every page holding a Buffalo-office read (home, office page, geo pages, service hubs, city service pages) and the read-less pages unread at the Buffalo place, 42 entries. National and e-commerce keep the pages of one read each (`united-states--payroll-services-for-small-business`, `united-states--sencha-green-tea`).
+- `arch-create-wireframe/data/wireframe-defaults.json`.
+
+Recordings in `evidence/<case>/`, one DataForSEO content-parsing batch per case under the wireframe-evidence grant:
+
+- `parse-list.yaml` and `content-parsing-tasks.json` from `build-parse-list.ts`.
+- `content-parsing-<id>.json` and `manifest-*.json` as the integration saved them, byte for byte. The national batch holds one page the vendor could not fetch (task 50402), digested as not usable.
+- `digests.yaml` and `reads.yaml` from `build-digests.ts`, `counts.yaml` from `count-topics.ts`.
+- `topic-map.yaml`: hand-written on the recorded heading ids, standing in for the page units' model mapping.
+- `meta.json`: command, source revision, UTC time, requests, spend, manifests and check log.
+
+Record, from a clean committed worktree, per case (credentials only inside the run process):
+
+```bash
+bun .claude/hooks/tests/fixtures/ia-spine/scripts/cut-scope.ts --case <case>
+bun .claude/skills/arch-create-wireframe/scripts/build-parse-list.ts --plan <fixtures>/evidence/<case>/scope.yaml --competition <fixtures>/reads/<case>/run --marks <fixtures>/ia/<case>/run/competitors.yaml --deliverables <scratch> --project <case>
+akrogon run-check --name rec-<case> -- bun --env-file=<framework repo .env> integrations/_runner.ts dataforseo content-parsing --input <scratch>/architecture/evidence/<case>/content-parsing-tasks.json --out <scratch>/architecture/evidence/<case> --max-cost 0.05
+bun .claude/skills/arch-create-wireframe/scripts/build-digests.ts --deliverables <scratch> --project <case>
+bun .claude/skills/arch-create-wireframe/scripts/count-topics.ts --deliverables <scratch> --project <case> --topics <fixtures>/evidence/<case>/topic-map.yaml --business <fixtures>/<case>/business --route local|national|ecommerce
+```
+
+Then copy `<scratch>/architecture/evidence/<case>/` into `evidence/<case>/` and write `meta.json`.
+
+Restart boundary: a case; inside a case, a page. Rerunning the fetch with the same `--out` reuses every saved response at $0 and pays only the missing pages (it adds a manifest).
+
+Re-record when a case's `parse-list.yaml` changes: the stage 3 reads, the stage 4 marks or page plan, the scope, or the parse caps. Rebuild `digests.yaml`, `reads.yaml` and `counts.yaml` (no paid call) when the digest or count rules, the other defaults, or a topic map change, and update the `thin_min_usable_page1` source when the Buffalo `reads.yaml` changes.
