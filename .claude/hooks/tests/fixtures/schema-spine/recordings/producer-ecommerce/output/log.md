@@ -1,65 +1,55 @@
 ---
 skill: test-audit-technical-seo
-handoff_id: schema-spine-producer-ecommerce
-handoff_path: /.spec/workspaces/schema-spine/orchestrator/handoffs/producer-ecommerce.json
-route: planning-ecommerce
-mode: direct
-scope: planning
-business_scope: ECOMMERCE
-date: 2026-10-08
-status: DONE
+result: DONE
+status: success
+coverage: complete
+units: []
+inventory:
+  - /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/meta-mapping.md
+  - /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/schema-recommendations.md
+local_plans:
+  - phases/whole-skill-planning
+  - planning/ecommerce-meta-tag-generation
+  - planning/ecommerce-schema-recommendation
 ---
 
-# Execution Log: test-audit-technical-seo (planning-ecommerce)
-
-Route: planning-ecommerce
+# test-audit-technical-seo: producer-ecommerce (2026-11-17)
 
 ## Summary
 
-Ecommerce SEO planning for Spine Outfitters (D2C) from the spine-ecommerce IA. Four IA routes mapped. Wrote schema recommendations with one `schema-plan:v1` machine plan and a meta mapping. Every route binding stamps resolved `site-url` and `page-url`, so all planned `@id` patterns resolve with no bracket literal.
+Planning-ecommerce run for Spine Outfitters (D2C). Read the page plan (4 routes), each route view through `read-wireframes.ts`, and `business/info.md`. Wrote the meta mapping and the schema recommendations with one `schema-plan:v1` block and one `schema-sources:v1` block. `check-seo-plan.ts` printed `SEO_PLAN_OK pages=4` (exit 0). `meta-plan-summary.js` returned `plan_violations: []`.
 
-Coverage: complete
+```yaml
+execution_log_entry:
+  chosen_plan: ["phases/whole-skill-planning", "planning/ecommerce-meta-tag-generation", "planning/ecommerce-schema-recommendation"]
+  rationale: "route planning-ecommerce sets ECOMMERCE scope; P2-P4 dispatch table names the two ecommerce subroutines"
+```
 
-## Startup
-
-- Handoff loaded and `$schema: handoff-v1` validated.
-- Inputs: scope `planning`, ia_path present and readable, business_name `Spine Outfitters`, business_type `D2C`, business_scope `ECOMMERCE`, has_ecommerce `false`.
-- Route `planning-ecommerce` carries entries, so no local planning. Executed inline in declared order:
-  1. `planning/ecommerce-schema-recommendation` (v1.0.2)
-  2. `planning/ecommerce-meta-tag-generation`
-- The route does not declare `planning/content-cluster-mapping`, so no `content-cluster-map.md` was written.
+| Route | Template | Sections |
+|-------|----------|----------|
+| / | HOME | hero, collection-grid, value-props |
+| /products/trail-pack/ | PRODUCT | product-gallery, product-details, specs-table, reviews |
+| /collections/packs/ | COLLECTION | collection-intro, product-grid |
+| /cart/ | FUNCTIONAL | cart-items, checkout-cta |
 
 ## Deliverables
 
-| File | Content |
-|------|---------|
-| `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/schema-recommendations.md` | 7 template graphs (HOME, PRODUCT, CATEGORY, COLLECTION, BUYING-GUIDE, COMPARISON, FUNCTIONAL), 4 route bindings, one machine plan |
-| `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/meta-mapping.md` | Titles and descriptions for 4 routes, Summary from `meta-plan-summary.js` |
-
-## Verification
-
-- `parseSchemaPlan` returns a plan with no error. Scope `ecommerce`, producer_revision `ecommerce-schema-recommendation@1.0.2`.
-- Declared tokens equal used tokens (no undeclared, no unused).
-- Every template `@id` resolves for every bound route using only stamped route tokens. No route token value contains a bracket or brace.
-- Prose JSON-LD examples match the plan graphs exactly.
-- `meta-plan-summary.js`: 4 records, `plan_violations: []`. Titles 55-56 chars, descriptions 155-157 chars.
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/meta-mapping.md`: title (53-56 chars), description (150-160 chars) and H1 for all 4 routes.
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/schema-recommendations.md`: 7 templates (HOME, PRODUCT, CATEGORY, COLLECTION, BUYING-GUIDE, COMPARISON, FUNCTIONAL), 4 route bindings, sources for every top-level entity.
 
 ## Decisions
 
-- **D1 Token names.** The handoff asks for `site-url` and `page-url`. The plan uses `[site-url]` for the subroutine's `[Home_URL]` and `[page-url]` for its `[Current_URL]`. One name per concept avoids an unresolved alias.
-- **D2 site-url value.** `https://spine.example.com`, taken verbatim from the IA. Organization `@id` is `https://spine.example.com#organization` on every page that carries it.
-- **D3 No SearchAction.** The IA has no search route. A search URL pattern would be invented, so WebSite carries no `potentialAction`.
-- **D4 Two-level breadcrumbs.** The IA tree places every non-home route directly under Home, so the PRODUCT breadcrumb is Home > product, not the three-level example.
-- **D5 Conditional Product properties omitted.** No reviews, manufacturer IDs, or variants in the IA, so no aggregateRating, review, gtin, mpn, color, or size.
-- **D6 FUNCTIONAL graph.** WebPage + BreadcrumbList only, per the machine plan rule, with noindex.
-- **D7 Title separator.** Titles use ` - ` instead of ` | `. The shared meta-mapping parser splits table cells on every pipe, so a pipe inside a title corrupts the parsed record.
-- **D8 Trust signals.** Descriptions use "sold direct from the brand" (D2C fact). No shipping, returns, or price claims, because the IA states none.
-- **D9 page-name values.** Taken from the IA Title column. `/cart/` uses `Cart`, dropping the IA's `(noindex)` annotation.
+1. **Route tokens stamped:** every route carries `site-url` = `https://spine.example.com` (business record `website`) and `current-url` = site URL + route. The handoff called the page token `page-url`. The ecommerce subroutine names it `current-url`, and the templates use `[current-url]`, so that name is used. The injector confirms both resolve on all 4 routes.
+2. **No invented values:** the handoff asked that downstream checks never see a bracket literal. Only URL tokens and `product-name` (Trail Pack 32L, from the product wireframe) have a source. Price, sku, currency, images, product description, rating values, category and collection product URLs have no record, so they stay as declared tokens for the facts file.
+3. **Organization root:** the business record says `OnlineStore`. The ecommerce subroutine roots in `Organization`, so `Organization` is used.
+4. **FUNCTIONAL graph:** WebPage + BreadcrumbList only, per the machine plan spec and noindex guidance.
+5. **AggregateRating kept:** the product wireframe has a `reviews` section. It must be filled from real reviews or dropped.
+6. **SearchAction omitted:** no search route exists in the page plan, so no search URL is invented.
+7. **Trust signals:** meta descriptions use only "sold direct". No shipping, returns or warranty terms exist in the business records.
+8. **Target Keyword:** every route has `page_brief: null`, so Target Keyword is `-`.
 
 ## Handoff Notes
 
-- Open schema tokens the IA cannot supply: `logo-url`, `social-profile-url` (HOME), `product-description`, `image-url-1`, `image-url-2`, `sku`, `price`, `currency-code`, `price-valid-until` (PRODUCT), `product-url-1`, `product-url-2` (COLLECTION). These must come from the schema facts file before render.
-- Collection membership for `/collections/packs/` is not in the IA. ItemList length must follow the real product list.
-- Product `availability` is fixed to `InStock` from the subroutine example and must match real stock.
-- `has_ecommerce: false` with `business_scope: ECOMMERCE` is consistent. The hybrid rule applies only to LOCAL or NATIONAL.
-- Consumers: `dev-assemble-batch` (schema_recommendations_path), `dev-extract-batch` (meta_mapping_path).
+- Next skill: dev-build-astro.
+- Facts needed before build: product record (sku, price, currency, images, description, ratings) and shipping/returns/warranty terms for the home value-props section.
+- `/cart/` needs `noindex`.

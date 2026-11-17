@@ -1,97 +1,87 @@
 ---
-created: 2026-10-08
+created: 2026-11-17
 skill: test-audit-technical-seo
 mode: planning
 version: 2.0.0
 project: spine-ecommerce
 business_name: Spine Outfitters
 business_type: D2C
-business_scope: ECOMMERCE
 status: complete
 ---
 
-# SEO Meta Mapping: Spine Outfitters
+# SEO Meta Mapping: spine-ecommerce
 
 ## Overview
 
-Title tags and meta descriptions for every page in the IA. Implement these values directly during development.
+This document provides the title tag, meta description and H1 for every route in the IA page plan. These values should be implemented directly during development.
 
 **Pages Mapped:** 4
 **Business Name:** Spine Outfitters
-**IA Source:** `/.spec/workspaces/schema-spine/deliverables/architecture/spine-ecommerce-ia/ia.md`
-
----
-
-## Summary
-
-Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <this file>`.
-
-| Route | Title Chars | Description Chars | Plan Violations |
-|-------|-------------|-------------------|-----------------|
-| / | 56 | 157 | none |
-| /products/trail-pack/ | 56 | 155 | none |
-| /collections/packs/ | 55 | 156 | none |
-| /cart/ | 55 | 155 | none |
-
-`plan_violations`: `[]`
+**Page Plan:** /.spec/workspaces/schema-spine/deliverables/architecture/ia/page-plan.yaml
+**Wireframes:** /.spec/workspaces/schema-spine/deliverables/architecture/wireframes/spine-ecommerce/
 
 ---
 
 ## Implementation Notes
 
-- Titles go in the `<title>` tag within `<head>`.
-- Meta descriptions: `<meta name="description" content="...">`.
-- `/cart/` also carries `<meta name="robots" content="noindex">`.
-- For Astro: set in page frontmatter or SEO component props.
+- All titles should be implemented in the `<title>` tag within `<head>`
+- Meta descriptions: `<meta name="description" content="...">`
+- H1: the page's single `<h1>`, exactly as written here
+- For Astro: Set in page frontmatter or SEO component props
+- For SvelteKit: Set in `+page.ts` load function or SEO component
+- `/cart/` is a FUNCTIONAL page: add `<meta name="robots" content="noindex">`
 
 ---
 
 ## Quick Reference Table
 
-| Page URL | Title Tag | Meta Description |
-|----------|-----------|------------------|
-| / | Spine Outfitters - Outdoor Gear, Packs & Field Equipment | Outdoor gear from Spine Outfitters. Shop trail packs and field gear built for long days outside, sold direct from the brand. Browse the catalog and shop now. |
-| /products/trail-pack/ | Trail Pack 32L - Outdoor Packs & Gear - Spine Outfitters | The Trail Pack 32L is a 32-liter trail pack from Spine Outfitters, made to carry your field gear on long days outside. Buy direct from the brand. Shop now. |
-| /collections/packs/ | Packs Collection for Trail and Field - Spine Outfitters | Discover the Spine Outfitters packs collection. Browse trail packs and carry gear for every outing, all sold direct from the brand. Shop the collection now. |
-| /cart/ | Your Cart - Review Your Outdoor Gear - Spine Outfitters | Review the outdoor gear in your Spine Outfitters cart, update quantities, and continue to checkout. Every item in your order is sold direct from the brand. |
+| Page URL | Title Tag | Meta Description | H1 |
+|----------|-----------|------------------|----|
+| / | Hiking Packs & Field Gear Sold Direct \| Spine Outfitters | Packs and field gear for hikers, sold direct through the Spine Outfitters online store. Browse trail packs and field gear for long days out. Shop now. | Packs and Field Gear for Hikers |
+| /products/trail-pack/ | Trail Pack 32L Backpack for Hiking \| Spine Outfitters | The Trail Pack 32L hiking backpack gives you 32 liters of space for a full trail day. See the specs, photos and customer reviews, then buy direct. Shop now. | Trail Pack 32L |
+| /collections/packs/ | Hiking Packs & Backpacks Collection \| Spine Outfitters | Discover the Spine Outfitters hiking packs collection. Every pack shown with price and photos so you can find the right fit for your trail. Shop the collection. | Hiking Packs |
+| /cart/ | Your Cart: Review Items and Checkout \| Spine Outfitters | Review the packs and field gear in your cart, check quantities and prices, then go to checkout. Every order is sold direct to you by Spine Outfitters. | Your Cart |
 
 ---
 
 ## Page-by-Page Mapping
 
-### Home
+### Homepage
 
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | / | - |
 | **Template** | HOME | - |
-| **Target Keyword** | outdoor gear | - |
-| **Title Tag** | Spine Outfitters - Outdoor Gear, Packs & Field Equipment | 56 chars |
-| **Meta Description** | Outdoor gear from Spine Outfitters. Shop trail packs and field gear built for long days outside, sold direct from the brand. Browse the catalog and shop now. | 157 chars |
+| **Target Keyword** | - | - |
+| **Title Tag** | Hiking Packs & Field Gear Sold Direct \| Spine Outfitters | 56 |
+| **Meta Description** | Packs and field gear for hikers, sold direct through the Spine Outfitters online store. Browse trail packs and field gear for long days out. Shop now. | 150 |
+| **H1** | Packs and Field Gear for Hikers | - |
 
 ---
 
-### Trail Pack
+### Trail Pack 32L
 
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /products/trail-pack/ | - |
 | **Template** | PRODUCT | - |
-| **Target Keyword** | trail pack | - |
-| **Title Tag** | Trail Pack 32L - Outdoor Packs & Gear - Spine Outfitters | 56 chars |
-| **Meta Description** | The Trail Pack 32L is a 32-liter trail pack from Spine Outfitters, made to carry your field gear on long days outside. Buy direct from the brand. Shop now. | 155 chars |
+| **Target Keyword** | - | - |
+| **Title Tag** | Trail Pack 32L Backpack for Hiking \| Spine Outfitters | 53 |
+| **Meta Description** | The Trail Pack 32L hiking backpack gives you 32 liters of space for a full trail day. See the specs, photos and customer reviews, then buy direct. Shop now. | 156 |
+| **H1** | Trail Pack 32L | - |
 
 ---
 
-### Packs
+### Packs Collection
 
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /collections/packs/ | - |
 | **Template** | COLLECTION | - |
-| **Target Keyword** | packs collection | - |
-| **Title Tag** | Packs Collection for Trail and Field - Spine Outfitters | 55 chars |
-| **Meta Description** | Discover the Spine Outfitters packs collection. Browse trail packs and carry gear for every outing, all sold direct from the brand. Shop the collection now. | 156 chars |
+| **Target Keyword** | - | - |
+| **Title Tag** | Hiking Packs & Backpacks Collection \| Spine Outfitters | 54 |
+| **Meta Description** | Discover the Spine Outfitters hiking packs collection. Every pack shown with price and photos so you can find the right fit for your trail. Shop the collection. | 160 |
+| **H1** | Hiking Packs | - |
 
 ---
 
@@ -99,43 +89,51 @@ Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --m
 
 | Field | Value | Notes |
 |-------|-------|-------|
-| **URL** | /cart/ | noindex |
-| **Template** | FUNCTIONAL | - |
-| **Target Keyword** | none | - |
-| **Title Tag** | Your Cart - Review Your Outdoor Gear - Spine Outfitters | 55 chars |
-| **Meta Description** | Review the outdoor gear in your Spine Outfitters cart, update quantities, and continue to checkout. Every item in your order is sold direct from the brand. | 155 chars |
+| **URL** | /cart/ | - |
+| **Template** | FUNCTIONAL | noindex |
+| **Target Keyword** | - | - |
+| **Title Tag** | Your Cart: Review Items and Checkout \| Spine Outfitters | 55 |
+| **Meta Description** | Review the packs and field gear in your cart, check quantities and prices, then go to checkout. Every order is sold direct to you by Spine Outfitters. | 151 |
+| **H1** | Your Cart | - |
 
 ---
 
 ## Title Tag Guidelines Applied
 
-1. **Length:** 50-60 characters.
-2. **Keyword:** Product or category keyword near the start. HOME leads with the store name per the ecommerce format.
-3. **Brand:** Spine Outfitters in every title.
-4. **Uniqueness:** Each page has a distinct title.
+The SEO title names the page's main concepts and entities, not necessarily as an exact match, and is persuasive.
 
-| Template | Format |
-|----------|--------|
-| HOME | `[Store Name] - [Value Prop]` |
-| PRODUCT | `[Product Name] - [Category] - [Store]` |
-| COLLECTION | `[Collection Name] - [Store]` |
-| FUNCTIONAL | `[Page Title] - [Store]` |
+- **Brand:** Included at end with separator (` | `)
+- **Uniqueness:** Each page has distinct title
+- **Geo:** No geographic modifiers. The store sells online across the United States.
 
 ---
 
 ## Meta Description Guidelines Applied
 
-1. **Length:** 150-160 characters.
-2. **CTA:** Transactional verbs ("Shop now", "Browse", "Shop the collection").
-3. **Trust signal:** "sold direct from the brand", which the IA supports (D2C). No shipping, returns, or price claims, because the IA states none.
-4. **Uniqueness:** Each page has a distinct description.
-5. **Geo:** No geographic modifiers. The store has no physical locations in the IA.
+1. **Length:** 150-160 characters
+2. **Call to action:** Transactional CTA on every indexable page
+3. **Keywords:** No route has a page brief read, so no Target Keyword is set. Descriptions name the page subject plainly.
+4. **Uniqueness:** Each page has distinct description
+5. **Trust signals:** Only "sold direct" is used. Business records hold no shipping, returns or warranty terms, so none are claimed.
+
+---
+
+## Summary
+
+Generated from `meta-plan-summary.js --mapping meta-mapping.md` (`plan_violations: []`).
+
+| Route | Title | Meta Description | H1 | Primary Keyword |
+|-------|-------|------------------|----|-----------------|
+| / | present | present | present | - |
+| /products/trail-pack/ | present | present | present | - |
+| /collections/packs/ | present | present | present | - |
+| /cart/ | present | present | present | - |
 
 ---
 
 ## Handoff Notes
 
 - **Deliverable:** Meta mapping for 4 pages
-- **Next Skill:** dev-extract-batch (`meta_mapping_path`)
+- **Next Skill:** dev-build-astro
 - **Schema Recommendations:** See `schema-recommendations.md`
-- **Notes:** Add free-shipping or returns trust signals only after the business confirms those policies.
+- **Notes:** The home value-props section asks for shipping, returns and warranty terms. Add them to the business records before copy or meta descriptions can cite them.

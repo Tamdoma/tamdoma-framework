@@ -1,0 +1,18 @@
+{
+  "session_id": "9abebbb8-9a97-4cb0-83ad-253a308a9d2f",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/9abebbb8-9a97-4cb0-83ad-253a308a9d2f.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "199ff7e2-c7ef-416c-bd20-5091070e1b23",
+  "permission_mode": "auto",
+  "agent_id": "ab4da373a515a029d",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/9abebbb8-9a97-4cb0-83ad-253a308a9d2f/subagents/agent-ab4da373a515a029d.jsonl",
+  "last_assistant_message": "I wrote the meta mapping and schema recommendations for all 4 routes. `check-seo-plan.ts` printed `SEO_PLAN_OK pages=4`, and the meta summary script found no violations. The bracket-literal goal is only partly met, because most product values have no source.\n\n**Token stamping.** Every route's tokens map now has:\n- `site-url` = `https://spine.example.com`, taken from the `website` field in the business record.\n- `current-url` = the site URL plus the route. The handoff called this `page-url`, but the ecommerce subroutine and the templates use `current-url`. I ran the schema facts injector and both tokens resolve on all 4 routes.\n- `product-name` = \"Trail Pack 32L\", on the product route only, from its wireframe.\n\n**Tokens left in brackets.** Price, sku, currency, images, product description, rating values, category, and the collection's product URLs have no value in the business records or wireframes. I left them as tokens instead of making values up. Business name, logo and social links do exist in the business record, but I didn't stamp them. They resolve when the facts file gives them site-wide values.\n\n**Decisions to review:**\n1. **No search action:** the home page schema has no site search entry, because the page plan has no search page.\n2. **Rating kept:** the product schema includes a rating because the wireframe has a reviews section. Fill it from real reviews or drop it.\n3. **Cart schema:** the cart page carries only page and breadcrumb schema and is marked noindex.\n4. **Organization type:** the schema uses `Organization`, as the subroutine says, not `OnlineStore` from the business record.\n5. **Meta descriptions:** the only trust signal is \"sold direct\". The business records have no shipping, returns or warranty terms to cite.\n\nBefore build, the project needs a product record (sku, price, currency, images, description, ratings) and shipping, returns and warranty terms for the home page.\n\nFiles are in /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/schema-spine/:\n- deliverables/testing/seo-planning/spine-ecommerce/meta-mapping.md\n- deliverables/testing/seo-planning/spine-ecommerce/schema-recommendations.md\n\nDONE\nLog: /.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-11-17-producer-ecommerce.md",
+  "background_tasks": [],
+  "session_crons": []
+}
