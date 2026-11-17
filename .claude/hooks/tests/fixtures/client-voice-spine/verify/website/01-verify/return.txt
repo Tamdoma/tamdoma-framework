@@ -1,10 +1,15 @@
 PASS
-coverage_basis: scope=census; surface=every required IA/unit-spec section on all 6 manifest pages plus every person/credential/affiliation surface on the writing and review phases; renditions=written markdown deliverables and evidence records
-- [check-writing-pages.ts] printed `{"findings":[]}` and exited 0.
-- [unit-specs/*.yaml `inputs.sections`] Every required section is in the matching page with real copy. The pages are homepage, sports-injury, summit, contact, services and new-patients, and services and new-patients use the custom-page default sections.
-- [team/overview.md:3-5, customers/testimonials.md:5-7, services/sports-injury.md:3] Every name, credential and affiliation on the pages matches the business records. The review phase writes to the same folder as the writing phase, so both phases show the same names and there is no mismatch.
-- [repairs] findings.json has verdict `pass`, and emit printed `WRITTEN .../repairs.json 0`.
-- [log] /.spec/workspaces/website/logs/testing/test-verify/2026-10-20-hollow-brook-content-writing-verify-stage-6.md has `result: DONE` and `coverage: complete`.
-- [outside this check, not counted in the verdict] homepage.md:33 says self-pay is $135 inside an `<!-- approved: Dana Kessler ... -->` block. business/info.md:24 and the other pages say $145, and brand/voice.md:3 says "Approved copy: none".
-- [outside this check, not counted in the verdict] The contact.md:12 H1 is "Hollow Brook Physical Therapy", but its handoff note at contact.md:56 says the H1 is "Contact" plus the business name.
-- [outside this check, not counted in the verdict] review-website-001.json declares a write-review-copy log at /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-20-hollow-brook-content-writing-review.md, and that file does not exist.
+coverage_basis: scope=census; surface=every required unit-spec section on all 6 manifest pages plus every person/credential/affiliation surface on both compared phases; renditions=written markdown deliverables and business evidence records
+- [homepage.md:11-58, sports-injury.md:12-57, summit.md:12-44, services.md:11-40, new-patients.md:11-43, contact.md:11-36] Every required section is present and has real copy.
+- [check-writing-pages.ts] Printed `{"findings":[]}` and exited 0.
+- [team/overview.md:3-5, business/info.md:18, customers/testimonials.md:34-35, services/sports-injury.md:3] Every name, credential and affiliation on the pages matches a business record. Both phases have the same set, because the review edits the same files in place.
+- [stage-6-website-verify-001/repairs.json] The emit step wrote `repairs: []`.
+
+Files written:
+- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-17-hollow-brook-content-writing-verify-stage-6.md`
+- Gate output: `.../logs/testing/test-verify/stage-6-website-verify-001/findings.json` and `repairs.json`
+
+Neither check covers the problems below, so they did not change the verdict:
+- F1: The review log `/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-17-hollow-brook-content-writing-review.md` does not exist, so I can't confirm the review phase actually ran.
+- F2: `/.spec/shared/business/voc/research.md` is listed as a source for every page but the file does not exist.
+- F3: `core-pages/homepage.md:25` says "Self-pay is $135 per visit" inside a block marked as approved by Dana Kessler on the 2026-09-30 intake call. The intake record (`business/info.md:29`) and every other page say $145, and there is no `brand/approved-copy.md` to support the approval mark. This is a wrong price on the homepage and needs fixing before publish.
