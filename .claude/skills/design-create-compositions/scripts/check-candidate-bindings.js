@@ -6,6 +6,7 @@
  * Usage:
  *   check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path]
  *     [--phone <value>] [--email <value>] [--forms-config <forms.yaml>] [--intake-root <dir>]
+ *     [--mockup <file>] [--component-library <file>] [--compositions <dir>]
  *     [--landing-census <dir> --offer-slug <slug>]
  *
  * asset-root is the filesystem root media values resolve under: after the
@@ -67,9 +68,24 @@
  * list and same-page refs. Valid only on template compositions; a
  * single-page composition or a named missing file halts INVALID_INPUT.
  *
+ * --compositions <dir> binds the compositions output root: every
+ * custom/*.json and templates/*.json under it adds, for each page route it
+ * renders (a single page's `page`, or each template member's route), the
+ * consumer ids of its active sections as fragment anchors. The composition
+ * under check always adds its own sections' consumer ids for its own page
+ * routes. A section id is a fragment only as the id the build renders on the
+ * section root, so a sliced, multi-source or consumer-renamed section never
+ * offers '#<writer section id>'.
+ *
  * Fragment anchors resolve against writer heading slugs per page route plus
- * bound mockup ids or bound mounted-component ids; '#top' always passes and
- * unknown routes pass unproven.
+ * rendered section consumer ids plus bound mockup ids or bound
+ * mounted-component ids; '#top' always passes and unknown routes pass
+ * unproven.
+ *
+ * id-collision: an active section's consumer id that equals an id in the
+ * page's bound markup (the --mockup file, or a template member's mounted
+ * component inner ids) on an element that is not a data-section root is a
+ * finding; the data-section root carrying the consumer id is expected.
  *
  * Iterates the composition's sections, builds the writer-source inventory per
  * page, runs checkBinding per (page, section) and prints one line per finding:
@@ -94,7 +110,7 @@ const { normalizeContentAuthority, consumerId } = require('../../dev-build-astro
 const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown } = require('./lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { checkActionSection } = require('./lib/action-check.js');
-const { attrValue, extractCompSections } = require('../../dev-build-astro/scripts/lib/comp-section-scan.js');
+const { attrValue, extractCompSections, scanElements } = require('../../dev-build-astro/scripts/lib/comp-section-scan.js');
 
 const PRODUCER = 'design-create-compositions';
 
@@ -258,17 +274,57 @@ function iaRoutes(iaPath) {
   return [...out].map(normalizeRouteValue);
 }
 
+function sectionsOf(composition) {
+  return composition.contentArea && Array.isArray(composition.contentArea.sections)
+    ? composition.contentArea.sections
+    : (Array.isArray(composition.sections) ? composition.sections : []);
+}
+
+function authorityOf(section) {
+  try {
+    const normalized = normalizeContentAuthority(section);
+    return { normalized, consumer: consumerId(section, normalized), authorityError: null };
+  } catch (error) {
+    return { normalized: null, consumer: null, authorityError: error };
+  }
+}
+
+// A conditional writer section is active on a page only where one of its
+// sources is present on that page's writer page.
+function activeOn(entry, writerPage) {
+  return !entry.normalized || entry.normalized.kind !== 'writer' ||
+    entry.section.conditional !== true ||
+    (writerPage !== null && entry.normalized.sources.some((source) => writerPage.sections.has(source)));
+}
+
+// Ids on elements that are not a data-section root: a section consumer id
+// equal to one of them renders twice on the page.
+function looseIds(elements) {
+  return elements
+    .filter((el) => attrValue(el.openTag, 'data-section') === null)
+    .map((el) => attrValue(el.openTag, 'id'))
+    .filter((id) => id !== null);
+}
+
+function readCompositionDir(dir) {
+  return ['custom', 'templates']
+    .map((folder) => path.join(dir, folder))
+    .filter((folder) => fs.existsSync(folder))
+    .flatMap((folder) => fs.readdirSync(folder).filter((name) => name.endsWith('.json')).sort()
+      .map((name) => readJson(path.join(folder, name), 'composition')));
+}
+
 function main() {
   const rawArgs = process.argv.slice(2);
   if (rawArgs.includes('--help') || rawArgs.includes('-h')) {
-    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>] [--component-root <dir>] [--mockup <f>] [--component-library <f>] [--landing-census <dir> --offer-slug <slug>]');
+    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>] [--component-root <dir>] [--mockup <f>] [--component-library <f>] [--compositions <dir>] [--landing-census <dir> --offer-slug <slug>]');
     process.exit(0);
   }
   const positionals = [];
   const flags = {};
   for (let i = 0; i < rawArgs.length; i += 1) {
     const token = rawArgs[i];
-    if (token === '--coverage-log' || token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root' || token === '--mockup' || token === '--component-library' || token === '--landing-census' || token === '--offer-slug') {
+    if (token === '--coverage-log' || token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root' || token === '--mockup' || token === '--component-library' || token === '--compositions' || token === '--landing-census' || token === '--offer-slug') {
       const value = rawArgs[i + 1];
       if (typeof value !== 'string' || value.startsWith('--')) halt('INVALID_INPUT', token + ' needs a value');
       flags[token] = value;
@@ -330,9 +386,7 @@ function main() {
     : (componentMap || {});
 
   const isTemplate = Array.isArray(composition.pages);
-  const sections = composition.contentArea && Array.isArray(composition.contentArea.sections)
-    ? composition.contentArea.sections
-    : (Array.isArray(composition.sections) ? composition.sections : []);
+  const sections = sectionsOf(composition);
   if (sections.length === 0) {
     halt('INVALID_INPUT', compositionPath + ': no sections (contentArea.sections or sections)');
   }
@@ -340,12 +394,14 @@ function main() {
   // Bound mockup markup supplies fragment anchors for the composition's one
   // page. A template composition has no single bound mockup and halts.
   let mockupAnchors = null;
+  let mockupLooseIds = new Set();
   if (flags['--mockup']) {
     if (isTemplate) halt('INVALID_INPUT', '--mockup is valid only on single-page compositions');
     if (!fs.existsSync(flags['--mockup'])) halt('INVALID_INPUT', 'mockup missing: ' + flags['--mockup']);
     const markup = fs.readFileSync(flags['--mockup'], 'utf8');
     mockupAnchors = [...new Set(
       [...markup.matchAll(/\bid\s*=\s*["']([^"']+)["']/g)].map((match) => match[1]))];
+    mockupLooseIds = new Set(looseIds(scanElements(markup)));
   }
 
   // Bound component library supplies fragment anchors for template members:
@@ -353,6 +409,7 @@ function main() {
   // excluding the wrapper's own id. The flag is valid only on template
   // compositions; a named missing file halts like a missing mockup.
   let libraryAnchors = null;
+  const libraryLooseIds = new Map();
   if (flags['--component-library']) {
     if (!isTemplate) halt('INVALID_INPUT', '--component-library is valid only on template compositions');
     if (!fs.existsSync(flags['--component-library'])) halt('INVALID_INPUT', 'component library missing: ' + flags['--component-library']);
@@ -360,13 +417,9 @@ function main() {
     const { sections: compBlocks, elements: libraryElements } = extractCompSections(libraryHtml);
     libraryAnchors = new Map();
     for (const block of compBlocks) {
-      const inner = [];
-      for (const el of libraryElements) {
-        if (el.start <= block.start || el.start >= block.end) continue;
-        const id = attrValue(el.openTag, 'id');
-        if (id !== null) inner.push(id);
-      }
-      libraryAnchors.set(block.compId, inner);
+      const innerElements = libraryElements.filter((el) => el.start > block.start && el.start < block.end);
+      libraryAnchors.set(block.compId, innerElements.map((el) => attrValue(el.openTag, 'id')).filter((id) => id !== null));
+      libraryLooseIds.set(block.compId, looseIds(innerElements));
     }
   }
 
@@ -458,15 +511,7 @@ function main() {
   // Normalized section descriptors shared across member pages.
   const normalizedSections = sections.map((section, index) => {
     const label = 'section order=' + (section.order !== undefined ? section.order : index + 1);
-    let normalized = null;
-    let consumer = null;
-    let authorityError = null;
-    try {
-      normalized = normalizeContentAuthority(section);
-      consumer = consumerId(section, normalized);
-    } catch (error) {
-      authorityError = error;
-    }
+    const { normalized, consumer, authorityError } = authorityOf(section);
     const mapEntry = typeof section.component === 'string' ? components[section.component] : null;
     const loadedEntry = componentPropsFor(section.component, mapEntry, componentRoot);
     const componentProps = loadedEntry.props || {};
@@ -479,32 +524,53 @@ function main() {
     return { section, label, normalized, consumer, authorityError, componentProps, propsUnavailable, authority };
   });
 
-  const pageSlugs = isTemplate
-    ? composition.pages
-    : [typeof composition.page === 'string'
-        ? (normalizeRouteValue(composition.page).replace(/^\//, '').replace(/\/$/, '') || 'home')
-        : 'unknown'];
+  // Pages a composition renders: each template member on its writer route, or
+  // '/' + slug when the member has no writer page or no route frontmatter;
+  // a single-page composition on its own page route.
+  const compositionPages = (comp) => {
+    if (Array.isArray(comp.pages)) {
+      return comp.pages.map((slug) => {
+        const writerPage = writerPages.get(slug) || null;
+        return { slug, writerPage, route: normalizeRouteValue(writerPage && writerPage.route ? writerPage.route : '/' + slug) };
+      });
+    }
+    const route = typeof comp.page === 'string' ? normalizeRouteValue(comp.page) : null;
+    const slug = route === null ? 'unknown' : (route.replace(/^\//, '') || 'home');
+    return [{ slug, writerPage: writerPages.get(slug) || (route === null ? null : writerRoutes.get(route) || null), route }];
+  };
+  const pages = compositionPages(composition);
 
-  // Route each member's fragment anchors live under: its writer route, or
-  // '/' + slug when the member has no writer page or no route frontmatter.
+  // Rendered section ids: every composition's active sections render their
+  // consumer id on the section root, so those ids join the anchors of the
+  // routes the composition renders. The composition under check always counts.
+  const renderedCompositions = [
+    ...(flags['--compositions'] ? readCompositionDir(flags['--compositions']) : []),
+    composition,
+  ];
+  for (const comp of renderedCompositions) {
+    const entries = sectionsOf(comp).map((section) => ({ section, ...authorityOf(section) }));
+    for (const page of compositionPages(comp)) {
+      if (page.route === null) continue;
+      const ids = entries
+        .filter((entry) => entry.consumer !== null && activeOn(entry, page.writerPage))
+        .map((entry) => entry.consumer);
+      fragments[page.route] = [...new Set([...(fragments[page.route] || []), ...ids])];
+    }
+  }
+
   // With a bound component library a pre-pass joins the inner ids of the
-  // components the member actually mounts — non-null chrome components, each
+  // components each member actually mounts — non-null chrome components, each
   // active section's component (conditional sections count only where they
   // resolve), and each active section's content_atoms whose condition is
-  // 'always' — into that route's anchor list before any member check runs,
-  // so same-page and cross-route fragment refs resolve per member. Members
-  // without a writer route also gain that route as their own so '#frag'
-  // resolves against it; writer pages lacking a route still contribute their
-  // heading slugs under the slug fallback.
-  const memberRoutes = new Map();
-  if (isTemplate) {
-    for (const slug of pageSlugs) {
-      const memberWriterPage = writerPages.get(slug) || null;
-      const memberRoute = memberWriterPage && memberWriterPage.route
-        ? normalizeRouteValue(memberWriterPage.route)
-        : normalizeRouteValue('/' + slug);
-      memberRoutes.set(slug, memberRoute);
-      if (libraryAnchors === null) continue;
+  // 'always' — into that member route's anchor list before any member check
+  // runs, so same-page and cross-route fragment refs resolve per member.
+  // Members without a writer route also gain that route as their own so
+  // '#frag' resolves against it; writer pages lacking a route still contribute
+  // their heading slugs under the slug fallback. The mounted ids that are not
+  // a data-section root are the member's bound markup for id-collision.
+  const memberLooseIds = new Map();
+  if (isTemplate && libraryAnchors !== null) {
+    for (const { slug, writerPage: memberWriterPage, route: memberRoute } of pages) {
       const mounted = new Set();
       if (composition.chrome && typeof composition.chrome === 'object') {
         for (const value of Object.values(composition.chrome)) {
@@ -512,11 +578,7 @@ function main() {
         }
       }
       for (const entry of normalizedSections) {
-        const active = !entry.normalized || entry.normalized.kind !== 'writer' ||
-          entry.section.conditional !== true ||
-          (memberWriterPage !== null &&
-            entry.normalized.sources.some((source) => memberWriterPage.sections.has(source)));
-        if (!active) continue;
+        if (!activeOn(entry, memberWriterPage)) continue;
         if (typeof entry.section.component === 'string') mounted.add(entry.section.component);
         for (const atom of Array.isArray(entry.section.content_atoms) ? entry.section.content_atoms : []) {
           if (atom && atom.condition === 'always' && typeof atom.atom === 'string') mounted.add(atom.atom);
@@ -527,18 +589,17 @@ function main() {
         for (const id of libraryAnchors.get(compId) || []) joined.add(id);
       }
       fragments[memberRoute] = [...joined];
+      memberLooseIds.set(slug, new Set([...mounted].flatMap((compId) => libraryLooseIds.get(compId) || [])));
     }
   }
 
-  for (const slug of pageSlugs) {
-    const writerPage = writerPages.get(slug) ||
-      (isTemplate ? null : writerRoutes.get(normalizeRouteValue(composition.page)) || null);
+  for (const { slug, writerPage, route: memberRoute } of pages) {
     const pageArg = {
       slug,
       routes: [...knownRoutes, slug + ''],
       route: writerPage && writerPage.route
         ? writerPage.route
-        : (isTemplate ? memberRoutes.get(slug)
+        : (isTemplate ? memberRoute
           : (typeof composition.page === 'string' ? composition.page : null)),
     };
     if (writerPage && writerPage.route) pageArg.routes.push(writerPage.route);
@@ -555,12 +616,14 @@ function main() {
       }
     }
 
-    const active = normalizedSections.filter((entry) => {
-      if (!entry.normalized || entry.normalized.kind !== 'writer') return true;
-      if (entry.section.conditional !== true) return true;
-      if (!writerPage) return false;
-      return entry.normalized.sources.some((source) => writerPage.sections.has(source));
-    });
+    const active = normalizedSections.filter((entry) => activeOn(entry, writerPage));
+
+    const boundLooseIds = isTemplate ? (memberLooseIds.get(slug) || new Set()) : mockupLooseIds;
+    for (const entry of active) {
+      if (entry.consumer !== null && boundLooseIds.has(entry.consumer)) {
+        report(slug, entry.consumer, 'id-collision', entry.consumer);
+      }
+    }
 
     // Page inventory covers every writer source in the file so refs and
     // sibling claims resolve even when a section lists a subset.

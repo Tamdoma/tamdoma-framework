@@ -42,6 +42,9 @@ inputs:
         - key: content_path
           type: path
           description: "Path to content deliverables"
+        - key: wireframes_path
+          type: path
+          description: "Wireframe set root; each unit's stem list is named per route by read-wireframes.ts"
 outputs:
   - key: plan
     type: object
@@ -71,6 +74,7 @@ Invoke during Step 3 of design-create-compositions (Round 1, sequential).
 | `landing_copy_path` | path | Yes on `advertising-landing-page` | Landing copy deliverable dir; its census replaces the IA and the writer manifest |
 | `ia_path` | path | Yes on the website blueprints | Path to IA deliverable |
 | `content_path` | path | Yes on the website blueprints | Path to content deliverables |
+| `wireframes_path` | path | Yes on the website blueprints | Wireframe set root `W`; each unit's stem list is named per route by the shared reader |
 
 ## Process
 
@@ -101,6 +105,18 @@ Group pages into three buckets:
 | `CUSTOM` | Bespoke composition — unique section order per page | `custom/[slug].json` |
 | Named template (SERVICE, LOCATION, PRODUCT, etc.) | Template composition — shared chrome + content area | `templates/[type].json` |
 | `SECONDARY` | Prose wrapper — no composition file needed | Noted in `_composition-notes.md` |
+
+### Step 2b: Name Each Unit's Wireframe Stem List
+
+Website blueprints only. For each CUSTOM page route and each template member route, run the shared reader:
+
+```
+bun .claude/skills/_shared/scripts/read-wireframes.ts --wireframes <wireframes_path> --route <route>
+```
+
+It prints the joined route JSON, including `stem`. The unit's `wireframe_path` is `<wireframes_path>/wireframes/<stem>.md`. Template members that resolve to different stems split the template into one unit per stem: unit_id `<stem>`, path `templates/<stem>.json`, `members` filtered to that stem's members. A template whose members share one stem keeps its type naming and path. A reader exit 1 stops the planner with the reader's error. Never fall back to a type-named wireframe file.
+
+Landing units carry `wireframe_path: null`.
 
 ### Step 3: Inventory Available Components
 
@@ -202,7 +218,7 @@ batches:
     unit_count: 4
 ```
 
-`unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`. A unit_id is the page slug for CUSTOM pages and the lowercase template-type name for template units.
+`unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`. A unit_id is the page slug for CUSTOM pages and the lowercase template-type name for template units, or the stem for a template split by stem.
 
 **Derivation:** Transform `plan.custom_pages.batches` and `plan.template_types.types` into the standard `batches[]` format. Each batch gets a sequential `batch_id` (1-based). Template types can share batches with CUSTOM pages or get their own.
 
@@ -223,7 +239,7 @@ units:
     members: null
     component_map_path: "[repo-rooted path to _component-map.json]"
     tokens_path: "[repo-rooted path to design-system tokens.yaml]"
-    wireframe_path: null  # or repo-rooted wireframe file when available
+    wireframe_path: "<wireframes_path>/wireframes/<stem>.md"  # stem printed by read-wireframes.ts for this route
     mockup_path: null  # or repo-rooted approved mockup file
     design_evidence_path: "[repo-rooted path to _component-library.html]"  # or null when absent
     status: pending
@@ -243,16 +259,16 @@ units:
       # ... every member of the family
     component_map_path: "[repo-rooted path to _component-map.json]"
     tokens_path: "[repo-rooted path to design-system tokens.yaml]"
-    wireframe_path: "[repo-rooted wireframe file for this template type]"
+    wireframe_path: "<wireframes_path>/wireframes/<stem>.md"  # the one stem every member route resolves to
     mockup_path: null
     design_evidence_path: "[repo-rooted path to _component-library.html]"  # or null when absent
     status: pending
-  # ... one unit per CUSTOM page and per template type
+  # ... one unit per CUSTOM page and per template type (per stem when a type's members split)
 ```
 
-`unit_type` values must equal `design-compose-batch`'s `batch.units` keys: `custom` for CUSTOM pages, `template` for template-type units. `path` is the unit's composition output relative to `output_path` (`custom/[slug].json`, `templates/[type].json`).
+`unit_type` values must equal `design-compose-batch`'s `batch.units` keys: `custom` for CUSTOM pages, `template` for template-type units. `path` is the unit's composition output relative to `output_path` (`custom/[slug].json`, `templates/[type].json`, or `templates/<stem>.json` for a template split by stem).
 
-`content_files` is a list: the page's content file for `custom` units, the 2-3 sample pages for `template` units. Consumed by `build/page-composition` Step 1 for custom and `build/template-composition` Steps 1 and 3.5 for template. `members` is required on `template` units: the complete family member list from `template_types.types[].members`, one `{ unit_id, route, source_ref }` entry per member — `unit_id` is the writer `units[].unit_id`, `route` is the writer unit's `route`, `source_ref` is the writer unit's `path` (its content file). The composer worker reads every `members[].source_ref` on create and writes `pages[]` from it, so `members` must list every family member, not a sample; `content_files` stays the 2-3 shape samples. `members` is `null` on `custom` units — the create read contract requires the key on every unit. `component_map_path` is the repo-rooted `_component-map.json`. Consumed by `build/page-composition` Step 2 and `build/template-composition` Steps 3 and 3.5. `tokens_path` is the repo-rooted design-system `tokens.yaml`. Consumed by `build/page-composition` Step 4 and `build/template-composition` Step 3. `wireframe_path` is the template type's wireframe file, required for `template` units; `null` allowed for `custom` when wireframes are absent. Consumed by `build/page-composition` Step 3 and `build/template-composition` Step 1. `mockup_path` is `null` or the approved mockup file (`custom` only; `null` for `template`). When this run received the optional `mockup_path` input, set it on every `custom` unit (single-mockup runs cover one custom page; multi-mockup mapping is out of scope). Consumed by `build/page-composition` Step 6b. `design_evidence_path` is the `_component-library.html` beside `component_map`, or `null` when that file is absent; set the key on every unit either way. Consumed by `build/page-composition` Step 2 and `build/template-composition` Step 3 for approved component structure, shown props, and visual literals. `assignment_manifest_path` is the image-slot assignment manifest handoff consumed by `design-compose-batch` reads; set it to `null` on every unit — the assignment stage runs after this planner at the `composition-maps-impeccable-audit` step, so the manifest never exists at create time. Repair-mode units carry the emitted path instead (written by the audit's unit derivation, not this planner).
+`content_files` is a list: the page's content file for `custom` units, the 2-3 sample pages for `template` units. Consumed by `build/page-composition` Step 1 for custom and `build/template-composition` Steps 1 and 3.5 for template. `members` is required on `template` units: the complete family member list from `template_types.types[].members`, one `{ unit_id, route, source_ref }` entry per member — `unit_id` is the writer `units[].unit_id`, `route` is the writer unit's `route`, `source_ref` is the writer unit's `path` (its content file). The composer worker reads every `members[].source_ref` on create and writes `pages[]` from it, so `members` must list every family member, not a sample; `content_files` stays the 2-3 shape samples. `members` is `null` on `custom` units — the create read contract requires the key on every unit. `component_map_path` is the repo-rooted `_component-map.json`. Consumed by `build/page-composition` Step 2 and `build/template-composition` Steps 3 and 3.5. `tokens_path` is the repo-rooted design-system `tokens.yaml`. Consumed by `build/page-composition` Step 4 and `build/template-composition` Step 3. `wireframe_path` is `<wireframes_path>/wireframes/<stem>.md`, where `stem` is what `read-wireframes.ts` prints for the unit's route (Step 2b), on every `custom` and `template` unit; landing units carry `null`. Consumed by `build/page-composition` Step 3 and `build/template-composition` Step 1. `mockup_path` is `null` or the approved mockup file (`custom` only; `null` for `template`). When this run received the optional `mockup_path` input, set it on every `custom` unit (single-mockup runs cover one custom page; multi-mockup mapping is out of scope). Consumed by `build/page-composition` Step 6b. `design_evidence_path` is the `_component-library.html` beside `component_map`, or `null` when that file is absent; set the key on every unit either way. Consumed by `build/page-composition` Step 2 and `build/template-composition` Step 3 for approved component structure, shown props, and visual literals. `assignment_manifest_path` is the image-slot assignment manifest handoff consumed by `design-compose-batch` reads; set it to `null` on every unit — the assignment stage runs after this planner at the `composition-maps-impeccable-audit` step, so the manifest never exists at create time. Repair-mode units carry the emitted path instead (written by the audit's unit derivation, not this planner).
 
 **Landing path (`blueprint: advertising-landing-page`):** the manifest holds one `custom` unit and no template units:
 
@@ -297,4 +313,5 @@ After staging `_batch-assignments.candidate.yaml` and writing `manifest.yaml`, r
 - [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml` at `output_path` with `unit_ids` on every batch
 - [ ] `manifest.yaml` exists at `output_path` with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type`/`path`/`status` plus `content_files`/`members`/`component_map_path`/`tokens_path`/`wireframe_path`/`mockup_path`/`design_evidence_path`/`assignment_manifest_path` — every `template` unit's `members` lists every family member and every `custom` unit carries `members: null`; `assignment_manifest_path` is `null` on every unit
 - [ ] Every page appears in exactly one batch
+- [ ] Website path: every `custom` and `template` unit's `wireframe_path` is `<wireframes_path>/wireframes/<stem>.md` from `read-wireframes.ts`, and every member of a template unit resolves to that one stem
 - [ ] Landing path: the census was read through `read-landing-census.ts`, the plan holds one CUSTOM page, two SECONDARY pages and zero template types, and section ids are the kebab-cased census ids in sequence order
