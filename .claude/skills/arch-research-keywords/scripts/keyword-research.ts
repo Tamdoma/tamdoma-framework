@@ -45,7 +45,7 @@ export const num: Shape<number> = (value, where, bad) => (typeof value === 'numb
 const nullableNum: Shape<number | null> = (value, where, bad) => (value === null ? null : num(value, where, bad));
 export const bool: Shape<boolean> = (value, where, bad) => (typeof value === 'boolean' ? value : bad(where, 'must be true or false'));
 const nullableText: Shape<string | null> = (value, where, bad) => (value === null ? null : text(value, where, bad));
-const oneOf =
+export const oneOf =
   <T extends string>(values: readonly T[]): Shape<T> =>
   (value, where, bad) =>
     typeof value === 'string' && (values as readonly string[]).includes(value) ? (value as T) : bad(where, `must be one of ${values.join('|')}`);
@@ -57,7 +57,7 @@ const nullableList =
   <T>(item: Shape<T>): Shape<T[]> =>
   (value, where, bad) =>
     value === null ? [] : list(item)(value, where, bad);
-const nullable =
+export const nullable =
   <T>(item: Shape<T>): Shape<T | null> =>
   (value, where, bad) =>
     value === null ? null : item(value, where, bad);
@@ -65,7 +65,7 @@ export const optional =
   <T>(item: Shape<T>): Shape<T | undefined> =>
   (value, where, bad) =>
     value === undefined ? undefined : item(value, where, bad);
-const mapOf =
+export const mapOf =
   <T>(item: Shape<T>): Shape<Record<string, T>> =>
   (value, where, bad) =>
     isRecord(value)
