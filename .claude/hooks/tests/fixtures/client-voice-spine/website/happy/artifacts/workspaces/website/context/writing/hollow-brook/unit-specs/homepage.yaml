@@ -12,22 +12,39 @@ inputs:
       - physical therapy summit nj
       - physical therapist summit
       - one-on-one physical therapy
+    h1: One-on-One Physical Therapy in Summit, NJ
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
-    founded: 2014
-    usps:
-      - You spend the full hour one-on-one with a licensed physical therapist, with no aides running your exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
     phone: (908) 555-0142
     email: hello@hollowbrookpt.example
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    service_summary: |
-      Post-surgical rehabilitation: Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation. Typical plan: 2 visits per week for 8 to 12 weeks.
-      Sports injury rehabilitation: Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners.
-      Pelvic floor therapy: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
-      Vestibular and balance therapy: For dizziness, vertigo (including BPPV), and fall risk in older adults. Includes a balance assessment at the first visit.
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+    services:
+      - name: Post-surgical rehabilitation
+        route: null
+        facts:
+          - Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
+          - Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation.
+          - 'Typical plan: 2 visits per week for 8 to 12 weeks.'
+      - name: Sports injury rehabilitation
+        route: /services/sports-injury/
+        facts:
+          - Running injuries, tennis and golf elbow, ankle sprains, hamstring strains.
+          - Includes return-to-sport testing before discharge.
+          - The clinic works with Summit High School athletes and adult recreational runners.
+      - name: Pelvic floor therapy
+        route: null
+        facts:
+          - For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
+          - Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+      - name: Vestibular and balance therapy
+        route: null
+        facts:
+          - For dizziness, vertigo (including BPPV), and fall risk in older adults.
+          - Includes a balance assessment at the first visit.
   team:
     people:
       - display_name: Dana Kessler
@@ -36,10 +53,10 @@ inputs:
         credentials:
           - PT
           - DPT
-          - OCS, board-certified orthopaedic clinical specialist
+          - OCS
         affiliations: []
         role: Owner
-        notes: Orthopaedics and sports
+        source_note: 'Board-certified orthopaedic clinical specialist. Orthopaedics and sports. Source: team/overview.md and business/info.md.'
       - display_name: Maya Ortiz
         aliases:
           - Maya
@@ -47,14 +64,15 @@ inputs:
           - PT
           - DPT
         affiliations: []
-        role: Physical therapist
-        notes: Pelvic floor and vestibular
+        role: Pelvic floor and vestibular
+        source_note: 'Source: team/overview.md.'
       - display_name: Sam Whitfield
-        aliases: []
+        aliases:
+          - Sam
         credentials: []
         affiliations: []
         role: Front desk and insurance
-        notes: null
+        source_note: 'Source: team/overview.md.'
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -62,40 +80,87 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  audience: 'Adults 35-75 in Summit and nearby towns: people recovering from surgery, recreational runners and athletes, new mothers, older adults with balance worries. Most are referred by an orthopaedic surgeon or primary care doctor, then compare two or three clinics online before calling.'
+  testimonials:
+    - quote: I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.
+      attribution: R.M., New Providence
+      source_path: /.spec/shared/business/customers/testimonials.md
+    - quote: Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.
+      attribution: J.T., Chatham
+      source_path: /.spec/shared/business/customers/testimonials.md
+    - quote: The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear.
+      attribution: P.L., Berkeley Heights
+      source_path: /.spec/shared/business/customers/testimonials.md
+  internal_links:
+    - to_route: /services/sports-injury/
+      anchor_text: sports injury rehabilitation
+    - to_route: /services/
+      anchor_text: all of our physical therapy services
+    - to_route: /locations/summit/
+      anchor_text: our Summit clinic
+    - to_route: /new-patients/
+      anchor_text: what to expect at your first visit
+    - to_route: /contact/
+      anchor_text: book a one-on-one visit
+  primary_service: null
+  primary_location: null
+  content_research: null
+  target_word_count: null
   sections:
     - hero
     - what-makes-us-different
     - services-overview
     - testimonials
     - cta
-  content_research: null
-  internal_links:
-    - to_route: /services/sports-injury/
-      anchor_text: Sports injury rehabilitation
-    - to_route: /locations/summit/
-      anchor_text: Our Summit clinic
-    - to_route: /services/
-      anchor_text: Physical therapy services
-    - to_route: /new-patients/
-      anchor_text: Patient resources
-    - to_route: /contact/
-      anchor_text: Contact the clinic
-  primary_location: Summit, NJ
-  testimonials:
-    - quote: I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.
-      attribution: R.M., New Providence
-    - quote: Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.
-      attribution: J.T., Chatham
-    - quote: The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear.
-      attribution: P.L., Berkeley Heights
-  target_word_count: null
+  page_brief:
+    stem: home
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Inventory: Home | / | HOME'
+  section: 'Page Inventory: Home'
   notes: null
-status: pending
-reason: null
 batch:
   batch_id: 1
   sequence: 0
+status: pending
+reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
+      word_ceiling: 70
+  what-makes-us-different:
+    brief:
+      required_topics:
+        - topic: Same licensed therapist for the full hour
+          source:
+            kind: client_fact
+            ref: business/info.md
+      heading_directive: Say how a visit works here
+      resolution_brief: 'Explain how visits work: one therapist, the full hour, evaluation to discharge.'
+      word_ceiling: 160
+  services-overview:
+    brief:
+      required_topics:
+        - topic: Each service the clinic offers
+          source:
+            kind: client_fact
+            ref: services/categories.md
+      resolution_brief: One short paragraph per service page, each linking to it.
+      word_ceiling: 200
+  testimonials:
+    brief:
+      required_topics:
+        - topic: Sourced patient quotes
+          source:
+            kind: client_fact
+            ref: customers/testimonials.md
+      resolution_brief: Use one or two sourced patient quotes as written.
+      word_ceiling: 120
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60

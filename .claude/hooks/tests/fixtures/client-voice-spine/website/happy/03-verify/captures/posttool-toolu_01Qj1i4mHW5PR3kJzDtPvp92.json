@@ -1,0 +1,26 @@
+{
+  "session_id": "bb7e169c-0541-4a2b-8f03-e0b747a024b0",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-88bd3c09-run-GH57lw-website-writing-brief-kdacFo-happy-sonnet-5-5-high-consumer/bb7e169c-0541-4a2b-8f03-e0b747a024b0.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "b5b5559a-2b86-425f-a464-bac25627135c",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-happy-verify-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "a924ef9f5db3053d9",
+    "result": "PASS\ncoverage_basis: scope=census; surface=every required IA/wireframe section in 6 unit specs, every manifest page checked by check-writing-pages.ts, and every person/credential/affiliation surface on the 6 pages and their unit specs; renditions=written markdown deliverables, unit-spec YAML, business evidence records\n- [check-writing-pages.ts] It printed `{\"findings\":[]}` and exited 0 for all 6 manifest pages (homepage, sports-injury, summit, services, new-patients, contact).\n- [unit-specs/*.yaml `inputs.sections`] All 26 required sections are in the pages under `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`. Each has real copy and none is placeholder text.\n- [/.spec/shared/business/] Every name, credential and affiliation on the pages matches a business record. That covers Dana Kessler, Maya Ortiz, Sam Whitfield, Summit High School, the J.T. and R.M. testimonials, the address and the nearby towns. Each name a page uses is also in that page's spec. Some specs list names their page leaves out, such as Maya Ortiz on sports-injury and P.L. on homepage. That is unused information, not a conflict.\n- [repairs] `/.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/repairs.json` was written with 0 units, next to `findings.json` (verdict `pass`).\n- [log] `/.spec/workspaces/website/logs/testing/test-verify/2026-11-17-hollow-brook-content-writing-verify.md` records `result: DONE` and `coverage: complete`.",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01Qj1i4mHW5PR3kJzDtPvp92",
+  "duration_ms": 65734
+}
