@@ -11,3 +11,5 @@
 ## Learning
 
 The benchmark index is a short single-thread device-class probe. It stays high while other processes distort TBT and LCP on a many-core host, so it cannot be the only guard against load-distorted scores. Repeat a failing page and judge its best run, because contention only adds time.
+
+Applied 2026-11-17 by 3cfd19d93b (verify-lighthouse-floor.js) and audit-core.ts satellite Lighthouse repeat: a failing page is rerun and passes on any run meeting the floors, so a load-distorted single run no longer fails either gate

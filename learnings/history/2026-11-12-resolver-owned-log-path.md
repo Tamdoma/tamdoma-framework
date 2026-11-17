@@ -15,3 +15,5 @@ Handoff `outputs.log_path` values were hand-built by each caller. Doc examples i
 ## Learning
 
 When a write-lane judge already defines the legal shape, let the producer own the canonical value — per-caller construction drifts into shapes the judge refuses. `skillLogPath` in `.claude/hooks/infrastructure/skill-registry.ts` builds the path from the registry category and the handoff id (`logBasename`, UTC date); the resolver fills `outputs.log_path` on the resolved draft; the dispatch judge refuses any other value before a harmful write. Callers never construct the path.
+
+Applied 2026-11-17 by .claude/hooks/validation/validate-handoff-schema.ts (dispatch judge refuses a non-canonical outputs.log_path) and handoff-resolver.ts (fills the canonical log path)

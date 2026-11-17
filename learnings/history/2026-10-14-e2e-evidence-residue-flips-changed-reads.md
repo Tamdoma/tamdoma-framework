@@ -10,3 +10,5 @@ During clean-test-browser's check runs, a `test_changed` run was killed mid-flig
 
 ## Learning
 test:changed-reads resolves const-bound path expressions against live disk (existsSync), so runtime residue under a test dir changes the computed read set. A red changed-reads failure with a missing or moved map entry and no related diff is environmental: check for leftover test artifact dirs (`.e2e-evidence/`, `.temp/`, fixture outputs) before filing it against the leaf.
+
+Applied 2026-11-17 by 37aae4944a: deleted test-changed-reads.ts, run-test-changed.ts and the test:changed-reads cheap entry

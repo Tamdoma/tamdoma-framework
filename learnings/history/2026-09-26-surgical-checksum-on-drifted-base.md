@@ -23,3 +23,5 @@ only the leaf's own entries. A blanket regen bundles foreign drift into the
 diff and either misattributes it or blocks the leaf. The existing lesson
 "checksums-after-post-generation-edits" covers staleness created inside the
 leaf; this covers staleness inherited from the base.
+
+Applied 2026-11-17 by 70cb76dfcc: removed the hooks checksums manifest and its generator

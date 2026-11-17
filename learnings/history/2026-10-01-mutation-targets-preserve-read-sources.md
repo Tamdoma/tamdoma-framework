@@ -19,3 +19,5 @@ A path operand is not necessarily a mutation target. Classify each command's
 source and destination roles before applying write permission, and verify both
 blocked writes and permitted source-only reads. Blocking every referenced path
 can silently turn a write restriction into a read restriction.
+
+Applied 2026-11-17 by 79465165dc: removed the Bash enforcement surface, including classify-spec-bash-mutation.ts

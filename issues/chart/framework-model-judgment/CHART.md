@@ -17,11 +17,11 @@ Framework batch phases close on a model's recorded choice through the existing `
 
 ## Pending steps
 
-- #640 line 291: Owner: operator. Action: run /learn-issues to remove the retired line LESSONS.md:291 (stop already on main, Applied 2026-11-14). A reads signpost 7a as also covering the wording pin at skills-typecheck-switch.test.ts:68-71. Status: pending. Until done, merges land on known-red.
+- #640 line 291: Owner: operator. Action: run /learn-issues to remove the retired line LESSONS.md:291 (stop already on main, Applied 2026-11-14). A reads signpost 7a as also covering the wording pin at skills-typecheck-switch.test.ts:68-71. Status: done in the working tree by the operator's /learn-issues run 2026-11-17 (line removed, skills-typecheck-switch test 4 pass), uncommitted pending operator diff review.
 - Lesson pass: Owner: operator. Action: after the akrogon lesson-retirement seed lands, run /learn-issues for the judgment lessons (LESSONS.md 146, 148, 156, 172, 178, 214, 243, and 72, 268). Trigger: framework door checks the seed at its next session Open. Replaces agent-latitude "Lesson sweep". Status: pending seed.
 - Check reviews duty: Owner: operator (N1). Action: drop agent-latitude/CHART.md "Check reviews". Status: pending.
-- #645, #647: Owner: framework door. Action: chart both at the next door session. Status: pending.
-- Seeds to file (pending operator go-ahead to post): akrogon lesson-retirement into a standing line (F3); framework creator-text rule plus skill check quota (F2), owner framework door.
+- #645, #647: done 2026-11-17, charted in framework-proxy-gates (#645 in composition-proxies sources; #647 partial: checks 10, 12, 13 in architecture-source-checks, 16, 18, 19 ordinary issues).
+- Seeds posted 2026-11-17 on operator words "post all the seeds where they should be posted": Tamdoma/akrogon#143 (F3), Tamdoma/tamdoma-framework#674 (F2, owner framework door). Lesson pass trigger now names akrogon#143.
 
 ## Mode record
 

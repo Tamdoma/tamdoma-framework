@@ -11,3 +11,5 @@ The scanner applies an unescaped pipe bound only to table directives, while lane
 ## Learning
 
 When reusing forward adjacency for reverse recovery, share the form-specific delimiter bounds as well as the outer window. A delimiter meaningful in one Markdown form should not truncate another form. This remains an unimplemented Nit, not a new requirement for the merged leaf.
+
+Applied 2026-11-17 by 40c6bcadcc: deleted orphan-lane reverse recovery (laneCandidateCovers) from scan-skill-shape.ts

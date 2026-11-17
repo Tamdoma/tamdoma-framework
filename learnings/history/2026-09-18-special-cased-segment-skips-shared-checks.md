@@ -17,3 +17,5 @@ cd /tmp 2> .spec/workspaces/website/deliverables/writing/pages/proj/p.md → {"a
 ## Learning
 
 When a segment classifier special-cases a command word with an early `continue`, every check that applies to the segment regardless of command word (redirection targets, substitution bans, missing operands) must run before the skip. Put shared checks first, or hoist them out of the command-word branch entirely.
+
+Applied 2026-11-17 by 79465165dc: removed the Bash PreToolUse enforcement surface, including the segment classifier
