@@ -65,7 +65,7 @@ bun .claude/skills/arch-create-wireframe/scripts/build-digests.ts --deliverables
 bun .claude/skills/arch-create-wireframe/scripts/check-evidence.ts --deliverables <deliverables> --project <project>
 ```
 
-Copy the content-parsing cost line to the log. Saved answers are reused at $0 on a rerun. `build-digests.ts` prints one `THIN` line per thin read. The prep gate turns those into residue (Step 4).
+Copy the content-parsing cost line to the log. Saved answers are reused at $0 on a rerun. `build-digests.ts` prints one `THIN` line per thin read. The prep gate reports the pages on those reads (Step 4).
 
 ### Step 2: Plan The Units
 
@@ -99,18 +99,18 @@ The run's last step runs the gates through `run-verification-gates.ts --handoff`
 - `DISCLOSURE_TEXT_MISSING <route> disclosures[i]`: a required disclosure for that page type has no text in `facts/trust.yaml`.
 - `OVERRIDE_STALE: <file>: <key>`: an `W/overrides.yaml` stem or section id no longer exists.
 
-`THIN_READ` and `DISCLOSURE_TEXT_MISSING` lines become residue recommended `fix`:
+When prep wrote every file, the log records `coverage: complete`. `THIN_READ` and `DISCLOSURE_TEXT_MISSING` lines are the gate's own findings, recommended `fix`. They reach operator triage through the gate, never as log residue, and the operator answers each one:
 
 - `fix`: a targeted re-read through `arch-extract-competition-data` for `THIN_READ`, or the missing text added to `facts/trust.yaml` for `DISCLOSURE_TEXT_MISSING`, then rerun prep. The rerun recomputes `E/reads.yaml`, so a read that is no longer thin becomes a unit.
 - `good enough`: accepted. The page keeps its facts-only entry and gets a facts-only brief at finalize.
 
 `OVERRIDE_STALE` halts prep. The operator corrects `W/overrides.yaml`.
 
-CAPTCHA-skipped, unread and read-less pages are facts-only and never residue. The gate never names them.
+CAPTCHA-skipped, unread and read-less pages are facts-only and never gate findings. The gate never names them.
 
 ## Validation Checklist
 
 - [ ] Evidence scripts, `plan-units.ts` and `batch-lane.ts fit` exited 0
 - [ ] Every printed `UNIT`, `FACTS_ONLY` and `LOCK_NOT_OFFERED` line is in the log
-- [ ] The prep gate result is recorded, with residue answered or prep halted
+- [ ] The log records `coverage: complete` when every prep file was written, and the prep gate ran, or prep halted
 - [ ] No evidence file was written by hand

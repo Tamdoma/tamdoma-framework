@@ -25,9 +25,9 @@ Follow `prep/plan-units`:
 1. Build the evidence: parse list, content parsing, digests, evidence check.
 2. `plan-units.ts` writes `E/route-facts.yaml`, `E/units/<read>.yaml`, the manifest and `_batch-assignments.yaml`.
 3. `batch-lane.ts fit` checks the batches.
-4. The blocking `prep-evidence` gate runs with the run's gates. `THIN_READ` and `DISCLOSURE_TEXT_MISSING` become residue (`fix` or `good enough`). `OVERRIDE_STALE` halts.
+4. The log records `coverage: complete` when every prep file was written. The blocking `prep-evidence` gate runs with the run's gates. Its `THIN_READ` and `DISCLOSURE_TEXT_MISSING` findings reach operator triage as gate findings (`fix` or `good enough`), never as log residue. `OVERRIDE_STALE` halts.
 
-Units are usable reads. Pages sharing a read share one card. CAPTCHA-skipped, unread and read-less pages are facts-only and never residue.
+Units are usable reads. Pages sharing a read share one card. CAPTCHA-skipped, unread and read-less pages are facts-only and never gate findings.
 
 ## Units
 
