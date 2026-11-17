@@ -54,7 +54,8 @@ const DEFAULTS_SHAPE = object({
   punish_min_usable_side: setting(num),
   punish_page2_share: setting(num),
   thin_min_usable_page1: setting(num),
-  excerpt_chars: setting(num)
+  excerpt_chars: setting(num),
+  excerpt_match_chars: setting(num)
 });
 export type Defaults = Out<typeof DEFAULTS_SHAPE>;
 export const DEFAULTS_FILE = path.join(import.meta.dir, '..', 'data', 'wireframe-defaults.json');
@@ -81,7 +82,7 @@ export const responseFile = (dir: string, id: string): string => path.join(dir, 
 const INDEX_SHAPE = object({ id: text, read: text, position: num, mark: text });
 const PARSE_LIST_SHAPE = object({ reads: list(text), pages: list(object({ id: text, url: text })), index: list(INDEX_SHAPE) });
 const HEADING_SHAPE = object({ id: text, text: str, level: num, words: num });
-const DIGEST_SHAPE = object({
+export const DIGEST_SHAPE = object({
   id: text,
   headings: list(HEADING_SHAPE),
   excerpt: str,

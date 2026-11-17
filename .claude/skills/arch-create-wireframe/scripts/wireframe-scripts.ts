@@ -1,0 +1,216 @@
+// Library for the wireframe prep, assembly and gate scripts: the business route, lock offered status (D6), trust
+// facts with blank disclosure texts set aside (D11), the section id vocabulary, override views and key checks (D20),
+// unit inputs, cards, sidecars and the CLI runner. File shapes come from the shared reader or a strict object shape.
+import { existsSync, readFileSync, readdirSync } from 'fs';
+import * as path from 'path';
+import {
+  BusinessFactsError,
+  GBP_FILE,
+  TRUST_FILE,
+  type TrustFacts,
+  type Yaml,
+  factsFileExists,
+  isRecord,
+  isText,
+  parseTrustFacts,
+  readFactsYaml,
+  readMarketFacts,
+  readServicesFacts,
+  readTrustFacts
+} from '../../admin-add-business-records/scripts/business-facts';
+import { type Out, type Route, bool, compareText, list, object, offerings, readSettings, readYamlFile, text } from '../../arch-research-keywords/scripts/keyword-research';
+import {
+  type Card,
+  type Overrides,
+  type RouteFactsPage,
+  type Sidecar,
+  type StemBrief,
+  WireframeError,
+  readCard,
+  readSidecar
+} from '../../_shared/libraries/wireframe/wireframe';
+import { DIGEST_SHAPE, runEvidenceCli } from './wireframe-evidence';
+
+export type WireframeScriptCode = 'OVERRIDE_STALE' | 'CARD_MISSING' | 'EVIDENCE_STALE' | 'PLAN_INVALID' | 'LOCK_UNHOSTED';
+
+export class WireframeScriptError extends Error {
+  constructor(
+    readonly code: WireframeScriptCode,
+    readonly detail: string
+  ) {
+    super(`${code}: ${detail}`);
+  }
+}
+
+// ---------- business ----------
+
+// The site route the business records imply: an e-commerce model is ecommerce, a GBP record is local, else national.
+export const businessRoute = (business: string): Route =>
+  readMarketFacts(business).ecommerce_model !== undefined ? 'ecommerce' : factsFileExists(business, GBP_FILE) ? 'local' : 'national';
+
+export const offeringsFolder = (route: Route): string => readSettings().offering_sources.value[route].folders[0]!;
+
+// Same rule as keyword-research's category suffix strip.
+const stripSuffixes = (category: string, suffixes: readonly string[]): string =>
+  suffixes.reduce((name: string, suffix: string) => (name.toLowerCase().endsWith(suffix.toLowerCase()) ? name.slice(0, -suffix.length) : name), category).trim().toLowerCase();
+
+// A lock is offered when offerings() adds its suffix-stripped key to some offering's seeds (D6).
+export function lockOffered(business: string, route: Route, key: string): boolean {
+  const settings = readSettings();
+  const stripped = stripSuffixes(key, settings.category_suffixes_stripped.value);
+  return offerings(business, route, settings, readServicesFacts(business), [key]).some((offering) => offering.seeds.includes(stripped));
+}
+
+export type BlankDisclosure = { index: number; page_types: string[] };
+
+// trust.yaml parsed with every disclosure lacking text set aside; the gate names those, every other fault refuses.
+export function readTrust(business: string): { facts: TrustFacts; blank: BlankDisclosure[] } {
+  if (!factsFileExists(business, TRUST_FILE)) return { facts: readTrustFacts(business), blank: [] };
+  const raw = readFactsYaml(business, TRUST_FILE);
+  const entries: Yaml[] = isRecord(raw) && Array.isArray(raw.disclosures) ? raw.disclosures : [];
+  const blank = entries.flatMap((entry: Yaml, index: number): BlankDisclosure[] => {
+    if (!isRecord(entry) || isText(entry.text)) return [];
+    const types = entry.page_types;
+    if (!Array.isArray(types) || !types.every(isText)) throw new BusinessFactsError('FIELD_INVALID', `${TRUST_FILE}: disclosures[${index}].page_types: must be a list of pageType values`);
+    return [{ index, page_types: types }];
+  });
+  const kept = entries.filter((_entry: Yaml, index: number) => !blank.some((entry: BlankDisclosure) => entry.index === index));
+  const value = isRecord(raw) && blank.length > 0 ? { ...raw, disclosures: kept.length > 0 ? kept : undefined } : raw;
+  return { facts: parseTrustFacts(value), blank };
+}
+
+// ---------- pages ----------
+
+export const hasRouteFacts = (page: RouteFactsPage): boolean => page.services.length > 0 || page.locks.length > 0 || page.disclosures.length > 0 || page.office !== undefined;
+export const hasBrief = (page: RouteFactsPage): boolean => page.evidence.kind === 'read' || hasRouteFacts(page);
+// The read a page's brief draws on: its own or its parent's (geo), null for facts-only pages.
+export const readOf = (page: RouteFactsPage): string | null => (page.evidence.kind === 'read' ? page.evidence.read.id : null);
+export const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
+
+// ---------- section vocabulary ----------
+
+const LIBRARIES = ['section-patterns.md', 'national-section-patterns.md', 'ecommerce-section-patterns.md'].map((name: string) => path.join(import.meta.dir, '..', 'libraries', name));
+const PATTERN_ROW = /^\| `([a-z0-9]+(?:-[a-z0-9]+)*)` \|[^|]*\|([^|]+)\|\s*$/;
+
+// Section id -> purpose, from the first column of the pattern library tables (IN5).
+export const sectionPatterns = (): Map<string, string> =>
+  new Map(
+    LIBRARIES.flatMap((file: string) =>
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .flatMap((line: string): [string, string][] => {
+          const match = PATTERN_ROW.exec(line);
+          return match === null ? [] : [[match[1]!, match[2]!.trim()]];
+        })
+    )
+  );
+
+// ---------- overrides ----------
+
+export const OVERRIDES_REF = 'overrides.yaml#';
+
+// Override keys naming no stem or no vocabulary section id (D20), as `<stem>` or `<stem>.<field>.<id>`.
+export function staleOverrides(overrides: Overrides, stems: ReadonlySet<string>, ids: ReadonlySet<string>): string[] {
+  return Object.entries(overrides).flatMap(([stem, entry]) => [
+    ...(stems.has(stem) ? [] : [stem]),
+    ...[
+      ...(entry.required_sections ?? []).map((id: string) => ['required_sections', id]),
+      ...(entry.prohibited_sections ?? []).map((id: string) => ['prohibited_sections', id]),
+      ...Object.keys(entry.required_topics ?? {}).map((id: string) => ['required_topics', id])
+    ]
+      .filter(([, id]) => !ids.has(id!))
+      .map(([field, id]) => `${stem}.${field}.${id}`)
+  ]);
+}
+
+export type StemOverrides = {
+  required_sections: { section_id: string; ref: string }[];
+  prohibited_sections: StemBrief['prohibited_sections'];
+  required_topics: { section_id: string; topic: string; ref: string }[];
+  prohibited_topics: { topic: string; reason: 'operator'; source: string }[];
+};
+
+// The override entries that apply to a stem: its base stem's, then its own, each citing the key that holds it.
+export function stemOverrides(overrides: Overrides, stem: string, base: string): StemOverrides {
+  const owners = unique([base, stem]).flatMap((key: string) => {
+    const entry = overrides[key];
+    return entry === undefined ? [] : [{ key, entry }];
+  });
+  return {
+    required_sections: owners.flatMap(({ key, entry }) => (entry.required_sections ?? []).map((id: string) => ({ section_id: id, ref: `${OVERRIDES_REF}${key}.required_sections.${id}` }))),
+    prohibited_sections: owners.flatMap(({ key, entry }) =>
+      (entry.prohibited_sections ?? []).map((id: string) => ({ section_id: id, reason: 'operator' as const, source: `${OVERRIDES_REF}${key}.prohibited_sections` }))
+    ),
+    required_topics: owners.flatMap(({ key, entry }) =>
+      Object.entries(entry.required_topics ?? {}).flatMap(([id, topics]) => topics.map((topic: string) => ({ section_id: id, topic, ref: `${OVERRIDES_REF}${key}.required_topics.${id}` })))
+    ),
+    prohibited_topics: owners.flatMap(({ key, entry }) =>
+      (entry.prohibited_topics ?? []).map((topic: string) => ({ topic, reason: 'operator' as const, source: `${OVERRIDES_REF}${key}.prohibited_topics` }))
+    )
+  };
+}
+
+// ---------- unit inputs, cards, sidecars ----------
+
+const READ_REF = object({ id: text, query: text, place: text });
+const UNIT_SHAPE = object({ read: READ_REF, routes: list(text), services: list(text), locks: list(object({ key: text, offered: bool })), card: text, digests: list(DIGEST_SHAPE) });
+export type Unit = Out<typeof UNIT_SHAPE>;
+
+export const readUnit = (file: string): Unit =>
+  UNIT_SHAPE(readYamlFile(file), '', (where: string, detail: string): never => {
+    throw new WireframeError('WIREFRAME_INVALID', file, `${where}: ${detail}`);
+  });
+
+const yamlFiles = (dir: string): string[] =>
+  existsSync(dir)
+    ? readdirSync(dir)
+        .filter((name: string) => name.endsWith('.yaml'))
+        .sort(compareText)
+        .map((name: string) => path.join(dir, name))
+    : [];
+
+export const readUnits = (evidence: string): Unit[] => yamlFiles(path.join(evidence, 'units')).map(readUnit);
+
+// Each current unit's card, keyed by read, in read order.
+export function readCards(evidence: string): Map<string, Card> {
+  return new Map(
+    readUnits(evidence).map((unit: Unit): [string, Card] => {
+      const file = path.join(evidence, unit.card);
+      if (!existsSync(file)) throw new WireframeScriptError('CARD_MISSING', `${file}: no card for read ${unit.read.id}; rerun wireframing`);
+      const card = readCard(file);
+      if (card.read !== unit.read.id) throw new WireframeError('WIREFRAME_INVALID', file, `read: ${card.read} differs from the unit read ${unit.read.id}`);
+      return [card.read, card];
+    })
+  );
+}
+
+// Every sidecar under W/_section-source-map/, keyed by stem, in stem order.
+export function readSidecars(w: string): Map<string, Sidecar> {
+  return new Map(
+    yamlFiles(path.join(w, '_section-source-map')).map((file: string): [string, Sidecar] => {
+      const sidecar = readSidecar(file);
+      if (`${sidecar.stem}.yaml` !== path.basename(file)) throw new WireframeError('LAYOUT_INVALID', file, `stem ${sidecar.stem} differs from the file name`);
+      return [sidecar.stem, sidecar];
+    })
+  );
+}
+
+// ---------- CLI ----------
+
+// runEvidenceCli plus the wireframe refusals, printed as `<script>: <CODE>: <detail>` with exit 1.
+export function runWireframeCli<R extends string, O extends string>(
+  script: string,
+  required: readonly R[],
+  optionalFlags: readonly O[],
+  main: (args: Record<R, string> & Partial<Record<O, string>>, usage: (message: string) => never) => string[]
+): void {
+  runEvidenceCli(script, required, optionalFlags, (args, usage) => {
+    try {
+      return main(args, usage);
+    } catch (error) {
+      if (!(error instanceof WireframeError) && !(error instanceof WireframeScriptError)) throw error;
+      console.error(`${script}: ${error.message}`);
+      return process.exit(1);
+    }
+  });
+}

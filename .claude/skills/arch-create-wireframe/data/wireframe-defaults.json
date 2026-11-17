@@ -22,5 +22,9 @@
   "excerpt_chars": {
     "value": 300,
     "source": "forks/evidence.md Q2 and signposts S10 capped digests: 300 characters keeps a read's 16 page excerpts near 5,000 characters."
+  },
+  "excerpt_match_chars": {
+    "value": 50,
+    "source": "forks/evidence.md Q2: a script refuses a brief holding a long excerpt match; 50 characters is about 8-10 words, longer than common headings such as \"frequently asked questions\"."
   }
 }
