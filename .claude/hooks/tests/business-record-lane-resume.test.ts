@@ -97,6 +97,7 @@ function prepHandoffJson(logPath: string): string {
       spec_output_path: '/.spec/workspaces/website/context/writing/site/unit-specs/',
       output_path: '/.spec/workspaces/website/deliverables/writing/site/',
       meta_mapping_path: '/.spec/workspaces/website/deliverables/seo/meta-mapping.md',
+      page_plan_path: '/.spec/workspaces/website/deliverables/ia/page-plan.yaml',
       wireframes_path: '/.spec/workspaces/website/deliverables/design/wireframes/',
       business_data_path: '/.spec/shared/business/'
     },

@@ -5413,6 +5413,7 @@ describe('write-content-prep-candidate-provenance', () => {
       ia_path: `/${createPlaceholder('prep-ia.md')}`,
       wireframes_path: `/${createPlaceholderDir('prep-wireframes')}`,
       meta_mapping_path: `/${createPlaceholder('prep-meta-mapping.md')}`,
+      page_plan_path: `/${createPlaceholder('prep-page-plan.yaml')}`,
       spec_output_path: specOutputPath,
       spec_path: specOutputPath,
       batch_assignments_path: batchAssignmentsPath,
