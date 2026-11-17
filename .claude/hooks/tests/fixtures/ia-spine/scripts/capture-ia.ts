@@ -204,6 +204,7 @@ function auditSpec(name: AuditCase): StageSpec {
     phase: 'direct',
     handoffRel: AUDIT_HANDOFF_REL,
     operatorValues: {
+      route: 'default',
       objective:
         'Audit the arch-create-ia deliverable in ' + abs(IA_REL) + '/ (scope full) against its specification and the architecture rule pack. ' +
         'The IA was built from phrases at ' + abs(PHRASES_REL) + ', the competition report at ' + abs(COMPETITION_REL) + '/report.yaml ' +
