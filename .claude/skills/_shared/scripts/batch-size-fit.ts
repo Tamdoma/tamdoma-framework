@@ -58,9 +58,10 @@ export const batchHandoffJson = (f: HandoffFields & { batchId: unknown; items: U
   log: string;
   handoff: Unit;
 } => {
-  const id = f.idPrefix + '-r' + f.round + '-b' + jqRender(f.batchId);
-  const log = f.logDirRel + '/' + logBasename(id);
   const bidJson = JSON.parse(jqRender(f.batchId)) as unknown;
+  // A string id names the file bare: a quote in a handoff path breaks the slot's shell-injected render.
+  const id = f.idPrefix + '-r' + f.round + '-b' + (typeof bidJson === 'string' ? bidJson : jqRender(f.batchId));
+  const log = f.logDirRel + '/' + logBasename(id);
   const handoff = {
     '$schema': 'handoff-v1',
     id,
