@@ -297,7 +297,7 @@ Write five files in `handoff.outputs.deliverable_dir` (`/.spec/workspaces/[works
 
 | File | Holds |
 |------|-------|
-| `[project].md` (`ia_path`) | The IA document from the scope template |
+| `[project].md` (`ia_path`) | The IA document from the scope template: tree, scope maps and Handoff Notes. No page summary, page details or page sections; wireframing owns sections |
 | `navigation.md` (`navigation_path`) | Primary, utility and `## Footer Navigation` entries, per Navigation Output Contract in `kit/contracts.md` |
 | `page-plan.yaml` (`page_plan_path`) | One entry per tree row, per Page Plan in `kit/contracts.md` |
 | `competitors.yaml` (`competitor_marks_path`) | Marks from `detection/competitors` |

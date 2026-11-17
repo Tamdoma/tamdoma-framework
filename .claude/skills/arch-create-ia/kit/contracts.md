@@ -289,8 +289,6 @@ Routes are written in the form the project's URL policy serves (the `fileUrl` fo
 | `geo_area` | SERVICE-AREA |
 | `hub` | CUSTOM |
 | `utility` | CUSTOM, SECONDARY |
-| `trust_credentials_page` | CUSTOM |
-| `footer_support_hub` | CUSTOM |
 | `offering` | SOLUTION, INDUSTRY, CATEGORY, PRODUCT, COLLECTION |
 | `article` | RESOURCE, BUYING-GUIDE, COMPARISON |
 | `functional` | FUNCTIONAL |

@@ -85,8 +85,6 @@ const ROLE_TYPES = {
   geo_area: ['SERVICE-AREA'],
   hub: ['CUSTOM'],
   utility: ['CUSTOM', 'SECONDARY'],
-  trust_credentials_page: ['CUSTOM'],
-  footer_support_hub: ['CUSTOM'],
   offering: ['SOLUTION', 'INDUSTRY', 'CATEGORY', 'PRODUCT', 'COLLECTION'],
   article: ['RESOURCE', 'BUYING-GUIDE', 'COMPARISON'],
   functional: ['FUNCTIONAL']
@@ -460,12 +458,9 @@ function geoProblems({ selection, plan }: Context): Problem[] {
   ];
 }
 
-function hubProblems({ plan, rows, nav }: Context): Problem[] {
+function hubProblems({ rows, nav }: Context): Problem[] {
   const treeRoutes = rows.map((row: IaRow) => routeKey(row.route));
-  const hubs = unique([
-    ...plan.filter((entry: PlanEntry) => entry.page_role === 'footer_support_hub').map((entry: PlanEntry) => routeKey(entry.route)),
-    ...treeRoutes.filter((route: string) => HUB_ROUTES.includes(route))
-  ]);
+  const hubs = unique(treeRoutes.filter((route: string) => HUB_ROUTES.includes(route)));
   const footer = nav.split(/^## Footer Navigation\s*$/m)[1]?.split(/^## /m)[0] ?? '';
   const links = unique((footer.match(/(?<![\w.])\/[a-z0-9][a-z0-9\-/]*/gi) ?? []).map(routeKey));
   return [
