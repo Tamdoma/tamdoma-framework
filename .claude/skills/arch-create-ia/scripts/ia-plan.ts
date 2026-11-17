@@ -334,6 +334,7 @@ type Context = {
   selection: Selection;
   plan: PlanEntry[];
   rows: IaRow[];
+  ia: string;
   gbp: GbpProfiles | null;
   market: MarketFacts;
   front: YamlRecord;
@@ -439,6 +440,21 @@ function mergeProblems({ inputs, selection, plan }: Context): Problem[] {
   });
 }
 
+// Every merge and model pair lands under Handoff Notes ### Decisions naming both services and a reason
+// (SKILL.md Final Step, local-pages.md). A bullet holds a reason when a word survives the service names and punctuation.
+function decisionProblems({ selection, ia }: Context): Problem[] {
+  const notes = ia.split(/^## Handoff Notes\s*$/m)[1]?.split(/^## /m)[0] ?? '';
+  const section = notes.split(/^#{3,6}\s+Decisions\s*$/m)[1]?.split(/^#{1,6} /m)[0] ?? '';
+  const bullets = section.split('\n').map((line) => line.replace(/^\s*[-*]\s*/, ''));
+  const named = (service: string): RegExp => new RegExp(`\\b${service.replace(/[^\w-]/g, '\\$&').replace(/-/g, '[ -]')}\\b`, 'i');
+  const reasoned = (bullet: string, a: string, b: string): boolean =>
+    /\w/.test(bullet.replace(named(a), '').replace(named(b), '').replace(/[+()\[\],.:;\/\-*'"]/g, ''));
+  return selection.pairs
+    .filter((pair: Pair) => pair.decision !== 'keep')
+    .filter((pair: Pair) => !bullets.some((line: string) => named(pair.services[0]).test(line) && named(pair.services[1]).test(line) && reasoned(line, pair.services[0], pair.services[1])))
+    .map((pair: Pair) => problem('DECISION_MISSING', `${pair.services.join(' + ')} is ${pair.decision} and must be named in Handoff Notes Decisions with its reason`));
+}
+
 function geoProblems({ selection, plan }: Context): Problem[] {
   const geo = plan.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
   const actual = geo.map((entry: PlanEntry) => `${entry.office}|${entry.area}`).join('\n');
@@ -493,12 +509,13 @@ export function checkPagePlan(files: CheckFiles): Problem[] {
     selection: selectPages(inputs),
     plan,
     rows: parseIaRows(iaText),
+    ia: iaText,
     gbp: inputs.kind === 'city' || plan.some(isLanding) ? readGbpProfiles(files.business) : null,
     market: readMarketFacts(files.business),
     front,
     nav: readFileSync(files.nav, 'utf8')
   };
-  return [routeProblems, pageProblems, entryProblems, officeProblems, mergeProblems, geoProblems, hubProblems, frontmatterProblems].flatMap((check) => check(context));
+  return [routeProblems, pageProblems, entryProblems, officeProblems, mergeProblems, decisionProblems, geoProblems, hubProblems, frontmatterProblems].flatMap((check) => check(context));
 }
 
 // ---------- CLI ----------
