@@ -1,0 +1,313 @@
+marks:
+  - read: united-states--matcha
+    position: 1
+    class: article
+  - read: united-states--matcha
+    position: 2
+    class: competitor
+  - read: united-states--matcha
+    position: 3
+    class: article
+  - read: united-states--matcha
+    position: 4
+    class: competitor
+  - read: united-states--matcha
+    position: 5
+    class: article
+  - read: united-states--matcha
+    position: 6
+    class: article
+  - read: united-states--matcha
+    position: 7
+    class: competitor
+  - read: united-states--matcha
+    position: 11
+    class: competitor
+  - read: united-states--matcha
+    position: 12
+    class: article
+  - read: united-states--matcha
+    position: 13
+    class: other
+  - read: united-states--matcha
+    position: 14
+    class: article
+  - read: united-states--matcha
+    position: 15
+    class: article
+  - read: united-states--matcha
+    position: 16
+    class: article
+  - read: united-states--matcha
+    position: 17
+    class: article
+  - read: united-states--matcha
+    position: 18
+    class: article
+  - read: united-states--matcha
+    position: 19
+    class: article
+  - read: united-states--green-tea
+    position: 1
+    class: article
+  - read: united-states--green-tea
+    position: 2
+    class: article
+  - read: united-states--green-tea
+    position: 3
+    class: competitor
+  - read: united-states--green-tea
+    position: 4
+    class: competitor
+  - read: united-states--green-tea
+    position: 5
+    class: article
+  - read: united-states--green-tea
+    position: 6
+    class: article
+  - read: united-states--green-tea
+    position: 7
+    class: article
+  - read: united-states--green-tea
+    position: 8
+    class: competitor
+  - read: united-states--green-tea
+    position: 9
+    class: competitor
+  - read: united-states--green-tea
+    position: 10
+    class: competitor
+  - read: united-states--green-tea
+    position: 11
+    class: article
+  - read: united-states--green-tea
+    position: 12
+    class: article
+  - read: united-states--green-tea
+    position: 13
+    class: article
+  - read: united-states--green-tea
+    position: 14
+    class: article
+  - read: united-states--green-tea
+    position: 15
+    class: article
+  - read: united-states--green-tea
+    position: 16
+    class: competitor
+  - read: united-states--green-tea
+    position: 17
+    class: article
+  - read: united-states--green-tea
+    position: 18
+    class: article
+  - read: united-states--green-tea
+    position: 19
+    class: competitor
+  - read: united-states--earl-gray-black-tea
+    position: 1
+    class: competitor
+  - read: united-states--earl-gray-black-tea
+    position: 2
+    class: competitor
+  - read: united-states--earl-gray-black-tea
+    position: 3
+    class: article
+  - read: united-states--earl-gray-black-tea
+    position: 4
+    class: competitor
+  - read: united-states--earl-gray-black-tea
+    position: 5
+    class: article
+  - read: united-states--earl-gray-black-tea
+    position: 6
+    class: competitor
+  - read: united-states--earl-gray-black-tea
+    position: 7
+    class: marketplace
+  - read: united-states--earl-gray-black-tea
+    position: 8
+    class: article
+  - read: united-states--earl-gray-black-tea
+    position: 11
+    class: competitor
+  - read: united-states--earl-gray-black-tea
+    position: 12
+    class: competitor
+  - read: united-states--earl-gray-black-tea
+    position: 13
+    class: article
+  - read: united-states--earl-gray-black-tea
+    position: 14
+    class: other
+  - read: united-states--earl-gray-black-tea
+    position: 15
+    class: article
+  - read: united-states--earl-gray-black-tea
+    position: 16
+    class: article
+  - read: united-states--earl-gray-black-tea
+    position: 17
+    class: competitor
+  - read: united-states--earl-gray-black-tea
+    position: 18
+    class: article
+  - read: united-states--earl-gray-black-tea
+    position: 19
+    class: competitor
+  - read: united-states--black-tea
+    position: 1
+    class: article
+  - read: united-states--black-tea
+    position: 2
+    class: competitor
+  - read: united-states--black-tea
+    position: 3
+    class: competitor
+  - read: united-states--black-tea
+    position: 4
+    class: article
+  - read: united-states--black-tea
+    position: 5
+    class: competitor
+  - read: united-states--black-tea
+    position: 6
+    class: article
+  - read: united-states--black-tea
+    position: 7
+    class: competitor
+  - read: united-states--black-tea
+    position: 8
+    class: article
+  - read: united-states--black-tea
+    position: 9
+    class: competitor
+  - read: united-states--black-tea
+    position: 11
+    class: article
+  - read: united-states--black-tea
+    position: 12
+    class: marketplace
+  - read: united-states--black-tea
+    position: 13
+    class: article
+  - read: united-states--black-tea
+    position: 14
+    class: article
+  - read: united-states--black-tea
+    position: 15
+    class: article
+  - read: united-states--black-tea
+    position: 16
+    class: article
+  - read: united-states--black-tea
+    position: 17
+    class: article
+  - read: united-states--black-tea
+    position: 18
+    class: article
+  - read: united-states--black-tea
+    position: 19
+    class: competitor
+  - read: united-states--assam
+    position: 1
+    class: article
+  - read: united-states--assam
+    position: 2
+    class: article
+  - read: united-states--assam
+    position: 3
+    class: other
+  - read: united-states--assam
+    position: 4
+    class: other
+  - read: united-states--assam
+    position: 5
+    class: article
+  - read: united-states--assam
+    position: 6
+    class: article
+  - read: united-states--assam
+    position: 7
+    class: other
+  - read: united-states--assam
+    position: 11
+    class: other
+  - read: united-states--assam
+    position: 12
+    class: other
+  - read: united-states--assam
+    position: 13
+    class: article
+  - read: united-states--assam
+    position: 14
+    class: article
+  - read: united-states--assam
+    position: 15
+    class: article
+  - read: united-states--assam
+    position: 16
+    class: other
+  - read: united-states--assam
+    position: 17
+    class: article
+  - read: united-states--assam
+    position: 18
+    class: directory
+  - read: united-states--assam
+    position: 19
+    class: article
+  - read: united-states--sencha-green-tea
+    position: 1
+    class: marketplace
+  - read: united-states--sencha-green-tea
+    position: 2
+    class: article
+  - read: united-states--sencha-green-tea
+    position: 3
+    class: article
+  - read: united-states--sencha-green-tea
+    position: 4
+    class: competitor
+  - read: united-states--sencha-green-tea
+    position: 5
+    class: competitor
+  - read: united-states--sencha-green-tea
+    position: 6
+    class: competitor
+  - read: united-states--sencha-green-tea
+    position: 7
+    class: article
+  - read: united-states--sencha-green-tea
+    position: 8
+    class: competitor
+  - read: united-states--sencha-green-tea
+    position: 9
+    class: competitor
+  - read: united-states--sencha-green-tea
+    position: 11
+    class: article
+  - read: united-states--sencha-green-tea
+    position: 12
+    class: article
+  - read: united-states--sencha-green-tea
+    position: 13
+    class: competitor
+  - read: united-states--sencha-green-tea
+    position: 14
+    class: competitor
+  - read: united-states--sencha-green-tea
+    position: 15
+    class: competitor
+  - read: united-states--sencha-green-tea
+    position: 16
+    class: competitor
+  - read: united-states--sencha-green-tea
+    position: 17
+    class: article
+  - read: united-states--sencha-green-tea
+    position: 18
+    class: competitor
+  - read: united-states--sencha-green-tea
+    position: 19
+    class: competitor
