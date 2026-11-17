@@ -5,10 +5,9 @@ status: success
 coverage: complete
 units: []
 inventory:
-  - /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md
-  - /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md
+  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md
+  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md
 local_plans:
-  - phases/whole-skill-planning
   - planning/national-meta-tag-generation
   - planning/national-schema-recommendation
 ---
@@ -17,49 +16,39 @@ local_plans:
 
 ## Summary
 
-Ran route `planning-national` (NATIONAL scope, B2B, no ecommerce) over the 4-route spine-national page plan for Spine Cloud Systems. Wrote the meta mapping (title, description, H1 per route) and the schema recommendations with one `schema-plan/v1` block (scope `national`, 9 templates, 4 bound routes) and one `schema-sources:v1` block. Every route `tokens` map carries resolved `site-url` and `page-url` values.
+Ran route `planning-national` from handoff `schema-spine-producer-national`. The route's targets ran inline in order: `planning/national-meta-tag-generation`, then `planning/national-schema-recommendation`. Both deliverables pass `check-seo-plan.ts` with `SEO_PLAN_OK pages=4`.
 
-## Startup
+Startup: handoff `$schema` is `handoff-v1`. The page plan, wireframes dir and business folder all exist. Scope is NATIONAL from the route, `has_ecommerce` is false, so no ecommerce subroutines ran.
 
-- Handoff `/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-national.json` validated: `$schema: handoff-v1`, scope `planning`, page plan, wireframes and business folder exist.
-- Resolved route carried no entries in the handoff, so scope `planning` selected `phases/whole-skill-planning`. P0 route `planning-national` gives NATIONAL. The phase ran `planning/national-meta-tag-generation` then `planning/national-schema-recommendation` inline.
-- `has_ecommerce: false`: no ecommerce subroutines.
-
-```yaml
-execution_log_entry:
-  chosen_plan: ["phases/whole-skill-planning", "planning/national-meta-tag-generation", "planning/national-schema-recommendation"]
-  rationale: "scope=planning on route planning-national with has_ecommerce=false"
-```
+Inputs read:
+- Page plan: 4 routes (`/`, `/platform/`, `/about/`, `/contact/`).
+- Wireframe views via `read-wireframes.ts`: `/` HOME (stem home), `/platform/` SOLUTION (stem solution), `/about/` SECONDARY (stem secondary), `/contact/` SECONDARY (stem secondary-contact). Every `page_brief` is null.
+- Business records: `business/info.md` (the only record).
 
 ## Deliverables
 
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md`
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md`
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md`: title, description and H1 for all 4 routes. `meta-plan-summary.js` reports no `plan_violations`. Titles are 51-58 chars and descriptions 154-156 chars.
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md`: JSON-LD for 9 national template types, one `schema-plan:v1` block (`scope: national`, `producer_revision: national-schema-recommendation@1.0.2`) and one `schema-sources:v1` block.
 
-## Verification
-
-- `check-seo-plan.ts`: `SEO_PLAN_OK pages=4`, exit 0.
-- `meta-plan-summary.js`: 4 records, `plan_violations: []`. Titles 50-58 chars, descriptions 154-156 chars, all unique.
-- `parseSchemaPlan`: no error. Every template token is declared and every declared token is used.
-- `inject-schema-facts.ts` with an empty per-route facts file: org `@id` resolves to `https://spine.example.com/#organization` on all 4 routes, and each `#webpage` `@id` resolves to its full page URL. No route token value contains a bracket. The only residual tokens are `[offer-price]` and `[price-currency]` on `/platform/`.
+Verification:
+- `check-seo-plan.ts` exit 0, `SEO_PLAN_OK pages=4`.
+- `parseSchemaPlan` parses the plan with no error.
+- `inject-schema-facts.ts` with an empty facts file (`{}` per route) leaves 0 bracket tokens in any planned route's graph. The plan's own route tokens resolve everything.
 
 ## Decisions
 
-- D1: The current-page token is `page-url`, as the handoff objective names it, not the subroutine's `current-url`. Graph tokens and stamped route tokens share this one name, so the stamped value substitutes.
-- D2: `site-url` is `https://spine.example.com/` with a trailing slash, so `[site-url]#organization` gives the canonical `https://spine.example.com/#organization`.
-- D3: Route tokens also stamp `business-name`, `page-name`, `logo-url`, `linkedin-url`, `x-url`, `product-name` and `product-description`. All come from `business/info.md` or the route itself.
-- D4: `sameAs` uses one token per network (`[linkedin-url]`, `[x-url]`) instead of a single `[social-urls]` token. One string token cannot fill a two-URL array.
-- D5: SOLUTION uses SoftwareApplication (B2B SaaS). It links the Organization through `publisher` because `brand` is not a SoftwareApplication property.
-- D6: `/about/` and `/contact/` have `template_type` SECONDARY. They bind to SECONDARY-ABOUT and SECONDARY-CONTACT by stem.
-- D7: No SearchAction (no site search section) and no FAQPage anywhere.
-- D8: BreadcrumbList is on every template: 1 item on HOME, 2 on top-level templates, 3 on INDUSTRY, RESOURCE and CASE-STUDY.
-- D9: Titles keep the subroutine's ` | ` separator, escaped as `\|` in table cells. The meta-mapping parser unescapes it, as the summary output confirms.
-
-## Warnings
-
-- W1: `/platform/` will fail a post-build residual-token check unless the facts file supplies `offer-price` and `price-currency`. No business record carries plan pricing.
+1. Route binding: views give `SECONDARY` for both `/about/` and `/contact/`. The plan keys secondary templates as SECONDARY-ABOUT, SECONDARY-CONTACT and SECONDARY-OTHER, so `/about/` binds SECONDARY-ABOUT (stem secondary, sections company-story and leadership) and `/contact/` binds SECONDARY-CONTACT (stem secondary-contact).
+2. Tokens: `[site-url]` is `https://spine.example.com/` (website from `business/info.md` plus trailing slash), giving the organization `@id` `https://spine.example.com/#organization`. `[page-url]` is used for the per-page URL as the handoff objective names it, in place of the subroutine's `current-url`.
+3. Route token stamping: each route's `tokens` map holds `site-url`, `page-url` and every other token its bound template uses (business name, logo, social URLs, page name, product name and description), all taken from `business/info.md` or the page plan. No bracket literal is left for a planned route.
+4. SOLUTION uses `SoftwareApplication` (B2B SaaS), not `Product`.
+5. No `offers` on SoftwareApplication. The business records hold no price, and inventing one is prohibited.
+6. No SearchAction on WebSite. The wireframes plan no site search.
+7. Breadcrumb depth: HOME has one item. SOLUTION, SECONDARY-ABOUT and SECONDARY-CONTACT have two items because the page plan gives their routes no parent. Unbound templates (INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-OTHER) keep the subroutine's three-level example.
+8. Sources: organization and website cite `business/info.md`. Page entities cite their route's own sections (hero, feature-grid, company-story, contact-details).
+9. Target Keyword is `-` on every row because no route has a page brief read.
 
 ## Handoff Notes
 
-- Next: dev-build-astro reads `meta-mapping.md`. Schema reaches pages through `inject-schema-facts.ts`.
-- Add plan pricing to the business records or the facts file before build (W1).
+- Next skill: dev-build-astro.
+- SoftwareApplication on `/platform/` will not qualify for a software rich result until `offers.price` exists. Add a price record to the business folder, then add `offers` to the SOLUTION template.
+- The `product-description` token reuses the business summary from `business/info.md`. Replace it once platform copy is written.

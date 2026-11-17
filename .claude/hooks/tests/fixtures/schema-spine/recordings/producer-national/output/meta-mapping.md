@@ -13,12 +13,12 @@ status: complete
 
 ## Overview
 
-This document provides the title tag, meta description and H1 for every route in the IA page plan. These values should be implemented directly during development. National scope: no geographic modifiers.
+This document provides the title tag, meta description and H1 for every route in the IA page plan. These values should be implemented directly during development.
 
 **Pages Mapped:** 4
 **Business Name:** Spine Cloud Systems
-**Page Plan:** `/.spec/workspaces/schema-spine/deliverables/architecture/ia/page-plan.yaml`
-**Wireframes:** `/.spec/workspaces/schema-spine/deliverables/architecture/wireframes/spine-national/`
+**Page Plan:** /.spec/workspaces/schema-spine/deliverables/architecture/ia/page-plan.yaml
+**Wireframes:** /.spec/workspaces/schema-spine/deliverables/architecture/wireframes/spine-national/
 
 ---
 
@@ -27,7 +27,6 @@ This document provides the title tag, meta description and H1 for every route in
 - All titles should be implemented in the `<title>` tag within `<head>`
 - Meta descriptions: `<meta name="description" content="...">`
 - H1: the page's single `<h1>`, exactly as written here
-- Titles use a literal pipe separator (` | `). Table cells escape it as `\|`; implement the unescaped character.
 - For Astro: Set in page frontmatter or SEO component props
 
 ---
@@ -36,10 +35,10 @@ This document provides the title tag, meta description and H1 for every route in
 
 | Page URL | Title Tag | Meta Description | H1 |
 |----------|-----------|------------------|----|
-| / | Inventory Software for Distributors \| Spine Cloud Systems | Cloud inventory management software built for mid-market distributors. Track stock across warehouses and connect your ERP and accounting tools. Book a demo. | Cloud Inventory Software for Mid-Market Distributors |
-| /platform/ | Multi-Warehouse Inventory Management \| Spine Cloud Systems | Discover inventory management platform features. Track stock in every warehouse, compare plan tiers and see each onboarding step. Book a demo with our team. | Inventory Management Platform |
-| /about/ | About Our Inventory Software Company \| Spine Cloud Systems | Meet the team behind Spine Cloud Systems. Learn how we build cloud inventory software for mid-market distributors and who leads the company. Get to know us. | About Spine Cloud Systems |
-| /contact/ | Contact Sales or Book a Demo \| Spine Cloud Systems | Contact the Spine Cloud Systems sales team by phone, email or our form. Ask about cloud inventory software for distributors or book a platform demo today. | Contact Spine Cloud Systems |
+| / | Inventory Software for Distributors \| Spine Cloud Systems | Cloud inventory management software for mid-market distributors. Track stock across every warehouse and connect your ERP and accounting tools. Book a demo. | Cloud Inventory Management for Mid-Market Distributors |
+| /platform/ | Inventory Management Platform \| Spine Cloud Systems | Discover inventory management platform features for distributors. Track stock across all your warehouses in one cloud system. See the plans and book a demo. | Inventory Management Platform |
+| /about/ | About Our Inventory Software Company \| Spine Cloud Systems | Meet Spine Cloud Systems, the team behind cloud inventory software for mid-market distributors. Read our story, meet our leaders and see who we build for. | About Spine Cloud Systems |
+| /contact/ | Contact Sales for Inventory Software \| Spine Cloud Systems | Contact the Spine Cloud Systems sales team about inventory management software for your distribution business. Call, email or send a message to book a demo. | Contact Our Sales Team |
 
 ---
 
@@ -53,8 +52,8 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | HOME | - |
 | **Target Keyword** | - | page_brief is null |
 | **Title Tag** | Inventory Software for Distributors \| Spine Cloud Systems | 57 |
-| **Meta Description** | Cloud inventory management software built for mid-market distributors. Track stock across warehouses and connect your ERP and accounting tools. Book a demo. | 156 |
-| **H1** | Cloud Inventory Software for Mid-Market Distributors | - |
+| **Meta Description** | Cloud inventory management software for mid-market distributors. Track stock across every warehouse and connect your ERP and accounting tools. Book a demo. | 155 |
+| **H1** | Cloud Inventory Management for Mid-Market Distributors | - |
 
 ---
 
@@ -65,8 +64,8 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /platform/ | - |
 | **Template** | SOLUTION | - |
 | **Target Keyword** | - | page_brief is null |
-| **Title Tag** | Multi-Warehouse Inventory Management \| Spine Cloud Systems | 58 |
-| **Meta Description** | Discover inventory management platform features. Track stock in every warehouse, compare plan tiers and see each onboarding step. Book a demo with our team. | 156 |
+| **Title Tag** | Inventory Management Platform \| Spine Cloud Systems | 51 |
+| **Meta Description** | Discover inventory management platform features for distributors. Track stock across all your warehouses in one cloud system. See the plans and book a demo. | 156 |
 | **H1** | Inventory Management Platform | - |
 
 ---
@@ -76,10 +75,10 @@ This document provides the title tag, meta description and H1 for every route in
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /about/ | - |
-| **Template** | SECONDARY | - |
+| **Template** | SECONDARY | about |
 | **Target Keyword** | - | page_brief is null |
 | **Title Tag** | About Our Inventory Software Company \| Spine Cloud Systems | 58 |
-| **Meta Description** | Meet the team behind Spine Cloud Systems. Learn how we build cloud inventory software for mid-market distributors and who leads the company. Get to know us. | 156 |
+| **Meta Description** | Meet Spine Cloud Systems, the team behind cloud inventory software for mid-market distributors. Read our story, meet our leaders and see who we build for. | 154 |
 | **H1** | About Spine Cloud Systems | - |
 
 ---
@@ -89,46 +88,44 @@ This document provides the title tag, meta description and H1 for every route in
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /contact/ | - |
-| **Template** | SECONDARY | - |
+| **Template** | SECONDARY | contact |
 | **Target Keyword** | - | page_brief is null |
-| **Title Tag** | Contact Sales or Book a Demo \| Spine Cloud Systems | 50 |
-| **Meta Description** | Contact the Spine Cloud Systems sales team by phone, email or our form. Ask about cloud inventory software for distributors or book a platform demo today. | 154 |
-| **H1** | Contact Spine Cloud Systems | - |
-
----
-
-## Summary
-
-Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping meta-mapping.md`.
-
-| Route | Title Chars | Description Chars | H1 Present | Plan Violations |
-|-------|-------------|-------------------|------------|-----------------|
-| / | 57 | 156 | yes | none |
-| /platform/ | 58 | 156 | yes | none |
-| /about/ | 58 | 156 | yes | none |
-| /contact/ | 50 | 154 | yes | none |
-
-`plan_violations`: `[]` (4 plan records).
+| **Title Tag** | Contact Sales for Inventory Software \| Spine Cloud Systems | 58 |
+| **Meta Description** | Contact the Spine Cloud Systems sales team about inventory management software for your distribution business. Call, email or send a message to book a demo. | 156 |
+| **H1** | Contact Our Sales Team | - |
 
 ---
 
 ## Title Tag Guidelines Applied
 
-The SEO title names the page's main concepts and entities, not necessarily as an exact match, and is persuasive.
-
-- **Brand:** Included at end with ` | ` separator
+- **Brand:** At the end after ` | `
 - **Uniqueness:** Each page has a distinct title
-- **Geography:** No city, state or region modifiers
+- **Geography:** No city, state or region modifiers (national scope)
 
 ---
 
 ## Meta Description Guidelines Applied
 
 1. **Length:** 150-160 characters
-2. **Call to action:** Closes every description
-3. **Keywords:** Included naturally, not stuffed
+2. **Call to action:** Each ends with a demo or contact action
+3. **Keywords:** Inventory software terms used naturally
 4. **Uniqueness:** Each page has a distinct description
-5. **Format:** HOME, SOLUTION and SECONDARY formats from `planning/national-meta-tag-generation`
+5. **Geography:** No city, state or region modifiers (national scope)
+
+---
+
+## Summary
+
+Generated from `meta-plan-summary.js --mapping meta-mapping.md` (`plan` records and `plan_violations`).
+
+| Route | Title Chars | Description Chars | H1 |
+|-------|-------------|-------------------|----|
+| / | 57 | 155 | Cloud Inventory Management for Mid-Market Distributors |
+| /platform/ | 51 | 156 | Inventory Management Platform |
+| /about/ | 58 | 154 | About Spine Cloud Systems |
+| /contact/ | 58 | 156 | Contact Our Sales Team |
+
+**plan_violations:** none
 
 ---
 
@@ -137,4 +134,4 @@ The SEO title names the page's main concepts and entities, not necessarily as an
 - **Deliverable:** Meta mapping for 4 pages
 - **Next Skill:** dev-build-astro
 - **Schema Recommendations:** See `schema-recommendations.md`
-- **Notes:** No route has a page brief read, so every Target Keyword is `-`. Copy uses only facts from `business/info.md` and the wireframe section briefs.
+- **Notes:** No route has a page brief read, so every Target Keyword is `-`.
