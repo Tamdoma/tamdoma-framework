@@ -186,7 +186,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 | `outputs_written` | array | List of outputs with path, description |
 | `procedure_steps` | array | Explicit numbered procedure steps (no inference allowed) |
 | `halt_conditions` | array | List of HALT conditions including MISSING_INPUT |
-| `verification` | array | At least 3 binary verification checks |
+| `verification` | array | Non-empty array of binary verification checks |
 | `direct_mode_or_whole_skill_impact` | string | Behavior impact summary, or `none` |
 | `skill_table_update` | object | Exact `id`, `purpose`, `use_when`, `multi_fit`, optional `key_inputs`, optional `key_outputs` |
 

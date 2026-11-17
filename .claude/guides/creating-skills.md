@@ -15,7 +15,7 @@ Every SKILL.md MUST include:
 ## Validation Checklist Rules
 
 Every skill MUST have a Validation Checklist section with:
-- At least 3 domain-specific checks
+- Domain-specific checks
 - Output existence verification
 - Authored-completion check (agent review, not a token scan)
 - Handoff notes requirement

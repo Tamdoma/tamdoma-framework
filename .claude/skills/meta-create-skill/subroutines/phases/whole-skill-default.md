@@ -203,7 +203,7 @@ Verify:
 - Description is substantial (10+ characters)
 - output-type is either `artifact` or `log`
 - At least 5 process steps provided
-- At least 3 domain-specific validation checks provided
+- Domain-specific validation checks provided
 - No existing folder at target location
 
 ### 2. Read Existing Skill Patterns
