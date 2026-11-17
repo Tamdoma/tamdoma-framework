@@ -2639,7 +2639,8 @@ describe('stage 4: IA tree and plan', () => {
     expect(of('ants')!.term).not.toMatch(/buffalo|queen|erie|niagara|lakeshore/i);
     expect(none('wasps')).toBe('no_agreement');
     expect(none('pests')).toBe('business_type_only');
-    expect(of('bed-bugs')).toMatchObject({ volume: null });
+    const bedBugTerms = readYaml<Phrases>(inputs.phrases).offices[0]!.services.find((entry: ServicePhrase) => entry.service === 'bed-bugs')!.terms;
+    expect(of('bed-bugs')!.volume, 'thin suggestion volume is its term\'s phrases.yaml volume, else null').toBe(bedBugTerms.find((entry) => entry.term === of('bed-bugs')!.term)?.volume ?? null);
     expect(of('bed-bugs')!.titles.length).toBe(1);
     expect(none('fleas')).toBe('no_titles');
   });
