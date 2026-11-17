@@ -40,7 +40,8 @@ const FORMS: readonly Form[] = [
   { name: 'Hybrid or Hierarchical product URL strategy row', pattern: /^\s*\|\s*\**(?:Hybrid|Hierarchical)\**\s*\|/i },
   { name: 'flat or hierarchical product URL choice', pattern: /\bflat\b\s*(?:\/|or|vs\.?|over)\s*(?:deep\s+)?hierarchical\b/i },
   { name: 'IA Depth or URL hierarchy level count', pattern: /\b(?:IA depth|URL hierarchy)\b[^\n]*?\b\d+(?:\s*[-–]\s*\d+)?\s*levels?\b/i },
-  { name: 'route with 3 or more segments', pattern: /(?<=^|[\s`|("'])(?:\/[A-Za-z0-9[\]{}<>_%-][^\s/`|)"'*,]*){3,}/ },
+  // kit/contracts.md URL Rule exception: a geo page at /locations/<location-slug>/<area-slug>/ has 3 levels.
+  { name: 'route with 3 or more segments', pattern: /(?<=^|[\s`|("'])(?!\/locations(?:\/[A-Za-z0-9[\]{}<>_%-][^\s/`|)"'*,]*){2}\/?(?=[\s`|)"'*,.:;]|$))(?:\/[A-Za-z0-9[\]{}<>_%-][^\s/`|)"'*,]*){3,}/ },
 ];
 
 const read = (abs: string): string => fs.readFileSync(abs, 'utf8');
