@@ -116,6 +116,16 @@ describe('criterion 3: lock fragments resolve to rendered section ids', () => {
     expect(result.status, shown(result)).toBe(0);
   });
 
+  test('[c3-heading-overlap] a writer heading matching the lock id cannot replace its rendered host', () => {
+    for (const host of ['single', 'sliced', 'multi', 'renamed'] as const) {
+      const s = site(host);
+      fs.writeFileSync(path.join(s.writer, 'parent.md'), writerPage('parent', '/parent/', ['services-grid', 'process']).replace('services-grid body copy.', '## Services grid\n\nServices body copy.'));
+      const result = check(s, s.child, []);
+      expect(result.status, `${host}: ${shown(result)}`).toBe(host === 'single' ? 0 : 1);
+      if (host !== 'single') expect(result.stdout, shown(result)).toContain('unresolved-ref link=/parent/#services-grid');
+    }
+  });
+
   for (const host of ['sliced', 'multi', 'renamed'] as const) {
     test(`[c3-refuse-${host}] a child link to a ${host} parent section fails unresolved-ref naming the fragment`, () => {
       const s = site(host);
