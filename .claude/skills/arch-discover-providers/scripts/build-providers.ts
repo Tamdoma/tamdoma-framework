@@ -424,7 +424,7 @@ export function buildProviders(observations: unknown, config: unknown, opts: Bui
       );
     }
   }
-  file.geographies = reviewCities.filter((city) => (byCity.get(city) ?? []).length > 0).map((city) => {
+  file.geographies = reviewCities.map((city) => {
     const cityObservations = byCity.get(city) ?? [];
     const clients = cityObservations.filter((o) => o.name === clientName);
     if (clients.length !== 1) {
