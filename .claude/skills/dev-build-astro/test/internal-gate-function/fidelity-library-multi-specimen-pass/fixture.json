@@ -1,0 +1,18 @@
+{
+  "kind": "fidelity",
+  "expectStatus": "pass",
+  "expectIncludes": [
+    "[PASS] Mockup fidelity checks passed"
+  ],
+  "expectExcludes": [
+    "duo",
+    "ambiguous",
+    "multiple data-section"
+  ],
+  "mockup": "<!doctype html><html><body>\n<section data-section=\"duo\" class=\"b\"></section>\n</body></html>\n",
+  "components": {
+    "Duo.astro": "---\nconst {} = Astro.props;\n---\n<section data-section=\"duo\" class=\"b\"><p>built</p></section>\n"
+  },
+  "library": "<!doctype html><html><body>\n<div id=\"comp-block-duo\" class=\"comp-wrapper py-10\">\n  <div class=\"comp-label\">Duo</div>\n  <div data-section=\"duo\" class=\"a\">state one</div>\n  <section data-section=\"duo\" class=\"b\">state two</section>\n</div>\n</body></html>\n",
+  "comment": "isolated positive case (check.fix B F1): a two-specimen wrapper where the build matches specimen two must exit 0. The 'duo' exclude proves the wrapper contributed no output at all; a first-specimen-only selection emits the tag mismatch and fails. This is the case the fail-expecting siblings could not prove."
+}
