@@ -310,31 +310,54 @@ interface TriageEntry {
   gate_attempt?: { session: string; window_key: string; opened_at: number };
 }
 
-/** Answers every THIN_READ prep-evidence problem good enough, then closes the prep attempt with the unrun gate's recheck. */
-function acceptThin(run: Run): void {
-  const root = run.consumer.root;
-  const printed = spawnBun(run.consumer, ['.claude/workflow/scripts/record-residue-acceptance.ts', '--print-report']);
+const ACCEPTANCE = '.claude/workflow/scripts/record-residue-acceptance.ts';
+const CLOSED = /^(completed|verified;)/;
+
+function triageReport(run: Run): { stdout: string; problems: TriageEntry[] } {
+  const printed = spawnBun(run.consumer, [ACCEPTANCE, '--print-report']);
   if (printed.status !== 0) fail('record-residue-acceptance --print-report exited ' + printed.status + ': ' + printed.stdout + printed.stderr);
-  const problems = JSON.parse(printed.stdout) as TriageEntry[];
-  // The prep log carries the residue, so the THIN_READ problems may be leftover or checker problems: select by content.
-  const thin = problems.filter((problem) => problem.acceptable && (problem.obligation + problem.evidence).includes('prep-evidence THIN_READ'));
-  if (thin.length === 0) fail('no THIN_READ prep-evidence problem in the triage report: ' + printed.stdout);
-  // The residue log skips the in-session gate; the unrun prep-evidence problem names the attempt to recheck.
-  const unrun = problems.find((problem) => problem.kind === 'unknown' && problem.gate_attempt !== undefined && problem.evidence.includes('prep-evidence'));
-  const attempt = unrun?.gate_attempt ?? fail('no unrun prep-evidence problem with a gate_attempt in the triage report: ' + printed.stdout);
-  writeText(path.join(root, '.temp/wireframe-inputs/triage-report.json'), printed.stdout);
-  writeText(path.join(root, '.temp/wireframe-inputs/answers.txt'), thin.map((problem) => problem.problem_id + ': good enough').join('\n') + '\n');
-  const accepted = step(run, 'accept-thin', ['.claude/workflow/scripts/record-residue-acceptance.ts', '--report', '.temp/wireframe-inputs/triage-report.json', '--answers', '.temp/wireframe-inputs/answers.txt'], [0]);
+  return { stdout: printed.stdout, problems: JSON.parse(printed.stdout) as TriageEntry[] };
+}
+
+// The THIN_READ problems may be leftover (the prep log's residue) or checker (the gate run) problems: select by content.
+const thinProblems = (problems: TriageEntry[]): TriageEntry[] =>
+  problems.filter((problem) => problem.acceptable && (problem.obligation + problem.evidence).includes('prep-evidence THIN_READ'));
+
+/** Answers `thin` good enough from `report` as step `name`; fails unless every answer is recorded. */
+function acceptGoodEnough(run: Run, name: string, report: string, thin: TriageEntry[]): string[] {
+  const root = run.consumer.root;
+  const reportRel = '.temp/wireframe-inputs/' + name + '-report.json';
+  const answersRel = '.temp/wireframe-inputs/' + name + '-answers.txt';
+  writeText(path.join(root, reportRel), report);
+  writeText(path.join(root, answersRel), thin.map((problem) => problem.problem_id + ': good enough').join('\n') + '\n');
+  const accepted = step(run, name, [ACCEPTANCE, '--report', reportRel, '--answers', answersRel], [0]);
   const { recorded } = JSON.parse(accepted.stdout) as { recorded: string[] };
-  if (recorded.length !== thin.length) fail('accept-thin recorded ' + recorded.length + ' of ' + thin.length + ' problems: ' + accepted.stdout);
-  // recheck-completion exits 0 on `completed` and 1 on `verified; phase still waits on`; both close the attempt.
-  const close = step(
-    run,
-    'prep-close',
-    ['.claude/hooks/scripts/recheck-completion.ts', '--step', 'wireframing-prep', '--session', attempt.session, '--window', attempt.window_key, '--opened_at', String(attempt.opened_at)],
-    [0, 1],
-  );
-  if (!/^(completed|verified;)/.test(close.stdout.trim())) fail('prep-close did not close the prep attempt: ' + close.stdout);
+  if (recorded.length !== thin.length) fail(name + ' recorded ' + recorded.length + ' of ' + thin.length + ' problems: ' + accepted.stdout);
+  return thin.map((problem) => problem.problem_id);
+}
+
+/**
+ * Answers the THIN_READ prep-evidence problems good enough, then closes the prep attempt. The residue log skipped the
+ * in-session gate, so the first recheck runs it (step prep-gate-run) and its THIN_READ findings are new checker problems;
+ * those are answered (step accept-thin-gate) and the same recheck closes the attempt (step prep-close).
+ */
+function acceptThin(run: Run): void {
+  const first = triageReport(run);
+  const thin = thinProblems(first.problems);
+  if (thin.length === 0) fail('no THIN_READ prep-evidence problem in the triage report: ' + first.stdout);
+  const unrun = first.problems.find((problem) => problem.kind === 'unknown' && problem.gate_attempt !== undefined && problem.evidence.includes('prep-evidence'));
+  const attempt = unrun?.gate_attempt ?? fail('no unrun prep-evidence problem with a gate_attempt in the triage report: ' + first.stdout);
+  const recheck = ['.claude/hooks/scripts/recheck-completion.ts', '--step', 'wireframing-prep', '--session', attempt.session, '--window', attempt.window_key, '--opened_at', String(attempt.opened_at)];
+  const acceptedFirst = acceptGoodEnough(run, 'accept-thin', first.stdout, thin);
+  // recheck-completion exits 0 on `completed` and 1 on `verified; phase still waits on` (both close) or `unresolved`.
+  const gateRun = step(run, 'prep-gate-run', recheck, [0, 1]);
+  if (CLOSED.test(gateRun.stdout.trim())) return;
+  const second = triageReport(run);
+  const fresh = thinProblems(second.problems).filter((problem) => !acceptedFirst.includes(problem.problem_id));
+  if (fresh.length === 0) fail('prep-gate-run left the attempt open with no new THIN_READ problem: recheck: ' + gateRun.stdout + '\nreport: ' + second.stdout);
+  acceptGoodEnough(run, 'accept-thin-gate', second.stdout, fresh);
+  const close = step(run, 'prep-close', recheck, [0, 1]);
+  if (!CLOSED.test(close.stdout.trim())) fail('prep-close did not close the prep attempt: ' + close.stdout);
 }
 
 async function cards(run: Run): Promise<void> {
