@@ -40,3 +40,4 @@ omission_waivers:
     reason: No service record offers this GBP category.
     template: LOCATION
     ref: services/
+borrowed_bans: []

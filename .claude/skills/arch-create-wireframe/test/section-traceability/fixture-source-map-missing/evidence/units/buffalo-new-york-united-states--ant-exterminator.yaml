@@ -2,6 +2,7 @@ read:
   id: buffalo-new-york-united-states--ant-exterminator
   query: ant exterminator
   place: Buffalo,New York,United States
+usable_page1: 4
 routes:
   - /ants
   - /ants/buffalo-ny

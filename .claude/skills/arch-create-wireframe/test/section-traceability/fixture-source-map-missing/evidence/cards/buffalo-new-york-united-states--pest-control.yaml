@@ -1,4 +1,7 @@
 read: buffalo-new-york-united-states--pest-control
+call:
+  use: sections
+  rationale: The digests hold enough usable competitor pages to build sections.
 topics:
   - topic: treatment cost
     heading_ids:

@@ -6,6 +6,9 @@ evidence:
     id: buffalo-new-york-united-states--pest-control
     query: pest control
     place: Buffalo,New York,United States
+  call:
+    use: sections
+    rationale: The digests hold enough usable competitor pages to build sections.
   borrowed_from: /locations/buffalo-ny
 required_sections:
   - section_id: hero

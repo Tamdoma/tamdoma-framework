@@ -6,6 +6,9 @@ evidence:
     id: buffalo-new-york-united-states--ant-exterminator
     query: ant exterminator
     place: Buffalo,New York,United States
+  call:
+    use: sections
+    rationale: The digests hold enough usable competitor pages to build sections.
 required_sections:
   - section_id: hero
     source:
