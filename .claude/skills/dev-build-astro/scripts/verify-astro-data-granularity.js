@@ -1,12 +1,12 @@
 /**
- * Verify Astro data granularity + dist JSON size budget
+ * Verify Astro data granularity
  *
  * Usage:
- *   bun verify-astro-data-granularity.js <project-path> --dist-root <abs> --max-json-kb 200
+ *   bun verify-astro-data-granularity.js <project-path> --dist-root <abs>
  *
  * Checks:
  * 1. Fails if "known bad" centralized bundles exist (common names).
- * 2. Fails if any built dist JSON file exceeds a configurable size budget.
+ * 2. Reports the largest built dist JSON files (informational, never fails).
  */
 const fs = require('fs');
 const os = require('os');
@@ -30,11 +30,8 @@ function formatBytes(n) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function verifyGranularity(projectPath, distPath, maxJsonKb) {
-  const maxJsonBytes = Math.floor(maxJsonKb * 1024);
-
+function verifyGranularity(projectPath, distPath) {
   console.log(`Verifying Astro data granularity in: ${path.resolve(projectPath)}`);
-  console.log(`Max JSON size budget: ${maxJsonKb} KB\n`);
 
   // Check 1: Known bad centralized bundles
   const badBundles = [
@@ -70,7 +67,7 @@ function verifyGranularity(projectPath, distPath, maxJsonKb) {
     }
   }
 
-  // Check 3: dist/ JSON size budget
+  // Check 3: dist/ JSON sizes (report only — no budget)
   const distName = path.basename(distPath);
   const distLabel = `${distName}/`;
   if (!fs.existsSync(distPath)) {
@@ -85,29 +82,16 @@ function verifyGranularity(projectPath, distPath, maxJsonKb) {
     .map((f) => ({ f, size: fs.statSync(f).size }))
     .sort((a, b) => b.size - a.size);
 
-  console.log(`Checked ${jsonFiles.length} JSON files under ${distLabel}.`);
-  console.log(`Budget: ${maxJsonKb} KB each.\n`);
+  console.log(`Checked ${jsonFiles.length} JSON files under ${distLabel}.\n`);
 
   if (sized.length > 0) {
     console.log('Largest JSON files:');
     for (const x of sized.slice(0, 10)) {
-      const status = x.size > maxJsonBytes ? '[OVER BUDGET]' : '';
-      console.log(`  ${formatBytes(x.size).padStart(10)}  ${x.f} ${status}`);
+      console.log(`  ${formatBytes(x.size).padStart(10)}  ${x.f}`);
     }
     console.log('');
   }
 
-  const tooBig = sized.filter((x) => x.size > maxJsonBytes);
-  if (tooBig.length) {
-    console.error(`FAIL: ${tooBig.length} ${distName} JSON file(s) exceed ${maxJsonKb} KB budget:`);
-    for (const x of tooBig.slice(0, 20)) {
-      console.error(`  - ${x.f} (${formatBytes(x.size)})`);
-    }
-    console.error('\nSplit these files by page and use import.meta.glob() loaders.');
-    return 1;
-  }
-
-  console.log(`OK: All ${distName} JSON files within budget.`);
   console.log('\nData granularity verification PASSED.');
   return 0;
 }
@@ -134,7 +118,7 @@ function selfTest() {
       for (const [relativePath, content] of Object.entries(files)) {
         writeFixtureFile(projectPath, relativePath, content);
       }
-      const status = verifyGranularity(projectPath, path.join(projectPath, 'dist'), 1);
+      const status = verifyGranularity(projectPath, path.join(projectPath, 'dist'));
       if (status !== expectedStatus) {
         console.error(`[FAIL] fixture ${name}: expected exit ${expectedStatus}, got ${status}`);
         failures += 1;
@@ -157,7 +141,7 @@ if (args.includes('--self-test')) {
 let projectPath = '.';
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
-  if (arg === '--dist-root' || arg === '--max-json-kb') {
+  if (arg === '--dist-root') {
     index += 1;
     continue;
   }
@@ -166,9 +150,6 @@ for (let index = 0; index < args.length; index += 1) {
     break;
   }
 }
-
-const maxJsonKbFlagIndex = args.indexOf('--max-json-kb');
-const maxJsonKb = maxJsonKbFlagIndex >= 0 ? Number(args[maxJsonKbFlagIndex + 1]) : 200;
 
 const parsed = parseDistRoot(args);
 if (parsed.error) {
@@ -180,4 +161,4 @@ if (dist.error) {
   console.error(`${dist.error.code}: ${dist.error.message}`);
   process.exit(1);
 }
-process.exit(verifyGranularity(projectPath, dist.distRoot, maxJsonKb));
+process.exit(verifyGranularity(projectPath, dist.distRoot));

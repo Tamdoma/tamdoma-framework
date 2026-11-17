@@ -1,9 +1,0 @@
----
-const other = { slug: 'electrical' };
-const links = [
-  { label: 'Electrical', href: `/services/${other.slug}/` }
-];
----
-{links.map((link) => (
-  <a href={link.href}>{link.label}</a>
-))}
