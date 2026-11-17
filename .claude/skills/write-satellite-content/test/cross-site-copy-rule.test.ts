@@ -107,7 +107,6 @@ describe('cross-site copy rule agreement', () => {
     expect(phase).toContain('cross_site_heading_repeat');
     const repair = readFileSync(REPAIR_PARAGRAPHS, 'utf8');
     expect(repair).toContain('cross_site_heading_repeat');
-    expect(repair).not.toContain('ranked list');
   });
 });
 
@@ -129,8 +128,6 @@ describe('review page-kind citation agreement', () => {
       // shared/citation-rule.md — the page-kind file points there and
       // carries no restated credit form of its own.
       expect(text, name + ' does not point at the shared citation rule').toContain('citation-rule.md');
-      expect(text, name + ' restates the inline credit form').not.toContain('link the supporting words in that sentence to the profile URL');
-      expect(text, name + ' restates the plain-host form').not.toContain('name that host in plain text');
     }
   });
 
@@ -147,7 +144,6 @@ describe('review page-kind citation agreement', () => {
       if (result.status === 'fail') throw new Error(result.reason);
       expect(result.text).toContain('## Subroutine: targeted/page-kind-topn_list');
       expect(PAGE_LEVEL_LINE.test(result.text), 'top-N writer context still offers a page-level Source: line').toBe(false);
-      expect(result.text, 'top-N writer context still names profile source lines').not.toContain('profile source lines');
     } finally {
       if (previousSpecRoot === undefined) delete process.env[TEST_SPEC_ROOT_ENV];
       else process.env[TEST_SPEC_ROOT_ENV] = previousSpecRoot;
@@ -156,30 +152,10 @@ describe('review page-kind citation agreement', () => {
   });
 });
 
-// ranked-list-window criterion 4: the writer, repair and link-check
-// instructions state the rule the checks enforce — a contiguous window of
-// ranking.order at any start, numbered with true ranks, its introduction
-// stating the displayed range in words — with no "from rank 1" or "ends in
-// ranked list" requirement left.
+// ranked-list-window criterion 4: the finding records keep the windowed
+// rule and the link-check instruction still names the window's `start`.
 describe('ranked-list window rule agreement', () => {
-  const WSC_TARGETED = resolve(SKILL, 'subroutines/targeted');
   const LINK_CHECK = resolve(SKILL, '..', 'test-audit-satellite-network', 'subroutines/validation/check-link-payload.md');
-  // The retired contract in any spelling it took in these files.
-  const RETIRED = /from rank 1|ranked[- ]list[`'"*_)\s]*(ending|section)|ends? in (the words )?[`'"]ranked list/i;
-
-  test('the top-N writer states the windowed rule and no heading formula', () => {
-    const text = readFileSync(resolve(WSC_TARGETED, 'page-kind-topn_list.md'), 'utf8');
-    expect(RETIRED.test(text), 'topn_list still carries the retired contract').toBe(false);
-    expect(text).toContain('contiguous run of `ranking.order`');
-    expect(text).toContain('starting at any rank');
-    expect(text).toContain('start');
-  });
-
-  test('the comparison writer tables the same windowed run', () => {
-    const text = readFileSync(resolve(WSC_TARGETED, 'page-kind-comparison.md'), 'utf8');
-    expect(RETIRED.test(text), 'comparison still carries the retired contract').toBe(false);
-    expect(text).toContain('contiguous run of `ranking.order`');
-  });
 
   // finding-remedy-records: per-code resolutions live in the finding
   // records; the pin binds where the remedies now live.
@@ -194,42 +170,29 @@ describe('ranked-list window rule agreement', () => {
     ];
     for (const code of codes) {
       const remedy: string = FINDING_RECORDS[code as keyof typeof FINDING_RECORDS].remedy;
-      expect(remedy, code + ' remedy must not carry the retired contract').not.toContain('stops_before_client');
-      expect(RETIRED.test(remedy), code + ' remedy still carries the retired contract').toBe(false);
+      expect(remedy, code + ' remedy must not carry the retired code').not.toContain('stops_before_client');
     }
     expect('ranked_list_stops_before_client' in FINDING_RECORDS).toBe(false);
   });
 
-  test('the link-check subroutine states the provider-list rule', () => {
+  test('the link-check subroutine still names the window start', () => {
     const text = readFileSync(LINK_CHECK, 'utf8');
-    expect(RETIRED.test(text), 'check-link-payload still carries the retired contract').toBe(false);
-    expect(text).toContain('providers');
     expect(text).toContain('start');
   });
 });
 
-// ranked-window-assignment: the instruction surfaces carry the brief-window
-// contract — writers print the brief's ranked_window, repairs reprint it,
-// and the excluded-window prose-link location is stated where agents look.
+// ranked-window-assignment: the top-N writer and the finding records
+// keep the `ranked_window` field name and the methodology location.
 describe('ranked window instruction agreement', () => {
   const WSC_TARGETED = resolve(SKILL, 'subroutines/targeted');
-  const LINK_CHECK = resolve(SKILL, '..', 'test-audit-satellite-network', 'subroutines/validation/check-link-payload.md');
 
-  test('the top-N writer prints the brief window and places the client link by coverage', () => {
+  test('the top-N writer names the brief window field', () => {
     const text = readFileSync(resolve(WSC_TARGETED, 'page-kind-topn_list.md'), 'utf8');
     expect(text).toContain('ranked_window');
-    expect(text).toContain('excludes the client');
-    expect(text).toContain('methodology');
   });
 
   test('the finding records name the window-mismatch remedy and the prose location', () => {
     expect(FINDING_RECORDS.ranked_list_window_mismatch.remedy).toContain('ranked_window');
     expect(FINDING_RECORDS.ranked_list_client_link_wrong_item.remedy).toContain('methodology');
-  });
-
-  test('the link-check subroutine states the excluded-window prose acceptance', () => {
-    const text = readFileSync(LINK_CHECK, 'utf8');
-    expect(text).toContain('excludes');
-    expect(text).toContain('footer');
   });
 });

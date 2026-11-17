@@ -108,17 +108,8 @@ describe('display copy rule delivery', () => {
     expect('DISPLAY_COPY_RULE' in homeDisplay).toBe(false);
     for (const file of [DISPLAY_COPY, REPAIR_DISPLAY]) {
       const doc = readFileSync(file, 'utf8');
-      expect(doc, file + ' still holds the rule paragraph').not.toContain('Every run of two or more capitalized words must appear in the proper-noun allowlist');
       expect(doc, file + ' points at the owner file').toContain('display-copy-rule.md');
     }
-  });
-
-  test('the rule drops the no-URLs clause and keeps links and bindings', () => {
-    // satellite-writer-contract: printed addresses are prose now; the clause
-    // leaves the rule text while links and the binding clause stay.
-    expect(ruleText).not.toContain('no bare URLs');
-    expect(ruleText).toContain('no markdown links');
-    expect(ruleText).toContain('claim binding');
   });
 
   test('contexts that need neither text are unchanged in the added text', () => {

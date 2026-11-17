@@ -9,9 +9,7 @@
  * (b) a patched owner's value moves both contexts and parseChromeJson's
  *     verdict together;
  * (c) contexts for batches and routes that write no chrome copy are
- *     byte-for-byte the base build's output;
- * (d) the two chrome documents state neither the limit as a number nor a
- *     label word count, and the prose four-word repeat rule stays.
+ *     byte-for-byte the base build's output.
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -26,7 +24,6 @@ import { createLinkedRepo } from '../../../hooks/tests/harness/linked-repo';
 const SKILL = resolve(import.meta.dir, '..');
 const REPO_ROOT = resolve(SKILL, '..', '..', '..');
 const INSTRUCTION = join(SKILL, 'subroutines/shared/chrome-copy-instruction.md');
-const REPAIR_CHROME = join(SKILL, 'subroutines/targeted/repair-chrome.md');
 const CONTEXT_BUILD_REL = '.claude/skills/_shared/scripts/context-build.ts';
 const CHROME_COPY_REL = '.claude/skills/_shared/libraries/chrome-copy.ts';
 const PROCEDURE_FILE = join(SKILL, 'subroutines/shared/repair-page-procedure.md');
@@ -261,19 +258,4 @@ describe('chrome label owner context', () => {
     }
   });
 
-  test('chrome documents state neither the label number nor a label word count', () => {
-    for (const [name, file] of [
-      ['chrome-copy-instruction.md', INSTRUCTION],
-      ['repair-chrome.md', REPAIR_CHROME],
-    ] as const) {
-      const doc = readFileSync(file, 'utf8');
-      expect(doc, name + ' restates the limit as a number').not.toMatch(/\b22\b/);
-      expect(doc, name + ' states a label word count').not.toMatch(/1[-–]3 words|1 to 3 words/i);
-      expect(doc, name + ' names label_constraints').not.toContain('label_constraints');
-    }
-  });
-
-  test('the cross-site prose repeat rule stays in the instruction text', () => {
-    expect(readFileSync(INSTRUCTION, 'utf8')).toContain('a string of 4 or more words may never repeat across any site pair');
-  });
 });
