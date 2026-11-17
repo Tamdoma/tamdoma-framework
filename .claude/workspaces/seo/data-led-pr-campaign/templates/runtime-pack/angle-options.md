@@ -17,7 +17,7 @@ produced_by_phase: "<FILL: phase-id>"
 
 ## Scorecard And Phase 7 Supersession
 
-<FILL: During angle review, this library scorecard supersedes only the referenced master prompt's Phase 7 scoring criteria set; all non-conflicting master-prompt phases remain active. Score each candidate 1-5 using these weights: headline clarity 12, timeliness 10, beat relevance 10, identity 10, superlative strength 10, surprise 8, data credibility 10, localizability 8, visual potential 7, practical use 5, client permission 5, and low brand smell 5. Apply risk control as subtract-up-to-10 for unsafe, weakly caveated, stigmatizing, legal, medical, financial, or unsupported claims. A lead angle must clear 80+ before it can be selected; if no candidate clears 80+, revise the campaign or mine a sharper cut.>
+<FILL: During angle review, this library scorecard supersedes only the referenced master prompt's Phase 7 scoring criteria set; all non-conflicting master-prompt phases remain active. Score each candidate 1-5 using these weights: headline clarity 12, timeliness 10, beat relevance 10, identity 10, superlative strength 10, surprise 8, data credibility 10, localizability 8, visual potential 7, practical use 5, client permission 5, and low brand smell 5. Apply risk control as subtract-up-to-10 for unsafe, weakly caveated, stigmatizing, legal, medical, financial, or unsupported claims. Record each candidate's weighted score as evidence for the selection call.>
 
 ## Kill Rule Check
 
@@ -45,4 +45,4 @@ produced_by_phase: "<FILL: phase-id>"
 
 ## Recommendation
 
-<FILL: Recommend the strongest lead only after kill rules are clear and the 80+ gate is met. Also identify the best local angle, best social angle, best SEO/backlink angle, safest angle, and most provocative defensible angle, with the reason each alternative was or was not selected.>
+<FILL: Recommend the strongest lead after kill rules are applied, weighing each candidate's weighted score as evidence. Also identify the best local angle, best social angle, best SEO/backlink angle, safest angle, and most provocative defensible angle, with the reason each alternative was or was not selected.>

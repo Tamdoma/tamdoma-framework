@@ -13,7 +13,7 @@ produced_by_phase: "<FILL: phase-id>"
 
 ## Selected Claim
 
-<FILL: selected campaign angle that survives kill rules and clears the 80+ library scorecard gate. State the exact claim boundary: recognizable entity, superlative or gap, timely context, defensible data basis, caveat, and what the claim does not prove.>
+<FILL: selected campaign angle that survives kill rules, with its weighted score recorded as selection evidence. State the exact claim boundary: recognizable entity, superlative or gap, timely context, defensible data basis, caveat, and what the claim does not prove.>
 
 ## Evidence Requirements
 

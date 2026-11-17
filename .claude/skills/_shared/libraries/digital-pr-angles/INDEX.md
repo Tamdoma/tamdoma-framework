@@ -28,7 +28,7 @@ leaves below, not only the merged phases.
 | Reusable formulas F01–F25 | angle-library §3 | Phase 5 Campaign Format Menu | `angle-options.md` + `filled-prompt.md` `Anti-Index Steering` framing slice | `05s-pr-angle-checkpoint` | merged - library formula menu supersedes conflicting Phase 5 format-menu framing only where needed |
 | High-probability formulas | checklist | Phase 5 Campaign Format Menu | `angle-options.md` | `05s` | merged - library formulas shape candidate generation |
 | Extraction algorithm Steps A–E | angle-library §2 | Phase 6 Generate Concepts | `angle-options.md` + `filled-prompt.md` `Anti-Index Steering` framing slice | `05s` | merged - generation lives in angle review; `Dormant Overlay` remains evidence-gated only |
-| Angle scoring matrix + pass gate | angle-library §4 / checklist scorecard | Phase 7 Score the Ideas | `angle-options.md` (scorecard scaffold) | `05s` | merged - library criteria and 80+ gate supersede the referenced master prompt's Phase 7 criteria set |
+| Angle scoring matrix | angle-library §4 / checklist scorecard | Phase 7 Score the Ideas | `angle-options.md` (scorecard scaffold) | `05s` | merged - library criteria supersede the referenced master prompt's Phase 7 criteria set |
 | Kill rules | angle-library §6 / checklist | Phase 7 Score the Ideas | `angle-options.md` / `selected-angle.md` | `05s` | merged - library kill rules govern angle review and selection |
 | Present-to-operator rules | angle-library §5 | Phase 8 Choose Winner | `selected-angle.md` | `05s` | merged - library pick menu governs final selection rationale |
 | Human-unit conversion (Step D) | angle-library §2 / checklist | Phase 6 / findings framing | research surfaces | `06s-pr-research-build` | open leaf |

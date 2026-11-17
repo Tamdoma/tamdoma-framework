@@ -174,7 +174,7 @@ Score 1-5:
 - low brand smell
 - risk control
 
-Lead angle should score 80%+.
+Record each angle's weighted score; the score is evidence for the selection call.
 
 ---
 
