@@ -19,7 +19,7 @@
  * deliverables when the first finalize closed). It starts from inputs/scope-first.yaml with
  * inputs/gbp-profiles.yaml over facts/gbp-profiles.yaml. The prep gate must print THIN_READ
  * /bed-bugs (step prep-gate, exit 1); the THIN_READ problems are answered good enough
- * (step accept-thin) and the prep attempt is rechecked (step prep-close). After the first finalize,
+ * (step accept-thin) and prep closes through advance-phase.ts (step prep-close). After the first finalize,
  * inputs/scope.yaml becomes the page plan, the evidence scripts and plan-units.ts rerun, the new
  * read units join through batch-lane.ts reconcile --add (step reconcile-add), are dispatched and
  * synced with --units (step sync-units), and wireframing-finalize reruns (step finalize-rerun).
@@ -303,65 +303,36 @@ async function prep(run: Run): Promise<void> {
 
 interface TriageEntry {
   problem_id: string;
-  kind: string;
-  location: string;
   obligation: string;
   phase: string;
   evidence: string;
   acceptable: boolean;
-  gate_attempt?: { session: string; window_key: string; opened_at: number };
 }
 
 const ACCEPTANCE = '.claude/workflow/scripts/record-residue-acceptance.ts';
-const CLOSED = /^(completed|verified;)/;
 
-function triageReport(run: Run): { stdout: string; problems: TriageEntry[] } {
-  const printed = spawnBun(run.consumer, [ACCEPTANCE, '--print-report']);
-  if (printed.status !== 0) fail('record-residue-acceptance --print-report exited ' + printed.status + ': ' + printed.stdout + printed.stderr);
-  return { stdout: printed.stdout, problems: JSON.parse(printed.stdout) as TriageEntry[] };
-}
-
-// THIN_READ problems are leftover (the prep log's residue) or checker (the gate run) problems. The model words the log
-// line, so only the script code followed by a route is matched; a checker problem may carry it in its gate evidence.
+// THIN_READ problems are the prep gate's findings. Only the script code followed by a route is matched, never model
+// wording; a checker problem may carry the line in its gate evidence.
 const THIN_READ = /\bTHIN_READ \//;
 const thinProblems = (problems: TriageEntry[]): TriageEntry[] =>
   problems.filter((problem) => problem.acceptable && problem.phase === 'wireframing-prep' && (THIN_READ.test(problem.obligation) || THIN_READ.test(problem.evidence)));
 
-/** Answers `thin` good enough from `report` as step `name`; fails unless every answer is recorded. */
-function acceptGoodEnough(run: Run, name: string, report: string, thin: TriageEntry[]): string[] {
-  const root = run.consumer.root;
-  const reportRel = '.temp/wireframe-inputs/' + name + '-report.json';
-  const answersRel = '.temp/wireframe-inputs/' + name + '-answers.txt';
-  writeText(path.join(root, reportRel), report);
-  writeText(path.join(root, answersRel), thin.map((problem) => problem.problem_id + ': good enough').join('\n') + '\n');
-  const accepted = step(run, name, [ACCEPTANCE, '--report', reportRel, '--answers', answersRel], [0]);
-  const { recorded } = JSON.parse(accepted.stdout) as { recorded: string[] };
-  if (recorded.length !== thin.length) fail(name + ' recorded ' + recorded.length + ' of ' + thin.length + ' problems: ' + accepted.stdout);
-  return thin.map((problem) => problem.problem_id);
-}
-
-/**
- * Answers the THIN_READ prep-evidence problems good enough, then closes the prep attempt. The residue log skipped the
- * in-session gate, so the first recheck runs it (step prep-gate-run) and its THIN_READ findings are new checker problems;
- * those are answered (step accept-thin-gate) and the same recheck closes the attempt (step prep-close).
- */
+/** Answers every THIN_READ prep problem good enough (step accept-thin), then closes prep with advance-phase (step prep-close). */
 function acceptThin(run: Run): void {
-  const first = triageReport(run);
-  const thin = thinProblems(first.problems);
-  if (thin.length === 0) fail('no THIN_READ prep-evidence problem in the triage report: ' + first.stdout);
-  const unrun = first.problems.find((problem) => problem.kind === 'unknown' && problem.gate_attempt !== undefined && problem.location === 'unknown:' + SKILL + ':prep-evidence:wireframing-prep');
-  const attempt = unrun?.gate_attempt ?? fail('no unrun prep-evidence problem with a gate_attempt in the triage report: ' + first.stdout);
-  const recheck = ['.claude/hooks/scripts/recheck-completion.ts', '--step', 'wireframing-prep', '--session', attempt.session, '--window', attempt.window_key, '--opened_at', String(attempt.opened_at)];
-  const acceptedFirst = acceptGoodEnough(run, 'accept-thin', first.stdout, thin);
-  // recheck-completion exits 0 on `completed` and 1 on `verified; phase still waits on` (both close) or `unresolved`.
-  const gateRun = step(run, 'prep-gate-run', recheck, [0, 1]);
-  if (CLOSED.test(gateRun.stdout.trim())) return;
-  const second = triageReport(run);
-  const fresh = thinProblems(second.problems).filter((problem) => !acceptedFirst.includes(problem.problem_id));
-  if (fresh.length === 0) fail('prep-gate-run left the attempt open with no new THIN_READ problem: recheck: ' + gateRun.stdout + '\nreport: ' + second.stdout);
-  acceptGoodEnough(run, 'accept-thin-gate', second.stdout, fresh);
-  const close = step(run, 'prep-close', recheck, [0, 1]);
-  if (!CLOSED.test(close.stdout.trim())) fail('prep-close did not close the prep attempt: ' + close.stdout);
+  const root = run.consumer.root;
+  const printed = spawnBun(run.consumer, [ACCEPTANCE, '--print-report']);
+  if (printed.status !== 0) fail('record-residue-acceptance --print-report exited ' + printed.status + ': ' + printed.stdout + printed.stderr);
+  const thin = thinProblems(JSON.parse(printed.stdout) as TriageEntry[]);
+  if (thin.length === 0) fail('no THIN_READ prep problem in the triage report: ' + printed.stdout);
+  const reportRel = '.temp/wireframe-inputs/triage-report.json';
+  const answersRel = '.temp/wireframe-inputs/answers.txt';
+  writeText(path.join(root, reportRel), printed.stdout);
+  writeText(path.join(root, answersRel), thin.map((problem) => problem.problem_id + ': good enough').join('\n') + '\n');
+  const accepted = step(run, 'accept-thin', [ACCEPTANCE, '--report', reportRel, '--answers', answersRel], [0]);
+  const { recorded } = JSON.parse(accepted.stdout) as { recorded: string[] };
+  if (recorded.length !== thin.length) fail('accept-thin recorded ' + recorded.length + ' of ' + thin.length + ' problems: ' + accepted.stdout);
+  // advance-phase exits 0 on the advance and on the just-left no-op.
+  step(run, 'prep-close', ['.claude/workflow/scripts/advance-phase.ts', '--from', 'wireframing-prep'], [0]);
 }
 
 async function cards(run: Run): Promise<void> {
