@@ -3,54 +3,47 @@ skill: test-audit-technical-seo
 result: DONE
 status: success
 coverage: complete
-inventory:
-  - .spec/workspaces/website/deliverables/testing/seo-planning/national/meta-mapping.md
-  - .spec/workspaces/website/deliverables/testing/seo-planning/national/schema-recommendations.md
+units: []
 local_plans:
   - planning/national-meta-tag-generation
   - planning/national-schema-recommendation
 ---
 
-# Execution Log: test-audit-technical-seo, national SEO planning
+# Execution Log: test-audit-technical-seo (national SEO planning)
 
 ## Summary
 
-Planned the title, meta description, H1 and JSON-LD for both page-plan routes (`/` HOME, `/solutions/payroll-processing` SOLUTION). `check-seo-plan.ts` printed `SEO_PLAN_OK pages=2` (exit 0). `meta-plan-summary.js` reported `plan_violations: []`.
+Planned title, meta description, H1 and JSON-LD for both page-plan routes (`/` HOME, `/solutions/payroll-processing` SOLUTION) on route `planning-national`. `check-seo-plan.ts` passed with `SEO_PLAN_OK pages=2`. `meta-plan-summary.js` reported no plan violations.
 
 ## Startup
 
-- Handoff `37b91a09-32d1-4451-b499-7b06bfcb9a86`, `$schema: handoff-v1`, scope `planning`, route `planning-national`.
-- Inputs resolved: page plan, wireframes dir and business folder all exist. `read-wireframes.ts` exited 0 for both routes.
-- Route `planning-national` carries entries, so they ran in order with no local planning: `planning/national-meta-tag-generation`, then `planning/national-schema-recommendation`. `has_ecommerce` is absent, so no ecommerce subroutines ran.
+- Handoff `9cc8d20e-a3ae-4c3a-95f1-8faec2982ed8` read from `/.spec/workspaces/website/orchestrator/handoffs/seo-planning.json`, `$schema: handoff-v1`, scope `planning`.
+- Inputs resolved: page plan (2 routes), wireframes (stems `home`, `solution`, both read through `read-wireframes.ts` with exit 0), business records under `/.spec/shared/business/`.
+- Route `planning-national` carries entries, executed inline in order: `planning/national-meta-tag-generation`, then `planning/national-schema-recommendation`. `has_ecommerce` absent, so no ecommerce subroutines.
 
 ## Deliverables
 
 - `/.spec/workspaces/website/deliverables/testing/seo-planning/national/meta-mapping.md`
 - `/.spec/workspaces/website/deliverables/testing/seo-planning/national/schema-recommendations.md`
 
-| Route | Title (chars) | Description (chars) | H1 |
-|-------|---------------|---------------------|----|
-| / | Payroll Services for Small Business \| Ledgerline Payroll (56) | 155 | Payroll Services for Small Businesses |
-| /solutions/payroll-processing | Small Business Payroll Processing \| Ledgerline Payroll (54) | 157 | Payroll Processing for Small Businesses |
+| Route | Title (chars) | Description (chars) | H1 | Schema template |
+|-------|---------------|---------------------|----|-----------------|
+| / | 56 | 160 | Payroll Services for Small Businesses | HOME |
+| /solutions/payroll-processing | 59 | 158 | Payroll Processing for Small Businesses | SOLUTION |
 
 ## Decisions
 
-- Business type B2B from `facts/market.yaml#business_model`, so SOLUTION uses SoftwareApplication, not Product.
-- SoftwareApplication links the brand through `publisher`, because `brand` is not a SoftwareApplication property.
-- HOME WebSite has no SearchAction. No site search section exists in the home wireframe.
-- SOLUTION breadcrumb has two levels. The page plan has no `/solutions` hub route.
-- Target keyword for both routes is the page brief read query `payroll services for small business`.
-- Description claims come only from business records: penalty guarantee (`facts/trust.yaml#guarantees`), run frequencies and direct deposit (`solutions/payroll-processing.md`), tax filing (`solutions/payroll-tax-filing.md`). No geographic modifiers.
-- Sources: Organization and WebSite cite `business/info.md`, SoftwareApplication cites `solutions/payroll-processing.md`, WebPage and BreadcrumbList cite the `hero` section.
+- Business name `Ledgerline Payroll` and business type `B2B` come from `business/info.md` and `facts/market.yaml#business_model`. B2B selects SoftwareApplication for SOLUTION.
+- Target keyword for both routes is `payroll services for small business`, the `page_brief.evidence.read.query` of each view. Titles differ by leading subject.
+- No geographic modifiers. The NY, NJ and PA service area in `business/info.md` was left out per national scope.
+- Description claims trace to records: penalty promise (`facts/trust.yaml#guarantees`), weekly, biweekly and monthly runs with direct deposit (`solutions/payroll-processing.md`), tax filing (`solutions/payroll-tax-filing.md`).
+- WebSite carries no SearchAction because no wireframe section provides site search.
+- HOME page ids use `[site-url]` because the home URL is the current URL.
+- Inner-page breadcrumbs have two levels because the page plan has no `/solutions` page.
+- The plan declares all nine national templates. Only HOME and SOLUTION are bound. No FAQPage anywhere.
 
 ## Handoff Notes
 
 - Next skill: dev-build-astro.
-- Open tokens with no business record value: `[site-url]`, `[current-url]`, `[logo-url]`, `[social-urls]`, `[price]`. They must be supplied before build, or `offers` dropped until a price is published.
-- Both routes read the same query. The solution title leads with "payroll processing" to keep the two titles apart.
-
-```yaml
-execution_log_entry:
-  chosen_plan: ["planning/national-meta-tag-generation", "planning/national-schema-recommendation"]
-  rationale: "route planning-national entries, run in order"
-```
+- Tokens the build must fill: `site-url`, `current-url`, `logo-url`, `social-urls`, `base-price`. No business record holds a domain, logo, social profile or price amount.
+- `business-name`, `solution-name` and `solution-description` are set as route tokens in the plan.
