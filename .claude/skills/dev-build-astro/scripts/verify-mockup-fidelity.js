@@ -126,6 +126,8 @@ function extractDataSections(source, sourceLabel) {
       key,
       tag: el.tag,
       id: attrValue(el.openTag, 'id'),
+      // id={sectionId}: the root renders the composition consumer id that page-assembly passes.
+      idIsSectionId: /\sid\s*=\s*\{\s*sectionId\s*\}/.test(el.openTag),
       class: normalizeWhitespace(attrValue(el.openTag, 'class')),
       openTag: el.openTag,
       index: el.start,
@@ -255,7 +257,7 @@ function main() {
       errors.push(`Tag mismatch for "${key}": mockup <${mock.tag}> vs component <${comp.tag}> (${comp.sourceLabel})`);
     }
 
-    if ((mock.id || null) !== (comp.id || null)) {
+    if (!comp.idIsSectionId && (mock.id || null) !== (comp.id || null)) {
       errors.push(`id mismatch for "${key}": mockup id="${mock.id || ''}" vs component id="${comp.id || ''}" (${comp.sourceLabel})`);
     }
 

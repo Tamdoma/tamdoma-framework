@@ -125,6 +125,7 @@ Transform the design component HTML into an Astro component:
 4. **Markdown-typed props** declared in component-map `markdownFields` render through `md()` for block contexts and `mdInline()` for inline contexts. Helper choice is context-driven. Bare `{prop}` is reserved for plain-text props with a `// plain-text` escape comment.
 5. **Preserve scoped styles** only where Tailwind cannot express the style (animations, pseudo-elements)
 6. **Add `data-section` attributes** using the root name (strip `comp-section-`, `comp-block-`, or `comp-` prefix in that specificity order from the component ID)
+   - A section container root also renders `id={sectionId}`, copied from `kit/pattern-section-container.astro`. It replaces any literal mockup root id, so the composition consumer id that page-assembly passes lands on the root and lock fragments resolve. `data-section` stays a literal string.
 7. **Route JavaScript-emitted local asset URLs through `assetUrl()`** from `src/scripts/asset-base.js`, passing a site-root-relative path without a leading slash. The site-root-relative path comes from `site-media-map.json` `url` values (planned destinations), never a hand-derived `/images/` or `assets/` literal. Per-component mockup-prefix derivation is prohibited.
 
 ### Step 5: Handle Image Variants
@@ -171,6 +172,7 @@ Astro component files in `src/components/` organized by taxonomy category.
 - [ ] Image variants have structurally different HTML from base variants
 - [ ] OverflowContent wiring present where component map specifies it
 - [ ] `data-section` attributes match component IDs
+- [ ] Every section container root renders `id={sectionId}` per `kit/pattern-section-container.astro`, with no literal mockup root id
 - [ ] Nav shell and mobile nav instantiate the typed kit templates; nav components carry `data-nav-panel-type`/`data-nav-panel-label` markers
 - [ ] When `offer_slug` is bound, every written file sits under `src/offers/<slug>/` or `public/offers/<slug>/` and no shared dirs were touched
 - [ ] When a parent component's scoped `<style>` targets CSS classes rendered by child components, those selectors use Astro's `:global()` wrapper because scoped styles do not cross component boundaries
