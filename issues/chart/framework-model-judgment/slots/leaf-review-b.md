@@ -1,0 +1,4 @@
+# Slot B leaf review
+
+- The draft asks for a choice and reason but omits the evidence weighed. The deployed model-choice line requires all three when a next step depends on the call. Add evidence to the guidance and fixture record without checking its wording. Evidence: `/home/ivan/.akrogon/current/skills/chart-issues/assets/standing-design.md:11`; draft `judgment-unit-close/brief.md:7,15`, reviewed 2026-11-17.
+- The brief says `done` plus a non-empty output is always complete. The design itself says the evaluator also applies `domainCheck`; actual close additionally requires current revisions and cleared obligations. Qualify the statement so designers do not infer that a written output overrides those checks. Evidence: draft `judgment-unit-close/brief.md:11` and `judgment-unit-close/design.md:20`; `.claude/skills/_shared/scripts/unit-outcomes.ts:353,512,714`; `.claude/workflow/scripts/advance-phase.ts:488`, reviewed 2026-11-17.

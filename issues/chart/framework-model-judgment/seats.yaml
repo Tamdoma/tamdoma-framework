@@ -1,0 +1,20 @@
+opened: '2026-11-17T13:13:18Z'
+seats:
+  - seat: A
+    address: t1xr
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/2a6e2c2c-fbec-47a6-aedf-7cd9add6587e.jsonl
+  - seat: B
+    address: t21g
+    recipe: {harness: codex, model: gpt-6.1-terra, effort: high}
+  - seat: C
+    address: t21h
+    recipe: {harness: pi, model: meta/muse-wonder-full-1.0-contributor, effort: high}
+  - seat: D
+    address: t21j
+    recipe: {harness: claude, model: claude-fable-5-2, effort: high}
+spans:
+  - from: '2026-11-17T13:13:18Z'
+    to: '2026-11-17T13:42:06Z'

@@ -1,0 +1,6 @@
+# Slot B rebuttal
+
+- **K1:** The general claim that `done` plus a non-empty declared output is already complete is too broad. The evaluator also applies kind-specific domain checks, and close separately checks current revisions and dispatch/gate state. Keep the existing outcome as the preferred route, but prove the actual judgment artifact through the evaluator and close before ruling out any code change. Evidence: primary, `.claude/skills/_shared/scripts/unit-outcomes.ts:353,512,714` and `.claude/workflow/scripts/advance-phase.ts:488`, inspected 2026-11-17. The amended case's prep closes without a thin-read gate; it does not alone prove a general batch-unit close. Reported evidence: `issues/open/serp-wireframing/wireframe-skill-revamp/plan.md:223`, 2026-11-17.
+- **X2:** Adding a creator-text rule or quota fix as an S1 deliverable expands the chosen scope. Signpost 2a asks the map to read and report creation-path matches, plus judge checks a leaf already edits. Report or seed the matches and keep S1 focused on batch close unless the door records a new scope decision. Evidence: binding decision, `issues/chart/framework-model-judgment/forks/signposts.md:8`, 2026-11-17; primary match, `.claude/skills/meta-create-skill/subroutines/phases/whole-skill-default.md:232`, inspected 2026-11-17.
+
+All other merged points: none.
