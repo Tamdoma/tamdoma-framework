@@ -1,5 +1,0 @@
-templates:
-  SERVICE:
-    sections:
-      - name: Hero
-        section_key: hero

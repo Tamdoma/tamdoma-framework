@@ -1,7 +1,0 @@
-templates:
-  SERVICE-LOCATION:
-    sections:
-      - name: Local Service Hero
-        section_key: local-service-hero
-      - name: Service Area Proof
-        section_key: service-area-proof

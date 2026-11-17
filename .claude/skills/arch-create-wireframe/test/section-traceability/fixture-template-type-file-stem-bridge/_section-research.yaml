@@ -1,9 +1,0 @@
-templates:
-  SERVICE-LOCATION:
-    consensus_sections:
-      - name: Local Service Hero
-        section_key: local-service-hero
-    ia_gaps:
-      - name: Service Area Proof
-        section_key: service-area-proof
-    opportunity_sections: []

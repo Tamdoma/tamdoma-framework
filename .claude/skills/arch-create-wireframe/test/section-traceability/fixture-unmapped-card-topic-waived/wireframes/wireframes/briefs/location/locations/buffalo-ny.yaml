@@ -1,0 +1,68 @@
+route: /locations/buffalo-ny
+stem: location
+evidence:
+  kind: read
+  read:
+    id: buffalo-new-york-united-states--pest-control
+    query: pest control
+    place: Buffalo,New York,United States
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Open the hero section with what this visitor checks first.
+    word_ceiling: null
+  - section_id: service-intro
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--pest-control#treatment cost
+    required_topics:
+      - topic: treatment cost
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--pest-control#treatment cost
+      - topic: inspection visit
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--pest-control#treatment cost
+      - topic: safety for pets
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--pest-control#safety for pets
+    resolution_brief: Give the price range and what moves it.
+    word_ceiling: 20
+  - section_id: services-grid
+    source:
+      kind: lock
+      ref: Wasp removal service
+    required_topics:
+      - topic: Wasp removal service
+        source:
+          kind: lock
+          ref: Wasp removal service
+    resolution_brief: Say how wasp removal service is booked here.
+    word_ceiling: 20
+  - section_id: faq
+    source:
+      kind: default
+      ref: faq
+    required_topics: []
+    resolution_brief: Open the faq section with what this visitor checks first.
+    word_ceiling: null
+  - section_id: cta-banner
+    source:
+      kind: default
+      ref: cta-banner
+    required_topics: []
+    resolution_brief: Open the cta-banner section with what this visitor checks first.
+    word_ceiling: null
+prohibited_topics: []
+prohibited_sections: []
+locks:
+  - key: Wasp removal service
+    section_id: services-grid
+  - key: Termite control service
+    dropped:
+      reason: not_offered

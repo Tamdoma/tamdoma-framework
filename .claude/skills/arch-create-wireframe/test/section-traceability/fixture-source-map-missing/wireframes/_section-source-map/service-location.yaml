@@ -1,0 +1,34 @@
+stem: service-location
+template_type: SERVICE-LOCATION
+routes:
+  - /ants/buffalo-ny
+blocks: []
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: Open the hero section with what this visitor checks first.
+  - id: service-intro
+    source_tier: consensus
+    source_name: buffalo-new-york-united-states--ant-exterminator#treatment cost
+    topics:
+      - treatment cost
+      - safety for pets
+    resolution_brief: Open the service-intro section with what this visitor checks first.
+  - id: local-area
+    source_tier: client_fact
+    source_name: locations/buffalo-ny/geo-areas.md
+    topics: []
+    resolution_brief: Open the local-area section with what this visitor checks first.
+  - id: faq
+    source_tier: default
+    source_name: faq
+    topics: []
+    resolution_brief: Open the faq section with what this visitor checks first.
+  - id: cta-banner
+    source_tier: default
+    source_name: cta-banner
+    topics: []
+    resolution_brief: Open the cta-banner section with what this visitor checks first.
+omission_waivers: []

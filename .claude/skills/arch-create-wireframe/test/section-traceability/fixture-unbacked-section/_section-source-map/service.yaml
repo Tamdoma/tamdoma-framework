@@ -1,8 +1,0 @@
-sections:
-  - id: hero
-    source_tier: consensus
-    source_name: hero
-  - id: mystery-widget
-    source_tier: opportunity
-    source_name: missing-widget
-omission_waivers: []

@@ -1,0 +1,53 @@
+reads:
+  - read: buffalo-new-york-united-states--ant-exterminator
+    topics:
+      - topic: treatment cost
+        usable_page1: 4
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: safety for pets
+        usable_page1: 4
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+  - read: buffalo-new-york-united-states--pest-control
+    topics:
+      - topic: treatment cost
+        usable_page1: 5
+        usable_page2: 2
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: safety for pets
+        usable_page1: 5
+        usable_page2: 2
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Termite control service
+        usable_page1: 5
+        usable_page2: 2
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Wasp removal service
+        usable_page1: 5
+        usable_page2: 2
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false

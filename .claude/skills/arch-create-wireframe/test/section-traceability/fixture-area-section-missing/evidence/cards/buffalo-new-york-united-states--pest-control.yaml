@@ -1,0 +1,23 @@
+read: buffalo-new-york-united-states--pest-control
+topics:
+  - topic: treatment cost
+    heading_ids:
+      - 2d9d0f0c9c0d4ef3.1
+    resolution_brief: Give the price range and what moves it.
+    required_topics:
+      - inspection visit
+  - topic: safety for pets
+    heading_ids:
+      - 2d9d0f0c9c0d4ef3.1
+    resolution_brief: Say whether the treatment is safe around pets.
+    required_topics: []
+  - topic: Termite control service
+    heading_ids:
+      - 2d9d0f0c9c0d4ef3.1
+    resolution_brief: Say how termite control service is booked here.
+    required_topics: []
+  - topic: Wasp removal service
+    heading_ids:
+      - 2d9d0f0c9c0d4ef3.1
+    resolution_brief: Say how wasp removal service is booked here.
+    required_topics: []

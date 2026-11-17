@@ -1,7 +1,0 @@
-templates:
-  SERVICE:
-    sections:
-      - name: Hero
-        section_key: hero
-      - name: FAQ
-        section_key: faq

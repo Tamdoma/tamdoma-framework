@@ -1,0 +1,13 @@
+read: buffalo-new-york-united-states--ant-exterminator
+topics:
+  - topic: treatment cost
+    heading_ids:
+      - 2277fbde090784c6.1
+    resolution_brief: Give the price range and what moves it.
+    required_topics:
+      - inspection visit
+  - topic: safety for pets
+    heading_ids:
+      - 2277fbde090784c6.1
+    resolution_brief: Say whether the treatment is safe around pets.
+    required_topics: []
