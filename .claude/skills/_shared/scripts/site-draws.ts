@@ -50,7 +50,6 @@ import { CONTACT_FIELD_PROFILES, contactPairs, type ContactPair, type PageKind, 
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { networkLiveStatus } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
 import type { NetworkLedger, SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { loadPoolSmellBans } from './pool-smell';
 import {
   assignPersonaCell,
   assertAboutTitleCatalog,
@@ -462,7 +461,6 @@ export interface SiteIdeaContext {
   snapshotSlugs: Set<string>;
   collisionTitles: Map<string, string>;
   collisionSlugs: Map<string, string>;
-  bans: ReturnType<typeof loadPoolSmellBans>;
 }
 
 // Verbatim from network-plan.ts: each unplanned new_article keeps its authored
@@ -529,7 +527,7 @@ export function resolveSiteIdeas(ctx: SiteIdeaContext): IdeaDecision[] {
         group: idea.group ?? '',
         page_kind: idea.page_kind === 'article' ? 'article' : 'topic_hub',
         route_key: 'default'
-      }, ctx.bans);
+      });
     } catch (error) {
       if (!(error instanceof PageRecordError)) throw error;
       collision = error.detail;
@@ -820,7 +818,6 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       if (!collisionSlugs.has(page.slug)) collisionSlugs.set(page.slug, holder);
     }
   }
-  const bans = loadPoolSmellBans();
   const rules = JSON.parse(readFileSync(join(sitemapSkillData, 'parent-child-rules.json'), 'utf8')) as ParentChildRules;
   // plan D8: a present drip-proposal.json binds appended pages through the open
   // cycle's per-site suggestions_sha256; absent, the digest draw stays in charge.
@@ -1231,8 +1228,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
             drawnSlugs: new Set(drawnSitemap.pages.map((page) => page.slug)),
             snapshotSlugs,
             collisionTitles,
-            collisionSlugs,
-            bans
+            collisionSlugs
           });
           ledgerView = applyIdeaDecisions(ledgerView, cycleEntry.cycle_id, siteId, decisions);
           simLedger = ledgerView;

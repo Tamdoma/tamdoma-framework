@@ -33,7 +33,7 @@ import {
   type PersonaCell
 } from '../../arch-define-entity/scripts/generate-persona';
 import { requiredPoolCounts, URL_SLUG_POOL_KINDS, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
-import { loadPoolSmellBans, poolCopyGroupsFromData, smellPoolValues } from '../../_shared/scripts/pool-smell';
+import { isBlockingSmell, loadPoolSmellBans, poolCopyGroupsFromData, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import {
   assertValidPageRecord,
   type PageRecord,
@@ -105,6 +105,12 @@ interface CitationEntry {
   probe: ProbeEntry;
 }
 
+interface ChoiceRecord {
+  choice: 'keep' | 'rewrite';
+  reason: string;
+  evidence: string;
+}
+
 interface ObservationsFile {
   network_id: string;
   name_topics: SourcedString[];
@@ -115,6 +121,7 @@ interface ObservationsFile {
   qa_geo_scopes: GeoEntry[];
   page_records: PageRecordObservation[];
   citations: CitationEntry[];
+  choices?: ChoiceRecord[];
 }
 
 interface ConfigSite {
@@ -159,9 +166,13 @@ export class HaltError extends Error {
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const RECORD_PAGE_KINDS = ['article', 'topic_hub', 'topn_list', 'comparison'] as const;
+// research-counts: the group minimums have no source; a thin group prints
+// POOLS_EVIDENCE for the research session instead of halting.
 const GROUP_MINIMUMS = { article: { parent: 'topic_hub', min: 3 }, comparison: { parent: 'topn_list', min: 2 } } as const;
 // Plan D4: fetched-title substrings split into bot-check pages and error pages;
-// match is case-insensitive and reports the constant token.
+// match is case-insensitive and reports the constant token. http-status,
+// bot-check and empty-title rejections halt; error-page hits print as
+// POOLS_EVIDENCE for the research session.
 const BOT_CHECK_TOKENS = ['attention required', 'just a moment', 'verify you are human', 'checking your browser'];
 export const ERROR_PAGE_TOKENS = ['access denied', 'forbidden', 'not found', 'page not found', '403', '404'];
 
@@ -180,10 +191,17 @@ function citationRejection(citation: CitationEntry): string | undefined {
   return undefined;
 }
 
-function assertCitationsAccepted(observations: ObservationsFile): void {
-  const rejected = observations.citations
-    .map((citation) => ({ citation, reason: citationRejection(citation) }))
-    .filter((entry): entry is { citation: CitationEntry; reason: string } => entry.reason !== undefined);
+function assertCitationsAccepted(observations: ObservationsFile, evidence?: (line: string) => void): void {
+  const rejected: Array<{ citation: CitationEntry; reason: string }> = [];
+  for (const citation of observations.citations) {
+    const reason = citationRejection(citation);
+    if (reason === undefined) continue;
+    if (reason.startsWith('error-page:')) {
+      evidence?.(`POOLS_EVIDENCE citation ${citation.url} -> ${reason}\n`);
+    } else {
+      rejected.push({ citation, reason });
+    }
+  }
   if (rejected.length > 0) {
     throw new HaltError(
       'POOLS_SOURCE_REJECTED',
@@ -413,14 +431,15 @@ function checkObservationsNonEmpty(observations: ObservationsFile): void {
 
 // The page-records stock after appending additions to existing (frozen)
 // records: each addition gets the value checks, the merged set the slug and
-// title uniqueness and group minimums. Existing records pass through as frozen.
-function checkedPageRecords(existing: PageRecord[], additions: PageRecordObservation[]): PageRecord[] {
+// title uniqueness and group minimums. Existing records pass through as
+// frozen. A pattern hit on a record title or slug is evidence at the
+// aggregate smell gate, not a per-record halt (research-counts V7).
+function checkedPageRecords(existing: PageRecord[], additions: PageRecordObservation[], evidence?: (line: string) => void): PageRecord[] {
   const entryError = (entry: string, rule: string): never => schemaInvalid(`${entry}: ${rule}`);
-  const bans = loadPoolSmellBans();
   const records: PageRecord[] = [...existing];
   for (const entry of additions) {
     try {
-      assertValidPageRecord({ ...entry, record_id: entry.slug }, bans);
+      assertValidPageRecord({ ...entry, record_id: entry.slug });
     } catch (error) {
       entryError('page_records ' + (error as PageRecordError).detail, 'record value check failed');
     }
@@ -469,13 +488,13 @@ function checkedPageRecords(existing: PageRecord[], additions: PageRecordObserva
     }
     for (const group of parents) {
       const have = children.get(group)?.count ?? 0;
-      if (have < min) entryError(`page_records ${group}`, `group ${group} has ${have} ${childKind} records below minimum ${min}`);
+      if (have < min) evidence?.(`POOLS_EVIDENCE page-records group ${group} has ${have} ${childKind} records below minimum ${min}\n`);
     }
   }
   return records;
 }
 
-function buildFiles(observations: ObservationsFile, outputDir: string, niche: string): Map<string, PoolFile> {
+function buildFiles(observations: ObservationsFile, outputDir: string, niche: string, evidence?: (line: string) => void): Map<string, PoolFile> {
   const files = new Map<string, PoolFile>();
   const poolsDir = join(outputDir, 'pools');
   const entryError = (entry: string, rule: string): never => schemaInvalid(`${entry}: ${rule}`);
@@ -597,7 +616,7 @@ function buildFiles(observations: ObservationsFile, outputDir: string, niche: st
   geoFile('neighborhoods', 'neighborhoods', 'neighborhoods', geoGroups(observations.neighborhoods));
   geoFile('qa-geo-scopes', 'qa-geo-scopes', 'scopes', geoGroups(observations.qa_geo_scopes));
 
-  const records = checkedPageRecords([], observations.page_records);
+  const records = checkedPageRecords([], observations.page_records, evidence);
   const recordsPath = join(poolsDir, 'page-records.json');
   files.set(recordsPath, {
     path: recordsPath,
@@ -699,13 +718,18 @@ function checkPoolFile(file: PoolFile, code: 'POOLS_SCHEMA_INVALID' | 'FROZEN_PO
   }
 }
 
-function assertPoolsSmellClean(files: PoolFile[], outputDir: string): void {
+// The first blocking finding (an exact duplicate) halts; every other finding
+// prints POOL_SMELL_EVIDENCE for the pool research session.
+function assertPoolsSmellClean(files: PoolFile[], outputDir: string, evidence?: (line: string) => void): void {
   const bans = loadPoolSmellBans();
   for (const file of files) {
+    const relpath = relative(outputDir, file.path);
     for (const group of poolCopyGroupsFromData(file.body)) {
-      const failures = smellPoolValues(group.values, bans);
-      if (failures.length > 0) {
-        throw new HaltError('POOL_SMELL_FAILED', relative(outputDir, file.path) + ': ' + group.field + ': ' + failures[0]);
+      for (const reason of smellPoolValues(group.values, bans)) {
+        if (isBlockingSmell(reason)) {
+          throw new HaltError('POOL_SMELL_FAILED', relpath + ': ' + group.field + ': ' + reason);
+        }
+        evidence?.('POOL_SMELL_EVIDENCE ' + relpath + ': ' + group.field + ': ' + reason + '\n');
       }
     }
   }
@@ -956,7 +980,7 @@ async function runCheck(
       );
     }
   }
-  assertPoolsSmellClean(checked, outputDir);
+  assertPoolsSmellClean(checked, outputDir, stdout);
   const gate = await parityGate({ mode: 'check', configRaw, networkConfig, outputDir, artifactRoot: dirname(outputDir), ledgerPath, pages, stdout });
   if (gate !== 0) return gate;
   stdout(`OK ${expected.size} files pass\n`);
@@ -983,7 +1007,7 @@ async function runRecordedCheck(
   }
   const poolFile = readPoolFile(citationsPath, def);
   checkPoolFile(poolFile, 'FROZEN_POOLS_INVALID');
-  assertPoolsSmellClean([poolFile], outputDir);
+  assertPoolsSmellClean([poolFile], outputDir, stdout);
   const gate = await parityGate({ mode: 'check', configRaw, networkConfig, outputDir, artifactRoot: dirname(outputDir), ledgerPath, pages, stdout });
   if (gate !== 0) return gate;
   stdout('OK 1 files pass\n');
@@ -1000,7 +1024,7 @@ function runRecordedBuild(
   stdout: (chunk: string) => void
 ): number {
   const citationsPath = join(outputDir, 'citations.json');
-  const merged = mergedCitations(observations, outputDir);
+  const merged = mergedCitations(observations, outputDir, stdout);
   if (merged === null) {
     stdout('citations.json unchanged: no new citations\n');
     return 0;
@@ -1014,13 +1038,13 @@ function runRecordedBuild(
 
 // The frozen citations.json with accepted new citation observations
 // appended, checked; null when every observed citation is already frozen.
-function mergedCitations(observations: ObservationsFile, outputDir: string): PoolFile | null {
+function mergedCitations(observations: ObservationsFile, outputDir: string, evidence?: (line: string) => void): PoolFile | null {
   const citationsPath = join(outputDir, 'citations.json');
   const frozen = readPoolFile(citationsPath, { path: citationsPath, need: 0, kind: 'citations', label: 'citations.json' });
   checkPoolFile(frozen, 'FROZEN_POOLS_INVALID');
   const frozenUrls = new Set((frozen.body.citations as Array<{ url: string }>).map((entry) => entry.url.toLowerCase()));
   const fresh = observations.citations.filter((entry) => !frozenUrls.has(entry.url.toLowerCase()));
-  assertCitationsAccepted({ ...observations, citations: fresh });
+  assertCitationsAccepted({ ...observations, citations: fresh }, evidence);
   if (fresh.length === 0) return null;
   const added = citationsPoolFile(outputDir, fresh);
   const merged: PoolFile = {
@@ -1036,7 +1060,7 @@ function mergedCitations(observations: ObservationsFile, outputDir: string): Poo
     }
   };
   checkPoolFile(merged, 'POOLS_SCHEMA_INVALID');
-  assertPoolsSmellClean([merged], outputDir);
+  assertPoolsSmellClean([merged], outputDir, evidence);
   return merged;
 }
 
@@ -1222,7 +1246,7 @@ async function runProspectiveBuild(
   const changedBodies: Record<StockName, JsonObject | null> = {
     'page-records.json': records.additions.length === 0 ? null : {
       ...frozen['page-records.json'],
-      records: checkedPageRecords(frozenRecords, records.additions) as unknown as JsonValue,
+      records: checkedPageRecords(frozenRecords, records.additions, stdout) as unknown as JsonValue,
       sources: [...new Set([...(frozen['page-records.json'].sources as string[]), ...sourcesOf(records.additions)])]
     },
     'qa-topics.json': appended('qa-topics.json', topics.additions.map((entry) => entry.value), sourcesOf(topics.additions)),
@@ -1237,14 +1261,14 @@ async function runProspectiveBuild(
     return [{ path: join(poolsDir, name), def, arrayKey, itemSourced: false, label: name, body }];
   });
   for (const file of changed) checkPoolFile(file, 'POOLS_SCHEMA_INVALID');
-  assertPoolsSmellClean(changed, args.outputDir);
+  assertPoolsSmellClean(changed, args.outputDir, stdout);
   const stock = Object.fromEntries(STOCK_NAMES.map((name) => {
     const body = changedBodies[name];
     return [name, body === null ? { bytes: frozenBytes[name], body: frozen[name] } : { bytes: stableJsonForHash(body as JsonValue), body }];
   })) as StagedStock;
   // The forecast-era fixtures carry no citation observations; then the
   // frozen citations.json is neither read nor written.
-  const citations = observations.citations.length === 0 ? null : mergedCitations(observations, args.outputDir);
+  const citations = observations.citations.length === 0 ? null : mergedCitations(observations, args.outputDir, stdout);
 
   for (const line of [...records.lines, ...topics.lines, ...questions.lines]) stdout(line);
   if (args.ownership === undefined) {
@@ -1313,6 +1337,9 @@ export async function main(
 
     const observations = readJsonFile(args.observations ?? '');
     validateObservations(observations);
+    if (observations.choices !== undefined) {
+      stdout(`POOLS_EVIDENCE decisions recorded: ${observations.choices.length}\n`);
+    }
     if (observations.network_id !== config.network_id) {
       schemaInvalid(`observations network_id ${observations.network_id} does not match config ${config.network_id}`);
     }
@@ -1330,8 +1357,8 @@ export async function main(
       }
       return runRecordedBuild(observations, args.outputDir, stdout);
     }
-    assertCitationsAccepted(observations);
-    const files = buildFiles(observations, args.outputDir, config.client.industry);
+    assertCitationsAccepted(observations, stdout);
+    const files = buildFiles(observations, args.outputDir, config.client.industry, stdout);
 
     for (const file of files.values()) {
       checkPoolFile(file, 'POOLS_SCHEMA_INVALID');
@@ -1347,7 +1374,7 @@ export async function main(
       }
     }
 
-    assertPoolsSmellClean([...files.values()], args.outputDir);
+    assertPoolsSmellClean([...files.values()], args.outputDir, stdout);
     // buildFiles always stages the three stock files.
     const staged = Object.fromEntries(STOCK_NAMES.map((name) => {
       const body = (files.get(join(args.outputDir, 'pools', name)) as PoolFile).body;

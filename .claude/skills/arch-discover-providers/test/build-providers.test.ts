@@ -497,11 +497,39 @@ describe("halts", () => {
   test("under-min_providers geography halts PROVIDER_SEARCH_INSUFFICIENT naming city and count", () => {
     const dir = tempDir();
     try {
-      const result = runCli(baseArgv("observations-under-min.json", dir));
+      const result = runCli(baseArgv("observations-under-min.json", dir, ["--min-providers", "12"]));
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: PROVIDER_SEARCH_INSUFFICIENT:");
       expect(result.stderr).toContain("Austin");
       expect(result.stderr).toContain("3");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // satellite-research-counts: the provider minimum has no source; without an
+  // explicit --min-providers flag the build does not halt on the count, but a
+  // review city still must carry its client observation (B-F1).
+  test("no --min-providers flag builds under-count cities without halting", () => {
+    const dir = tempDir();
+    try {
+      const result = runCli(baseArgv("observations-below-min.json", dir));
+      expect(result.code, result.stderr).toBe(0);
+      const file = readJson<ProvidersFile>(join(dir, "providers.json"));
+      expect(file.geographies.map((geography) => geography.target_city).sort()).toEqual(["Austin", "Denver"]);
+      expect(result.stderr).not.toContain("PROVIDER_SEARCH_INSUFFICIENT");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("no --min-providers flag still fails a review city missing its client observation", () => {
+    const dir = tempDir();
+    try {
+      const result = runCli(baseArgv("observations-under-min.json", dir));
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT: PROVIDERS_SCHEMA_INVALID:");
+      expect(result.stderr).toContain("Denver");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

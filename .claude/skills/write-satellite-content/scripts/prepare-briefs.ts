@@ -80,7 +80,7 @@ import {
   unitStatus,
 } from '../../_shared/scripts/unit-outcomes';
 import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
-import { scanPools, formatFailure } from '../../_shared/scripts/pool-smell';
+import { scanPools, formatFailure, isBlockingSmell } from '../../_shared/scripts/pool-smell';
 import { readPlanCitations } from '../../_shared/scripts/site-draws';
 
 const UNITS_PER_BATCH = 8;
@@ -656,7 +656,8 @@ function captureStdio(fn: () => number): { code: number; stdout: string; stderr:
 }
 
 // Runs pool-smell's scanPools in-process per unique geography, collecting one
-// formatted line per failure; the caller decides whether to print and stop.
+// POOL_SMELL_FAILED line per blocking finding; pattern and repetition evidence
+// is filtered out here, and the caller decides whether to print and stop.
 function smellFailures(artifactRoot: string, sites: string[], siteGeos: Map<string, { city: string; region: string; country: string }>, providersPath: string): string[] {
   const seen = new Set<string>();
   const failures: string[] = [];
@@ -666,7 +667,7 @@ function smellFailures(artifactRoot: string, sites: string[], siteGeos: Map<stri
     const key = geo.city + '|' + geo.region + '|' + geo.country;
     if (seen.has(key)) continue;
     seen.add(key);
-    for (const failure of scanPools(networkPoolPaths(artifactRoot, geo), providersPath)) {
+    for (const failure of scanPools(networkPoolPaths(artifactRoot, geo), providersPath).filter((f) => isBlockingSmell(f.reason))) {
       failures.push(formatFailure(failure));
     }
   }

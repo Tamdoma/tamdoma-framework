@@ -23,8 +23,7 @@ inputs:
   optional:
     - key: min_providers
       type: integer
-      default: 12
-      description: "Minimum providers per review city, counting the client."
+      description: "Minimum providers per review city, counting the client. Optional with no default; the build halts below it only when provided."
     - key: operator_ranking
       type: object
       description: "Operator-supplied ranking override: criterion, label, direction, and one evidence entry per provider in every geography"
@@ -116,7 +115,7 @@ Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$s
 
 ## Input Rules
 
-Required inputs are `network_config_path` and `output_path`. Optional inputs are `min_providers` (default 12) and `operator_ranking`. Do not search for missing inputs, invent provider records or pool values, or adjust ranking inputs; pass `min_providers` and `operator_ranking` through to the provider script unchanged. The pools path takes no extra inputs and the research path plus scripts import no Anthropic SDK or API adapter.
+Required inputs are `network_config_path` and `output_path`. Optional inputs are `min_providers` (no default; the per-city count halt applies only when provided) and `operator_ranking`. Do not search for missing inputs, invent provider records or pool values, or adjust ranking inputs; pass `min_providers` and `operator_ranking` through to the provider script unchanged. The pools path takes no extra inputs and the research path plus scripts import no Anthropic SDK or API adapter.
 
 ## Process
 
@@ -156,7 +155,7 @@ Before completing, verify:
 - All required inputs were present and resolved from the handoff.
 - Provider WebSearch plus the headed-blepsis Maps read ran only when at least one `review_or_comparison` site exists; pools WebSearch ran after an EMPTY preflight or for a requested recorded-network citation refresh, which gathers citations only and runs no provider steps.
 - Every observation field and fact carries `source_url` and `observed_at`; no value was invented.
-- Each review city has at least `min_providers` observations including exactly one client record.
+- When `min_providers` is provided, each review city has at least `min_providers` observations including exactly one client record.
 - `min_providers` and `operator_ranking` reached the script unchanged.
 - Any script halt was surfaced verbatim with its code, detail, and any comparison table.
 - `provider-observations.json` and `providers.json` exist under `output_path`.

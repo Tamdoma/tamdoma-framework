@@ -93,7 +93,7 @@ export interface OperatorRanking {
 }
 
 export interface BuildOptions {
-  minProviders: number;
+  minProviders?: number;
   operatorRanking?: OperatorRanking;
 }
 
@@ -417,7 +417,7 @@ export function buildProviders(observations: unknown, config: unknown, opts: Bui
   }
   for (const city of reviewCities) {
     const found = byCity.get(city)?.length ?? 0;
-    if (found < opts.minProviders) {
+    if (opts.minProviders !== undefined && found < opts.minProviders) {
       throw new HaltError(
         'PROVIDER_SEARCH_INSUFFICIENT',
         `${city}: ${found} providers found, below min_providers ${opts.minProviders}`
@@ -449,7 +449,7 @@ interface CliArgs {
   networkConfig: string;
   observations: string;
   outputDir: string;
-  minProviders: number;
+  minProviders?: number;
   check: boolean;
   operatorRanking?: string;
 }
@@ -475,8 +475,8 @@ function parseArgs(argv: string[]): CliArgs {
   for (const flag of required) {
     if (!flags.has(flag)) throw new Error(`missing required flag ${flag}`);
   }
-  const minProviders = flags.has('--min-providers') ? Number(flags.get('--min-providers')) : 12;
-  if (!Number.isInteger(minProviders) || minProviders < 1) {
+  const minProviders = flags.has('--min-providers') ? Number(flags.get('--min-providers')) : undefined;
+  if (minProviders !== undefined && (!Number.isInteger(minProviders) || minProviders < 1)) {
     throw new Error('--min-providers must be a positive integer');
   }
   const defaultRankingPath: string = join(flags.get('--output-dir') ?? '', 'operator-ranking.json');
@@ -486,7 +486,7 @@ function parseArgs(argv: string[]): CliArgs {
     networkConfig: flags.get('--network-config') ?? '',
     observations: flags.get('--observations') ?? '',
     outputDir: flags.get('--output-dir') ?? '',
-    minProviders,
+    ...(minProviders === undefined ? {} : { minProviders }),
     check,
     ...(operatorRanking === undefined ? {} : { operatorRanking })
   };

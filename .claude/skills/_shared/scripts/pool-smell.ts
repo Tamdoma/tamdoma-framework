@@ -1,12 +1,15 @@
 #!/usr/bin/env bun
 // One pool smell gate for every text-bearing pool derived from a PoolPaths,
-// plus the providers file. Empty result means clean. The phrase key is the
-// first five non-numeric word tokens; only copy fields are keyed, never
-// source URLs or other provenance fields.
+// plus the providers file. An exact duplicate is a blocking finding and
+// halts; phrase-pattern hits and the repetition share are printed evidence
+// for the pool research session. The phrase key is the first five
+// non-numeric word tokens; only copy fields are keyed, never source URLs or
+// other provenance fields.
 //
 // Usage: pool-smell.ts <pool-paths-json> <providers-path>
-// Prints one 'POOL_SMELL_FAILED <pool>: <reason>' line per failure; exit 0
-// when clean, 1 on failures, 2 on usage error.
+// Prints 'POOL_SMELL_FAILED <pool>: <reason>' per blocking finding and
+// 'POOL_SMELL_EVIDENCE <pool>: <reason>' per evidence finding; exit 0 when
+// no blocking finding exists, 1 on blocking findings, 2 on usage error.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -133,8 +136,12 @@ export function smellPoolValues(values: string[], bans: BanFile): string[] {
   return [...new Set(failures)];
 }
 
+export function isBlockingSmell(reason: string): boolean {
+  return reason.includes('duplicate pool phrase:');
+}
+
 export function formatFailure(failure: PoolSmellFailure): string {
-  return 'POOL_SMELL_FAILED ' + failure.pool + ': ' + failure.reason;
+  return (isBlockingSmell(failure.reason) ? 'POOL_SMELL_FAILED ' : 'POOL_SMELL_EVIDENCE ') + failure.pool + ': ' + failure.reason;
 }
 
 export function scanPools(poolPaths: PoolPaths, providersPath: string): PoolSmellFailure[] {
@@ -165,5 +172,5 @@ if (import.meta.main) {
   const poolPaths = JSON.parse(fs.readFileSync(argv[0], 'utf8')) as PoolPaths;
   const failures = scanPools(poolPaths, argv[1]);
   for (const failure of failures) console.log(formatFailure(failure));
-  process.exit(failures.length === 0 ? 0 : 1);
+  process.exit(failures.some((f) => isBlockingSmell(f.reason)) ? 1 : 0);
 }

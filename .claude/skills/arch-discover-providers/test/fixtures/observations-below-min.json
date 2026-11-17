@@ -1,0 +1,169 @@
+{
+  "network_id": "acme-plumbing-2026-q3",
+  "observations": [
+    {
+      "target_city": "Austin",
+      "name": "Acme Plumbing",
+      "website": {
+        "value": "https://www.acme-plumbing.example.com",
+        "source_url": "https://maps.example.com/acme-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/acme-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.9,
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 412,
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Acme Plumbing offers same-day service in Austin.",
+          "source_url": "https://www.acme-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
+    },
+    {
+      "target_city": "Austin",
+      "name": "Austin Pro Plumbers",
+      "website": {
+        "value": "https://www.austin-pro-plumbers.example.com",
+        "source_url": "https://maps.example.com/austin-pro-plumbers",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/austin-pro-plumbers",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.8,
+        "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 388,
+        "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Austin Pro Plumbers offers same-day service in Austin.",
+          "source_url": "https://www.austin-pro-plumbers.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
+    },
+    {
+      "target_city": "Austin",
+      "name": "Capital City Plumbing",
+      "website": {
+        "value": "https://www.capital-city-plumbing.example.com",
+        "source_url": "https://maps.example.com/capital-city-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/capital-city-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.7,
+        "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 301,
+        "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Capital City Plumbing offers same-day service in Austin.",
+          "source_url": "https://www.capital-city-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+        "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
+    },
+    {
+      "target_city": "Denver",
+      "name": "Acme Plumbing",
+      "website": {
+        "value": "https://www.acme-plumbing.example.com/denver",
+        "source_url": "https://maps.example.com/acme-plumbing-denver",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/acme-plumbing-denver",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.8,
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 87,
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Acme Plumbing serves Denver.",
+          "source_url": "https://www.acme-plumbing.example.com/denver",
+          "observed_at": "2026-09-22"
+        }
+      ],
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+        "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+        "observed_at": "2026-09-22"
+      },
+      "maps_read": {
+        "url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+        "observed_at": "2026-09-22",
+        "outcome": "profile"
+      }
+    }
+  ]
+}

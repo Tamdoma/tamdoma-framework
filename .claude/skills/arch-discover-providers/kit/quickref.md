@@ -7,7 +7,7 @@ skill: arch-discover-providers
 
 ## Invocation
 
-One handoff JSON path as `$ARGUMENTS`. Required inputs: `network_config_path` (the satellite-network config) and `output_path` (the `00-network` directory). Optional: `min_providers` (integer, default 12, per city, counting the client) and `operator_ranking` (`{criterion, label, direction, evidence}`, one evidence entry per provider in every geography). Pools and citations take no extra inputs.
+One handoff JSON path as `$ARGUMENTS`. Required inputs: `network_config_path` (the satellite-network config) and `output_path` (the `00-network` directory). Optional: `min_providers` (integer, optional with no default; per city, counting the client; the build halts below it only when provided) and `operator_ranking` (`{criterion, label, direction, evidence}`, one evidence entry per provider in every geography). Pools and citations take no extra inputs.
 
 ## Flow
 
@@ -63,7 +63,7 @@ All build halts print `HALT: <CODE>: <detail>` on stderr from the script; the Ma
 |---|---|
 | `PROVIDER_MAPS_READ_FAILED` | The headed Maps read could not complete — launch or page failure, ambiguous identity, consent/captcha/timeout/blocked view; detail names provider, city, URL, operation, and repair |
 | `CLIENT_NOT_RANKABLE` | Client missing or has no value under the ranking criterion (or missing from override evidence); a comparison table prints on stdout |
-| `PROVIDER_SEARCH_INSUFFICIENT` | A review city has fewer than `min_providers` observations |
+| `PROVIDER_SEARCH_INSUFFICIENT` | A review city has fewer than `min_providers` observations; only fires when `--min-providers` was passed |
 | `PROVIDERS_SCHEMA_INVALID` | Observations, config, or output fails schema or invariant validation |
 | `PROVIDER_MAPS_READ_MISSING` | A review-city observation carries no `maps_read` record; detail names city and provider |
 | `PROVIDER_MAPS_READ_INVALID` | The record exists but its fields contradict the outcome — off-form `profile` url, `source_url` off the read url, null under `profile`, non-null under `no_listing` |

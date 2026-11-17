@@ -5,14 +5,6 @@ import {
   RESERVED_SLUGS,
   type PageRecord
 } from '../lib/page-records';
-import type { BanFile } from '../../../../skills/_shared/scripts/pool-smell';
-
-const bans: BanFile = {
-  phrase_patterns: ['^top-[0-9]+'],
-  phrase_repetition_threshold: 0.05
-};
-
-const cleanBans: BanFile = { phrase_patterns: [], phrase_repetition_threshold: 1 };
 
 function record(patch: Partial<PageRecord>): PageRecord {
   return {
@@ -29,7 +21,7 @@ function record(patch: Partial<PageRecord>): PageRecord {
 
 function recordError(patch: Partial<PageRecord>): PageRecordError {
   try {
-    assertValidPageRecord(record(patch), bans);
+    assertValidPageRecord(record(patch));
   } catch (error) {
     if (error instanceof PageRecordError) return error;
     throw error;
@@ -39,7 +31,7 @@ function recordError(patch: Partial<PageRecord>): PageRecordError {
 
 describe('assertValidPageRecord', () => {
   test('accepts a well-formed record', () => {
-    expect(() => assertValidPageRecord(record({}), bans)).not.toThrow();
+    expect(() => assertValidPageRecord(record({}))).not.toThrow();
   });
 
   test('rejects an empty subject', () => {
@@ -61,15 +53,14 @@ describe('assertValidPageRecord', () => {
     }
   });
 
-  test('rejects a smell-banned slug', () => {
-    expect(recordError({ slug: 'top-7-water-heaters' }).detail).toContain('formulaic');
+  // satellite-research-counts: phrase-pattern hits are evidence at the
+  // aggregate gate, not a per-record rejection.
+  test('accepts a smell-matching slug and title as evidence-only', () => {
+    expect(() => assertValidPageRecord(record({ slug: 'top-7-water-heaters' }))).not.toThrow();
+    expect(() => assertValidPageRecord(record({ title: 'Top 7 Delve Tricks' }))).not.toThrow();
   });
 
   test('reserved set stays byte-identical to the sitemap source', () => {
     expect([...RESERVED_SLUGS]).toEqual(['home', 'index', 'admin', 'wp-admin', 'api', 'sitemap', 'robots', 'feed', 'rss']);
-  });
-
-  test('empty ban file rejects nothing by smell', () => {
-    expect(() => assertValidPageRecord(record({ title: 'Top 7 Delve Tricks' }), cleanBans)).not.toThrow();
   });
 });

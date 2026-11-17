@@ -426,6 +426,32 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
     }
   }
 
+  // research-counts: patterns and group counts print evidence on stdout and
+  // the build exits 0.
+  async function expectEvidence(mutate: (doc: ObsDoc) => void, expected: { matches: RegExp[] }): Promise<void> {
+    const dir = mkdtempSync(join(tmpdir(), 'page-records-ev-'));
+    try {
+      const doc = structuredClone(readJson<ObsDoc>(OBS_PATH));
+      mutate(doc);
+      writeFileSync(join(dir, 'observations.json'), JSON.stringify(doc));
+      let stdout = '';
+      let stderr = '';
+      const code = await buildPoolsMain(
+        [
+          '--network-config', CONFIG_PATH,
+          '--observations', join(dir, 'observations.json'),
+          '--output-dir', join(dir, '00-network')
+        ],
+        (chunk) => { stdout += chunk; },
+        (chunk) => { stderr += chunk; }
+      );
+      expect(code, 'expected exit 0, stderr: ' + stderr).toBe(0);
+      for (const match of expected.matches) expect(stdout).toMatch(match);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
   test('dangling article group names the child slug and group', async () => {
     await expectHalt((doc) => {
       doc.page_records.push({
@@ -441,10 +467,12 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
     }, { code: 'POOLS_SCHEMA_INVALID', matches: [/record title duplicates/i] });
   });
 
-  test('formulaic record title halts POOLS_SCHEMA_INVALID', async () => {
-    await expectHalt((doc) => {
+  // satellite-research-counts: a pattern hit on a record title is evidence at
+  // the aggregate gate (V7 P14), not a per-record halt.
+  test('formulaic record title builds with the hit printed as evidence', async () => {
+    await expectEvidence((doc) => {
       doc.page_records[0].title = 'Top 7 Water Heaters';
-    }, { code: 'POOLS_SCHEMA_INVALID', matches: [/formulaic pattern: Top 7 Water Heaters/] });
+    }, { matches: [/POOL_SMELL_EVIDENCE/, /formulaic pattern: Top 7 Water Heaters/] });
   });
 
   test('reserved record slug halts POOLS_SCHEMA_INVALID', async () => {
@@ -472,8 +500,10 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
     }, { code: 'POOL_COUNT_INSUFFICIENT', matches: [/page-records\.json/, /have 12/, /need 39/] });
   });
 
-  test('topic_hub group below minimum names group plus have plus need', async () => {
-    await expectHalt((doc) => {
+  // satellite-research-counts: group minimums print the count as evidence
+  // (V10 P17); a thin group still builds.
+  test('topic_hub group below minimum builds and prints its count', async () => {
+    await expectEvidence((doc) => {
       doc.page_records.push({
         subject: 'isolated sewer group', title: 'Isolated Sewer Group',
         slug: 'isolated-sewer-group', group: 'Sewer Lines', page_kind: 'topic_hub', route_key: 'default', ...SRC
@@ -482,6 +512,6 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
         subject: 'lone sewer child', title: 'Lone Sewer Child',
         slug: 'lone-sewer-child', group: 'Sewer Lines', page_kind: 'article', route_key: 'default', ...SRC
       });
-    }, { code: 'POOLS_SCHEMA_INVALID', matches: [/Sewer Lines/, /below minimum 3/, /has 1/] });
+    }, { matches: [/POOLS_EVIDENCE/, /Sewer Lines/, /1 article records? below minimum 3/] });
   });
 });
