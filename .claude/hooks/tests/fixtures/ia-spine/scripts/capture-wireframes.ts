@@ -304,7 +304,9 @@ async function prep(run: Run): Promise<void> {
 interface TriageEntry {
   problem_id: string;
   kind: string;
+  location: string;
   obligation: string;
+  phase: string;
   evidence: string;
   acceptable: boolean;
   gate_attempt?: { session: string; window_key: string; opened_at: number };
@@ -319,9 +321,11 @@ function triageReport(run: Run): { stdout: string; problems: TriageEntry[] } {
   return { stdout: printed.stdout, problems: JSON.parse(printed.stdout) as TriageEntry[] };
 }
 
-// The THIN_READ problems may be leftover (the prep log's residue) or checker (the gate run) problems: select by content.
+// THIN_READ problems are leftover (the prep log's residue) or checker (the gate run) problems. The model words the log
+// line, so only the script code followed by a route is matched; a checker problem may carry it in its gate evidence.
+const THIN_READ = /\bTHIN_READ \//;
 const thinProblems = (problems: TriageEntry[]): TriageEntry[] =>
-  problems.filter((problem) => problem.acceptable && (problem.obligation + problem.evidence).includes('prep-evidence THIN_READ'));
+  problems.filter((problem) => problem.acceptable && problem.phase === 'wireframing-prep' && (THIN_READ.test(problem.obligation) || THIN_READ.test(problem.evidence)));
 
 /** Answers `thin` good enough from `report` as step `name`; fails unless every answer is recorded. */
 function acceptGoodEnough(run: Run, name: string, report: string, thin: TriageEntry[]): string[] {
@@ -345,7 +349,7 @@ function acceptThin(run: Run): void {
   const first = triageReport(run);
   const thin = thinProblems(first.problems);
   if (thin.length === 0) fail('no THIN_READ prep-evidence problem in the triage report: ' + first.stdout);
-  const unrun = first.problems.find((problem) => problem.kind === 'unknown' && problem.gate_attempt !== undefined && problem.evidence.includes('prep-evidence'));
+  const unrun = first.problems.find((problem) => problem.kind === 'unknown' && problem.gate_attempt !== undefined && problem.location === 'unknown:' + SKILL + ':prep-evidence:wireframing-prep');
   const attempt = unrun?.gate_attempt ?? fail('no unrun prep-evidence problem with a gate_attempt in the triage report: ' + first.stdout);
   const recheck = ['.claude/hooks/scripts/recheck-completion.ts', '--step', 'wireframing-prep', '--session', attempt.session, '--window', attempt.window_key, '--opened_at', String(attempt.opened_at)];
   const acceptedFirst = acceptGoodEnough(run, 'accept-thin', first.stdout, thin);
