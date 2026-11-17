@@ -46,20 +46,15 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 - **Check:** Count non-empty path segments per route, skip routes kept as existing live URLs and geo area pages under an office location page.
 - **Severity:** High if exceeded
 
-### PLB Navigation Order
-- **Rule:** For Physical Location Business: Locations BEFORE Services in nav
-- **Check:** Verify order in navigation file
-- **Severity:** High if Services before Locations
+### Local Navigation Order
+- **Rule:** For PLB and SAB offices in more than one city, Locations comes before Services. A one-city site uses its homepage as the shared landing page and omits the Locations group.
+- **Check:** Group the offices by their recorded read city and compare the navigation with `arch-create-ia/kit/contracts.md` Local Navigation Ordering Rules.
+- **Severity:** High if the navigation contradicts the office-city structure
 
-### SAB Navigation Order
-- **Rule:** For Service Area Business: Service Areas BEFORE Services in nav
-- **Check:** Verify order in navigation file
-- **Severity:** High if Services before Service Areas
-
-### SAB Geo Level
-- **Rule:** SAB service areas target PARENT GEO (county, not city)
-- **Check:** Verify service area names are county-level
-- **Severity:** High if targeting city level
+### Geo Areas
+- **Rule:** PLB and SAB geo pages follow the office-owned, fact-gated `plan-pages.ts` selection. City, town, neighborhood and county rows use the same rule.
+- **Check:** Use the Page Plan check above to verify the selected areas, order, parent offices and borrowed home reads. Verify refused areas are listed in Handoff Notes with their reasons.
+- **Severity:** High if a selected area is dropped or an unselected area is added
 
 ---
 
