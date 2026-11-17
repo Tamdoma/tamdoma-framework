@@ -3332,6 +3332,48 @@ describe('verify-network', () => {
       expect(state.awaiting).toEqual([]);
     });
 
+    test('B F2: a persisted residual awaiting entry is consumed by the judge and stays resolved on replay', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      expect((await firstWave(repo, handoff, {
+        finding: 'peer colliding framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
+      })).code).toBe(0);
+      const residual = {
+        finding: 'peer colliding framing', reference: 0,
+        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
+      };
+      const state = readCopyState(repo)!;
+      const generation = state.awaiting_generation as number;
+      const snapshot = state.verdict_snapshot as { bound_evidence_sha256: string };
+      writeCopyState(repo, {
+        ...state,
+        verdict_snapshot: { ...snapshot, findings: [residual] },
+        awaiting_generation: generation + 1,
+        awaiting: [{
+          ref: 'f0', generation, finding: residual.finding, pages: residual.pages,
+          bound_pages: [{ site_id: 'peer-9', slug: 'page-01', judged_entry: judgedEntries(repo)['peer-9/page-01'] }],
+          repaired_once: false, sent_back: false
+        }]
+      });
+      writeVerdict(repo, 'findings', [{
+        ...residual,
+        disposition: { choice: 'accept', reason: 'overlap acceptable', evidence: 'peer judged entry unchanged' }
+      }]);
+      const resolved = await runVerifyOnce(repo, handoff);
+      expect(resolved.code, resolved.stderr).toBe(0);
+      const consumedState = readCopyState(repo)!;
+      expect(consumedState.awaiting).toEqual([]);
+      expect(consumedState.consumed).toMatchObject([{ generation, reference: 'f0', snapshot_reference: 0, decided_by: 'judge' }]);
+      expect(consumedState.awaiting_generation).toBe(generation + 1);
+      expect(readEnvelope(repo).operator_dispositions).toBeUndefined();
+      expect(readRepairs(repo).repairs).toEqual([]);
+      const replay = await runVerifyOnce(repo, handoff);
+      expect(replay.code, replay.stderr).toBe(0);
+      expect(readCopyState(repo)).toEqual(consumedState);
+    });
+
     test('a malformed disposition on a residual is invalid naming the field', async () => {
       for (const disposition of [
         { choice: 'accept', evidence: 'peer passage unchanged' },
