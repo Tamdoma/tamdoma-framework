@@ -2772,7 +2772,7 @@ export async function main(args: string[]): Promise<number> {
       // A re-presented accept decision re-emits its disposition so an
       // identical rerun writes an identical envelope.
       copyDispositions = [...cycle.consumed, ...pending]
-        .filter((c) => c.choice === 'accept' && (!c.emitted || decisions.some((d) => d.reference === c.reference)))
+        .filter((c) => c.decided_by !== 'judge' && c.choice === 'accept' && (!c.emitted || decisions.some((d) => d.reference === c.reference)))
         .map((c): JsonRecord => {
           const finding = c.snapshot_reference === null ? undefined : cycle.verdict_snapshot?.findings[c.snapshot_reference];
           return {
