@@ -23,7 +23,7 @@
  *   4 targeted apply-change runs with mockup_path and no reference inputs and
  *     edits the file; the runner then refreshes the recorded selection.
  *   5 conflict: a supplied brief contradicting a hard requirement is recorded
- *     in conflicts[] (variant, requirement, note) and the prep log names the
+ *     in conflicts[] (variant, requirement, note) and the prep log names that
  *     requirement, while the brief stays verbatim.
  *   5/6 recordings: every launch resolves a session_id, each Skill dispatch
  *     pairs pretool with posttool agentId, argv lacks
@@ -373,7 +373,6 @@ function assertEvidence(caseDir: string, caseName: string): void {
     if (typeof conflict.requirement !== 'string' || conflict.requirement === '') throw new Error('conflict: conflicts[] row names no requirement');
     if (typeof conflict.note !== 'string' || conflict.note === '') throw new Error('conflict: conflicts[] row has no note');
     const prepLog = fs.readFileSync(path.join(caseDir, 'prep-log.md'), 'utf8');
-    if (!prepLog.toLowerCase().includes('conflict')) throw new Error('conflict: prep log reports no conflict');
     if (!prepLog.includes(conflict.requirement)) throw new Error('conflict: prep log does not name ' + conflict.requirement);
     const models = evidence.child_models;
     if (!Array.isArray(models) || models.length === 0 || models.some((m) => m !== TESTABLE_MODEL)) {

@@ -13,7 +13,9 @@ type Side = "team" | "client";
 
 const SIDES: readonly Side[] = ["team", "client"];
 const RESULT_STEMS: readonly string[] = ["source-citation"];
-const RESULT_KEYS: readonly string[] = ["findings", "report", "report_sha256", "status"];
+const RESULT_KEYS: readonly string[] = ["findings", "report", "report_sha256", "sourcing_calls", "status"];
+const SOURCING_CALL_KEYS: readonly string[] = ["call", "claim", "evidence", "reason"];
+const SOURCING_CALL_STATES: readonly string[] = ["supported", "unsupported", "out-of-scope"];
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
 const SHA_LINE = /^report_sha256:\s*([0-9a-f]{64})\s*$/m;
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -90,7 +92,9 @@ for (const side of SIDES) {
     const record = data as Record<string, unknown>;
     const keys = Object.keys(record).sort();
     if (keys.join(",") !== RESULT_KEYS.join(",")) {
-      fail("invalid", rel, ` (keys: ${keys.join(",")})`);
+      const missing = RESULT_KEYS.filter((k) => !keys.includes(k));
+      const detail = missing.length > 0 ? `, missing: ${missing.join(",")}` : "";
+      fail("invalid", rel, ` (keys: ${keys.join(",")}${detail})`);
       continue;
     }
     if (record.report !== `report-${side}.md`) {
@@ -112,6 +116,31 @@ for (const side of SIDES) {
       if (expected !== undefined && sha !== expected) {
         fail("sha-mismatch", rel, ` (recorded sha256 does not match report-${side}.md)`);
       }
+    }
+    const calls = record.sourcing_calls;
+    if (!Array.isArray(calls)) {
+      fail("invalid", rel, " (sourcing_calls is not an array)");
+    } else {
+      calls.forEach((entry: unknown, index: number): void => {
+        if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+          fail("invalid", rel, ` (sourcing_calls[${index}] is not an object)`);
+          return;
+        }
+        const row = entry as Record<string, unknown>;
+        const entryKeys = Object.keys(row).sort();
+        if (entryKeys.join(",") !== SOURCING_CALL_KEYS.join(",")) {
+          fail("invalid", rel, ` (sourcing_calls[${index}] keys: ${entryKeys.join(",")})`);
+          return;
+        }
+        if (typeof row.call !== "string" || !SOURCING_CALL_STATES.includes(row.call)) {
+          fail("invalid", rel, ` (sourcing_calls[${index}].call=${JSON.stringify(row.call)})`);
+        }
+        for (const field of ["claim", "evidence", "reason"]) {
+          if (typeof row[field] !== "string" || (row[field] as string).trim() === "") {
+            fail("invalid", rel, ` (sourcing_calls[${index}].${field} is blank)`);
+          }
+        }
+      });
     }
   }
 }

@@ -1,8 +1,11 @@
 /**
  * BODY BLOCK VALIDATOR
  *
- * Ensures each H2 section in content files has at least one body block.
- * A body block is: paragraph, bullet list, numbered list, table, or callout.
+ * Ensures each H2 section in content files is not blank.
+ * A section is blank only when nothing sits between its heading and the
+ * next heading of the same or higher level. Any non-whitespace line counts
+ * as content: text, list, table, image, HTML, a horizontal rule, or a
+ * lower-level subsection.
  *
  * Source: Rigid Content Structure Fix (2026-01-01)
  *
@@ -24,22 +27,7 @@ interface BodyBlockResult {
   message: string;
 }
 
-// Body block patterns - what counts as a body block
-export const BODY_BLOCK_PATTERNS: Record<string, RegExp> = {
-  // Paragraph: any line that's not a heading, list item, table row, or empty
-  paragraph: /^(?!#|[-*+]|\d+\.|\||>|```|---|\s*$).+/gm,
-  // Unordered list items
-  unorderedList: /^[-*+]\s+.+/gm,
-  // Ordered list items
-  orderedList: /^\d+\.\s+.+/gm,
-  // Table rows (markdown tables)
-  tableRow: /^\|.+\|$/gm,
-  // Callouts/blockquotes
-  callout: /^>\s+.+/gm,
-  // Code blocks (count as body blocks)
-  codeBlock: /```[\s\S]*?```/gm
-};
-
+const SECTION_BOUNDARY_PATTERN = /^#{1,2}\s+/;
 const H2_HEADING_PATTERN = /^##\s+/;
 
 /**
@@ -54,7 +42,8 @@ export function shouldValidate(filePath: string): boolean {
 }
 
 /**
- * Extract H2 sections from markdown
+ * Extract H2 sections from markdown. A section ends at the next heading of
+ * the same or higher level (H1 or H2); lower-level headings stay content.
  */
 export function extractH2Sections(content: string): H2Section[] {
   const sections: H2Section[] = [];
@@ -63,15 +52,18 @@ export function extractH2Sections(content: string): H2Section[] {
   let currentContent: string[] = [];
 
   for (const line of lines) {
-    if (H2_HEADING_PATTERN.test(line)) {
+    if (SECTION_BOUNDARY_PATTERN.test(line)) {
       if (currentSection) {
         sections.push({
           heading: currentSection,
           content: currentContent.join('\n')
         });
+        currentSection = null;
+        currentContent = [];
       }
-      currentSection = line.replace(H2_HEADING_PATTERN, '').trim();
-      currentContent = [];
+      if (H2_HEADING_PATTERN.test(line)) {
+        currentSection = line.replace(H2_HEADING_PATTERN, '').trim();
+      }
     } else if (currentSection) {
       currentContent.push(line);
     }
@@ -88,19 +80,10 @@ export function extractH2Sections(content: string): H2Section[] {
 }
 
 /**
- * Check if content has at least one body block
+ * A section has content when at least one line is not whitespace
  */
-export function hasBodyBlock(content: string): boolean {
-  // Code blocks first: they span multiple lines
-  if (BODY_BLOCK_PATTERNS.codeBlock.test(content)) return true;
-
-  for (const [type, pattern] of Object.entries(BODY_BLOCK_PATTERNS)) {
-    if (type === 'codeBlock') continue;
-    pattern.lastIndex = 0; // g-flag regexes retain lastIndex between calls
-    if (pattern.test(content)) return true;
-  }
-
-  return false;
+function hasContent(content: string): boolean {
+  return content.split('\n').some((line) => line.trim().length > 0);
 }
 
 /**
@@ -112,34 +95,22 @@ export function validateBodyBlocks(filePath: string, content: string): BodyBlock
   }
 
   const sections = extractH2Sections(content);
-  const emptyBlocks: string[] = [];
+  const blankSections: string[] = [];
 
   for (const section of sections) {
-    // Skip sections that are just metadata or navigation
-    const heading = section.heading.toLowerCase();
-    if (heading.includes('frontmatter') ||
-        heading.includes('metadata') ||
-        heading.includes('navigation')) {
-      continue;
-    }
-
-    if (!hasBodyBlock(section.content)) {
-      emptyBlocks.push(section.heading);
+    if (!hasContent(section.content)) {
+      blankSections.push(section.heading);
     }
   }
 
-  if (emptyBlocks.length > 0) {
+  if (blankSections.length > 0) {
     return {
       allowed: false,
-      message: `BLOCKED: ${emptyBlocks.length} section(s) missing body blocks.\n\n` +
-               `Empty sections:\n- ${emptyBlocks.join('\n- ')}\n\n` +
-               `Each H2 section must have at least one body block:\n` +
-               `- Paragraph (regular text)\n` +
-               `- Bullet list (- or * items)\n` +
-               `- Numbered list (1. 2. 3. items)\n` +
-               `- Table (| row | format |)\n` +
-               `- Callout (> blockquote)\n` +
-               `- Code block (\`\`\`code\`\`\`)\n\n` +
+      message: `BLOCKED: ${blankSections.length} blank section(s) found.\n\n` +
+               `Blank sections:\n- ${blankSections.join('\n- ')}\n\n` +
+               `An H2 section is blank only when nothing sits between its heading and\n` +
+               `the next heading of the same or higher level. Any non-whitespace line\n` +
+               `counts as content, including a subsection.\n\n` +
                `Source: Body Block Rule (Rigid Content Structure Fix)`
     };
   }

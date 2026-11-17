@@ -326,7 +326,12 @@ describe("backlink-audit-spine known-good replay", () => {
     }
 
     const completion = runCompletion(runRoot);
-    expect(`${completion.status}: ${completion.stderr.trim()}`).toBe("0: ");
+    // The recorded validator session predates the sourcing_calls result
+    // contract: its four-key results must not pass the current gate.
+    expect(completion.status).toBe(1);
+    expect(completion.stderr).toContain("missing: sourcing_calls");
+    expect(completion.stderr).toContain("analysis/source-citation-team.json");
+    expect(completion.stderr).toContain("analysis/source-citation-client.json");
     void rebuild;
   });
 
@@ -451,7 +456,10 @@ describe("backlink-audit-spine deliberate breaks", () => {
   test("completion-check stage: a recorded agent result that no longer matches its report goes red", () => {
     const { runRoot } = spineThroughOverlay();
     const rel = join("analysis", "source-citation-team.json");
-    const result = readJson(join(runRoot, rel)) as { report_sha256: string };
+    const result = readJson(join(runRoot, rel)) as { report_sha256: string; sourcing_calls?: unknown };
+    // Valid-shape record with a corrupted report binding: proves the gate
+    // reaches the sha check past the sourcing_calls key check.
+    result.sourcing_calls = [{ claim: "c", call: "supported", reason: "r", evidence: "e" }];
     const sha = result.report_sha256;
     result.report_sha256 = (sha.startsWith("0") ? "1" : "0") + sha.slice(1);
     writeFileSync(join(runRoot, rel), `${JSON.stringify(result)}\n`, "utf8");
@@ -685,15 +693,18 @@ const overlayLedger = (runRoot: string, workspaceRoot: string): void => {
 };
 
 // Seed → rebuild → coverage → overlay → real disavow writer → ledger →
-// completion (asserted green). The disavow stage is required: it writes
-// raw/toxic-links-summary.json, a mapped promotion source; stopping at overlay
-// leaves promotion refusing a missing source. Promotion itself runs inside
-// each case: refusal cases must see no pack.
+// completion. The completion gate correctly refuses the recorded four-key
+// source-citation results (they predate sourcing_calls); promotion cases run
+// on the gated state and only need the gate's refusal, not a pass. The
+// disavow stage is required: it writes raw/toxic-links-summary.json, a mapped
+// promotion source; stopping at overlay leaves promotion refusing a missing
+// source. Promotion itself runs inside each case: refusal cases must see no pack.
 const seededRunThroughCompletion = (): { root: string; runRoot: string; manifestPath: string } => {
   const { root, runRoot, manifestPath } = spineThroughDisavow();
   overlayLedger(runRoot, root);
   const completion = runCompletion(runRoot);
-  expect(completion.status).toBe(0);
+  expect(completion.status).toBe(1);
+  expect(completion.stderr).toContain("missing: sourcing_calls");
   return { root, runRoot, manifestPath };
 };
 

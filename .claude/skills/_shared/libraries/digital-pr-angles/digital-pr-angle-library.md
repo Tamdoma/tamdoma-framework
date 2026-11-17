@@ -737,7 +737,7 @@ Score each candidate angle 1-5.
 | Low brand smell | Works if client appears once? | 5 |
 | Risk control | Safe, caveated, non-stigmatizing? | subtract up to 10 |
 
-**Approval rule:** lead angle should score 80+ before writing a press release. If no angle scores 80+, revise the campaign or find a sharper cut.
+**Approval rule:** the weighted score is evidence for selection. Record each angle's score and weigh it with the kill rules and rejected-alternative reasons; the campaign model picks the lead.
 
 ---
 

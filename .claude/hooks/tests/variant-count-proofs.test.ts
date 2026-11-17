@@ -77,4 +77,31 @@ describe('variant-count-proofs check', () => {
     expect(status).toBe(1);
     expect(output).toContain('FAIL conflict');
   });
+
+  test('conflict recording fails when the prep log drops the requirement id', () => {
+    const scratch = mkdtempSync(join(tmpdir(), 'vcb-req-bad-'));
+    const copied = join(scratch, 'recordings');
+    copyRecordings(copied);
+    const prepLog = join(copied, 'cases', 'conflict', 'prep-log.md');
+    const rewritten = require('fs').readFileSync(prepLog, 'utf8').replace(/req-1/g, 'req-9');
+    require('fs').writeFileSync(prepLog, rewritten);
+    const { status, output } = runCheck(['--recording', copied]);
+    expect(status).toBe(1);
+    expect(output).toContain('FAIL conflict');
+  });
+
+  test('conflict recording passes without the word conflict', () => {
+    const scratch = mkdtempSync(join(tmpdir(), 'vcb-noword-'));
+    const copied = join(scratch, 'recordings');
+    copyRecordings(copied);
+    const prepLog = join(copied, 'cases', 'conflict', 'prep-log.md');
+    const rewritten = require('fs').readFileSync(prepLog, 'utf8')
+      .replace(/# Prep log: vcb \(conflict walk\)/, '# Prep log: vcb (dispute walk)')
+      .replace(/## Conflict report \(operator action needed\)/, '## Dispute report (operator action needed)')
+      .replace(/\(`conflict-brief\.md`\)/, '(the supplied brief)');
+    require('fs').writeFileSync(prepLog, rewritten);
+    const { status, output } = runCheck(['--recording', copied]);
+    expect(status).toBe(0);
+    expect(output).toContain('PASS conflict');
+  });
 });

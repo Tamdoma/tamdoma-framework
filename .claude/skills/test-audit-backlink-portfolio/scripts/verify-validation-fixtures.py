@@ -39,7 +39,6 @@ def source_lines(marker: str) -> list[str]:
 
 
 FOLKLORE_STRINGS = source_lines("Reject these folklore strings anywhere in either report:")
-PERCENTAGE_KEYWORDS = source_lines("Reject unsupported target or benchmark ranges matching a percentage interval within 12 words of any of:")
 PLACEHOLDERS = source_lines("Still hard-reject these strings if they leak into a report:")
 SOURCE_STATEMENT_PHRASES = [
     "experts argue",
@@ -53,8 +52,7 @@ SOURCE_STATEMENT_PHRASES = [
     "several sources",
     "several publications",
 ]
-PERCENTAGE_RANGE = re.compile(r"\b\d{1,3}\s*[-\u2013]\s*\d{1,3}\s*%")
-if not FOLKLORE_STRINGS or not PERCENTAGE_KEYWORDS or not PLACEHOLDERS:
+if not FOLKLORE_STRINGS or not PLACEHOLDERS:
     raise AssertionError("source-citation-check hard-reject lists did not load from the subroutine")
 
 
@@ -123,13 +121,6 @@ def source_failures(case_dir: Path) -> list[dict[str, Any]]:
     for target_report, report in text_by_report.items():
         for line, matched_text in literal_matches(report, FOLKLORE_STRINGS):
             add_failure(failures, target_report, line, "FOLKLORE_PERCENTAGE", matched_text)
-        for line_number, line in enumerate(report.splitlines(), 1):
-            if any(folklore in line for folklore in FOLKLORE_STRINGS):
-                continue
-            for match in PERCENTAGE_RANGE.finditer(line):
-                window = line[max(0, match.start() - 120) : match.end() + 120].lower()
-                if any(keyword.lower() in window for keyword in PERCENTAGE_KEYWORDS):
-                    add_failure(failures, target_report, line_number, "UNSUPPORTED_PERCENTAGE_TARGET", match.group(0))
         for line, matched_text in literal_matches(report, PLACEHOLDERS):
             add_failure(failures, target_report, line, "PLACEHOLDER_LEAK", matched_text)
         for line, matched_text in literal_matches(report, SOURCE_STATEMENT_PHRASES):

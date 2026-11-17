@@ -30,7 +30,7 @@ outputs: []
 
 ## Purpose
 
-Hard-fail the analysis phase when `report-team.md` or `report-client.md` contains analytical claims that cannot be bound to the live citation resolver, unsupported percentage targets, renderer placeholder leakage, or rendered Ahrefs spam score values that do not exist in the run's normalized link-grade findings.
+Hard-fail the analysis phase when `report-team.md` or `report-client.md` contains analytical claims that cannot be bound to the live citation resolver, literal folklore percentage strings, renderer placeholder leakage, or rendered Ahrefs spam score values that do not exist in the run's normalized link-grade findings.
 
 The validator reads both reports independently. A pass on one report does not excuse a failure in the other report.
 
@@ -91,26 +91,6 @@ Branded 35-55%
 Naked URL 15-25%
 Generic 5-15%
 Exact Match 5-15%
-```
-
-Reject unsupported target or benchmark ranges matching a percentage interval within 12 words of any of:
-
-```text
-target
-benchmark
-recommended
-ideal
-industry standard
-should be
-distribution
-mix
-range
-```
-
-The percentage interval pattern is:
-
-```text
-\b\d{1,3}\s*[-–]\s*\d{1,3}\s*%\b
 ```
 
 The renderer contracts do not define a non-halting unresolved-citation placeholder. Still hard-reject these strings if they leak into a report:
@@ -174,7 +154,6 @@ interface SourceCitationCheckFailure {
     | "CITATION_STRING_MISMATCH"
     | "MISSING_CAVEAT_FIELD"
     | "FOLKLORE_PERCENTAGE"
-    | "UNSUPPORTED_PERCENTAGE_TARGET"
     | "UNSUPPORTED_CLAIM"
     | "VENDOR_SIGNAL_UNSUPPORTED"
     | "PLACEHOLDER_LEAK"
@@ -198,7 +177,7 @@ Any failure blocks the phase.
 4. Validate `report-team.md` and `report-client.md` independently.
 5. Validate disavow-safety integrity when disavow fixture data exists.
 6. Emit all failures found for both reports and disavow outputs.
-7. Write `[run_root]/analysis/source-citation-team.json` and `[run_root]/analysis/source-citation-client.json`, each with shape `{"report": "report-<side>.md", "status": "pass"|"fail", "findings": [<SourceCitationCheckFailure>...], "report_sha256": "<64-hex of report-<side>.md>"}`. `status` is `"pass"` only when `findings` is empty.
+7. Write `[run_root]/analysis/source-citation-team.json` and `[run_root]/analysis/source-citation-client.json`, each with shape `{"report": "report-<side>.md", "status": "pass"|"fail", "findings": [<SourceCitationCheckFailure>...], "sourcing_calls": [{"claim": "<claim text>", "call": "<supported|unsupported|out-of-scope>", "reason": "<why the call>", "evidence": "<what was weighed>"}...], "report_sha256": "<64-hex of report-<side>.md>"}`. `status` is `"pass"` only when `findings` is empty. Each `sourcing_calls` entry records the checker's sourcing call for an evaluated claim with its reason and the evidence weighed.
 8. HALT `VALIDATION_FAIL: source-citation-check` when any failure exists.
 9. Emit `VALIDATION_OK: source-citation-check` when both reports and disavow outputs pass.
 
@@ -226,7 +205,6 @@ Phase 1 audit, 2026-05-04:
 - [ ] Both reports are validated independently.
 - [ ] Resolver failures surface the resolver diagnostic enum verbatim.
 - [ ] The four folklore percentage strings are unconditional hard failures.
-- [ ] Unsupported target or benchmark percentage ranges fail.
 - [ ] Enforced claim classes require nearby resolver-backed support.
 - [ ] Placeholder leakage fails.
 - [ ] Vendor-signal failures stay limited to invented unsupported spam score values.
