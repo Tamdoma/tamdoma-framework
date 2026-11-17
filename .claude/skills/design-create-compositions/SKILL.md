@@ -69,9 +69,19 @@ inputs:
     - key: unit_specs_path
       type: path
       description: "Path to writer-copy unit specs consumed by the finalize validator to resolve propsSource bindings against canonical_section_props."
-    - key: wireframes_path
-      type: path
-      description: "Wireframe set root; the page planner names each unit's stem list through read-wireframes.ts (website blueprints)."
+  variants:
+    - when:
+        blueprint:
+          - local-business-website
+          - ecommerce-website
+          - national-brand-website
+          - website/local-business-website
+          - website/ecommerce-website
+          - website/national-brand-website
+      required:
+        - key: wireframes_path
+          type: path
+          description: "Wireframe set root; the page planner names each unit's stem list through read-wireframes.ts."
 
 produces:
   - key: composition_maps_path
@@ -151,10 +161,12 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - `design_system_path`: Path to design system tokens
 - `output_path`: Where to write composition deliverables
 
+**Required on the website blueprints:**
+- `wireframes_path`: Wireframe set root; the page planner names each unit's stem list through `read-wireframes.ts`
+
 **Optional (null if not provided):**
 - `media_path`: Path to user-provided photos directory
 - `mockup_path`: Path to approved HTML mockup for extracting visual prop decisions on CUSTOM pages
-- `wireframes_path`: Wireframe set root; the page planner names each unit's stem list through `read-wireframes.ts` (website blueprints)
 - `unit_specs_path`: Path to writer-copy unit specs consumed by the finalize validator to resolve `propsSource` bindings against `canonical_section_props`
 
 **Landing blueprint (`advertising-landing-page`):** `landing_copy_path` stands where `content_path` and `ia_path` stand on the website blueprints. The prep route consumes four census files under `landing_copy_path` — `landing-page.md`, `disclaimer.md`, `privacy-policy.md`, `prep/section-sequence.md` — and reads no writer manifest and no IA page list. `offer_slug` is a `blueprint_bindings` input on this blueprint and names the base page route `/<offer_slug>`. Composition batch units read `work.items`, whose `content_files` point into `<landing_copy_path>`: `landing-page.md` for the base unit, the legal files for the SECONDARY units.
