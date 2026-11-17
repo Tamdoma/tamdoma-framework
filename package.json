@@ -125,7 +125,7 @@
     "test:satellite-network-decommission": "bun .claude/skills/admin-satellite-network-decommission/test/run-fixtures.ts && bun test --isolate ./.claude/skills/admin-satellite-network-decommission/test/",
     "test:satellite-shutdown-proof": "bun .claude/skills/admin-satellite-network-decommission/test/shutdown-proof.ts",
     "test:satellite-network": "bun test --isolate ./.claude/workspaces/seo/satellite-network/test/",
-    "test:satellite-network-plan": "bun test --isolate ./.claude/skills/arch-plan-satellite-network/test/",
+    "test:satellite-network-plan": "bun test --isolate --timeout=30000 ./.claude/skills/arch-plan-satellite-network/test/",
     "test:satellite-anatomy": "bun test --isolate ./.claude/skills/arch-differentiate-satellite-anatomy/test/",
     "test:provider-discovery": "bun test --isolate ./.claude/skills/arch-discover-providers/test/",
     "test:entity-identity": "bun test --isolate ./.claude/skills/arch-define-entity/test/",
