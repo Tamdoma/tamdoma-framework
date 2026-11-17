@@ -45,9 +45,7 @@ Failing codes:
 | Code | Fails when |
 |---|---|
 | `UNADDRESSED_LOCK` | A page lock is neither hosted nor dropped with backing: the counts mark it punished, a `client_fact` waiver for a not-offered lock, or an operator `prohibited_sections` entry for its section. |
-| `HERO_DIRECTIVE` | A section matching `^hero(-\|$)` carries a `heading_directive`. |
-| `SOURCE_UNRESOLVED` | A section or `required_topics` source does not resolve (`kit/contracts.md` §Source Tiers). |
-| `EXCERPT_COPIED` | A brief text field holds a run of at least `excerpt_match_chars` (50) characters from a digest excerpt or heading. |
+| `SOURCE_UNRESOLVED` | A section or `required_topics` source does not resolve (`kit/contracts.md` §Source Tiers), or a sidecar `borrowed_bans[i]` pick is not a borrow candidate (`kit/contracts.md` §Facts-Only Briefs). |
 | `ROUTE_STEM_MISSING` | A route-facts route is in no stem. |
 | `ROUTE_STEM_AMBIGUOUS` | A route is in two or more stems. |
 | `CARD_TOPIC_UNMAPPED` | A card topic of a read used by a stem's pages is in no section's `topics` and has no `consensus` or `rare` waiver. Lock keys are outside this rule. |

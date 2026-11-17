@@ -85,14 +85,14 @@ pages:
     disclosures: [<disclosure text>]
     office: <office>          # optional
     area: <area>              # optional
-    evidence: <Evidence>      # facts_only reason thin also carries read
+    evidence: <Evidence>      # kind read is {kind: read, read} here; the call comes from the card
 ```
 
 Route facts are `services`, `locks`, matching disclosures, or a geo office or area. A page with a read or route facts gets a page brief. A page with neither (about, contact, legal) reads only its stem brief.
 
 ## Unit Input
 
-`E/units/<read>.yaml`, one per usable read (not thin, status ok):
+`E/units/<read>.yaml`, one per saved read used by a scope page, whatever its usable page-1 count:
 
 ```yaml
 read: {id: <read id>, query: <query>, place: <place>}
@@ -100,6 +100,7 @@ routes: [<route>, ...]
 services: [<service>, ...]
 locks: [{key: <lock key>, offered: true|false}]
 card: cards/<read>.yaml       # relative to E
+usable_page1: <n>
 digests: [<usable digests of the read's pages, sorted by id>]
 ```
 
@@ -111,6 +112,9 @@ Manifest row (`plan-units.ts`): `{unit_id: <read id>, unit_type: read-card, spec
 
 ```yaml
 read: <read id>
+call:
+  use: sections | facts_only
+  rationale: <text>
 topics:
   - topic: <text>
     service: <service>            # optional
@@ -120,7 +124,7 @@ topics:
     required_topics: [<text>, ...]
 ```
 
-One topic per distinct subject in the digest headings. One topic per lock, whose text is the lock key exactly.
+`call` is required. The unit model writes it after weighing the digests and `usable_page1`. With `use: sections`, the card holds one topic per distinct subject in the digest headings. With `use: facts_only`, it holds lock topics only. Either way it holds one topic per lock, whose text is the lock key exactly.
 
 ## Sidecar
 
@@ -138,6 +142,10 @@ sections:
     source_name: <ref per §Source Tiers>
     topics: [<card topic text or lock key>, ...]
     resolution_brief: <text>
+borrowed_bans:                  # [] when none
+  - route: <captcha_skipped or unread route of the stem>
+    topic: <topic of a BORROW_CANDIDATE line for that route>
+    rationale: <text>
 omission_waivers:
   - section_id: <section id>
     source_tier: <tier>
@@ -177,7 +185,7 @@ A facts-only landing page keeps its locks.
 
 ## Hero
 
-The hero section is any id matching `^hero(-|$)`. It keeps a `resolution_brief` and never carries a `heading_directive`: SEO planning owns the exact H1. Assembly never copies a directive there, and the gate refuses one (`HERO_DIRECTIVE`).
+The hero section is any id matching `^hero(-|$)`.
 
 ## Word Ceiling
 
@@ -189,7 +197,7 @@ Pattern `local-area` asks for nearby towns, neighbourhoods, landmarks and local 
 
 ## Geo Pages
 
-A geo page resolves to its parent landing page's stem and borrows that page's read. Its brief `evidence` is `{kind: read, read: {id, query, place} of the parent's read, borrowed_from: <parent route>}`. It is never a unit.
+A geo page resolves to its parent landing page's stem and borrows that page's read. Its brief `evidence` is `{kind: read, read: {id, query, place} of the parent's read, call: <the parent read's call>, borrowed_from: <parent route>}`. It is never a unit.
 
 ## Briefs
 
@@ -222,12 +230,12 @@ locks: [{key: <key>, section_id: <id>} | {key: <key>, dropped: {reason: punished
 section_id: <id>
 source: {kind: consensus | rare | lock | client_fact | default | operator, ref: <ref>}
 required_topics: [{topic: <text>, source: {kind: <tier>, ref: <ref>}}]
-heading_directive: <text>       # optional, never on the hero
+heading_directive: <text>       # optional
 resolution_brief: <text>
 word_ceiling: <n> | null
 ```
 
-`Evidence`: `{kind: read, read: {id, query, place}, borrowed_from?: <route>}` or `{kind: facts_only, reason: thin | captcha_skipped | unread | no_read}`.
+`Evidence`: `{kind: read, read: {id, query, place}, call: {use, rationale}, borrowed_from?: <route>}` or `{kind: facts_only, reason: captcha_skipped | unread | no_read}`. A `kind: read` brief carries its read's card `call`.
 
 `ProhibitedTopic`:
 
@@ -238,15 +246,18 @@ source: <ref>
 counts: {usable_page1, usable_page2, winners_with, page2_with} | {banning_pages, read_pages}   # evidence reasons only
 reads: [<read id>, ...]         # evidence reasons only
 borrowed: true                  # borrowed bans only
+rationale: <text>               # borrowed bans only
 ```
 
 A section hosting several topics keeps their entries in sidecar order and takes `heading_directive` from the first. A page brief carries exactly the sections of its stem. Assembly prints `CHANGED <route>` for every existing brief whose content changed and `NEW <route>` for a new one.
 
 ## Facts-Only Briefs
 
-A page with route facts but no usable read gets a facts-only brief: `evidence: {kind: facts_only, reason}`, with reasons `thin` (own read thin, accepted), `captcha_skipped` (in the report's `skipped_pages`), `unread` (in the report's `unread_pages`) and `no_read`. Its sections carry route-fact topics (services, locks, disclosures) and no card topics.
+A page with route facts but no own saved read gets a facts-only brief: `evidence: {kind: facts_only, reason}`, with reasons `captcha_skipped` (in the report's `skipped_pages`), `unread` (in the report's `unread_pages`) and `no_read`. Its sections carry route-fact topics (services, locks, disclosures) and no card topics.
 
-`captcha_skipped` and `unread` briefs also get borrowed bans: each topic `punished` for more than half of the read pages of the same stem enters `prohibited_topics` as `{topic, reason: punished, source, counts: {banning_pages, read_pages}, borrowed: true}`. Assembly prints `BORROWED_BAN <route> <topic> <n>/<m>`.
+A read page whose card `call.use` is `facts_only` keeps `evidence: {kind: read, read, call}` and gets facts-only sections: locks and client facts only, `word_ceiling: null`.
+
+Borrowed bans come from sidecar `borrowed_bans`. `borrow-candidates.ts --evidence E` prints `BORROW_CANDIDATE <route> <topic> <banning_pages>/<read_pages> <reads>`, reads sorted and joined by `,`, for each `captcha_skipped` or `unread` page and each topic `E/counts.yaml` marks `punished` for at least one own-read page of the same stem. The finalize model picks the topics a page should not cover from its candidate lines and records a rationale for each. No share threshold applies. Assembly writes each pick into that page's `prohibited_topics` as `{topic, reason: punished, source: counts.yaml#<reads>, counts: {banning_pages, read_pages}, reads, borrowed: true, rationale}` and prints `BORROWED_BAN <route> <topic> <n>/<m>`. A pick that is not a candidate stops assembly, and the gate fails it as `SOURCE_UNRESOLVED` on `borrowed_bans[i]`.
 
 ## Omission Waivers
 

@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Defines the sections of a stem that has no usable read, from the pattern libraries alone. Every section is tier `default`.
+Defines the sections of a stem that has no read with a `sections` call, from the pattern libraries alone. Every section is tier `default`.
 
 ## When to Use
 
-Called from `finalize/pool-stems` Step 2 for a stem none of whose pages has a usable read: read-less CUSTOM pages (about, contact, legal) and stems whose every page is facts-only.
+Called from `finalize/pool-stems` Step 2 for a stem none of whose pages has a read with a `sections` call: read-less CUSTOM pages (about, contact, legal) and stems whose every page is facts-only.
 
 ## Input
 

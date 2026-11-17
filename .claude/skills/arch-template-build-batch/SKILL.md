@@ -48,7 +48,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
 **Turn 1.** Read every path named by the `batch.reads` keys for each unit's mode in one message (one Read call per path, all in parallel). Mode per item: `repair` field present -> repair; `review_only: true` -> review; else create. Read string fields and every entry of list fields, skipping `null`. `path` is read only for review and repair units; for create units it is the future output, not an input.
 
-**Turn 2.** In one message, Write one card YAML per unit to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each card per the injected `patterns/topic-card` subroutine from the digests in the unit input. For a `repair` unit, read the existing card at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read.
+**Turn 2.** In one message, Write one card YAML per unit to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each card per the injected `patterns/topic-card` subroutine from the digests and `usable_page1` in the unit input, including its `call` with a rationale. For a `repair` unit, read the existing card at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read.
 
 Never read or write the manifest, batch assignments, route facts, business folder, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 

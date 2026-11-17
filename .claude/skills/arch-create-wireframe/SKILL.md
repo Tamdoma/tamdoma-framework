@@ -2,7 +2,7 @@
 name: arch-create-wireframe
 description: |
   Covers local-business, national-brand, and e-commerce page families, including service, location, solution, product, category, pricing, and comparison pages.
-  Builds wireframes from counted competition evidence in three phases: prep writes route facts and one unit input per usable read by script, batch workers write one topic card per read, finalize pools the cards into stems, assembles stem lists and page briefs by script and runs the traceability gate. Stem lists hold section identity and order only; briefs say what each section must resolve.
+  Builds wireframes from counted competition evidence in three phases: prep writes route facts and one unit input per read by script, batch workers write one topic card per read, finalize pools the cards into stems, assembles stem lists and page briefs by script and runs the traceability gate. Stem lists hold section identity and order only; briefs say what each section must resolve.
 version: "4.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -130,7 +130,7 @@ parallelizable: true
 parallel_dimension: reads
 parallel_max: 5
 parallel_notes: |
-  Prep (prep/plan-units) writes one unit per usable read. Each unit (`read-card` -> `patterns/topic-card`) writes one card.
+  Prep (prep/plan-units) writes one unit per read. Each unit (`read-card` -> `patterns/topic-card`) writes one card.
   Finalize (pool-stems, section-traceability, wireframe-merge) runs once after every batch completes.
 unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/architecture/[project]/unit-specs/"
@@ -188,7 +188,7 @@ Supported partitions: `definition`, `finalize`, `patterns`, `prep`, `targeted`
 | Phase | Skill | Route |
 |---|---|---|
 | `wireframing-prep` | arch-create-wireframe | `prep` |
-| `wireframing` | arch-template-build-batch (one `read-card` unit per usable read) | batch |
+| `wireframing` | arch-template-build-batch (one `read-card` unit per read) | batch |
 | `wireframing-finalize` | arch-create-wireframe | `finalize` |
 
 All three are `checkpoint: false`. Route `default` runs prep, every unit inline, then finalize.
@@ -206,11 +206,11 @@ Do NOT include content samples, explanations, summaries, or next steps.
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `definition/section-skeleton` | Define the sections of a stem with no usable read from the pattern libraries, tier `default`. | Called from `finalize/pool-stems` for a stem with no usable read. | yes | stem, template_type, routes | Sidecar sections for the stem. |
-| `finalize/pool-stems` | Pool and count the cards by script, write one sidecar per stem, assemble stem lists and briefs by script. | First finalize step, after every unit completes. | ordered-only | evidence_path, output_path, business_data_path | topic-map.yaml, counts.yaml, sidecars, stem lists, briefs |
+| `definition/section-skeleton` | Define the sections of a stem with no read with a `sections` call from the pattern libraries, tier `default`. | Called from `finalize/pool-stems` for a stem with no read with a `sections` call. | yes | stem, template_type, routes | Sidecar sections for the stem. |
+| `finalize/pool-stems` | Pool and count the cards and list borrow candidates by script, write one sidecar per stem with its borrowed-ban picks, assemble stem lists and briefs by script. | First finalize step, after every unit completes. | ordered-only | evidence_path, output_path, business_data_path | topic-map.yaml, counts.yaml, sidecars, stem lists, briefs |
 | `finalize/section-traceability` | Run `verify-section-traceability.ts`; HALT on any failing code. | After `finalize/pool-stems`. | ordered-only | output_path, evidence_path, business_data_path | PASS, or HALT with the printed detail lines |
 | `finalize/wireframe-merge` | Write `_wireframe-notes.md` once with the validated omission waivers. | After the traceability gate passes. | ordered-only | output_path | `_wireframe-notes.md`, log |
-| `patterns/topic-card` | Batch unit: write one topic card for one read. | A `read-card` unit. | yes | spec_path, output_path | `E/cards/<read>.yaml` |
+| `patterns/topic-card` | Batch unit: write one topic card for one read, with the evidence call and its rationale. | A `read-card` unit. | yes | spec_path, output_path | `E/cards/<read>.yaml` |
 | `prep/plan-units` | Build the evidence, write route facts, unit inputs, manifest and batch assignments by script. | Prep. | ordered-only | page_plan_path, ia_path, competition_report_path, competitor_marks_path, business_data_path, evidence_path, output_path | route-facts.yaml, units/, manifest, `_batch-assignments.yaml` |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for a bounded stem change through its sidecar. | A bounded section-list change without rerunning prep or the units. | yes | wireframes_path | affected_files |
 

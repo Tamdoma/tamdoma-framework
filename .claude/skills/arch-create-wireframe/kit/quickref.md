@@ -20,9 +20,9 @@ Section ids use the format from `/.claude/skills/_shared/constants/section-marke
 
 ## Flow
 
-1. Prep (`prep/plan-units`): scripts write route facts, one unit input per usable read, the manifest and batch assignments. The `prep-evidence` gate checks thin reads, missing disclosure text and stale overrides.
-2. Units (`patterns/topic-card`): one card per read, one topic per subject and per lock.
-3. Finalize (`finalize/pool-stems`, `finalize/section-traceability`, `finalize/wireframe-merge`): scripts pool and count the topics, the model writes one sidecar per stem, a script assembles briefs and stem lists, the gate checks them.
+1. Prep (`prep/plan-units`): scripts write route facts, one unit input per read with its usable page-1 count as a note, the manifest and batch assignments. The `prep-evidence` gate checks missing disclosure text and stale overrides.
+2. Units (`patterns/topic-card`): one card per read with the evidence call and its rationale, one topic per subject and per lock, or lock topics only on a `facts_only` call.
+3. Finalize (`finalize/pool-stems`, `finalize/section-traceability`, `finalize/wireframe-merge`): scripts pool and count the topics and list borrow candidates, the model writes one sidecar per stem with its borrowed-ban picks, a script assembles briefs and stem lists, the gate checks them.
 
 ## Stems
 
@@ -48,6 +48,5 @@ Section ids use the format from `/.claude/skills/_shared/constants/section-marke
 ## Never
 
 - Write a brief, stem list or evidence file by hand
-- Put a position, rank, competitor name or copied competitor text in a card or sidecar
-- Put a `heading_directive` on a hero section
+- Put a position, rank or competitor name in a card or sidecar
 - Write `W/overrides.yaml` (operator only)

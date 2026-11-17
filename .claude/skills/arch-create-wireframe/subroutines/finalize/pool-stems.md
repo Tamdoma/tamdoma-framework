@@ -39,19 +39,20 @@ Turns the cards into stems. Scripts pool and count the topics and write every br
 ```bash
 bun .claude/skills/arch-create-wireframe/scripts/pool-cards.ts --evidence E
 bun .claude/skills/arch-create-wireframe/scripts/count-topics.ts --deliverables <deliverables> --project <project> --topics E/topic-map.yaml --business <business_data_path> --route <route>
+bun .claude/skills/arch-create-wireframe/scripts/borrow-candidates.ts --evidence E
 ```
 
-`pool-cards.ts` writes `E/topic-map.yaml` from `E/cards/`. `count-topics.ts` writes `E/counts.yaml`: per read and topic, `usable_page1`, `usable_page2`, `winners_with`, `page2_with`, `punished`, `inconclusive`, `not_offered`. Any non-zero exit stops finalize with the printed line.
+`pool-cards.ts` writes `E/topic-map.yaml` from `E/cards/`. `count-topics.ts` writes `E/counts.yaml`: per read and topic, `usable_page1`, `usable_page2`, `winners_with`, `page2_with`, `punished`, `inconclusive`, `not_offered`. `borrow-candidates.ts` prints `BORROW_CANDIDATE <route> <topic> <banning_pages>/<read_pages> <reads>` for each `captcha_skipped` or `unread` page and each topic `E/counts.yaml` marks `punished` for at least one own-read page of the same stem. Copy every candidate line to the log. Any non-zero exit stops finalize with the printed line.
 
 ### Step 2: Write One Sidecar Per Stem
 
-Read `E/route-facts.yaml`, `E/cards/*.yaml`, `E/counts.yaml`, the digest flags in `E/digests.yaml` and the loaded pattern libraries. Write `W/_section-source-map/<stem>.yaml` per `kit/contracts.md` §Sidecar for every stem in route facts.
+Read `E/route-facts.yaml`, `E/cards/*.yaml`, `E/counts.yaml`, the `BORROW_CANDIDATE` lines, the digest flags in `E/digests.yaml` and the loaded pattern libraries. Write `W/_section-source-map/<stem>.yaml` per `kit/contracts.md` §Sidecar for every stem in route facts.
 
 Stems:
 
 - Take each page's stem from route facts (rule in `kit/contracts.md` §Stems). `home` always gets a sidecar.
 - When some pages of a stem need another section shape, write a split stem `<base>-<suffix>` with `base_stem: <base>` and move those routes to it. Every route-facts route sits in exactly one sidecar's `routes`.
-- A stem with no usable read follows `definition/section-skeleton` (tier `default`). A `home` stem with no usable read takes the fixed homepage list from `libraries/section-patterns.md`.
+- A stem whose pages have no read with `call.use: sections` follows `definition/section-skeleton` (tier `default`). Such a `home` stem takes the fixed homepage list from `libraries/section-patterns.md`.
 
 Sections:
 
@@ -59,10 +60,14 @@ Sections:
 2. Host every card topic of a read used by the stem's pages: list its exact text in one section's `topics`. A topic that should not be on the page (counts mark it `punished` or `not_offered`, or it does not fit) goes into `omission_waivers` instead, with `source_name` = the topic text, `source_tier` `consensus` or `rare`, and a specific `reason`.
 3. Lock topics follow the lock rule in `kit/contracts.md` §Locks: host an offered, unpunished lock by listing its key in a section's `topics`; waive a not-offered lock (`client_fact`, `ref`) or a punished lock (`lock`, `read`, four counts). A lock key never needs mapping on a stem whose pages do not hold that lock.
 4. A stem holding a `city_service` page holds `local-area` (`kit/contracts.md` §Local Area).
-5. Section `source_tier` and `source_name` follow `kit/contracts.md` §Source Tiers. A section built from card topics is `consensus` when `winners_with` is more than half of `usable_page1` for its first hosted topic in `E/counts.yaml`, else `rare`.
+5. Section `source_tier` and `source_name` follow `kit/contracts.md` §Source Tiers. A section built from card topics is `consensus` when most winning pages of the read hold its first hosted topic in `E/counts.yaml` (`winners_with` against `usable_page1`), else `rare`.
 6. Each section's `resolution_brief` states what the section resolves on every page of the stem, opening with the first-sentence answer. Write it in your own words.
 7. Prefer pattern-library ids. Use the same id for the same concept across stems.
 8. `blocks`: choose from the closed list in `libraries/section-patterns.md` §Blocks by its rules.
+
+Borrowed bans:
+
+- `borrowed_bans` lists the candidate topics the stem's `captcha_skipped` and `unread` pages should not cover, as `{route, topic, rationale}`. Pick only from that stem's `BORROW_CANDIDATE` lines, weighing each line's counts and reads. The `rationale` says why the page should not cover the topic, in your own words. Write `borrowed_bans: []` when you pick none.
 
 Do not copy operator overrides into sidecars. `assemble-wireframes.ts` applies `W/overrides.yaml`.
 
@@ -72,19 +77,21 @@ Do not copy operator overrides into sidecars. `assemble-wireframes.ts` applies `
 bun .claude/skills/arch-create-wireframe/scripts/assemble-wireframes.ts --evidence E --wireframes W --business <business_data_path>
 ```
 
-It writes `W/wireframes/<stem>.md`, `W/wireframes/briefs/<stem>.yaml` and `W/wireframes/briefs/<stem>/<route-key>.yaml`, applies overrides, lock outcomes and borrowed bans, and computes each `word_ceiling`. It prints `CHANGED <route>`, `NEW <route>`, `LOCK_NOT_OFFERED <route> <key>`, `FACTS_ONLY <route> <reason>` and `BORROWED_BAN <route> <topic> <n>/<m>`. Copy every line to the log.
+It writes `W/wireframes/<stem>.md`, `W/wireframes/briefs/<stem>.yaml` and `W/wireframes/briefs/<stem>/<route-key>.yaml`, applies overrides, lock outcomes and borrowed bans, and computes each `word_ceiling`. Each borrowed-ban pick lands in that page's `prohibited_topics` with its counts, reads and rationale. It prints `CHANGED <route>`, `NEW <route>`, `LOCK_NOT_OFFERED <route> <key>`, `FACTS_ONLY <route> <reason>` and `BORROWED_BAN <route> <topic> <n>/<m>`. Copy every line to the log.
 
 Exit 1 writes nothing:
 
 - `OVERRIDE_STALE: <file>: <key>`: halt. The operator corrects `W/overrides.yaml`.
 - `WIREFRAME_INVALID` on a sidecar: fix that sidecar and rerun Step 3.
+- A `borrowed_bans` pick that is not a `BORROW_CANDIDATE` line: assembly stops naming the pick. Fix that sidecar from the candidate lines and rerun Step 3.
 - `WIREFRAME_INVALID` on a card: halt naming the card. The read's unit must rerun in `wireframing`.
 
 Never write a brief or a stem list by hand. A page brief carries the sections of its stem, never more or fewer.
 
 ## Validation Checklist
 
-- [ ] `pool-cards.ts`, `count-topics.ts` and `assemble-wireframes.ts` exited 0
+- [ ] `pool-cards.ts`, `count-topics.ts`, `borrow-candidates.ts` and `assemble-wireframes.ts` exited 0
 - [ ] One sidecar per stem, `home` included, every route in exactly one sidecar
 - [ ] Every card topic hosted or waived, every lock hosted or waived per §Locks
+- [ ] Every sidecar has `borrowed_bans`, each pick a candidate line with a rationale
 - [ ] Every assemble line is in the log

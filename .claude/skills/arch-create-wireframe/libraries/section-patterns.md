@@ -64,7 +64,7 @@ Common section names for physical location businesses (PLB) and service area bus
 
 ## Fixed homepage list
 
-A `home` stem with no usable read takes these sections in this order, tier `default`:
+A `home` stem with no read with a `sections` call takes these sections in this order, tier `default`:
 
 1. `hero`
 2. `services-grid`
