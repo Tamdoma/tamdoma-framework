@@ -1,15 +1,15 @@
 {
-  "duration_api_ms": 56822,
+  "duration_api_ms": 32886,
   "stop_reason": "end_turn",
-  "session_id": "e72267d0-c560-49d1-b63b-167d2715b294",
-  "total_cost_usd": 0.52379,
+  "session_id": "3f6f6c08-a410-4224-9fc2-0b069b99547c",
+  "total_cost_usd": 0.42907910000000005,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 21394,
+    "cache_creation_input_tokens": 21263,
     "cache_read_input_tokens": 46093,
-    "output_tokens": 406,
+    "output_tokens": 320,
     "output_tokens_details": {
-      "thinking_tokens": 22
+      "thinking_tokens": 14
     },
     "server_tool_use": {
       "web_search_requests": 0,
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 21394,
+      "ephemeral_1h_input_tokens": 21263,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 300,
+        "output_tokens": 214,
         "cache_read_input_tokens": 33506,
-        "cache_creation_input_tokens": 475,
+        "cache_creation_input_tokens": 344,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 475
+          "ephemeral_1h_input_tokens": 344
         },
         "type": "message"
       }
@@ -40,31 +40,31 @@
   "modelUsage": {
     "claude-opus-5-5": {
       "inputTokens": 4,
-      "outputTokens": 406,
+      "outputTokens": 320,
       "cacheReadInputTokens": 46093,
-      "cacheCreationInputTokens": 21394,
+      "cacheCreationInputTokens": 21263,
       "webSearchRequests": 0,
-      "costUSD": 0.1885066,
+      "costUSD": 0.1857386,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 22,
+      "thinkingTokens": 14,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 21394,
+      "cacheCreationEphemeral1hInputTokens": 21263,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     },
     "claude-sonnet-5-5": {
-      "inputTokens": 14,
-      "outputTokens": 6823,
-      "cacheReadInputTokens": 440229,
-      "cacheCreationInputTokens": 89201,
+      "inputTokens": 10,
+      "outputTokens": 3767,
+      "cacheReadInputTokens": 246405,
+      "cacheCreationInputTokens": 72404,
       "webSearchRequests": 0,
-      "costUSD": 0.33528340000000006,
+      "costUSD": 0.24334050000000002,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 1286,
-      "cacheCreationEphemeral5mInputTokens": 89201,
+      "thinkingTokens": 367,
+      "cacheCreationEphemeral5mInputTokens": 72404,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
@@ -104,14 +104,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "The audit passed. It found no Critical, High or Medium problems.\n\n- **Scripted checks:** `check-page-plan.ts` and `check-keyword-duplicates.ts` both passed.\n- **Consistency:** The site tree, `page-plan.yaml` and `navigation.md` all list the same 83 pages.\n- **One minor note:** Sanborn's area pages are for towns, but its office type usually gets county-level pages. The business is set up as a storefront business overall and the page-plan check accepts these pages, so this is only a suggestion.\n\nFiles are in `/.spec/workspaces/website/`:\n- Report: `deliverables/testing/qa-reports/2026-11-17-arch-create-ia.md`\n- Log: `logs/testing/test-audit-deliverable/2026-11-17-ia-audit-accept.md`",
-  "ttft_ms": 5383,
+  "result": "The IA deliverable audit passed with no findings at any severity.\n\n- The page-plan check script (`check-page-plan.ts`) exited with no errors.\n- The site tree and the navigation list the same URLs.\n- The audit only confirmed that the competitors and suggestions files exist. It did not check what they contain.\n\nFiles are in `/.spec/workspaces/website/`:\n- QA report: `deliverables/testing/qa-reports/2026-11-17-arch-create-ia.md`\n- Log: `logs/testing/test-audit-deliverable/2026-11-17-ia-audit-accept.md`",
+  "ttft_ms": 3370,
   "type": "result",
-  "duration_ms": 63390,
-  "uuid": "b0ae7aff-d5b0-42b7-a2c5-2e458d244d06",
-  "ttft_stream_ms": 4377,
-  "time_to_request_ms": 75,
-  "first_content_frame_ms": 4377,
+  "duration_ms": 44219,
+  "uuid": "728072cc-83d0-45a0-a151-01c1406edf5e",
+  "ttft_stream_ms": 2689,
+  "time_to_request_ms": 115,
+  "first_content_frame_ms": 2689,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-11-25T10:02:54.606Z"
