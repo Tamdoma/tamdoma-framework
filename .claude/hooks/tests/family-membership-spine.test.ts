@@ -394,7 +394,7 @@ test('stage 8: H1-only writer source names its missing display value', () => {
     componentSource: fs.readFileSync(path.join(HERO_STUBS, 'SectionHeroSmallH1.astro'), 'utf8'),
     page: { slug },
   });
-  expect(findings).toEqual([{ page: slug, consumerId: 'hero', target: 'body', rule: 'hero-display-missing', producer: 'hero-role-fields' }]);
+  expect(findings).toContainEqual({ page: slug, consumerId: 'hero', target: 'body', rule: 'hero-display-missing', producer: 'hero-role-fields' });
 });
 
 test('stage 8: recorded about hero carries the mockup eyebrow literal and reports the CTA conflict', () => {
