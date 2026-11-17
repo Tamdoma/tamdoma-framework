@@ -54,8 +54,7 @@ const DEFAULTS_SHAPE = object({
   punish_min_usable_side: setting(num),
   punish_page2_share: setting(num),
   thin_min_usable_page1: setting(num),
-  excerpt_chars: setting(num),
-  excerpt_match_chars: setting(num)
+  excerpt_chars: setting(num)
 });
 export type Defaults = Out<typeof DEFAULTS_SHAPE>;
 export const DEFAULTS_FILE = path.join(import.meta.dir, '..', 'data', 'wireframe-defaults.json');

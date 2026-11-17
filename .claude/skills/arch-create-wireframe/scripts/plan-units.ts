@@ -1,5 +1,6 @@
-// Prep: writes route-facts.yaml (one entry per scope page), one unit input per usable read under units/, and the unit
-// manifest and batch assignments batch-lane.ts create reads. Units are reads (D2); a geo page borrows its parent's read (D18).
+// Prep: writes route-facts.yaml (one entry per scope page), one unit input per saved read a scope page uses under units/,
+// and the unit manifest and batch assignments batch-lane.ts create reads. Units are reads, thin or not (AM1); a geo page
+// borrows its parent's read (D18). Prints READ_NOTE with the usable page-1 count for every page with its own saved read.
 // Usage: bun plan-units.ts --plan <page-plan> --ia <ia.md> --competition <reads run dir> --business <dir> --deliverables <dir> --project <p> --specs <dir> [--defaults <json>]
 import { mkdirSync, readFileSync, rmSync } from 'fs';
 import * as path from 'path';
@@ -7,8 +8,8 @@ import { readPagePlan } from '../../arch-create-ia/scripts/ia-plan';
 import { readReport, readSavedRead } from '../../arch-extract-competition-data/scripts/competition-reads';
 import { type Route, compareText, toYaml, writeAtomic } from '../../arch-research-keywords/scripts/keyword-research';
 import { parseIaRows } from '../../write-content/scripts/map-unit-types';
-import { type Evidence, type RouteFactsPage, resolveStem } from '../../_shared/libraries/wireframe/wireframe';
-import { EVIDENCE_FILES, type Digest, evidenceDir, readDefaults, readDigests, readParseList, readReadCounts } from './wireframe-evidence';
+import { type RouteEvidence, type RouteFactsPage, resolveStem } from '../../_shared/libraries/wireframe/wireframe';
+import { EVIDENCE_FILES, type Digest, type ReadCounts, evidenceDir, readDefaults, readDigests, readParseList, readReadCounts } from './wireframe-evidence';
 import { type Unit, WireframeScriptError, businessRoute, hasBrief, lockOffered, readTrust, runWireframeCli, unique } from './wireframe-scripts';
 
 type PlanEntry = ReturnType<typeof readPagePlan>[number];
@@ -44,7 +45,8 @@ runWireframeCli('plan-units', ['plan', 'ia', 'competition', 'business', 'deliver
     const saved = readSavedRead(path.join(args.competition, reportRow(id).file));
     return { id, query: saved.query, place: saved.place };
   };
-  const evidenceOf = (entry: PlanEntry): Evidence => {
+  const countsOf = (id: string): ReadCounts => readCounts.get(id) ?? refuse(id, `read is not in ${EVIDENCE_FILES.reads}; rerun the evidence scripts`);
+  const evidenceOf = (entry: PlanEntry): RouteEvidence => {
     if (entry.page_role === 'geo_area') {
       const parent = entry.parent ?? refuse(`${entry.route}.parent`, 'a geo_area page needs a parent route');
       const borrowed = evidenceOf(entryOf(parent.route));
@@ -53,10 +55,7 @@ runWireframeCli('plan-units', ['plan', 'ia', 'competition', 'business', 'deliver
     const reads = entry.reads ?? [];
     if (reads.length > 1) refuse(`${entry.route}.reads`, 'holds more than one read');
     const id = reads[0];
-    if (id !== undefined && reportRow(id).status === 'ok') {
-      const counts = readCounts.get(id) ?? refuse(id, `read is not in ${EVIDENCE_FILES.reads}; rerun the evidence scripts`);
-      return counts.thin ? { kind: 'facts_only', reason: 'thin', read: readRef(id) } : { kind: 'read', read: readRef(id) };
-    }
+    if (id !== undefined && reportRow(id).status === 'ok') return { kind: 'read', read: readRef(id) };
     const keys = entry.pages ?? [];
     if (keys.some((key: string) => key in report.skipped_pages)) return { kind: 'facts_only', reason: 'captcha_skipped' };
     if (keys.some((key: string) => key in report.unread_pages)) return { kind: 'facts_only', reason: 'unread' };
@@ -81,7 +80,7 @@ runWireframeCli('plan-units', ['plan', 'ia', 'competition', 'business', 'deliver
     })
     .sort((a: RouteFactsPage, b: RouteFactsPage) => compareText(a.route, b.route));
 
-  // A page's own usable read; a geo page's borrowed read is never a unit.
+  // A page's own saved read; a geo page's borrowed read is never a unit.
   const ownRead = (page: RouteFactsPage): ReadRef | null => (page.evidence.kind === 'read' && page.evidence.borrowed_from === undefined ? page.evidence.read : null);
   const units: Unit[] = unique(pages.flatMap((page: RouteFactsPage) => ownRead(page)?.id ?? []))
     .sort(compareText)
@@ -91,6 +90,7 @@ runWireframeCli('plan-units', ['plan', 'ia', 'competition', 'business', 'deliver
       const locks = members.flatMap((page: RouteFactsPage) => page.locks);
       return {
         read: ownRead(members[0]!)!,
+        usable_page1: countsOf(id).usable_page1,
         routes: members.map((page: RouteFactsPage) => page.route),
         services: unique(members.flatMap((page: RouteFactsPage) => page.services)).sort(compareText),
         locks: unique(locks.map((lock) => lock.key))
@@ -120,6 +120,10 @@ runWireframeCli('plan-units', ['plan', 'ia', 'competition', 'business', 'deliver
 
   return [
     ...units.map((unit: Unit) => `UNIT ${unit.read.id} ${unit.routes.join(' ')}`),
+    ...pages.flatMap((page: RouteFactsPage) => {
+      const read = ownRead(page);
+      return read === null ? [] : [`READ_NOTE ${page.route} ${read.id} usable_page1 ${countsOf(read.id).usable_page1}`];
+    }),
     ...pages.flatMap((page: RouteFactsPage) => (page.evidence.kind === 'facts_only' && hasBrief(page) ? [`FACTS_ONLY ${page.route} ${page.evidence.reason}`] : [])),
     ...pages.flatMap((page: RouteFactsPage) => page.locks.filter((lock) => !lock.offered).map((lock) => `LOCK_NOT_OFFERED ${page.route} ${lock.key}`)),
     `ROUTE_FACTS ${pages.length} pages, ${units.length} units: ${evidence}`

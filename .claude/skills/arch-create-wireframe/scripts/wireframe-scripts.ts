@@ -18,7 +18,7 @@ import {
   readServicesFacts,
   readTrustFacts
 } from '../../admin-add-business-records/scripts/business-facts';
-import { type Out, type Route, bool, compareText, list, object, offerings, readSettings, readYamlFile, text } from '../../arch-research-keywords/scripts/keyword-research';
+import { type Out, type Route, bool, compareText, list, num, object, offerings, readSettings, readYamlFile, text } from '../../arch-research-keywords/scripts/keyword-research';
 import {
   type Card,
   type Overrides,
@@ -29,9 +29,9 @@ import {
   readCard,
   readSidecar
 } from '../../_shared/libraries/wireframe/wireframe';
-import { DIGEST_SHAPE, runEvidenceCli } from './wireframe-evidence';
+import { type Counts, DIGEST_SHAPE, type TopicCounts, runEvidenceCli } from './wireframe-evidence';
 
-export type WireframeScriptCode = 'OVERRIDE_STALE' | 'CARD_MISSING' | 'EVIDENCE_STALE' | 'PLAN_INVALID' | 'LOCK_UNHOSTED';
+export type WireframeScriptCode = 'OVERRIDE_STALE' | 'CARD_MISSING' | 'EVIDENCE_STALE' | 'PLAN_INVALID' | 'LOCK_UNHOSTED' | 'SOURCE_UNRESOLVED';
 
 export class WireframeScriptError extends Error {
   constructor(
@@ -86,6 +86,31 @@ export const hasBrief = (page: RouteFactsPage): boolean => page.evidence.kind ==
 // The read a page's brief draws on: its own or its parent's (geo), null for facts-only pages.
 export const readOf = (page: RouteFactsPage): string | null => (page.evidence.kind === 'read' ? page.evidence.read.id : null);
 export const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
+
+// ---------- borrowed bans ----------
+
+export type BorrowCandidate = { route: string; topic: string; banning_pages: number; read_pages: number; reads: string[] };
+
+// Each captcha-skipped or unread page with a brief, paired with every topic counts.yaml marks punished for at least one
+// own-read page of the same route-facts stem (AM3). Lock keys and the page's operator topics are never candidates.
+export function borrowCandidates(pages: readonly RouteFactsPage[], counts: Counts, operatorTopics: (route: string) => ReadonlySet<string>): BorrowCandidate[] {
+  const punished = new Map(counts.reads.map((entry) => [entry.read, entry.topics.filter((row: TopicCounts) => row.punished).map((row: TopicCounts) => row.topic)]));
+  const lockKeys = new Set(pages.flatMap((page: RouteFactsPage) => page.locks.map((lock) => lock.key)));
+  const ownRead = (page: RouteFactsPage): string | null => (page.evidence.kind === 'read' && page.evidence.borrowed_from === undefined ? page.evidence.read.id : null);
+  return pages
+    .filter((page: RouteFactsPage) => page.evidence.kind === 'facts_only' && (page.evidence.reason === 'captcha_skipped' || page.evidence.reason === 'unread') && hasBrief(page))
+    .flatMap((page: RouteFactsPage): BorrowCandidate[] => {
+      const reads = pages.filter((member: RouteFactsPage) => member.stem === page.stem).flatMap((member: RouteFactsPage) => ownRead(member) ?? []);
+      const excluded = operatorTopics(page.route);
+      return unique(reads.flatMap((read: string) => punished.get(read) ?? []))
+        .filter((topic: string) => !lockKeys.has(topic) && !excluded.has(topic))
+        .map((topic: string): BorrowCandidate => {
+          const banning = reads.filter((read: string) => (punished.get(read) ?? []).includes(topic));
+          return { route: page.route, topic, banning_pages: banning.length, read_pages: reads.length, reads: unique(banning).sort(compareText) };
+        });
+    })
+    .sort((a: BorrowCandidate, b: BorrowCandidate) => compareText(a.route, b.route) || compareText(a.topic, b.topic));
+}
 
 // ---------- section vocabulary ----------
 
@@ -150,10 +175,28 @@ export function stemOverrides(overrides: Overrides, stem: string, base: string):
   };
 }
 
+// The operator banned and required topics of each sidecar route, from its stem's and base stem's overrides.
+export function operatorTopicsOf(overrides: Overrides, sidecars: ReadonlyMap<string, Sidecar>): (route: string) => ReadonlySet<string> {
+  const byRoute = new Map(
+    [...sidecars].flatMap(([stem, sidecar]) => {
+      const ov = stemOverrides(overrides, stem, sidecar.base_stem ?? stem);
+      const topics = new Set([...ov.prohibited_topics.map((entry) => entry.topic), ...ov.required_topics.map((entry) => entry.topic)]);
+      return sidecar.routes.map((route: string): [string, ReadonlySet<string>] => [route, topics]);
+    })
+  );
+  return (route: string): ReadonlySet<string> => byRoute.get(route) ?? new Set<string>();
+}
+
+// The sidecar borrowed_bans picks that are no borrow candidate of a route the sidecar holds, as indexes.
+export const unresolvedPicks = (sidecar: Sidecar, candidates: readonly BorrowCandidate[]): number[] =>
+  sidecar.borrowed_bans.flatMap((pick, index: number) =>
+    sidecar.routes.includes(pick.route) && candidates.some((entry: BorrowCandidate) => entry.route === pick.route && entry.topic === pick.topic) ? [] : [index]
+  );
+
 // ---------- unit inputs, cards, sidecars ----------
 
 const READ_REF = object({ id: text, query: text, place: text });
-const UNIT_SHAPE = object({ read: READ_REF, routes: list(text), services: list(text), locks: list(object({ key: text, offered: bool })), card: text, digests: list(DIGEST_SHAPE) });
+const UNIT_SHAPE = object({ read: READ_REF, usable_page1: num, routes: list(text), services: list(text), locks: list(object({ key: text, offered: bool })), card: text, digests: list(DIGEST_SHAPE) });
 export type Unit = Out<typeof UNIT_SHAPE>;
 
 export const readUnit = (file: string): Unit =>

@@ -1,12 +1,14 @@
 // Finalize: writes every stem list, stem brief and page brief from the sidecars, cards, counts and route facts, applying
-// overrides (D20), lock outcomes (D7), word ceilings (D14) and borrowed bans (D4). Every input is read and every override
-// key checked before the first write. Prints CHANGED/NEW <route> per page brief, LOCK_NOT_OFFERED, FACTS_ONLY and BORROWED_BAN.
+// overrides (D20), lock outcomes (D7), word ceilings (D14), each card's evidence call (AM2) and the sidecar borrowed-ban
+// picks (AM3). Every input is read, every override key and every pick checked before the first write. Prints CHANGED/NEW
+// <route> per page brief, LOCK_NOT_OFFERED, FACTS_ONLY and BORROWED_BAN.
 // Usage: bun assemble-wireframes.ts --evidence <E> --wireframes <W> --business <dir> [--defaults <json>]
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'fs';
 import * as path from 'path';
 import { toYaml, writeAtomic } from '../../arch-research-keywords/scripts/keyword-research';
 import {
   type Card,
+  type Evidence,
   type Lock,
   type PageBrief,
   type ProhibitedTopic,
@@ -21,11 +23,14 @@ import {
 } from '../../_shared/libraries/wireframe/wireframe';
 import { EVIDENCE_FILES, type TopicCounts, readCountsFile, readDefaults, readDigests } from './wireframe-evidence';
 import {
+  type BorrowCandidate,
   type StemOverrides,
   WireframeScriptError,
+  borrowCandidates,
   businessRoute,
   hasBrief,
   offeringsFolder,
+  operatorTopicsOf,
   readCards,
   readOf,
   readSidecars,
@@ -33,7 +38,8 @@ import {
   sectionPatterns,
   staleOverrides,
   stemOverrides,
-  unique
+  unique,
+  unresolvedPicks
 } from './wireframe-scripts';
 
 type CardTopic = Card['topics'][number];
@@ -42,7 +48,6 @@ type Required = SectionEntry['required_topics'][number];
 // What one page brief may hold: its card topics, its kept locks and disclosures, and the topics it must not cover.
 type PageView = { read: string | null; card: Map<string, CardTopic>; hosts: (topic: string) => boolean; locks: Set<string>; disclosures: Set<string>; banned: Set<string> };
 
-const HERO = /^hero(-|$)/;
 const SECTIONS_HEADING = ['##', 'Sections'].join(' ');
 const DISCLOSURE_REF = 'facts/trust.yaml#disclosures';
 
@@ -64,13 +69,19 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
   const countsFile = path.join(args.evidence, EVIDENCE_FILES.counts);
   const pages = readRouteFacts(path.join(args.evidence, 'route-facts.yaml')).pages;
   const cards = readCards(args.evidence);
-  const counts = new Map(readCountsFile(countsFile).reads.flatMap((entry) => entry.topics.map((row: TopicCounts) => [`${entry.read}#${row.topic}`, row] as const)));
+  const countsData = readCountsFile(countsFile);
+  const counts = new Map(countsData.reads.flatMap((entry) => entry.topics.map((row: TopicCounts) => [`${entry.read}#${row.topic}`, row] as const)));
   const words = new Map(readDigests(path.join(args.evidence, EVIDENCE_FILES.digests)).flatMap((digest) => digest.headings.map((heading) => [heading.id, heading.words] as const)));
   const sidecars = readSidecars(args.wireframes);
   const overrides = readOverrides(layout.overrides);
   const patterns = sectionPatterns();
   const stale = staleOverrides(overrides, new Set([...pages.map((page: RouteFactsPage) => page.stem), ...sidecars.keys()]), new Set(patterns.keys()));
   if (stale.length > 0) throw new WireframeScriptError('OVERRIDE_STALE', `${layout.overrides}: ${stale.join(', ')}`);
+  const candidates = borrowCandidates(pages, countsData, operatorTopicsOf(overrides, sidecars));
+  for (const [stem, sidecar] of sidecars) {
+    const bad = unresolvedPicks(sidecar, candidates).map((index: number) => `borrowed_bans[${index}]: ${sidecar.borrowed_bans[index]!.route} ${sidecar.borrowed_bans[index]!.topic}`);
+    if (bad.length > 0) throw new WireframeScriptError('SOURCE_UNRESOLVED', `${layout.sidecar(stem)}: ${bad.join(', ')} is not a borrow candidate; run borrow-candidates.ts and pick from its lines`);
+  }
   const route = businessRoute(args.business);
   const folder = offeringsFolder(route);
   const factOf = new Map(pages.map((page: RouteFactsPage) => [page.route, page]));
@@ -100,7 +111,6 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
     const operatorBanned = new Set(ov.prohibited_topics.map((entry) => entry.topic));
     const operatorRequired = new Set(ov.required_topics.map((entry) => entry.topic));
     const members = sidecar.routes.map((member: string) => factOf.get(member) ?? staleEvidence(`${layout.sidecar(stem)}: route ${member} is not in route-facts.yaml`));
-    const readPages = members.filter((page: RouteFactsPage) => readOf(page) !== null);
 
     const operatorTopics = (sectionId: string): Required[] =>
       ov.required_topics.filter((entry) => entry.section_id === sectionId).map((entry) => ({ topic: entry.topic, source: { kind: 'operator', ref: entry.ref } }));
@@ -123,7 +133,7 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
           const source: Source = view.locks.has(topic) ? { kind: 'lock', ref: topic } : { kind: tier, ref: `${view.read}#${topic}` };
           return [topic, ...(view.card.get(topic)?.required_topics ?? [])].map((text: string) => ({ topic: text, source }));
         });
-      const directive = HERO.test(section.id) ? undefined : liveCards.find((topic: CardTopic) => topic.heading_directive !== undefined)?.heading_directive;
+      const directive = liveCards.find((topic: CardTopic) => topic.heading_directive !== undefined)?.heading_directive;
       return {
         section_id: section.id,
         source: { kind: section.source_tier, ref: section.source_name },
@@ -158,7 +168,12 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
 
     for (const page of members.filter(hasBrief)) {
       const read = readOf(page);
-      const card = new Map(read === null ? [] : cardOf(read).topics.map((topic: CardTopic) => [topic.topic, topic]));
+      const evidence: Evidence =
+        page.evidence.kind === 'facts_only'
+          ? page.evidence
+          : { kind: 'read', read: page.evidence.read, call: cardOf(page.evidence.read.id).call, ...(page.evidence.borrowed_from === undefined ? {} : { borrowed_from: page.evidence.borrowed_from }) };
+      // A facts_only call leaves the page locks and client facts only: no card topic reaches its sections (AM2).
+      const card = new Map(evidence.kind === 'read' && evidence.call.use === 'sections' ? cardOf(evidence.read.id).topics.map((topic: CardTopic) => [topic.topic, topic]) : []);
       const hostOf = (key: string): SidecarSection | undefined => sidecar.sections.find((section: SidecarSection) => section.topics.includes(key));
       const locks = page.locks.map(({ key, offered }): Lock => {
         if (!offered) return { key, dropped: { reason: 'not_offered' } };
@@ -185,26 +200,21 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
                 }
                 return counted.not_offered ? [{ topic, reason: 'not_offered', source: folder, reads: [read] }] : [];
               });
-      const borrowedBans: ProhibitedTopic[] =
-        page.evidence.kind === 'facts_only' && (page.evidence.reason === 'captcha_skipped' || page.evidence.reason === 'unread')
-          ? unique(readPages.flatMap((member: RouteFactsPage) => cardOf(readOf(member)!).topics.map((topic: CardTopic) => topic.topic)))
-              .filter((topic: string) => !lockKeys.has(topic) && !operatorBanned.has(topic) && !operatorRequired.has(topic))
-              .flatMap((topic: string): ProhibitedTopic[] => {
-                const banning = readPages.filter((member: RouteFactsPage) => row(readOf(member)!, topic)?.punished === true);
-                if (banning.length * 2 <= readPages.length) return [];
-                lines.push(`BORROWED_BAN ${page.route} ${topic} ${banning.length}/${readPages.length}`);
-                return [
-                  {
-                    topic,
-                    reason: 'punished',
-                    source: 'counts.yaml',
-                    counts: { banning_pages: banning.length, read_pages: readPages.length },
-                    reads: unique(banning.map((member: RouteFactsPage) => readOf(member)!)).sort(),
-                    borrowed: true
-                  }
-                ];
-              })
-          : [];
+      const borrowedBans: ProhibitedTopic[] = sidecar.borrowed_bans
+        .filter((pick) => pick.route === page.route)
+        .map((pick): ProhibitedTopic => {
+          const found = candidates.find((entry: BorrowCandidate) => entry.route === pick.route && entry.topic === pick.topic)!;
+          lines.push(`BORROWED_BAN ${page.route} ${pick.topic} ${found.banning_pages}/${found.read_pages}`);
+          return {
+            topic: pick.topic,
+            reason: 'punished',
+            source: `counts.yaml#${found.reads.join(',')}`,
+            counts: { banning_pages: found.banning_pages, read_pages: found.read_pages },
+            reads: found.reads,
+            borrowed: true,
+            rationale: pick.rationale
+          };
+        });
       const prohibitedTopics: ProhibitedTopic[] = [...ov.prohibited_topics, ...evidenceBans, ...borrowedBans];
       const view: PageView = {
         read,
@@ -217,7 +227,7 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
       const brief: PageBrief = {
         route: page.route,
         stem,
-        evidence: page.evidence,
+        evidence,
         required_sections: [...kept.map((section: SidecarSection) => pageSection(section, view)), ...added.map(operatorSection)],
         prohibited_topics: prohibitedTopics,
         prohibited_sections: ov.prohibited_sections,

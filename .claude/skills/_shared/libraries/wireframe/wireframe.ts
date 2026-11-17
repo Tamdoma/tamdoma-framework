@@ -58,9 +58,13 @@ export type StemBrief = {
   required_sections: SectionEntry[];
   prohibited_sections: { section_id: string; reason: 'operator'; source: string }[];
 };
-export type Evidence =
-  | { kind: 'read'; read: { id: string; query: string; place: string }; borrowed_from?: string }
-  | { kind: 'facts_only'; reason: 'thin' | 'captcha_skipped' | 'unread' | 'no_read'; read?: { id: string; query: string; place: string } };
+// The unit model's evidence call on a read, with its reason (AM2).
+export type Call = { use: 'sections' | 'facts_only'; rationale: string };
+export type ReadRef = { id: string; query: string; place: string };
+export type FactsOnlyEvidence = { kind: 'facts_only'; reason: 'captcha_skipped' | 'unread' | 'no_read' };
+// Route facts evidence: a page's own or borrowed read, or why it has none. Only cards and page briefs carry a call.
+export type RouteEvidence = { kind: 'read'; read: ReadRef; borrowed_from?: string } | FactsOnlyEvidence;
+export type Evidence = { kind: 'read'; read: ReadRef; call: Call; borrowed_from?: string } | FactsOnlyEvidence;
 export type ProhibitedTopic = {
   topic: string;
   reason: 'punished' | 'not_offered' | 'operator';
@@ -68,6 +72,7 @@ export type ProhibitedTopic = {
   counts?: { usable_page1: number; usable_page2: number; winners_with: number; page2_with: number } | { banning_pages: number; read_pages: number };
   reads?: string[];
   borrowed?: true;
+  rationale?: string;
 };
 export type PageBrief = {
   route: string;
@@ -95,9 +100,11 @@ export type Sidecar = {
     counts?: { usable_page1: number; usable_page2: number; winners_with: number; page2_with: number };
     ref?: string;
   }[];
+  borrowed_bans: { route: string; topic: string; rationale: string }[];
 };
 export type Card = {
   read: string;
+  call: Call;
   topics: { topic: string; service?: string; heading_ids: string[]; heading_directive?: string; resolution_brief: string; required_topics: string[] }[];
 };
 export type Overrides = Record<string, { required_sections?: string[]; prohibited_sections?: string[]; required_topics?: Record<string, string[]>; prohibited_topics?: string[] }>;
@@ -111,7 +118,7 @@ export type RouteFactsPage = {
   disclosures: string[];
   office?: string;
   area?: string;
-  evidence: Evidence;
+  evidence: RouteEvidence;
 };
 export type RouteFacts = { pages: RouteFactsPage[] };
 
@@ -142,11 +149,14 @@ const LOCK: Shape<Lock> = pick((value: YamlRecord): Shape<Lock> =>
       ? object({ key: text, dropped: object({ reason: oneOf(['operator'] as const), section_id: text }) })
       : object({ key: text, dropped: object({ reason: oneOf(['punished', 'not_offered'] as const) }) })
 );
-const READ_REF = object({ id: text, query: text, place: text });
+const READ_REF: Shape<ReadRef> = object({ id: text, query: text, place: text });
+const CALL: Shape<Call> = object({ use: oneOf(['sections', 'facts_only'] as const), rationale: text });
+const FACTS_ONLY: Shape<FactsOnlyEvidence> = object({ kind: oneOf(['facts_only'] as const), reason: oneOf(['captcha_skipped', 'unread', 'no_read'] as const) });
+const ROUTE_EVIDENCE: Shape<RouteEvidence> = pick((value: YamlRecord): Shape<RouteEvidence> =>
+  value.kind === 'read' ? object({ kind: oneOf(['read'] as const), read: READ_REF, borrowed_from: optional(text) }) : FACTS_ONLY
+);
 const EVIDENCE: Shape<Evidence> = pick((value: YamlRecord): Shape<Evidence> =>
-  value.kind === 'read'
-    ? object({ kind: oneOf(['read'] as const), read: READ_REF, borrowed_from: optional(text) })
-    : object({ kind: oneOf(['facts_only'] as const), reason: oneOf(['thin', 'captcha_skipped', 'unread', 'no_read'] as const), read: optional(READ_REF) })
+  value.kind === 'read' ? object({ kind: oneOf(['read'] as const), read: READ_REF, call: CALL, borrowed_from: optional(text) }) : FACTS_ONLY
 );
 const USABLE_COUNTS = object({ usable_page1: num, usable_page2: num, winners_with: num, page2_with: num });
 const BANNING_COUNTS = object({ banning_pages: num, read_pages: num });
@@ -172,7 +182,8 @@ const PAGE_BRIEF: Shape<PageBrief> = object({
       source: text,
       counts: optional(COUNTS),
       reads: optional(list(text)),
-      borrowed: optional(yes)
+      borrowed: optional(yes),
+      rationale: optional(text)
     })
   ),
   prohibited_sections: list(PROHIBITED_SECTION),
@@ -196,10 +207,12 @@ const SIDECAR: Shape<Sidecar> = object({
       counts: optional(USABLE_COUNTS),
       ref: optional(text)
     })
-  )
+  ),
+  borrowed_bans: list(object({ route: text, topic: text, rationale: text }))
 });
 const CARD: Shape<Card> = object({
   read: text,
+  call: CALL,
   topics: list(
     object({ topic: text, service: optional(text), heading_ids: list(text), heading_directive: optional(text), resolution_brief: text, required_topics: list(text) })
   )
@@ -219,7 +232,7 @@ const ROUTE_FACTS: Shape<RouteFacts> = object({
       disclosures: list(text),
       office: optional(text),
       area: optional(text),
-      evidence: EVIDENCE
+      evidence: ROUTE_EVIDENCE
     })
   )
 });

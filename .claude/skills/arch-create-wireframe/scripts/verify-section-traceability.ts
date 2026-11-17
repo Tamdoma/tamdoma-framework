@@ -1,6 +1,6 @@
-// Finalize gate: checks every stem list, stem brief, page brief and sidecar against route facts, cards, counts, digests,
-// overrides and business records. Exit 0 PASS, 1 FAIL or refusal, 2 usage. Each detail reads
-// `<CODE>: <route or stem> <field>: <detail>`; `reports` holds trust gaps no source cites.
+// Finalize gate: checks every stem list, stem brief, page brief and sidecar against route facts, cards, counts, overrides,
+// borrow candidates and business records. Brief and card wording is never compared (AM6). Exit 0 PASS, 1 FAIL or refusal,
+// 2 usage. Each detail reads `<CODE>: <route or stem> <field>: <detail>`; `reports` holds trust gaps no source cites.
 // Usage: bun verify-section-traceability.ts --wireframes <W> --evidence <E> --business <dir> [--defaults <json>] [--json]
 import { existsSync, readdirSync } from 'fs';
 import * as path from 'path';
@@ -19,13 +19,15 @@ import {
   stemsOf,
   wireframeLayout
 } from '../../_shared/libraries/wireframe/wireframe';
-import { EVIDENCE_FILES, readCountsFile, readDefaults, readDigests } from './wireframe-evidence';
+import { EVIDENCE_FILES, readCountsFile, readDefaults } from './wireframe-evidence';
 import {
   OVERRIDES_REF,
   WireframeScriptError,
+  borrowCandidates,
   businessRoute,
   hasBrief,
   lockOffered,
+  operatorTopicsOf,
   readCards,
   readOf,
   readSidecars,
@@ -34,14 +36,13 @@ import {
   sectionPatterns,
   staleOverrides,
   stemOverrides,
-  unique
+  unique,
+  unresolvedPicks
 } from './wireframe-scripts';
 
 export type GateCode =
   | 'UNADDRESSED_LOCK'
-  | 'HERO_DIRECTIVE'
   | 'SOURCE_UNRESOLVED'
-  | 'EXCERPT_COPIED'
   | 'ROUTE_STEM_MISSING'
   | 'ROUTE_STEM_AMBIGUOUS'
   | 'CARD_TOPIC_UNMAPPED'
@@ -55,7 +56,6 @@ export type GateCode =
 export type GateResult = { verdict: 'PASS' | 'FAIL'; codes: GateCode[]; details: string[]; reports: string[] };
 type Finding = { code: GateCode; line: string };
 
-const HERO = /^hero(-|$)/;
 const TRUST_KEYS = ['licences', 'insurance', 'guarantees', 'pricing_stance'] as const;
 type TrustKey = (typeof TRUST_KEYS)[number];
 const isTrustKey = (key: string): key is TrustKey => (TRUST_KEYS as readonly string[]).includes(key);
@@ -74,7 +74,7 @@ function operatorEntry(overrides: Overrides, ref: string): boolean {
 }
 
 export function runGate(w: string, evidence: string, business: string, defaultsFile: string | undefined): GateResult {
-  const defaults = readDefaults(defaultsFile);
+  readDefaults(defaultsFile);
   const layout = wireframeLayout(w);
   const findings: Finding[] = [];
   const add = (code: GateCode, subject: string, field: string, detail: string): void => {
@@ -100,22 +100,16 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
   const pages = readRouteFacts(path.join(evidence, 'route-facts.yaml')).pages;
   const factOf = new Map(pages.map((page: RouteFactsPage) => [page.route, page]));
   const cards = readCards(evidence);
-  const counts = new Map(readCountsFile(path.join(evidence, EVIDENCE_FILES.counts)).reads.flatMap((entry) => entry.topics.map((row) => [`${entry.read}#${row.topic}`, row] as const)));
+  const countsData = readCountsFile(path.join(evidence, EVIDENCE_FILES.counts));
+  const counts = new Map(countsData.reads.flatMap((entry) => entry.topics.map((row) => [`${entry.read}#${row.topic}`, row] as const)));
   const overrides = readOverrides(layout.overrides);
+  const sidecars = readSidecars(w);
+  const candidates = borrowCandidates(pages, countsData, operatorTopicsOf(overrides, sidecars));
   const patterns = sectionPatterns();
   const trust = readTrust(business).facts;
   const route = businessRoute(business);
   const lockKeys = new Set(pages.flatMap((page: RouteFactsPage) => page.locks.map((lock) => lock.key)));
   const cited = new Set<TrustKey>();
-
-  // Every run of `excerpt_match_chars` characters in a digest excerpt or heading.
-  const span = defaults.excerpt_match_chars.value;
-  const windows = new Set(
-    readDigests(path.join(evidence, EVIDENCE_FILES.digests))
-      .flatMap((digest) => [digest.excerpt, ...digest.headings.map((heading) => heading.text)])
-      .flatMap((source: string) => Array.from({ length: Math.max(0, source.length - span + 1) }, (_none, index: number) => source.slice(index, index + span)))
-  );
-  const copied = (value: string): boolean => Array.from({ length: Math.max(0, value.length - span + 1) }, (_none, index: number) => value.slice(index, index + span)).some((run: string) => windows.has(run));
 
   const resolve = (source: Source, stemPages: readonly RouteFactsPage[], subject: string, field: string, where: string): void => {
     const unresolved = (detail: string): void => add('SOURCE_UNRESOLVED', subject, field, `${where}: ${source.kind} ${source.ref} ${detail}`);
@@ -145,15 +139,8 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
   const checkSections = (sections: readonly SectionEntry[], stemPages: readonly RouteFactsPage[], subject: string): void => {
     for (const section of sections) {
       const where = `section ${section.section_id}`;
-      if (HERO.test(section.section_id) && section.heading_directive !== undefined) add('HERO_DIRECTIVE', subject, 'heading_directive', `${where} carries "${section.heading_directive}"`);
       resolve(section.source, stemPages, subject, 'source', where);
       for (const topic of section.required_topics) resolve(topic.source, stemPages, subject, 'required_topics', `${where} topic "${topic.topic}"`);
-      const texts: [string, string][] = [
-        ['resolution_brief', section.resolution_brief],
-        ...(section.heading_directive === undefined ? [] : [['heading_directive', section.heading_directive] as [string, string]]),
-        ...section.required_topics.map((topic): [string, string] => ['required_topics', topic.topic])
-      ];
-      for (const [field, value] of texts) if (copied(value)) add('EXCERPT_COPIED', subject, field, `${where} holds ${span} or more characters of a digest excerpt or heading`);
     }
   };
   const checkProhibited = (entries: StemBrief['prohibited_sections'], subject: string): void => {
@@ -186,6 +173,10 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
           entry.sidecar.omission_waivers.some((waiver) => waiver.source_name === topic && (waiver.source_tier === 'consensus' || waiver.source_tier === 'rare'));
         if (!mapped) add('CARD_TOPIC_UNMAPPED', stem, 'sections', `topic "${topic}" of read ${read} is in no section topics and has no consensus or rare waiver`);
       }
+    }
+    for (const index of unresolvedPicks(entry.sidecar, candidates)) {
+      const pick = entry.sidecar.borrowed_bans[index]!;
+      add('SOURCE_UNRESOLVED', pick.route, `borrowed_bans[${index}]`, `${pick.topic} is not a borrow candidate`);
     }
     checkSections(entry.brief.required_sections, stemPages, stem);
     checkProhibited(entry.brief.prohibited_sections, stem);
@@ -224,7 +215,7 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
     }
   }
 
-  const stems = new Set([...pages.map((page: RouteFactsPage) => page.stem), ...readSidecars(w).keys()]);
+  const stems = new Set([...pages.map((page: RouteFactsPage) => page.stem), ...sidecars.keys()]);
   for (const key of staleOverrides(overrides, stems, new Set(patterns.keys()))) add('OVERRIDE_STALE', key.split('.')[0]!, 'overrides', `${layout.overrides}: ${key} names no stem or section id`);
 
   return result(TRUST_KEYS.filter((key: TrustKey) => trustMissing(trust, key) && !cited.has(key)).map((key: TrustKey) => `TRUST_FACT_GAP ${key}`));
