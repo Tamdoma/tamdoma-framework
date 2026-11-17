@@ -4269,7 +4269,8 @@ describe('stage 6: wireframes', () => {
       const readId = parent?.reads?.[0];
       expect(readId, `${entry.route} parent read`).toBeDefined();
       const saved = readYaml<{ query: string; place: string }>(path.join(readRun('buffalo'), 'reads', `${readId}.yaml`));
-      expect(pageBrief(set, entry.route).evidence).toEqual({ kind: 'read', read: { id: readId, query: saved.query, place: saved.place }, borrowed_from: parent!.route });
+      const call = readYaml<WfCard>(cardFile(set, readId!)).call;
+      expect(pageBrief(set, entry.route).evidence).toEqual({ kind: 'read', read: { id: readId, query: saved.query, place: saved.place }, call, borrowed_from: parent!.route });
     }
   });
 
