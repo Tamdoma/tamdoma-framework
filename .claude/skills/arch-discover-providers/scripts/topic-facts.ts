@@ -622,7 +622,7 @@ export async function main(
           url: entry.record.url,
           chars: entry.record.chars,
           usable: entry.record.usable,
-          error_page_tokens: ERROR_PAGE_TOKENS.filter((token) => entry.record.text.includes(token))
+          error_page_tokens: ERROR_PAGE_TOKENS.filter((token) => entry.record.text.toLowerCase().includes(token))
         }))
       });
       stdout('wrote ' + (args.out as string) + '\n');
