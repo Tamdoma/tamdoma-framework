@@ -2491,14 +2491,19 @@ describe('stage 4: IA tree and plan', () => {
       fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
       return dir;
     };
-    const recorded = write('recorded', ['ants + bees keep their own pages: the model band with 2 shared real-competitor pages is too weak to merge']);
-    expect(checkPlan(recorded, inputs).status, 'a recorded model pair passes').toBe(0);
+    const recorded = write('recorded', ['ants + bees\n  Decision: keep\n  Reason: the model band with 2 shared real-competitor pages is too weak to merge']);
+    expect(checkPlan(recorded, inputs).status, 'a recorded model pair passes, wrapped or not').toBe(0);
+    const oneLine = write('one-line', ['ants + bees keep their own pages: the model band with 2 shared real-competitor pages is too weak to merge']);
+    expect(checkPlan(oneLine, inputs).status, 'a single-line record passes too').toBe(0);
     const omitted = checkPlan(write('omitted', ['kept the live landing routes']), inputs);
     expect(omitted.status, 'a missing model-pair record is refused').toBe(1);
     expect(omitted.stderr).toContain('DECISION_MISSING');
-    const blank = checkPlan(write('blank', ['ants + bees']), inputs);
-    expect(blank.status, 'a record naming the pair with no reason is refused').toBe(1);
+    const blank = checkPlan(write('blank', ['ants + bees\n  Decision: keep\n  Reason:']), inputs);
+    expect(blank.status, 'a record with an empty reason field is refused').toBe(1);
     expect(blank.stderr).toContain('DECISION_MISSING');
+    const wordOnly = checkPlan(write('word-only', ['ants + bees: keep']), inputs);
+    expect(wordOnly.status, 'the decision word alone is no reason').toBe(1);
+    expect(wordOnly.stderr).toContain('DECISION_MISSING');
   });
 
   test('[ia-c14] a superseded read file left in reads/ is never counted and its marks are refused (criterion 14)', () => {
