@@ -18,7 +18,8 @@ status: complete
 This document provides JSON-LD structured data recommendations for each template type. Every page includes the organization entity alongside page-specific schemas in a single `@graph` array, ensuring all `@id` references resolve on the same page.
 
 **Business Type:** [PLB|SAB|B2B|B2C|D2C|marketplace]
-**IA Source:** [path to architecture.md]
+**Page Plan:** [path to page-plan.yaml]
+**Wireframes:** [path to wireframes dir]
 
 ---
 
@@ -399,7 +400,7 @@ Google processes structured data page-by-page; cross-page `@id` references are d
 
 ## Machine Plan
 
-This artifact ends with exactly one marked machine plan block, placed after the prose. The block between the marker and its closing fence is the only machine-read region of this document; prose and the fenced examples above are human documentation only.
+This artifact carries exactly one marked machine plan block, placed after the prose and before the sources block. The block between the marker and its closing fence is the only machine-read region of this document; prose and the fenced examples above are human documentation only.
 
 <!-- schema-plan:v1 -->
 ```json
@@ -413,7 +414,27 @@ This artifact ends with exactly one marked machine plan block, placed after the 
 }
 ```
 
-Emit it per the producing subroutine's **Machine plan** spec. Each `templates` entry is `{ "graph": [...] }` carrying that template's entity array verbatim — the same objects the prose example above shows inside its `@graph`, bracket tokens untouched. The graph is the only authored form: requirement metadata (ids, entities, properties, relationships) is derived from it by the plan reader, never authored separately. `routes` binds every route in the IA page inventory to a template name, and `tokens` lists the canonical name of every bracket token the plan uses (`[site-url]` → `site-url`). Properties that take different values use different tokens: opening-hours `opens` is `[Opens]` and `closes` is `[Closes]`, never one shared token.
+Emit it per the producing subroutine's **Machine plan** spec. Each `templates` entry is `{ "graph": [...] }` carrying that template's entity array verbatim — the same objects the prose example above shows inside its `@graph`, bracket tokens untouched. The graph is the only authored form: requirement metadata (ids, entities, properties, relationships) is derived from it by the plan reader, never authored separately. `routes` binds every page-plan route to the template its route view's `template_type` names, and `tokens` lists the canonical name of every bracket token the plan uses (`[site-url]` → `site-url`). Properties that take different values use different tokens: opening-hours `opens` is `[Opens]` and `closes` is `[Closes]`, never one shared token.
+
+---
+
+## Schema Sources
+
+After the machine plan, one marked sources block ties every top-level graph entity of each planned route's template to a section of that route or a business record.
+
+<!-- schema-sources:v1 -->
+```json
+{
+  "routes": {
+    "/route": {
+      "[site-url]#organization": { "fact": "business/info.md" },
+      "[page-url]#service": { "section": "<section id from the route's sections>" }
+    }
+  }
+}
+```
+
+Key each entity by its `@id` exactly as the template graph writes it. A `section` must be in that route's own `sections` list. A `fact` names a file under `business_data_path`, optionally with `#key.path` (for example `facts/trust.yaml#disclosures`), and must resolve to a non-blank value.
 
 ---
 

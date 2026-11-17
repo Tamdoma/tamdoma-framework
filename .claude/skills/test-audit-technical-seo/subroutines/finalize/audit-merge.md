@@ -27,9 +27,6 @@ outputs:
   - key: schema_recommendations
     type: path
     description: "schema-recommendations.md with JSON-LD templates per page type"
-  - key: content_cluster_map
-    type: path
-    description: "content-cluster-map.md pillar-spoke link map (national scope only)"
   - key: log
     type: path
     description: "Execution log at handoff.outputs.log_path"
@@ -42,7 +39,6 @@ outputs:
 Aggregates batch outputs into the final SEO planning deliverables:
 - `meta-mapping.md` — Title and description for all pages
 - `schema-recommendations.md` — JSON-LD templates per page type
-- `content-cluster-map.md` — Pillar-spoke link map (national scope only)
 
 Handles cross-page deduplication and cross-template validation that cannot happen during batch execution.
 
@@ -75,13 +71,7 @@ Handles cross-page deduplication and cross-template validation that cannot happe
 2. **Cross-template validation:** Verify `@id` reference conventions are consistent across all templates (same organization entity ID, consistent reference patterns)
 3. Write unified `schema-recommendations.md`
 
-### Step 4: Content Cluster Map (National Scope Only)
-
-If `business_scope` is NATIONAL:
-1. Build pillar-spoke link map from IA page relationships
-2. Write `content-cluster-map.md`
-
-### Step 5: Return
+### Step 4: Return
 
 ```
 DONE

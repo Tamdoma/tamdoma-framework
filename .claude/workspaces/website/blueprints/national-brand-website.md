@@ -852,7 +852,6 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md`
 - `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md`
-- `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/content-cluster-map.md`
 
 **Generates:**
 - Title tags for all pages (50-60 characters, topical keywords)
@@ -1186,7 +1185,6 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Developer implements:**
 - Title tags and meta descriptions from meta-mapping.md
 - JSON-LD schema markup from schema-recommendations.md
-- Internal link structure per content-cluster-map.md
 - Canonical tags (self-referential by default)
 - robots.txt and sitemap.xml
 - GTM container script via `analytics/apply-config` subroutine
@@ -1464,7 +1462,6 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 - wireframes directory exists with section-list files
 - All pages have template assignments and pageType classifications
 - meta-mapping.md exists from Phase 2c
-- content-cluster-map.md exists from Phase 2c
 
 **Failure action:** retry
 
@@ -1599,7 +1596,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 - Composition maps exist for all CUSTOM pages and template types
 - All composition section references exist in component library
 - Content integrated (no lorem ipsum)
-- All Phase 2c outputs accessible (meta-mapping.md, schema-recommendations.md via `schema_recommendations_path`, content-cluster-map.md)
+- All Phase 2c outputs accessible (meta-mapping.md, schema-recommendations.md via `schema_recommendations_path`)
 - analytics-config.yaml exists
 - If `/.spec/shared/business/media/web/photos/` contains files, `media_path` must be set in handoff
 

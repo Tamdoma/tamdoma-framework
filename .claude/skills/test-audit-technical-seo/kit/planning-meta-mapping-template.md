@@ -13,11 +13,12 @@ status: complete
 
 ## Overview
 
-This document provides optimized title tags and meta descriptions for all pages defined in the information architecture. These values should be implemented directly during development.
+This document provides the title tag, meta description and H1 for every route in the IA page plan. These values should be implemented directly during development.
 
 **Pages Mapped:** [n]
 **Business Name:** [Business Name]
-**IA Source:** [path to architecture.md]
+**Page Plan:** [path to page-plan.yaml]
+**Wireframes:** [path to wireframes dir]
 
 ---
 
@@ -25,6 +26,7 @@ This document provides optimized title tags and meta descriptions for all pages 
 
 - All titles should be implemented in the `<title>` tag within `<head>`
 - Meta descriptions: `<meta name="description" content="...">`
+- H1: the page's single `<h1>`, exactly as written here
 - For Astro: Set in page frontmatter or SEO component props
 - For SvelteKit: Set in `+page.ts` load function or SEO component
 
@@ -32,13 +34,13 @@ This document provides optimized title tags and meta descriptions for all pages 
 
 ## Quick Reference Table
 
-| Page URL | Title Tag | Meta Description |
-|----------|-----------|------------------|
-| / | [title] | [description] |
-| /locations | [title] | [description] |
-| /services | [title] | [description] |
-| /about | [title] | [description] |
-| /contact | [title] | [description] |
+| Page URL | Title Tag | Meta Description | H1 |
+|----------|-----------|------------------|----|
+| / | [title] | [description] | [h1] |
+| /locations | [title] | [description] | [h1] |
+| /services | [title] | [description] | [h1] |
+| /about | [title] | [description] | [h1] |
+| /contact | [title] | [description] | [h1] |
 
 ---
 
@@ -50,9 +52,10 @@ This document provides optimized title tags and meta descriptions for all pages 
 |-------|-------|-------|
 | **URL** | / | - |
 | **Template** | HOME | - |
-| **Target Keyword** | [from IA] | - |
+| **Target Keyword** | [page brief evidence.read.query, or -] | - |
 | **Title Tag** | [title] | [character count] |
 | **Meta Description** | [description] | [character count] |
+| **H1** | [h1] | - |
 
 ---
 
@@ -62,9 +65,10 @@ This document provides optimized title tags and meta descriptions for all pages 
 |-------|-------|-------|
 | **URL** | [url] | - |
 | **Template** | [type] | - |
-| **Target Keyword** | [from IA] | - |
+| **Target Keyword** | [page brief evidence.read.query, or -] | - |
 | **Title Tag** | [title] | [character count] |
 | **Meta Description** | [description] | [character count] |
+| **H1** | [h1] | - |
 
 ---
 

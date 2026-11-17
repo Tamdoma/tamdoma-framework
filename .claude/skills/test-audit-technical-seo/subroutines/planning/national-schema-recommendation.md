@@ -7,9 +7,15 @@ inputs:
   - key: scope
     type: string
     description: Mode selector (setup|crawl|planning|validation|full|crawl-only|architecture-only|security-only)
-  - key: ia_path
+  - key: page_plan_path
     type: path
-    description: Path to IA deliverable.
+    description: IA page plan (page-plan.yaml); its routes[] are the planned pages.
+  - key: wireframes_path
+    type: path
+    description: Wireframes dir, read per route through read-wireframes.ts.
+  - key: business_data_path
+    type: path
+    description: Client business folder.
   optional:
   - key: target_url
     type: string
@@ -58,9 +64,15 @@ inputs:
   - when:
       scope: planning
     required:
-    - key: ia_path
+    - key: page_plan_path
       type: path
-      description: Path to IA deliverable (architecture.md)
+      description: IA page plan (page-plan.yaml); its routes[] are the planned pages.
+    - key: wireframes_path
+      type: path
+      description: Wireframes dir, read per route through read-wireframes.ts.
+    - key: business_data_path
+      type: path
+      description: Client business folder.
     optional:
     - key: business_schema_type
       type: string
@@ -113,11 +125,13 @@ Invoke during Planning Mode (Step P4) of test-audit-technical-seo when scope is 
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `template_types` | array | Yes | Template types from IA (HOME, SOLUTION, INDUSTRY, RESOURCE, CASE_STUDY, PRICING, SECONDARY) |
+| `page_plan_path` | path | Yes | IA page plan; its `routes[]` are the planned pages |
+| `wireframes_path` | path | Yes | Wireframes dir, read per route through the shared reader |
+| `business_data_path` | path | Yes | Client business folder |
 | `business_name` | string | Yes | Brand or company name |
 | `business_type` | string | Yes | `B2B` or `B2C` — determines schema nuances (e.g., SoftwareApplication vs Product) |
 
-> **Input Resolution:** `business_type` is inferred from the IA deliverable (`architecture.md`). If ambiguous, request explicit confirmation before proceeding.
+> **Input Resolution:** The planned pages are exactly the page plan's `routes[]`. Each route's template type (HOME, SOLUTION, INDUSTRY, RESOURCE, CASE_STUDY, PRICING, SECONDARY) and section ids come from `bun .claude/skills/_shared/scripts/read-wireframes.ts --wireframes <wireframes_path> --route <route>`, which prints `stem`, `template_type`, `sections`, `page_brief` and `locks`. `business_type` and entity values come from the handoff and the business records under `business_data_path`. If `business_type` is ambiguous, request explicit confirmation before proceeding. Never write sections or slugs.
 
 ## Process
 
@@ -140,19 +154,20 @@ Each page includes:
 | `[Current_URL]#breadcrumb` | BreadcrumbList | All pages |
 | `[Current_URL]#product` | Product or SoftwareApplication | SOLUTION pages |
 | `[Current_URL]#article` | Article or BlogPosting | RESOURCE pages |
-| `[Current_URL]#faq` | FAQPage | Pages with FAQ sections |
 
 ### 3. Page Type to Schema Mapping
+
+The Page Type column is the route view's `template_type`. FAQPage is not used: FAQ rich results stopped 2026-05.
 
 | Page Type | Primary Schema | Secondary Schema | Notes |
 |-----------|---------------|-----------------|-------|
 | HOME | Organization, WebSite | WebPage | Full Organization with `sameAs`, `logo`, `contactPoint`. WebSite with `potentialAction` (SearchAction) if site search exists. |
 | SOLUTION | Product *or* SoftwareApplication | WebPage, BreadcrumbList, Organization (compact) | Use SoftwareApplication for SaaS B2B; Product for tangible offerings. Include `offers`, `description`, `brand`. |
-| INDUSTRY | WebPage | FAQPage, BreadcrumbList, Organization (compact) | Add FAQPage only if page contains an FAQ section. WebPage `specialty` or `about` can reference the industry. |
+| INDUSTRY | WebPage | BreadcrumbList, Organization (compact) | WebPage `specialty` or `about` can reference the industry. |
 | RESOURCE (pillar) | Article | WebPage, BreadcrumbList, Organization (compact) | Pillar content uses Article with `headline`, `author`, `datePublished`, `dateModified`. |
 | RESOURCE (spoke/blog) | Article *or* BlogPosting | WebPage, BreadcrumbList, Organization (compact) | BlogPosting for date-driven blog posts; Article for evergreen guides. Include `author`, `publisher`. |
 | CASE STUDY | Article | WebPage, BreadcrumbList, Organization (compact) | Article with `headline`, `author`, `datePublished`. Use `about` to reference the customer or product. |
-| PRICING | WebPage | FAQPage, BreadcrumbList, Organization (compact) | Add FAQPage if pricing FAQ exists. Do NOT use Product schema on pricing overview pages (no single product). |
+| PRICING | WebPage | BreadcrumbList, Organization (compact) | Do NOT use Product schema on pricing overview pages (no single product). |
 | SECONDARY (about) | AboutPage | BreadcrumbList, Organization (compact) | Subtype of WebPage. Include `about` referencing the Organization `@id` defined on the same page. |
 | SECONDARY (contact) | ContactPage | BreadcrumbList, Organization (compact) | Subtype of WebPage. Mirror `contactPoint` from Organization. |
 | SECONDARY (other) | WebPage | BreadcrumbList, Organization (compact) | Generic WebPage for legal, careers, etc. |
@@ -214,19 +229,18 @@ Each page includes:
 | Solution pages | SoftwareApplication preferred | Product preferred |
 | Author schema | Company authors acceptable | Individual authors preferred |
 | Review schema | Avoid (Google penalizes fake B2B reviews) | AggregateRating if reviews exist |
-| FAQ schema | High value on pricing/solution pages | High value on product pages |
 
 ## Output
 
 Returns schema recommendations per page type with:
 - Recommended `@type` values per page
 - JSON-LD template snippets with placeholder tokens
-- Notes on conditional schema (e.g., FAQPage only when FAQ section exists)
-- One machine plan block (below)
+- Notes on conditional schema (e.g., SearchAction only when site search exists)
+- One machine plan block and one sources block (below)
 
 ## Machine Plan
 
-End schema-recommendations.md with exactly one machine plan block: the marker `<!-- schema-plan:v1 -->` immediately followed by one fenced `json` block. That block is the only machine-read region of the artifact; the prose and JSON-LD examples above it stay human documentation. Emit exactly one such block per artifact — never more, never inside a section.
+Write exactly one machine plan block: the marker `<!-- schema-plan:v1 -->` immediately followed by one fenced `json` block. That block is the only machine-read region of the artifact; the prose and JSON-LD examples above it stay human documentation. Emit exactly one such block per artifact — never more, never inside a section.
 
 Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 
@@ -244,16 +258,29 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 - `scope`: `"national"`.
 - `producer_revision`: `national-schema-recommendation@` + the `version` in this file's frontmatter.
 - `tokens`: canonical name of every substitution token the plan uses (`[Home_URL]`/`[site-url]` → `home-url`/`site-url`, `[business_name]` → `business-name`, `[Current_URL]` → `current-url`).
-- `templates`: one entry per template type this subroutine documents, keyed by the IA template-type name — HOME, SOLUTION, INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-ABOUT, SECONDARY-CONTACT, SECONDARY-OTHER. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim per the section 3 mapping — bracket tokens and the section 2 `@id` convention kept (`[site-url]#organization`, the page's `#webpage`/`#breadcrumb`/`#product`/`#article`/`#faq` patterns, `[site-url]#website` on HOME only), `@type` values as the examples resolve them (e.g. SOLUTION → Product or SoftwareApplication per B2B/B2C), Organization on every page (full on HOME, compact elsewhere) plus the page type's primary schema and BreadcrumbList. Conditional entities (FAQPage, SearchAction) appear in the graph only when the page meets the documented condition. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields.
-- `routes`: bind every route in the artifact's page inventory — the IA/sitemap input the planning stage already holds — to its template name. Where the producer already knows a route's token values (e.g. its `current-url`), set them under that route's `tokens`.
+- `templates`: one entry per template type this subroutine documents, keyed by the template-type name the route views carry — HOME, SOLUTION, INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-ABOUT, SECONDARY-CONTACT, SECONDARY-OTHER. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim per the section 3 mapping — bracket tokens and the section 2 `@id` convention kept (`[site-url]#organization`, the page's `#webpage`/`#breadcrumb`/`#product`/`#article` patterns, `[site-url]#website` on HOME only), `@type` values as the examples resolve them (e.g. SOLUTION → Product or SoftwareApplication per B2B/B2C), Organization on every page (full on HOME, compact elsewhere) plus the page type's primary schema and BreadcrumbList. Conditional entities (SearchAction) appear in the graph only when the page meets the documented condition. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields.
+- `routes`: bind every page-plan route to the template its view's `template_type` names. Where the producer already knows a route's token values (e.g. its `current-url`), set them under that route's `tokens`.
+
+## Sources Block
+
+After the machine plan block, write one sources block: the marker `<!-- schema-sources:v1 -->` followed by one fenced `json` block.
+
+```json
+{ "routes": { "/route": { "<entity @id as written in the template graph>": { "section": "<section id>" } } } }
+```
+
+- Give every top-level graph entity of each planned route's bound template one entry, keyed by its `@id` exactly as the template graph writes it.
+- `{ "section": "<id>" }` cites a section from that route's own `sections` list in its read-wireframes view.
+- `{ "fact": "<business-relative file>[#key.path]" }` cites a business record instead, for example `facts/trust.yaml#disclosures` or `business/info.md`. The file must exist under `business_data_path`, and a `#key.path` must resolve to a non-blank value.
+- Cite whichever section or fact backs the entity.
 
 ## Validation
 
-- [ ] Every page type in `template_types` has at least one schema recommendation
+- [ ] Every route view `template_type` has at least one schema recommendation
 - [ ] BreadcrumbList is recommended for all pages
 - [ ] Organization schema is recommended on every page (full on HOME, compact on inner pages)
 - [ ] B2B/B2C distinction applied correctly (SoftwareApplication vs Product)
-- [ ] FAQPage only recommended for pages with actual FAQ sections
 - [ ] No LocalBusiness schema used (national scope, not local)
 - [ ] All `@id` references follow the convention table
-- [ ] Exactly one `<!-- schema-plan:v1 -->` + fenced json block at the end; `scope` is `national`; every page-inventory route binds a declared template; plan requirements mirror the mapping table, nothing extra
+- [ ] Exactly one `<!-- schema-plan:v1 -->` + fenced json block before the sources block; `scope` is `national`; every page-plan route binds a declared template; plan requirements mirror the mapping table, nothing extra
+- [ ] One `<!-- schema-sources:v1 -->` block after the plan; every top-level entity of each route's template cites a section of that route or an existing business fact

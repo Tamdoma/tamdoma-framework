@@ -7,9 +7,15 @@ inputs:
   - key: scope
     type: string
     description: Mode selector (setup|crawl|planning|validation|full|crawl-only|architecture-only|security-only)
-  - key: ia_path
+  - key: page_plan_path
     type: path
-    description: Path to IA deliverable.
+    description: IA page plan (page-plan.yaml); its routes[] are the planned pages.
+  - key: wireframes_path
+    type: path
+    description: Wireframes dir, read per route through read-wireframes.ts.
+  - key: business_data_path
+    type: path
+    description: Client business folder.
   optional:
   - key: target_url
     type: string
@@ -58,9 +64,15 @@ inputs:
   - when:
       scope: planning
     required:
-    - key: ia_path
+    - key: page_plan_path
       type: path
-      description: Path to IA deliverable (architecture.md)
+      description: IA page plan (page-plan.yaml); its routes[] are the planned pages.
+    - key: wireframes_path
+      type: path
+      description: Wireframes dir, read per route through read-wireframes.ts.
+    - key: business_data_path
+      type: path
+      description: Client business folder.
     optional:
     - key: business_schema_type
       type: string
@@ -113,12 +125,12 @@ Invoke during Planning Mode (Step P4) of test-audit-technical-seo.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `template_types` | array | Yes | Template types from IA |
-| `business_type` | string | Inferred | PLB (Physical Location) or SAB (Service Area). Inferred from IA if not provided. |
-| `business_name` | string | Inferred | Business name. Inferred from IA if not provided. |
+| `page_plan_path` | path | Yes | IA page plan; its `routes[]` are the planned pages |
+| `wireframes_path` | path | Yes | Wireframes dir, read per route through the shared reader |
+| `business_data_path` | path | Yes | Client business folder |
 | `business_schema_type` | string | Yes | Most specific Schema.org type (e.g., Electrician, Plumber, Dentist) |
 
-> **Input Resolution:** `business_type` and `business_name` are inferred from the IA deliverable (`architecture.md`). If missing or ambiguous, request explicit values from the operator before proceeding.
+> **Input Resolution:** The planned pages are exactly the page plan's `routes[]`. Each route's template type and section ids come from `bun .claude/skills/_shared/scripts/read-wireframes.ts --wireframes <wireframes_path> --route <route>`, which prints `stem`, `template_type`, `sections`, `page_brief` and `locks`. PLB or SAB comes from each office's `offices[].office_type` (`plb` or `sab`) in the page plan. Business name, address and other entity values come from the business records under `business_data_path`. Never write sections or slugs.
 
 ### Common Business Schema Types
 
@@ -156,6 +168,8 @@ Each schema object follows the **Semantic Triple** model (Subject → Predicate 
 The compact set covers Google's required LocalBusiness properties (`name`, `address`) and key recommended ones (`telephone`, `geo`, `url`). The `logo` property is optional but recommended — low cost, helps Knowledge Panel association.
 
 ### 4. Business Type Applicability
+
+The Template column is the route view's `template_type`. PLB and SAB follow the office's `office_type`.
 
 | Template | PLB | SAB | Primary Schema |
 |----------|-----|-----|----------------|
@@ -391,11 +405,11 @@ BreadcrumbList schema should be included in the same `@graph` array for consiste
 
 ## Output
 
-Returns schema-recommendations.md containing self-contained JSON-LD templates per page type, plus one machine plan block (below).
+Returns schema-recommendations.md containing self-contained JSON-LD templates per page type, plus one machine plan block and one sources block (below).
 
 ## Machine Plan
 
-End schema-recommendations.md with exactly one machine plan block: the marker `<!-- schema-plan:v1 -->` immediately followed by one fenced `json` block. That block is the only machine-read region of the artifact; the prose and JSON-LD examples above it stay human documentation. Emit exactly one such block per artifact — never more, never inside a section.
+Write exactly one machine plan block: the marker `<!-- schema-plan:v1 -->` immediately followed by one fenced `json` block. That block is the only machine-read region of the artifact; the prose and JSON-LD examples above it stay human documentation. Emit exactly one such block per artifact — never more, never inside a section.
 
 Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 
@@ -413,8 +427,21 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 - `scope`: `"local"`.
 - `producer_revision`: `schema-recommendation@` + the `version` in this file's frontmatter.
 - `tokens`: canonical name of every substitution token the plan uses. Bracket tokens inside graphs keep their existing spelling (`[Home_URL]`, `[site-url]` → `home-url`/`site-url`; `[Business Name]` → `business-name`).
-- `templates`: one entry per template type this subroutine documents, keyed by the IA template-type name — HOME, LOCATION, SERVICE, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, CUSTOM, SECONDARY-ABOUT, SECONDARY-CONTACT. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim, bracket tokens kept (`[site-url]#organization`, `[page-url]#service`, `[city-slug]`, `[Service Name]`, ...). Include a BreadcrumbList entity in the array when the example adds it. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields. Properties that take different values use different tokens: opening-hours `opens`/`closes` are `[Opens]`/`[Closes]`, never one shared token.
-- `routes`: bind every route in the artifact's page inventory — the IA/sitemap input the planning stage already holds — to its template name. Where the producer already knows a route's token values (e.g. its `page-url`/`current-url`, `city-slug`, `service-slug`), set them under that route's `tokens`.
+- `templates`: one entry per template type this subroutine documents, keyed by the template-type name the route views carry — HOME, LOCATION, SERVICE, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, CUSTOM, SECONDARY-ABOUT, SECONDARY-CONTACT. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim, bracket tokens kept (`[site-url]#organization`, `[page-url]#service`, `[city-slug]`, `[Service Name]`, ...). Include a BreadcrumbList entity in the array when the example adds it. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields. Properties that take different values use different tokens: opening-hours `opens`/`closes` are `[Opens]`/`[Closes]`, never one shared token.
+- `routes`: bind every page-plan route to the template its view's `template_type` names. Where the producer already knows a route's token values (e.g. its `page-url`/`current-url`, `city-slug`, `service-slug`), set them under that route's `tokens`.
+
+## Sources Block
+
+After the machine plan block, write one sources block: the marker `<!-- schema-sources:v1 -->` followed by one fenced `json` block.
+
+```json
+{ "routes": { "/route": { "<entity @id as written in the template graph>": { "section": "<section id>" } } } }
+```
+
+- Give every top-level graph entity of each planned route's bound template one entry, keyed by its `@id` exactly as the template graph writes it.
+- `{ "section": "<id>" }` cites a section from that route's own `sections` list in its read-wireframes view.
+- `{ "fact": "<business-relative file>[#key.path]" }` cites a business record instead, for example `facts/trust.yaml#disclosures` or `business/info.md`. The file must exist under `business_data_path`, and a `#key.path` must resolve to a non-blank value.
+- Cite whichever section or fact backs the entity.
 
 ## Validation
 
@@ -424,5 +451,6 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 - [ ] **Entity Identity Check:** Is the organization `@id` consistently `[Home_URL]#organization` across all templates?
 - [ ] **No Dangling References:** No `@id` is referenced without the entity being defined on the same page.
 - [ ] **Efficiency Check:** Is JSON-LD in `<head>` (first 14kb)?
-- [ ] **Business Type Check:** Schema matches PLB/SAB context?
-- [ ] **Machine Plan Check:** Exactly one `<!-- schema-plan:v1 -->` + fenced json block at the end; `scope` is `local`; every page-inventory route binds a declared template; plan requirements mirror the templates, nothing extra.
+- [ ] **Business Type Check:** Schema matches each office's PLB/SAB `office_type`?
+- [ ] **Machine Plan Check:** Exactly one `<!-- schema-plan:v1 -->` + fenced json block before the sources block; `scope` is `local`; every page-plan route binds a declared template; plan requirements mirror the templates, nothing extra.
+- [ ] **Sources Check:** One `<!-- schema-sources:v1 -->` block after the plan; every top-level entity of each route's template cites a section of that route or an existing business fact.

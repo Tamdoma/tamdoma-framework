@@ -109,7 +109,7 @@ inputs:
 
 Verify pillar-spoke link integrity in a built site — confirming that all planned internal links between pillar pages and their spoke pages are present, functional, and use appropriate anchor text.
 
-> *This subroutine validates the link architecture planned in `planning/content-cluster-mapping.md`.*
+> *This subroutine validates the hub links the IA plans: the page plan's `parent` routes and the IA navigation.*
 
 ## When to Use
 
@@ -121,9 +121,9 @@ Invoke during Validation Mode (Step V3) of test-audit-technical-seo when scope i
 |-------|------|----------|-------------|
 | `target_url` | string | Conditional | Live site URL to audit (required if `mode` is "live-site") |
 | `codebase_path` | string | Conditional | Local path to codebase (required if `mode` is "codebase") |
-| `content_hub_map` | object | Yes | Planned pillar-spoke map from the planning phase deliverable |
+| `content_hub_map` | object | Yes | Expected pillar-spoke map built from the IA page plan and navigation |
 
-> **Input Resolution:** `content_hub_map` is taken from the planning phase output (content cluster link map). If no planning deliverable exists, reconstruct the expected map from the IA deliverable and confirm with the operator.
+> **Input Resolution:** Build `content_hub_map` from the IA page plan (`page-plan.yaml`): each route with a `parent` is a spoke of that parent route. Add the hub links listed in the IA navigation (`navigation.md`). No planning file supplies this map.
 
 ## Process
 

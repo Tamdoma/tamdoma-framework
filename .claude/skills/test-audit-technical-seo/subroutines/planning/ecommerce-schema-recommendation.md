@@ -7,9 +7,15 @@ inputs:
   - key: scope
     type: string
     description: Mode selector (setup|crawl|planning|validation|full|crawl-only|architecture-only|security-only)
-  - key: ia_path
+  - key: page_plan_path
     type: path
-    description: Path to IA deliverable.
+    description: IA page plan (page-plan.yaml); its routes[] are the planned pages.
+  - key: wireframes_path
+    type: path
+    description: Wireframes dir, read per route through read-wireframes.ts.
+  - key: business_data_path
+    type: path
+    description: Client business folder.
   optional:
   - key: target_url
     type: string
@@ -58,9 +64,15 @@ inputs:
   - when:
       scope: planning
     required:
-    - key: ia_path
+    - key: page_plan_path
       type: path
-      description: Path to IA deliverable (architecture.md)
+      description: IA page plan (page-plan.yaml); its routes[] are the planned pages.
+    - key: wireframes_path
+      type: path
+      description: Wireframes dir, read per route through read-wireframes.ts.
+    - key: business_data_path
+      type: path
+      description: Client business folder.
     optional:
     - key: business_schema_type
       type: string
@@ -101,7 +113,7 @@ inputs:
 
 ## Purpose
 
-Recommend JSON-LD schema types for e-commerce page types — covering product pages, category listings, buying guides, and functional pages with a focus on rich result eligibility (product snippets, merchant listings, FAQ carousels).
+Recommend JSON-LD schema types for e-commerce page types — covering product pages, category listings, buying guides, and functional pages with a focus on rich result eligibility (product snippets, merchant listings).
 
 > *This subroutine handles e-commerce schema. For national brand schema, see `planning/national-schema-recommendation.md`. For local business schema, see `planning/schema-recommendation.md`.*
 
@@ -113,11 +125,13 @@ Invoke during Planning Mode (Step P4) of test-audit-technical-seo when scope is 
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `template_types` | array | Yes | Template types from IA (HOME, PRODUCT, CATEGORY, COLLECTION, BUYING_GUIDE, COMPARISON, FUNCTIONAL) |
+| `page_plan_path` | path | Yes | IA page plan; its `routes[]` are the planned pages |
+| `wireframes_path` | path | Yes | Wireframes dir, read per route through the shared reader |
+| `business_data_path` | path | Yes | Client business folder |
 | `business_name` | string | Yes | Brand or store name |
 | `ecommerce_model` | string | Yes | `D2C` (direct-to-consumer), `marketplace`, or `hybrid` |
 
-> **Input Resolution:** `ecommerce_model` is inferred from the IA deliverable. If ambiguous (e.g., brand sells on own site AND third-party marketplaces), request clarification before proceeding.
+> **Input Resolution:** The planned pages are exactly the page plan's `routes[]`. Each route's template type (HOME, PRODUCT, CATEGORY, COLLECTION, BUYING_GUIDE, COMPARISON, FUNCTIONAL) and section ids come from `bun .claude/skills/_shared/scripts/read-wireframes.ts --wireframes <wireframes_path> --route <route>`, which prints `stem`, `template_type`, `sections`, `page_brief` and `locks`. `ecommerce_model` and entity values come from the business records under `business_data_path`. If `ecommerce_model` is ambiguous (e.g., brand sells on own site AND third-party marketplaces), request clarification before proceeding. Never write sections or slugs.
 
 ## Process
 
@@ -139,6 +153,8 @@ E-commerce sites use **Organization** as the root entity on the homepage, with *
 | `[Current_URL]#itemlist` | ItemList | CATEGORY and COLLECTION pages |
 
 ### 3. Page Type to Schema Mapping
+
+The Page Type column is the route view's `template_type`. FAQPage is not used: FAQ rich results stopped 2026-05.
 
 | Page Type | Primary Schema | Secondary Schema | Notes |
 |-----------|---------------|-----------------|-------|
@@ -239,11 +255,11 @@ Returns schema recommendations per page type with:
 - JSON-LD template snippets with placeholder tokens
 - Required vs conditional property checklist for Product schema
 - Notes on e-commerce model-specific variations
-- One machine plan block (below)
+- One machine plan block and one sources block (below)
 
 ## Machine Plan
 
-End schema-recommendations.md with exactly one machine plan block: the marker `<!-- schema-plan:v1 -->` immediately followed by one fenced `json` block. That block is the only machine-read region of the artifact; the prose and JSON-LD examples above it stay human documentation. Emit exactly one such block per artifact — never more, never inside a section.
+Write exactly one machine plan block: the marker `<!-- schema-plan:v1 -->` immediately followed by one fenced `json` block. That block is the only machine-read region of the artifact; the prose and JSON-LD examples above it stay human documentation. Emit exactly one such block per artifact — never more, never inside a section.
 
 Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 
@@ -261,12 +277,25 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 - `scope`: `"ecommerce"`.
 - `producer_revision`: `ecommerce-schema-recommendation@` + the `version` in this file's frontmatter.
 - `tokens`: canonical name of every substitution token the plan uses (`[Home_URL]`/`[site-url]` → `home-url`/`site-url`, `[product_name]` → `product-name`, `[Current_URL]` → `current-url`).
-- `templates`: one entry per template type this subroutine documents, keyed by the IA template-type name — HOME, PRODUCT, CATEGORY, COLLECTION, BUYING-GUIDE, COMPARISON, FUNCTIONAL. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim per the section 3 mapping — bracket tokens and the section 2 `@id` convention kept (`[site-url]#organization`, the page's `#webpage`/`#breadcrumb`/`#product`/`#offer`/`#rating`/`#itemlist` patterns, `[site-url]#website` on HOME only), Organization on every page (full on HOME, compact elsewhere) plus the page type's primary schema and BreadcrumbList (FUNCTIONAL pages are WebPage + BreadcrumbList only, matching their noindex guidance). Product's graph follows the section 4 required set (name, description, image, sku, brand, offers with price/priceCurrency/availability); conditional entities/properties (aggregateRating, review, gtin/mpn) appear only when the page meets the documented condition. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields.
-- `routes`: bind every route in the artifact's page inventory — the IA/sitemap input the planning stage already holds — to its template name. Where the producer already knows a route's token values (e.g. its `current-url`, `product-name`, `sku`), set them under that route's `tokens`.
+- `templates`: one entry per template type this subroutine documents, keyed by the template-type name the route views carry — HOME, PRODUCT, CATEGORY, COLLECTION, BUYING-GUIDE, COMPARISON, FUNCTIONAL. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim per the section 3 mapping — bracket tokens and the section 2 `@id` convention kept (`[site-url]#organization`, the page's `#webpage`/`#breadcrumb`/`#product`/`#offer`/`#rating`/`#itemlist` patterns, `[site-url]#website` on HOME only), Organization on every page (full on HOME, compact elsewhere) plus the page type's primary schema and BreadcrumbList (FUNCTIONAL pages are WebPage + BreadcrumbList only, matching their noindex guidance). Product's graph follows the section 4 required set (name, description, image, sku, brand, offers with price/priceCurrency/availability); conditional entities/properties (aggregateRating, review, gtin/mpn) appear only when the page meets the documented condition. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields.
+- `routes`: bind every page-plan route to the template its view's `template_type` names. Where the producer already knows a route's token values (e.g. its `current-url`, `product-name`, `sku`), set them under that route's `tokens`.
+
+## Sources Block
+
+After the machine plan block, write one sources block: the marker `<!-- schema-sources:v1 -->` followed by one fenced `json` block.
+
+```json
+{ "routes": { "/route": { "<entity @id as written in the template graph>": { "section": "<section id>" } } } }
+```
+
+- Give every top-level graph entity of each planned route's bound template one entry, keyed by its `@id` exactly as the template graph writes it.
+- `{ "section": "<id>" }` cites a section from that route's own `sections` list in its read-wireframes view.
+- `{ "fact": "<business-relative file>[#key.path]" }` cites a business record instead, for example `facts/trust.yaml#disclosures` or `business/info.md`. The file must exist under `business_data_path`, and a `#key.path` must resolve to a non-blank value.
+- Cite whichever section or fact backs the entity.
 
 ## Validation
 
-- [ ] Every page type in `template_types` has at least one schema recommendation
+- [ ] Every route view `template_type` has at least one schema recommendation
 - [ ] Product schema includes all required properties (name, description, image, sku, brand, offers)
 - [ ] Offer schema includes price, priceCurrency, and availability
 - [ ] AggregateRating only recommended when reviews actually exist
@@ -275,4 +304,5 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 - [ ] Organization schema on every page (full on HOME, compact on inner pages)
 - [ ] FUNCTIONAL pages marked as noindex with no rich schema except BreadcrumbList
 - [ ] E-commerce model nuances applied correctly (D2C vs marketplace vs hybrid)
-- [ ] Exactly one `<!-- schema-plan:v1 -->` + fenced json block at the end; `scope` is `ecommerce`; every page-inventory route binds a declared template; plan requirements mirror the mapping table, nothing extra
+- [ ] Exactly one `<!-- schema-plan:v1 -->` + fenced json block before the sources block; `scope` is `ecommerce`; every page-plan route binds a declared template; plan requirements mirror the mapping table, nothing extra
+- [ ] One `<!-- schema-sources:v1 -->` block after the plan; every top-level entity of each route's template cites a section of that route or an existing business fact
