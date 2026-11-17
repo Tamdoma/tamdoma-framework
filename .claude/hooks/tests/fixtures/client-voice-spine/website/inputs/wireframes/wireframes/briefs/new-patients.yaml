@@ -1,0 +1,35 @@
+stem: new-patients
+template_type: CUSTOM
+routes:
+  - /new-patients/
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Say what a new patient can expect from the first visit.
+    word_ceiling: 70
+  - section_id: intro
+    source:
+      kind: default
+      ref: intro
+    required_topics: []
+    resolution_brief: Set expectations for the first visit in two or three sentences.
+    word_ceiling: 100
+  - section_id: body
+    source:
+      kind: default
+      ref: body
+    required_topics: []
+    resolution_brief: Cover what to bring, how long the visit runs and what happens after it.
+    word_ceiling: 220
+  - section_id: cta
+    source:
+      kind: default
+      ref: cta
+    required_topics: []
+    resolution_brief: Close with how to book a one-on-one visit.
+    word_ceiling: 60
+prohibited_sections: []

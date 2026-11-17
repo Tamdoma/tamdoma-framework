@@ -362,6 +362,7 @@ export function prepHandoff(caseName: PrepCaseName | 'rewrite'): JsonObject {
     ia_path: abs(iaRoot) + '/ia/ia.md',
     wireframes_path: abs(INPUTS_REL) + '/wireframes',
     meta_mapping_path: abs(iaRoot) + '/meta-mapping.md',
+    page_plan_path: abs(INPUTS_REL) + '/page-plan.yaml',
     spec_output_path: abs(SPEC_DIR_REL) + '/',
     spec_path: abs(SPEC_DIR_REL) + '/',
     batch_assignments_path: abs(SPEC_DIR_REL) + '/_batch-assignments.candidate.yaml',
@@ -374,7 +375,7 @@ export function prepHandoff(caseName: PrepCaseName | 'rewrite'): JsonObject {
     has_ecommerce: false,
     project: PROJECT,
   };
-  const verified = ['output_path', 'ia_path', 'wireframes_path', 'meta_mapping_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'business_data_path'];
+  const verified = ['output_path', 'ia_path', 'wireframes_path', 'meta_mapping_path', 'page_plan_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'business_data_path'];
   return {
     $schema: 'handoff-v1',
     id: 'website-' + caseName + '-prep-001',

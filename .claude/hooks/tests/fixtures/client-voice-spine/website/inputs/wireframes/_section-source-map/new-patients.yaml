@@ -1,0 +1,28 @@
+stem: new-patients
+template_type: CUSTOM
+routes:
+  - /new-patients/
+blocks: []
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: Say what a new patient can expect from the first visit.
+  - id: intro
+    source_tier: default
+    source_name: intro
+    topics: []
+    resolution_brief: Set expectations for the first visit in two or three sentences.
+  - id: body
+    source_tier: default
+    source_name: body
+    topics: []
+    resolution_brief: Cover what to bring, how long the visit runs and what happens after it.
+  - id: cta
+    source_tier: default
+    source_name: cta
+    topics: []
+    resolution_brief: Close with how to book a one-on-one visit.
+borrowed_bans: []
+omission_waivers: []
