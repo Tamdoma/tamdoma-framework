@@ -96,7 +96,7 @@ function workerUnits(worker: string): string[] {
 // unit types and every create-mode read key pointing at a fixture file that
 // exists on disk; reads and inject keys are declared per worker below.
 const WORKER_UNITS: Record<string, { types: string[]; keys: string[] }> = {
-  'arch-template-build-batch': { types: ['template-type'], keys: ['research_path'] },
+  'arch-template-build-batch': { types: ['read-card'], keys: ['spec_path'] },
   'design-compose-batch': { types: ['custom'], keys: ['content_files', 'component_map_path', 'tokens_path', 'wireframe_path', 'mockup_path', 'design_evidence_path', 'members', 'assignment_manifest_path'] },
   'design-variant-batch': { types: ['variant'], keys: ['spec_path', 'tokens_path', 'content_files', 'ia_path'] },
   'dev-assemble-batch': { types: ['page'], keys: [] },
