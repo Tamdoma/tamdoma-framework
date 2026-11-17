@@ -196,3 +196,13 @@ Restart boundary: a case. Re-record a case when any of these change:
 - the case page plan
 - the case recorded wireframes
 - the case business folder
+
+## Stage 9: joined run
+
+No recordings of its own. The `joined run (serp-wireframe-e2e)` cases rerun the $0 scripts on copies built from the stage 6 to 8 inputs and recordings:
+
+- `[e2e-c2]`: Buffalo from `wireframes/buffalo/first/` on `inputs/scope-first.yaml`, written and seeded complete, then the cockroach pages added back as a plan edit. It runs `build-parse-list.ts` and `build-digests.ts` on the saved parses, `plan-units.ts`, `batch-lane.ts reconcile --add` on the wireframing and write-content inventories, assembly from the recorded round-2 cards and sidecars, and the carry in rewrite mode.
+- `[e2e-c3]`: Buffalo in the old wireframe format (no homepage wireframe, no `wireframes/briefs/`, old-tier sidecars, specs with no carried briefs, outcomes complete), with the stage 6 recorded output laid over it.
+- `[e2e-c4]`: a hand split-stem set through assembly and the carry.
+
+The lanes `batch-lane.ts` reconciles live in a scratch repo (`harness/scratch-repo.ts`), since it takes only paths under its repo root. Rerun after a change to any script above, `unit-outcomes.ts`, the shared wireframe reader, or a re-record of stage 6 or stage 7 Buffalo.
