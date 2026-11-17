@@ -29,7 +29,7 @@ inputs:
 
 ## Purpose
 
-Sync the prep manifest against written pages, then write each affected site's `weave-manifest.json`, `refusals.json` and `refusals-explained.md` from page evidence, apply valid dilutor choices to `dilutors.json` (`link-plan.json` is never rewritten), and record idea outcomes.
+Sync the prep manifest against written pages, then write each affected site's `weave-manifest.json`, `refusals.json` and `refusals-explained.md` from page evidence, apply valid dilutor choices to `dilutors.json` (`link-plan.json` is never rewritten), and record idea outcomes. A keep-set page whose evidence file has no `generation` stamp halts the run as `EVIDENCE_UNSTAMPED` before any write — finalize never assembles a page itself, since those bytes would land outside the unit's completion record.
 
 ## Procedure
 
@@ -40,3 +40,11 @@ bun .claude/skills/write-satellite-content/scripts/finalize-network.ts <network_
 ```
 
 The script is the single sequential writer of the shared plan files during an update cycle and writes nothing for sites with no page evidence. Any non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+
+## EVIDENCE_UNSTAMPED recovery
+
+The halt groups the affected `site/slug` names by their recovery route. Nothing was written; act on each group, then rerun this script.
+
+- **Content-manifest units** need a rewrite re-dispatch: enter the blueprint at the writing phase — `bun .claude/workflow/scripts/enter-blueprint.ts satellite-network-v2 --bind network_id=<id> --at content-writing` — create the printed round's handoff directory and write `objective.md` there carrying the prep objective line (`Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.`), run the printed `batch-lane.ts rewrite` command verbatim, and dispatch each emitted handoff to `write-satellite-batch` workers. The workers' bodies and drafts are already on disk, so each worker runs `assemble-page.ts` and logs the unit.
+- **Retained keep-set pages with both drafts** (`briefs/<slug>.json` and `bodies/<slug>.body.md`) take the printed `assemble-page.ts <spec> <body>` command, one run per slug.
+- **Retained keep-set pages missing a draft** cannot be closed here: restore the missing files, or select the page in a new cycle and run content-prep and content-writing before finalizing.
