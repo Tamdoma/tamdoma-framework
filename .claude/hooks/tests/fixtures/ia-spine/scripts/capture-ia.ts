@@ -386,6 +386,8 @@ async function capture(consumer: ReplayConsumer, runDir: string, job: Job, deps:
   const iaCase: IaCase = job.kind === 'case' ? job.name : 'ecommerce';
   const spec = job.kind === 'audit' ? auditSpec(job.name) : iaSpec(iaCase, jobLabel(job));
   const target: CaptureTarget = { workspace: WORKSPACE, blueprint: CASES[iaCase].blueprint, parent: IA_PARENT };
+  // The resolver refuses an overlay output_path missing on disk; the audit reads the staged IA folder.
+  fs.mkdirSync(path.join(consumer.root, IA_REL), { recursive: true });
   const result = job.kind === 'audit' ? await directStage(consumer, spec, deps) : await captureStage(consumer, target, spec, deps);
   if (result.status === 'stopped') {
     writeJson(path.join(runDir, 'session', 'draft-report.json'), result.report);
