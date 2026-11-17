@@ -1,0 +1,413 @@
+read:
+  id: buffalo-new-york-united-states--pest-control
+  query: pest control
+  place: Buffalo,New York,United States
+usable_page1: 5
+routes:
+  - /
+  - /locations/buffalo-ny
+services: []
+locks:
+  - key: Termite control service
+    offered: false
+  - key: Wasp removal service
+    offered: true
+card: cards/buffalo-new-york-united-states--pest-control.yaml
+digests:
+  - id: 2d9d0f0c9c0d4ef3
+    headings:
+      - id: 2d9d0f0c9c0d4ef3.1
+        text: Main Office
+        level: 2
+        words: 12
+      - id: 2d9d0f0c9c0d4ef3.2
+        text: Hassle-Free Relief from Pests
+        level: 2
+        words: 92
+      - id: 2d9d0f0c9c0d4ef3.3
+        text: Guaranteed Service for Your Peace of Mind
+        level: 3
+        words: 68
+      - id: 2d9d0f0c9c0d4ef3.4
+        text: Ant Control in Buffalo, NY
+        level: 2
+        words: 122
+    excerpt: '1323 N Forest Rd MON-FRI: 8AM–5PM SAT: Closed SUN: Closed 1781 Reviews Store-bought treatments might seem like a good idea, but they can actually make your pest problem worse. Instead, trust our pest control in Buffalo. We make things easy by hiring the best exterminators in the state, using high-qu'
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 373f2ffe9fe9bef7
+    headings:
+      - id: 373f2ffe9fe9bef7.1
+        text: Buffalo, NY Pest Control & Extermination Services
+        level: 1
+        words: 40
+      - id: 373f2ffe9fe9bef7.2
+        text: Fox Pest Control office in Orchard Park, NY, serving the Buffalo area
+        level: 2
+        words: 40
+      - id: 373f2ffe9fe9bef7.3
+        text: |-
+          Call now to get SAME DAY
+          service treating these pests in Buffalo, NY
+        level: 2
+        words: 9
+      - id: 373f2ffe9fe9bef7.4
+        text: We treat hundreds of different pests in Buffalo, NY
+        level: 3
+        words: 15
+      - id: 373f2ffe9fe9bef7.5
+        text: |-
+          Your neighbors in Buffalo, NY and beyond love Fox Pest Control.
+          Pests don't.
+        level: 3
+        words: 259
+      - id: 373f2ffe9fe9bef7.6
+        text: Ant Control and Removal in Buffalo
+        level: 3
+        words: 129
+      - id: 373f2ffe9fe9bef7.7
+        text: Bed Bug Treatment and Control in Buffalo
+        level: 3
+        words: 105
+      - id: 373f2ffe9fe9bef7.8
+        text: Cockroach Control and Treatment in Buffalo
+        level: 3
+        words: 108
+      - id: 373f2ffe9fe9bef7.9
+        text: Mouse Control and Extermination in Buffalo
+        level: 3
+        words: 94
+      - id: 373f2ffe9fe9bef7.10
+        text: Rat Control and Treatment in Buffalo
+        level: 3
+        words: 111
+      - id: 373f2ffe9fe9bef7.11
+        text: Termite Control and Treatment in Buffalo
+        level: 3
+        words: 123
+      - id: 373f2ffe9fe9bef7.12
+        text: How Climate and Weather Can Lead To Pests in Buffalo, NY
+        level: 2
+        words: 233
+      - id: 373f2ffe9fe9bef7.13
+        text: Protection Plans
+        level: 2
+        words: 31
+      - id: 373f2ffe9fe9bef7.14
+        text: Home Protection
+        level: 4
+        words: 44
+      - id: 373f2ffe9fe9bef7.15
+        text: Yard Enjoyment
+        level: 4
+        words: 38
+      - id: 373f2ffe9fe9bef7.16
+        text: Termite Defense
+        level: 4
+        words: 27
+      - id: 373f2ffe9fe9bef7.17
+        text: Love us at home? You’ll love us at work, too.
+        level: 4
+        words: 18
+      - id: 373f2ffe9fe9bef7.18
+        text: Protection Plans
+        level: 2
+        words: 19
+      - id: 373f2ffe9fe9bef7.19
+        text: Multi-Family Housing
+        level: 3
+        words: 84
+      - id: 373f2ffe9fe9bef7.20
+        text: Logistics & Warehousing Facilities
+        level: 3
+        words: 74
+      - id: 373f2ffe9fe9bef7.21
+        text: Retail Business
+        level: 3
+        words: 76
+      - id: 373f2ffe9fe9bef7.22
+        text: Commercial Property Management
+        level: 3
+        words: 68
+      - id: 373f2ffe9fe9bef7.23
+        text: Hotels, Resorts & the Hospitality Industry
+        level: 3
+        words: 66
+      - id: 373f2ffe9fe9bef7.24
+        text: Healthcare Facilities
+        level: 3
+        words: 62
+      - id: 373f2ffe9fe9bef7.25
+        text: Restaurants & Food Service
+        level: 3
+        words: 70
+      - id: 373f2ffe9fe9bef7.26
+        text: Food Distribution & Packaging Facilities
+        level: 3
+        words: 73
+      - id: 373f2ffe9fe9bef7.27
+        text: Schools & Educational Facilities
+        level: 3
+        words: 69
+      - id: 373f2ffe9fe9bef7.28
+        text: Frequently asked questions by people in Buffalo, NY.
+        level: 2
+        words: 575
+    excerpt: 'Meet the Orchard Park, NY Fox Pest Control team. Contact them below to solve your pest issues. Feel comfortable in your Buffalo, NY home. Let Fox Pest Control take care of your pest problem. OFF PEST CONTROL in Buffalo, NY Monday - Friday: 7am - 8:30pm EST Saturday: 8am - 7pm EST Fox Pest serves Buf'
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: true
+    usable: true
+  - id: 43b17600cfe4400e
+    headings:
+      - id: 43b17600cfe4400e.1
+        text: Orkin Amherst, NY
+        level: 3
+        words: 12
+      - id: 43b17600cfe4400e.2
+        text: Already a Customer?
+        level: 2
+        words: 11
+      - id: 43b17600cfe4400e.3
+        text: Common Pests in Buffalo, NY
+        level: 2
+        words: 27
+      - id: 43b17600cfe4400e.4
+        text: More on pests in your area
+        level: 2
+        words: 474
+      - id: 43b17600cfe4400e.5
+        text: Your Satisfaction Guaranteed — or Your Money Back
+        level: 3
+        words: 25
+      - id: 43b17600cfe4400e.6
+        text: Eliminate pests and prevent future problems.
+        level: 2
+        words: 13
+    excerpt: FOR SAME OR NEXT-DAY SERVICE IN (Call Before Noon for Same-Day Service) Create an account to schedule online, pay your bill and more. Exterminate pests in Buffalo, NY, including cockroaches, ants, mosquitoes, rodents like rats and mice, plus stinging pests like hornets and wasps. Contact Orkin for p
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 9309292f14854efb
+    headings:
+      - id: 9309292f14854efb.1
+        text: |-
+          Trusted Pest Control in
+          Buffalo, NY for Over 45 Years.
+        level: 1
+        words: 47
+      - id: 9309292f14854efb.2
+        text: |-
+          Family-Owned, Buffalo-
+          Raised, Community-Rooted.
+        level: 2
+        words: 83
+      - id: 9309292f14854efb.3
+        text: Decades of Proven Know-How
+        level: 2
+        words: 54
+      - id: 9309292f14854efb.4
+        text: Solutions Backed by Local Know-How
+        level: 2
+        words: 39
+      - id: 9309292f14854efb.5
+        text: RODENTS
+        level: 2
+        words: 49
+      - id: 9309292f14854efb.6
+        text: INSECTS
+        level: 2
+        words: 45
+      - id: 9309292f14854efb.7
+        text: NUISANCE WILDLIFE
+        level: 2
+        words: 57
+      - id: 9309292f14854efb.8
+        text: WHAT OUR CLIENTS SAY
+        level: 2
+        words: 57
+      - id: 9309292f14854efb.9
+        text: "EMILY\_MULE"
+        level: 2
+        words: 45
+      - id: 9309292f14854efb.10
+        text: EMILY WYSE
+        level: 2
+        words: 25
+      - id: 9309292f14854efb.11
+        text: LAURIE KRANTZ
+        level: 2
+        words: 40
+      - id: 9309292f14854efb.12
+        text: "EMILY\_MULE"
+        level: 2
+        words: 45
+      - id: 9309292f14854efb.13
+        text: EMILY WYSE
+        level: 2
+        words: 25
+      - id: 9309292f14854efb.14
+        text: |-
+          Trusted Pest Control in
+          Buffalo, NY for Over 45 Years.
+        level: 1
+        words: 10
+      - id: 9309292f14854efb.15
+        text: LAURIE KRANTZ
+        level: 2
+        words: 41
+      - id: 9309292f14854efb.16
+        text: Real Advice from Local Experts Who’ve Seen It All
+        level: 2
+        words: 33
+      - id: 9309292f14854efb.17
+        text: Proudly Serving Buffalo & Surrounding Communities
+        level: 2
+        words: 51
+      - id: 9309292f14854efb.18
+        text: "No CALL CENTERS.\_Just Real People Ready to Help."
+        level: 2
+        words: 58
+    excerpt: Pests don’t wait — and neither do we. At Certified Pest Solutions, we’ve been helping Buffalo homeowners and businesses protect what matters most for over four decades. Local, certified, and family-run, we’re the team Western New York trusts when it’s time to get the job done right. Certified Pest S
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: a87480d8d212b640
+    headings:
+      - id: a87480d8d212b640.1
+        text: Pest control services and exterminators in Buffalo
+        level: 1
+        words: 21
+      - id: a87480d8d212b640.2
+        text: We cover general pest in the greater Buffalo area
+        level: 2
+        words: 52
+      - id: a87480d8d212b640.3
+        text: Pest control services and exterminators in Buffalo
+        level: 1
+        words: 18
+      - id: a87480d8d212b640.4
+        text: Comprehensive, ongoing general pest protection
+        level: 4
+        words: 80
+      - id: a87480d8d212b640.5
+        text: PestFree365 Plan
+        level: 3
+        words: 34
+      - id: a87480d8d212b640.6
+        text: One-time Pest Control
+        level: 3
+        words: 32
+      - id: a87480d8d212b640.7
+        text: Spring
+        level: 3
+        words: 77
+      - id: a87480d8d212b640.8
+        text: Fall
+        level: 3
+        words: 85
+      - id: a87480d8d212b640.9
+        text: Terminix Commercial
+        level: 3
+        words: 57
+      - id: a87480d8d212b640.10
+        text: Pest control services in Western New York
+        level: 2
+        words: 142
+      - id: a87480d8d212b640.11
+        text: Cockroach control in Buffalo and Rochester
+        level: 3
+        words: 133
+      - id: a87480d8d212b640.12
+        text: Rodent control in Western New York
+        level: 3
+        words: 109
+      - id: a87480d8d212b640.13
+        text: Termite treatment in Buffalo and Rochester, New York
+        level: 3
+        words: 109
+      - id: a87480d8d212b640.14
+        text: Ant control in Western New York
+        level: 3
+        words: 96
+      - id: a87480d8d212b640.15
+        text: Stinging insect control in Western New York
+        level: 3
+        words: 113
+      - id: a87480d8d212b640.16
+        text: FAQs about pest control
+        level: 2
+        words: 223
+      - id: a87480d8d212b640.17
+        text: What is your address?
+        level: 2
+        words: 57
+    excerpt: Protect against more pests. Call today, and our professional exterminators in Buffalo can help you choose the best pest control plan. Terminix’s team of local pest experts can help you protect what matters most. With branches across the city, our professional exterminators protect against the most c
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: bd278e4e9f0f4b63
+    headings:
+      - id: bd278e4e9f0f4b63.1
+        text: Welcome to ProStar Pest Services!
+        level: 2
+        words: 94
+      - id: bd278e4e9f0f4b63.2
+        text: Buffalo's Experts in Pest Control and Extermination Services
+        level: 2
+        words: 118
+      - id: bd278e4e9f0f4b63.3
+        text: ProStar Pest Services' Exemplary Extermination History
+        level: 2
+        words: 81
+      - id: bd278e4e9f0f4b63.4
+        text: Call 716-625-8800 to schedule service
+        level: 2
+        words: 45
+    excerpt: Bees and yellow jackets refusing to buzz off? Or maybe you have swarms of mosquitos that'll leave bites that keep you up scratching your ankles at night. Rodents are a nightmare too - you can hear them scurrying through your walls at night. If you've got pest problems, you need a pest control exterm
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: cfdd8aaace655f25
+    headings:
+      - id: cfdd8aaace655f25.1
+        text: Same team. Stronger together.
+        level: 2
+        words: 73
+      - id: cfdd8aaace655f25.2
+        text: What this means for Buffalo Exterminating customers
+        level: 2
+        words: 75
+      - id: cfdd8aaace655f25.3
+        text: Got a pest problem? Don’t wait.
+        level: 2
+        words: 14
+      - id: cfdd8aaace655f25.4
+        text: Need help with a pest issue?
+        level: 3
+        words: 13
+    excerpt: Buffalo Exterminating is now Ehrlich Pest Control, your local pest control expert in the Buffalo, NY area. Operating since 1954, Buffalo Exterminating has built decades of experience helping homes and businesses eliminate pest problems. As part of Ehrlich, a division of Rentokil North America, Buffa
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true

@@ -1,7 +1,0 @@
-templates:
-  SERVICE:
-    consensus_sections:
-      - name: Hero
-        section_key: hero
-    ia_gaps: []
-    opportunity_sections: []

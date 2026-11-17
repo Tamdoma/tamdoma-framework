@@ -1,0 +1,231 @@
+stem: service
+template_type: SERVICE
+routes:
+  - /ants
+  - /bed-bugs
+  - /bees
+  - /fleas
+  - /flies
+  - /mice
+  - /mosquitoes
+  - /rats
+  - /rodents
+  - /ticks
+  - /wasps
+blocks:
+  - table
+  - faq
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: This page names the pest and says the local team removes it from Buffalo homes and businesses. State the service, the place and the main way to book.
+  - id: service-intro
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+    topics:
+      - Ant species found in Buffalo homes
+      - Bed bug facts
+      - Bees and stinging insects removed
+      - Identifying the mouse or rodent
+      - Identifying rats and other rodents
+      - Mice and rat removal for homes and businesses
+      - Which rodent you are dealing with
+      - Stinging insects removed
+    resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
+  - id: signs-of-infestation
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+    topics:
+      - Signs you need an ant exterminator
+      - Signs of a bed bug infestation
+      - When to call for bee removal
+      - Signs of fleas
+      - Signs of a mosquito problem
+      - Signs of mice in the house
+      - Signs of rats
+      - Signs of a rodent problem
+      - When to call a wasp exterminator
+    resolution_brief: These signs mean it is time to call. List the visible signs and the point where a homeowner should stop waiting.
+  - id: pest-causes
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+    topics:
+      - Moisture and seasonal causes of ant problems
+      - Seasonal and local stinging insect patterns
+      - How fleas get into the home
+      - Mosquito breeding sites
+      - Local conditions and mosquito season
+      - Mouse season and local conditions
+      - Where mice live in a Buffalo house
+      - Why rats are a problem in Buffalo homes
+      - Where rats are removed from
+      - Seasonal rat activity
+      - Why Buffalo homes get rodents
+      - When rodent activity peaks
+      - Where rodents hide in homes
+      - Buffalo climate and pests
+    resolution_brief: The pest comes in because of local housing, moisture and season. Explain why Buffalo properties attract it, where it hides and when activity peaks.
+  - id: pest-risks
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+    topics:
+      - DIY versus professional ant control
+      - Benefits of professional bee control
+      - Why professional mosquito control matters
+      - Professional treatment versus municipal spraying
+      - Mice and health risks
+      - Why DIY mouse traps fail
+      - Why wasp control matters
+    resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
+  - id: treatment-options
+    source_tier: consensus
+    source_name: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+    topics:
+      - Bed bug treatment options
+      - Honeybee colony removal
+      - Flea treatment methods
+      - Mosquito treatment options
+    resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
+  - id: process-steps
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+    topics:
+      - Ant treatment process
+      - Bed bug treatment process
+      - Nest and hive removal method
+      - Flea treatment process
+      - How mosquito service works
+      - Mouse removal process
+      - Preparing for mouse control
+      - Rat removal process
+      - Rodent control process
+      - Preparing for rodent service
+      - What wasp removal includes
+    resolution_brief: Treatment follows a set order from inspection to follow-up. Walk through each step, including what the household does to prepare.
+  - id: treatment-safety
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+    topics:
+      - Safety, scheduling and guarantee
+      - Safety for kids and pets
+      - Treatment safety for family, pets and plants
+      - Safe methods for families and pets
+      - Family and pet safety
+      - Family and pet safety
+    resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
+  - id: prevention
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+    topics:
+      - Preventing ants from returning
+      - Preventing bed bugs
+      - Preventing fleas from returning
+      - Entry points and sealing
+      - Ongoing rodent prevention plans
+      - Entry points and exclusion
+      - Permanent nest removal and prevention
+      - Protection plans
+    resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
+  - id: service-cost
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+    topics:
+      - Bee removal cost
+      - Mosquito control cost
+      - Offers and discounts
+      - Mouse removal cost
+      - Rat control cost
+      - Rodent control cost
+    resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
+  - id: commercial-service
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+    topics:
+      - Ant control for rentals and businesses
+      - Bed bug treatment for apartments, hotels and businesses
+      - Commercial stinging insect control
+      - Residential, commercial and HOA service
+      - Mouse control for rentals and businesses
+      - Rat control for homes and businesses
+      - Wasp control for businesses and rentals
+    resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
+  - id: trust-signals
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+    topics:
+      - Why choose a local ant exterminator
+      - Why choose a local bed bug specialist
+      - Why choose a local bee removal team
+      - Flea service guarantee
+      - Satisfaction guarantee
+      - Why choose a local mosquito team
+      - Why choose a local mouse exterminator
+      - Why choose a local rat exterminator
+      - Why choose this rodent service
+      - Why customers choose this service
+    resolution_brief: A local, licensed team stands behind the work with a guarantee. State the real credentials, local experience and what the guarantee covers.
+  - id: testimonials
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+    topics:
+      - Customer reviews
+      - Customer reviews
+      - Customer reviews
+      - Customer reviews
+      - Customer stories
+    resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
+  - id: services-grid
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+    topics:
+      - Other pests treated
+      - Other pests treated
+      - Tick control add-on
+      - Other pests treated
+    resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
+  - id: service-area-map
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Ant control service area
+    topics:
+      - Ant control service area
+      - Bed bug service area
+      - Mosquito service area
+      - Mouse control service area
+      - Rat control service area
+      - Service area
+      - Service area
+    resolution_brief: The service covers Buffalo and the surrounding communities. Name the areas served.
+  - id: faq
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+    topics:
+      - Ant control questions
+      - Bed bug questions
+      - Bee removal questions
+      - Flea control questions
+      - Mosquito control questions
+      - Mouse control questions
+      - Rodent control questions
+      - Wasp control questions
+    resolution_brief: Answer the questions people ask most about this service in short, direct answers.
+  - id: cta-banner
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+    topics:
+      - Booking an ant inspection
+      - Urgent bed bug response
+      - Free bed bug quote
+      - Request bee removal
+      - Request a mosquito control quote
+      - Calling a mouse exterminator
+      - Emergency rat removal
+      - Booking rat removal
+      - Emergency rodent removal
+      - Get a free quote
+      - Urgent and same-day wasp removal
+      - How booking works
+    resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
+omission_waivers: []
+borrowed_bans: []

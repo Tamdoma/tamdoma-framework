@@ -1,0 +1,29 @@
+pages:
+  - route: /
+    page_role: home
+    template_type: HOME
+    stem: home
+    services: []
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: united-states--payroll-services-for-small-business
+        query: payroll services for small business
+        place: United States
+  - route: /solutions/payroll-processing
+    page_role: offering
+    template_type: SOLUTION
+    stem: solution
+    services:
+      - payroll-processing
+    locks: []
+    disclosures:
+      - Ledgerline Payroll is not a law firm or CPA firm, and nothing on this site is tax or legal advice.
+    evidence:
+      kind: read
+      read:
+        id: united-states--payroll-services-for-small-business
+        query: payroll services for small business
+        place: United States

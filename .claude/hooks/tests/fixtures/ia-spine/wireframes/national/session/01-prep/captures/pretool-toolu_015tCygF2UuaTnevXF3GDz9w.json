@@ -1,0 +1,17 @@
+{
+  "session_id": "eadf40ee-8366-4981-9cef-7cc6f34bf5fe",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-658183ec-wf-repair-national-I9Bw4o-wireframes-national-consumer/eadf40ee-8366-4981-9cef-7cc6f34bf5fe.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d00544e3-f72e-4854-918b-82facd048108",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-create-wireframe",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/prep.json"
+  },
+  "tool_use_id": "toolu_015tCygF2UuaTnevXF3GDz9w"
+}

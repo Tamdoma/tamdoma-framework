@@ -1,0 +1,286 @@
+read:
+  id: buffalo-new-york-united-states--wasp-exterminator
+  query: wasp exterminator
+  place: Buffalo,New York,United States
+usable_page1: 3
+routes:
+  - /wasps
+  - /wasps/buffalo-ny
+services:
+  - wasps
+locks: []
+card: cards/buffalo-new-york-united-states--wasp-exterminator.yaml
+digests:
+  - id: 373f2ffe9fe9bef7
+    headings:
+      - id: 373f2ffe9fe9bef7.1
+        text: Buffalo, NY Pest Control & Extermination Services
+        level: 1
+        words: 40
+      - id: 373f2ffe9fe9bef7.2
+        text: Fox Pest Control office in Orchard Park, NY, serving the Buffalo area
+        level: 2
+        words: 40
+      - id: 373f2ffe9fe9bef7.3
+        text: |-
+          Call now to get SAME DAY
+          service treating these pests in Buffalo, NY
+        level: 2
+        words: 9
+      - id: 373f2ffe9fe9bef7.4
+        text: We treat hundreds of different pests in Buffalo, NY
+        level: 3
+        words: 15
+      - id: 373f2ffe9fe9bef7.5
+        text: |-
+          Your neighbors in Buffalo, NY and beyond love Fox Pest Control.
+          Pests don't.
+        level: 3
+        words: 259
+      - id: 373f2ffe9fe9bef7.6
+        text: Ant Control and Removal in Buffalo
+        level: 3
+        words: 129
+      - id: 373f2ffe9fe9bef7.7
+        text: Bed Bug Treatment and Control in Buffalo
+        level: 3
+        words: 105
+      - id: 373f2ffe9fe9bef7.8
+        text: Cockroach Control and Treatment in Buffalo
+        level: 3
+        words: 108
+      - id: 373f2ffe9fe9bef7.9
+        text: Mouse Control and Extermination in Buffalo
+        level: 3
+        words: 94
+      - id: 373f2ffe9fe9bef7.10
+        text: Rat Control and Treatment in Buffalo
+        level: 3
+        words: 111
+      - id: 373f2ffe9fe9bef7.11
+        text: Termite Control and Treatment in Buffalo
+        level: 3
+        words: 123
+      - id: 373f2ffe9fe9bef7.12
+        text: How Climate and Weather Can Lead To Pests in Buffalo, NY
+        level: 2
+        words: 233
+      - id: 373f2ffe9fe9bef7.13
+        text: Protection Plans
+        level: 2
+        words: 31
+      - id: 373f2ffe9fe9bef7.14
+        text: Home Protection
+        level: 4
+        words: 44
+      - id: 373f2ffe9fe9bef7.15
+        text: Yard Enjoyment
+        level: 4
+        words: 38
+      - id: 373f2ffe9fe9bef7.16
+        text: Termite Defense
+        level: 4
+        words: 27
+      - id: 373f2ffe9fe9bef7.17
+        text: Love us at home? You’ll love us at work, too.
+        level: 4
+        words: 18
+      - id: 373f2ffe9fe9bef7.18
+        text: Protection Plans
+        level: 2
+        words: 19
+      - id: 373f2ffe9fe9bef7.19
+        text: Multi-Family Housing
+        level: 3
+        words: 84
+      - id: 373f2ffe9fe9bef7.20
+        text: Logistics & Warehousing Facilities
+        level: 3
+        words: 74
+      - id: 373f2ffe9fe9bef7.21
+        text: Retail Business
+        level: 3
+        words: 76
+      - id: 373f2ffe9fe9bef7.22
+        text: Commercial Property Management
+        level: 3
+        words: 68
+      - id: 373f2ffe9fe9bef7.23
+        text: Hotels, Resorts & the Hospitality Industry
+        level: 3
+        words: 66
+      - id: 373f2ffe9fe9bef7.24
+        text: Healthcare Facilities
+        level: 3
+        words: 62
+      - id: 373f2ffe9fe9bef7.25
+        text: Restaurants & Food Service
+        level: 3
+        words: 70
+      - id: 373f2ffe9fe9bef7.26
+        text: Food Distribution & Packaging Facilities
+        level: 3
+        words: 73
+      - id: 373f2ffe9fe9bef7.27
+        text: Schools & Educational Facilities
+        level: 3
+        words: 69
+      - id: 373f2ffe9fe9bef7.28
+        text: Frequently asked questions by people in Buffalo, NY.
+        level: 2
+        words: 575
+    excerpt: 'Meet the Orchard Park, NY Fox Pest Control team. Contact them below to solve your pest issues. Feel comfortable in your Buffalo, NY home. Let Fox Pest Control take care of your pest problem. OFF PEST CONTROL in Buffalo, NY Monday - Friday: 7am - 8:30pm EST Saturday: 8am - 7pm EST Fox Pest serves Buf'
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: true
+    usable: true
+  - id: 4e9ff6498bf55977
+    headings:
+      - id: 4e9ff6498bf55977.1
+        text: Wasp, Hornet and Yellow Jacket Control in Buffalo
+        level: 1
+        words: 54
+      - id: 4e9ff6498bf55977.2
+        text: Why Wasp, Hornet and Yellow Jacket Control Matters in Buffalo
+        level: 2
+        words: 70
+      - id: 4e9ff6498bf55977.3
+        text: When You Need Wasp, Hornet and Yellow Jacket Control
+        level: 3
+        words: 36
+      - id: 4e9ff6498bf55977.4
+        text: Wasp, Hornet and Yellow Jacket Control Near You
+        level: 2
+        words: 113
+      - id: 4e9ff6498bf55977.5
+        text: Every Wasp, Hornet and Yellow Jacket Control Job Includes
+        level: 2
+        words: 88
+      - id: 4e9ff6498bf55977.6
+        text: Wasp, Hornet and Yellow Jacket Control Questions, Answered
+        level: 2
+        words: 142
+      - id: 4e9ff6498bf55977.7
+        text: What Our Clients Value Most
+        level: 2
+        words: 14
+      - id: 4e9ff6498bf55977.8
+        text: Long Hours
+        level: 3
+        words: 21
+      - id: 4e9ff6498bf55977.9
+        text: Discreet Service
+        level: 3
+        words: 12
+      - id: 4e9ff6498bf55977.10
+        text: Follow Up Verified
+        level: 3
+        words: 17
+      - id: 4e9ff6498bf55977.11
+        text: Wasp, Hornet and Yellow Jacket Control Near Me in Buffalo
+        level: 2
+        words: 34
+      - id: 4e9ff6498bf55977.12
+        text: Wasp Nest Removal Buffalo NY Near Me
+        level: 2
+        words: 83
+      - id: 4e9ff6498bf55977.13
+        text: Family and pet safe wasp nest removal buffalo ny
+        level: 3
+        words: 25
+      - id: 4e9ff6498bf55977.14
+        text: Signs you need wasp nest removal buffalo ny
+        level: 3
+        words: 23
+      - id: 4e9ff6498bf55977.15
+        text: Urgent problems and wasp nest removal buffalo ny
+        level: 3
+        words: 42
+      - id: 4e9ff6498bf55977.16
+        text: Wasp Nest Removal Buffalo NY for restaurants and food businesses
+        level: 3
+        words: 19
+      - id: 4e9ff6498bf55977.17
+        text: 'Wasp Nest Removal Buffalo NY near me: how booking works'
+        level: 3
+        words: 32
+      - id: 4e9ff6498bf55977.18
+        text: Wasp Nest Removal Buffalo NY for apartments and rentals
+        level: 3
+        words: 35
+      - id: 4e9ff6498bf55977.19
+        text: Need wasp, hornet and yellow jacket control?
+        level: 2
+        words: 16
+    excerpt: Safe nest removal, done right. Yellow jackets, wasps and hornets nest in eaves, soffits, sheds, trees and wall voids around Buffalo homes. 7:00 AM to 1:00 AM ET · Buffalo and Erie County · Inspection first Inspection First Findings explained before any work starts Local Buffalo Experts Proudly servi
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 8c3a68bcfcd8b360
+    headings:
+      - id: 8c3a68bcfcd8b360.1
+        text: Download Wasp Extermination Pest Preparation PDF
+        level: 2
+        words: 205
+    excerpt: Although often mistaken for a bee, the wasp is an entirely different species. In fact, there are more than 100,000 different types of wasps alone. Most wasps have alternating stripes of color on their bodies, usually black with yellow or orange. Wasps are broken down into two main categories, social
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 8c3d3f3e9f166335
+    headings:
+      - id: 8c3d3f3e9f166335.1
+        text: Permanent Wasp & Bee Control for Buffalo, NY
+        level: 2
+        words: 322
+      - id: 8c3d3f3e9f166335.2
+        text: When To Call In A Stinging Insect Exterminator
+        level: 2
+        words: 337
+    excerpt: Wasps create their nests by burrowing them into wooden structures, generally unpainted wood. They rest during the winter and reappear during the spring. Male wasps generally don’t live very long and are harmless. Females are the ones that will sting when they feel threatened. However, when wasps and
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: efffe5d74ef69b1d
+    headings:
+      - id: efffe5d74ef69b1d.1
+        text: Reliable Stinging Insect Control for Homes and Businesses
+        level: 3
+        words: 88
+      - id: efffe5d74ef69b1d.2
+        text: What To Do When You Have a Bee, Wasp, or Hornet Problem Outside Your Home
+        level: 2
+        words: 191
+      - id: efffe5d74ef69b1d.3
+        text: Stinging Insects We Remove in Buffalo and Western New York
+        level: 2
+        words: 87
+      - id: efffe5d74ef69b1d.4
+        text: Bee, Wasp, and Hornet Exterminator Services From ProStar Pest Services
+        level: 2
+        words: 104
+      - id: efffe5d74ef69b1d.5
+        text: Bee, Wasp, and Hornet Removal Across Western New York
+        level: 1
+        words: 232
+      - id: efffe5d74ef69b1d.6
+        text: Request Your Free Quote
+        level: 2
+        words: 71
+    excerpt: Although bees can be beneficial to the environment, bee nests, wasp nests, and hornet swarms cluster in single locations and can threaten your family, pets, children, and home. Whether you are dealing with honeybees, carpenter bees, yellow jackets, paper wasps, or bald faced hornets, professional re
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true

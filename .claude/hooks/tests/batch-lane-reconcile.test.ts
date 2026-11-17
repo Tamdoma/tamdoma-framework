@@ -286,6 +286,11 @@ test('criterion 1: reconcile retires b, adds d, carries c, prints a and d', () =
     .map((i) => i.unit_id)
     .sort();
   expect(rewritten).toEqual(['a', 'd']);
+  // The added unit's string batch id ('b-g2-1') names its handoff file bare: a quote in the name breaks the slot's
+  // shell-injected handoff path, so the dispatch never finds the file.
+  for (const dir of ['h-create', 'h-rewrite']) {
+    expect(fs.readdirSync(path.join(f.dir, dir)).filter((n) => n.includes('"')), dir + ' handoff names').toEqual([]);
+  }
 
   // Outcome carry: c complete via the recorded transfer; a and d pending.
   const manifestDir = f.dir;

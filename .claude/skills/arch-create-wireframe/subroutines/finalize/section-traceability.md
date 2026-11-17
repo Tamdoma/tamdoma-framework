@@ -1,28 +1,24 @@
 ---
 name: finalize/section-traceability
 parent_skill: arch-create-wireframe
-version: "1.0.0"
+version: "2.0.0"
 description: |
-  Cross-reference gate verifying every emitted wireframe section traces to
-  research or IA extraction before final notes are written.
+  Traceability gate over the assembled stem lists, briefs and sidecars. HALTs on any failing code.
 inputs:
   required:
-    - key: manifest_path
-      type: path
-      description: "Status tracking manifest"
     - key: output_path
       type: path
-      description: "Wireframe deliverables directory"
-    - key: section_research_path
+      description: "Wireframes dir <deliverables>/architecture/wireframes/<project>/"
+    - key: evidence_path
       type: path
-      description: "Path to _section-research.yaml"
-    - key: ia_sections_path
+      description: "Evidence dir <deliverables>/architecture/evidence/<project>/"
+    - key: business_data_path
       type: path
-      description: "Path to normalized IA extraction sections at context/architecture/[project]/unit-specs/ia-sections.yaml with section_key values"
+      description: "Client business folder"
 outputs:
   - key: traceability_status
     type: string
-    description: "PASS when all emitted section IDs are source-backed"
+    description: "PASS when every check holds"
   - key: log
     type: path
     description: "Execution log at handoff.outputs.log_path"
@@ -32,37 +28,44 @@ outputs:
 
 ## Purpose
 
-Verifies every public wireframe section ID against template-local source sidecars and upstream research or IA extraction artifacts. This subroutine is a leaf executor: it reads artifacts, HALTs on cross-reference failure, and does not dispatch sibling subroutines.
-
-## Input
-
-| Input | Type | Required | Description |
-|-------|------|----------|-------------|
-| `manifest_path` | path | Yes | Status tracking manifest |
-| `output_path` | path | Yes | Wireframe deliverables directory |
-| `section_research_path` | path | Yes | Path to `_section-research.yaml` |
-| `ia_sections_path` | path | Yes | Path to normalized IA extraction sections at `context/architecture/[project]/unit-specs/ia-sections.yaml` with `section_key` values |
+Checks every stem list, brief and sidecar against the cards, counts, route facts and business records. This subroutine is a leaf: it runs the script, records the verdict and dispatches nothing.
 
 ## Process
 
-### Step 1: Run The Traceability Gate
+### Step 1: Run The Gate
 
-Invoke the gate script:
-
-```text
-bun .claude/skills/arch-create-wireframe/scripts/verify-section-traceability.ts --manifest <manifest_path> --output <output_path> --research <section_research_path> --ia <ia_sections_path>
+```bash
+bun .claude/skills/arch-create-wireframe/scripts/verify-section-traceability.ts --wireframes <output_path> --evidence <evidence_path> --business <business_data_path> --json
 ```
 
-The script checks every completed `units[]` manifest row: sidecar existence, public markdown ↔ sidecar section ID parity in both directions, the closed `source_tier` enum, `source_name` resolution against the tier-appropriate upstream `section_key`, and consensus omission waivers.
+Exit 0 is PASS, 1 is FAIL, 2 is a usage error. The JSON is `{verdict, codes, details, reports}`. Each detail reads `<CODE>: <route or stem> <field>: <detail>`.
+
+Failing codes:
+
+| Code | Fails when |
+|---|---|
+| `UNADDRESSED_LOCK` | A page lock is neither hosted nor dropped with backing: the counts mark it punished, a `client_fact` waiver for a not-offered lock, or an operator `prohibited_sections` entry for its section. |
+| `SOURCE_UNRESOLVED` | A section or `required_topics` source does not resolve (`kit/contracts.md` §Source Tiers), or a sidecar `borrowed_bans[i]` pick is not a borrow candidate (`kit/contracts.md` §Facts-Only Briefs). |
+| `ROUTE_STEM_MISSING` | A route-facts route is in no stem. |
+| `ROUTE_STEM_AMBIGUOUS` | A route is in two or more stems. |
+| `CARD_TOPIC_UNMAPPED` | A card topic of a read used by a stem's pages is in no section's `topics` and has no `consensus` or `rare` waiver. Lock keys are outside this rule. |
+| `AREA_SECTION_MISSING` | A stem holding a `city_service` page has no `local-area` section. |
+| `BRIEF_MISSING` | A page with a read or route facts has no page brief. |
+| `TRUST_FACT_GAP` | A `client_fact` source cites a missing `facts/trust.yaml` key. |
+| `SOURCE_MAP_MISSING` | A stem list has no sidecar. |
+| `UNBACKED_SECTION` | A section has no source record. |
+| `INVALID_SOURCE_TIER` | A `source_tier` is outside `consensus`, `rare`, `lock`, `client_fact`, `default`, `operator`. |
+| `OVERRIDE_STALE` | An `overrides.yaml` stem or section id no longer exists. |
+
+`reports` holds `TRUST_FACT_GAP <key>` lines for missing `licences`, `insurance`, `guarantees` or `pricing_stance` that no section cites. They are reported, never failing.
 
 ### Step 2: Handle The Verdict
 
-- Exit 0 (`[PASS]`): record `traceability_status: PASS` and continue.
-- Non-zero exit: `HALT` with the codes the script printed (`SOURCE_MAP_MISSING`, `UNBACKED_SECTION`, `INVALID_SOURCE_TIER`, `UNADDRESSED_CONSENSUS_SECTION`, or a usage/IO error on exit 2). Record the printed codes in the log.
+- PASS: record `traceability_status: PASS` and the `reports` lines in the log, then continue.
+- FAIL or exit 2: `HALT` with every printed detail line, recorded in the log. Fix the sidecar named by the detail and rerun `finalize/pool-stems` Step 3, or halt for the operator on `OVERRIDE_STALE` and `TRUST_FACT_GAP`.
 
 ## Validation Checklist
 
-- [ ] Gate script invoked with `--manifest`, `--output`, `--research`, and `--ia`
-- [ ] Script exited 0 (`[PASS]`)
-- [ ] On non-zero exit, the script's printed codes were recorded in the log and surfaced in the HALT
-- [ ] No sibling subroutine is dispatched from this subroutine
+- [ ] Gate run with `--wireframes`, `--evidence`, `--business` and `--json`
+- [ ] PASS recorded with its reports, or HALT with every detail line
+- [ ] No sibling subroutine dispatched

@@ -1,8 +1,0 @@
-sections:
-  - id: hero
-    source_tier: consensus
-    source_name: primary-hero
-  - id: faq
-    source_tier: ia_gap
-    source_name: faq
-omission_waivers: []

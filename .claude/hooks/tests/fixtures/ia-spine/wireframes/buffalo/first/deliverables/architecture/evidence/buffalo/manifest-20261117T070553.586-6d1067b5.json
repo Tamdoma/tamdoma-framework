@@ -1,0 +1,1395 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-17T07:05:53.586Z",
+  "totals": {
+    "spent": 0.009750000000000009,
+    "highest_single_cost": 0.00015,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "url": "https://orkin.com/locations/new-york-ny/buffalo-pest-control"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "43b17600cfe4400e",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:06:42.361Z",
+          "cost": 0,
+          "http_status": 200,
+          "task_status": 50402
+        },
+        {
+          "time": "2026-11-17T07:06:56.098Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-43b17600cfe4400e.json",
+      "time": "2026-11-17T07:06:56.099Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://terminix.com/exterminators/ny/buffalo-pest-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "a87480d8d212b640",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:06:58.917Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-a87480d8d212b640.json",
+      "time": "2026-11-17T07:06:58.917Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://jcehrlich.com/about/our-brands/buffalo-exterminating"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "cfdd8aaace655f25",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:00.623Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-cfdd8aaace655f25.json",
+      "time": "2026-11-17T07:07:00.624Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://prostarpest.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "bd278e4e9f0f4b63",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:02.906Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-bd278e4e9f0f4b63.json",
+      "time": "2026-11-17T07:07:02.907Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://ecoservepest.com/pest-control-buffalo"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "2d9d0f0c9c0d4ef3",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:15.245Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-2d9d0f0c9c0d4ef3.json",
+      "time": "2026-11-17T07:07:15.245Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://certifiedpestsolutionsinc.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "9309292f14854efb",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:16.979Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-9309292f14854efb.json",
+      "time": "2026-11-17T07:07:16.979Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://fox-pest.com/locations/new-york/buffalo/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "373f2ffe9fe9bef7",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:26.356Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-373f2ffe9fe9bef7.json",
+      "time": "2026-11-17T07:07:26.357Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://bedbugbuffalo.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "feea06e000049228",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:30.557Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-feea06e000049228.json",
+      "time": "2026-11-17T07:07:30.557Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://bedbugrx.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "5e7a3a40272c8880",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:34.809Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-5e7a3a40272c8880.json",
+      "time": "2026-11-17T07:07:34.810Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://pestcontrol-buffalony.com/index.cfm"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "ea39a2088c2c28ee",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:37.150Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-ea39a2088c2c28ee.json",
+      "time": "2026-11-17T07:07:37.151Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://ecoservepest.com/services/bed-bug-treatment/buffalo-ny"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "8027f4f656f5075f",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:42.693Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-8027f4f656f5075f.json",
+      "time": "2026-11-17T07:07:42.694Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://pestcontrolbuffalony.com/services/bed-bug-treatment/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "f1f538cd870be21c",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:47.475Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-f1f538cd870be21c.json",
+      "time": "2026-11-17T07:07:47.476Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://nuisancenomore.com/lp/buffalo-bed-bug-exterminator"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "142979006139001b",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:49.472Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-142979006139001b.json",
+      "time": "2026-11-17T07:07:49.472Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://bedbugbuffalo.com/contact-us/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "e45206efbc03d0f8",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:50.700Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-e45206efbc03d0f8.json",
+      "time": "2026-11-17T07:07:50.700Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://buffalorodentcontrolco.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "426cb99d4d9077a9",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:52.681Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-426cb99d4d9077a9.json",
+      "time": "2026-11-17T07:07:52.681Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://freedomforcepest.com/mice-and-rats-pest-control-service/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "3f67aa69d95783fd",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:07:58.685Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-3f67aa69d95783fd.json",
+      "time": "2026-11-17T07:07:58.685Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://prostarpest.com/buffalo-rodent-control"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "ad514057ee043123",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:00.764Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-ad514057ee043123.json",
+      "time": "2026-11-17T07:08:00.765Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://buffalorodent.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "d229a9e39399c628",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:01.935Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-d229a9e39399c628.json",
+      "time": "2026-11-17T07:08:01.935Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://ecoservepest.com/services/rodent-control/buffalo-ny"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "e03b96a4aa8e0036",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:03.269Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-e03b96a4aa8e0036.json",
+      "time": "2026-11-17T07:08:03.269Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://pestcontrolbuffalony.com/rodent-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "2e389ff86aa07938",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:04.864Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-2e389ff86aa07938.json",
+      "time": "2026-11-17T07:08:04.864Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://prostarpest.com/ant-control"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "6afdcbe046f1ac36",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:06.241Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-6afdcbe046f1ac36.json",
+      "time": "2026-11-17T07:08:06.241Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://gernattpestsolutions.com/ant-control-buffalo-ny/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "da7e5508c5c6b3a7",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:07.405Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-da7e5508c5c6b3a7.json",
+      "time": "2026-11-17T07:08:07.405Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://amherstexterminators.com/buffalo-carpenter-ant-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "2277fbde090784c6",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:08.965Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-2277fbde090784c6.json",
+      "time": "2026-11-17T07:08:08.965Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://advancedexterminatingwny.com/ant-control"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "303949ba6f72d634",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:11.442Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-303949ba6f72d634.json",
+      "time": "2026-11-17T07:08:11.442Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://orkin.com/pest-control/ants"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "45d250f09dd1943b",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:14.359Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-45d250f09dd1943b.json",
+      "time": "2026-11-17T07:08:14.360Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://pestcontrolbuffalony.com/services/ant-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "eda1800681226fb3",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:15.286Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-eda1800681226fb3.json",
+      "time": "2026-11-17T07:08:15.287Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://buffalopestcontrolco.com/ant-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "33d61c2c23bc271e",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:16.167Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-33d61c2c23bc271e.json",
+      "time": "2026-11-17T07:08:16.167Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://beeremoval.wixsite.com/beekeeper-buffalo"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "feafc25e09609f5a",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:17.426Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-feafc25e09609f5a.json",
+      "time": "2026-11-17T07:08:17.427Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://prostarpest.com/bee-removal"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "efffe5d74ef69b1d",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:08:19.346Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-efffe5d74ef69b1d.json",
+      "time": "2026-11-17T07:08:19.346Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://bugbusterswny.com/wasp-bee-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "8c3d3f3e9f166335",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:09.199Z",
+          "cost": 0,
+          "http_status": 200,
+          "task_status": 50402
+        },
+        {
+          "time": "2026-11-17T07:09:21.538Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-8c3d3f3e9f166335.json",
+      "time": "2026-11-17T07:09:21.538Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://freedomforcepest.com/bee-pest-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "a46983bcb3aec739",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:25.594Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-a46983bcb3aec739.json",
+      "time": "2026-11-17T07:09:25.595Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://amherstexterminators.com/pest-services/bee-extermination/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "6b050b007343f89b",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:28.147Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-6b050b007343f89b.json",
+      "time": "2026-11-17T07:09:28.148Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://gravionpestcontrol.us/wasp-bee-removal/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "b65d57b3e29958bf",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:30.228Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-b65d57b3e29958bf.json",
+      "time": "2026-11-17T07:09:30.229Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://empirestateexterminating.com/bee-control"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "e3a0f7c6e3b233f7",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:32.373Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-e3a0f7c6e3b233f7.json",
+      "time": "2026-11-17T07:09:32.374Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://empirestateexterminating.com/cockroach-control"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "1489b8b8434f734d",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:34.297Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-1489b8b8434f734d.json",
+      "time": "2026-11-17T07:09:34.297Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://amherstexterminators.com/pest-services/cockroach-extermination/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "66a8aff35ed1d71b",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:35.611Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-66a8aff35ed1d71b.json",
+      "time": "2026-11-17T07:09:35.611Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://mosquitohunters.com/buffalo-ny/cockroach-exterminator/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "851a2a11438be910",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:37.105Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-851a2a11438be910.json",
+      "time": "2026-11-17T07:09:37.106Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://buffalo-ny.fennpestcontrol.com/cockroach-extermination/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "ddeeb3a3f8c08a94",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:38.781Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-ddeeb3a3f8c08a94.json",
+      "time": "2026-11-17T07:09:38.781Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://nuisancenomore.com/pests/roaches"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "459890c5dbd9cbec",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:40.065Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-459890c5dbd9cbec.json",
+      "time": "2026-11-17T07:09:40.066Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://orkin.com/pest-control/cockroaches"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "ae1876ebeafd8f38",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:50.897Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-ae1876ebeafd8f38.json",
+      "time": "2026-11-17T07:09:50.898Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://orchardparkpestcontrol.com/cockroach-extermination-html/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "2a0f483fa6a4e573",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:53.604Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-2a0f483fa6a4e573.json",
+      "time": "2026-11-17T07:09:53.605Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://amherstexterminators.com/pest-services/wasp-extermination/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "8c3a68bcfcd8b360",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:55.498Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-8c3a68bcfcd8b360.json",
+      "time": "2026-11-17T07:09:55.499Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://pestcontrolbuffalony.com/services/wasp-and-hornet-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "4e9ff6498bf55977",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:09:57.064Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-4e9ff6498bf55977.json",
+      "time": "2026-11-17T07:09:57.064Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://orchardparkpestcontrol.com/wasp-extermination/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "992b8c006355294c",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:10:00.768Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-992b8c006355294c.json",
+      "time": "2026-11-17T07:10:00.768Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://envirotechpestcontrol.com/buffalo/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "47589b1cea1f4042",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:10:02.621Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-47589b1cea1f4042.json",
+      "time": "2026-11-17T07:10:02.622Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://mosquitojoe.com/locations/new-york/buffalo/rodent-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "f1f52d7972b31bb3",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:10:04.615Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-f1f52d7972b31bb3.json",
+      "time": "2026-11-17T07:10:04.615Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://buffalorodentcontrolco.com/mice-control-service/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "eaf520fc2b9b4a92",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:10:05.870Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-eaf520fc2b9b4a92.json",
+      "time": "2026-11-17T07:10:05.870Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://buffalopests.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "7ae6c870f3a094f9",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:10:07.765Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-7ae6c870f3a094f9.json",
+      "time": "2026-11-17T07:10:07.765Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://buffalolawns.com/mouse-extermination"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "9469f52cd1e122b3",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:10:09.725Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-9469f52cd1e122b3.json",
+      "time": "2026-11-17T07:10:09.726Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://certifiedpestsolutionsinc.com/services/rodents"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "ea1689c1f8e82540",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:10:59.093Z",
+          "cost": 0,
+          "http_status": 200,
+          "task_status": 50402
+        },
+        {
+          "time": "2026-11-17T07:11:10.307Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-ea1689c1f8e82540.json",
+      "time": "2026-11-17T07:11:10.308Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://moshield.com/buffalo-ny/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "cb8fe8062c197344",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:11.567Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-cb8fe8062c197344.json",
+      "time": "2026-11-17T07:11:11.568Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://mosquitosquad.com/buffalo/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "aa8d36964024b404",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:13.664Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-aa8d36964024b404.json",
+      "time": "2026-11-17T07:11:13.664Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://trugreen.com/products-and-services/trudefense-mosquito-control"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "aeb0a12c0cfd7fbe",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:15.902Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-aeb0a12c0cfd7fbe.json",
+      "time": "2026-11-17T07:11:15.902Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://mosquitojoe.com/locations/new-york/buffalo/mosquito-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "c51afe5f536e8904",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:16.680Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-c51afe5f536e8904.json",
+      "time": "2026-11-17T07:11:16.680Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://terminix.com/mosquito-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "e97485f129e1c28b",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:18.097Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-e97485f129e1c28b.json",
+      "time": "2026-11-17T07:11:18.097Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://orkin.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "cc03718410c96352",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:21.474Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-cc03718410c96352.json",
+      "time": "2026-11-17T07:11:21.475Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://mosquitohunters.com/buffalo-ny/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "11658cda100d00e2",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:22.980Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-11658cda100d00e2.json",
+      "time": "2026-11-17T07:11:22.981Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://theknoble.org/mosquito-control"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "9722fe80006be404",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:24.872Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-9722fe80006be404.json",
+      "time": "2026-11-17T07:11:24.872Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://prostarpest.com/mosquito-control"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "4fd00a767f0d5b93",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:26.718Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-4fd00a767f0d5b93.json",
+      "time": "2026-11-17T07:11:26.718Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://mosquitojoe.com/locations/buffalo/tick-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "b045f91ae3c03cbf",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:35.055Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-b045f91ae3c03cbf.json",
+      "time": "2026-11-17T07:11:35.056Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://buffalo-ny.fennpestcontrol.com/mosquito-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "9a2b53b96ac02290",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:36.369Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-9a2b53b96ac02290.json",
+      "time": "2026-11-17T07:11:36.370Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://amherstexterminators.com/pest-services/ratsextermination/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "bc025591880c9653",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:37.366Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-bc025591880c9653.json",
+      "time": "2026-11-17T07:11:37.367Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://orkin.com/pest-control/fleas"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "ce2afb9509404146",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:39.928Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-ce2afb9509404146.json",
+      "time": "2026-11-17T07:11:39.929Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://terminix.com/flea-control/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "0d9658bf4877667b",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:41.085Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-0d9658bf4877667b.json",
+      "time": "2026-11-17T07:11:41.085Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://amherstexterminators.com/pest-services/fleas-extermination/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "0f28483d1da39610",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:11:42.196Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-0f28483d1da39610.json",
+      "time": "2026-11-17T07:11:42.196Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

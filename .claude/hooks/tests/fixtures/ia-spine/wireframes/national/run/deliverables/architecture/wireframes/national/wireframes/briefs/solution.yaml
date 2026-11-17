@@ -1,0 +1,66 @@
+stem: solution
+template_type: SOLUTION
+routes:
+  - /solutions/payroll-processing
+blocks:
+  - steps
+  - table
+  - faq
+required_sections:
+  - section_id: hero
+    source:
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#Payroll service overview
+    required_topics: []
+    resolution_brief: This service runs payroll end to end so the owner pays people accurately and on time. State who it is for, what the owner stops doing and why it is reliable.
+    word_ceiling: null
+  - section_id: feature-grid
+    source:
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#Fast automated payroll runs
+    required_topics: []
+    resolution_brief: Each payroll run takes minutes, taxes are calculated, paid and filed, and every plan covers the core features. Detail what the service does on every run and what support stands behind it.
+    word_ceiling: null
+  - section_id: integration-grid
+    source:
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#Software integrations
+    required_topics: []
+    resolution_brief: Payroll syncs with accounting and time tools, and HR and benefits add-ons plug in. Show which tools connect, how data flows and which add-ons exist.
+    word_ceiling: null
+  - section_id: process-steps
+    source:
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#Getting started and switching
+    required_topics: []
+    resolution_brief: Setup is a short ordered sequence, and switching mid-year is handled for the owner. Show the steps, the information needed and the time to first payroll.
+    word_ceiling: null
+  - section_id: pricing-tiers
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Payroll pricing
+    required_topics: []
+    resolution_brief: The price is a monthly base fee plus a per-person fee with no hidden charges. Show the plan structure, what drives cost, how plans grow with the team and what a one-person business pays.
+    word_ceiling: null
+  - section_id: case-study-cards
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Customer results and recognition
+    required_topics: []
+    resolution_brief: Owners who switched say payroll became simpler and faster. Prove it with customer stories, ratings and recognition.
+    word_ceiling: null
+  - section_id: faq
+    source:
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#Do I need a payroll service
+    required_topics: []
+    resolution_brief: A service saves time and cuts tax penalty risk compared with doing payroll alone, even for one employee. Answer the owner's questions on doing it yourself, choosing a service and cost, and carry the required disclosure.
+    word_ceiling: null
+  - section_id: demo-cta
+    source:
+      kind: default
+      ref: demo-cta
+    required_topics: []
+    resolution_brief: The next step is to start payroll setup or book a walkthrough. Give the owner one clear action to begin.
+    word_ceiling: null
+prohibited_sections: []

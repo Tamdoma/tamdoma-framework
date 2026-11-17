@@ -1,0 +1,34 @@
+stem: home
+template_type: HOME
+routes: []
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: This is an online loose-leaf tea shop shipping across the United States. Resolve what the shop sells and who it serves in the first screen.
+    word_ceiling: null
+  - section_id: services-grid
+    source:
+      kind: default
+      ref: services-grid
+    required_topics: []
+    resolution_brief: The shop sells green and black tea. Resolve the departments and categories a visitor can browse, each leading to its catalog page.
+    word_ceiling: null
+  - section_id: trust-signals
+    source:
+      kind: default
+      ref: trust-signals
+    required_topics: []
+    resolution_brief: Buying here is low risk. Resolve the guarantees and pricing terms the business records back, such as returns and no hidden fees.
+    word_ceiling: null
+  - section_id: service-area-map
+    source:
+      kind: default
+      ref: service-area-map
+    required_topics: []
+    resolution_brief: The shop ships within the United States only. Resolve where orders ship and the shipping terms a buyer should know before ordering.
+    word_ceiling: null
+prohibited_sections: []

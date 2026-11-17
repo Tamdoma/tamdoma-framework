@@ -7,6 +7,7 @@ workspace_package: website
 workspace_scope: named
 artifact_root: website/
 planning_root: .spec/workspaces/website/
+entry_phases: [wireframing-prep]
 phases:
   - name: project-init
     skill: manual
@@ -31,10 +32,21 @@ phases:
     skill: arch-create-ia
     checkpoint: true
     route: ecommerce
-  - name: wireframing
+  - name: wireframing-prep
     skill: arch-create-wireframe
     checkpoint: false
-    route: default
+    scope: prep
+    route: prep
+  - name: wireframing
+    skill: arch-template-build-batch
+    checkpoint: false
+    scope: execution
+    parallelizable: true
+  - name: wireframing-finalize
+    skill: arch-create-wireframe
+    checkpoint: false
+    scope: finalize
+    route: finalize
   - name: seo-planning
     skill: test-audit-technical-seo
     checkpoint: false
@@ -292,6 +304,10 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 - **Complexity:** Sequential with parallel sub-phases, explicit verification phases, a client review ⇄ refine loop, and optional SEO excursion tail
 - **E-commerce Models:** B2C, DTC, Marketplace, B2B Commerce
 
+## Entry
+
+New projects enter at `project-init` (index 0). A returning operator may re-enter at any declared `entry_phases` entry (`wireframing-prep`) through the `--at <phase>` flag on `enter-blueprint.ts` or `/admin-select-blueprint`.
+
 ## Workflow Diagram
 
 ```
@@ -352,10 +368,12 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                   PHASE 2b: WIREFRAMING                          │
-│  • Skill: arch-create-wireframe                                  │
-│  • Section lists per template type (names + order)               │
-│  • Continues without typed confirmation                          │
+│                  PHASE 2b: WIREFRAMING (3 sub-phases)           │
+│  • wireframing-prep: arch-create-wireframe (route: prep)        │
+│  • wireframing: arch-template-build-batch (parallelizable)      │
+│  • wireframing-finalize: arch-create-wireframe (route: finalize)│
+│  • Stem lists and page briefs per template type                 │
+│  • Continues without typed confirmation                         │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -546,7 +564,9 @@ content-writing (no checkpoint)
 | 1k | keyword-research | arch-research-keywords | — | deliverable | No |
 | 1c | competition-research | arch-extract-competition-data | — | deliverable | No |
 | 2 | information-architecture | arch-create-ia | — | deliverable + checkpoint | Yes |
-| 2b | wireframing | arch-create-wireframe | — | deliverable | No |
+| 2b-p | wireframing-prep | arch-create-wireframe (prep) | single dispatch | deliverable | No |
+| 2b-b | wireframing | arch-template-build-batch (execution) | lifecycle | deliverable | No |
+| 2b-f | wireframing-finalize | arch-create-wireframe (finalize) | single dispatch | deliverable | No |
 | 2c | seo-planning | test-audit-technical-seo (planning) | — | deliverable + checkpoint | No |
 | 4 | content-writing-prep | write-content (prep) | single dispatch | deliverable | No |
 | 4b | content-writing | write-batch (execution) | lifecycle | deliverable + verification | No |
@@ -818,7 +838,27 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 2b: SEO Planning
+### Phase 2b: Wireframing (3 sub-phases)
+- **Skill:** arch-create-wireframe (prep/finalize) + arch-template-build-batch (execution)
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Build section lists (names + order) and page briefs per template type from counted competition evidence
+
+**Sub-phases:** `wireframing-prep` (2b-p, route `prep`: evidence, route facts, one unit input per usable read, manifest and batch assignments by script) → `wireframing` (2b-b, arch-template-build-batch, parallelizable: one topic card per read) → `wireframing-finalize` (2b-f, route `finalize`: pools the cards into stems, writes stem lists and briefs by script, runs the traceability gate).
+
+**Input:**
+- IA site tree (`ia_path`), navigation (`navigation_path`), page plan (`page_plan_path`) and competitor marks (`competitor_marks_path`)
+- Competition report (`competition_report_path`)
+- All files from `/.spec/shared/business/` (`business_data_path`)
+- Business type and scope
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/evidence/[project]/` — evidence, route facts and topic cards (`evidence_path`)
+- `/.spec/workspaces/[workspace]/deliverables/architecture/wireframes/[project]/` — stem lists `[stem].md` and briefs under `briefs/` (`wireframes_path`)
+
+---
+
+### Phase 2c: SEO Planning
 - **Skill:** test-audit-technical-seo
 - **Scope:** planning
 - **Type:** artifact
@@ -861,7 +901,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - IA deliverable (keywords, page list, catalog taxonomy)
 - User files (business info, products, customers)
 - Customer quotes at `/.spec/shared/business/voc/research.md` (from `info-gathering-research`)
-- SEO meta mapping from Phase 2b
+- SEO meta mapping from Phase 2c
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/[page-name].md`
@@ -1054,7 +1094,6 @@ All skill phases still receive deterministic deliverable verification in the hoo
   - `_composition-notes.md`
 
 **Notes:**
-- Composition maps replace the former wireframes phase — they serve as the bridge between content and components
 - Each composition specifies which component renders each content block, with layout order and responsive hints
 - Parallelizable: independent pages can be composed simultaneously by up to 5 agents
 
@@ -1104,8 +1143,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Design system tokens
 - Written content
 - Media assets
-- SEO meta mapping from Phase 2b
-- Schema recommendations from Phase 2b
+- SEO meta mapping from Phase 2c
+- Schema recommendations from Phase 2c
 - Analytics config from Phase 4h
 - Composition maps from Phase 4g
 
@@ -1157,8 +1196,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Input:**
 - Built website (URL or codebase path)
-- Prior meta mapping from Phase 2b
-- Schema recommendations from Phase 2b
+- Prior meta mapping from Phase 2c
+- Schema recommendations from Phase 2c
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/testing/seo-audits/[YYYY-MM-DD]-[project].md`
@@ -1274,7 +1313,10 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 | 1k | arch-research-keywords | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml |
 | 1c | arch-extract-competition-data | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml |
 | 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ia/ |
-| 2b | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
+| 2b-p | arch-create-wireframe (prep) | artifact | Evidence, unit inputs + batch assignments |
+| 2b-b | arch-template-build-batch (execution) | artifact | Topic cards per read |
+| 2b-f | arch-create-wireframe (finalize) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/wireframes/ |
+| 2c | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
 | 4 | write-content (prep) | artifact | Content plan + batch assignments |
 | 4b | write-batch (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/pages/ |
 | 4b-f | write-content (finalize) | artifact | Manifest sync |
@@ -1355,7 +1397,23 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 
 **Failure action:** block
 
-### Phase 2 → Phase 2b (SEO Planning)
+### Phase 2 → Phase 2b-p → Phase 2b-b → Phase 2b-f (Wireframing)
+**Context to pass:**
+- IA site tree (`ia_path`), navigation (`navigation_path`), page plan (`page_plan_path`) and competitor marks (`competitor_marks_path`)
+- Competition report (`competition_report_path`)
+- Business folder (`business_data_path`), business type and scope
+- Evidence dir (`evidence_path`) and wireframes dir (`output_path`)
+- `wireframing` runs the batch assignments from `wireframing-prep`. `wireframing-finalize` runs once after every batch completes
+
+**Skill:** `arch-create-wireframe` (prep/finalize) + `arch-template-build-batch` (execution) — produces stem lists (names + order) and page briefs per template type.
+
+**Validation criteria:**
+- `ia/[project].md` exists
+- `ia/navigation.md` exists
+
+**Failure action:** retry
+
+### Phase 2b-f → Phase 2c (SEO Planning)
 **Context to pass:**
 - Complete IA structure (`ia/[project].md`)
 - Page inventory with target keywords
@@ -1366,21 +1424,9 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 - `ia/[project].md` exists
 - Target keywords assigned to all pages
 - Catalog taxonomy defined with URL patterns
+- Wireframe files exist for each non-homepage template type
 
 **Failure action:** retry
-
-### Phase 2b → Phase 2c (Wireframing)
-**Context to pass:**
-- Complete IA structure (`ia/[project].md`)
-- Navigation structure (`ia/navigation.md`)
-- Template type list with page assignments
-- Business type and scope
-
-**Skill:** `arch-create-wireframe` — produces simplified section lists (names + order) per template type.
-
-**Validation criteria:**
-- Wireframe files exist for each non-homepage template type
-- Each wireframe contains a numbered section list with kebab-case IDs
 
 ### Phase 2c → Phase 4 (Content Writing)
 **Context to pass:**
@@ -1397,8 +1443,8 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 - `ia/navigation.md` exists
 - wireframes directory exists with section-list files
 - All pages have template assignments
-- meta-mapping.md exists from Phase 2b
-- schema-recommendations.md exists from Phase 2b
+- meta-mapping.md exists from Phase 2c
+- schema-recommendations.md exists from Phase 2c
 
 **Failure action:** retry
 
@@ -1513,8 +1559,8 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 - Design system tokens
 - Content files
 - Asset manifest
-- SEO meta mapping from Phase 2b
-- Schema recommendations from Phase 2b via `schema_recommendations_path`
+- SEO meta mapping from Phase 2c
+- Schema recommendations from Phase 2c via `schema_recommendations_path`
 - Analytics config path
 
 **Validation criteria:**
@@ -1522,7 +1568,7 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 - All mockups use design system tokens
 - Content integrated (no lorem ipsum)
 - Composition maps exist for all pages
-- All Phase 2b outputs accessible, including schema-recommendations.md via `schema_recommendations_path`
+- All Phase 2c outputs accessible, including schema-recommendations.md via `schema_recommendations_path`
 - analytics-config.yaml exists
 
 **Failure action:** retry
@@ -1530,14 +1576,14 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 ### Phase 5 → Phase 5a (SEO Validation)
 **Context to pass:**
 - Built website URL or codebase path
-- Prior meta mapping from Phase 2b
-- Schema recommendations from Phase 2b
+- Prior meta mapping from Phase 2c
+- Schema recommendations from Phase 2c
 - Analytics config path
 
 **Validation criteria:**
 - Website is built and accessible
 - All templates implemented
-- Phase 2b outputs accessible
+- Phase 2c outputs accessible
 - analytics-config.yaml exists
 
 **Failure action:** retry

@@ -1,0 +1,28 @@
+{
+  "$schema": "handoff-v1",
+  "id": "b578198a-8580-4493-b66e-294e436ee298",
+  "mode": "blueprint",
+  "skill": "arch-create-wireframe",
+  "inputs": {
+    "workspace": "website",
+    "page_plan_path": "/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml",
+    "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/ecommerce.md",
+    "competition_report_path": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml",
+    "competitor_marks_path": "/.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml",
+    "business_data_path": "/.spec/shared/business/",
+    "evidence_path": "/.spec/workspaces/website/deliverables/architecture/evidence/ecommerce/",
+    "output_path": "/.spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/",
+    "navigation_path": "/.spec/workspaces/website/deliverables/architecture/ia/navigation.md",
+    "business_type": "ECOMMERCE",
+    "business_scope": "ECOMMERCE"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/",
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-ecommerce-prep.md"
+  },
+  "blueprint": "ecommerce-website",
+  "phase": "wireframing-prep",
+  "scope": "prep",
+  "objective": "Prepare the wireframes of this website: build the evidence, write route facts, one unit input per usable read, the unit manifest and batch assignments, and run the prep gate. Write the execution log at log_path.",
+  "route": "prep"
+}

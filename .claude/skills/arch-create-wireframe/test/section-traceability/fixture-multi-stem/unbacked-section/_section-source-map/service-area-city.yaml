@@ -1,8 +1,0 @@
-sections:
-  - id: hero
-    source_tier: consensus
-    source_name: hero
-  - id: coverage-area
-    source_tier: consensus
-    source_name: coverage-area
-omission_waivers: []

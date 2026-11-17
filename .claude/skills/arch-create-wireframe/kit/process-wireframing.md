@@ -1,327 +1,71 @@
 ---
-version: "2.0.0"
+version: "3.0.0"
 skill: arch-create-wireframe
 purpose: Scope-agnostic wireframing process (local, national, e-commerce)
 ---
 
 # Wireframing Process
 
-Scope-agnostic wireframe creation process. Works for any template type and any project scope (local, national, e-commerce). This file covers Steps 2-9 of the skill execution; Step 0 (Load Handoff), Step 1 (Input Validation), and Step 10 (Write Execution Log) remain in SKILL.md.
+Wireframing runs as three blueprint phases, all `checkpoint: false`:
 
----
+| Phase | Skill | Route | Work |
+|---|---|---|---|
+| `wireframing-prep` | arch-create-wireframe | `prep` | `prep/plan-units` |
+| `wireframing` | arch-template-build-batch | batch | `patterns/topic-card`, one card per read |
+| `wireframing-finalize` | arch-create-wireframe | `finalize` | `finalize/pool-stems`, `finalize/section-traceability`, `finalize/wireframe-merge` |
 
-## Step 2: Read IA Deliverable
+Route `default` runs prep, then every unit inline, then finalize, in one session.
 
-Extract from the IA deliverable (`architecture.md`):
+Scripts write every evidence file, brief and stem list. The model writes only the cards (one per read) and the sidecars (one per stem). Shapes are in `kit/contracts.md`.
 
-1. **Template types** — full list (CUSTOM, LOCATION, SERVICE, SOLUTION, PRODUCT, CATEGORY, etc.)
-2. **Sections assigned** — which sections are defined for each page/template type, including normalized `section_key` values
-3. **Target keywords** — keyword patterns assigned per template or per page
-4. **Site scope** — determine whether the project is local, national, or e-commerce
+## Prep
 
-### Extraction Checklist
+Follow `prep/plan-units`:
 
-- [ ] All template types enumerated
-- [ ] Section-to-page assignments captured with normalized `section_key` values
-- [ ] Keyword patterns noted per template
-- [ ] Scope determined (local / national / e-commerce)
+1. Build the evidence: parse list, content parsing, digests, evidence check.
+2. `plan-units.ts` writes `E/route-facts.yaml`, `E/units/<read>.yaml`, the manifest and `_batch-assignments.yaml`.
+3. `batch-lane.ts fit` checks the batches.
+4. The log records `coverage: complete` when every prep file was written. The blocking `prep-evidence` gate runs with the run's gates. Its `DISCLOSURE_TEXT_MISSING` findings reach operator triage as gate findings (`fix` or `good enough`), never as log residue. `OVERRIDE_STALE` halts.
 
-### Output
+Units are reads, whatever their usable page-1 count. `READ_NOTE` lines carry that count as a note. Pages sharing a read share one card. CAPTCHA-skipped, unread and read-less pages are facts-only and never gate findings.
 
-A structured summary of template types, their sections, normalized `section_key` values, and associated keywords. Persist normalized sections to `context/architecture/[project]/unit-specs/ia-sections.yaml` in the shape `templates.<TYPE>.sections[].{name,section_key}`.
+## Units
 
----
+Each `read-card` unit reads its unit input and writes `E/cards/<read>.yaml` per `patterns/topic-card`: the evidence call `{use: sections | facts_only, rationale}`, one topic per distinct subject in the digest headings on a `sections` call, one topic per lock.
 
-## Step 2.5: Research Section Intelligence
+## Finalize
 
-Run the `research/page-section-intelligence` subroutine to enrich section decisions with three intelligence sources.
+Follow `finalize/pool-stems`, then `finalize/section-traceability`, then `finalize/wireframe-merge`:
 
-### Input (from Step 2 + handoff)
+1. `pool-cards.ts` writes `E/topic-map.yaml`. `count-topics.ts` writes `E/counts.yaml`. `borrow-candidates.ts` prints the `BORROW_CANDIDATE` lines.
+2. The model writes one sidecar per stem: routes, blocks, sections with hosted topics and resolution briefs, borrowed-ban picks with rationales, omission waivers. Stems whose pages have no read with a `sections` call follow `definition/section-skeleton`.
+3. `assemble-wireframes.ts` writes stem lists, stem briefs and page briefs, applying overrides, lock outcomes and borrowed bans.
+4. `verify-section-traceability.ts` must PASS.
+5. `_wireframe-notes.md` is written once.
 
-- `business_type` — from handoff
-- `template_types` — extracted in Step 2
-- `ia_sections` — sections per template type from Step 2
-- `business_data_path` — from Step 0.5 Business Data Discovery (if available)
-- `industry` / `niche` — from handoff optional inputs (if provided)
-- `max_competitors_per_template` — from handoff optional inputs (default: 3)
-- `max_total_research_pages` — from handoff optional inputs (default: 15)
+## Validation
 
-### Process
+### Structure
 
-Invoke subroutine: `research/page-section-intelligence`
+- [ ] Every stem list is a numbered `## Sections` list of kebab-case ids with no embedded metadata
+- [ ] No element lists, word counts or paragraph mandates in any stem list
+- [ ] A `home` stem exists
 
-The subroutine performs:
-1. **Competitive page analysis** — WebSearch + browser automation to extract section structure from top-ranking competitor pages
-2. **Domain knowledge integration** — Read `/.spec/shared/business/` files for USPs, audience profiles, conversion goals
-3. **Expert methodology application** — Covert, NN/g, Krug, Baymard, CXL frameworks
-4. **Gap analysis** — Identify consensus sections, IA gaps, domain opportunities, and anti-patterns
+### Evidence
 
-### Degraded-Mode Behavior
+- [ ] Every read has one card with a `call`, every card topic hosted or waived
+- [ ] Every page with a read or route facts has one page brief naming one stem
+- [ ] Every kept lock names a host section, every dropped lock has its waiver or operator entry
+- [ ] Every stem holding a `city_service` page holds `local-area`
 
-If external sources fail:
-- Proceed with domain knowledge + expert methodology
-- `_section-research.yaml` is **always** produced, even in degraded mode
-- The `research_status` field (`complete` | `degraded` | `domain_only`) communicates actual coverage
+### Scope
 
-### Output
+- Local: location and service stems hold location and service sections (`location-details`, `service-intro`, `cta-banner`).
+- National: solution stems hold capability sections, resource stems hold body sections.
+- E-commerce: product stems hold `product-detail`, category stems hold browsing sections (`product-card-grid`, `category-sidebar`).
 
-`_section-research.yaml` written to the wireframe output directory.
+### Traceability
 
-### Checklist
-
-- [ ] Research subroutine invoked with all available inputs
-- [ ] `_section-research.yaml` produced
-- [ ] `research_status` accurately reflects actual coverage
-- [ ] Browser research session closed (teardown complete)
-
----
-
-## Step 3: Identify Wireframes Needed
-
-Create **one wireframe per manifest row (one per emitted stem)**. Reference `kit/contracts.md` for the authoritative template-to-wireframe mapping for the detected scope; `manifest.yaml` is the authoritative stem list once written.
-
-### Process
-
-1. List every template type found in the IA deliverable
-2. Look up the corresponding wireframe filename from `kit/contracts.md`
-3. If a template type has no mapping, create a reasonable filename and document it in `_wireframe-notes.md`
-4. Record each manifest row with `template_type` for IA/research lookup and `wireframe_stem` for public markdown and sidecar paths. A template type the IA splits into several stems produces one manifest row per stem (`unit_id` `<template_type>/<wireframe_stem>` on split rows).
-
----
-
-## Step 4: Define Section Lists
-
-For each wireframe, define the section list: an ordered sequence of section identifiers (kebab-case IDs). **Consume `_section-research.yaml`** from Step 2.5.
-
-### Research Tier Integration
-
-When `_section-research.yaml` is available:
-- **Must-have** (consensus) — Include unless explicitly waived with rationale.
-- **Recommended** (IA gap) — Should be added.
-- **Opportunity** (domain-driven) — Optional but encouraged.
-- **Anti-pattern** — Exclude or justify.
-
-If research ran in degraded mode, apply available tiers and note reduced confidence in `_wireframe-notes.md`.
-
-### Section ID Rules
-
-- **Kebab-case** — lowercase, hyphen-separated (e.g., `hero`, `service-intro`, `faq`)
-- **Consistent** — same ID for same concept across template types
-- **Match library names** — prefer IDs from the section pattern libraries
-
-### Section Ordering
-
-Use `recommended_order` from research when available (buyer journey alignment). Fall back to IA-specified order when research is degraded.
-
----
-
-## Step 5: Reference Section Pattern Libraries
-
-Load the appropriate section patterns library based on the project scope.
-
-### Process
-
-1. Load the correct library for the detected scope
-2. For each section in each wireframe, check if a matching name exists in the library
-3. Use library names as canonical IDs where applicable
-4. If a section has no matching library name, create a descriptive kebab-case ID and note it in `_wireframe-notes.md`
-
----
-
-## Step 6: Write Wireframe Files
-
-Write one wireframe file per manifest row (one per emitted stem) using `kit/wireframe-template.md`. For each manifest row, use `template_type` for the markdown frontmatter and upstream lookups, and use `wireframe_stem` for `output_path/wireframes/<wireframe_stem>.md` plus `output_path/_section-source-map/<wireframe_stem>.yaml`.
-
-### Format
-
-```markdown
----
-created: [date]
-skill: arch-create-wireframe
-project: [project]
-template-type: [TYPE]
-status: draft
----
-
-# [Page Type] Wireframe
-
-## Sections
-
-1. hero
-2. service-intro
-3. process-steps
-4. benefits
-5. testimonials
-6. faq
-7. cta-banner
-
-## Notes
-
-- [Section order rationale]
-- [Research-based decisions]
-```
-
-### Naming Conventions
-
-- Use consistent section IDs across all wireframes in a project
-- Section IDs should be descriptive and specific (e.g., `service-benefits` not `content-area`)
-
-### File Output Location
-
-Write wireframes to the deliverable directory specified in the handoff:
-- Default: `/.spec/workspaces/[workspace]/deliverables/architecture/wireframes/[project]/`
-
----
-
-## Step 7: Run Section Traceability Gate
-
-Run the cross-reference traceability gate (`finalize/section-traceability`). On HALT, the run aborts before any further finalize writes.
-
-### Gate Inputs
-
-- Completed template manifest
-- `output_path/wireframes/<wireframe_stem>.md`
-- `output_path/_section-source-map/<wireframe_stem>.yaml`
-- `_section-research.yaml`
-- `ia_sections_path` (`context/architecture/[project]/unit-specs/ia-sections.yaml`): normalized IA extraction sections with `section_key` values
-
-### Gate Outcome
-
-- PASS: continue to `_wireframe-notes.md`
-- `HALT: SOURCE_MAP_MISSING`
-- `HALT: UNBACKED_SECTION`
-- `HALT: INVALID_SOURCE_TIER`
-- `HALT: UNADDRESSED_CONSENSUS_SECTION`
-
----
-
-## Step 8: Create Wireframe Notes
-
-Write `_wireframe-notes.md` in the same output directory.
-
-### Required Content
-
-1. **Research Evidence** — What intelligence informed section decisions
-2. **Pattern Decisions** — Which patterns from the library were used and why
-3. **Deviations** — Sections that deviate from research recommendations
-4. **Custom Patterns** — Sections created without a library match
-5. **Omission Waivers** — Validated consensus omission waivers promoted from `_section-source-map/<wireframe_stem>.yaml`
-
-### Format
-
-```markdown
-# Wireframe Notes
-
-## Research Evidence
-
-Research status: [complete | degraded | domain_only]
-Competitors analyzed: [N URLs across M template types]
-
-### Gap Analysis Summary
-- Consensus sections: [list]
-- IA gaps identified: [list]
-- Domain opportunities applied: [list]
-- Anti-patterns avoided: [list]
-
-## Pattern Decisions
-
-- [template-type] > [section-id]: [library pattern used and why]
-- ...
-
-## Deviations from Research
-
-- [template-type] > [section-id]: [deviation and rationale]
-- ...
-
-## Custom Patterns
-
-- [template-type] > [section-id]: [custom pattern and why no library match]
-- ...
-
-## Omission Waivers
-
-- [template_type] > [section_id]: [reason]
-- ...
-```
-
----
-
-## Step 9: Validate Against Checklist
-
-### Structure Validation
-
-- [ ] Each wireframe uses section-list format (ordered list of kebab-case IDs)
-- [ ] Section list exists and is numbered in every wireframe
-- [ ] No Required/Optional element lists in wireframes
-- [ ] No character/word count limits specified anywhere
-- [ ] No paragraph count mandates specified anywhere
-
-### Content Validation
-
-- [ ] One wireframe exists for each non-homepage template type in the IA
-- [ ] All wireframes use consistent section IDs
-- [ ] Section IDs are valid kebab-case
-- [ ] No placeholder text remains (all `[brackets]` resolved)
-
-### Scope-Specific Validation
-
-#### Local
-
-- [ ] Homepage excluded — no wireframe
-- [ ] Location template includes location-relevant sections (e.g., `location-details`, `hours-table`)
-- [ ] Service template includes service-relevant sections (e.g., `service-intro`, `cta-banner`)
-
-#### National
-
-- [ ] Homepage excluded — no wireframe
-- [ ] Solution template includes capability/benefit sections
-- [ ] Resource templates include content body sections
-
-#### E-commerce
-
-- [ ] Homepage excluded — no wireframe
-- [ ] Product template includes product-relevant sections (e.g., `product-detail`, `product-reviews`)
-- [ ] Category template includes browsing sections (e.g., `product-card-grid`, `category-sidebar`)
-
-### Research Validation
-
-- [ ] `_section-research.yaml` exists in output directory
-- [ ] `research_status` field is accurate
-- [ ] Consensus sections present in wireframes (or waived with rationale)
-- [ ] Anti-pattern sections excluded or justified
-- [ ] Browser research session closed
-
-### Traceability Validation
-
-- [ ] Manifest entries carry both `template_type` and `wireframe_stem`
-- [ ] `_section-source-map/<wireframe_stem>.yaml` exists for every completed template
-- [ ] Public `wireframes/<wireframe_stem>.md` shape remains a numbered `## Sections` list with no embedded traceability metadata
-- [ ] Every public section ID has a matching sidecar record
-- [ ] Every sidecar section ID appears in the public markdown
-- [ ] Every sidecar `source_tier` is in the closed enum
-- [ ] Every sidecar `source_name` resolves to upstream `section_key`
-
-### Notes Validation
-
-- [ ] `_wireframe-notes.md` created
-- [ ] Research evidence documented
-- [ ] Section selection decisions documented
-
----
-
-## Execution Progress Tracking
-
-```
-PROGRESS: Step [N] of 10 - [Step Name]
-[✓] Step 1: Input Validation
-[✓] Step 2: Read IA Deliverable
-[→] Step 2.5: Research Section Intelligence (IN PROGRESS)
-[ ] Step 3: Identify Wireframes Needed
-[ ] Step 4: Define Section Lists
-[ ] Step 5: Reference Section Patterns
-[ ] Step 6: Write Wireframe Files
-[ ] Step 7: Run Section Traceability Gate
-[ ] Step 8: Create Wireframe Notes
-[ ] Step 9: Validate Against Checklist
-[ ] Step 10: Write Execution Log
-```
+- [ ] Every stem list has a sidecar, and its sections equal the sidecar's sections
+- [ ] Every `source_tier` is in the closed list and every source resolves
+- [ ] The traceability gate passed

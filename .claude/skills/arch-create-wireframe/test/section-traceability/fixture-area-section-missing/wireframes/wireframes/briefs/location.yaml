@@ -1,0 +1,43 @@
+stem: location
+template_type: LOCATION
+routes:
+  - /locations/buffalo-ny
+  - /locations/buffalo-ny/amherst
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Open the hero section with what this visitor checks first.
+    word_ceiling: null
+  - section_id: service-intro
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--pest-control#treatment cost
+    required_topics: []
+    resolution_brief: Open the service-intro section with what this visitor checks first.
+    word_ceiling: null
+  - section_id: services-grid
+    source:
+      kind: lock
+      ref: Wasp removal service
+    required_topics: []
+    resolution_brief: Open the services-grid section with what this visitor checks first.
+    word_ceiling: null
+  - section_id: faq
+    source:
+      kind: default
+      ref: faq
+    required_topics: []
+    resolution_brief: Open the faq section with what this visitor checks first.
+    word_ceiling: null
+  - section_id: cta-banner
+    source:
+      kind: default
+      ref: cta-banner
+    required_topics: []
+    resolution_brief: Open the cta-banner section with what this visitor checks first.
+    word_ceiling: null
+prohibited_sections: []

@@ -1,0 +1,16 @@
+pages:
+  - route: /shop/sencha
+    page_role: offering
+    template_type: CATEGORY
+    stem: category
+    services:
+      - sencha
+    locks: []
+    disclosures:
+      - These statements have not been evaluated by the Food and Drug Administration. This product is not intended to diagnose, treat, cure, or prevent any disease.
+    evidence:
+      kind: read
+      read:
+        id: united-states--sencha-green-tea
+        query: sencha green tea
+        place: United States

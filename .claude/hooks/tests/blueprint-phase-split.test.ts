@@ -37,6 +37,7 @@ interface TripleSpec {
 }
 
 const WEBSITE_TRIPLES: TripleSpec[] = [
+  { base: 'wireframing', prep: 'wireframing-prep', finalize: 'wireframing-finalize', execSkill: 'arch-template-build-batch', parentSkill: 'arch-create-wireframe' },
   { base: 'content-writing', prep: 'content-writing-prep', finalize: 'content-writing-finalize', execSkill: 'write-batch', parentSkill: 'write-content' },
   { base: 'composition-maps', prep: 'composition-maps-prep', finalize: 'composition-maps-finalize', execSkill: 'design-compose-batch', parentSkill: 'design-create-compositions' },
   { base: 'development-data-extraction', prep: 'development-data-extraction-prep', finalize: 'development-data-extraction-finalize', execSkill: 'dev-extract-batch', parentSkill: 'dev-build-astro' },
@@ -257,4 +258,25 @@ test('(g) advertising-landing-page orders forms-declaration < build-verify < ren
   const content = fs.readFileSync(blueprintFilePath(blueprint), 'utf8');
   const indexRow = content.match(/^\| `development-build-verify` \| dev-build-astro \| build-verify \| No \| No \|$/m);
   expect(indexRow, 'Phase Index must carry the development-build-verify row dev-build-astro/build-verify/No/No').not.toBeNull();
+});
+
+test('(h) website blueprints run the wireframing triple unchecked, enter at wireframing-prep, and e-commerce wireframes before seo-planning', () => {
+  for (const blueprint of ['website/local-business-website', 'website/national-brand-website', 'website/ecommerce-website']) {
+    const phases = parseBlueprintPhases(blueprint);
+    if (!phases) throw new Error(`Expected ${blueprint} to resolve`);
+    const byName = new Map(phases.map((phase) => [phase.name, phase]));
+    for (const name of ['wireframing-prep', 'wireframing', 'wireframing-finalize']) {
+      expect(byName.get(name), `${blueprint} missing ${name}`).toBeDefined();
+      expect(byName.get(name)!.checkpoint, `${blueprint}/${name} checkpoint`).toBe(false);
+    }
+    expect(byName.get('wireframing-prep')!.route, `${blueprint}/wireframing-prep route`).toBe('prep');
+    expect(byName.get('wireframing-finalize')!.route, `${blueprint}/wireframing-finalize route`).toBe('finalize');
+
+    const frontmatter = extractFrontmatter(fs.readFileSync(blueprintFilePath(blueprint), 'utf8'));
+    if (!frontmatter || isFrontmatterError(frontmatter)) throw new Error(`Could not parse frontmatter for ${blueprint}`);
+    expect(frontmatter.entry_phases, `${blueprint} entry_phases`).toContain('wireframing-prep');
+
+    const order = phases.map((phase) => phase.name);
+    expect(order.indexOf('wireframing-finalize') < order.indexOf('seo-planning'), `${blueprint} wireframing before seo-planning`).toBe(true);
+  }
 });

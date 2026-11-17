@@ -1,0 +1,470 @@
+{
+    "version": "0.1.20261103",
+    "status_code": 20000,
+    "status_message": "Ok.",
+    "time": "1.8645 sec.",
+    "cost": 0.00015,
+    "tasks_count": 1,
+    "tasks_error": 0,
+    "tasks": [
+        {
+            "id": "11170708-2778-0495-0000-361159cbeb19",
+            "status_code": 20000,
+            "status_message": "Ok.",
+            "time": "1.7027 sec.",
+            "cost": 0.00015,
+            "result_count": 1,
+            "path": [
+                "v3",
+                "on_page",
+                "content_parsing",
+                "live"
+            ],
+            "data": {
+                "api": "on_page",
+                "function": "content_parsing",
+                "url": "https:\/\/prostarpest.com\/bee-removal"
+            },
+            "result": [
+                {
+                    "crawl_progress": "finished",
+                    "crawl_status": null,
+                    "items_count": 1,
+                    "items": [
+                        {
+                            "type": "content_parsing_element",
+                            "fetch_time": "2026-11-17 07:08:19 +00:00",
+                            "status_code": 200,
+                            "page_content": {
+                                "header": null,
+                                "footer": null,
+                                "main_topic": [
+                                    {
+                                        "h_title": "Reliable Stinging Insect Control for Homes and Businesses",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": [
+                                            {
+                                                "text": "Although bees can be beneficial to the environment, bee nests, wasp nests, and hornet swarms cluster in single locations and can threaten your family, pets, children, and home. Whether you are dealing with honeybees, carpenter bees, yellow jackets, paper wasps, or bald faced hornets, professional removal is the safest way to resolve the problem.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "ProStar Pest Services is highly experienced in bee, wasp, and hornet removal across the Buffalo region, so you can rest assured that our professionals will take care of your problem with expertise and professionalism.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": [
+                                            {
+                                                "text": "Get a Free Bee Removal Quote",
+                                                "url": "https:\/\/www.prostarpest.com\/free-quote",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/free-quote",
+                                                        "anchor_text": "Get a Free Bee Removal Quote"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "What To Do When You Have a Bee, Wasp, or Hornet Problem Outside Your Home",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "When you notice a bee nest, wasp nest, or hornet swarm on your property, you first have to stay calm and not panic. Follow these actions to keep everyone safe before the ProStar Pest Services technicians arrive:",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Keep pets and children inside until the bees have settled down.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Keep children and pets away from the swarm because any disturbance can cause bees to start buzzing around once again.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Call the professionals at ProStar to remove the swarm as soon as possible.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Wear footwear at all times if bees are crawling along the ground.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Close all doors and windows to prevent stray bees from flying in and stinging family members.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Don't throw stones or smoke the bee swarm because this will only cause them to move and sting you.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Don't spray the swarm with pesticides because this will only aggravate them.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Removing bees, wasps, and hornets is best left to the professionals, especially if you don't want to end up with an unnecessary sting. ProStar Pest Services professionals will come to your home to identify the species and recommend the best possible treatments to help eliminate your stinging insect problem in Buffalo.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Stinging Insects We Remove in Buffalo and Western New York",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "Not every stinging insect is a bee, and treatment varies by species. Our Buffalo exterminators remove:",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Bees including honeybees, bumble bees, and ground bees",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Carpenter bees that bore into wood siding, decks, and eaves",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Wasps including paper wasps and mud daubers",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Yellow jackets which nest in the ground or in wall voids",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Hornets including bald faced hornets and European hornets",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Each species calls for a different approach. Our team identifies exactly what you're dealing with before treatment, so the nest is removed safely and does not return.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Bee, Wasp, and Hornet Exterminator Services From ProStar Pest Services",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "ProStar Pest Services offers specialized bee, wasp, and hornet removal for your specific needs to ensure that unwanted stinging insects are removed from your home in Buffalo. We understand that every situation is different, so we visit your home to inspect the problem before arriving at a solution. We charge a one time fee and offer a guarantee for the rest of the season.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "We also have prevention plans available to help provide long term protection against stinging insects. If you have a bee, wasp, or hornet problem in your Buffalo home, contact the experts at ProStar Pest Services today for efficient removal services.",
+                                                "url": "https:\/\/www.prostarpest.com\/home-protection-plan",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/home-protection-plan",
+                                                        "anchor_text": "prevention plans"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 1,
+                                        "primary_content": [
+                                            {
+                                                "text": "ProStar Pest offers quality service! We have utilized their services for yellow jacket removal, and have purchased their home exterior treatment plan for 3 years. We have noticed a large improvement in the decrease in yellow jacket and wasp nests, stinkbugs, and lady beetles on our property. Shane is also a pleasure to work with! He is courteous, responsive, and always helpful. Thank you!",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "I called and left a voice mail on Saturday, my call was returned promptly Monday morning and Tuesday they took care of my bee problem!! very impressed highly recommend using them. Great local company very professional and they resolved my problem ASAP and for less than the \"corporate\" exterminators!!",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Friendly, professional and courteous! Brian came out twice to dust bees living under my front porch and I was very impressed with how friendly he was and his level of professionalism. He definitely got the job done. I spoke to the owner on the phone and he was informative and helpful. I checked a few other places and couldn't beat their prices. I will definitely use them again!",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Very good experience! Called to have a bee problem taken care of. So much cheaper than a few other places that quoted me! They were able to come out the very next day. Service only took about 15 mins, the bees were pretty much gone after a few hours! Great job!",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Request Your Free Quote",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "The Technician Brian came over, and checked out my Carport where I had a few Carpenter bees flying around. It was getting to the point they were dive-bombing me, so it was time to go. He found them and took care of the issue. He explained in detail what he was going to do. I have not seen them since. Thanks, I now can sit on my porch!! You are awesome!",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    }
+                                ],
+                                "secondary_topic": [
+                                    {
+                                        "h_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 1,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Call 716-625-8800 for Bee Removal",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Our Service Areas:",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 3,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "East Amherst",
+                                                "url": "https:\/\/www.prostarpest.com\/lp\/east-amherst-bee-control",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/lp\/east-amherst-bee-control",
+                                                        "anchor_text": "East Amherst"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Niagara Falls",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "North Tonawanda",
+                                                "url": "https:\/\/www.prostarpest.com\/north-tonawanda-ny-bee-removal",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/north-tonawanda-ny-bee-removal",
+                                                        "anchor_text": "North Tonawanda"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Orchard Park",
+                                                "url": "https:\/\/www.prostarpest.com\/orchard-park-ny-bee-control-and-removal",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/orchard-park-ny-bee-control-and-removal",
+                                                        "anchor_text": "Orchard Park"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Residential Services",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Residential Services",
+                                                "url": "https:\/\/www.prostarpest.com\/residential-pest-control",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/residential-pest-control",
+                                                        "anchor_text": "Residential Services"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Home Protection Plan",
+                                                "url": "https:\/\/www.prostarpest.com\/home-protection-plan",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/home-protection-plan",
+                                                        "anchor_text": "Home Protection Plan"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Bed Bugs",
+                                                "url": "https:\/\/www.prostarpest.com\/bed-bug-removal",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/bed-bug-removal",
+                                                        "anchor_text": "Bed Bugs"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Free Quote",
+                                                "url": "https:\/\/www.prostarpest.com\/free-quote",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/free-quote",
+                                                        "anchor_text": "Free Quote"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Commercial Services",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Commercial Services",
+                                                "url": "https:\/\/www.prostarpest.com\/commercial-pest-control-wny",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/commercial-pest-control-wny",
+                                                        "anchor_text": "Commercial Services"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Property Management",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Service Areas",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "Service Areas",
+                                                "url": "https:\/\/www.prostarpest.com\/service-areas",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/service-areas",
+                                                        "anchor_text": "Service Areas"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "Pro Star Pest Services",
+                                        "main_title": "Bee, Wasp, and Hornet Removal Across Western New York",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": null,
+                                        "secondary_content": [
+                                            {
+                                                "text": "E-mail: [email protected]",
+                                                "url": "https:\/\/www.prostarpest.com\/cdn-cgi\/l\/email-protection",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.prostarpest.com\/cdn-cgi\/l\/email-protection",
+                                                        "anchor_text": "[email protected]"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Copyright © 2016-2026 ProStar Pest Services.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Buffalo Web Design by 360PSG | Powered by 360CMS",
+                                                "url": "https:\/\/www.360psg.com\/buffalo",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.360psg.com\/buffalo",
+                                                        "anchor_text": "Buffalo Web Design"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    }
+                                ],
+                                "ratings": null,
+                                "offers": null,
+                                "comments": null,
+                                "contacts": {
+                                    "telephones": [
+                                        "716-625-8800",
+                                        "17166258800"
+                                    ],
+                                    "emails": null
+                                }
+                            },
+                            "page_as_markdown": null
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

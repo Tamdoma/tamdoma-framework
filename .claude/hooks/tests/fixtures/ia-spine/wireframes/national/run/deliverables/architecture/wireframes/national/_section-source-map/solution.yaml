@@ -1,0 +1,83 @@
+stem: solution
+template_type: SOLUTION
+routes:
+  - /solutions/payroll-processing
+blocks:
+  - steps
+  - table
+  - faq
+sections:
+  - id: hero
+    source_tier: consensus
+    source_name: "united-states--payroll-services-for-small-business#Payroll service overview"
+    topics:
+      - Payroll service overview
+    resolution_brief: This service runs payroll end to end so the owner pays people accurately and on time. State who it is for, what the owner stops doing and why it is reliable.
+  - id: feature-grid
+    source_tier: consensus
+    source_name: "united-states--payroll-services-for-small-business#Fast automated payroll runs"
+    topics:
+      - Fast automated payroll runs
+      - Payroll tax filing and compliance
+      - What is included
+      - Employee self-service
+      - Human support
+      - Payroll reports and dashboard
+    resolution_brief: Each payroll run takes minutes, taxes are calculated, paid and filed, and every plan covers the core features. Detail what the service does on every run and what support stands behind it.
+  - id: integration-grid
+    source_tier: consensus
+    source_name: "united-states--payroll-services-for-small-business#Software integrations"
+    topics:
+      - Software integrations
+      - HR, time tracking and benefits add-ons
+    resolution_brief: Payroll syncs with accounting and time tools, and HR and benefits add-ons plug in. Show which tools connect, how data flows and which add-ons exist.
+  - id: process-steps
+    source_tier: consensus
+    source_name: "united-states--payroll-services-for-small-business#Getting started and switching"
+    topics:
+      - Getting started and switching
+    resolution_brief: Setup is a short ordered sequence, and switching mid-year is handled for the owner. Show the steps, the information needed and the time to first payroll.
+  - id: pricing-tiers
+    source_tier: rare
+    source_name: "united-states--payroll-services-for-small-business#Payroll pricing"
+    topics:
+      - Payroll pricing
+      - Grows with your business
+      - Solo and micro businesses
+    resolution_brief: The price is a monthly base fee plus a per-person fee with no hidden charges. Show the plan structure, what drives cost, how plans grow with the team and what a one-person business pays.
+  - id: case-study-cards
+    source_tier: rare
+    source_name: "united-states--payroll-services-for-small-business#Customer results and recognition"
+    topics:
+      - Customer results and recognition
+    resolution_brief: Owners who switched say payroll became simpler and faster. Prove it with customer stories, ratings and recognition.
+  - id: faq
+    source_tier: consensus
+    source_name: "united-states--payroll-services-for-small-business#Do I need a payroll service"
+    topics:
+      - Do I need a payroll service
+      - Choosing a payroll provider
+      - Ledgerline Payroll is not a law firm or CPA firm, and nothing on this site is tax or legal advice.
+    resolution_brief: A service saves time and cuts tax penalty risk compared with doing payroll alone, even for one employee. Answer the owner's questions on doing it yourself, choosing a service and cost, and carry the required disclosure.
+  - id: demo-cta
+    source_tier: default
+    source_name: demo-cta
+    topics: []
+    resolution_brief: The next step is to start payroll setup or book a walkthrough. Give the owner one clear action to begin.
+omission_waivers:
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Industry-specific payroll
+    reason: No winning page (0 of 4) holds industry pay rules. The general payroll solution page leaves industry detail to industry pages.
+    template: SOLUTION
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Payroll technology partner
+    reason: No winning page (0 of 4) names the platform behind its payroll. The solution page does not need it.
+    template: SOLUTION
+  - section_id: case-study-cards
+    source_tier: rare
+    source_name: Payroll guides and resources
+    reason: Only 1 of 4 winning pages lists guides. The solution page stays on the offer, and the homepage carries the resource listing.
+    template: SOLUTION
+borrowed_bans: []

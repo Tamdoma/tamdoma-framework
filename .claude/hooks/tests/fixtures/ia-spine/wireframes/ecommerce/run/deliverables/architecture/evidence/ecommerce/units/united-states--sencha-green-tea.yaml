@@ -1,0 +1,314 @@
+read:
+  id: united-states--sencha-green-tea
+  query: sencha green tea
+  place: United States
+usable_page1: 5
+routes:
+  - /shop/sencha
+services:
+  - sencha
+locks: []
+card: cards/united-states--sencha-green-tea.yaml
+digests:
+  - id: 28b540d88fe6a39a
+    headings:
+      - id: 28b540d88fe6a39a.1
+        text: Organic Sencha Green Tea
+        level: 1
+        words: 20
+      - id: 28b540d88fe6a39a.2
+        text: Organic Sencha Green Tea
+        level: 2
+        words: 71
+      - id: 28b540d88fe6a39a.3
+        text: 'Origin: Kagoshima Prefecture, Japan'
+        level: 2
+        words: 114
+      - id: 28b540d88fe6a39a.4
+        text: Steeping Instructions
+        level: 2
+        words: 135
+      - id: 28b540d88fe6a39a.5
+        text: Aubrey
+        level: 3
+        words: 22
+      - id: 28b540d88fe6a39a.6
+        text: Jeremy
+        level: 3
+        words: 18
+      - id: 28b540d88fe6a39a.7
+        text: Sarah
+        level: 3
+        words: 24
+      - id: 28b540d88fe6a39a.8
+        text: Health Benefits
+        level: 2
+        words: 266
+    excerpt: Moderate bitterness and slightly nutty with notes of dark leafy greens like kale Orders over $60 ship free in USA Sencha is the quintessential organic tea from Japan. Special blending and firing techniques are used to produce this organic green tea, resulting in a rich vegetal flavor and aroma remin
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: true
+    usable: true
+  - id: 52c9bdf720979813
+    headings:
+      - id: 52c9bdf720979813.1
+        text: Organic Sencha Green Tea (Loose Leaf)
+        level: 1
+        words: 209
+      - id: 52c9bdf720979813.2
+        text: Enjoy The Best Time with Organic Sencha Green Tea Grown in Rich Nature
+        level: 1
+        words: 50
+      - id: 52c9bdf720979813.3
+        text: 100% JONA & JAS Organic Certified
+        level: 1
+        words: 31
+      - id: 52c9bdf720979813.4
+        text: Organic Sencha from Uji, Kyoto
+        level: 1
+        words: 67
+      - id: 52c9bdf720979813.5
+        text: The Blend and Manufacturing Method
+        level: 1
+        words: 43
+      - id: 52c9bdf720979813.6
+        text: Green Tea Steaming Level Simplified Chart
+        level: 1
+        words: 48
+      - id: 52c9bdf720979813.7
+        text: Cold Brew Sencha gives It a Mellow Taste
+        level: 1
+        words: 53
+      - id: 52c9bdf720979813.8
+        text: Arrange Cold Brew Sencha by Adding Fruits
+        level: 1
+        words: 50
+    excerpt: 'For international orders shipped from Japan: Orders under $89 : Small Packet / ePacket — approx. 15–40 business days Orders over $89 : EMS/DHL — approx. 7–10 business days Delivery times are estimates and may be affected by customs clearance, local carriers, public holidays, or weather conditions. E'
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: true
+    usable: true
+  - id: 5eb444dc41bada4e
+    headings:
+      - id: 5eb444dc41bada4e.1
+        text: About This Tea
+        level: 3
+        words: 112
+      - id: 5eb444dc41bada4e.2
+        text: Kagoshima, Kyushu Island, Japan
+        level: 5
+        words: 60
+      - id: 5eb444dc41bada4e.3
+        text: 100 MG
+        level: 3
+        words: 31
+      - id: 5eb444dc41bada4e.4
+        text: Miyazaki
+        level: 2
+        words: 44
+      - id: 5eb444dc41bada4e.5
+        text: An invigorating and refreshing Japanese sencha perfect for everyday enjoyment
+        level: 1
+        words: 273
+    excerpt: The most popular everyday green tea in Japan, sencha is traditionally served as a refreshing pick-me-up—either after meals or with light snacks during midday breaks. Our mid-steamed (chumushi) sencha is full-bodied and sweet, with deep umami resonance and a bold green liquor. We import it directly f
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 6572063ac89f8b15
+    headings:
+      - id: 6572063ac89f8b15.1
+        text: Sencha Kyoto Full-Leaf Tea
+        level: 1
+        words: 186
+      - id: 6572063ac89f8b15.2
+        text: Sencha Kyoto Full-Leaf Tea
+        level: 2
+        words: 28
+      - id: 6572063ac89f8b15.3
+        text: What's Inside
+        level: 2
+        words: 182
+      - id: 6572063ac89f8b15.4
+        text: Sencha Kyoto Full-Leaf Tea
+        level: 1
+        words: 137
+    excerpt: Couldn't load pickup availability Finest Japanese Sencha Green Tea. Leaves Sencha Kyoto Full-Leaf Loose Green Tea is grown in the Uji region which is famous for producing Japan ' s most exclusive green teas. This blend of first and second flush leaves resemble pine needles and steep into a clear, ve
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 8fafe839d24f2912
+    headings:
+      - id: 8fafe839d24f2912.1
+        text: Description
+        level: 3
+        words: 23
+      - id: 8fafe839d24f2912.2
+        text: Country of Origin
+        level: 3
+        words: 59
+      - id: 8fafe839d24f2912.3
+        text: Organic Sencha
+        level: 3
+        words: 22
+      - id: 8fafe839d24f2912.4
+        text: Frequently Asked Questions
+        level: 3
+        words: 952
+    excerpt: A traditional Chinese green tea with delicate flavor, sourced from high-quality leaves for a natural and refreshing beverage option that energizes and revitalizes. This green tea delivers a clean and energizing flavor with a wonderful aroma and a sweet and delicate taste. Organic Sencha Add 1-2 teas
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 9e3ce2cebeba5ae8
+    headings:
+      - id: 9e3ce2cebeba5ae8.1
+        text: 'Collection: Sencha'
+        level: 1
+        words: 67
+      - id: 9e3ce2cebeba5ae8.2
+        text: What does "Sencha" mean?
+        level: 2
+        words: 24
+      - id: 9e3ce2cebeba5ae8.3
+        text: What determines the flavor of sencha?
+        level: 2
+        words: 50
+      - id: 9e3ce2cebeba5ae8.4
+        text: Growing area
+        level: 2
+        words: 53
+      - id: 9e3ce2cebeba5ae8.5
+        text: Tea cultivars
+        level: 2
+        words: 129
+      - id: 9e3ce2cebeba5ae8.6
+        text: Harvest Season
+        level: 2
+        words: 212
+      - id: 9e3ce2cebeba5ae8.7
+        text: Manufacturing Process
+        level: 2
+        words: 166
+      - id: 9e3ce2cebeba5ae8.8
+        text: Brewing technique
+        level: 2
+        words: 41
+    excerpt: 'Sencha (煎茶) is the most popular tea in Japan, accounting for almost 80% of the tea consumed. Usually the top parts of tea leaves and buds are used to produce sencha. It is grown in full sunlight and is processed in multiple stages: steaming, kneading, drying, sifting, roasting and often blending. Se'
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 9f2f2aa96326e289
+    headings:
+      - id: 9f2f2aa96326e289.1
+        text: Sencha
+        level: 1
+        words: 24
+    excerpt: Sencha is the Sugimoto family's specialty and Japan's favorite variety of Japanese green tea, representing the majority of tea produced and consumed. Limited Quantity
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: b74ecc3d73ed1b24
+    headings:
+      - id: b74ecc3d73ed1b24.1
+        text: Description
+        level: 3
+        words: 106
+      - id: b74ecc3d73ed1b24.2
+        text: Brewing at a Glance
+        level: 3
+        words: 38
+      - id: b74ecc3d73ed1b24.3
+        text: Japanese Sencha
+        level: 1
+        words: 149
+      - id: b74ecc3d73ed1b24.4
+        text: Four Decades of Tradition
+        level: 2
+        words: 70
+      - id: b74ecc3d73ed1b24.5
+        text: Where John Started His Mornings
+        level: 2
+        words: 106
+      - id: b74ecc3d73ed1b24.6
+        text: How to Enjoy It
+        level: 2
+        words: 139
+      - id: b74ecc3d73ed1b24.7
+        text: How do I brew Japanese Sencha?
+        level: 3
+        words: 39
+      - id: b74ecc3d73ed1b24.8
+        text: Does Japanese Sencha have caffeine?
+        level: 3
+        words: 28
+      - id: b74ecc3d73ed1b24.9
+        text: Should I add milk to Sencha?
+        level: 3
+        words: 47
+      - id: b74ecc3d73ed1b24.10
+        text: Loose leaf or sachets?
+        level: 3
+        words: 28
+      - id: b74ecc3d73ed1b24.11
+        text: Is there an organic or decaf version?
+        level: 3
+        words: 18
+      - id: b74ecc3d73ed1b24.12
+        text: Can I make iced Sencha?
+        level: 3
+        words: 27
+      - id: b74ecc3d73ed1b24.13
+        text: What does Japanese Sencha taste like?
+        level: 3
+        words: 20
+    excerpt: Japanese Sencha is a classic steamed green tea from the Shizuoka province of Japan, the style that fills everyday cups across Tokyo. Ours is fresh and spring grass with light notes of citrus and toasted bread, medium in body for a green, and forgiving enough to drink from morning to afternoon. We bu
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: bacdd5a11c3394a2
+    headings:
+      - id: bacdd5a11c3394a2.1
+        text: Sencha 煎茶
+        level: 1
+        words: 233
+    excerpt: Japanese Green Tea Price, low to high Price, high to low Date, old to new Date, new to old what is Sencha green tea? What does sencha taste like? Health benefits in green tea Sencha, a staple in Japanese tea culture, is a type of Japanese green tea known for its unique flavor profile and health bene
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: e4203892efde2122
+    headings:
+      - id: e4203892efde2122.1
+        text: SENCHA (GREEN TEA) - 2oz
+        level: 3
+        words: 66
+    excerpt: 'Oceanic, Buttery, Steamed Greens, Pine. Origin: Chiran, Kagoshima Prefecture, Japan Process: Asamushi (lightly Steamed) Brewing Suggestions: 175F/80C - 3-5 minutes - 2.5g / 1 tsp per 12 oz If your order is in by 10AM EST, any business day, it will be fulfilled that same day and shipped the next busi'
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true

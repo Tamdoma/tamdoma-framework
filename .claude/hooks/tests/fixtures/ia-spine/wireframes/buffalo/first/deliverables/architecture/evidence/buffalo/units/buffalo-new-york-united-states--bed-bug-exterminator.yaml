@@ -1,0 +1,281 @@
+read:
+  id: buffalo-new-york-united-states--bed-bug-exterminator
+  query: bed bug exterminator
+  place: Buffalo,New York,United States
+usable_page1: 2
+routes:
+  - /bed-bugs
+  - /bed-bugs/buffalo-ny
+services:
+  - bed-bugs
+locks: []
+card: cards/buffalo-new-york-united-states--bed-bug-exterminator.yaml
+digests:
+  - id: 142979006139001b
+    headings:
+      - id: 142979006139001b.1
+        text: Expert Bed Bug Removal Services
+        level: 2
+        words: 46
+      - id: 142979006139001b.2
+        text: Why Choose Our Buffalo Bed Bug Exterminators?
+        level: 2
+        words: 53
+      - id: 142979006139001b.3
+        text: Inspection
+        level: 3
+        words: 22
+      - id: 142979006139001b.4
+        text: Treatment
+        level: 3
+        words: 27
+      - id: 142979006139001b.5
+        text: Contact Us for a Free Bed Bug Extermination Quote
+        level: 3
+        words: 31
+      - id: 142979006139001b.6
+        text: What Are the Signs of a Bed Bug Infestation?
+        level: 4
+        words: 20
+      - id: 142979006139001b.7
+        text: How Can I Prevent Bed Bugs?
+        level: 4
+        words: 21
+      - id: 142979006139001b.8
+        text: Are Your Treatments Safe for Pets and Children?
+        level: 4
+        words: 14
+    excerpt: At Nuisance No More Pest Control, we specialize in providing effective and reliable bed bug extermination services in Buffalo, NY. Our team of professionals is equipped with the latest techniques and products to ensure your home or business is free of bed bugs quickly and safely. Experienced Profess
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 5e7a3a40272c8880
+    headings:
+      - id: 5e7a3a40272c8880.1
+        text: WHY HEAT KILLS BED BUGS?
+        level: 2
+        words: 60
+      - id: 5e7a3a40272c8880.2
+        text: TESTIMONIALS
+        level: 3
+        words: 385
+    excerpt: '• Heat kills all stages of bed bug’s life cycle from egg to adult at 120°F • Heat penetrates where chemicals cannot -behind baseboards, wallpaper, window and door frames, inside your mattress, furniture and clothing. • Save money – keep furniture and personal items. • Stay at Home During Treatment. '
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: true
+    usable: true
+  - id: 8027f4f656f5075f
+    headings:
+      - id: 8027f4f656f5075f.1
+        text: 'Rest Easy Again: Defeating Bed Bug Infestations'
+        level: 2
+        words: 44
+      - id: 8027f4f656f5075f.2
+        text: Our Bed Bug Treatment Process
+        level: 3
+        words: 96
+      - id: 8027f4f656f5075f.3
+        text: Why Choose Eco Serve Pest Services For Bed Bug Control
+        level: 3
+        words: 61
+      - id: 8027f4f656f5075f.4
+        text: Your Trusted Local Bed Bug Specialists
+        level: 2
+        words: 88
+      - id: 8027f4f656f5075f.5
+        text: Recognizing Bed Bug Trouble Before It Takes Over
+        level: 2
+        words: 184
+    excerpt: Bed bugs can turn your comfortable home into a nightmare, causing itchy welts and sleepless nights. Our advanced bed bug elimination process tackles these resilient pests with precision in Buffalo, using science-based approaches that protect what matters most – your family's comfort and wellbeing. W
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: e45206efbc03d0f8
+    headings:
+      - id: e45206efbc03d0f8.1
+        text: Contact Our Buffalo, NY Bed Bug Exterminator Company
+        level: 2
+        words: 162
+    excerpt: "If you suspect a bed bug infestation in your home, or another property you own or manage, call the experts at Buffalo Bed Bug Exterminator. We have a\_quick response time for all of our calls because we know how nervous a growing infestation can make you feel. If you detect a bed bug, you want a prof"
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: f1f538cd870be21c
+    headings:
+      - id: f1f538cd870be21c.1
+        text: Bed Bug Treatment in Buffalo
+        level: 1
+        words: 56
+      - id: f1f538cd870be21c.2
+        text: Why Bed Bug Treatment Matters in Buffalo
+        level: 2
+        words: 80
+      - id: f1f538cd870be21c.3
+        text: When You Need Bed Bug Treatment
+        level: 3
+        words: 40
+      - id: f1f538cd870be21c.4
+        text: Bed Bug Treatment Near You
+        level: 2
+        words: 107
+      - id: f1f538cd870be21c.5
+        text: Every Bed Bug Treatment Job Includes
+        level: 2
+        words: 86
+      - id: f1f538cd870be21c.6
+        text: Bed Bug Treatment Questions, Answered
+        level: 2
+        words: 139
+      - id: f1f538cd870be21c.7
+        text: What Our Clients Value Most
+        level: 2
+        words: 14
+      - id: f1f538cd870be21c.8
+        text: Long Hours
+        level: 3
+        words: 21
+      - id: f1f538cd870be21c.9
+        text: Discreet Service
+        level: 3
+        words: 12
+      - id: f1f538cd870be21c.10
+        text: Follow Up Verified
+        level: 3
+        words: 17
+      - id: f1f538cd870be21c.11
+        text: Bed Bug Treatment Near Me in Buffalo
+        level: 2
+        words: 34
+      - id: f1f538cd870be21c.12
+        text: Bed Bug Exterminator Buffalo NY Near Me
+        level: 2
+        words: 83
+      - id: f1f538cd870be21c.13
+        text: Family and pet safe bed bug exterminator buffalo ny
+        level: 3
+        words: 23
+      - id: f1f538cd870be21c.14
+        text: Signs you need bed bug exterminator buffalo ny
+        level: 3
+        words: 24
+      - id: f1f538cd870be21c.15
+        text: Urgent problems and bed bug exterminator buffalo ny
+        level: 3
+        words: 38
+      - id: f1f538cd870be21c.16
+        text: Bed Bug Exterminator Buffalo NY for restaurants and food businesses
+        level: 3
+        words: 19
+      - id: f1f538cd870be21c.17
+        text: Bed Bug Exterminator Buffalo NY for apartments and rentals
+        level: 3
+        words: 37
+      - id: f1f538cd870be21c.18
+        text: Need bed bug treatment?
+        level: 2
+        words: 16
+    excerpt: Targeted treatment that actually works. Bed bugs travel on luggage, clothing and used furniture and hide in mattress seams, bed frames and nearby furniture. 7:00 AM to 1:00 AM ET · Buffalo and Erie County · Inspection first Inspection First Findings explained before any work starts Local Buffalo Exp
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: feea06e000049228
+    headings:
+      - id: feea06e000049228.1
+        text: |-
+          Buffalo Bed Bug
+          Exterminator
+        level: 2
+        words: 32
+      - id: feea06e000049228.2
+        text: 'Message From The Owner:'
+        level: 2
+        words: 261
+      - id: feea06e000049228.3
+        text: ECO Treatment
+        level: 2
+        words: 12
+      - id: feea06e000049228.4
+        text: Standard Treatment
+        level: 2
+        words: 12
+      - id: feea06e000049228.5
+        text: Heat Treatment
+        level: 2
+        words: 11
+      - id: feea06e000049228.6
+        text: Pesticide Treatment
+        level: 2
+        words: 16
+      - id: feea06e000049228.7
+        text: 'HOW IT WORKS: 1-2-3'
+        level: 2
+        words: 37
+      - id: feea06e000049228.8
+        text: Buffalo Bed Bug Exterminators – Let Us Tell You More About Our Business
+        level: 2
+        words: 201
+      - id: feea06e000049228.9
+        text: Benefits of Buffalo Bed Bug Exterminators
+        level: 2
+        words: 78
+      - id: feea06e000049228.10
+        text: Buffalo Bed Bug Exterminators Service Areas
+        level: 2
+        words: 59
+      - id: feea06e000049228.11
+        text: 'Here is our physical address in Buffalo:'
+        level: 3
+        words: 69
+      - id: feea06e000049228.12
+        text: Bed Bug Exterminator Buffalo, New York
+        level: 2
+        words: 288
+      - id: feea06e000049228.13
+        text: Who We Service
+        level: 2
+        words: 165
+      - id: feea06e000049228.14
+        text: Our Process
+        level: 2
+        words: 350
+      - id: feea06e000049228.15
+        text: Bed Bug Facts
+        level: 2
+        words: 381
+      - id: feea06e000049228.16
+        text: What to Do if You Suspect a Bed Bug Pest Infestation?
+        level: 2
+        words: 198
+      - id: feea06e000049228.17
+        text: How We Remove Bed Bug Pest Infestations
+        level: 2
+        words: 677
+      - id: feea06e000049228.18
+        text: Top 5 Things to do in Buffalo, New York
+        level: 2
+        words: 340
+      - id: feea06e000049228.19
+        text: Links
+        level: 2
+        words: 100
+    excerpt: 'PROFESSIONAL BED BUG EXTERMINATION AFFORDABLE RATES RESIDENTIAL, HOTEL, APARTMENTS, DORMS FAST SCHEDULING - FAST SERVICE 19+ YEARS EXPERIENCE LICENCED, BONDED, INSURED, TRUSTED PEST CONTROL PROFESSIONAL BUFFALO, NEW YORK & ALL SURROUNDING AREAS Greetings! I’m Josh, the Buffalo bed bug extermination '
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: true
+    usable: true

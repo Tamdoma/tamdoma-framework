@@ -1,0 +1,548 @@
+read:
+  id: buffalo-new-york-united-states--ant-exterminator
+  query: ant exterminator
+  place: Buffalo,New York,United States
+usable_page1: 4
+routes:
+  - /ants
+  - /ants/buffalo-ny
+services:
+  - ants
+locks: []
+card: cards/buffalo-new-york-united-states--ant-exterminator.yaml
+digests:
+  - id: 2277fbde090784c6
+    headings:
+      - id: 2277fbde090784c6.1
+        text: Buffalo Carpenter Ant Control
+        level: 1
+        words: 46
+      - id: 2277fbde090784c6.2
+        text: Occurrence of Carpenter Ants in Buffalo & Western New York
+        level: 2
+        words: 208
+      - id: 2277fbde090784c6.3
+        text: 'Your Personal Carpenter Ant Prevention Plan:'
+        level: 2
+        words: 229
+    excerpt: Carpenter ants speed up the decomposition of rotting wood. Although they play this important role for the ecosystem, these pests do not belong in your home or business. Carpenter ants can be extremely destructive, using their powerful mandibles to excavate into wood to create nest galleries. Carpent
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 2d9d0f0c9c0d4ef3
+    headings:
+      - id: 2d9d0f0c9c0d4ef3.1
+        text: Main Office
+        level: 2
+        words: 12
+      - id: 2d9d0f0c9c0d4ef3.2
+        text: Hassle-Free Relief from Pests
+        level: 2
+        words: 92
+      - id: 2d9d0f0c9c0d4ef3.3
+        text: Guaranteed Service for Your Peace of Mind
+        level: 3
+        words: 68
+      - id: 2d9d0f0c9c0d4ef3.4
+        text: Ant Control in Buffalo, NY
+        level: 2
+        words: 122
+    excerpt: '1323 N Forest Rd MON-FRI: 8AM–5PM SAT: Closed SUN: Closed 1781 Reviews Store-bought treatments might seem like a good idea, but they can actually make your pest problem worse. Instead, trust our pest control in Buffalo. We make things easy by hiring the best exterminators in the state, using high-qu'
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 303949ba6f72d634
+    headings:
+      - id: 303949ba6f72d634.1
+        text: |-
+          WESTERN NEW YORK'S TRUSTED ANT EXTERMINATORS
+          SERVING THE AMHERST, LOCKPORT, GRAND ISLAND, NORTH TONAWANDA & BUFFALO, NY AREAS
+        level: 1
+        words: 105
+      - id: 303949ba6f72d634.2
+        text: OUR ANT EXTERMINATORS PROVIDE VERSATILE SERVICE
+        level: 2
+        words: 67
+      - id: 303949ba6f72d634.3
+        text: CONTACT OUR ANT EXTERMINATORS TO DEAL WITH CARPENTER ANT INFESTATIONS
+        level: 2
+        words: 107
+    excerpt: 'There are two types of ant control issues we commonly encounter: ants nesting in your home, and ants that raid your pantry but live outdoors. If you come across these unwanted visitors, it''s important to monitor their behavior and inspect your home. Follow the ants in your home and note their trail.'
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 33d61c2c23bc271e
+    headings:
+      - id: 33d61c2c23bc271e.1
+        text: Professional Ant Control That Eliminates the Whole Colony
+        level: 2
+        words: 18
+      - id: 33d61c2c23bc271e.2
+        text: Experienced Pest Control You Can Count On
+        level: 2
+        words: 37
+      - id: 33d61c2c23bc271e.3
+        text: Ant Control in Buffalo, NY
+        level: 1
+        words: 237
+      - id: 33d61c2c23bc271e.4
+        text: When to Call for Ant Control in Buffalo
+        level: 2
+        words: 93
+      - id: 33d61c2c23bc271e.5
+        text: Early Action Saves Money
+        level: 4
+        words: 27
+      - id: 33d61c2c23bc271e.6
+        text: Frequently Asked Questions About Ant Control
+        level: 2
+        words: 242
+      - id: 33d61c2c23bc271e.7
+        text: Why Hire a Professional for Ant Control?
+        level: 2
+        words: 162
+      - id: 33d61c2c23bc271e.8
+        text: Our Ant Control Process
+        level: 2
+        words: 26
+      - id: 33d61c2c23bc271e.9
+        text: Thorough Inspection & Species ID
+        level: 4
+        words: 29
+      - id: 33d61c2c23bc271e.10
+        text: Custom Treatment Plan
+        level: 4
+        words: 27
+      - id: 33d61c2c23bc271e.11
+        text: Colony Elimination & Exclusion
+        level: 4
+        words: 26
+      - id: 33d61c2c23bc271e.12
+        text: Follow-Up & Ongoing Protection
+        level: 4
+        words: 28
+      - id: 33d61c2c23bc271e.13
+        text: How to Prevent Ant Control Problems
+        level: 2
+        words: 108
+      - id: 33d61c2c23bc271e.14
+        text: DIY vs. Professional Ant Control
+        level: 2
+        words: 25
+      - id: 33d61c2c23bc271e.15
+        text: Get Ant Control Help Today
+        level: 4
+        words: 18
+      - id: 33d61c2c23bc271e.16
+        text: Why Buffalo Trusts Buffalo Pest Control
+        level: 2
+        words: 18
+      - id: 33d61c2c23bc271e.17
+        text: Rooted in Buffalo
+        level: 3
+        words: 20
+      - id: 33d61c2c23bc271e.18
+        text: No Surprises, No Pressure
+        level: 3
+        words: 25
+      - id: 33d61c2c23bc271e.19
+        text: We Treat the Source
+        level: 3
+        words: 30
+      - id: 33d61c2c23bc271e.20
+        text: Safe for Kids & Pets
+        level: 3
+        words: 23
+      - id: 33d61c2c23bc271e.21
+        text: Get Ant Control Help Today
+        level: 2
+        words: 14
+    excerpt: 'Family-owned ant control for Buffalo homes and businesses, with eco-friendly options that are safe for kids and pets. Every pest situation is different, and the right approach makes all the difference. Buffalo Pest Control delivers targeted pest control across Buffalo, using EPA-registered products '
+    flags:
+      question: true
+      steps: false
+      table: true
+      price: false
+    usable: true
+  - id: 373f2ffe9fe9bef7
+    headings:
+      - id: 373f2ffe9fe9bef7.1
+        text: Buffalo, NY Pest Control & Extermination Services
+        level: 1
+        words: 40
+      - id: 373f2ffe9fe9bef7.2
+        text: Fox Pest Control office in Orchard Park, NY, serving the Buffalo area
+        level: 2
+        words: 40
+      - id: 373f2ffe9fe9bef7.3
+        text: |-
+          Call now to get SAME DAY
+          service treating these pests in Buffalo, NY
+        level: 2
+        words: 9
+      - id: 373f2ffe9fe9bef7.4
+        text: We treat hundreds of different pests in Buffalo, NY
+        level: 3
+        words: 15
+      - id: 373f2ffe9fe9bef7.5
+        text: |-
+          Your neighbors in Buffalo, NY and beyond love Fox Pest Control.
+          Pests don't.
+        level: 3
+        words: 259
+      - id: 373f2ffe9fe9bef7.6
+        text: Ant Control and Removal in Buffalo
+        level: 3
+        words: 129
+      - id: 373f2ffe9fe9bef7.7
+        text: Bed Bug Treatment and Control in Buffalo
+        level: 3
+        words: 105
+      - id: 373f2ffe9fe9bef7.8
+        text: Cockroach Control and Treatment in Buffalo
+        level: 3
+        words: 108
+      - id: 373f2ffe9fe9bef7.9
+        text: Mouse Control and Extermination in Buffalo
+        level: 3
+        words: 94
+      - id: 373f2ffe9fe9bef7.10
+        text: Rat Control and Treatment in Buffalo
+        level: 3
+        words: 111
+      - id: 373f2ffe9fe9bef7.11
+        text: Termite Control and Treatment in Buffalo
+        level: 3
+        words: 123
+      - id: 373f2ffe9fe9bef7.12
+        text: How Climate and Weather Can Lead To Pests in Buffalo, NY
+        level: 2
+        words: 233
+      - id: 373f2ffe9fe9bef7.13
+        text: Protection Plans
+        level: 2
+        words: 31
+      - id: 373f2ffe9fe9bef7.14
+        text: Home Protection
+        level: 4
+        words: 44
+      - id: 373f2ffe9fe9bef7.15
+        text: Yard Enjoyment
+        level: 4
+        words: 38
+      - id: 373f2ffe9fe9bef7.16
+        text: Termite Defense
+        level: 4
+        words: 27
+      - id: 373f2ffe9fe9bef7.17
+        text: Love us at home? You’ll love us at work, too.
+        level: 4
+        words: 18
+      - id: 373f2ffe9fe9bef7.18
+        text: Protection Plans
+        level: 2
+        words: 19
+      - id: 373f2ffe9fe9bef7.19
+        text: Multi-Family Housing
+        level: 3
+        words: 84
+      - id: 373f2ffe9fe9bef7.20
+        text: Logistics & Warehousing Facilities
+        level: 3
+        words: 74
+      - id: 373f2ffe9fe9bef7.21
+        text: Retail Business
+        level: 3
+        words: 76
+      - id: 373f2ffe9fe9bef7.22
+        text: Commercial Property Management
+        level: 3
+        words: 68
+      - id: 373f2ffe9fe9bef7.23
+        text: Hotels, Resorts & the Hospitality Industry
+        level: 3
+        words: 66
+      - id: 373f2ffe9fe9bef7.24
+        text: Healthcare Facilities
+        level: 3
+        words: 62
+      - id: 373f2ffe9fe9bef7.25
+        text: Restaurants & Food Service
+        level: 3
+        words: 70
+      - id: 373f2ffe9fe9bef7.26
+        text: Food Distribution & Packaging Facilities
+        level: 3
+        words: 73
+      - id: 373f2ffe9fe9bef7.27
+        text: Schools & Educational Facilities
+        level: 3
+        words: 69
+      - id: 373f2ffe9fe9bef7.28
+        text: Frequently asked questions by people in Buffalo, NY.
+        level: 2
+        words: 575
+    excerpt: 'Meet the Orchard Park, NY Fox Pest Control team. Contact them below to solve your pest issues. Feel comfortable in your Buffalo, NY home. Let Fox Pest Control take care of your pest problem. OFF PEST CONTROL in Buffalo, NY Monday - Friday: 7am - 8:30pm EST Saturday: 8am - 7pm EST Fox Pest serves Buf'
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: true
+    usable: true
+  - id: 45d250f09dd1943b
+    headings:
+      - id: 45d250f09dd1943b.1
+        text: How to get rid of an ant infestation
+        level: 1
+        words: 29
+      - id: 45d250f09dd1943b.2
+        text: Discover what customers are saying about Orkin ant removal services
+        level: 2
+        words: 24
+      - id: 45d250f09dd1943b.3
+        text: Why do I have ants in my house?
+        level: 3
+        words: 44
+      - id: 45d250f09dd1943b.4
+        text: Does ant spray work?
+        level: 3
+        words: 44
+      - id: 45d250f09dd1943b.5
+        text: How to Find an Ant Nest
+        level: 3
+        words: 36
+      - id: 45d250f09dd1943b.6
+        text: We know how to find where ants are coming from
+        level: 2
+        words: 43
+      - id: 45d250f09dd1943b.7
+        text: Inspect
+        level: 3
+        words: 32
+      - id: 45d250f09dd1943b.8
+        text: Diagnose
+        level: 3
+        words: 36
+      - id: 45d250f09dd1943b.9
+        text: Protect
+        level: 3
+        words: 28
+      - id: 45d250f09dd1943b.10
+        text: Monitor
+        level: 3
+        words: 25
+      - id: 45d250f09dd1943b.11
+        text: Report
+        level: 3
+        words: 28
+      - id: 45d250f09dd1943b.12
+        text: Pet-friendly pest control for your home
+        level: 2
+        words: 35
+      - id: 45d250f09dd1943b.13
+        text: How to get rid of an ant infestation
+        level: 1
+        words: 57
+      - id: 45d250f09dd1943b.14
+        text: Your Satisfaction Guaranteed — or Your Money Back
+        level: 3
+        words: 25
+      - id: 45d250f09dd1943b.15
+        text: Eliminate pests and prevent future problems.
+        level: 2
+        words: 13
+    excerpt: Once ants invade, they can be challenging to eliminate. When the DIY solutions fail, Orkin Pros deliver effective ant control you can count on for your home and family. “Great communication before service—I always know when ORKIN is coming. Great service—at time of service and WITH follow up as need
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 6afdcbe046f1ac36
+    headings:
+      - id: 6afdcbe046f1ac36.1
+        text: Reliable Exterminators for Homes and Businesses
+        level: 3
+        words: 98
+      - id: 6afdcbe046f1ac36.2
+        text: When to Call in an Ant Exterminator in Buffalo
+        level: 2
+        words: 102
+      - id: 6afdcbe046f1ac36.3
+        text: Top-Notch Ant Control Services for Your Buffalo Home
+        level: 2
+        words: 148
+      - id: 6afdcbe046f1ac36.4
+        text: Start Your Ant Removal Today
+        level: 2
+        words: 22
+      - id: 6afdcbe046f1ac36.5
+        text: "Ant Control and Removal in\_Buffalo, NY"
+        level: 1
+        words: 61
+      - id: 6afdcbe046f1ac36.6
+        text: Request Your Free Quote
+        level: 2
+        words: 46
+    excerpt: "In Buffalo, ants are a common sight during the warm seasons.\_They are so common that it is easy to overlook the risks they can pose to your home and family. Ants eat food that sits out, take crumbs off the floor, chew through your pantry supplies, and sometimes burrow into the structure of your home"
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: da7e5508c5c6b3a7
+    headings:
+      - id: da7e5508c5c6b3a7.1
+        text: Ant Control in Buffalo, NY, Carpenter Ants Included
+        level: 1
+        words: 40
+      - id: da7e5508c5c6b3a7.2
+        text: Ants we see around Buffalo homes
+        level: 2
+        words: 57
+      - id: da7e5508c5c6b3a7.3
+        text: How to tell carpenter ants from other ants
+        level: 2
+        words: 60
+      - id: da7e5508c5c6b3a7.4
+        text: Why moisture matters
+        level: 2
+        words: 47
+      - id: da7e5508c5c6b3a7.5
+        text: What we do
+        level: 2
+        words: 59
+      - id: da7e5508c5c6b3a7.6
+        text: Scheduling, safety and warranty
+        level: 2
+        words: 45
+      - id: da7e5508c5c6b3a7.7
+        text: Are the ants in my kitchen carpenter ants?
+        level: 3
+        words: 29
+      - id: da7e5508c5c6b3a7.8
+        text: Why do I see big black ants indoors in spring?
+        level: 3
+        words: 27
+      - id: da7e5508c5c6b3a7.9
+        text: What kinds of ants do you treat?
+        level: 3
+        words: 16
+      - id: da7e5508c5c6b3a7.10
+        text: How do you get rid of an ant colony?
+        level: 3
+        words: 38
+      - id: da7e5508c5c6b3a7.11
+        text: Do you treat termites?
+        level: 3
+        words: 15
+      - id: da7e5508c5c6b3a7.12
+        text: Does fixing moisture problems help with carpenter ants?
+        level: 3
+        words: 22
+      - id: da7e5508c5c6b3a7.13
+        text: Call for a free estimate
+        level: 2
+        words: 19
+    excerpt: We take care of ants inside and out for homes around Buffalo and nearby counties. Gernatt Pest Solutions is family-owned and based in Gowanda, and our technician holds dual NYSDEC 7A and 7F certification. Estimates are free. Call (716) 605-5676. Seeing ants in spring is common in the Buffalo area. M
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: eda1800681226fb3
+    headings:
+      - id: eda1800681226fb3.1
+        text: Ant Control in Buffalo
+        level: 1
+        words: 54
+      - id: eda1800681226fb3.2
+        text: Why Ant Control Matters in Buffalo
+        level: 2
+        words: 77
+      - id: eda1800681226fb3.3
+        text: When You Need Ant Control
+        level: 3
+        words: 37
+      - id: eda1800681226fb3.4
+        text: Ant Control Near You
+        level: 2
+        words: 105
+      - id: eda1800681226fb3.5
+        text: Every Ant Control Job Includes
+        level: 2
+        words: 90
+      - id: eda1800681226fb3.6
+        text: Ant Control Questions, Answered
+        level: 2
+        words: 152
+      - id: eda1800681226fb3.7
+        text: What Our Clients Value Most
+        level: 2
+        words: 14
+      - id: eda1800681226fb3.8
+        text: Long Hours
+        level: 3
+        words: 21
+      - id: eda1800681226fb3.9
+        text: Discreet Service
+        level: 3
+        words: 12
+      - id: eda1800681226fb3.10
+        text: Follow Up Verified
+        level: 3
+        words: 17
+      - id: eda1800681226fb3.11
+        text: Ant Control Near Me in Buffalo
+        level: 2
+        words: 34
+      - id: eda1800681226fb3.12
+        text: Ant Exterminator Buffalo NY Near Me
+        level: 2
+        words: 83
+      - id: eda1800681226fb3.13
+        text: Ant Exterminator Buffalo NY for restaurants and food businesses
+        level: 3
+        words: 19
+      - id: eda1800681226fb3.14
+        text: 'Ant Exterminator Buffalo NY near me: how booking works'
+        level: 3
+        words: 35
+      - id: eda1800681226fb3.15
+        text: Ant Exterminator Buffalo NY for apartments and rentals
+        level: 3
+        words: 34
+      - id: eda1800681226fb3.16
+        text: Ant Exterminator Buffalo NY for landlords and property managers
+        level: 3
+        words: 20
+      - id: eda1800681226fb3.17
+        text: Best season for ant exterminator buffalo ny
+        level: 3
+        words: 23
+      - id: eda1800681226fb3.18
+        text: Ant Exterminator Buffalo NY for older homes and basements
+        level: 3
+        words: 26
+      - id: eda1800681226fb3.19
+        text: Need ant control?
+        level: 2
+        words: 16
+    excerpt: Find the colony, not just the trail. Ants in Buffalo homes usually come from a nest outside or in a wall void. 7:00 AM to 1:00 AM ET · Buffalo and Erie County · Inspection first Inspection First Findings explained before any work starts Local Buffalo Experts Proudly serving Buffalo and the surroundi
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true

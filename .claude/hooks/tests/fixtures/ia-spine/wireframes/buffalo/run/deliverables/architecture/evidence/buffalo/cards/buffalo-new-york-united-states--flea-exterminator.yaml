@@ -1,0 +1,63 @@
+read: buffalo-new-york-united-states--flea-exterminator
+call:
+  use: sections
+  rationale: Three usable page-1 results and three digests, two of them full flea treatment pages. They agree on signs, how fleas enter, treatment methods and a stepwise process, so the headings still show what the page should hold.
+topics:
+  - topic: Signs of fleas
+    service: fleas
+    heading_ids: [0d9658bf4877667b.7, 0d9658bf4877667b.8, 0d9658bf4877667b.9, 0d9658bf4877667b.10, 0d9658bf4877667b.11]
+    resolution_brief: Flea dirt, small itchy bites and a pet that keeps scratching are the clearest signs of fleas. List the signs and where fleas hide.
+    required_topics:
+      - Flea dirt
+      - Bites
+      - Pet distress
+      - Common hiding spots
+  - topic: How fleas get into the home
+    service: fleas
+    heading_ids: [ce2afb9509404146.3, ce2afb9509404146.4, 0f28483d1da39610.1]
+    resolution_brief: Pets usually bring fleas in, and they then spread to carpets, beds and furniture. Explain how fleas arrive and why they spread fast.
+    required_topics:
+      - Pets carrying fleas
+      - Carpets and furniture
+      - Flea life cycle basics
+  - topic: Flea treatment methods
+    service: fleas
+    heading_ids: [0d9658bf4877667b.2, 0d9658bf4877667b.3, 0d9658bf4877667b.4, 0d9658bf4877667b.5, 0d9658bf4877667b.6]
+    resolution_brief: Effective flea treatment combines vacuuming, residual dusts and targeted sprays to break the life cycle. Explain each method and why combining them works.
+    required_topics:
+      - Vacuuming
+      - Residual dust
+      - Targeted sprays
+      - Breaking the life cycle
+  - topic: Flea treatment process
+    service: fleas
+    heading_ids: [0d9658bf4877667b.15, 0d9658bf4877667b.16, 0d9658bf4877667b.17, ce2afb9509404146.5, ce2afb9509404146.6, ce2afb9509404146.7, ce2afb9509404146.8, ce2afb9509404146.9, ce2afb9509404146.10, ce2afb9509404146.11]
+    heading_directive: Present the process as steps.
+    resolution_brief: Service follows inspection, treatment and follow-up protection tailored to the home. Walk through each step.
+    required_topics:
+      - Inspection
+      - Treatment
+      - Monitoring and follow-up
+      - Plan tailored to the home
+  - topic: Flea service guarantee
+    service: fleas
+    heading_ids: [ce2afb9509404146.13, 0d9658bf4877667b.12, 0d9658bf4877667b.13, 0d9658bf4877667b.14]
+    resolution_brief: Work is backed by a satisfaction guarantee. State what the guarantee covers and what sets the service apart.
+    required_topics:
+      - Satisfaction guarantee
+      - What sets the service apart
+  - topic: Preventing fleas from returning
+    service: fleas
+    heading_ids: [ce2afb9509404146.14]
+    resolution_brief: Treating pets and keeping up with cleaning stop fleas from coming back. Give practical prevention steps.
+    required_topics:
+      - Pet treatment
+      - Ongoing cleaning
+  - topic: Flea control questions
+    service: fleas
+    heading_ids: [0d9658bf4877667b.18]
+    resolution_brief: Answer the questions searchers ask most about flea control in short direct answers.
+    required_topics:
+      - How long treatment takes
+      - Is it safe for pets
+      - How to prepare the home

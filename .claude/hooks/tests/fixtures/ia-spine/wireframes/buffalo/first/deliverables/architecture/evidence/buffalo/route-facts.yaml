@@ -1,0 +1,583 @@
+pages:
+  - route: /
+    page_role: home
+    template_type: HOME
+    stem: home
+    services: []
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+  - route: /ants
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - ants
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--ant-exterminator
+        query: ant exterminator
+        place: Buffalo,New York,United States
+  - route: /ants/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - ants
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--ant-exterminator
+        query: ant exterminator
+        place: Buffalo,New York,United States
+  - route: /bed-bugs
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - bed-bugs
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--bed-bug-exterminator
+        query: bed bug exterminator
+        place: Buffalo,New York,United States
+  - route: /bed-bugs/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - bed-bugs
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--bed-bug-exterminator
+        query: bed bug exterminator
+        place: Buffalo,New York,United States
+  - route: /bees
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - bees
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--bee-removal-near-me
+        query: bee removal near me
+        place: Buffalo,New York,United States
+  - route: /bees/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - bees
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--bee-removal-near-me
+        query: bee removal near me
+        place: Buffalo,New York,United States
+  - route: /fleas
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - fleas
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--flea-exterminator
+        query: flea exterminator
+        place: Buffalo,New York,United States
+  - route: /fleas/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - fleas
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--flea-exterminator
+        query: flea exterminator
+        place: Buffalo,New York,United States
+  - route: /flies
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - flies
+    locks: []
+    disclosures: []
+    evidence:
+      kind: facts_only
+      reason: unread
+  - route: /flies/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - flies
+    locks: []
+    disclosures: []
+    evidence:
+      kind: facts_only
+      reason: unread
+  - route: /locations/buffalo-ny
+    page_role: gbp_landing_page
+    template_type: LOCATION
+    stem: location
+    services: []
+    locks:
+      - key: Wasp removal service
+        offered: true
+      - key: Termite control service
+        offered: false
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+  - route: /locations/buffalo-ny/alden
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Alden
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/amherst
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Amherst
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/cheektowaga
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Cheektowaga
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/clarence
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Clarence
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/depew
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Depew
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/east-aurora
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: East Aurora
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/eden
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Eden
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/hamburg
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Hamburg
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/kaisertown
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Kaisertown
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/kenmore
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Kenmore
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/lackawanna
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Lackawanna
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/lancaster
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Lancaster
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/north-buffalo
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: North Buffalo
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/orchard-park
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Orchard Park
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/west-seneca
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: West Seneca
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /locations/buffalo-ny/williamsville
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Williamsville
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny
+  - route: /mice
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - mice
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--mouse-exterminator-near-me
+        query: mouse exterminator near me
+        place: Buffalo,New York,United States
+  - route: /mice/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - mice
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--mouse-exterminator-near-me
+        query: mouse exterminator near me
+        place: Buffalo,New York,United States
+  - route: /mosquitoes
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - mosquitoes
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--mosquito-control-near-me
+        query: mosquito control near me
+        place: Buffalo,New York,United States
+  - route: /mosquitoes/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - mosquitoes
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--mosquito-control-near-me
+        query: mosquito control near me
+        place: Buffalo,New York,United States
+  - route: /rats
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - rats
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--rat-exterminator
+        query: rat exterminator
+        place: Buffalo,New York,United States
+  - route: /rats/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - rats
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--rat-exterminator
+        query: rat exterminator
+        place: Buffalo,New York,United States
+  - route: /rodents
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - rodents
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--rodent-exterminator
+        query: rodent exterminator
+        place: Buffalo,New York,United States
+  - route: /rodents/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - rodents
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--rodent-exterminator
+        query: rodent exterminator
+        place: Buffalo,New York,United States
+  - route: /ticks
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - ticks
+    locks: []
+    disclosures: []
+    evidence:
+      kind: facts_only
+      reason: unread
+  - route: /ticks/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - ticks
+    locks: []
+    disclosures: []
+    evidence:
+      kind: facts_only
+      reason: unread
+  - route: /wasps
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - wasps
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--wasp-exterminator
+        query: wasp exterminator
+        place: Buffalo,New York,United States
+  - route: /wasps/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - wasps
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--wasp-exterminator
+        query: wasp exterminator
+        place: Buffalo,New York,United States

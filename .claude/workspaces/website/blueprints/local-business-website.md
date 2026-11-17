@@ -7,6 +7,7 @@ workspace_package: website
 workspace_scope: named
 artifact_root: website/
 planning_root: .spec/workspaces/website/
+entry_phases: [wireframing-prep]
 phases:
   - name: project-init
     skill: manual
@@ -32,10 +33,21 @@ phases:
     skill: arch-create-ia
     checkpoint: true
     route: default
-  - name: wireframing
+  - name: wireframing-prep
     skill: arch-create-wireframe
     checkpoint: false
-    route: default
+    scope: prep
+    route: prep
+  - name: wireframing
+    skill: arch-template-build-batch
+    checkpoint: false
+    scope: execution
+    parallelizable: true
+  - name: wireframing-finalize
+    skill: arch-create-wireframe
+    checkpoint: false
+    scope: finalize
+    route: finalize
   - name: seo-planning
     skill: test-audit-technical-seo
     checkpoint: false
@@ -311,6 +323,10 @@ End-to-end workflow for creating a website for a local business with physical lo
 - **Complexity:** 3 phase groups with explicit verification sub-phases, mockup and built-site client review loops, 2 parallel cohorts, optional SEO excursion tail, and terminal URL indexing
 - **Business Types:** PLB (Physical Location Business), SAB (Service Area Business)
 
+## Entry
+
+New projects enter at `project-init` (index 0). A returning operator may re-enter at any declared `entry_phases` entry (`wireframing-prep`) through the `--at <phase>` flag on `enter-blueprint.ts` or `/admin-select-blueprint`.
+
 ## Workflow Diagram
 
 ```
@@ -370,10 +386,12 @@ End-to-end workflow for creating a website for a local business with physical lo
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                  PHASE 2b: WIREFRAMING                           │
-│  • Skill: arch-create-wireframe                                 │
-│  • Produces section lists (names + order) per template type      │
-│  • Continues without typed confirmation                          │
+│                  PHASE 2b: WIREFRAMING (3 sub-phases)           │
+│  • wireframing-prep: arch-create-wireframe (route: prep)        │
+│  • wireframing: arch-template-build-batch (parallelizable)      │
+│  • wireframing-finalize: arch-create-wireframe (route: finalize)│
+│  • Stem lists and page briefs per template type                 │
+│  • Continues without typed confirmation                         │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -570,7 +588,9 @@ content-writing (no checkpoint)
 | `keyword-research` | arch-research-keywords | skill | No |
 | `competition-research` | arch-extract-competition-data | skill | No |
 | `information-architecture` | arch-create-ia | skill | Yes |
-| `wireframing` | arch-create-wireframe | skill | No |
+| `wireframing-prep` | arch-create-wireframe | prep | No |
+| `wireframing` | arch-template-build-batch | execution | No |
+| `wireframing-finalize` | arch-create-wireframe | finalize | No |
 | `seo-planning` | test-audit-technical-seo | planning | No |
 | `content-writing-prep` | write-content | prep | No |
 | `content-writing` | write-batch | execution | No |
@@ -827,20 +847,23 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 2b: Wireframing
-- **Skill:** arch-create-wireframe
+### Phase 2b: Wireframing (3 sub-phases)
+- **Skill:** arch-create-wireframe (prep/finalize) + arch-template-build-batch (execution)
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Produce simplified section lists (names + order) per template type from IA
+- **Purpose:** Build section lists (names + order) and page briefs per template type from counted competition evidence
+
+**Sub-phases:** `wireframing-prep` (2b-p, route `prep`: evidence, route facts, one unit input per usable read, manifest and batch assignments by script) → `wireframing` (2b-b, arch-template-build-batch, parallelizable: one topic card per read) → `wireframing-finalize` (2b-f, route `finalize`: pools the cards into stems, writes stem lists and briefs by script, runs the traceability gate).
 
 **Input:**
-- Complete IA structure (`ia/[project].md`)
-- Navigation structure (`ia/navigation.md`)
-- Template type list with pageType classifications
+- IA site tree (`ia_path`), navigation (`navigation_path`), page plan (`page_plan_path`) and competitor marks (`competitor_marks_path`)
+- Competition report (`competition_report_path`)
+- All files from `/.spec/shared/business/` (`business_data_path`)
 - Business type and scope
 
 **Output:**
-- `/.spec/workspaces/[workspace]/deliverables/architecture/wireframes/[project]/[template-type].md`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/evidence/[project]/` — evidence, route facts and topic cards (`evidence_path`)
+- `/.spec/workspaces/[workspace]/deliverables/architecture/wireframes/[project]/` — stem lists `[stem].md` and briefs under `briefs/` (`wireframes_path`)
 
 ---
 
@@ -1370,7 +1393,9 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 | 1k | arch-research-keywords | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml |
 | 1c | arch-extract-competition-data | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml |
 | 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ |
-| 2b | arch-create-wireframe | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/wireframes/ |
+| 2b-p | arch-create-wireframe (prep) | artifact | Evidence, unit inputs + batch assignments |
+| 2b-b | arch-template-build-batch (execution) | artifact | Topic cards per read |
+| 2b-f | arch-create-wireframe (finalize) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/wireframes/ |
 | 2c | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
 | 3a | write-content (prep) | artifact | Content plan + batch assignments |
 | 3b | write-batch (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/ |
@@ -1454,12 +1479,13 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 
 **Failure action:** block
 
-### Phase 2 → Phase 2b (Wireframing)
+### Phase 2 → Phase 2b-p → Phase 2b-b → Phase 2b-f (Wireframing)
 **Context to pass:**
-- Complete IA structure (`ia/[project].md`)
-- Navigation structure (`ia/navigation.md`)
-- Template type list with pageType classifications
-- Business type and scope
+- IA site tree (`ia_path`), navigation (`navigation_path`), page plan (`page_plan_path`) and competitor marks (`competitor_marks_path`)
+- Competition report (`competition_report_path`)
+- Business folder (`business_data_path`), business type and scope
+- Evidence dir (`evidence_path`) and wireframes dir (`output_path`)
+- `wireframing` runs the batch assignments from `wireframing-prep`. `wireframing-finalize` runs once after every batch completes
 
 **Validation criteria:**
 - `ia/[project].md` exists
@@ -1468,7 +1494,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 
 **Failure action:** retry
 
-### Phase 2b → Phase 2c (SEO Planning)
+### Phase 2b-f → Phase 2c (SEO Planning)
 **Context to pass:**
 - Complete IA structure (`ia/[project].md`)
 - Page inventory with target keywords
@@ -1767,7 +1793,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 This blueprint covers the local business website workflow through deployment and analytics activation. Key points:
 
 1. **Info gathering is critical** - All business info must be collected before IA begins
-2. **Wireframing before SEO and content** - Section structure from wireframes feeds into content writing and downstream phases
+2. **Wireframing before SEO and content** - `wireframing-prep`, the parallelizable `wireframing` batch and `wireframing-finalize` produce the section structure that feeds into content writing and downstream phases
 3. **SEO planning before content** - Meta mapping informs content structure and title alignment
 4. **Content writing is a 3-sub-phase group** - Prep (plan + batch assignments), parallelizable batch execution, then finalize (manifest sync)
 5. **Design phase lane** - Design system → homepage mockup variants → Lens client review ⇄ mockups refine → component extraction → composition maps

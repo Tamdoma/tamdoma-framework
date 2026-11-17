@@ -68,7 +68,6 @@ should move quickly to `verified`.
 | 2 | `validation/form-integration` | `.claude/skills/_shared/subroutines/validation/form-integration.md` | All skills that ship forms | **keep skill-local** | Mixed mode: structure-check static analysis + optional browser live-submit probe. Fallback path is load-bearing. Packing it would hide the fallback from callers. |
 | 3 | `validation/page-speed` | `.claude/skills/_shared/subroutines/validation/page-speed.md` | Development skills | **keep skill-local** | Fallback-heavy. Browser measurement is one of several modes; the subroutine's value is the mode-selection logic. |
 | 4 | `validation/build-check` | `.claude/skills/_shared/subroutines/validation/build-check.md` | Development skills | **keep skill-local** | Cross-system probe (build system + browser). Pack layer is deliberately not a generic orchestrator; this belongs outside the pack surface. |
-| 5 | `research/page-section-intelligence` | `.claude/skills/arch-create-wireframe/subroutines/research/page-section-intelligence.md` | `arch-create-wireframe` | **promote** | Repeated navigate-and-extract pattern used multiple times inside one skill, each time against a different live URL. Packing the navigate+snapshot+html extraction once lets the skill focus on interpretation. Will need one generic pack with `url` and `selector` inputs. |
 
 ## References
 

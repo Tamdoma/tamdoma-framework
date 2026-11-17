@@ -1,223 +1,232 @@
-#!/usr/bin/env bun
+// Finalize gate: checks every stem list, stem brief, page brief and sidecar against route facts, cards, counts, overrides,
+// borrow candidates and business records. Brief and card wording is never compared (AM6). Exit 0 PASS, 1 FAIL or refusal,
+// 2 usage. Each detail reads `<CODE>: <route or stem> <field>: <detail>`; `reports` holds trust gaps no source cites.
+// Usage: bun verify-section-traceability.ts --wireframes <W> --evidence <E> --business <dir> [--defaults <json>] [--json]
+import { existsSync, readdirSync } from 'fs';
+import * as path from 'path';
+import { TRUST_FILE, type TrustFacts, type Yaml, isRecord } from '../../admin-add-business-records/scripts/business-facts';
+import { readYamlFile } from '../../arch-research-keywords/scripts/keyword-research';
+import {
+  type Lock,
+  type Overrides,
+  type RouteFactsPage,
+  type SectionEntry,
+  type Source,
+  type StemBrief,
+  readOverrides,
+  readRouteFacts,
+  readWireframes,
+  stemsOf,
+  wireframeLayout
+} from '../../_shared/libraries/wireframe/wireframe';
+import { EVIDENCE_FILES, readCountsFile, readDefaults } from './wireframe-evidence';
+import {
+  OVERRIDES_REF,
+  WireframeScriptError,
+  borrowCandidates,
+  businessRoute,
+  hasBrief,
+  lockOffered,
+  operatorTopicsOf,
+  readCards,
+  readOf,
+  readSidecars,
+  readTrust,
+  runWireframeCli,
+  sectionPatterns,
+  staleOverrides,
+  stemOverrides,
+  unique,
+  unresolvedPicks
+} from './wireframe-scripts';
 
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import yaml from 'js-yaml';
+export type GateCode =
+  | 'UNADDRESSED_LOCK'
+  | 'SOURCE_UNRESOLVED'
+  | 'ROUTE_STEM_MISSING'
+  | 'ROUTE_STEM_AMBIGUOUS'
+  | 'CARD_TOPIC_UNMAPPED'
+  | 'AREA_SECTION_MISSING'
+  | 'BRIEF_MISSING'
+  | 'TRUST_FACT_GAP'
+  | 'SOURCE_MAP_MISSING'
+  | 'UNBACKED_SECTION'
+  | 'INVALID_SOURCE_TIER'
+  | 'OVERRIDE_STALE';
+export type GateResult = { verdict: 'PASS' | 'FAIL'; codes: GateCode[]; details: string[]; reports: string[] };
+type Finding = { code: GateCode; line: string };
 
-type Verdict = 'PASS' | 'FAIL';
-type SourceTier = 'consensus' | 'ia_gap' | 'opportunity' | 'ia_extraction';
-type HaltCode = 'SOURCE_MAP_MISSING' | 'UNBACKED_SECTION' | 'INVALID_SOURCE_TIER' | 'UNADDRESSED_CONSENSUS_SECTION';
+const TRUST_KEYS = ['licences', 'insurance', 'guarantees', 'pricing_stance'] as const;
+type TrustKey = (typeof TRUST_KEYS)[number];
+const isTrustKey = (key: string): key is TrustKey => (TRUST_KEYS as readonly string[]).includes(key);
+const trustMissing = (trust: TrustFacts, key: TrustKey): boolean => (key === 'pricing_stance' ? trust.pricing_stance === null : trust[key].length === 0);
+const blankValue = (value: Yaml | undefined): boolean => value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
 
-interface ManifestUnit {
-  unit_id: string;
-  unit_type: string;
-  path: string;
-  template_type: string;
-  wireframe_stem: string;
-  status: 'pending' | 'in_progress' | 'complete' | 'failed';
+// An operator ref `overrides.yaml#<stem>.<field>[.<section_id>]` names an existing entry.
+function operatorEntry(overrides: Overrides, ref: string): boolean {
+  if (!ref.startsWith(OVERRIDES_REF)) return false;
+  const [stem, field, id] = ref.slice(OVERRIDES_REF.length).split('.');
+  const entry = overrides[stem!];
+  if (entry === undefined) return false;
+  if (field === 'required_sections' || field === 'prohibited_sections') return id === undefined ? entry[field] !== undefined : (entry[field] ?? []).includes(id);
+  if (field === 'required_topics') return id !== undefined && entry.required_topics?.[id] !== undefined;
+  return field === 'prohibited_topics' && id === undefined && entry.prohibited_topics !== undefined;
 }
 
-interface Manifest {
-  units: ManifestUnit[];
-}
+export function runGate(w: string, evidence: string, business: string, defaultsFile: string | undefined): GateResult {
+  readDefaults(defaultsFile);
+  const layout = wireframeLayout(w);
+  const findings: Finding[] = [];
+  const add = (code: GateCode, subject: string, field: string, detail: string): void => {
+    findings.push({ code, line: `${code}: ${subject} ${field}: ${detail}` });
+  };
+  const result = (reports: string[]): GateResult => ({
+    verdict: findings.length === 0 ? 'PASS' : 'FAIL',
+    codes: unique(findings.map((finding: Finding) => finding.code)),
+    details: findings.map((finding: Finding) => finding.line),
+    reports
+  });
 
-interface KeyedSection {
-  name: string;
-  section_key: string;
-}
+  const listStems = readdirSync(path.join(w, 'wireframes'), { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => entry.name.slice(0, -'.md'.length));
+  for (const stem of listStems) {
+    if (!existsSync(layout.sidecar(stem))) add('SOURCE_MAP_MISSING', stem, 'sidecar', `${layout.sidecar(stem)} is missing`);
+    if (!existsSync(layout.stemBrief(stem))) add('BRIEF_MISSING', stem, 'stem_brief', `${layout.stemBrief(stem)} is missing`);
+  }
+  if (findings.length > 0) return result([]);
 
-interface ResearchTemplate {
-  consensus_sections: KeyedSection[];
-  ia_gaps: KeyedSection[];
-  opportunity_sections: KeyedSection[];
-}
+  const set = readWireframes(w);
+  const pages = readRouteFacts(path.join(evidence, 'route-facts.yaml')).pages;
+  const factOf = new Map(pages.map((page: RouteFactsPage) => [page.route, page]));
+  const cards = readCards(evidence);
+  const countsData = readCountsFile(path.join(evidence, EVIDENCE_FILES.counts));
+  const counts = new Map(countsData.reads.flatMap((entry) => entry.topics.map((row) => [`${entry.read}#${row.topic}`, row] as const)));
+  const overrides = readOverrides(layout.overrides);
+  const sidecars = readSidecars(w);
+  const candidates = borrowCandidates(pages, countsData, operatorTopicsOf(overrides, sidecars));
+  const patterns = sectionPatterns();
+  const trust = readTrust(business).facts;
+  const route = businessRoute(business);
+  const lockKeys = new Set(pages.flatMap((page: RouteFactsPage) => page.locks.map((lock) => lock.key)));
+  const cited = new Set<TrustKey>();
 
-interface ResearchArtifact {
-  templates: Record<string, ResearchTemplate>;
-}
-
-interface IaSectionsArtifact {
-  templates: Record<string, { sections: KeyedSection[] }>;
-}
-
-interface SidecarSection {
-  id: string;
-  source_tier: string;
-  source_name: string;
-}
-
-interface OmissionWaiver {
-  section_id: string;
-  source_tier: string;
-  source_name: string;
-  reason: string;
-  template: string;
-}
-
-interface SourceMapSidecar {
-  sections: SidecarSection[];
-  omission_waivers: OmissionWaiver[];
-}
-
-interface GateResult {
-  verdict: Verdict;
-  codes: HaltCode[];
-  details: string[];
-}
-
-const sourceTiers = new Set<string>(['consensus', 'ia_gap', 'opportunity', 'ia_extraction']);
-
-function readYaml<T>(path: string): T {
-  return yaml.load(readFileSync(path, 'utf8')) as T;
-}
-
-function addCode(result: GateResult, code: HaltCode, detail: string): void {
-  if (!result.codes.includes(code)) result.codes.push(code);
-  result.details.push(`${code}: ${detail}`);
-}
-
-function sectionIdsFromMarkdown(path: string): string[] {
-  const content = readFileSync(path, 'utf8');
-  const sectionsMatch = content.match(/## Sections[^\n]*\n([\s\S]*?)(?=\n## |$)/i);
-  if (!sectionsMatch) return [];
-  return Array.from(sectionsMatch[1].matchAll(/^\s*(\d+)[.)]\s+(.+)$/gm))
-    .map((match) => match[2].trim());
-}
-
-function keyedSet(sections: KeyedSection[]): Set<string> {
-  return new Set(sections.map((section) => section.section_key));
-}
-
-function sourceKeys(templateType: string, tier: SourceTier, research: ResearchArtifact, iaSections: IaSectionsArtifact): Set<string> {
-  if (tier === 'consensus') return keyedSet(research.templates[templateType].consensus_sections);
-  if (tier === 'ia_gap') return keyedSet(research.templates[templateType].ia_gaps);
-  if (tier === 'opportunity') return keyedSet(research.templates[templateType].opportunity_sections);
-  return keyedSet(iaSections.templates[templateType].sections);
-}
-
-function hasConsensusWaiver(sidecar: SourceMapSidecar, templateType: string, sectionKey: string): boolean {
-  return sidecar.omission_waivers.some((waiver) =>
-    waiver.template === templateType
-    && waiver.source_tier === 'consensus'
-    && waiver.source_name === sectionKey
-    && waiver.section_id.trim().length > 0
-    && waiver.reason.trim().length > 0
-  );
-}
-
-function runGate(manifestPath: string, outputDir: string, researchPath: string, iaPath: string): GateResult {
-  const result: GateResult = { verdict: 'PASS', codes: [], details: [] };
-  const manifest = readYaml<Manifest>(manifestPath);
-  const units = manifest?.units;
-  if (!Array.isArray(units)) throw new Error(`${manifestPath} missing required 'units' array`);
-  const research = readYaml<ResearchArtifact>(researchPath);
-  const iaSections = readYaml<IaSectionsArtifact>(iaPath);
-  const completedUnits = units.filter((entry) => entry.status === 'complete');
-
-  for (const unit of completedUnits) {
-    const sidecarPath = join(outputDir, '_section-source-map', `${unit.wireframe_stem}.yaml`);
-    if (!existsSync(sidecarPath)) {
-      addCode(result, 'SOURCE_MAP_MISSING', `${unit.template_type}/${unit.wireframe_stem} missing sidecar`);
-      continue;
-    }
-
-    const publicPath = join(outputDir, 'wireframes', `${unit.wireframe_stem}.md`);
-    const publicSections = sectionIdsFromMarkdown(publicPath);
-    const publicSectionSet = new Set(publicSections);
-    const sidecar = readYaml<SourceMapSidecar>(sidecarPath);
-    const sidecarRecords = new Map(sidecar.sections.map((section) => [section.id, section]));
-    let unitHasBlockingFailure = false;
-
-    for (const sectionId of publicSections) {
-      if (!sidecarRecords.has(sectionId)) {
-        unitHasBlockingFailure = true;
-        addCode(result, 'UNBACKED_SECTION', `${unit.template_type}/${unit.wireframe_stem}.${sectionId} missing sidecar record`);
+  const resolve = (source: Source, stemPages: readonly RouteFactsPage[], subject: string, field: string, where: string): void => {
+    const unresolved = (detail: string): void => add('SOURCE_UNRESOLVED', subject, field, `${where}: ${source.kind} ${source.ref} ${detail}`);
+    const hash = source.ref.indexOf('#');
+    const [file, key] = hash === -1 ? [source.ref, undefined] : [source.ref.slice(0, hash), source.ref.slice(hash + 1)];
+    if (source.kind === 'consensus' || source.kind === 'rare') {
+      if (key === undefined || !(cards.get(file)?.topics.some((topic) => topic.topic === key) ?? false)) unresolved('names no card topic');
+    } else if (source.kind === 'lock') {
+      if (!stemPages.some((page: RouteFactsPage) => page.locks.some((lock) => lock.key === source.ref))) unresolved('is no lock of a page of the stem');
+    } else if (source.kind === 'default') {
+      if (!patterns.has(source.ref)) unresolved('is no pattern-library section id');
+    } else if (source.kind === 'operator') {
+      if (!operatorEntry(overrides, source.ref)) unresolved('names no overrides.yaml entry');
+    } else if (file === TRUST_FILE && key !== undefined && isTrustKey(key)) {
+      cited.add(key);
+      if (trustMissing(trust, key)) add('TRUST_FACT_GAP', subject, field, `${where}: ${source.ref} cites a fact missing from ${TRUST_FILE}`);
+    } else {
+      const full = path.join(business, file);
+      if (!existsSync(full)) unresolved('names no business record');
+      else if (key !== undefined) {
+        const value = readYamlFile(full);
+        if (!isRecord(value) || blankValue(value[key])) unresolved(`key ${key} is missing or empty`);
       }
     }
+  };
 
-    for (const record of sidecar.sections) {
-      if (!publicSectionSet.has(record.id)) {
-        unitHasBlockingFailure = true;
-        addCode(result, 'UNBACKED_SECTION', `${unit.template_type}/${unit.wireframe_stem}.${record.id} absent from public markdown`);
+  const checkSections = (sections: readonly SectionEntry[], stemPages: readonly RouteFactsPage[], subject: string): void => {
+    for (const section of sections) {
+      const where = `section ${section.section_id}`;
+      resolve(section.source, stemPages, subject, 'source', where);
+      for (const topic of section.required_topics) resolve(topic.source, stemPages, subject, 'required_topics', `${where} topic "${topic.topic}"`);
+    }
+  };
+  const checkProhibited = (entries: StemBrief['prohibited_sections'], subject: string): void => {
+    for (const entry of entries) if (!operatorEntry(overrides, entry.source)) add('SOURCE_UNRESOLVED', subject, 'prohibited_sections', `section ${entry.section_id}: ${entry.source} names no overrides.yaml entry`);
+  };
+
+  for (const page of pages) {
+    const stems = stemsOf(set, page.route);
+    if (stems.length === 0) add('ROUTE_STEM_MISSING', page.route, 'routes', 'no stem brief lists the route');
+    else if (stems.length > 1) add('ROUTE_STEM_AMBIGUOUS', page.route, 'routes', `stems ${stems.join(', ')} all list the route`);
+    else if (hasBrief(page) && !set.stems.get(stems[0]!)!.pages.has(page.route)) add('BRIEF_MISSING', page.route, 'page_brief', `${layout.pageBrief(stems[0]!, page.route)} is missing`);
+  }
+
+  for (const [stem, entry] of set.stems) {
+    const stemPages = pages.filter((page: RouteFactsPage) => entry.brief.routes.includes(page.route));
+    const ov = stemOverrides(overrides, stem, entry.sidecar.base_stem ?? stem);
+    const sidecarIds = new Set(entry.sidecar.sections.map((section) => section.id));
+    for (const id of entry.list)
+      if (!sidecarIds.has(id) && !ov.required_sections.some((section) => section.section_id === id))
+        add('UNBACKED_SECTION', stem, 'sections', `${id} has no sidecar section and no operator required_sections entry`);
+    if (stemPages.some((page: RouteFactsPage) => page.page_role === 'city_service') && !entry.list.includes('local-area'))
+      add('AREA_SECTION_MISSING', stem, 'sections', 'a stem holding a city_service page needs local-area');
+    for (const read of unique(stemPages.flatMap((page: RouteFactsPage) => readOf(page) ?? []))) {
+      const card = cards.get(read);
+      if (card === undefined) throw new WireframeScriptError('CARD_MISSING', `${evidence}: no unit card for read ${read} used by stem ${stem}; rerun wireframing`);
+      for (const { topic } of card.topics) {
+        if (lockKeys.has(topic)) continue;
+        const mapped =
+          entry.sidecar.sections.some((section) => section.topics.includes(topic)) ||
+          entry.sidecar.omission_waivers.some((waiver) => waiver.source_name === topic && (waiver.source_tier === 'consensus' || waiver.source_tier === 'rare'));
+        if (!mapped) add('CARD_TOPIC_UNMAPPED', stem, 'sections', `topic "${topic}" of read ${read} is in no section topics and has no consensus or rare waiver`);
       }
-      if (!sourceTiers.has(record.source_tier)) {
-        unitHasBlockingFailure = true;
-        addCode(result, 'INVALID_SOURCE_TIER', `${unit.template_type}/${unit.wireframe_stem}.${record.id} uses ${record.source_tier}`);
+    }
+    for (const index of unresolvedPicks(entry.sidecar, candidates)) {
+      const pick = entry.sidecar.borrowed_bans[index]!;
+      add('SOURCE_UNRESOLVED', pick.route, `borrowed_bans[${index}]`, `${pick.topic} is not a borrow candidate`);
+    }
+    checkSections(entry.brief.required_sections, stemPages, stem);
+    checkProhibited(entry.brief.prohibited_sections, stem);
+
+    for (const [pageRoute, brief] of entry.pages) {
+      const ids = brief.required_sections.map((section: SectionEntry) => section.section_id);
+      if (ids.join('\n') !== entry.list.join('\n')) add('UNBACKED_SECTION', pageRoute, 'required_sections', `${ids.join(', ')} differ from the stem list ${entry.list.join(', ')}`);
+      checkSections(brief.required_sections, stemPages, pageRoute);
+      checkProhibited(brief.prohibited_sections, pageRoute);
+      const page = factOf.get(pageRoute);
+      if (page === undefined) {
+        add('ROUTE_STEM_MISSING', pageRoute, 'routes', 'a page brief names a route route-facts.yaml does not hold');
         continue;
       }
-      const tier = record.source_tier as SourceTier;
-      if (!sourceKeys(unit.template_type, tier, research, iaSections).has(record.source_name)) {
-        unitHasBlockingFailure = true;
-        addCode(result, 'UNBACKED_SECTION', `${unit.template_type}/${unit.wireframe_stem}.${record.id} source_name ${record.source_name} unresolved`);
-      }
-    }
-
-    if (unitHasBlockingFailure) continue;
-
-    const coveredConsensusKeys = new Set(sidecar.sections
-      .filter((record) => record.source_tier === 'consensus' && publicSectionSet.has(record.id))
-      .map((record) => record.source_name));
-
-    for (const consensusSection of research.templates[unit.template_type].consensus_sections) {
-      if (!coveredConsensusKeys.has(consensusSection.section_key) && !hasConsensusWaiver(sidecar, unit.template_type, consensusSection.section_key)) {
-        addCode(result, 'UNADDRESSED_CONSENSUS_SECTION', `${unit.template_type}/${unit.wireframe_stem}.${consensusSection.section_key} missing waiver`);
+      const read = readOf(page);
+      for (const { key } of page.locks) {
+        const lock = brief.locks.find((candidate: Lock) => candidate.key === key);
+        if (lock === undefined) {
+          add('UNADDRESSED_LOCK', pageRoute, 'locks', `${key} is not in the page brief locks`);
+          continue;
+        }
+        if ('section_id' in lock) {
+          const hosted = ids.includes(lock.section_id) && entry.sidecar.sections.some((section) => section.id === lock.section_id && section.topics.includes(key));
+          if (!hosted) add('UNADDRESSED_LOCK', pageRoute, 'locks', `${key} is kept on ${lock.section_id}, which does not host it`);
+          continue;
+        }
+        const backed =
+          'section_id' in lock.dropped
+            ? ov.prohibited_sections.some((section) => section.section_id === (lock.dropped as { section_id: string }).section_id)
+            : lock.dropped.reason === 'punished'
+              ? read !== null && counts.get(`${read}#${key}`)?.punished === true
+              : !lockOffered(business, route, key) &&
+                entry.sidecar.omission_waivers.some((waiver) => waiver.source_name === key && waiver.source_tier === 'client_fact' && waiver.ref !== undefined);
+        if (!backed) add('UNADDRESSED_LOCK', pageRoute, 'locks', `${key} is dropped ${lock.dropped.reason} without backing`);
       }
     }
   }
 
-  result.verdict = result.codes.length === 0 ? 'PASS' : 'FAIL';
-  return result;
-}
+  const stems = new Set([...pages.map((page: RouteFactsPage) => page.stem), ...sidecars.keys()]);
+  for (const key of staleOverrides(overrides, stems, new Set(patterns.keys()))) add('OVERRIDE_STALE', key.split('.')[0]!, 'overrides', `${layout.overrides}: ${key} names no stem or section id`);
 
-const usage = 'usage: verify-section-traceability.ts --manifest <path> --output <dir> --research <path> --ia <path> [--json]';
-
-function parseArgs(argv: string[]): { flags: Record<string, string>; json: boolean } {
-  const flags: Record<string, string> = {};
-  let json = false;
-  for (let index = 0; index < argv.length; index++) {
-    const arg = argv[index];
-    if (arg === '--json') {
-      json = true;
-      continue;
-    }
-    if (!arg.startsWith('--')) throw new Error(`unexpected argument: ${arg}`);
-    const value = argv[index + 1];
-    if (value === undefined) throw new Error(`missing value for ${arg}`);
-    flags[arg.slice(2)] = value;
-    index++;
-  }
-  return { flags, json };
+  return result(TRUST_KEYS.filter((key: TrustKey) => trustMissing(trust, key) && !cited.has(key)).map((key: TrustKey) => `TRUST_FACT_GAP ${key}`));
 }
 
 if (import.meta.main) {
-  let parsed: { flags: Record<string, string>; json: boolean };
-  try {
-    parsed = parseArgs(process.argv.slice(2));
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    console.error(usage);
-    process.exit(2);
-  }
-  for (const flag of ['manifest', 'output', 'research', 'ia']) {
-    if (parsed.flags[flag] === undefined) {
-      console.error(`missing required flag --${flag}`);
-      console.error(usage);
-      process.exit(2);
-    }
-  }
-  let result: GateResult;
-  try {
-    result = runGate(parsed.flags.manifest, parsed.flags.output, parsed.flags.research, parsed.flags.ia);
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exit(2);
-  }
-  if (parsed.json) {
-    console.log(JSON.stringify({ verdict: result.verdict, codes: result.codes, details: result.details }));
-  } else if (result.verdict === 'PASS') {
-    console.log('[PASS] section traceability verified');
-  } else {
-    for (const detail of result.details) console.log(`[FAIL] ${detail}`);
-  }
-  process.exit(result.verdict === 'PASS' ? 0 : 1);
+  const json = process.argv.includes('--json');
+  process.argv = process.argv.filter((arg: string) => arg !== '--json');
+  runWireframeCli('verify-section-traceability', ['wireframes', 'evidence', 'business'], ['defaults'], (args) => {
+    const gate = runGate(args.wireframes, args.evidence, args.business, args.defaults);
+    console.log(json ? JSON.stringify(gate) : gate.verdict === 'PASS' ? ['PASS section traceability', ...gate.reports].join('\n') : gate.details.join('\n'));
+    return gate.verdict === 'PASS' ? [] : process.exit(1);
+  });
 }

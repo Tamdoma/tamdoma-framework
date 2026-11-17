@@ -1,9 +1,0 @@
-templates:
-  SERVICE:
-    consensus_sections:
-      - name: Hero
-        section_key: hero
-      - name: Testimonials
-        section_key: customer-testimonials
-    ia_gaps: []
-    opportunity_sections: []

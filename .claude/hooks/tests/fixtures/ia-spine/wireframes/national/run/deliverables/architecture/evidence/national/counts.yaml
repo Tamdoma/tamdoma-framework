@@ -1,0 +1,155 @@
+reads:
+  - read: united-states--payroll-services-for-small-business
+    topics:
+      - topic: Payroll service overview
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 4
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Fast automated payroll runs
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll tax filing and compliance
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll pricing
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 4
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Human support
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Getting started and switching
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Do I need a payroll service
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Choosing a payroll provider
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: What is included
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Grows with your business
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Solo and micro businesses
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Employee self-service
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Software integrations
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll reports and dashboard
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: HR, time tracking and benefits add-ons
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 3
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Industry-specific payroll
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll technology partner
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Customer results and recognition
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll guides and resources
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false

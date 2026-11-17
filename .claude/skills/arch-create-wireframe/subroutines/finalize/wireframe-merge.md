@@ -1,28 +1,22 @@
 ---
 name: finalize/wireframe-merge
 parent_skill: arch-create-wireframe
-version: "1.0.0"
+version: "2.0.0"
 description: |
-  Merges per-template wireframe outputs into final deliverables.
-  Writes _wireframe-notes.md once in single-writer context.
+  Closes finalize after the traceability gate passes: writes _wireframe-notes.md once in single-writer context
+  with the validated omission waivers, then the execution log.
 inputs:
   required:
-    - key: manifest_path
-      type: path
-      description: "Status tracking manifest"
     - key: output_path
       type: path
-      description: "Wireframe deliverables directory"
-    - key: section_research_path
-      type: path
-      description: "Path to _section-research.yaml"
+      description: "Wireframes dir <deliverables>/architecture/wireframes/<project>/"
 outputs_written:
   - path: "[output_path]/_wireframe-notes.md"
-    description: "Final _wireframe-notes.md with research evidence, pattern decisions, and deviations"
+    description: "Final _wireframe-notes.md with stems, evidence summary and omission waivers"
 outputs:
   - key: wireframe_notes
     type: path
-    description: "Final _wireframe-notes.md with research evidence, pattern decisions, and deviations"
+    description: "Final _wireframe-notes.md with stems, evidence summary and omission waivers"
   - key: log
     type: path
     description: "Execution log at handoff.outputs.log_path"
@@ -32,46 +26,45 @@ outputs:
 
 ## Purpose
 
-Aggregates per-template wireframe outputs from batch agents into the final wireframe deliverables. Writes `_wireframe-notes.md` once in a single-writer context — this shared artifact cannot be safely written by parallel batch agents. Runs after `finalize/section-traceability` in the SKILL.md whole-skill route; this subroutine assumes the cross-reference gate has already passed.
-
-## Input
-
-| Input | Type | Required | Description |
-|-------|------|----------|-------------|
-| `manifest_path` | path | Yes | Status tracking manifest |
-| `output_path` | path | Yes | Wireframe deliverables directory |
-| `section_research_path` | path | Yes | Path to `_section-research.yaml` |
+Writes `_wireframe-notes.md` once, after `finalize/section-traceability` passed. Batch workers never write it. This subroutine adds and changes no section, brief or stem list.
 
 ## Process
 
-### Step 1: Verify Batch Completion
+### Step 1: Read The Validated Sidecars
 
-1. Read manifest — verify no manifest rows are `pending` or `in_progress`
-2. Count completed vs failed
-3. If any still pending: `HALT: BATCH_INCOMPLETE`
+Read every `output_path/_section-source-map/<stem>.yaml` and collect its `omission_waivers`. Use each sidecar's `template_type` as the waiver scope label and its `stem` for file paths.
 
-### Step 2: Cross-Template Consistency Check
+### Step 2: Write `_wireframe-notes.md`
 
-1. Read all per-template wireframe outputs
-2. Verify section naming conventions are consistent across templates
-3. Check for duplicate section names that might confuse downstream consumers
-4. Verify CTA placement follows a consistent pattern across page types
+Write `output_path/_wireframe-notes.md`:
 
-### Step 3: Write `_wireframe-notes.md`
+```markdown
+# Wireframe Notes
 
-Read each completed manifest row's validated `_section-source-map/<wireframe_stem>.yaml` and collect its `omission_waivers` before writing the notes file. Use manifest `template_type` values for waiver scope labels and `wireframe_stem` values for file paths.
+## Stems
 
-Write to `output_path/_wireframe-notes.md` with:
+- [stem] ([template_type], base [base_stem]): [routes count] routes, evidence [read | facts-only | default]
 
-1. **Research Evidence** — What intelligence informed section decisions (from `_section-research.yaml`)
-2. **Pattern Decisions** — Which patterns from the library were used and why
-3. **Deviations** — Sections that deviate from standard patterns, with rationale
-4. **Custom Patterns** — Sections created without a library match
-5. **Omission Waivers** — Validated `omission_waivers` read from each manifest row's `_section-source-map/<wireframe_stem>.yaml`
+## Evidence
 
-This file is written once by the finalize agent — not by batch agents.
+- Units: [n] reads carded
+- Read notes: [route]: [read] usable_page1 [n]
+- Facts-only pages: [route]: [reason]
+- Locks not offered: [route]: [key]
+- Borrowed bans: [route]: [topic] [n]/[m]: [rationale]
 
-### Step 4: Return
+## Custom Patterns
+
+- [stem] > [section-id]: [why no library id fits]
+
+## Omission Waivers
+
+- [template_type] > [section_id]: [source_tier] [source_name]: [reason]
+```
+
+Take the evidence lines from the `plan-units.ts` and `assemble-wireframes.ts` output recorded in the log, and each borrowed-ban rationale from its sidecar.
+
+### Step 3: Return
 
 ```
 DONE
@@ -80,9 +73,6 @@ Log: [handoff.outputs.log_path]
 
 ## Validation Checklist
 
-- [ ] All template types verified complete before merging
-- [ ] Cross-template section naming consistent
-- [ ] `_wireframe-notes.md` written once (single-writer)
-- [ ] Research evidence documented
-- [ ] Pattern decisions documented
-- [ ] Validated omission waivers rendered into `_wireframe-notes.md`
+- [ ] `finalize/section-traceability` recorded PASS before this step
+- [ ] `_wireframe-notes.md` written once (single writer)
+- [ ] Every sidecar waiver rendered under Omission Waivers

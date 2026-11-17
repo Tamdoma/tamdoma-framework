@@ -1,0 +1,259 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-17T07:12:10.867Z",
+  "totals": {
+    "spent": 0.0014999999999999998,
+    "highest_single_cost": 0.00015,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "url": "https://adp.com/what-we-offer/payroll/payroll-for-1-49-employees"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "e6525a8cbc8ab69b",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:12:13.612Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-e6525a8cbc8ab69b.json",
+      "time": "2026-11-17T07:12:13.613Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://paychex.com/payroll/small-business-payroll"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "04e0cc053e5bbb08",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:12:16.622Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-04e0cc053e5bbb08.json",
+      "time": "2026-11-17T07:12:16.622Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://gusto.com/product/payroll"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "efdfd678f64b2eff",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:12:18.254Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-efdfd678f64b2eff.json",
+      "time": "2026-11-17T07:12:18.255Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://squareup.com/us/en/payroll/small-business"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "0a7f36b66eb75d14",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:12:20.612Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-0a7f36b66eb75d14.json",
+      "time": "2026-11-17T07:12:20.612Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://quickbooks.intuit.com/payroll/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "4cf791c1f2b1fd6e",
+      "state": "failed",
+      "cost": 0,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:13:10.936Z",
+          "cost": 0,
+          "http_status": 500
+        },
+        {
+          "time": "2026-11-17T07:14:09.599Z",
+          "cost": 0,
+          "http_status": 200,
+          "task_status": 50402
+        },
+        {
+          "time": "2026-11-17T07:15:28.504Z",
+          "cost": 0,
+          "http_status": 200,
+          "task_status": 50402
+        },
+        {
+          "time": "2026-11-17T07:17:17.793Z",
+          "cost": 0,
+          "http_status": 200,
+          "task_status": 50402
+        }
+      ],
+      "http_status": 200,
+      "task_status": 50402,
+      "error": "task 50402 Target page took too long to respond."
+    },
+    {
+      "task": {
+        "url": "https://paylocity.com/who-we-serve/company-size/small/payroll/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "b226e063dbd6cde2",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:17:22.471Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-b226e063dbd6cde2.json",
+      "time": "2026-11-17T07:17:22.471Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://surepayroll.com/solutions/small-business"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "d360281cc78b8984",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:17:25.664Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-d360281cc78b8984.json",
+      "time": "2026-11-17T07:17:25.665Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://chase.com/business/banking/payroll"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "9e0ae8fc71746942",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:17:28.263Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-9e0ae8fc71746942.json",
+      "time": "2026-11-17T07:17:28.264Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://patriotsoftware.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "7ad384e74cd0d094",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:17:30.790Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-7ad384e74cd0d094.json",
+      "time": "2026-11-17T07:17:30.790Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://bankofamerica.com/smallbusiness/online-banking/payroll/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "8e91393d642d4f36",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:17:32.433Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-8e91393d642d4f36.json",
+      "time": "2026-11-17T07:17:32.433Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://onpay.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "8048ebef0f3831d7",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-17T07:17:36.125Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-8048ebef0f3831d7.json",
+      "time": "2026-11-17T07:17:36.126Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

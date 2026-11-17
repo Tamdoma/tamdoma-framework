@@ -1,0 +1,75 @@
+pages:
+  - route: /
+    page_role: home
+    template_type: HOME
+    stem: home
+    services: []
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+  - route: /ants
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - ants
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--ant-exterminator
+        query: ant exterminator
+        place: Buffalo,New York,United States
+  - route: /ants/buffalo-ny
+    page_role: city_service
+    template_type: SERVICE-LOCATION
+    stem: service-location
+    services:
+      - ants
+    locks: []
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--ant-exterminator
+        query: ant exterminator
+        place: Buffalo,New York,United States
+  - route: /locations/buffalo-ny
+    page_role: gbp_landing_page
+    template_type: LOCATION
+    stem: location
+    services: []
+    locks:
+      - key: Wasp removal service
+        offered: true
+      - key: Termite control service
+        offered: false
+    disclosures: []
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+  - route: /locations/buffalo-ny/amherst
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: buffalo-ny
+    area: Amherst
+    evidence:
+      kind: read
+      read:
+        id: buffalo-new-york-united-states--pest-control
+        query: pest control
+        place: Buffalo,New York,United States
+      borrowed_from: /locations/buffalo-ny

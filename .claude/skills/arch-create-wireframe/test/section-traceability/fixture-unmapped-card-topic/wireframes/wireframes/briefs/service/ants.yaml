@@ -1,0 +1,55 @@
+route: /ants
+stem: service
+evidence:
+  kind: read
+  read:
+    id: buffalo-new-york-united-states--ant-exterminator
+    query: ant exterminator
+    place: Buffalo,New York,United States
+  call:
+    use: sections
+    rationale: The digests hold enough usable competitor pages to build sections.
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Open the hero section with what this visitor checks first.
+    word_ceiling: null
+  - section_id: service-intro
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--ant-exterminator#treatment cost
+    required_topics:
+      - topic: treatment cost
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--ant-exterminator#treatment cost
+      - topic: inspection visit
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--ant-exterminator#treatment cost
+      - topic: safety for pets
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--ant-exterminator#safety for pets
+    resolution_brief: Give the price range and what moves it.
+    word_ceiling: 50
+  - section_id: faq
+    source:
+      kind: default
+      ref: faq
+    required_topics: []
+    resolution_brief: Open the faq section with what this visitor checks first.
+    word_ceiling: null
+  - section_id: cta-banner
+    source:
+      kind: default
+      ref: cta-banner
+    required_topics: []
+    resolution_brief: Open the cta-banner section with what this visitor checks first.
+    word_ceiling: null
+prohibited_topics: []
+prohibited_sections: []
+locks: []

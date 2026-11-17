@@ -1,0 +1,276 @@
+{
+    "version": "0.1.20261103",
+    "status_code": 20000,
+    "status_message": "Ok.",
+    "time": "2.0347 sec.",
+    "cost": 0.00015,
+    "tasks_count": 1,
+    "tasks_error": 0,
+    "tasks": [
+        {
+            "id": "11170709-2778-0495-0000-a6c3996d6160",
+            "status_code": 20000,
+            "status_message": "Ok.",
+            "time": "1.3864 sec.",
+            "cost": 0.00015,
+            "result_count": 1,
+            "path": [
+                "v3",
+                "on_page",
+                "content_parsing",
+                "live"
+            ],
+            "data": {
+                "api": "on_page",
+                "function": "content_parsing",
+                "url": "https:\/\/empirestateexterminating.com\/bee-control"
+            },
+            "result": [
+                {
+                    "crawl_progress": "finished",
+                    "crawl_status": null,
+                    "items_count": 1,
+                    "items": [
+                        {
+                            "type": "content_parsing_element",
+                            "fetch_time": "2026-11-17 07:09:32 +00:00",
+                            "status_code": 200,
+                            "page_content": {
+                                "header": {
+                                    "primary_content": null,
+                                    "secondary_content": [
+                                        {
+                                            "text": "BEE\/WASP\/YELLOW JACKET\/HORNET CONTROL",
+                                            "url": "https:\/\/www.empirestateexterminating.com\/bee-control",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/www.empirestateexterminating.com\/bee-control",
+                                                    "anchor_text": "BEE\/WASP\/YELLOW JACKET\/HORNET CONTROL"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "ANT CONTROL",
+                                            "url": "https:\/\/www.empirestateexterminating.com\/ant-control",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/www.empirestateexterminating.com\/ant-control",
+                                                    "anchor_text": "ANT CONTROL"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "RODENT\/PEST CONTROL",
+                                            "url": "https:\/\/www.empirestateexterminating.com\/rodent-pest-control",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/www.empirestateexterminating.com\/rodent-pest-control",
+                                                    "anchor_text": "RODENT\/PEST CONTROL"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "COCKROACH CONTROL",
+                                            "url": "https:\/\/www.empirestateexterminating.com\/cockroach-control",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/www.empirestateexterminating.com\/cockroach-control",
+                                                    "anchor_text": "COCKROACH CONTROL"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "BUFFALO, NY",
+                                            "url": "https:\/\/www.empirestateexterminating.com\/buffalo-ny",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/www.empirestateexterminating.com\/buffalo-ny",
+                                                    "anchor_text": "BUFFALO, NY"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "AMHERST, NY",
+                                            "url": "https:\/\/www.empirestateexterminating.com\/amherst-ny",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/www.empirestateexterminating.com\/amherst-ny",
+                                                    "anchor_text": "AMHERST, NY"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "TONAWANDA, NY",
+                                            "url": "https:\/\/www.empirestateexterminating.com\/Tonawanda-NY",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/www.empirestateexterminating.com\/Tonawanda-NY",
+                                                    "anchor_text": "TONAWANDA, NY"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "CHEEKTOWAGA, NY",
+                                            "url": "https:\/\/www.empirestateexterminating.com\/cheektowaga-ny",
+                                            "urls": [
+                                                {
+                                                    "url": "https:\/\/www.empirestateexterminating.com\/cheektowaga-ny",
+                                                    "anchor_text": "CHEEKTOWAGA, NY"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "text": "BEE\/WASP\/YELLOW JACKET\/HORNET CONTROL",
+                                            "url": null,
+                                            "urls": null
+                                        }
+                                    ],
+                                    "table_content": null
+                                },
+                                "footer": null,
+                                "main_topic": [
+                                    {
+                                        "h_title": "BEE\/WASP\/HORNET AND YELLOW JACKET CONTROL SERVICES FOR BUFFALO, AMHERST, TONAWANDA & CHEEKTOWAGA, NY",
+                                        "main_title": "BEE\/WASP\/HORNET AND YELLOW JACKET CONTROL SERVICES FOR BUFFALO, AMHERST, TONAWANDA & CHEEKTOWAGA, NY",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 1,
+                                        "primary_content": [
+                                            {
+                                                "text": "As bee\/wasp\/hornet and yellow jacket allergies have become more common, an infestation of your home or business can be a big threat to you and your property. If you are experiencing a problem with bees, hornets, or yellow jackets, it's best to have the hive treated by the pest control operators at Empire State Exterminating Inc. With our bee control services, you can take back control of your property.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Stinging insects tend to look for a place to nest in dark and protected areas in your home. Some of the most common places for a hive are chimneys, eaves, shutters, siding, ground hives and wall voids. That's why it's important to ensure that there are no open holes that they can make their way into. Our exterminators recommend leaving the nest alone, not to provoke them, and contact us immediately to get the problem under control. When you choose our local pest control service, all of our bee control and wasp\/hornet\/yellowjacket control services come with a 30 day guarantee.",
+                                                "url": "https:\/\/www.empirestateexterminating.com\/about",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/about",
+                                                        "anchor_text": "our local pest control service"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "BENEFITS TO HIRING PROFESSIONAL BEE CONTROL SERVICE THROUGHOUT BUFFALO, NY",
+                                        "main_title": "BEE\/WASP\/HORNET AND YELLOW JACKET CONTROL SERVICES FOR BUFFALO, AMHERST, TONAWANDA & CHEEKTOWAGA, NY",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "At Empire State Exterminating Inc, we understand the stress that results from seeing a colony or nest of bees on your residential or commercial property. Keeping your family, friends, or customers safe from a potential sting is always prioritized, and our professional beekeepers can safely remove the hazard from your Buffalo, Cheektowaga, Amherst, and Tonawanda, NY property quickly. While many believe they can remove a hive themselves, we recommend hiring professional bee control services for several reasons:",
+                                                "url": "https:\/\/www.empirestateexterminating.com\/buffalo-ny",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/buffalo-ny",
+                                                        "anchor_text": "Buffalo"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/cheektowaga-ny",
+                                                        "anchor_text": "Cheektowaga"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/amherst-ny",
+                                                        "anchor_text": "Amherst"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/Tonawanda-NY",
+                                                        "anchor_text": "Tonawanda, NY"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "text": "Safety: While bees are small compared to humans, it is not uncommon for the greater population to have some severity of a bee allergy. Many people who have never been stung may not even realize that they need to avoid encountering different bee species. When you hire professional bee control, our team will arrive with the required tools and gear to safely remove any signs of bees, allowing you to reduce the stress of having someone get ill over a potential stinging incident.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Further Prevention: When you notice a large number of bees present on your property, it isn’t unlikely that there are numerous problem sites surrounding the building. While bees tend to stick with their colony, over time the hives grow in size considerably. Our bee control specialists will evaluate the entire property and make sure all signs of hives are removed to ensure that the colony will not immediately begin to rebuild.",
+                                                "url": null,
+                                                "urls": null
+                                            },
+                                            {
+                                                "text": "Potential Structural Repair: Unfortunately, if beehives go unnoticed for a longer period of time, there may be some damage to the exterior and structural elements of a building. Our bee control specialists will further inspect the overall health of your home or business and decide whether any repairs are necessary. By unprofessionally removing hives, these damages may not be caught, resulting in further damage or higher repair costs.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": null,
+                                        "table_content": null
+                                    },
+                                    {
+                                        "h_title": "DON'T WAIT! CALL ON OUR PEST CONTROL SERVICES FOR FAST & EFFECTIVE BEE CONTROL",
+                                        "main_title": "BEE\/WASP\/HORNET AND YELLOW JACKET CONTROL SERVICES FOR BUFFALO, AMHERST, TONAWANDA & CHEEKTOWAGA, NY",
+                                        "author": null,
+                                        "language": "en",
+                                        "level": 2,
+                                        "primary_content": [
+                                            {
+                                                "text": "Bees are a very valuable and important part of our ecosystem, but when they are in and at the wrong place and the wrong time, they can become a pest. When a swarm of bees decides to build a hive near your home, they can become a danger to people, especially if the hive is disturbed. It can be helpful to determine what kind of bees you are dealing with and that is where our pest control service comes in. At Empire State Exterminating Inc., we support bee keeping and do not like to contribute to the declining honey bee population. Unless a direct health threat, if we find honey bees on your property, we will refer you to a bee keeper.",
+                                                "url": null,
+                                                "urls": null
+                                            }
+                                        ],
+                                        "secondary_content": [
+                                            {
+                                                "text": "Regardless of the species of stinging or flying insect, if a hive has taken residency in or around your home or business, contact our bee exterminators as soon as possible for results you can count on. Providing both residential and commercial pest control, we serve properties across Buffalo, NY ; Amherst, NY ; Tonawanda, NY ; and Cheektowaga, NY.",
+                                                "url": "https:\/\/www.empirestateexterminating.com\/contact",
+                                                "urls": [
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/contact",
+                                                        "anchor_text": "contact"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/residential",
+                                                        "anchor_text": "residential"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/commercial",
+                                                        "anchor_text": "commercial pest control"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/buffalo-ny",
+                                                        "anchor_text": "Buffalo, NY"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/amherst-ny",
+                                                        "anchor_text": "Amherst, NY"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/Tonawanda-NY",
+                                                        "anchor_text": "Tonawanda, NY"
+                                                    },
+                                                    {
+                                                        "url": "https:\/\/www.empirestateexterminating.com\/cheektowaga-ny",
+                                                        "anchor_text": "Cheektowaga, NY"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "table_content": null
+                                    }
+                                ],
+                                "secondary_topic": null,
+                                "ratings": null,
+                                "offers": null,
+                                "comments": null,
+                                "contacts": {
+                                    "telephones": [
+                                        "+1716-249-2515"
+                                    ],
+                                    "emails": null
+                                }
+                            },
+                            "page_as_markdown": null
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,95 @@
+read: buffalo-new-york-united-states--bee-removal-near-me
+call:
+  use: sections
+  rationale: Five usable page-1 results with several dedicated bee and stinging insect pages. They agree on insect types, when to call, nest-targeted removal, cost and local trust, which is enough to shape the page.
+topics:
+  - topic: Bees and stinging insects removed
+    service: bees
+    heading_ids: [efffe5d74ef69b1d.3, 6b050b007343f89b.1, e3a0f7c6e3b233f7.1]
+    heading_directive: Name each insect type the service handles.
+    resolution_brief: The service handles honeybees, carpenter bees, wasps, hornets and yellow jackets, and each needs a different approach. Help the searcher identify what they have.
+    required_topics:
+      - Honeybees
+      - Carpenter bees
+      - Wasps, hornets and yellow jackets
+      - How to tell them apart
+  - topic: When to call for bee removal
+    service: bees
+    heading_ids: [8c3d3f3e9f166335.2, a46983bcb3aec739.1, efffe5d74ef69b1d.2]
+    resolution_brief: Call a professional when a nest is near doors, play areas or inside a wall, or when anyone in the home is allergic. Explain the risks and what to do until help arrives.
+    required_topics:
+      - Sting and allergy risk
+      - Nests in walls or near entries
+      - What to do while waiting
+  - topic: Nest and hive removal method
+    service: bees
+    heading_ids: [a46983bcb3aec739.2, a46983bcb3aec739.3, 8c3d3f3e9f166335.1, efffe5d74ef69b1d.4]
+    resolution_brief: Removal targets the nest or hive itself so the insects do not return. Describe the steps from identification to nest removal and follow-up.
+    required_topics:
+      - Species identification
+      - Treating or removing the nest
+      - Preventing return
+  - topic: Honeybee colony removal
+    service: bees
+    heading_ids: [feafc25e09609f5a.1]
+    resolution_brief: Honeybee colonies can be removed from buildings rather than simply killed. Explain how honeybee removal differs from wasp treatment.
+    required_topics:
+      - Live colony removal
+      - Removal from walls and upper floors
+  - topic: Benefits of professional bee control
+    service: bees
+    heading_ids: [e3a0f7c6e3b233f7.2]
+    resolution_brief: Professionals remove nests safely and completely, which DIY attempts often do not. List the benefits over handling it yourself.
+    required_topics:
+      - Safety
+      - Complete nest removal
+      - Risks of DIY
+  - topic: Seasonal and local stinging insect patterns
+    service: bees
+    heading_ids: [373f2ffe9fe9bef7.12]
+    resolution_brief: Stinging insects return each spring and Buffalo's older wood-frame homes give them places to nest. Explain the seasonal pattern and why local homes are vulnerable.
+    required_topics:
+      - Spring and summer activity
+      - Older wood-frame homes
+  - topic: Bee removal cost
+    service: bees
+    heading_ids: [b65d57b3e29958bf.2]
+    resolution_brief: Cost depends on the insect, nest size and location. Explain what drives the price and what is included.
+    required_topics:
+      - Factors affecting price
+      - What the price includes
+  - topic: Commercial stinging insect control
+    service: bees
+    heading_ids: [efffe5d74ef69b1d.1, 373f2ffe9fe9bef7.19, 373f2ffe9fe9bef7.21, 373f2ffe9fe9bef7.22]
+    resolution_brief: Stinging insect control is available for businesses and managed properties as well as homes. Say how service works for these properties.
+    required_topics:
+      - Homes and businesses
+      - Property managers
+  - topic: Customer reviews
+    service: bees
+    heading_ids: [feafc25e09609f5a.2, feafc25e09609f5a.3, feafc25e09609f5a.4, feafc25e09609f5a.5, 373f2ffe9fe9bef7.5]
+    resolution_brief: Past customers describe how bee problems were solved. Show real reviews from bee and wasp jobs.
+    required_topics:
+      - Real customer reviews
+  - topic: Why choose a local bee removal team
+    service: bees
+    heading_ids: [a46983bcb3aec739.4, 373f2ffe9fe9bef7.2]
+    resolution_brief: A local team responds quickly and knows the area's stinging insects. List the reasons to trust the business, backed by facts.
+    required_topics:
+      - Local office and experience
+      - Response time
+  - topic: Bee removal questions
+    service: bees
+    heading_ids: [b65d57b3e29958bf.3, 373f2ffe9fe9bef7.28]
+    resolution_brief: Answer the questions searchers ask most about bee and wasp removal in short direct answers.
+    required_topics:
+      - Is it safe to stay home
+      - Will they come back
+      - Are honeybees protected
+  - topic: Request bee removal
+    service: bees
+    heading_ids: [a46983bcb3aec739.5, e3a0f7c6e3b233f7.3, efffe5d74ef69b1d.6, 373f2ffe9fe9bef7.3]
+    resolution_brief: Getting help starts with a call or free quote request. Explain how to book and how fast service can start.
+    required_topics:
+      - Free quote
+      - Same-day or fast service

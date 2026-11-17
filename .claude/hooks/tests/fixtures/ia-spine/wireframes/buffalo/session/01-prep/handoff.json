@@ -1,0 +1,28 @@
+{
+  "$schema": "handoff-v1",
+  "id": "da60d654-9748-4785-a5df-61afc4f3319c",
+  "mode": "blueprint",
+  "skill": "arch-create-wireframe",
+  "inputs": {
+    "workspace": "website",
+    "page_plan_path": "/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml",
+    "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/buffalo.md",
+    "competition_report_path": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml",
+    "competitor_marks_path": "/.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml",
+    "business_data_path": "/.spec/shared/business/",
+    "evidence_path": "/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/",
+    "output_path": "/.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/",
+    "navigation_path": "/.spec/workspaces/website/deliverables/architecture/ia/navigation.md",
+    "business_type": "PLB",
+    "business_scope": "LOCAL"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/",
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-buffalo-prep.md"
+  },
+  "blueprint": "local-business-website",
+  "phase": "wireframing-prep",
+  "scope": "prep",
+  "objective": "Prepare the wireframes of this website: build the evidence, write route facts, one unit input per usable read, the unit manifest and batch assignments, and run the prep gate. Write the execution log at log_path.",
+  "route": "prep"
+}

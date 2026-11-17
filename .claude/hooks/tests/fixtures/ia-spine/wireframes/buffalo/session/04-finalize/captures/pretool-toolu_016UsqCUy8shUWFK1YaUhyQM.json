@@ -1,0 +1,17 @@
+{
+  "session_id": "e927f24e-5cf0-4d32-85a2-0e1477eaab3e",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-658183ec-wf-repair-buffalo-RUvgqs-wireframes-buffalo-consumer/e927f24e-5cf0-4d32-85a2-0e1477eaab3e.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "7ad85783-019b-4db3-940b-d221de4a2935",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-create-wireframe",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/finalize.json"
+  },
+  "tool_use_id": "toolu_016UsqCUy8shUWFK1YaUhyQM"
+}

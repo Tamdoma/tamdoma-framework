@@ -1,0 +1,408 @@
+route: /mosquitoes/buffalo-ny
+stem: service-location
+evidence:
+  kind: read
+  read:
+    id: buffalo-new-york-united-states--mosquito-control-near-me
+    query: mosquito control near me
+    place: Buffalo,New York,United States
+  call:
+    use: sections
+    rationale: Five usable page-1 results and ten digests, most of them dedicated mosquito control pages. They agree on breeding sites, treatment options, how the service works, safety, cost and tick add-ons, so the page shape is clear.
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: This page names the pest and says the local team removes it from Buffalo homes and businesses. State the service, the place and the main way to book.
+    word_ceiling: null
+  - section_id: service-intro
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+    required_topics: []
+    resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
+    word_ceiling: null
+  - section_id: signs-of-infestation
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+    required_topics:
+      - topic: Signs of a mosquito problem
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Signs of a mosquito problem
+      - topic: Bites and welts
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Signs of a mosquito problem
+      - topic: Buzzing and swarms
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Signs of a mosquito problem
+      - topic: Live mosquitoes around the yard
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Signs of a mosquito problem
+    resolution_brief: Frequent bites, buzzing and swarms at dusk or dawn mean mosquitoes are breeding nearby. List the signs.
+    word_ceiling: 30
+  - section_id: pest-causes
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+    required_topics:
+      - topic: Mosquito breeding sites
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito breeding sites
+      - topic: Standing water
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito breeding sites
+      - topic: Common causes homeowners can spot
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito breeding sites
+      - topic: Breeding site treatment
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito breeding sites
+      - topic: Local conditions and mosquito season
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Local conditions and mosquito season
+      - topic: Local weather and climate
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Local conditions and mosquito season
+      - topic: When to start treatment
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Local conditions and mosquito season
+    resolution_brief: Standing water in gutters, containers and low spots is where mosquitoes breed. Show homeowners what to look for and how breeding control works.
+    word_ceiling: 90
+  - section_id: pest-risks
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+    required_topics:
+      - topic: Why professional mosquito control matters
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Why professional mosquito control matters
+      - topic: Disease risk including West Nile virus
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Why professional mosquito control matters
+      - topic: Limits of DIY control
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Why professional mosquito control matters
+      - topic: Professional treatment versus municipal spraying
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Professional treatment versus municipal spraying
+      - topic: Street truck spraying limits
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Professional treatment versus municipal spraying
+      - topic: General pest control limits
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Professional treatment versus municipal spraying
+    resolution_brief: Mosquitoes spread diseases like West Nile virus and breed faster than DIY methods can keep up with. Explain the health risks and why professional treatment helps.
+    word_ceiling: 40
+  - section_id: treatment-options
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+    required_topics:
+      - topic: Mosquito treatment options
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito treatment options
+      - topic: Recurring barrier spray
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito treatment options
+      - topic: Natural or all-natural option
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito treatment options
+      - topic: One-time event treatment
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito treatment options
+      - topic: Where the spray is applied
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito treatment options
+    heading_directive: Compare recurring, one-time and natural options.
+    resolution_brief: Options include recurring barrier spray, natural treatments and one-time event service. Explain each option and who it suits.
+    word_ceiling: 60
+  - section_id: process-steps
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+    required_topics:
+      - topic: How mosquito service works
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#How mosquito service works
+      - topic: Inspection
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#How mosquito service works
+      - topic: Treatment visit
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#How mosquito service works
+      - topic: How soon results show and how long they last
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#How mosquito service works
+      - topic: Effect of rain
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#How mosquito service works
+      - topic: Maintenance schedule
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#How mosquito service works
+    heading_directive: Describe a service visit step by step.
+    resolution_brief: A technician inspects the yard, treats resting and breeding areas, and returns on a schedule to keep protection in place. Explain what happens at each visit, how long it lasts and how rain affects it.
+    word_ceiling: 50
+  - section_id: treatment-safety
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+    required_topics:
+      - topic: Treatment safety for family, pets and plants
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Treatment safety for family, pets and plants
+      - topic: Products used
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Treatment safety for family, pets and plants
+      - topic: Pets and kids
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Treatment safety for family, pets and plants
+      - topic: Plants and ponds
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Treatment safety for family, pets and plants
+    resolution_brief: Products are applied to protect people, pets, plants and ponds when used as directed. Explain what is used and any precautions.
+    word_ceiling: 110
+  - section_id: prevention
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+    required_topics: []
+    resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
+    word_ceiling: null
+  - section_id: service-cost
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+    required_topics:
+      - topic: Mosquito control cost
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control cost
+      - topic: Factors affecting price
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control cost
+      - topic: Per-visit versus seasonal pricing
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control cost
+      - topic: Offers and discounts
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Offers and discounts
+      - topic: Seasonal or early sign-up offers
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Offers and discounts
+      - topic: Military or referral discounts
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Offers and discounts
+      - topic: Service bundles
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Offers and discounts
+    resolution_brief: Cost depends on yard size and how often treatment happens. Explain what drives the price and what plans include.
+    word_ceiling: 80
+  - section_id: commercial-service
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+    required_topics:
+      - topic: Residential, commercial and HOA service
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Residential, commercial and HOA service
+      - topic: Homes
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Residential, commercial and HOA service
+      - topic: Commercial properties
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Residential, commercial and HOA service
+      - topic: Homeowners associations
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Residential, commercial and HOA service
+    resolution_brief: Mosquito control is available for homes, businesses and homeowners associations. Say how service works for each.
+    word_ceiling: 40
+  - section_id: trust-signals
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+    required_topics:
+      - topic: Satisfaction guarantee
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Satisfaction guarantee
+      - topic: Free re-treatment
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Satisfaction guarantee
+      - topic: Contract terms
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Satisfaction guarantee
+      - topic: Why choose a local mosquito team
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Why choose a local mosquito team
+      - topic: Local ownership
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Why choose a local mosquito team
+      - topic: Eco-conscious practices
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Why choose a local mosquito team
+      - topic: Consistent results
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Why choose a local mosquito team
+    resolution_brief: If mosquitoes return between visits, the yard is re-treated at no charge. State what the guarantee covers and any contract terms.
+    word_ceiling: 30
+  - section_id: testimonials
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+    required_topics:
+      - topic: Customer reviews
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Customer reviews
+      - topic: Real customer reviews
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Customer reviews
+    resolution_brief: Past customers describe getting their yards back. Show real reviews from mosquito jobs.
+    word_ceiling: 400
+  - section_id: services-grid
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+    required_topics:
+      - topic: Other pests treated
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Other pests treated
+      - topic: Related pest services
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Other pests treated
+      - topic: Pests not treated
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Other pests treated
+      - topic: Tick control add-on
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Tick control add-on
+      - topic: Tick health risks
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Tick control add-on
+      - topic: Tick prevention tips
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Tick control add-on
+      - topic: Bundled mosquito and tick plans
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Tick control add-on
+    resolution_brief: The same team handles other outdoor and household pests. Point to the related services and say which pests are not treated.
+    word_ceiling: 50
+  - section_id: local-area
+    source:
+      kind: client_fact
+      ref: locations/buffalo-ny/geo-areas.md
+    required_topics:
+      - topic: Mosquito service area
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito service area
+      - topic: Areas served
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito service area
+    resolution_brief: Mosquito control is available across Buffalo and nearby communities. Name the areas served.
+    word_ceiling: 40
+  - section_id: faq
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+    required_topics:
+      - topic: Mosquito control questions
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control questions
+      - topic: How often treatment is needed
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control questions
+      - topic: Is it safe
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control questions
+      - topic: Does it work after rain
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control questions
+    resolution_brief: Answer the questions searchers ask most about mosquito control in short direct answers.
+    word_ceiling: 430
+  - section_id: cta-banner
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+    required_topics:
+      - topic: Request a mosquito control quote
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Request a mosquito control quote
+      - topic: Free quote
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Request a mosquito control quote
+      - topic: Scheduling the first visit
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--mosquito-control-near-me#Request a mosquito control quote
+    resolution_brief: Getting started takes a call or free quote request. Explain how to book and what happens next.
+    word_ceiling: 40
+prohibited_topics: []
+prohibited_sections: []
+locks: []

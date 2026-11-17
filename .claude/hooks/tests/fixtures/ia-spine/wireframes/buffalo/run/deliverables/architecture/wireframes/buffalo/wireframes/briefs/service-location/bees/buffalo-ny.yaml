@@ -1,0 +1,299 @@
+route: /bees/buffalo-ny
+stem: service-location
+evidence:
+  kind: read
+  read:
+    id: buffalo-new-york-united-states--bee-removal-near-me
+    query: bee removal near me
+    place: Buffalo,New York,United States
+  call:
+    use: sections
+    rationale: Five usable page-1 results with several dedicated bee and stinging insect pages. They agree on insect types, when to call, nest-targeted removal, cost and local trust, which is enough to shape the page.
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: This page names the pest and says the local team removes it from Buffalo homes and businesses. State the service, the place and the main way to book.
+    word_ceiling: null
+  - section_id: service-intro
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+    required_topics:
+      - topic: Bees and stinging insects removed
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bees and stinging insects removed
+      - topic: Honeybees
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bees and stinging insects removed
+      - topic: Carpenter bees
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bees and stinging insects removed
+      - topic: Wasps, hornets and yellow jackets
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bees and stinging insects removed
+      - topic: How to tell them apart
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bees and stinging insects removed
+    heading_directive: Name each insect type the service handles.
+    resolution_brief: The service handles honeybees, carpenter bees, wasps, hornets and yellow jackets, and each needs a different approach. Help the searcher identify what they have.
+    word_ceiling: 170
+  - section_id: signs-of-infestation
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+    required_topics:
+      - topic: When to call for bee removal
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#When to call for bee removal
+      - topic: Sting and allergy risk
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#When to call for bee removal
+      - topic: Nests in walls or near entries
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#When to call for bee removal
+      - topic: What to do while waiting
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#When to call for bee removal
+    resolution_brief: Call a professional when a nest is near doors, play areas or inside a wall, or when anyone in the home is allergic. Explain the risks and what to do until help arrives.
+    word_ceiling: 200
+  - section_id: pest-causes
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+    required_topics:
+      - topic: Seasonal and local stinging insect patterns
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Seasonal and local stinging insect patterns
+      - topic: Spring and summer activity
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Seasonal and local stinging insect patterns
+      - topic: Older wood-frame homes
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Seasonal and local stinging insect patterns
+    resolution_brief: Stinging insects return each spring and Buffalo's older wood-frame homes give them places to nest. Explain the seasonal pattern and why local homes are vulnerable.
+    word_ceiling: 240
+  - section_id: pest-risks
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+    required_topics:
+      - topic: Benefits of professional bee control
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Benefits of professional bee control
+      - topic: Safety
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Benefits of professional bee control
+      - topic: Complete nest removal
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Benefits of professional bee control
+      - topic: Risks of DIY
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Benefits of professional bee control
+    resolution_brief: Professionals remove nests safely and completely, which DIY attempts often do not. List the benefits over handling it yourself.
+    word_ceiling: 300
+  - section_id: treatment-options
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+    required_topics:
+      - topic: Honeybee colony removal
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Honeybee colony removal
+      - topic: Live colony removal
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Honeybee colony removal
+      - topic: Removal from walls and upper floors
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Honeybee colony removal
+    resolution_brief: Honeybee colonies can be removed from buildings rather than simply killed. Explain how honeybee removal differs from wasp treatment.
+    word_ceiling: 40
+  - section_id: process-steps
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+    required_topics:
+      - topic: Nest and hive removal method
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Nest and hive removal method
+      - topic: Species identification
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Nest and hive removal method
+      - topic: Treating or removing the nest
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Nest and hive removal method
+      - topic: Preventing return
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Nest and hive removal method
+    resolution_brief: Removal targets the nest or hive itself so the insects do not return. Describe the steps from identification to nest removal and follow-up.
+    word_ceiling: 140
+  - section_id: treatment-safety
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+    required_topics: []
+    resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
+    word_ceiling: null
+  - section_id: prevention
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+    required_topics: []
+    resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
+    word_ceiling: null
+  - section_id: service-cost
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+    required_topics:
+      - topic: Bee removal cost
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+      - topic: Factors affecting price
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+      - topic: What the price includes
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+    resolution_brief: Cost depends on the insect, nest size and location. Explain what drives the price and what is included.
+    word_ceiling: 20
+  - section_id: commercial-service
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+    required_topics:
+      - topic: Commercial stinging insect control
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Commercial stinging insect control
+      - topic: Homes and businesses
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Commercial stinging insect control
+      - topic: Property managers
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Commercial stinging insect control
+    resolution_brief: Stinging insect control is available for businesses and managed properties as well as homes. Say how service works for these properties.
+    word_ceiling: 80
+  - section_id: trust-signals
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+    required_topics:
+      - topic: Why choose a local bee removal team
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Why choose a local bee removal team
+      - topic: Local office and experience
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Why choose a local bee removal team
+      - topic: Response time
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Why choose a local bee removal team
+    resolution_brief: A local team responds quickly and knows the area's stinging insects. List the reasons to trust the business, backed by facts.
+    word_ceiling: 40
+  - section_id: testimonials
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+    required_topics:
+      - topic: Customer reviews
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Customer reviews
+      - topic: Real customer reviews
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Customer reviews
+    resolution_brief: Past customers describe how bee problems were solved. Show real reviews from bee and wasp jobs.
+    word_ceiling: 30
+  - section_id: services-grid
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+    required_topics: []
+    resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
+    word_ceiling: null
+  - section_id: local-area
+    source:
+      kind: client_fact
+      ref: locations/buffalo-ny/geo-areas.md
+    required_topics: []
+    resolution_brief: The service reaches this city and the towns and neighbourhoods around it. Name the nearby areas, landmarks and local conditions from the office geo-area records.
+    word_ceiling: null
+  - section_id: faq
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+    required_topics:
+      - topic: Bee removal questions
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal questions
+      - topic: Is it safe to stay home
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal questions
+      - topic: Will they come back
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal questions
+      - topic: Are honeybees protected
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal questions
+    resolution_brief: Answer the questions searchers ask most about bee and wasp removal in short direct answers.
+    word_ceiling: 390
+  - section_id: cta-banner
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+    required_topics:
+      - topic: Request bee removal
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Request bee removal
+      - topic: Free quote
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Request bee removal
+      - topic: Same-day or fast service
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bee-removal-near-me#Request bee removal
+    resolution_brief: Getting help starts with a call or free quote request. Explain how to book and how fast service can start.
+    word_ceiling: 50
+prohibited_topics: []
+prohibited_sections: []
+locks: []

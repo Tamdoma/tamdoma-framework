@@ -1,0 +1,17 @@
+{
+  "session_id": "5363bda0-ec1a-42a9-a61a-95114e7559b2",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-658183ec-wf-repair-ecommerce-Wf5nFl-wireframes-ecommerce-consumer/5363bda0-ec1a-42a9-a61a-95114e7559b2.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "eb3e8b57-7938-4ac5-86d8-7c84382328b6",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-create-wireframe",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/finalize.json"
+  },
+  "tool_use_id": "toolu_01AmQ4VcJN6gHqLjtTh7FvSN"
+}

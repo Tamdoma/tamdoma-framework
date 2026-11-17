@@ -2,7 +2,7 @@
 created: [YYYY-MM-DD]
 skill: arch-create-wireframe
 project: [project-name]
-template-type: [CUSTOM|LOCATION|SERVICE|SERVICE-LOCATION|etc.]
+template-type: [HOME|CUSTOM|LOCATION|SERVICE|SERVICE-LOCATION|etc.]
 status: [draft|review|final]
 ---
 
@@ -20,5 +20,5 @@ status: [draft|review|final]
 ## Notes
 
 - [Why this section order was chosen]
-- [Any deviations from research recommendations]
+- [Any split from the base stem]
 - [Template-specific considerations]

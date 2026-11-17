@@ -1,0 +1,91 @@
+stem: home
+template_type: HOME
+routes:
+  - /
+blocks:
+  - steps
+  - table
+  - faq
+sections:
+  - id: hero
+    source_tier: consensus
+    source_name: "united-states--payroll-services-for-small-business#Payroll service overview"
+    topics:
+      - Payroll service overview
+    resolution_brief: Ledgerline runs payroll for small businesses so owners pay their people on time without doing the math or the filings. State who the service is for and what it takes off the owner's plate.
+  - id: feature-grid
+    source_tier: consensus
+    source_name: "united-states--payroll-services-for-small-business#Fast automated payroll runs"
+    topics:
+      - Fast automated payroll runs
+      - Payroll tax filing and compliance
+      - What is included
+      - Employee self-service
+      - Human support
+      - Payroll reports and dashboard
+    resolution_brief: Payroll runs in a few clicks, taxes are filed for you and real people help when needed. Show the core capabilities an owner gets in one scannable set.
+  - id: process-steps
+    source_tier: consensus
+    source_name: "united-states--payroll-services-for-small-business#Getting started and switching"
+    topics:
+      - Getting started and switching
+    resolution_brief: Getting started takes a few short steps, including a move from another provider. Show the setup sequence and how soon the first payroll can run.
+  - id: integration-grid
+    source_tier: consensus
+    source_name: "united-states--payroll-services-for-small-business#Software integrations"
+    topics:
+      - Software integrations
+      - HR, time tracking and benefits add-ons
+    resolution_brief: Payroll connects to the accounting and time tools the owner already uses, and add-ons extend it. Show which tools connect and which add-ons tie into payroll.
+  - id: pricing-tiers
+    source_tier: rare
+    source_name: "united-states--payroll-services-for-small-business#Payroll pricing"
+    topics:
+      - Payroll pricing
+      - Grows with your business
+    resolution_brief: Pricing is a plain monthly base fee plus a per-person fee with no hidden charges. Show the price structure and how plans step up as the team grows.
+  - id: case-study-cards
+    source_tier: rare
+    source_name: "united-states--payroll-services-for-small-business#Customer results and recognition"
+    topics:
+      - Customer results and recognition
+    resolution_brief: Small business owners report simpler, faster payroll after switching. Back the promise with customer stories, ratings and recognition.
+  - id: resource-listing
+    source_tier: rare
+    source_name: "united-states--payroll-services-for-small-business#Payroll guides and resources"
+    topics:
+      - Payroll guides and resources
+    resolution_brief: Free guides and a product tour help owners learn payroll before they commit. List the guides and demo an owner can open next.
+  - id: faq
+    source_tier: consensus
+    source_name: "united-states--payroll-services-for-small-business#Do I need a payroll service"
+    topics:
+      - Do I need a payroll service
+    resolution_brief: An owner can do payroll alone, but a service saves time and cuts penalty risk even with one employee. Answer the owner's own questions about doing payroll and whether a service pays off.
+  - id: demo-cta
+    source_tier: default
+    source_name: demo-cta
+    topics: []
+    resolution_brief: The next step is to start payroll setup or book a walkthrough. Give the owner one clear action to begin.
+omission_waivers:
+  - section_id: pricing-tiers
+    source_tier: rare
+    source_name: Choosing a payroll provider
+    reason: Only 1 of 4 winning pages holds provider-comparison criteria. The homepage states the offer once, and the solution page answers how to choose.
+    template: HOME
+  - section_id: pricing-tiers
+    source_tier: rare
+    source_name: Solo and micro businesses
+    reason: Only 1 of 4 winning pages addresses one-person businesses. The homepage speaks to small businesses broadly, and the solution page covers paying the owner and a few contractors.
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Industry-specific payroll
+    reason: No winning page (0 of 4) holds industry pay rules. A homepage capability list does not need them.
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Payroll technology partner
+    reason: No winning page (0 of 4) names the platform behind its payroll. The homepage does not need it.
+    template: HOME
+borrowed_bans: []

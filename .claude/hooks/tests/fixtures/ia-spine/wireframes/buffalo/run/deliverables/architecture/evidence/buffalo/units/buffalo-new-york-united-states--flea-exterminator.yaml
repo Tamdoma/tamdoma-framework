@@ -1,0 +1,172 @@
+read:
+  id: buffalo-new-york-united-states--flea-exterminator
+  query: flea exterminator
+  place: Buffalo,New York,United States
+usable_page1: 3
+routes:
+  - /fleas
+  - /fleas/buffalo-ny
+services:
+  - fleas
+locks: []
+card: cards/buffalo-new-york-united-states--flea-exterminator.yaml
+digests:
+  - id: 0d9658bf4877667b
+    headings:
+      - id: 0d9658bf4877667b.1
+        text: "Interior flea pest control and\_treatment"
+        level: 1
+        words: 21
+      - id: 0d9658bf4877667b.2
+        text: Need a flea exterminator?
+        level: 2
+        words: 98
+      - id: 0d9658bf4877667b.3
+        text: Repellent residual dust
+        level: 3
+        words: 50
+      - id: 0d9658bf4877667b.4
+        text: Vacuuming
+        level: 3
+        words: 47
+      - id: 0d9658bf4877667b.5
+        text: Aerosols
+        level: 3
+        words: 45
+      - id: 0d9658bf4877667b.6
+        text: Flea pest control and treatment
+        level: 3
+        words: 43
+      - id: 0d9658bf4877667b.7
+        text: Signs of fleas to look for
+        level: 2
+        words: 26
+      - id: 0d9658bf4877667b.8
+        text: Flea dirt
+        level: 3
+        words: 43
+      - id: 0d9658bf4877667b.9
+        text: Bites
+        level: 3
+        words: 20
+      - id: 0d9658bf4877667b.10
+        text: Pet distress
+        level: 3
+        words: 20
+      - id: 0d9658bf4877667b.11
+        text: Common hiding spots
+        level: 3
+        words: 28
+      - id: 0d9658bf4877667b.12
+        text: The Terminix Difference
+        level: 2
+        words: 58
+      - id: 0d9658bf4877667b.13
+        text: The Terminix Difference
+        level: 2
+        words: 81
+      - id: 0d9658bf4877667b.14
+        text: The Terminix Difference
+        level: 2
+        words: 77
+      - id: 0d9658bf4877667b.15
+        text: Inspection
+        level: 3
+        words: 17
+      - id: 0d9658bf4877667b.16
+        text: Treatment
+        level: 3
+        words: 25
+      - id: 0d9658bf4877667b.17
+        text: Protection
+        level: 3
+        words: 25
+      - id: 0d9658bf4877667b.18
+        text: FAQs about flea control
+        level: 2
+        words: 231
+    excerpt: "Terminix’s interior flea treatments target fleas in your carpets and furniture, breaking the life cycle to help eliminate and prevent\_infestations. Fleas can be aggressive invaders that can quickly turn your home into a source of stress. Terminix interior flea pest control service targets the infest"
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 0f28483d1da39610
+    headings:
+      - id: 0f28483d1da39610.1
+        text: Download Fleas Extermination Pest Preparation PDF
+        level: 2
+        words: 150
+    excerpt: Fleas are small wingless insects, usually red or brown in color. They are skilled at jumping and tend to carry diseases and germs to animals like dogs. They can usually be found in moist and warm areas. Although you normally never feel them, fleas can bite if they land on you. They have a piercing s
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: ce2afb9509404146
+    headings:
+      - id: ce2afb9509404146.1
+        text: How To Get Rid of Fleas
+        level: 1
+        words: 20
+      - id: ce2afb9509404146.2
+        text: Who says Orkin wouldn't hurt a flea...
+        level: 2
+        words: 16
+      - id: ce2afb9509404146.3
+        text: Pets Bringing Fleas into the Home
+        level: 3
+        words: 27
+      - id: ce2afb9509404146.4
+        text: Flea Infested Carpets and Furniture
+        level: 3
+        words: 27
+      - id: ce2afb9509404146.5
+        text: Treatment Plans That Work for You
+        level: 2
+        words: 24
+      - id: ce2afb9509404146.6
+        text: Inspect
+        level: 3
+        words: 31
+      - id: ce2afb9509404146.7
+        text: Diagnose
+        level: 3
+        words: 30
+      - id: ce2afb9509404146.8
+        text: Protect
+        level: 3
+        words: 28
+      - id: ce2afb9509404146.9
+        text: Monitor
+        level: 3
+        words: 28
+      - id: ce2afb9509404146.10
+        text: Report
+        level: 3
+        words: 22
+      - id: ce2afb9509404146.11
+        text: Flea Treatment Plans Tailored To You
+        level: 2
+        words: 14
+      - id: ce2afb9509404146.12
+        text: How To Get Rid of Fleas
+        level: 1
+        words: 56
+      - id: ce2afb9509404146.13
+        text: Your Satisfaction Guaranteed — or Your Money Back
+        level: 3
+        words: 25
+      - id: ce2afb9509404146.14
+        text: Eliminate pests and prevent future problems.
+        level: 2
+        words: 13
+    excerpt: Our targeted flea pest control service combines the most advanced technology and methods available to help take back your home. Let our highly-trained Orkin Pros do the dirty work and enjoy a flea-less home once again. Pets transfer fleas to the beds and furniture where they sleep, so if you're cudd
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true

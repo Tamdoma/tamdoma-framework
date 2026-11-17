@@ -81,7 +81,7 @@ export const responseFile = (dir: string, id: string): string => path.join(dir, 
 const INDEX_SHAPE = object({ id: text, read: text, position: num, mark: text });
 const PARSE_LIST_SHAPE = object({ reads: list(text), pages: list(object({ id: text, url: text })), index: list(INDEX_SHAPE) });
 const HEADING_SHAPE = object({ id: text, text: str, level: num, words: num });
-const DIGEST_SHAPE = object({
+export const DIGEST_SHAPE = object({
   id: text,
   headings: list(HEADING_SHAPE),
   excerpt: str,
@@ -224,7 +224,8 @@ export function digestPage(id: string, file: string, defaults: Defaults): Digest
 
 const unusable = (id: string): Digest => ({ id, headings: [], excerpt: '', flags: { question: false, steps: false, table: false, price: false }, usable: false });
 
-// The newest manifest row per fingerprint (manifest names sort by their UTC stamp).
+// The newest manifest row per fingerprint that carries a fact about the page (manifest names sort by their UTC stamp).
+// A failed row with no task status is an account or transport failure, so it never hides an earlier vendor answer.
 function latestRows(dir: string): Map<string, Out<typeof MANIFEST_SHAPE>['tasks'][number]> {
   const names = readdirSync(dir)
     .filter((name: string) => name.startsWith('manifest-') && name.endsWith('.json'))
@@ -232,7 +233,9 @@ function latestRows(dir: string): Map<string, Out<typeof MANIFEST_SHAPE>['tasks'
   return new Map(
     names.flatMap((name: string) => {
       const file = path.join(dir, name);
-      return MANIFEST_SHAPE(JSON.parse(readFileSync(file, 'utf8')) as Yaml, '', refuse('EVIDENCE_INVALID', file)).tasks.map((row) => [row.fingerprint, row] as const);
+      return MANIFEST_SHAPE(JSON.parse(readFileSync(file, 'utf8')) as Yaml, '', refuse('EVIDENCE_INVALID', file))
+        .tasks.filter((row) => row.state !== 'failed' || row.task_status !== undefined)
+        .map((row) => [row.fingerprint, row] as const);
     })
   );
 }
