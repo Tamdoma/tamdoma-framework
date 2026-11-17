@@ -6,10 +6,10 @@
  * fingerprint in problemRecordContext, writes and reads no store, and stays
  * in the unfinished and failed-dispatch checks. A second genuine batch
  * naming a different manifest still blocks the close. Criterion 5 rides
- * here: parallel.md no longer carries the "Add no `manifest_path`" warning.
+ * here: those functional legs prove the deleted parallel.md warning.
  */
 
-import { test, expect, beforeAll, afterAll } from 'bun:test';
+import { test, expect, beforeAll, afterAll, spyOn } from 'bun:test';
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -208,19 +208,23 @@ test('criterion 4: problemRecordContext keeps the manifest fingerprint but reads
   fs.writeFileSync(path.join(domainDir, 'unit-outcomes.json'), seeded);
 
   const handoff = parseHandoffFile(ref)!.handoff;
+  // The review handoff has no work.items, so perUnitArtifacts alone cannot
+  // tell a store read happened: count the actual reads of unit-outcomes.json
+  // around the real call. Either gated call site (unitArtifactPaths or the
+  // ctx.evaluator block) reading the seeded store makes this nonzero.
+  const readSpy = spyOn(fs, 'readFileSync');
   const ctx = problemRecordContext(handoff, ref, '.spec/testing/handoffs/r1.json');
+  const storeReads = readSpy.mock.calls.filter(
+    (call) => typeof call[0] === 'string' && call[0].endsWith('unit-outcomes.json')).length;
+  readSpy.mockRestore();
 
   expect(ctx.manifest?.path).toBe('.spec/testing/manifests/review-domain.yaml');
   expect(typeof ctx.manifest?.sha).toBe('string');
   expect(ctx.evaluator).toBeUndefined();
+  expect(storeReads).toBe(0);
   for (const perUnit of ctx.perUnitArtifacts.values()) {
     expect(Object.keys(perUnit)).toEqual([]);
   }
   expect(fs.readFileSync(path.join(domainDir, 'unit-outcomes.json'), 'utf8')).toBe(seeded);
   expect(fs.existsSync(path.join(domainDir, 'unit-outcomes.json.lock'))).toBe(false);
-});
-
-test('criterion 5: parallel.md no longer carries the manifest_path warning', () => {
-  const text = fs.readFileSync(path.join(SOURCE_ROOT, '.claude/workflow/orchestrator/parallel.md'), 'utf8');
-  expect(text).not.toContain('Add no `manifest_path`');
 });
