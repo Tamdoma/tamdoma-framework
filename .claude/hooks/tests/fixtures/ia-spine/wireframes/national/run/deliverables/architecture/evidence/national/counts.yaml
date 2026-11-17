@@ -1,0 +1,147 @@
+reads:
+  - read: united-states--payroll-services-for-small-business
+    topics:
+      - topic: What the payroll service handles
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 3
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Running payroll quickly
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Automatic payroll tax filing and compliance
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Getting started and setup
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Pricing and cost
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 4
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Plan options compared
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Human support
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Employee self-service
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Integrations with existing tools
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Growing with the business
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll reporting and dashboard
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Who the service is for
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Do I need a payroll service
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Customer results and trust
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Benefits and HR add-ons
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Time tracking
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll for specific industries
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Resources and guides
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false

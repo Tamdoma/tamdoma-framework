@@ -1,0 +1,28 @@
+{
+  "$schema": "handoff-v1",
+  "id": "49351077-d641-4038-9729-065f8e9d5e22",
+  "mode": "blueprint",
+  "skill": "arch-create-wireframe",
+  "inputs": {
+    "workspace": "website",
+    "page_plan_path": "/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml",
+    "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/ledgerline-payroll.md",
+    "competition_report_path": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml",
+    "competitor_marks_path": "/.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml",
+    "business_data_path": "/.spec/shared/business/",
+    "evidence_path": "/.spec/workspaces/website/deliverables/architecture/evidence/national/",
+    "output_path": "/.spec/workspaces/website/deliverables/architecture/wireframes/national/",
+    "navigation_path": "/.spec/workspaces/website/deliverables/architecture/ia/navigation.md",
+    "business_type": "B2B",
+    "business_scope": "NATIONAL"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/wireframes/national/",
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-national-prep.md"
+  },
+  "blueprint": "national-brand-website",
+  "phase": "wireframing-prep",
+  "scope": "prep",
+  "objective": "Prepare the wireframes of this website: build the evidence, write route facts, one unit input per usable read, the unit manifest and batch assignments, and run the prep gate. Write the execution log at log_path.",
+  "route": "prep"
+}

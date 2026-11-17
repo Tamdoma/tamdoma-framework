@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"meta-batch-slot-1\" and args \"/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "d24f9f37-4e9a-42f7-87d5-ef038cffad1c",
+  "dispatches": [
+    {
+      "session_id": "d24f9f37-4e9a-42f7-87d5-ef038cffad1c",
+      "skill": "meta-batch-slot-1",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json",
+      "tool_use_id": "toolu_01RMwWznAiAxuByxdUjnTKa2",
+      "agent_id": "aebab44698a46e49b",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-11-17T11:29:55.955Z",
+      "stopped_at": "2026-11-17T11:31:00.869Z"
+    }
+  ]
+}

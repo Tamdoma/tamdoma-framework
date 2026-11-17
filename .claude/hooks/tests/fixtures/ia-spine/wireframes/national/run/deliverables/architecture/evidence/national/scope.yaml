@@ -1,0 +1,15 @@
+routes:
+  - route: /
+    page_role: home
+    pages:
+      - home
+    reads:
+      - united-states--payroll-services-for-small-business
+  - route: /solutions/payroll-processing
+    page_role: offering
+    pages:
+      - offering/payroll-processing
+    services:
+      - payroll-processing
+    reads:
+      - united-states--payroll-services-for-small-business

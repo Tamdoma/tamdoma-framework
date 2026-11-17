@@ -1,0 +1,136 @@
+{
+  "status": "RESOLVED",
+  "draft_handoff": {
+    "$schema": "handoff-v1",
+    "id": "49351077-d641-4038-9729-065f8e9d5e22",
+    "mode": "blueprint",
+    "skill": "arch-create-wireframe",
+    "inputs": {
+      "workspace": "website",
+      "page_plan_path": "/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml",
+      "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/ledgerline-payroll.md",
+      "competition_report_path": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml",
+      "competitor_marks_path": "/.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml",
+      "business_data_path": "/.spec/shared/business/",
+      "evidence_path": "/.spec/workspaces/website/deliverables/architecture/evidence/national/",
+      "output_path": "/.spec/workspaces/website/deliverables/architecture/wireframes/national/",
+      "navigation_path": "/.spec/workspaces/website/deliverables/architecture/ia/navigation.md",
+      "business_type": "B2B",
+      "business_scope": "NATIONAL"
+    },
+    "outputs": {
+      "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/wireframes/national/",
+      "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-national-prep.md"
+    },
+    "blueprint": "national-brand-website",
+    "phase": "wireframing-prep",
+    "scope": "prep",
+    "objective": "Prepare the wireframes of this website: build the evidence, write route facts, one unit input per usable read, the unit manifest and batch assignments, and run the prep gate. Write the execution log at log_path.",
+    "route": "prep"
+  },
+  "resolved_fields": [
+    {
+      "key": "workspace",
+      "status": "RESOLVED",
+      "source": "cli_arg",
+      "verification_required": false,
+      "value": "website"
+    },
+    {
+      "key": "page_plan_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml"
+    },
+    {
+      "key": "ia_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/ia/ledgerline-payroll.md"
+    },
+    {
+      "key": "competition_report_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml"
+    },
+    {
+      "key": "competitor_marks_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml"
+    },
+    {
+      "key": "business_data_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/shared/business/"
+    },
+    {
+      "key": "evidence_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/evidence/national/"
+    },
+    {
+      "key": "output_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/wireframes/national/"
+    }
+  ],
+  "ambiguous_fields": [],
+  "missing_fields": [],
+  "verification_actions": [
+    {
+      "key": "page_plan_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "ia_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/ia/ledgerline-payroll.md",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "competition_report_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "competitor_marks_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "business_data_path",
+      "action": "glob",
+      "target": "/.spec/shared/business/",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "evidence_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/evidence/national/",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "output_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/wireframes/national/",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    }
+  ],
+  "orchestrator_next_steps": []
+}

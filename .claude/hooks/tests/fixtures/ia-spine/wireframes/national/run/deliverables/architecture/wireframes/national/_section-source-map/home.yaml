@@ -1,0 +1,92 @@
+stem: home
+template_type: HOME
+routes:
+  - /
+blocks:
+  - steps
+  - faq
+sections:
+  - id: hero
+    source_tier: consensus
+    source_name: united-states--payroll-services-for-small-business#What the payroll service handles
+    topics:
+      - What the payroll service handles
+    resolution_brief: Ledgerline runs payroll for small employers from paying staff to filing payroll taxes. Say what the service covers and who it is built for in one glance.
+  - id: feature-grid
+    source_tier: consensus
+    source_name: united-states--payroll-services-for-small-business#Running payroll quickly
+    topics:
+      - Running payroll quickly
+      - Automatic payroll tax filing and compliance
+      - Employee self-service
+      - Integrations with existing tools
+      - Human support
+    resolution_brief: Payroll takes minutes, taxes file themselves and real people help when needed. Give each core capability a short, scannable answer and leave the detail to the solution page.
+  - id: process-steps
+    source_tier: consensus
+    source_name: united-states--payroll-services-for-small-business#Getting started and setup
+    topics:
+      - Getting started and setup
+    resolution_brief: Getting set up is a short sequence of steps ending in the first payroll run. Show the steps in order and how a switch from another provider works.
+  - id: who-its-for
+    source_tier: rare
+    source_name: united-states--payroll-services-for-small-business#Who the service is for
+    topics:
+      - Who the service is for
+      - Growing with the business
+    resolution_brief: The service fits owners with one employee up to growing small teams in the states it covers. State who qualifies and that the service keeps working as the team grows.
+  - id: trust-signals
+    source_tier: rare
+    source_name: united-states--payroll-services-for-small-business#Customer results and trust
+    topics:
+      - Customer results and trust
+    resolution_brief: Small employers who use Ledgerline get accurate payroll with less stress. Back this with concrete client results and recorded credentials.
+  - id: pricing-overview
+    source_tier: rare
+    source_name: united-states--payroll-services-for-small-business#Pricing and cost
+    topics:
+      - Pricing and cost
+    resolution_brief: Pricing is a published per-employee monthly fee with no hidden charges. Explain how cost is built and what the owner saves compared with doing payroll in-house.
+  - id: faq
+    source_tier: consensus
+    source_name: united-states--payroll-services-for-small-business#Do I need a payroll service
+    topics:
+      - Do I need a payroll service
+    resolution_brief: Owners can run payroll themselves, but a service removes tax errors and saves hours. Answer the questions owners ask before choosing a payroll service.
+  - id: demo-cta
+    source_tier: default
+    source_name: demo-cta
+    topics: []
+    resolution_brief: The next step is to talk to Ledgerline or start setup. Close with one clear action for an owner ready to switch.
+omission_waivers:
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Payroll reporting and dashboard
+    reason: Only one winning page covers reporting. The homepage keeps to the core capabilities, and the solution page hosts reporting in full.
+    template: HOME
+  - section_id: who-its-for
+    source_tier: rare
+    source_name: Payroll for specific industries
+    reason: No winning page covers industry pay rules. The solution page hosts it next to the client's restaurant and construction records, so the homepage leaves it out.
+    template: HOME
+  - section_id: pricing-overview
+    source_tier: rare
+    source_name: Plan options compared
+    reason: The business records hold one per-employee pricing stance and no plan tiers, so a tier comparison would have nothing true to show.
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Benefits and HR add-ons
+    reason: The solution records list payroll processing, payroll tax filing and employee onboarding only. Retirement, health and workers' comp add-ons are not offered.
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Time tracking
+    reason: No winning page covers time tracking, and no business record offers it.
+    template: HOME
+  - section_id: demo-cta
+    source_tier: rare
+    source_name: Resources and guides
+    reason: The site plan has no resource pages or product tour to point to, and only one winning page covers the topic.
+    template: HOME
+borrowed_bans: []

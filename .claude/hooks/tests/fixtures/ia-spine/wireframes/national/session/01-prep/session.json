@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-opus-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"arch-create-wireframe\" and args \"/.spec/workspaces/website/orchestrator/handoffs/prep.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "db9c54cf-6687-4422-bdda-eb903c5e258c",
+  "dispatches": [
+    {
+      "session_id": "db9c54cf-6687-4422-bdda-eb903c5e258c",
+      "skill": "arch-create-wireframe",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/prep.json",
+      "tool_use_id": "toolu_01BoqVSdcPNuQYUK75oC9wwd",
+      "agent_id": "a129f7c6c4714f4e7",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-11-17T11:27:42.603Z",
+      "stopped_at": "2026-11-17T11:29:48.002Z"
+    }
+  ]
+}

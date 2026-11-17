@@ -1,0 +1,144 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-17T11:28:26.785Z",
+  "totals": {
+    "spent": 0,
+    "highest_single_cost": 0,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "url": "https://adp.com/what-we-offer/payroll/payroll-for-1-49-employees"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "e6525a8cbc8ab69b",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-e6525a8cbc8ab69b.json"
+    },
+    {
+      "task": {
+        "url": "https://paychex.com/payroll/small-business-payroll"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "04e0cc053e5bbb08",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-04e0cc053e5bbb08.json"
+    },
+    {
+      "task": {
+        "url": "https://gusto.com/product/payroll"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "efdfd678f64b2eff",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-efdfd678f64b2eff.json"
+    },
+    {
+      "task": {
+        "url": "https://squareup.com/us/en/payroll/small-business"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "0a7f36b66eb75d14",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-0a7f36b66eb75d14.json"
+    },
+    {
+      "task": {
+        "url": "https://quickbooks.intuit.com/payroll/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "4cf791c1f2b1fd6e",
+      "state": "failed",
+      "cost": 0,
+      "attempts": [
+        {
+          "time": "2026-11-17T11:28:27.070Z",
+          "cost": 0,
+          "http_status": 401
+        }
+      ],
+      "http_status": 401,
+      "error": "http 401"
+    },
+    {
+      "task": {
+        "url": "https://paylocity.com/who-we-serve/company-size/small/payroll/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "b226e063dbd6cde2",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo account-wide failure: http 401"
+    },
+    {
+      "task": {
+        "url": "https://surepayroll.com/solutions/small-business"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "d360281cc78b8984",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo account-wide failure: http 401"
+    },
+    {
+      "task": {
+        "url": "https://chase.com/business/banking/payroll"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "9e0ae8fc71746942",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo account-wide failure: http 401"
+    },
+    {
+      "task": {
+        "url": "https://patriotsoftware.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "7ad384e74cd0d094",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo account-wide failure: http 401"
+    },
+    {
+      "task": {
+        "url": "https://bankofamerica.com/smallbusiness/online-banking/payroll/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "8e91393d642d4f36",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo account-wide failure: http 401"
+    },
+    {
+      "task": {
+        "url": "https://onpay.com/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "8048ebef0f3831d7",
+      "state": "skipped",
+      "cost": 0,
+      "attempts": [],
+      "error": "dataforseo account-wide failure: http 401"
+    }
+  ]
+}

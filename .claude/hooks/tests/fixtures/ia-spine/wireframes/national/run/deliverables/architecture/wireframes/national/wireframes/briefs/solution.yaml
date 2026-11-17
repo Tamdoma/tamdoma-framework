@@ -1,0 +1,73 @@
+stem: solution
+template_type: SOLUTION
+routes:
+  - /solutions/payroll-processing
+blocks:
+  - table
+  - steps
+  - faq
+required_sections:
+  - section_id: hero
+    source:
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#What the payroll service handles
+    required_topics: []
+    resolution_brief: Ledgerline payroll processing pays your staff and files your payroll taxes every run. Name what is included and the small employer it serves.
+    word_ceiling: null
+  - section_id: feature-grid
+    source:
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#Running payroll quickly
+    required_topics: []
+    resolution_brief: A payroll run takes minutes, taxes are filed for you and employees serve themselves. Explain each capability in enough depth to answer how it works, including pay schedules, forms filed, what employees can do, which reports exist and how to reach support.
+    word_ceiling: null
+  - section_id: integration-grid
+    source:
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#Integrations with existing tools
+    required_topics: []
+    resolution_brief: Payroll connects to the accounting and business tools the owner already uses. Name the tool categories, accountant access and how data stays in sync.
+    word_ceiling: null
+  - section_id: process-steps
+    source:
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#Getting started and setup
+    required_topics: []
+    resolution_brief: Setup is a short series of steps that ends with the first payroll. Walk through each step and how switching from another provider mid-year works.
+    word_ceiling: null
+  - section_id: who-its-for
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Who the service is for
+    required_topics: []
+    resolution_brief: The service fits small employers from one employee upward in the states it covers. State eligibility and coverage, how the service handles a growing team, and the industry pay rules it supports.
+    word_ceiling: null
+  - section_id: pricing-overview
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Pricing and cost
+    required_topics: []
+    resolution_brief: Payroll processing costs a published per-employee monthly fee with no hidden charges. Explain what drives cost, what is included and whether a contract is required.
+    word_ceiling: null
+  - section_id: trust-signals
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Customer results and trust
+    required_topics: []
+    resolution_brief: Small employers rely on Ledgerline for accurate, on-time payroll. Back this with client results, the accuracy record and recorded credentials.
+    word_ceiling: null
+  - section_id: faq
+    source:
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#Do I need a payroll service
+    required_topics: []
+    resolution_brief: Owners can do payroll themselves, but a service removes tax errors and saves hours each pay period. Answer the questions owners ask before choosing a payroll service.
+    word_ceiling: null
+  - section_id: demo-cta
+    source:
+      kind: default
+      ref: demo-cta
+    required_topics: []
+    resolution_brief: The next step is to talk to Ledgerline or start setup. Close with one clear action for an owner ready to move payroll over.
+    word_ceiling: null
+prohibited_sections: []

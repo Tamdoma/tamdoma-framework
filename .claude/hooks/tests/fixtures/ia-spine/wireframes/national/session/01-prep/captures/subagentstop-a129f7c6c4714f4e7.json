@@ -1,0 +1,18 @@
+{
+  "session_id": "db9c54cf-6687-4422-bdda-eb903c5e258c",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-658183ec-claude-1000--home-ivan--akrogon-worktrees-framework-wireframe-skill-revamp-5a96971c-8bb4-4381-913f-160067e00860-scratchpad-wf-national-9-wireframes-national-consumer/db9c54cf-6687-4422-bdda-eb903c5e258c.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "6058282e-1686-47ec-9bca-ab62501ee1f2",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a129f7c6c4714f4e7",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-658183ec-claude-1000--home-ivan--akrogon-worktrees-framework-wireframe-skill-revamp-5a96971c-8bb4-4381-913f-160067e00860-scratchpad-wf-national-9-wireframes-national-consumer/db9c54cf-6687-4422-bdda-eb903c5e258c/subagents/agent-a129f7c6c4714f4e7.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-national-prep.md",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -1,0 +1,102 @@
+{
+  "duration_api_ms": 210564,
+  "stop_reason": "end_turn",
+  "session_id": "5d146d75-1334-4aa7-b843-fbfa7114873a",
+  "total_cost_usd": 1.3622451999999998,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 22144,
+    "cache_read_input_tokens": 46140,
+    "output_tokens": 738,
+    "output_tokens_details": {
+      "thinking_tokens": 30
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 22144,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 634,
+        "cache_read_input_tokens": 33553,
+        "cache_creation_input_tokens": 1178,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1178
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 36,
+      "outputTokens": 20576,
+      "cacheReadInputTokens": 1371221,
+      "cacheCreationInputTokens": 121981,
+      "webSearchRequests": 0,
+      "costUSD": 1.3622451999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 6117,
+      "cacheCreationEphemeral5mInputTokens": 99837,
+      "cacheCreationEphemeral1hInputTokens": 22144,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "I ran the wireframe finalize step and it finished. Every script exited 0 and the traceability gate passed.\n\nIt built two stem lists (ordered section lists) from one competitor read with 18 topics:\n- **`home`** (`/`) has hero, feature-grid, process-steps, who-its-for, trust-signals, pricing-overview, faq and demo-cta.\n- **`solution`** (`/solutions/payroll-processing`) has the same sections plus integration-grid. It also covers reporting and industry pay rules.\n\nDecisions made during the run:\n- **D1:** Both pages leave out 4 topics: plan comparisons, benefits and HR add-ons, time tracking, and resources. Either the client doesn't offer them, no top-ranking page covers them, or the site plan has no page for them.\n- **D2:** `who-its-for` and `pricing-overview` are new section ids that aren't in the pattern library. `pricing-tiers` wasn't used because the client has no plan tiers.\n- **D3:** The \"not a law firm or CPA firm\" disclosure went into the solution page's `faq`, sourced from `facts/trust.yaml`.\n\nTwo problems in the assembly script. Nothing was changed to fix them:\n- **F1:** Page briefs take each section's instructions from the first topic card in that section (`assemble-wireframes.ts:142`). Stem briefs use the section maps instead. So the two briefs give different instructions for every card-based section.\n- **F2:** `word_ceiling` is null on every section in the stem briefs. Only page briefs have values.\n\nThe log is at `.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-national-finalize.md`. The outputs are under `.spec/workspaces/website/deliverables/architecture/wireframes/national/`.",
+  "ttft_ms": 5187,
+  "type": "result",
+  "duration_ms": 218458,
+  "uuid": "a6bb8854-7189-4674-b71a-bf4f56fb5a08",
+  "ttft_stream_ms": 4199,
+  "time_to_request_ms": 76,
+  "first_content_frame_ms": 4199,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-11-25T10:02:54.606Z"
+}

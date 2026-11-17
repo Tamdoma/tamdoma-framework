@@ -1,0 +1,91 @@
+stem: solution
+template_type: SOLUTION
+routes:
+  - /solutions/payroll-processing
+blocks:
+  - table
+  - steps
+  - faq
+sections:
+  - id: hero
+    source_tier: consensus
+    source_name: united-states--payroll-services-for-small-business#What the payroll service handles
+    topics:
+      - What the payroll service handles
+    resolution_brief: Ledgerline payroll processing pays your staff and files your payroll taxes every run. Name what is included and the small employer it serves.
+  - id: feature-grid
+    source_tier: consensus
+    source_name: united-states--payroll-services-for-small-business#Running payroll quickly
+    topics:
+      - Running payroll quickly
+      - Automatic payroll tax filing and compliance
+      - Employee self-service
+      - Payroll reporting and dashboard
+      - Human support
+    resolution_brief: A payroll run takes minutes, taxes are filed for you and employees serve themselves. Explain each capability in enough depth to answer how it works, including pay schedules, forms filed, what employees can do, which reports exist and how to reach support.
+  - id: integration-grid
+    source_tier: consensus
+    source_name: united-states--payroll-services-for-small-business#Integrations with existing tools
+    topics:
+      - Integrations with existing tools
+    resolution_brief: Payroll connects to the accounting and business tools the owner already uses. Name the tool categories, accountant access and how data stays in sync.
+  - id: process-steps
+    source_tier: consensus
+    source_name: united-states--payroll-services-for-small-business#Getting started and setup
+    topics:
+      - Getting started and setup
+    resolution_brief: Setup is a short series of steps that ends with the first payroll. Walk through each step and how switching from another provider mid-year works.
+  - id: who-its-for
+    source_tier: rare
+    source_name: united-states--payroll-services-for-small-business#Who the service is for
+    topics:
+      - Who the service is for
+      - Growing with the business
+      - Payroll for specific industries
+    resolution_brief: The service fits small employers from one employee upward in the states it covers. State eligibility and coverage, how the service handles a growing team, and the industry pay rules it supports.
+  - id: pricing-overview
+    source_tier: rare
+    source_name: united-states--payroll-services-for-small-business#Pricing and cost
+    topics:
+      - Pricing and cost
+    resolution_brief: Payroll processing costs a published per-employee monthly fee with no hidden charges. Explain what drives cost, what is included and whether a contract is required.
+  - id: trust-signals
+    source_tier: rare
+    source_name: united-states--payroll-services-for-small-business#Customer results and trust
+    topics:
+      - Customer results and trust
+    resolution_brief: Small employers rely on Ledgerline for accurate, on-time payroll. Back this with client results, the accuracy record and recorded credentials.
+  - id: faq
+    source_tier: consensus
+    source_name: united-states--payroll-services-for-small-business#Do I need a payroll service
+    topics:
+      - Do I need a payroll service
+      - Ledgerline Payroll is not a law firm or CPA firm, and nothing on this site is tax or legal advice.
+    resolution_brief: Owners can do payroll themselves, but a service removes tax errors and saves hours each pay period. Answer the questions owners ask before choosing a payroll service.
+  - id: demo-cta
+    source_tier: default
+    source_name: demo-cta
+    topics: []
+    resolution_brief: The next step is to talk to Ledgerline or start setup. Close with one clear action for an owner ready to move payroll over.
+omission_waivers:
+  - section_id: pricing-overview
+    source_tier: rare
+    source_name: Plan options compared
+    reason: The business records hold one per-employee pricing stance and no plan tiers, so a tier comparison would have nothing true to show.
+    template: SOLUTION
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Benefits and HR add-ons
+    reason: The solution records list payroll processing, payroll tax filing and employee onboarding only. Retirement, health and workers' comp add-ons are not offered.
+    template: SOLUTION
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Time tracking
+    reason: No winning page covers time tracking, and no business record offers it.
+    template: SOLUTION
+  - section_id: demo-cta
+    source_tier: rare
+    source_name: Resources and guides
+    reason: The site plan has no resource pages or product tour to point to, and only one winning page covers the topic.
+    template: SOLUTION
+borrowed_bans: []

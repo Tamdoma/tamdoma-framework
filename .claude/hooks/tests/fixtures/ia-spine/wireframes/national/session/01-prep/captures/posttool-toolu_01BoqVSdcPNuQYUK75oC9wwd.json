@@ -1,0 +1,26 @@
+{
+  "session_id": "db9c54cf-6687-4422-bdda-eb903c5e258c",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-658183ec-claude-1000--home-ivan--akrogon-worktrees-framework-wireframe-skill-revamp-5a96971c-8bb4-4381-913f-160067e00860-scratchpad-wf-national-9-wireframes-national-consumer/db9c54cf-6687-4422-bdda-eb903c5e258c.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "6058282e-1686-47ec-9bca-ab62501ee1f2",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-create-wireframe",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/prep.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "arch-create-wireframe",
+    "status": "forked",
+    "agentId": "a129f7c6c4714f4e7",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-national-prep.md",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Edit, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01BoqVSdcPNuQYUK75oC9wwd",
+  "duration_ms": 125322
+}
