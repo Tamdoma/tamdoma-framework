@@ -1,0 +1,108 @@
+id: sanborn-new-york-united-states--rodent-control-near-me
+query: rodent control near me
+place: Sanborn,New York,United States
+uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Sanborn, New York
+status: ok
+read_at: '2026-11-16T23:30:43.863Z'
+pages:
+  - city/sanborn/rodents
+results:
+  - position: 1
+    page: 1
+    host: yelp.com
+    path: /search
+  - position: 2
+    page: 1
+    host: sanborn-ny.fennpestcontrol.com
+    path: /
+  - position: 3
+    page: 1
+    host: mosquitojoe.com
+    path: /locations/new-york/niagara-county/rodent-control/
+  - position: 4
+    page: 1
+    host: orkin.com
+    path: /locations/new-york-ny/niagara-falls-pest-control
+  - position: 5
+    page: 1
+    host: cummingspestsolutions.com
+    path: /contact
+  - position: 6
+    page: 1
+    host: mosquitojoe.com
+    path: /locations/new-york/buffalo/rodent-control/
+  - position: 7
+    page: 1
+    host: certifiedpestsolutionsinc.com
+    path: /locations/niagara-falls
+  - position: 8
+    page: 1
+    host: bbb.org
+    path: /us/ny/buffalo/category/rodent-control
+  - position: 9
+    page: 1
+    host: pestcontrolbuffalony.com
+    path: /niagara-county-border/lockport/
+  - position: 11
+    page: 2
+    host: ecoservepest.com
+    path: /services/rodent-control
+  - position: 12
+    page: 2
+    host: angi.com
+    path: /nearme/mice-exterminator/
+  - position: 13
+    page: 2
+    host: prostarpest.com
+    path: /
+  - position: 14
+    page: 2
+    host: fox-pest.com
+    path: /locations/new-york/buffalo/
+  - position: 15
+    page: 2
+    host: mosquitojoe.com
+    path: /locations/new-york/buffalo/rodent-control/
+  - position: 16
+    page: 2
+    host: orkin.com
+    path: /locations/new-york-ny/buffalo-pest-control
+  - position: 17
+    page: 2
+    host: gernattpestsolutions.com
+    path: /
+  - position: 18
+    page: 2
+    host: youtube.com
+    path: /watch
+  - position: 19
+    page: 2
+    host: buffaloexterminators.com
+    path: /
+  - position: 20
+    page: 2
+    host: townandcountrysolutions.com
+    path: /
+titles:
+  - THE BEST 10 PEST CONTROL NEAR SANBORN, NY 14132
+  - Pest Control in Sanborn, NY | Fenn Pest Control
+  - Rodent Control Services in Niagara County, NY
+  - Pest Control & Exterminators In Niagara Falls, NY
+  - Contact a Pest Control Company in Gasport, Niagara Falls ...
+  - Rodent Control Services in Buffalo, NY
+  - Pest Control Niagara Falls, NY | Certified Professionals
+  - Rodent Control near Buffalo, NY
+  - Pest Control Lockport | Pest & Rat Exterminator
+  - Rodent Control in Western New York | Local Exterminators
+  - Hire the Best Local Mice exterminators Near Me with ...
+  - 'ProStar Pest Services: Pest Control Exterminator in Buffalo, NY'
+  - Buffalo, NY Pest Control & Extermination Services
+  - Rodent Control Services in Buffalo, NY
+  - Pest Control & Exterminators In Buffalo, NY
+  - 'Gernatt Pest Solutions: Buffalo Pest Control, Family-Owned'
+  - Buffalo Exterminatory for pest control in WNY
+  - 'Buffalo Exterminators: Pest Control in Buffalo, NY'
+  - 'Rochester, Syracuse, Buffalo Pest Control: 45 Household Pests'

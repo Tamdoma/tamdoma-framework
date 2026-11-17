@@ -1,0 +1,22 @@
+{
+  "session_id": "abdd2338-e0ea-48a5-9bdc-4460f9124c25",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-open-ia-revamp-competition-read-skill-implementation-evidence-captures-r2-reads-ecommerce-consumer/abdd2338-e0ea-48a5-9bdc-4460f9124c25.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9f3c0bbf-130b-493e-8330-b998bbcb2418",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ad2845c650a26493e",
+  "agent_type": "arch-competition-reader",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "mcp__claude-in-chrome__tabs_context_mcp",
+  "tool_input": {
+    "createIfEmpty": true
+  },
+  "tool_use_id": "toolu_01ERJTQxkTGWB4ekh7vVDUjd",
+  "mcp_server": {
+    "name": "claude-in-chrome",
+    "source": "dynamic"
+  }
+}

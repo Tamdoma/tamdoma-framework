@@ -419,7 +419,7 @@ function collectVerificationGateFindings(root: string): string[] {
 
 export type Effort = 'low' | 'medium' | 'high';
 
-export type ExpectedModel = 'claude-opus-5-5' | 'claude-sonnet-5-5';
+export type ExpectedModel = 'claude-opus-5-5' | 'claude-sonnet-5-5' | 'claude-haiku-5-5';
 
 export type AssignmentBasis =
   | { kind: 'operator-2026-09-23'; decision: 'W2-A' | 'W3/H-A' | 'S-A' | 'W1-A retired notice' }
@@ -458,6 +458,7 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
   'arch-define-entity': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'arch-differentiate-satellite-anatomy': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
   'arch-create-analytics-config': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/skills/arch-create-analytics-config/pin-record.md' } },
+  'arch-extract-competition-data': { model: 'claude-haiku-5-5', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/skills/arch-extract-competition-data/pin-record.md' } },
   'write-research-voc': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'voc-research' } },
   'write-review-copy': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'writer-model Q2-2a' } }
 };

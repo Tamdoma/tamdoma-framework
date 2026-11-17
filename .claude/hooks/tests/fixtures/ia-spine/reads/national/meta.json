@@ -1,0 +1,57 @@
+{
+  "case": "national",
+  "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-reads.ts --case national",
+  "source_revision": "b7b93ac36663b6d2613a87ec895d312db16a7ff9",
+  "recorded_at": "2026-11-16T19:59:38.712Z",
+  "claude_version": "2.1.325 (Claude Code)",
+  "workspace": "website",
+  "blueprint": "national-brand-website",
+  "phase": "competition-research",
+  "skill": "arch-extract-competition-data",
+  "parent_pin": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "child_pin": {
+    "model": "claude-haiku-5-5",
+    "effort": "medium"
+  },
+  "session_id": "afe60221-c458-4ab4-b435-0c5decadaa2f",
+  "model_usage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 357,
+      "cacheReadInputTokens": 46686,
+      "cacheCreationInputTokens": 24291,
+      "webSearchRequests": 0,
+      "costUSD": 0.1054106,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 24291,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-haiku-5-5": {
+      "inputTokens": 2727,
+      "outputTokens": 35022,
+      "cacheReadInputTokens": 1652747,
+      "cacheCreationInputTokens": 130803,
+      "webSearchRequests": 0,
+      "costUSD": 0.05066154499999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 2923,
+      "cacheCreationEphemeral5mInputTokens": 130803,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "total_cost_usd": 0.15607214499999994,
+  "wall_ms": 438430,
+  "google_page_loads": 10
+}

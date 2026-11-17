@@ -1,0 +1,48 @@
+{
+  "status": "RESOLVED",
+  "draft_handoff": {
+    "$schema": "handoff-v1",
+    "id": "e353d140-1222-4d4d-a224-a88797b5a769",
+    "mode": "blueprint",
+    "skill": "arch-extract-competition-data",
+    "inputs": {
+      "workspace": "website",
+      "phrases_path": "/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml"
+    },
+    "outputs": {
+      "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/competition/",
+      "log_path": "/.spec/workspaces/website/logs/architecture/arch-extract-competition-data/2026-11-16-ecommerce-competition-research.md"
+    },
+    "blueprint": "ecommerce-website",
+    "phase": "competition-research",
+    "objective": "Read Google result pages 1 and 2 for every page head term of this e-commerce store website in phrases_path, in the operator's Chrome. Write reads-plan.yaml, reads/ and report.yaml under deliverable_dir and the execution log at log_path.",
+    "route": "ecommerce"
+  },
+  "resolved_fields": [
+    {
+      "key": "workspace",
+      "status": "RESOLVED",
+      "source": "cli_arg",
+      "verification_required": false,
+      "value": "website"
+    },
+    {
+      "key": "phrases_path",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml"
+    }
+  ],
+  "ambiguous_fields": [],
+  "missing_fields": [],
+  "verification_actions": [
+    {
+      "key": "phrases_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml",
+      "reason": "canonical path-backed input must be verified before spawn"
+    }
+  ],
+  "orchestrator_next_steps": []
+}

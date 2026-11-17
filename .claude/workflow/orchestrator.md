@@ -43,7 +43,7 @@ Skills use flat category prefixes. Each prefix maps to a workspace and principle
 
 | Prefix | Category | Workspace Path | Principles | Example Skills |
 |--------|----------|----------------|------------|----------------|
-| arch | architecture | `/.spec/architecture/` | `_principles/principles-arch.md` | arch-create-analytics-config, arch-create-ia, arch-research-keywords |
+| arch | architecture | `/.spec/architecture/` | `_principles/principles-arch.md` | arch-create-analytics-config, arch-create-ia, arch-research-keywords, arch-extract-competition-data |
 | meta | meta | `/.spec/meta/` | `_principles/principles-meta.md` | meta-create-blueprint, meta-create-skill |
 | design | design | `/.spec/design/` | `_principles/principles-design.md` | design-create-design-system, design-create-mockup, design-create-components |
 | dev | development | `/.spec/development/` | `_principles/principles-dev.md` | dev-build-astro |
@@ -71,7 +71,7 @@ All agent-driven web access uses the framework browser path, including inline ph
 3. Tier 3: For document fetches over non-rendered resources, the agent chooses among `WebFetch`, an honest plain HTTP client, and `connectors/browser-automation`.
 4. Tier 4: Treat personal-browser MCP tools, UA-spoofed shell fetches, and direct browser-engine paths as forbidden alternatives for framework work.
 
-Plain HTTP clients remain appropriate for non-rendered resources such as APIs, sitemaps, robots.txt, and raw files when they use an honest client identity. If plain HTTP is blocked or the result depends on rendered page state, escalate to `connectors/browser-automation`; never spoof a browser User-Agent. Personal-tab tools are reserved for explicit operator-directed interaction with the operator's own browser tab, not agent-initiated research, verification, or fetching. A project PreToolUse hook denies `mcp__claude-in-chrome__*` calls carrying an `agent_id` (subagents, skill forks, Agent children) at runtime, while Tier 4 for the main session remains enforced by instruction only.
+Plain HTTP clients remain appropriate for non-rendered resources such as APIs, sitemaps, robots.txt, and raw files when they use an honest client identity. If plain HTTP is blocked or the result depends on rendered page state, escalate to `connectors/browser-automation`; never spoof a browser User-Agent. Personal-tab tools are reserved for explicit operator-directed interaction with the operator's own browser tab, not agent-initiated research, verification, or fetching. A project PreToolUse hook denies `mcp__claude-in-chrome__*` calls carrying an `agent_id` (subagents, skill forks, Agent children) at runtime, while Tier 4 for the main session remains enforced by instruction only. The one subagent exception is the `arch-competition-reader` agent of `arch-extract-competition-data`. A `general-purpose` fork is denied.
 
 ## Runbook Trigger Map
 

@@ -73,7 +73,9 @@ These require no per-issue exception note:
   framework adds no stop, prompt, gate or marker for that path. Subagent
   calls to personal-browser MCP tools (`mcp__claude-in-chrome__*`) are denied
   by the `personal-browser-forbidden` PreToolUse hook, which names
-  `connectors/browser-automation` as the replacement.
+  `connectors/browser-automation` as the replacement. The one exception is
+  the `arch-competition-reader` agent of `arch-extract-competition-data`. A
+  `general-purpose` fork is denied.
 
 ### Documented Exceptions
 
@@ -145,8 +147,9 @@ limited to the enumerated live matchers and fixture-proven classifier shapes:
 - Lifecycle gates keep their earlier priority and may preempt the browser halt.
   Individual rule exceptions retain the engine's warning behavior.
 - `mcp__claude-in-chrome__*` calls carrying `agent_id` are denied
-  (`personal-browser-forbidden`). The main session passes and remains an
-  instruction-only Tier-4 rule.
+  (`personal-browser-forbidden`), except from the `arch-competition-reader`
+  agent of `arch-extract-competition-data`. A `general-purpose` fork is
+  denied. The main session passes and remains an instruction-only Tier-4 rule.
 
 Blocked Skill and Agent invocations emit `browser-path-policy` with
 `connectors/browser-automation` / `browser_packs:` as the replacement.

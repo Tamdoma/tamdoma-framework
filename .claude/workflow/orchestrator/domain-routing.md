@@ -13,6 +13,7 @@ Admin skills are intentionally excluded. They are orchestrator tools, not specia
 | Analytics configuration planning | `arch-create-analytics-config` | tracking plans, GA4 event design, GTM container structure, analytics config artifacts | Use when defining analytics strategy or generating config, not when wiring analytics into site code |
 | Information architecture | `arch-create-ia` | URL hierarchy, page taxonomy, sitemap, navigation structure, page-family inventory | Use for site structure and navigation, not for writing page copy |
 | Keyword research | `arch-research-keywords` | search phrases, keyword volume, head terms per service and place, phrases.yaml | Use before IA; finds search terms, not site structure |
+| Competition reads | `arch-extract-competition-data` | Google result pages 1-2 per page head term, competitor hosts and paths, skipped-read report | Use after keyword research, before IA; reads results, does not judge competitors |
 | Multi-page wireframing | `arch-create-wireframe` | section order, page template structure, section-list artifacts for standard site pages | Use for multi-page website wireframes, not ad landing funnels |
 | Paid landing page wireframing | `arch-design-landing-wireframe` | ad-traffic landing funnel, single-page conversion structure, no-navigation wireframe | Use for campaign landing pages with paid-traffic constraints |
 

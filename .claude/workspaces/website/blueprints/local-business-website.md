@@ -24,6 +24,10 @@ phases:
     skill: arch-research-keywords
     checkpoint: false
     route: default
+  - name: competition-research
+    skill: arch-extract-competition-data
+    checkpoint: false
+    route: default
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true
@@ -349,6 +353,15 @@ End-to-end workflow for creating a website for a local business with physical lo
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
+│              PHASE 1c: COMPETITION RESEARCH                     │
+│  • Skill: arch-extract-competition-data (route: default)        │
+│  • Reads Google pages 1-2 per head term at its place            │
+│  • Runs in the operator's Chrome, one search at a time          │
+│  • No checkpoint                                                │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
 │               PHASE 2: INFORMATION ARCHITECTURE                  │
 │  • Skill: arch-create-ia                                        │
 │  • Creates site structure, URL hierarchy, navigation             │
@@ -555,6 +568,7 @@ content-writing (no checkpoint)
 | `info-gathering` | manual | user | Yes |
 | `info-gathering-research` | write-research-voc | skill | No |
 | `keyword-research` | arch-research-keywords | skill | No |
+| `competition-research` | arch-extract-competition-data | skill | No |
 | `information-architecture` | arch-create-ia | skill | Yes |
 | `wireframing` | arch-create-wireframe | skill | No |
 | `seo-planning` | test-audit-technical-seo | planning | No |
@@ -765,6 +779,30 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`: head terms per service and office place, the homepage term, geo areas per office (no volume, no town phrases or town pages) and page queries
 
 **DataForSEO cost:** The skill calls the paid DataForSEO `keyword-ideas` and `search-volume` commands, so both DataForSEO names must be in the project `.env`. Every call carries `--max-cost` set to `max_cost_usd_per_call` in the skill settings ($1.00). A rerun reuses the saved answers in the run folder at $0. The execution log records the spend.
+
+---
+
+### Phase 1c: Competition Research
+- **YAML:** `competition-research`
+- **Skill:** arch-extract-competition-data
+- **Route:** `default`
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Read who ranks on Google result pages 1 and 2 for each page's head term, city pages at their office or town place, before information architecture
+
+**Input:**
+- `phrases_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml` (from Phase 1k)
+
+**Handoff outputs:**
+- `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/competition/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml`: competitor hosts and paths per page head term and the skipped reads per page
+- `/.spec/workspaces/[workspace]/deliverables/architecture/competition/reads/`: one file per search, results 1-20 as host and path
+
+**Prerequisite:** The operator's Chrome is open, signed in to Google and connected to claude-in-chrome.
+
+**Google reads:** The skill runs Google searches in the operator's Chrome one at a time, so they show in the operator's Google activity. Each city page head term is read at its office or town place. A CAPTCHA stops searching. Saved reads stay, and the report lists the skipped reads per page. The operator starts the `targeted` route to reread only the skipped reads.
 
 ---
 
@@ -1325,6 +1363,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 | 1 | (manual) | user | Operator-supplied or agent-filled files |
 | 1r | write-research-voc | artifact | /.spec/shared/business/voc/research.md |
 | 1k | arch-research-keywords | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml |
+| 1c | arch-extract-competition-data | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml |
 | 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ |
 | 2b | arch-create-wireframe | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/wireframes/ |
 | 2c | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
@@ -1379,8 +1418,19 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 
 **Failure action:** block
 
-### Phase 1k → Phase 2
+### Phase 1k → Phase 1c (Competition Research)
 **Context to pass:**
+- `phrases_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml` (head terms that feed the reads)
+- `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/competition/`
+
+**Validation criteria:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml` exists
+
+**Failure action:** block
+
+### Phase 1c → Phase 2
+**Context to pass:**
+- Competition report at `/.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml` (`competition_report_path`)
 - Search phrases at `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml`
 - Customer quotes at `/.spec/shared/business/voc/research.md`
 - Place facts at `/.spec/shared/business/facts/local.md`
@@ -1392,6 +1442,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 
 **Validation criteria:**
 - `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/phrases.yaml` exists
+- `/.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml` exists
 - `/.spec/shared/business/business/info.md` exists and has business type
 - At least one location or service area defined
 - Goals defined
@@ -1672,6 +1723,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 | Skill | Status | Category | Notes |
 |-------|--------|----------|-------|
 | arch-research-keywords | Exists | architecture | `/.claude/arch-research-keywords/` |
+| arch-extract-competition-data | Exists | architecture | `/.claude/arch-extract-competition-data/` |
 | arch-create-ia | Exists | architecture | `/.claude/arch-create-ia/` |
 | arch-create-wireframe | Exists | architecture | `/.claude/arch-create-wireframe/` |
 | test-audit-technical-seo | Exists | testing | `/.claude/test-audit-technical-seo/` (v2.0.0 with planning mode) |

@@ -13,6 +13,12 @@
       "name": "phrases",
       "mode": "real",
       "provenance": "keyword-research-skill: plan-keywords.ts, cut-ideas.ts, check-groups.ts, build-phrases.ts and merge-office.ts run real on the recorded keyword-ideas and search-volume answers and the recorded term groups of one arch-research-keywords run per route (phrases/<case>/), plus the search-volume recording committed by dataforseo-keyword-commands"
+    },
+    {
+      "n": 3,
+      "name": "reads",
+      "mode": "real",
+      "provenance": "competition-read-skill: plan-reads.ts and report-reads.ts run real on the saved reads and titles of one arch-extract-competition-data run per case (national, ecommerce, buffalo, recorded in that order) in the operator's Chrome (reads/<case>/, recorded by scripts/capture-reads.ts); read scope: per office the office home read plus up to 10 services, no town reads, one office per sitting with a 4-minute office pause; a Buffalo run stopped at a CAPTCHA is kept outside reads/ and resumed on the targeted route (--resume) after the operator solves it; save-page.ts runs on hand-written page outputs for the footer, CAPTCHA and targeted cases"
     }
   ]
 }

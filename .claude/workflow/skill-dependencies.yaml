@@ -81,6 +81,11 @@ input_producers:
     description: Client-side tracking implementation guide for tag deployment
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/client-side-tracking.md
     producer_skill: arch-create-analytics-config
+  competition_report_path:
+    description: Google result hosts and paths per page head term, and the skipped reads per page
+    format: yaml
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml
+    producer_skill: arch-extract-competition-data
   component_library_path:
     description: Design component library HTML and component map JSON
     fallback_option: null

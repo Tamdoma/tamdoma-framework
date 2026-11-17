@@ -1,0 +1,58 @@
+kind: area
+reads:
+  - id: united-states--matcha
+    query: matcha
+    place: United States
+    office: United States
+    pages:
+      - home
+      - offering/matcha
+    urls:
+      p1: https://www.google.com/search?q=matcha&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=matcha&hl=en&gl=US&pws=0&start=10
+  - id: united-states--green-tea
+    query: green tea
+    place: United States
+    office: United States
+    pages:
+      - offering/green-tea
+    urls:
+      p1: https://www.google.com/search?q=green%20tea&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=green%20tea&hl=en&gl=US&pws=0&start=10
+  - id: united-states--earl-gray-black-tea
+    query: earl gray black tea
+    place: United States
+    office: United States
+    pages:
+      - offering/earl-grey
+    urls:
+      p1: https://www.google.com/search?q=earl%20gray%20black%20tea&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=earl%20gray%20black%20tea&hl=en&gl=US&pws=0&start=10
+  - id: united-states--black-tea
+    query: black tea
+    place: United States
+    office: United States
+    pages:
+      - offering/black-tea
+    urls:
+      p1: https://www.google.com/search?q=black%20tea&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=black%20tea&hl=en&gl=US&pws=0&start=10
+  - id: united-states--assam
+    query: assam
+    place: United States
+    office: United States
+    pages:
+      - offering/assam
+    urls:
+      p1: https://www.google.com/search?q=assam&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=assam&hl=en&gl=US&pws=0&start=10
+  - id: united-states--sencha-green-tea
+    query: sencha green tea
+    place: United States
+    office: United States
+    pages:
+      - offering/sencha
+    urls:
+      p1: https://www.google.com/search?q=sencha%20green%20tea&hl=en&gl=US&pws=0
+      p2: https://www.google.com/search?q=sencha%20green%20tea&hl=en&gl=US&pws=0&start=10
+unread: []

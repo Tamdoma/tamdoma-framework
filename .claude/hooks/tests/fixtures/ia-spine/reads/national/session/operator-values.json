@@ -1,0 +1,7 @@
+{
+  "objective": "Read Google result pages 1 and 2 for every page head term of this national brand website in phrases_path, in the operator's Chrome. Write reads-plan.yaml, reads/ and report.yaml under deliverable_dir and the execution log at log_path.",
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/competition/",
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-extract-competition-data/2026-11-16-national-competition-research.md"
+  }
+}

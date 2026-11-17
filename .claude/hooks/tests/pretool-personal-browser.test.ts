@@ -1,5 +1,6 @@
 
 import { spawnSync, type SpawnSyncReturns } from 'child_process';
+import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect } from 'bun:test';
 
@@ -127,4 +128,48 @@ test('a payload naming an event other than PreToolUse never yields an allow', ()
   });
   const result = runHandler(payload);
   assertNeverAllows(result, 'wrong event', /PreToolUse/);
+});
+
+// competition-read-skill criterion 1: the arch-competition-reader agent is the
+// one subagent type that passes; every other caller stays denied.
+const READER = 'arch-competition-reader';
+const RECORDED_BROWSER_INPUT = path.join(
+  __dirname, 'fixtures', 'ia-spine', 'reads', 'buffalo', 'session', 'captures', 'pretool-browser.json'
+);
+
+function assertPasses(result: SpawnSyncReturns<string>, label: string): void {
+  assertTerminated(result, label);
+  expect(result.status, `${label}: ${result.stderr}`).toBe(0);
+  expect(result.stdout.trim() === '', `${label}: no decision output; got ${result.stdout}`).toBe(true);
+}
+
+function assertDenied(result: SpawnSyncReturns<string>, label: string): void {
+  assertTerminated(result, label);
+  expect(result.status, label).toBe(0);
+  expect(decisionFrom(result, label).hookSpecificOutput?.permissionDecision, label).toBe('deny');
+}
+
+function otherCallers(payload: Record<string, unknown>): [string, Record<string, unknown>][] {
+  const { agent_type: _dropped, ...noType } = payload;
+  return [
+    ['general-purpose', { ...payload, agent_type: 'general-purpose' }],
+    ['arch-create-ia', { ...payload, agent_type: 'arch-create-ia' }],
+    ['no agent_type', noType],
+  ];
+}
+
+test('an arch-competition-reader subagent payload passes with no decision (criterion 1)', () => {
+  const payload = JSON.parse(preToolUsePayload({ agent_id: AGENT_ID, agent_type: READER })) as Record<string, unknown>;
+  assertPasses(runHandler(JSON.stringify(payload)), READER);
+  for (const [label, other] of otherCallers(payload)) assertDenied(runHandler(JSON.stringify(other)), label);
+});
+
+test('a recorded arch-competition-reader claude-in-chrome call passes; the same input as general-purpose, another agent type or no agent type is denied (criterion 1)', () => {
+  const recorded = JSON.parse(fs.readFileSync(RECORDED_BROWSER_INPUT, 'utf8')) as Record<string, unknown>;
+  expect(recorded.hook_event_name).toBe('PreToolUse');
+  expect(String(recorded.tool_name).startsWith('mcp__claude-in-chrome__'), String(recorded.tool_name)).toBe(true);
+  expect(typeof recorded.agent_id === 'string' && recorded.agent_id !== '', 'recorded input is a subagent call').toBe(true);
+  expect(recorded.agent_type).toBe(READER);
+  assertPasses(runHandler(JSON.stringify(recorded)), 'recorded reader call');
+  for (const [label, other] of otherCallers(recorded)) assertDenied(runHandler(JSON.stringify(other)), `recorded as ${label}`);
 });

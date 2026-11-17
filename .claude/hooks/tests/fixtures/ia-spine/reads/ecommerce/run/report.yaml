@@ -1,0 +1,42 @@
+kind: area
+built: '2026-11-16T20:09:14.066Z'
+planned: 6
+ok: 6
+failed: 0
+skipped: 0
+unread: 0
+stop: null
+skipped_pages: {}
+unread_pages: {}
+reads:
+  - id: united-states--matcha
+    file: reads/united-states--matcha.yaml
+    status: ok
+    pages:
+      - home
+      - offering/matcha
+  - id: united-states--green-tea
+    file: reads/united-states--green-tea.yaml
+    status: ok
+    pages:
+      - offering/green-tea
+  - id: united-states--earl-gray-black-tea
+    file: reads/united-states--earl-gray-black-tea.yaml
+    status: ok
+    pages:
+      - offering/earl-grey
+  - id: united-states--black-tea
+    file: reads/united-states--black-tea.yaml
+    status: ok
+    pages:
+      - offering/black-tea
+  - id: united-states--assam
+    file: reads/united-states--assam.yaml
+    status: ok
+    pages:
+      - offering/assam
+  - id: united-states--sencha-green-tea
+    file: reads/united-states--sencha-green-tea.yaml
+    status: ok
+    pages:
+      - offering/sencha

@@ -1,0 +1,96 @@
+id: united-states--payroll-tax-filing
+query: payroll tax filing
+place: United States
+kind: area
+location_honored: false
+status: ok
+read_at: '2026-11-16T19:56:36.555Z'
+pages:
+  - offering/payroll-tax-filing
+results:
+  - position: 1
+    page: 1
+    host: irs.gov
+    path: /businesses/small-businesses-self-employed/depositing-and-reporting-employment-taxes
+  - position: 2
+    page: 1
+    host: dol.ny.gov
+    path: /bizserve/ui/prg/filing
+  - position: 3
+    page: 1
+    host: adp.com
+    path: /resources/articles-and-insights/articles/s/small-business-payroll-taxes
+  - position: 4
+    page: 1
+    host: irs.gov
+    path: /businesses/small-businesses-self-employed/employment-taxes
+  - position: 5
+    page: 1
+    host: paychex.com
+    path: /tax-services
+  - position: 6
+    page: 1
+    host: wolterskluwer.com
+    path: /en/expert-insights/understanding-payroll-tax-payment-and-filing-requirements
+  - position: 7
+    page: 1
+    host: uschamber.com
+    path: /co/run/finance/how-to-file-payroll-taxes
+  - position: 8
+    page: 1
+    host: tax.ny.gov
+    path: /bus/wt/file_methods.htm
+  - position: 11
+    page: 2
+    host: irs.gov
+    path: /newsroom/filing-payroll-taxes-electronically-is-a-smart-business-move
+  - position: 12
+    page: 2
+    host: paycom.com
+    path: /resources/blog/how-to-calculate-payroll-taxes/
+  - position: 13
+    page: 2
+    host: youtube.com
+    path: /watch
+  - position: 14
+    page: 2
+    host: paychex.com
+    path: /articles/payroll-taxes/employers-guide-to-payroll-taxes
+  - position: 15
+    page: 2
+    host: www1.state.nj.us
+    path: /TYTR_BusinessFilings/jsp/common/Login.jsp
+  - position: 16
+    page: 2
+    host: paychex.com
+    path: /video/employer-payroll-taxes
+  - position: 17
+    page: 2
+    host: ssa.gov
+    path: /employer/
+  - position: 18
+    page: 2
+    host: tax.thomsonreuters.com
+    path: /news/after-the-midterms-payroll-turns-to-year-end-tax-changes-and-2027-compliance/
+  - position: 19
+    page: 2
+    host: irs.gov
+    path: /businesses/small-businesses-self-employed/employment-tax-due-dates
+titles:
+  - Depositing and reporting employment taxes
+  - Filing Returns and Paying Contributions | Department of Labor
+  - Small Business Payroll Taxes For Employers & Employees
+  - Employment taxes | Internal Revenue Service
+  - Automatic Payroll Tax Filing Services
+  - Understanding Payroll Tax Payment and Filing Requirements
+  - 'How to File Payroll Taxes: Everything You Need to Know'
+  - Withholding tax filing methods - Tax.NY.gov
+  - Filing payroll taxes electronically is a smart business move
+  - 'Employer Payroll Tax Guide: Calculations & Filing'
+  - A Quick Guide to Payroll Tax Filings!
+  - The Employer's Guide to Payroll Taxes
+  - Payroll Taxes and Wage Withholding Login
+  - 'Video: Employer Payroll Taxes Explained'
+  - Employer W-2 Filing Instructions & Information
+  - After the midterms, payroll turns to year-end tax changes ...
+  - Employment tax due dates | Internal Revenue Service

@@ -15,6 +15,12 @@ max_cost_usd_per_call:
 read_services_per_office:
   value: 10
   source: read-scope F4; the office home read is not counted.
+google_load_pause_seconds:
+  value: 30
+  source: approvals/n13.md (operator "O1, slow down"), set by operator "retry now, let's do 30 second between searches".
+office_pause_seconds:
+  value: 240
+  source: read-scope F5, operator round 3 '5 mins, tops'; the pause before the first load of a new office
 merge_bands:
   value:
     merge_min_shared: 3

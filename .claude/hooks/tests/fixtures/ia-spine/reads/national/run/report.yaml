@@ -1,0 +1,37 @@
+kind: area
+built: '2026-11-16T19:59:26.713Z'
+planned: 5
+ok: 5
+failed: 0
+skipped: 0
+unread: 0
+stop: null
+skipped_pages: {}
+unread_pages: {}
+reads:
+  - id: united-states--payroll-services-for-small-business
+    file: reads/united-states--payroll-services-for-small-business.yaml
+    status: ok
+    pages:
+      - home
+      - offering/payroll-processing
+  - id: united-states--employee-onboarding
+    file: reads/united-states--employee-onboarding.yaml
+    status: ok
+    pages:
+      - offering/employee-onboarding
+  - id: united-states--payroll-tax-filing
+    file: reads/united-states--payroll-tax-filing.yaml
+    status: ok
+    pages:
+      - offering/payroll-tax-filing
+  - id: united-states--construction-payroll-services
+    file: reads/united-states--construction-payroll-services.yaml
+    status: ok
+    pages:
+      - offering/construction-contractors
+  - id: united-states--payroll-processing-for-restaurants
+    file: reads/united-states--payroll-processing-for-restaurants.yaml
+    status: ok
+    pages:
+      - offering/restaurants
