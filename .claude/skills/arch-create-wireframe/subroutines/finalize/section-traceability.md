@@ -44,8 +44,8 @@ Failing codes:
 
 | Code | Fails when |
 |---|---|
-| `UNADDRESSED_LOCK` | A page lock is neither hosted nor dropped with backing: the counts mark it punished, a `client_fact` waiver for a not-offered lock, or an operator `prohibited_sections` entry for its section. |
-| `SOURCE_UNRESOLVED` | A section or `required_topics` source does not resolve (`kit/contracts.md` §Source Tiers), or a sidecar `borrowed_bans[i]` pick is not a borrow candidate (`kit/contracts.md` §Facts-Only Briefs). |
+| `UNADDRESSED_LOCK` | A page lock is neither hosted nor dropped with backing: a `lock` waiver naming the key, the page's read, the four counts and a reason for a dropped punished lock (never the share), a `client_fact` waiver for a not-offered lock, or an operator `prohibited_sections` entry for its section. |
+| `SOURCE_UNRESOLVED` | A section or `required_topics` source does not resolve (`kit/contracts.md` §Source Tiers), or a sidecar `borrowed_bans[i]` pick is not a borrow candidate or a `punished_bans[i]` pick or `prohibited_topics` punished entry names no counts row or a blank rationale (`kit/contracts.md` §Facts-Only Briefs). |
 | `ROUTE_STEM_MISSING` | A route-facts route is in no stem. |
 | `ROUTE_STEM_AMBIGUOUS` | A route is in two or more stems. |
 | `CARD_TOPIC_UNMAPPED` | A card topic of a read used by a stem's pages is in no section's `topics` and has no `consensus` or `rare` waiver. Lock keys are outside this rule. |

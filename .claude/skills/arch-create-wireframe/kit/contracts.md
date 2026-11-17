@@ -146,6 +146,10 @@ borrowed_bans:                  # [] when none
   - route: <captcha_skipped or unread route of the stem>
     topic: <topic of a BORROW_CANDIDATE line for that route>
     rationale: <text>
+punished_bans:                  # optional, own-read pages only
+  - route: <own-read route of the stem>
+    topic: <topic of an E/counts.yaml row of the page's read>
+    rationale: <text>
 omission_waivers:
   - section_id: <section id>
     source_tier: <tier>
@@ -172,12 +176,12 @@ A section hosts a topic or lock when its `topics` lists the exact text.
 
 ## Locks
 
-A lock's topic text is its key exactly. A lock is offered when the key, with category suffixes stripped, holds an offering's record name or alias as a word (`lockOffered`, shared by prep, assembly and the gate). Outcomes, set by `assemble-wireframes.ts`:
+A lock's topic text is its key exactly. A lock is offered when the key, with category suffixes stripped, holds an offering's record name or alias as a word (`lockOffered`, shared by prep, assembly and the gate). The punished drop is a finalize decision the sidecar records; `assemble-wireframes.ts` writes the other outcomes:
 
 | Case | Page brief lock | Sidecar waiver |
 |---|---|---|
 | Not offered | `{key, dropped: {reason: not_offered}}`, log `LOCK_NOT_OFFERED <route> <key>` | `source_tier: client_fact`, `source_name: <key>`, `ref: <offerings folder>/` (`services/` on local) |
-| Punished for the read | `{key, dropped: {reason: punished}}` | `source_tier: lock`, `read`, the four counts from `E/counts.yaml` |
+| Punished for the read | `{key, dropped: {reason: punished}}`, written when a `lock`-tier `omission_waivers` entry names the key, the page's read and the four counts | `source_tier: lock`, `source_name: <key>`, `read` = the page's read, the four counts from `E/counts.yaml`; this waiver IS the drop |
 | Host section prohibited by overrides | `{key, dropped: {reason: operator, section_id}}` | none |
 | Else | `{key, section_id}` | none |
 
@@ -246,7 +250,7 @@ source: <ref>
 counts: {usable_page1, usable_page2, winners_with, page2_with} | {banning_pages, read_pages}   # evidence reasons only
 reads: [<read id>, ...]         # evidence reasons only
 borrowed: true                  # borrowed bans only
-rationale: <text>               # borrowed bans only
+rationale: <text>               # borrowed bans and punished_bans picks only
 ```
 
 A section hosting several topics keeps their entries in sidecar order and takes `heading_directive` from the first. A page brief carries exactly the sections of its stem. Assembly prints `CHANGED <route>` for every existing brief whose content changed and `NEW <route>` for a new one.
@@ -259,13 +263,15 @@ A read page whose card `call.use` is `facts_only` keeps `evidence: {kind: read, 
 
 Borrowed bans come from sidecar `borrowed_bans`. `borrow-candidates.ts --evidence E` prints `BORROW_CANDIDATE <route> <topic> <banning_pages>/<read_pages> <reads>`, reads sorted and joined by `,`, for each `captcha_skipped` or `unread` page and each topic `E/counts.yaml` marks `punished` for at least one own-read page of the same stem. The finalize model picks the topics a page should not cover from its candidate lines and records a rationale for each. No share threshold applies. Assembly writes each pick into that page's `prohibited_topics` as `{topic, reason: punished, source: counts.yaml#<reads>, counts: {banning_pages, read_pages}, reads, borrowed: true, rationale}` and prints `BORROWED_BAN <route> <topic> <n>/<m>`. A pick that is not a candidate stops assembly, and the gate fails it as `SOURCE_UNRESOLVED` on `borrowed_bans[i]`.
 
+Punished bans come from sidecar `punished_bans`, which lists the topics a stem's own-read pages should not cover as `{route, topic, rationale}`, picked from `E/counts.yaml` rows of the page's read, skipping lock keys and topics `W/overrides.yaml` bans or requires on the stem. Assembly writes each pick into that page's `prohibited_topics` as `{topic, reason: punished, source: counts.yaml#<read>, counts: {usable_page1, usable_page2, winners_with, page2_with}, reads: [<read>], rationale}` and prints `PUNISHED_BAN <route> <topic>`. A pick naming no counts row of the page's read, a lock key, an operator-banned or -required topic, a route the stem does not hold or a blank rationale stops assembly, and the gate fails it as `SOURCE_UNRESOLVED` on `punished_bans[i]`; a `prohibited_topics` punished entry naming no `<read>#<topic>` counts row or a blank `rationale` fails the same way.
+
 ## Omission Waivers
 
 Waivers are omission only. They clear a card topic or lock that the stem does not host. They never back an emitted section.
 
 - Card topic: `source_tier` `consensus` or `rare`, `source_name` = the topic text.
 - Not-offered lock: `source_tier: client_fact`, `source_name` = the key, `ref`.
-- Punished lock: `source_tier: lock`, `source_name` = the key, `read`, the four counts.
+- Punished lock: `source_tier: lock`, `source_name` = the key, `read` = the page's read, the four counts, non-blank `reason`.
 
 `finalize/wireframe-merge` promotes validated waivers into `_wireframe-notes.md`.
 
