@@ -1,0 +1,12 @@
+{
+  "sections": {
+    "form": {
+      "sectionId": "form",
+      "parseStatus": "structured",
+      "component": "comp-section-form",
+      "heading": "Get a quote",
+      "action": "shopify-cart-add",
+      "submitLabel": "Send"
+    }
+  }
+}

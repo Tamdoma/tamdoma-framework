@@ -1,8 +1,18 @@
 {
   "description": "#165 anchor comments: before carries comment text instead of the paragraph (prose literal, no scheme finding, plus unbound paragraph); after carries the paragraph and no comment (pass). Comments need no binding.",
   "runs": [
-    { "data": "data/before.json", "log": "log.md", "expectStatus": "fail",
-      "expectIncludes": ["plumbing intro unbound-unit intro#paragraph-1"], "expectCount": 1 },
-    { "data": "data/after.json", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data/before.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": [
+        "plumbing intro unbound-unit intro#paragraph-1"
+      ]
+    },
+    {
+      "data": "data/after.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

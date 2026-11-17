@@ -1,0 +1,8 @@
+{
+  "components": {
+    "comp-section-trust": {
+      "astroComponent": "components/comp-section-trust.astro",
+      "status": "matched"
+    }
+  }
+}

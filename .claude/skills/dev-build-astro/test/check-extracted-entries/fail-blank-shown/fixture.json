@@ -1,7 +1,17 @@
 {
   "description": "Blank shown value: emptied shown body fails blank-shown and leaves the paragraph unbound.",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
-      "expectIncludes": ["plumbing intro blank-shown body", "plumbing intro unbound-unit intro#paragraph-1"], "expectCount": 2 }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "plumbing intro blank-shown body"
+      ],
+      "expectCount": 1,
+      "expectEvidence": [
+        "unbound-unit intro#paragraph-1"
+      ]
+    }
   ]
 }

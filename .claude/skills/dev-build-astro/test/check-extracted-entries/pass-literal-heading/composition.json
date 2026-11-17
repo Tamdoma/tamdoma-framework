@@ -1,0 +1,20 @@
+{
+  "$schema": "composition-v1",
+  "page": "/services/plumbing/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-trust",
+      "content_source": "trust",
+      "binding": {
+        "consumer_id": "trust",
+        "sources": ["trust"],
+        "component": "comp-section-trust",
+        "props": {
+          "heading": { "literal": "Kupnja kod nas" }
+        },
+        "shown": ["heading", "body"]
+      }
+    }
+  ]
+}

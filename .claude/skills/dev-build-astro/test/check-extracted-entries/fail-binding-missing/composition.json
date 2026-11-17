@@ -1,0 +1,11 @@
+{
+  "$schema": "composition-v1",
+  "page": "/services/plumbing/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-body",
+      "content_source": "body"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "trust": {
+      "sectionId": "trust",
+      "parseStatus": "structured",
+      "component": "comp-section-trust",
+      "heading": "Kupnja kod nas",
+      "body": "Free shipping over 50 EUR."
+    }
+  }
+}

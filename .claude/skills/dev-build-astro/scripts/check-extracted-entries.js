@@ -14,9 +14,10 @@
  * extraction contract is the page-assembly prose wrapper — the data file
  * carries `meta` and `content` (writer markdown for `md()`). Missing data
  * yields missing-unit, a missing `content` key props-misfit, blank content
- * blank-shown, uncovered writer units unbound-unit and dead link targets
- * unresolved-ref; nothing in the secondary contract halts the run. A unit
- * with no composition file outside the set still halts INVALID_INPUT.
+ * blank-shown, dead link targets unresolved-ref and uncovered writer units
+ * printed as EVIDENCE lines; nothing in the secondary contract halts the
+ * run. A unit with no composition file outside the set still halts
+ * INVALID_INPUT.
  *
  * --component-root binds the component root a matched map entry's
  * astroComponent resolves under (the project's src/components, or
@@ -32,7 +33,10 @@
  * as rendered), and calls checkBinding with producer dev-extract-batch.
  * Scalar-only props pass as {literal} for Props-type, blank-shown, and CTA
  * checks. Shared-source sections collapse to one H3 slice ref when every
- * matched unit sits under one H3.
+ * matched unit sits under one H3. Literal prop values judge by shape — a
+ * path, scheme, anchor or asset name is a declared target, every other
+ * string is a literal — never by prop name, so an action hook like
+ * shopify-cart-add is not a link.
  *
  * Grouping rules inside one entry object: a price part certifies only with
  * its row service, a caption only with its partner image, a link only with
@@ -42,8 +46,11 @@
  *
  * Coverage is audited from direct value matches (headings never emit refs,
  * so nothing is expansion-masked); checkBinding's unbound-unit findings are
- * replaced by this audit. Relations, N:1, Props, blank, CTA, and ref rules
- * come from checkBinding unchanged.
+ * replaced by this audit. Every unbound-unit result — from this audit, from
+ * checkSecondaryUnit, or from any other caller — prints as an EVIDENCE line
+ * that never counts toward the exit code; the finalize model reads it and
+ * records its per-page coverage choice (finalize/coverage.md). Relations,
+ * N:1, Props, blank, CTA, and ref rules come from checkBinding unchanged.
  *
  * A manifest unit with no data file, or absent from the log frontmatter
  * units[] (read via the shared log-facts reader, body ignored), yields a
@@ -68,7 +75,7 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
-const { buildInventory, checkBinding, isLandingCopyMarkdown, EXTERNAL_SCHEME } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
+const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { FIELD_ROLES_BY_ROLE, declaredSectionRoles } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
@@ -256,7 +263,6 @@ function fieldRolesOf(section) {
 // rule so SectionImage fields and hrefs behave the same nested as top-level.
 const MEDIA_LEAF = /^(media_path|mediaPath|src|image|photo|poster)$/i;
 const TARGET_LEAF = /href$/i;
-const ACTION_LEAF = /^action$/i;
 function leafRoleOf(leafPath, path, roles) {
   const normalized = path.replace(/\[\d+\]/g, '[]');
   const declared = roles !== null ? roles.get(normalized) : undefined;
@@ -264,7 +270,7 @@ function leafRoleOf(leafPath, path, roles) {
   const leaf = leafPath.slice(leafPath.lastIndexOf('.') + 1).replace(/\[\d+\]/g, '');
   if (leaf === 'url' && roles.get(normalized.replace(/\.url$/, '.media_path')) === 'asset') return 'asset';
   if (MEDIA_LEAF.test(leaf)) return 'asset';
-  if (TARGET_LEAF.test(leaf) || ACTION_LEAF.test(leaf)) return 'link';
+  if (TARGET_LEAF.test(leaf)) return 'link';
   return 'copy';
 }
 
@@ -321,6 +327,7 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     component: section.component,
     props: {},
     shown: section.binding && Array.isArray(section.binding.shown) ? [...section.binding.shown] : [],
+    outside: section.binding && section.binding.outside !== undefined ? section.binding.outside : undefined,
   };
   const direct = new Set();
   const roles = fieldRolesOf(section);
@@ -680,7 +687,7 @@ function checkLeafTargets(entry, roles, routes, assetRoot, report, cons) {
       }
       continue;
     }
-    if (role === 'link' || TARGET_LEAF.test(leaf) || ACTION_LEAF.test(leaf) ||
+    if (role === 'link' || TARGET_LEAF.test(leaf) ||
         (roles.get(vocabPath) !== 'copy' && (/^[/.#]/.test(value.trim()) ||
           EXTERNAL_SCHEME.test(value.trim()) ||
           /\.(png|jpe?g|gif|webp|avif|svg|mp4|webm|mov|pdf|ico)$/i.test(value.trim())))) {
@@ -1034,10 +1041,19 @@ function main() {
     }
   }
 
-  for (const finding of findings) {
-    console.log([finding.unit_id, finding.consumer_id, finding.kind, finding.source_ref, finding.producer].join(' '));
+  if (args['coverage-log']) {
+    const errors = checkCoverageChoices(fs.readFileSync(args['coverage-log'], 'utf8'),
+      findings.filter((finding) => finding.kind === 'unbound-unit').map((finding) => ({ page: finding.unit_id, target: finding.source_ref })));
+    if (errors.length > 0) halt('INVALID_COVERAGE_CHOICE', errors.join('; '));
   }
-  process.exit(findings.length > 0 ? 1 : 0);
+
+  for (const finding of findings) {
+    const line = [finding.unit_id, finding.consumer_id, finding.kind, finding.source_ref, finding.producer].join(' ');
+    // Unmatched writer units are printed evidence for the model, never a
+    // blocking finding (extraction-coverage-evidence, #644).
+    console.log(finding.kind === 'unbound-unit' ? 'EVIDENCE ' + line : line);
+  }
+  process.exit(findings.some((finding) => finding.kind !== 'unbound-unit') ? 1 : 0);
 }
 
 main();

@@ -1,8 +1,18 @@
 {
   "description": "#165 hero by declared role: before guesses the hero from the page H1 and misplaces intro content under it (hero source unbound); after binds the declared hero source (pass).",
   "runs": [
-    { "data": "data/before.json", "log": "log.md", "expectStatus": "fail",
-      "expectIncludes": ["plumbing hero unbound-unit hero#same-week-service"], "expectCount": 1 },
-    { "data": "data/after.json", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data/before.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": [
+        "plumbing hero unbound-unit hero#same-week-service"
+      ]
+    },
+    {
+      "data": "data/after.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

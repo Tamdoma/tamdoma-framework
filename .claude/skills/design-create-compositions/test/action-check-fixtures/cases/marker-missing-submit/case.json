@@ -3,8 +3,7 @@
   "ia": null,
   "flags": {},
   "expectFindings": [
-    "page1 form blank-shown submitLabel design-create-compositions",
-    "page1 form unresolved-ref action=formspark design-create-compositions"
+    "page1 form blank-shown submitLabel design-create-compositions"
   ],
   "expectUnverified": [
     "UNVERIFIED page1 form delivery-unverified formspark"

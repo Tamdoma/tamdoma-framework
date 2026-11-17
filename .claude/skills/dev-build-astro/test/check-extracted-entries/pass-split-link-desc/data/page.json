@@ -1,0 +1,14 @@
+{
+  "sections": {
+    "nav": {
+      "sectionId": "nav",
+      "parseStatus": "structured",
+      "component": "comp-section-nav",
+      "heading": "Subcategories",
+      "links": [
+        { "label": "Kasumi stones", "href": "/whetstones/kasumi/", "description": "Japanese sharpening stones." },
+        { "label": "All whetstones", "href": "/whetstones/", "description": "the full range." }
+      ]
+    }
+  }
+}

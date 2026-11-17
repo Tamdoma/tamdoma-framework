@@ -1,8 +1,18 @@
 {
   "description": "#165 H1 never subheadline: before duplicates the page H1 as the subheadline and drops the hero source (unbound-unit); after feeds H1 to heading only (pass).",
   "runs": [
-    { "data": "data/before.json", "log": "log.md", "expectStatus": "fail",
-      "expectIncludes": ["plumbing hero unbound-unit hero#same-week-appointments"], "expectCount": 1 },
-    { "data": "data/after.json", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data/before.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": [
+        "plumbing hero unbound-unit hero#same-week-appointments"
+      ]
+    },
+    {
+      "data": "data/after.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

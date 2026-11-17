@@ -359,9 +359,17 @@ Rules:
 
 1. For template compositions the check runs once per `pages[]` member — the same `binding` is applied against each member page's own writer source inventory, so a blank `shown` prop fails on that page only.
 2. A conditional section absent on a page is skipped for that page.
-3. Each finding line names `page`, `consumerId`, `rule`, `target`, `producer`. Rules: `unbound-unit`, `broken-relation`, `n1-unresolved`, `binding-invalid`, `props-misfit`, `blank-shown`, `unresolved-ref`, plus the CLI-emitted `binding-missing`, `props-unavailable` and `error`. `binding-invalid` fires when the binding's consumer ID, component or ordered sources disagree with the normalized section authority, or when a ref (or ref-list element) points at a source outside `binding.sources`. `props-unavailable` fires when a `matched` component-map entry is unreadable — no bound component root, an empty `astroComponent`, a missing path, a directory, an unparseable file, or an `interface Props` yielding no props — as `<component>:unreadable`; a declared Props contract never silently disables. In landing-copy files (the `write-draft-landing-copy` contract's `Landing Page Copy:` title) `##` and `###` headings are structural labels, not required copy units. Findings route to `design-create-compositions`.
+3. Each finding line names `page`, `consumerId`, `rule`, `target`, `producer`. Rules: `broken-relation`, `n1-unresolved`, `binding-invalid`, `props-misfit`, `blank-shown`, `unresolved-ref`, plus the CLI-emitted `binding-missing`, `props-unavailable` and `error`. `binding-invalid` fires when the binding's consumer ID, component or ordered sources disagree with the normalized section authority, when a ref (or ref-list element) points at a source outside `binding.sources`, or when a `binding.outside` declaration is malformed (not an object map of prop -> non-blank producer name). `props-unavailable` fires when a `matched` component-map entry is unreadable — no bound component root, an empty `astroComponent`, a missing path, a directory, an unparseable file, or an `interface Props` yielding no props — as `<component>:unreadable`; a declared Props contract never silently disables. In landing-copy files (the `write-draft-landing-copy` contract's `Landing Page Copy:` title) `##` and `###` headings are structural labels, not required copy units. Findings route to `design-create-compositions`. Writer units no binding claims print as `EVIDENCE <page> <consumerId> unbound-unit <target> <producer>` — a record for the report, never a finding.
 
-Any finding -> **HALT** listing every finding line. Findings are never HALT-skipped silently.
+Any finding -> **HALT** listing every finding line. `EVIDENCE` lines never halt. Read them and decide per page whether required content is missing. Record each page's choice, reason and evidence targets in `_composition-notes.md`:
+
+```
+EVIDENCE-CHOICE <page> choice=<kept|missing> reason=<why> evidence=<comma-separated targets>
+```
+
+`kept` means the composition carries the content the page needs. For `missing`, repair the composition and rerun the check before completing validation, then update the record with the current choice and evidence. Carry the evidence lines into the report regardless of the choice. Findings are never HALT-skipped silently.
+
+After writing the records, rerun each Gate 12 command with `--coverage-log <output_path>/_composition-notes.md`. This validates record presence, allowed keys and choice states, nonblank reasons and evidence references for that command’s pages with evidence. Repair any record errors before completing validation. It never judges the choice or the reason’s wording.
 
 ### Gate 13: Action Function
 
@@ -451,6 +459,8 @@ Validation report written to `_composition-notes.md` at the output path:
 - Pages checked: N (every `pages[]` member and every custom page)
 - All candidate bindings pass: YES/NO
 - Findings: [one line each — page, consumerId, rule, target, producer]
+- Evidence: [EVIDENCE lines]
+- Coverage choices: [one EVIDENCE-CHOICE record per page with evidence]
 
 ## Action Function
 - Pages checked: N (same pages as Gate 12)

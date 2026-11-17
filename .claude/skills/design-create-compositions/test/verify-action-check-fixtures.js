@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Verifies action-check fixtures: each case dir under cases/ carries
 // composition.json, component-map.json, writer/*.md and case.json with
-// { name, ia, flags, expectFindings, expectUnverified, expectExit, expectHalt? }.
+// { name, ia, flags, expectFindings, expectUnverified, expectEvidence?, expectExit, expectHalt? }.
 // flags values are case-relative paths for
 // forms-config/intake-root/mockup/component-library and literal strings for
 // phone/email. expectHalt is an optional stderr substring (INVALID_INPUT
@@ -44,8 +44,9 @@ for (const name of fs.readdirSync(fixtureRoot, { withFileTypes: true })
     }
     const run = spawnSync('bun', args, { encoding: 'utf8' });
     const lines = run.stdout.split('\n').map((line) => line.trim()).filter((line) => line.length > 0).sort();
-    const findings = lines.filter((line) => !line.startsWith('UNVERIFIED '));
+    const findings = lines.filter((line) => !line.startsWith('UNVERIFIED ') && !line.startsWith('EVIDENCE '));
     const unverified = lines.filter((line) => line.startsWith('UNVERIFIED '));
+    const evidence = lines.filter((line) => line.startsWith('EVIDENCE '));
     const problems = [];
     if (run.status !== spec.expectExit) {
       problems.push(`exit=${run.status} want ${spec.expectExit} stderr=${run.stderr.trim().slice(0, 200)}`);
@@ -58,6 +59,10 @@ for (const name of fs.readdirSync(fixtureRoot, { withFileTypes: true })
     }
     if (JSON.stringify(unverified) !== JSON.stringify([...spec.expectUnverified].sort())) {
       problems.push(`unverified=${JSON.stringify(unverified)} want ${JSON.stringify(spec.expectUnverified)}`);
+    }
+    if (spec.expectEvidence !== undefined &&
+        JSON.stringify(evidence) !== JSON.stringify([...spec.expectEvidence].sort())) {
+      problems.push(`evidence=${JSON.stringify(evidence)} want ${JSON.stringify([...spec.expectEvidence].sort())}`);
     }
     if (problems.length > 0) throw new Error(`${name} ${problems.join(' | ')}`);
     console.log(`[PASS] ${name}`);

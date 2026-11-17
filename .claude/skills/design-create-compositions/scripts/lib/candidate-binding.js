@@ -68,6 +68,13 @@
  *      contact-mismatch. (props-unavailable is emitted by the CLI driver,
  *      not checkBinding.) Placeholder wins over unresolved-ref at every
  *      link-target call site; broken '#frag' anchors are unresolved-ref.
+ *      unbound-unit is a printed-evidence rule: both CLI drivers emit it as
+ *      an EVIDENCE line that never counts toward the exit code. Literal prop
+ *      values judge by value shape — paths, schemes, anchors and asset names
+ *      are declared targets, every other string is a literal — never by prop
+ *      name. binding.outside, an object map prop -> producer name, declares a
+ *      shown prop fed by a step outside the writer file; a declared prop is
+ *      exempt from blank-shown and a malformed map is binding-invalid.
  *
  * resolvePropValues(binding, inventory, componentProps) resolves every
  * binding prop to { values, units } without claim bookkeeping, for callers
@@ -595,6 +602,17 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       emitOnce(invalidSeen, 'binding-invalid', 'sources=' + JSON.stringify(mySources));
     }
   }
+  // Declared outside-source props: an object map prop -> producer name the
+  // composer writes for data a step outside the writer file fills (4a).
+  const outside = new Set();
+  if (binding.outside !== undefined) {
+    const valid = binding.outside !== null && typeof binding.outside === 'object' &&
+      !Array.isArray(binding.outside) &&
+      Object.values(binding.outside).every((value) =>
+        typeof value === 'string' && value.trim().length > 0);
+    if (valid) Object.keys(binding.outside).forEach((prop) => outside.add(prop));
+    else emitOnce(invalidSeen, 'binding-invalid', 'outside=' + JSON.stringify(binding.outside));
+  }
 
   const claimed = new Set();
   const propUnits = {};
@@ -689,14 +707,6 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
 
   // --- broken-relation -----------------------------------------------------
   const brokenSeen = new Set();
-  // Numeric suffix pairing: props sharing a trailing number pair up
-  // (svc1 <-> price1, step1 -> step2 -> step3).
-  const suffixOf = (name) => {
-    const match = String(name).match(/(\d+)$/);
-    return match ? match[1] : '';
-  };
-  const propsClaiming = (unitId) =>
-    Object.keys(propUnits).filter((prop) => propUnits[prop].some((unit) => unit.id === unitId));
   for (const relation of inventory.relations) {
     if (relation.kind === 'link-target') continue;
     const fromBound = claimed.has(relation.from);
@@ -705,20 +715,8 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       emitOnce(brokenSeen, 'broken-relation', fromBound ? relation.to : relation.from);
       continue;
     }
-    // A service and its price claimed by different props must pair on the
-    // props' numeric suffix; a mismatch crosses the pairing.
-    if (fromBound && relation.kind === 'price-of') {
-      const fromProps = propsClaiming(relation.from);
-      const toProps = propsClaiming(relation.to);
-      if (fromProps.some((fromProp) => toProps.some((toProp) =>
-        fromProp !== toProp &&
-        (suffixOf(fromProp) === '' || suffixOf(fromProp) !== suffixOf(toProp))))) {
-        emitOnce(brokenSeen, 'broken-relation', relation.to);
-      }
-    }
   }
-  // Step order requires an ordered ref list or numbered destination props.
-  // Separate unnumbered props cannot establish their target positions.
+  // Ordered steps claimed by one prop must arrive in document order.
   const docIndex = new Map(inventory.units.map((unit, index) => [unit.id, index]));
   for (const units of Object.values(propUnits)) {
     let max = -1;
@@ -729,40 +727,11 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       if (index > max) max = index;
     }
   }
-  for (const source of mySources) {
-    const stepProps = Object.keys(propUnits).filter((prop) =>
-      propUnits[prop].some((unit) => unit.kind === 'ordered-step' && unit.source_ref === source));
-    if (stepProps.length > 1 && stepProps.some((prop) => suffixOf(prop) === '')) {
-      for (const prop of stepProps) {
-        for (const unit of propUnits[prop]) {
-          if (unit.kind === 'ordered-step' && unit.source_ref === source) {
-            emitOnce(brokenSeen, 'broken-relation', unit.id);
-          }
-        }
-      }
-    }
-  }
-  const suffixedSteps = Object.keys(propUnits)
-    .filter((prop) => suffixOf(prop) !== '' &&
-      propUnits[prop].some((unit) => unit.kind === 'ordered-step'))
-    .sort((a, b) => Number(suffixOf(a)) - Number(suffixOf(b)));
-  {
-    let max = -1;
-    for (const prop of suffixedSteps) {
-      for (const unit of propUnits[prop]) {
-        if (unit.kind !== 'ordered-step') continue;
-        const index = docIndex.get(unit.id);
-        if (index < max) emitOnce(brokenSeen, 'broken-relation', unit.id);
-        if (index > max) max = index;
-      }
-    }
-  }
   // caption bound to a different image than its caption-of partner: a
   // caption/alt prop resolves to a caption unit whose partner is not the
-  // image unit bound to its paired image prop (the only image prop, or the
-  // one sharing the prop's numeric suffix, e.g. caption1 <-> image1). A
-  // caption prop resolving to an image unit while a different image's bound
-  // caption exists is the same crossing.
+  // image unit bound to the single image prop. A caption prop resolving to
+  // an image unit while a different image's bound caption exists is the
+  // same crossing.
   const imageProps = [];
   const captionProps = [];
   for (const [prop, units] of Object.entries(propUnits)) {
@@ -776,14 +745,8 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     }
     if (imageUnits.length > 0) imageProps.push({ prop, imageUnits });
   }
-  const pairedImageUnits = (prop) => {
-    if (imageProps.length === 1) return imageProps[0].imageUnits;
-    const suffix = suffixOf(prop);
-    const match = imageProps.find((entry) => suffixOf(entry.prop) === suffix && suffix !== '');
-    return match ? match.imageUnits : [];
-  };
   for (const entry of captionProps) {
-    const targets = pairedImageUnits(entry.prop);
+    const targets = imageProps.length === 1 ? imageProps[0].imageUnits : [];
     if (targets.length === 0) continue;
     for (const captionUnit of entry.captionUnits) {
       const partner = inventory.relations.find((relation) =>
@@ -829,18 +792,17 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   // non-blank submit prop marks a form CTA. Component Props stay out of the
   // test — pre-provision maps may carry unmatched entries (no readable Props),
   // the contract point in #248.
-  const submitBound = Object.keys(propBound).some((name) =>
-    SUBMIT_PROP.test(name) && !valueBlank(propValues[name]));
   for (const [prop, bound] of Object.entries(propBound)) {
     if (bound.kind !== 'literal') continue;
     const media = MEDIA_PROP.test(prop);
-    // href props always check their literal target; other props only check
-    // values that look like references (paths, schemes, anchors, asset names).
-    const always = media || HREF_PROP.test(prop) || ACTION_PROP.test(prop);
+    // href and media props always check their literal target; every other
+    // prop judges only the value's shape — a path, scheme, anchor or asset
+    // name is a declared reference, any other string is a literal (#643:
+    // an action hook like shopify-cart-add is not a link). Placeholder
+    // tokens fail wherever they sit.
+    const always = media || HREF_PROP.test(prop);
     const checkValue = (value) => {
       if (typeof value !== 'string') return;
-      if (ACTION_PROP.test(prop) && submitBound && PROVIDER_MARKERS.has(value)) return;
-      if (!always && !looksLikeRef(value)) return;
       if (media) {
         if (!refValueResolves(value, media, routes, assetExists)) {
           emitOnce(unresolvedSeen, 'unresolved-ref', prop + '=' + value);
@@ -850,7 +812,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       const verdict = targetVerdict(value);
       if (verdict === 'placeholder') {
         emitOnce(placeholderSeen, 'placeholder-target', prop + '=' + value);
-      } else if (verdict === 'bad') {
+      } else if (verdict === 'bad' && (always || looksLikeRef(value))) {
         emitOnce(unresolvedSeen, 'unresolved-ref', prop + '=' + value);
       }
     };
@@ -890,6 +852,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     }
   }
   for (const prop of shown) {
+    if (outside.has(prop)) continue;
     if (!Object.prototype.hasOwnProperty.call(bindingProps, prop) || valueBlank(propValues[prop])) {
       emitOnce(blankSeen, 'blank-shown', prop);
     }
@@ -935,6 +898,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   if (isForm) {
     for (const name of Object.keys(props)) {
       if (!ACTION_PROP.test(name) && !SUBMIT_PROP.test(name)) continue;
+      if (outside.has(name)) continue;
       if (!Object.prototype.hasOwnProperty.call(bindingProps, name) || valueBlank(propValues[name])) {
         emitOnce(blankSeen, 'blank-shown', name);
       }
@@ -1068,4 +1032,37 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
 // same state- and root-aware read (#276). Re-exported here unchanged.
 const { loadComponentProps } = require('../../../_shared/libraries/component-loader/index.js');
 
-module.exports = { PROVIDER_MARKERS, EXTERNAL_SCHEME, buildInventory, checkBinding, isLandingCopyMarkdown, loadComponentProps, resolvePropValues, normalizeRouteValue };
+function checkCoverageChoices(log, evidence) {
+  const errors = [];
+  const records = new Map();
+  for (const line of log.split(/\r?\n/)) {
+    if (!line.startsWith('EVIDENCE-CHOICE ')) continue;
+    const match = /^EVIDENCE-CHOICE\s+(\S+)\s+choice=(\S+)\s+reason=(.*?)\s+evidence=(.*)$/.exec(line);
+    if (!match) {
+      errors.push('invalid record: ' + line);
+      continue;
+    }
+    const [, page, choice, reason, targets] = match;
+    if (records.has(page)) errors.push(page + ': duplicate coverage choice');
+    if (!['kept', 'missing'].includes(choice)) errors.push(page + ': invalid choice=' + choice);
+    if (!reason.trim()) errors.push(page + ': blank reason');
+    records.set(page, targets.split(',').map((target) => target.trim()));
+  }
+  const pages = new Map();
+  for (const { page, target } of evidence) {
+    if (!pages.has(page)) pages.set(page, new Set());
+    pages.get(page).add(target);
+  }
+  for (const [page, targets] of pages) {
+    if (!records.has(page)) {
+      errors.push(page + ': missing coverage choice');
+      continue;
+    }
+    for (const target of records.get(page)) {
+      if (!targets.has(target)) errors.push(page + ': invalid evidence reference=' + target);
+    }
+  }
+  return errors;
+}
+
+module.exports = { checkCoverageChoices, PROVIDER_MARKERS, EXTERNAL_SCHEME, buildInventory, checkBinding, isLandingCopyMarkdown, loadComponentProps, resolvePropValues, normalizeRouteValue };

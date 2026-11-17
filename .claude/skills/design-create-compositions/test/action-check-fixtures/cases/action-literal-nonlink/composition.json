@@ -1,0 +1,12 @@
+{
+  "$schema": "composition-v1",
+  "page": "/page1/",
+  "pageType": "CUSTOM",
+  "title": "Page One",
+  "sections": [
+    { "order": 1, "component": "comp-section-form", "shape": "cta", "content_source": "form",
+      "binding": { "consumer_id": "form", "sources": ["form"], "component": "comp-section-form",
+        "props": { "heading": { "ref": "form" }, "action": { "literal": "shopify-cart-add" }, "submitLabel": { "literal": "Send" } },
+        "shown": ["heading", "action", "submitLabel"] } }
+  ]
+}

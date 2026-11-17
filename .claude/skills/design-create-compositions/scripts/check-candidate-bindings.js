@@ -91,7 +91,7 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('../../dev-build-astro/scripts/lib/composition/content-authority.js');
-const { buildInventory, checkBinding, isLandingCopyMarkdown } = require('./lib/candidate-binding.js');
+const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown } = require('./lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { checkActionSection } = require('./lib/action-check.js');
 const { attrValue, extractCompSections } = require('../../dev-build-astro/scripts/lib/comp-section-scan.js');
@@ -268,7 +268,7 @@ function main() {
   const flags = {};
   for (let i = 0; i < rawArgs.length; i += 1) {
     const token = rawArgs[i];
-    if (token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root' || token === '--mockup' || token === '--component-library' || token === '--landing-census' || token === '--offer-slug') {
+    if (token === '--coverage-log' || token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root' || token === '--mockup' || token === '--component-library' || token === '--landing-census' || token === '--offer-slug') {
       const value = rawArgs[i + 1];
       if (typeof value !== 'string' || value.startsWith('--')) halt('INVALID_INPUT', token + ' needs a value');
       flags[token] = value;
@@ -623,10 +623,19 @@ function main() {
     }
   }
 
-  for (const finding of findings) {
-    console.log([finding.page, finding.consumerId, finding.rule, finding.target, finding.producer].join(' '));
+  if (flags['--coverage-log']) {
+    const errors = checkCoverageChoices(fs.readFileSync(flags['--coverage-log'], 'utf8'),
+      findings.filter((finding) => finding.rule === 'unbound-unit').map((finding) => ({ page: finding.page, target: finding.target })));
+    if (errors.length > 0) halt('INVALID_COVERAGE_CHOICE', errors.join('; '));
   }
-  process.exit(findings.length > 0 ? 1 : 0);
+
+  for (const finding of findings) {
+    const line = [finding.page, finding.consumerId, finding.rule, finding.target, finding.producer].join(' ');
+    // Unmatched writer units are printed evidence for the model, never a
+    // blocking finding (extraction-coverage-evidence, #644).
+    console.log(finding.rule === 'unbound-unit' ? 'EVIDENCE ' + line : line);
+  }
+  process.exit(findings.some((finding) => finding.rule !== 'unbound-unit') ? 1 : 0);
 }
 
 main();

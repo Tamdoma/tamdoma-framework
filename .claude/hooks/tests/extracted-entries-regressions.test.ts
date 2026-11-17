@@ -182,8 +182,8 @@ test('a source paragraph cannot be certified by a truncated substring', () => {
     }));
     const result: SpawnSyncReturns<string> = checkEntries(root, COMPOSITION);
     expect(result.stderr).toBe('');
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain('plumbing service-body unbound-unit');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('EVIDENCE plumbing service-body unbound-unit');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -212,6 +212,66 @@ test('CUSTOM entries are read from the documented sections envelope', () => {
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
     expect(result.stdout).toBe('');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('finalize CLIs validate coverage choice records before accepting evidence (B F2)', () => {
+  const root: string = mkdtempSync(join(tmpdir(), 'coverage-choice-'));
+  const extraction: string = join(root, 'extraction');
+  const composition: string = join(root, 'composition');
+  const choices: string = join(root, 'choices.md');
+  try {
+    cpSync(join(ROOT, '.claude/skills/dev-build-astro/test/check-extracted-entries/fail-dropped-block'),
+      extraction, { recursive: true });
+    cpSync(join(ROOT, '.claude/skills/design-create-compositions/test/action-check-fixtures'),
+      composition, { recursive: true });
+    const candidate: string = join(composition, 'cases/action-literal-nonlink');
+    const candidatePath: string = join(candidate, 'composition.json');
+    const data: { sections: { binding: { props: { heading: { literal: string } } } }[] } =
+      JSON.parse(readFileSync(candidatePath, 'utf8'));
+    data.sections[0].binding.props.heading = { literal: 'Get a quote' };
+    writeFileSync(candidatePath, JSON.stringify(data));
+    const commands: readonly (readonly string[])[] = [
+      [join(ROOT, '.claude/skills/dev-build-astro/scripts/check-extracted-entries.js'),
+        '--data', join(extraction, 'data/page.json'), '--writer', join(extraction, 'writer'),
+        '--writer-manifest', join(extraction, 'writer-manifest.yaml'),
+        '--composition', join(extraction, 'composition.json'),
+        '--component-map', join(extraction, 'component-map.json'),
+        '--component-root', extraction, '--manifest', join(extraction, 'manifest.yaml'),
+        '--log', join(extraction, 'log.md'), '--asset-root', extraction,
+        '--ia', join(extraction, 'ia.md')],
+      [join(ROOT, '.claude/skills/design-create-compositions/scripts/check-candidate-bindings.js'),
+        candidatePath, join(candidate, 'writer'), join(candidate, 'component-map.json'),
+        composition, '-', '--component-root', candidate],
+    ];
+    for (const args of commands) {
+      const initial: SpawnSyncReturns<string> = spawnSync('bun', [...args], { cwd: ROOT, encoding: 'utf8' });
+      expect(initial.status, initial.stderr + initial.stdout).toBe(0);
+      const evidence: string[][] = initial.stdout.split('\n')
+        .filter((line: string): boolean => line.startsWith('EVIDENCE '))
+        .map((line: string): string[] => line.split(' '));
+      expect(evidence.length).toBeGreaterThan(0);
+      const page: string = evidence[0][1];
+      const targets: string = evidence.map((parts: string[]): string => parts[4]).join(',');
+      const valid: string = 'EVIDENCE-CHOICE ' + page +
+        ' choice=kept reason=The source is represented in separate values. evidence=' + targets;
+      const records: readonly { text: string; status: number }[] = [
+        { text: '', status: 1 },
+        { text: valid.replace('choice=kept', 'choice=invalid'), status: 1 },
+        { text: valid.replace('The source is represented in separate values.', ''), status: 1 },
+        { text: valid.replace('evidence=' + targets, 'evidence=absent#paragraph-1'), status: 1 },
+        { text: valid, status: 0 },
+      ];
+      for (const record of records) {
+        writeFileSync(choices, '# Finalize log\n\n' + record.text + '\n');
+        const result: SpawnSyncReturns<string> = spawnSync('bun', [...args, '--coverage-log', choices],
+          { cwd: ROOT, encoding: 'utf8' });
+        expect(result.status, result.stderr + result.stdout).toBe(record.status);
+        if (record.status === 1) expect(result.stderr).toContain('INVALID_COVERAGE_CHOICE');
+      }
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

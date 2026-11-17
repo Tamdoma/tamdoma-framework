@@ -13,11 +13,10 @@
     {
       "data": "data-drop-note",
       "log": "log.md",
-      "expectStatus": "fail",
-      "expectIncludes": [
+      "expectStatus": "pass",
+      "expectEvidence": [
         "unbound-unit problem#paragraph-6"
-      ],
-      "expectCount": 1
+      ]
     },
     {
       "data": "data-broken-route",
@@ -26,7 +25,10 @@
       "expectIncludes": [
         "unresolved-ref"
       ],
-      "expectCount": 2
+      "expectCount": 1,
+      "expectEvidence": [
+        "unbound-unit footer-links#link-2"
+      ]
     },
     {
       "data": "data-blank-label",
