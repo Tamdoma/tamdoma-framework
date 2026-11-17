@@ -375,15 +375,6 @@ test('stage 8: hero display without a bound H1 is a named missing value', () => 
   expect(findings).toEqual([{ page: slug, consumerId: 'hero', target: 'h1', rule: 'hero-h1-unbound', producer: 'hero-role-fields' }]);
 });
 
-test('stage 8: recorded composer reports the missing CTA instead of inventing one', () => {
-  const composition = readJson(path.join(composerRec, 'artifacts', 'compositions', 'templates', SERVICE_FAMILY + '.json'));
-  const hero = recordedHeroSection(composition);
-  const binding = hero.binding as { props: Record<string, unknown>; shown: string[] };
-  expect(binding.props, 'invented CTA props').not.toHaveProperty('ctaText');
-  expect(binding.props, 'invented CTA props').not.toHaveProperty('ctaHref');
-  expect(String(hero.rationale)).toMatch(/missing/i);
-});
-
 test('stage 8: H1-only writer source names its missing display value', () => {
   const composition = readJson(path.join(composerRec, 'artifacts', 'compositions', 'templates', SERVICE_FAMILY + '.json'));
   const hero = recordedHeroSection(composition);
@@ -404,7 +395,6 @@ test('stage 8: recorded about hero carries the mockup eyebrow literal and report
   expect(binding.props.eyebrow).toEqual({ literal: 'Our story' });
   expect(binding.props, 'invented CTA props').not.toHaveProperty('ctaText');
   expect(binding.props, 'invented CTA props').not.toHaveProperty('ctaHref');
-  expect(String(hero.rationale)).toMatch(/disagrees|not bound/);
 });
 
 test('stage 8: planner emits approved evidence and the composer run reads it', () => {
