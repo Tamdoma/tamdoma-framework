@@ -73,8 +73,12 @@ function writePage(distPath: string, page: FixturePage): void {
   writeFileSync(filePath, html(page));
 }
 
+function plannedH1(row: FixturePage): string {
+  return (row.h1 === undefined ? "<h1>Heading</h1>" : row.h1).replace(/<[^>]+>/g, "").trim();
+}
+
 function metaMapping(rows: FixturePage[]): string {
-  const tableRows = rows.map(row => `| ${row.route} | ${row.title} | ${row.description} |`).join("\n");
+  const tableRows = rows.map(row => `| ${row.route} | ${row.title} | ${row.description} | ${plannedH1(row)} |`).join("\n");
   const detailRows = rows.map(row => `### ${row.route}
 
 | Field | Value | Notes |
@@ -83,13 +87,14 @@ function metaMapping(rows: FixturePage[]): string {
 | **Target Keyword** | ${row.title.toLowerCase()} keyword | - |
 | **Title Tag** | ${row.title} | ${row.title.length} |
 | **Meta Description** | ${row.description} | ${row.description.length} |
+| **H1** | ${plannedH1(row)} | - |
 `).join("\n");
   return `# SEO Meta Mapping
 
 ## Quick Reference Table
 
-| Page URL | Title Tag | Meta Description |
-|----------|-----------|------------------|
+| Page URL | Title Tag | Meta Description | H1 |
+|----------|-----------|------------------|----|
 ${tableRows}
 
 ## Page-by-Page Mapping
@@ -329,6 +334,20 @@ runCase(
     { route: "/404.html", title: "Not Found", description: "Not found description", h1: "<h1>Not Found</h1>", robots: "noindex" }
   ],
   "PASS"
+);
+
+runCase(
+  "plan h1 match",
+  [{ route: "/about/", title: "About", description: "About description", h1: "<h1>About   Spine\n Plumbing</h1>" }],
+  "PASS",
+  [{ route: "/about/", title: "About", description: "About description", h1: "<h1>About Spine Plumbing</h1>" }]
+);
+
+runCase(
+  "plan h1 mismatch",
+  [{ route: "/about/", title: "About", description: "About description", h1: "<h1>About Us</h1>" }],
+  "META_PLAN_MISMATCH:/about/:h1",
+  [{ route: "/about/", title: "About", description: "About description", h1: "<h1>About Spine Plumbing</h1>" }]
 );
 
 console.log("PASS meta-content-coverage spec-cases");

@@ -78,6 +78,7 @@ import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter
 import { validateSectionContract } from '../validation/validate-section-contract';
 import { readSettings } from '../../skills/arch-research-keywords/scripts/keyword-research';
 import { scopeFile, scopeOf } from './fixtures/ia-spine/scripts/cut-scope';
+import { joinRoute, readWireframes } from '../../skills/_shared/libraries/wireframe/wireframe';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const FIXTURES = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'ia-spine');
@@ -4336,5 +4337,194 @@ describe('stage 6: wireframes', () => {
     const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
     expect(table.stages.find((stage) => stage.n === 6)).toMatchObject({ n: 6, name: 'wireframes', mode: 'real' });
     for (const name of WF_CASES) expect(fs.existsSync(path.join(wfRec(name), 'meta.json')), name).toBe(true);
+  });
+});
+
+// ---------- stage 7: SEO planning ----------
+
+type SeoMetaRecord = { route: string; title: string; description: string; h1: string; primary_keyword: string };
+type SeoSources = { routes: Record<string, Record<string, { section: string } | { fact: string }>> };
+type SeoEntity = { '@type': string | string[]; '@id': string };
+type SeoPlanBlock = { templates: Record<string, { graph: SeoEntity[] }>; routes: Record<string, { template: string }> };
+const seoMeta = require('../../skills/_shared/libraries/meta-slice/meta-mapping.js') as {
+  parseMetaMapping: (markdown: string) => Map<string, SeoMetaRecord>;
+  normalizeRouteKey: (route: string) => string;
+};
+const SEO_REC = path.join(FIXTURES, 'seo-planning');
+const SEO_CHECK = path.join(ROOT, '.claude', 'skills', 'test-audit-technical-seo', 'scripts', 'check-seo-plan.ts');
+const SEO_FILES = { meta: 'meta-mapping.md', schema: 'schema-recommendations.md' };
+const seoOut = (name: WfCase): string => path.join(SEO_REC, name, 'output');
+const seoPlanRoutes = (set: WfSet): string[] => readYaml<{ routes: { route: string }[] }>(set.scope).routes.map((entry: { route: string }) => entry.route);
+const seoCheck = (set: WfSet, deliverables: string): Run =>
+  run(SEO_CHECK, ['--plan', set.scope, '--wireframes', set.wireframes, '--business', set.business, '--deliverables', deliverables]);
+const seoCopy = (name: WfCase): string => {
+  const dir = tempDir(`seo-${name}`);
+  for (const file of Object.values(SEO_FILES)) fs.copyFileSync(path.join(seoOut(name), file), path.join(dir, file));
+  return dir;
+};
+const seoBlock = (marker: string): RegExp => new RegExp(`(<!--\\s*${marker}\\s*-->[\\s\\S]*?\`\`\`json\\s*\\n)([\\s\\S]*?)(\\n\`\`\`)`);
+function seoEditBlock<T>(dir: string, marker: string, change: (value: T) => T): void {
+  const file = path.join(dir, SEO_FILES.schema);
+  const text = fs.readFileSync(file, 'utf8');
+  const found = text.match(seoBlock(marker));
+  expect(found, `${marker} block in ${file}`).not.toBeNull();
+  fs.writeFileSync(file, text.replace(seoBlock(marker), (_all: string, head: string, body: string, tail: string) => `${head}${JSON.stringify(change(JSON.parse(body) as T), null, 2)}${tail}`));
+}
+const seoSplit = (line: string): string[] => line.split(/(?<!\\)\|/).slice(1, -1).map((cell: string) => cell.trim());
+const seoSameRoute = (cell: string, route: string): boolean => seoMeta.normalizeRouteKey(cell.replace(/`/g, '')) === seoMeta.normalizeRouteKey(route);
+// Edits the Quick Reference Table row of one route; returns null to drop the row.
+function seoEditRow(dir: string, route: string, change: (cells: string[], header: string[]) => string[] | null): void {
+  const file = path.join(dir, SEO_FILES.meta);
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  const headerAt = lines.findIndex((line: string) => /\|\s*page url\s*\|/i.test(line));
+  expect(headerAt, 'quick reference header').toBeGreaterThan(-1);
+  const header = seoSplit(lines[headerAt]!).map((cell: string) => cell.toLowerCase());
+  let edited = 0;
+  const out = lines.flatMap((line: string, index: number): string[] => {
+    if (index <= headerAt + 1 || !line.trim().startsWith('|')) return [line];
+    const cells = seoSplit(line);
+    if (cells.length !== header.length || !seoSameRoute(cells[0]!, route)) return [line];
+    edited += 1;
+    const next = change(cells, header);
+    return next === null ? [] : [`| ${next.join(' | ')} |`];
+  });
+  expect(edited, `rows for ${route}`).toBeGreaterThan(0);
+  fs.writeFileSync(file, out.join('\n'));
+}
+const seoSourceKey = (sources: SeoSources, route: string): string => {
+  const key = Object.keys(sources.routes).find((candidate: string) => seoSameRoute(candidate, route));
+  expect(key, `sources for ${route}`).toBeDefined();
+  return key!;
+};
+const seoForeignSection = (set: WfSet, route: string): string => {
+  const wireframes = readWireframes(set.wireframes);
+  const own = new Set(joinRoute(wireframes, route).sections);
+  const foreign = [...wireframes.stems.values()].flatMap((stem) => stem.list).find((id: string) => !own.has(id));
+  expect(foreign, `a section of another stem than ${route}'s`).toBeDefined();
+  return foreign!;
+};
+const seoLines = (result: Run, code: string): string[] => result.stdout.split('\n').filter((line: string) => line.includes(code));
+const expectSeoRefusal = (result: Run, code: string, route: string): void => {
+  expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(1);
+  expect(seoLines(result, code).some((line: string) => line.includes(route)), `${code} naming ${route} in:\n${result.stdout}\n${result.stderr}`).toBe(true);
+};
+
+describe('stage 7: SEO planning', () => {
+  for (const name of WF_CASES) {
+    test(`[seo-c1] ${name} recorded plan passes the planning check on the replayed wireframes`, () => {
+      const handoff = JSON.parse(fs.readFileSync(path.join(SEO_REC, name, 'handoff.json'), 'utf8')) as { inputs: Record<string, string | boolean> };
+      expect(Object.keys(handoff.inputs)).toEqual(expect.arrayContaining(['page_plan_path', 'wireframes_path', 'business_data_path']));
+      expect(Object.keys(handoff.inputs)).not.toContain('ia_path');
+      const { set } = replayOf(name);
+      const result = seoCheck(set, seoOut(name));
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+      expect(result.stdout).toContain('SEO_PLAN_OK');
+      const mapping = seoMeta.parseMetaMapping(fs.readFileSync(path.join(seoOut(name), SEO_FILES.meta), 'utf8'));
+      for (const route of seoPlanRoutes(set)) {
+        const record = mapping.get(seoMeta.normalizeRouteKey(route));
+        expect(record, `meta-mapping row for ${route}`).toBeDefined();
+        for (const field of ['title', 'description', 'h1'] as const) expect(record![field].trim(), `${route} ${field}`).not.toBe('');
+      }
+    });
+
+    test(`[seo-c2] ${name} the planning check refuses a missing section, a missing fact and a missing H1, naming each page`, () => {
+      const { set } = replayOf(name);
+      const routes = seoPlanRoutes(set);
+      const first = routes[0]!;
+      const last = routes[routes.length - 1]!;
+      const firstEntity = (sources: SeoSources): string => Object.keys(sources.routes[seoSourceKey(sources, first)]!)[0]!;
+      const setSource = (dir: string, route: string, source: { section: string } | { fact: string }): void =>
+        seoEditBlock<SeoSources>(dir, 'schema-sources:v1', (sources) => {
+          const key = seoSourceKey(sources, route);
+          const entity = Object.keys(sources.routes[key]!)[0]!;
+          return { routes: { ...sources.routes, [key]: { ...sources.routes[key]!, [entity]: source } } };
+        });
+      const blankH1 = (dir: string, route: string): void => {
+        const file = path.join(dir, SEO_FILES.meta);
+        fs.writeFileSync(file, fs.readFileSync(file, 'utf8').split('\n').filter((line: string) => !/^\|\s*\*\*H1\*\*/i.test(line)).join('\n'));
+        seoEditRow(dir, route, (cells, header) => cells.map((cell: string, index: number) => (header[index] === 'h1' ? '' : cell)));
+      };
+
+      const section = seoCopy(name);
+      setSource(section, first, { section: seoForeignSection(set, first) });
+      expectSeoRefusal(seoCheck(set, section), 'SEO_PLAN_SECTION_MISSING', first);
+
+      const missingFile = seoCopy(name);
+      setSource(missingFile, last, { fact: 'facts/no-such-record.yaml' });
+      expectSeoRefusal(seoCheck(set, missingFile), 'SEO_PLAN_FACT_MISSING', last);
+
+      const missingKey = seoCopy(name);
+      setSource(missingKey, last, { fact: 'facts/trust.yaml#no_such_key' });
+      expectSeoRefusal(seoCheck(set, missingKey), 'SEO_PLAN_FACT_MISSING', last);
+
+      const h1 = seoCopy(name);
+      blankH1(h1, last);
+      expectSeoRefusal(seoCheck(set, h1), 'SEO_PLAN_H1_MISSING', last);
+
+      const page = seoCopy(name);
+      seoEditRow(page, last, () => null);
+      expectSeoRefusal(seoCheck(set, page), 'SEO_PLAN_PAGE_MISSING', last);
+
+      const unsourced = seoCopy(name);
+      seoEditBlock<SeoSources>(unsourced, 'schema-sources:v1', (sources) => {
+        const key = seoSourceKey(sources, first);
+        const { [firstEntity(sources)]: _dropped, ...rest } = sources.routes[key]!;
+        return { routes: { ...sources.routes, [key]: rest } };
+      });
+      expectSeoRefusal(seoCheck(set, unsourced), 'SEO_PLAN_SOURCE_MISSING', first);
+
+      const faq = seoCopy(name);
+      const faqId = '[page-url]#seo-spine-faq';
+      seoEditBlock<SeoPlanBlock>(faq, 'schema-plan:v1', (plan) => {
+        const binding = Object.entries(plan.routes).find(([route]) => seoSameRoute(route, first));
+        expect(binding, `schema plan route ${first}`).toBeDefined();
+        const template = binding![1].template;
+        return { ...plan, templates: { ...plan.templates, [template]: { graph: [...plan.templates[template]!.graph, { '@type': 'FAQPage', '@id': faqId }] } } };
+      });
+      seoEditBlock<SeoSources>(faq, 'schema-sources:v1', (sources) => {
+        const key = seoSourceKey(sources, first);
+        return { routes: { ...sources.routes, [key]: { ...sources.routes[key]!, [faqId]: { section: joinRoute(readWireframes(set.wireframes), first).sections[0]! } } } };
+      });
+      expectSeoRefusal(seoCheck(set, faq), 'SEO_PLAN_FAQPAGE', first);
+
+      const both = seoCopy(name);
+      setSource(both, first, { section: seoForeignSection(set, first) });
+      blankH1(both, last);
+      const together = seoCheck(set, both);
+      expectSeoRefusal(together, 'SEO_PLAN_SECTION_MISSING', first);
+      expectSeoRefusal(together, 'SEO_PLAN_H1_MISSING', last);
+    });
+  }
+
+  test('[seo-c4] planning writes no content cluster map and no live file names it', () => {
+    const names = [['content-cluster', 'map'].join('-'), ['content', 'cluster', 'map'].join('_')];
+    const recorded = (file: string): boolean => file.endsWith('.jsonl') || file.split(path.sep).includes('recordings') || file.startsWith(SEO_REC + path.sep);
+    const files = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry: fs.Dirent): string[] => {
+        const file = path.join(dir, entry.name);
+        if (entry.isDirectory()) return entry.name === 'node_modules' || recorded(file) ? [] : files(file);
+        return /\.(md|ts|js|yaml|yml|json)$/.test(entry.name) && !recorded(file) ? [file] : [];
+      });
+    const hits = [path.join(ROOT, '.claude'), path.join(ROOT, 'docs')].flatMap(files).flatMap((file: string) => {
+      const text = fs.readFileSync(file, 'utf8');
+      return names.filter((name: string) => text.includes(name)).map((name: string) => `${path.relative(ROOT, file)}: ${name}`);
+    });
+    expect(hits).toEqual([]);
+    const subroutine = path.join(ROOT, '.claude', 'skills', 'test-audit-technical-seo', 'subroutines', 'planning', `${names[0]}ping.md`);
+    expect(fs.existsSync(subroutine), path.relative(ROOT, subroutine)).toBe(false);
+    const outputs = [
+      ...WF_CASES.map((name: WfCase) => seoOut(name)),
+      ...['producer-local', 'producer-national', 'producer-ecommerce'].map((stage: string) => path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'schema-spine', 'recordings', stage, 'output'))
+    ];
+    for (const dir of outputs) {
+      expect(fs.existsSync(path.join(dir, SEO_FILES.meta)), `${path.relative(ROOT, dir)} holds a recorded meta-mapping`).toBe(true);
+      expect(fs.existsSync(path.join(dir, `${names[0]}.md`)), path.relative(ROOT, dir)).toBe(false);
+    }
+  });
+
+  test('[seo-c6] stages.json lists SEO planning as stage 7 and every case is recorded', () => {
+    const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
+    expect(table.stages.find((stage) => stage.n === 7)).toMatchObject({ n: 7, name: 'SEO planning', mode: 'real' });
+    for (const name of WF_CASES) expect(fs.existsSync(path.join(SEO_REC, name, 'meta.json')), name).toBe(true);
   });
 });

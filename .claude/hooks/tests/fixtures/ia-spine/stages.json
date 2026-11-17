@@ -37,6 +37,12 @@
       "name": "wireframes",
       "mode": "real",
       "provenance": "wireframe-skill-revamp: plan-units.ts, check-prep.ts, pool-cards.ts, count-topics.ts, assemble-wireframes.ts and verify-section-traceability.ts run real on the recorded output of one wireframing-prep, wireframing (arch-template-build-batch) and wireframing-finalize run per case (wireframes/buffalo, wireframes/national, wireframes/ecommerce, on the stage 4 IA and stage 5 evidence, recorded 2026-11-17 by scripts/capture-wireframes.ts with dummy DataForSEO credentials); Buffalo first runs on inputs/scope-first.yaml and then adds the withheld cockroach pages through batch-lane reconcile --add, rewrite and sync --units and a finalize rerun; the gate, thin-read, borrowed-ban, override and strict-key cases run the scripts on hand sets built in the test"
+    },
+    {
+      "n": 7,
+      "name": "SEO planning",
+      "mode": "real",
+      "provenance": "seo-planning-narrow: check-seo-plan.ts and parseMetaMapping run real on the recorded output of one test-audit-technical-seo planning run per case (seo-planning/buffalo, seo-planning/national, seo-planning/ecommerce, on the stage 6 wireframes, the page plan each case's wireframes were built from and its business folder, recorded by scripts/capture-seo-planning.ts); the refusal cases run the check on copies of the recorded output with one fault each"
     }
   ]
 }

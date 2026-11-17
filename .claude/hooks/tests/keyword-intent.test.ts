@@ -4,8 +4,7 @@
  * Replays committed evidence only:
  * - criterion 1: the recorded real arch-create-ia e-commerce run under
  *   fixtures/keyword-intent/ on the ia-spine e-commerce phrases and reads (emitted IA and page plan)
- * - criterion 2: the schema-spine producer-ecommerce meta-mapping against the
- *   spine e-commerce IA fixture, read through parseMetaMapping
+ * - criterion 2: the spine e-commerce IA fixture tree and table
  * - criterion 3: removed keyword prescriptions stay out of the instruction files
  */
 
@@ -13,12 +12,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, test } from 'bun:test';
 import * as yaml from 'js-yaml';
-
-interface MetaRecord { route: string; title: string; description: string; primary_keyword: string }
-const { parseMetaMapping, normalizeRouteKey } = require('../../skills/_shared/libraries/meta-slice/meta-mapping.js') as {
-  parseMetaMapping: (markdown: string) => Map<string, MetaRecord>;
-  normalizeRouteKey: (route: string) => string;
-};
 
 interface TreeRow { name: string; url: string; type: string; pageType: string; keyword: string }
 interface Phrases { homepage: { term: string }; pages: { page: string; queries: string[] }[] }
@@ -156,20 +149,13 @@ describe('url-rule criterion 7: the re-recorded e-commerce run follows the URL R
   });
 });
 
-describe('criterion 2: producer-ecommerce meta-mapping copies the IA keyword', () => {
+describe('criterion 2: the spine e-commerce IA fixture', () => {
   const fixture = (): TreeRow[] => treeRows(sectionBody(read(path.join(SPINE, 'family', 'ia', 'ecommerce.md')), 'Site Tree'));
-  const mapping = (): Map<string, MetaRecord> =>
-    parseMetaMapping(read(path.join(SPINE, 'recordings', 'producer-ecommerce', 'output', 'meta-mapping.md')));
   const rowOfType = (type: string): TreeRow => {
     const row: TreeRow | undefined = fixture().find((r: TreeRow): boolean => r.type === type);
     expect(row, 'fixture tree has no ' + type + ' row').toBeDefined();
     return row as TreeRow;
   };
-  // Criterion 2 was cut at the grant bound (operator, 2026-11-13): the producer-ecommerce
-  // recording still predates this leaf. These cases run again once it is re-recorded.
-  const preLeafRecording: boolean = (JSON.parse(read(path.join(SPINE, 'recordings', 'producer-ecommerce', 'meta.json'))) as
-    { framework_revision: string }).framework_revision === '347afdf4da45bf6f476a7255f27b1c03b567b9db';
-
   test('criterion 2: the fixture tree and table hold CATEGORY and BUYING-GUIDE rows and Cart carries -', () => {
     rowOfType('CATEGORY');
     rowOfType('BUYING-GUIDE');
@@ -182,30 +168,6 @@ describe('criterion 2: producer-ecommerce meta-mapping copies the IA keyword', (
     for (const row of fixture()) {
       expect(byRoute.get(row.url)?.[5], 'table keyword for ' + row.url).toBe(row.keyword);
     }
-  });
-
-  test.skipIf(preLeafRecording)('criterion 2: every keyworded fixture route has Target Keyword equal to its fixture keyword', () => {
-    const records: Map<string, MetaRecord> = mapping();
-    for (const row of indexable(fixture())) {
-      const record: MetaRecord | undefined = records.get(normalizeRouteKey(row.url));
-      expect(record, 'meta-mapping has no route ' + row.url).toBeDefined();
-      expect((record as MetaRecord).primary_keyword.toLowerCase(), 'Target Keyword on ' + row.url).toBe(row.keyword.toLowerCase());
-    }
-  });
-
-  test.skipIf(preLeafRecording)('criterion 2: CATEGORY and BUYING-GUIDE descriptions name their own keyword and not the other\'s', () => {
-    const records: Map<string, MetaRecord> = mapping();
-    const category: TreeRow = rowOfType('CATEGORY');
-    const guide: TreeRow = rowOfType('BUYING-GUIDE');
-    const description = (row: TreeRow): string => {
-      const record: MetaRecord | undefined = records.get(normalizeRouteKey(row.url));
-      expect(record, 'meta-mapping has no route ' + row.url).toBeDefined();
-      return (record as MetaRecord).description.toLowerCase();
-    };
-    expect(description(category)).toContain(category.keyword.toLowerCase());
-    expect(description(category)).not.toContain(guide.keyword.toLowerCase());
-    expect(description(guide)).toContain(guide.keyword.toLowerCase());
-    expect(description(guide)).not.toContain(category.keyword.toLowerCase());
   });
 });
 
