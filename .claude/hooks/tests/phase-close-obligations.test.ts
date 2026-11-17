@@ -23,7 +23,7 @@ const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-pha
 const { resetWorkspaceCache, setTestSpecRoot } = require('../infrastructure/paths');
 const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths');
 const { mutateHookStateStrict, invalidateCache, resetState } = require('../infrastructure/hook-state');
-const { recordHardBreak } = require('../infrastructure/residue-triage');
+const { recordHardBreak, readTriageProblems, residueDisposition } = require('../infrastructure/residue-triage');
 const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes');
 
 let previousCwd = '';
@@ -444,4 +444,72 @@ test('AC4: a Skill failure cannot clear itself with its own done facts', () => {
   seedRecord('.spec/testing/handoffs/retry-done-u2.json', retry2, '/.spec/testing/logs/test-pa-worker/2026-11-12-retry-done-u2.md',
     Date.now(), { completed_at: Date.now() + 10 });
   expect(advance(['--from', 'units', '--manifest', manifestRef]).status).toBe(0);
+});
+
+// A unit whose declared output is the choice artifact: the choice, reason and
+// weighed evidence live in the file the domain check already requires, never
+// in findings. The completion path still opens a leftover problem for the
+// findings, and the close treats it as stale for a clean dispatch.
+test('a clean dispatch with a done unit carrying findings closes without an operator answer', () => {
+  resetSpec();
+  const enteredAt = Date.now();
+  setState('units', 0, enteredAt);
+  const manifestRef = seedManifest('m-choice.json', ['u1', 'u2']);
+  fs.writeFileSync(path.join(TEST_SPEC_ROOT, 'testing/manifests/u2.txt'),
+    'choice: pick design B\nreason: matches the brief tone\nevidence weighed: A too loud, C off-palette\n');
+  const h1 = blueprintHandoff('h1', 'units', {
+    inputs: { manifest_path: manifestRef, output_dir: '/.spec/testing/manifests' },
+    work: { items: [{ unit_id: 'u1' }, { unit_id: 'u2' }] }
+  });
+  const logRef = '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md';
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h1.md',
+    '---\nskill: test-pa-worker\nresult: DONE\ncoverage: complete\nunits:\n'
+    + '  - unit_id: u1\n    result: done\n    outputs: []\n    findings: []\n'
+    + '  - unit_id: u2\n    result: done\n    outputs:\n      - /.spec/testing/manifests/u2.txt\n'
+    + '    findings:\n      - choice recorded in the declared output\n---\n\n# log\n');
+  seedRecord('.spec/testing/handoffs/h1.json', h1, logRef, enteredAt + 50);
+  const { readHookState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
+  const { completeDispatch } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
+  const notice = completeDispatch(readHookState(true).skill_dispatches!['.spec/testing/handoffs/h1.json'], {
+    skillName: 'test-pa-worker', argsPath: h1,
+    handoff: parseHandoffFile(h1)!.handoff
+  });
+  expect(notice).toContain('passed');
+  const problems = readTriageProblems().filter((p: any) => p.kind === 'leftover' && p.obligation === 'u2');
+  expect(problems.length).toBe(1);
+  const disposition = residueDisposition(readHookState(true), problems[0].problem_id, { phaseEnteredAt: enteredAt });
+  expect(disposition.status).not.toBe('accepted');
+  const r = advance(['--from', 'units', '--manifest', manifestRef]);
+  expect(r.status).toBe(0);
+  expect(r.stdout).toContain('units -> review');
+});
+
+test('a done unit whose declared output is missing refuses the close', () => {
+  resetSpec();
+  const enteredAt = Date.now();
+  setState('units', 0, enteredAt);
+  const manifestRef = seedManifest('m-choice-missing.json', ['u1', 'u2']);
+  fs.rmSync(path.join(TEST_SPEC_ROOT, 'testing/manifests/u2.txt'));
+  const h1 = blueprintHandoff('h1', 'units', {
+    inputs: { manifest_path: manifestRef, output_dir: '/.spec/testing/manifests' },
+    work: { items: [{ unit_id: 'u1' }, { unit_id: 'u2' }] }
+  });
+  const logRef = '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md';
+  writeFile('testing/logs/test-pa-worker/2026-11-12-h1.md',
+    '---\nskill: test-pa-worker\nresult: DONE\ncoverage: complete\nunits:\n'
+    + '  - unit_id: u1\n    result: done\n    outputs: []\n    findings: []\n'
+    + '  - unit_id: u2\n    result: done\n    outputs:\n      - /.spec/testing/manifests/u2.txt\n'
+    + '    findings:\n      - choice recorded in the declared output\n---\n\n# log\n');
+  seedRecord('.spec/testing/handoffs/h1.json', h1, logRef, enteredAt + 50);
+  const { readHookState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
+  const { completeDispatch } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
+  completeDispatch(readHookState(true).skill_dispatches!['.spec/testing/handoffs/h1.json'], {
+    skillName: 'test-pa-worker', argsPath: h1,
+    handoff: parseHandoffFile(h1)!.handoff
+  });
+  const r = advance(['--from', 'units', '--manifest', manifestRef]);
+  expect(r.status).toBe(1);
+  expect(r.stderr).toContain('u2');
 });
