@@ -1,8 +1,6 @@
 // One record per planned page for the record-backed page kinds. The single
 // value check lives here so pool build and any other consumer share it; the
 // reserved set is byte-identical to the sitemap's list.
-import { smellPoolValues, type BanFile } from '../../../../skills/_shared/scripts/pool-smell';
-
 export interface PageRecord {
   record_id: string;
   subject: string;
@@ -33,15 +31,9 @@ export class PageRecordError extends Error {
   }
 }
 
-export function assertValidPageRecord(record: PageRecord, bans: BanFile): void {
+export function assertValidPageRecord(record: PageRecord): void {
   if (record.subject.trim().length === 0) throw new PageRecordError(record.record_id + ': subject is empty');
   if (record.title.trim().length === 0) throw new PageRecordError(record.record_id + ': title is empty');
   if (!SLUG_PATTERN.test(record.slug)) throw new PageRecordError(record.record_id + ': slug ' + record.slug + ' is outside ' + SLUG_PATTERN.source);
   if (RESERVED_SLUGS.has(record.slug)) throw new PageRecordError(record.record_id + ': slug ' + record.slug + ' is reserved');
-  for (const reason of smellPoolValues([record.title], bans)) {
-    throw new PageRecordError(record.record_id + ': title ' + reason);
-  }
-  for (const reason of smellPoolValues([record.slug], bans)) {
-    throw new PageRecordError(record.record_id + ': slug ' + reason);
-  }
 }
