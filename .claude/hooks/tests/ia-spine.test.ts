@@ -2245,8 +2245,9 @@ const handoffSection = (dir: string, heading: string): string => {
   const start = text.search(new RegExp(`^#{2,4} .*${heading}`, 'm'));
   expect(start, `no ${heading} section in ia.md or log.md`).toBeGreaterThanOrEqual(0);
   const rest = text.slice(start);
-  const next = rest.slice(1).search(/^#{2,3} /m);
-  return next === -1 ? rest : rest.slice(0, next + 1);
+  const body = rest.indexOf('\n') + 1;
+  const next = rest.slice(body).search(/^#{2,3} /m);
+  return next === -1 ? rest : rest.slice(0, body + next);
 };
 
 // Hand-written selection inputs: two offices (alpha-ny in Alpha, beta-ny in Beta), services named by the case,
