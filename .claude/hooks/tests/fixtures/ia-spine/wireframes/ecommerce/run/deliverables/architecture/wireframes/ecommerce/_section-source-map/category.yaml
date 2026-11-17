@@ -8,61 +8,70 @@ blocks:
 sections:
   - id: hero
     source_tier: consensus
-    source_name: "united-states--sencha-green-tea#Sencha product overview"
-    topics:
-      - Sencha product overview
-    resolution_brief: This category sells Japanese steamed green tea as loose leaf for daily cups. The hero names the tea, the form and pack size on offer, and gives a one-line taste summary.
-  - id: product-card-grid
-    source_tier: default
-    source_name: product-card-grid
-    topics: []
-    resolution_brief: These are the teas in this category, each with its pack size and price. The grid lets a shopper compare them and open or add one to the cart.
-  - id: tea-profile
-    source_tier: rare
-    source_name: "united-states--sencha-green-tea#What sencha is"
+    source_name: united-states--sencha-green-tea#What sencha is
     topics:
       - What sencha is
-      - Flavor and aroma
-    resolution_brief: Sencha is Japan's everyday steeped green tea, grassy and lightly sweet. The section defines the tea, sets it apart from other Japanese greens and describes how it tastes and smells.
-  - id: product-specs
+    resolution_brief: Sencha is Japan's everyday steamed green tea. Resolve what the name means and how it differs from other green teas, so the shopper knows what this category holds.
+  - id: product-card-grid
     source_tier: rare
-    source_name: "united-states--sencha-green-tea#Origin and growing region"
+    source_name: united-states--sencha-green-tea#Product overview
+    topics:
+      - Product overview
+      - Loose leaf or tea bags
+    resolution_brief: These are the sencha teas for sale, each with its format, size and price. Resolve what each product is, the formats offered and the short taste summary that helps a shopper pick one.
+  - id: flavor-profile
+    source_tier: rare
+    source_name: united-states--sencha-green-tea#Flavor profile
+    topics:
+      - Flavor profile
+    resolution_brief: Sencha tastes fresh and grassy with sweetness, umami and mild bitterness. Resolve what it tastes like and what shapes that taste.
+  - id: origin-and-harvest
+    source_tier: rare
+    source_name: united-states--sencha-green-tea#Origin and growing region
     topics:
       - Origin and growing region
-      - Cultivars and harvest
+      - Cultivars and harvest season
+    resolution_brief: Sencha comes from named Japanese growing regions and harvests. Resolve where the tea is grown, which cultivar and flush it uses, and why that matters in the cup.
+  - id: tea-processing
+    source_tier: rare
+    source_name: united-states--sencha-green-tea#Processing and steaming level
+    topics:
       - Processing and steaming level
-      - Organic certification
-    resolution_brief: The leaves come from a named Japanese growing region, cultivar and harvest, steamed to a stated level. The section lists those facts plus any organic certification and says how each one shapes the cup.
+    resolution_brief: Sencha is steamed, rolled and dried, and the steaming time sets its color and taste. Resolve the processing steps and the steaming level from light to deep.
   - id: brewing-guide
     source_tier: rare
-    source_name: "united-states--sencha-green-tea#Brewing instructions"
+    source_name: united-states--sencha-green-tea#Brewing instructions
     topics:
       - Brewing instructions
       - Cold brew and iced sencha
-    resolution_brief: Brew with water below boiling, a set leaf amount and a short steep. The section gives the hot method, re-steeping, how to avoid bitterness and a cold brew method.
-  - id: caffeine-and-health
+    resolution_brief: Brew sencha below boiling for one to two minutes. Resolve leaf amount, water temperature, steep time and re-steeps, then how to cold brew or ice it.
+  - id: health-and-caffeine
     source_tier: rare
-    source_name: "united-states--sencha-green-tea#Caffeine content"
+    source_name: united-states--sencha-green-tea#Health benefits and caffeine
     topics:
-      - Caffeine content
-      - Health benefits
+      - Health benefits and caffeine
       - These statements have not been evaluated by the Food and Drug Administration. This product is not intended to diagnose, treat, cure, or prevent any disease.
-    resolution_brief: Sencha has caffeine, usually less than coffee. The section gives the amount per cup, names the green tea compounds people ask about without medical claims, and carries the FDA disclosure.
+    resolution_brief: Sencha has less caffeine than coffee and contains catechins. Resolve caffeine per cup and the commonly cited benefits without medical claims, and carry the required FDA disclosure.
   - id: faq
     source_tier: rare
-    source_name: "united-states--sencha-green-tea#Common buyer questions"
+    source_name: united-states--sencha-green-tea#Sencha questions
     topics:
-      - Common buyer questions
-    resolution_brief: The section answers the practical questions shoppers ask before ordering, most asked first. It covers milk or sweetener, loose leaf versus sachets, and storage.
+      - Sencha questions
+    resolution_brief: Common sencha questions get one short answer each. Resolve storage, shelf life and any brewing or taste question the other sections leave open.
 omission_waivers:
   - section_id: product-reviews
     source_tier: rare
     source_name: Customer reviews
-    reason: No page-1 winner of the read holds a review block (0 of 5, 1 page-2 page), reviews belong on the product page, and no business record holds customer reviews to quote.
+    reason: No winning page holds reviews (0 of 5 page-1 results) and the business records hold no customer reviews to quote, so the section would have no sourced content.
     template: CATEGORY
   - section_id: about-story
     source_tier: rare
-    source_name: Brand heritage and sourcing story
-    reason: Only 1 of 5 page-1 winners tells a sourcing story, it is About-page content rather than category browsing, and no business record holds years in the trade or grower relationships to source it.
+    source_name: Producer story and tradition
+    reason: Only 1 of 5 winning pages holds a producer story, and the business records name no grower, selector or tradition behind the tea, so the story cannot be written from records.
+    template: CATEGORY
+  - section_id: credentials
+    source_tier: rare
+    source_name: Organic certification
+    reason: Only 1 of 5 winning pages states organic status, and the business records hold no organic certification. An organic claim without a certifier record is a false label claim.
     template: CATEGORY
 borrowed_bans: []

@@ -9,8 +9,9 @@ status: final
 
 1. hero
 2. product-card-grid
-3. tea-profile
-4. product-specs
-5. brewing-guide
-6. caffeine-and-health
-7. faq
+3. flavor-profile
+4. origin-and-harvest
+5. tea-processing
+6. brewing-guide
+7. health-and-caffeine
+8. faq

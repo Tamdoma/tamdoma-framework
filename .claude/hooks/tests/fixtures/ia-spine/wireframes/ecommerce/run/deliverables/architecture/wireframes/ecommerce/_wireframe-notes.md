@@ -2,8 +2,8 @@
 
 ## Stems
 
-- category (CATEGORY): 1 routes, evidence read
 - home (HOME): 0 routes, evidence default
+- category (CATEGORY): 1 routes, evidence read
 
 ## Evidence
 
@@ -15,11 +15,14 @@
 
 ## Custom Patterns
 
-- category > tea-profile: no library id covers defining a tea and describing its taste.
-- category > brewing-guide: no library id covers hot and cold brewing instructions.
-- category > caffeine-and-health: no library id covers caffeine amounts and green tea compounds alongside the FDA disclosure.
+- category > flavor-profile: no library id covers a tea's taste profile
+- category > origin-and-harvest: no library id covers growing region, cultivar and harvest
+- category > tea-processing: `process-steps` describes a customer-facing service process, not how the tea is made
+- category > brewing-guide: no library id covers preparation instructions
+- category > health-and-caffeine: no library id covers caffeine and health framing with its required disclosure
 
 ## Omission Waivers
 
-- CATEGORY > product-reviews: rare Customer reviews: No page-1 winner of the read holds a review block (0 of 5, 1 page-2 page), reviews belong on the product page, and no business record holds customer reviews to quote.
-- CATEGORY > about-story: rare Brand heritage and sourcing story: Only 1 of 5 page-1 winners tells a sourcing story, it is About-page content rather than category browsing, and no business record holds years in the trade or grower relationships to source it.
+- CATEGORY > product-reviews: rare Customer reviews: No winning page holds reviews (0 of 5 page-1 results) and the business records hold no customer reviews to quote, so the section would have no sourced content.
+- CATEGORY > about-story: rare Producer story and tradition: Only 1 of 5 winning pages holds a producer story, and the business records name no grower, selector or tradition behind the tea, so the story cannot be written from records.
+- CATEGORY > credentials: rare Organic certification: Only 1 of 5 winning pages states organic status, and the business records hold no organic certification. An organic claim without a certifier record is a false label claim.
