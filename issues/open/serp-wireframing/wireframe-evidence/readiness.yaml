@@ -1,0 +1,50 @@
+inputs:
+- kind: env
+  name: DATAFORSEO_LOGIN
+  holder: framework
+  purpose: DataForSEO API credential for content-parsing recordings
+  consumers:
+  - wireframe-evidence
+  steps: Operator adds DATAFORSEO_LOGIN to the framework repo .env (supplied 2026-11-14, signposts N1).
+  source: DataForSEO dashboard, API Access
+  done: doctor shows the name present
+- kind: env
+  name: DATAFORSEO_PASSWORD
+  holder: framework
+  purpose: DataForSEO API credential for content-parsing recordings
+  consumers:
+  - wireframe-evidence
+  steps: Operator adds DATAFORSEO_PASSWORD to the framework repo .env (supplied 2026-11-14, signposts N1).
+  source: DataForSEO dashboard, API Access
+  done: doctor shows the name present
+produces: []
+grants:
+- approved:
+    by: operator
+    date: '2026-11-15'
+    answer: 'signposts N3 "n3 yes" ($10 and 500 DataForSEO calls across the epic leaf runs; ia-revamp leaves hold $3.60 and 115 requests); operator doubled every bound on 2026-11-15T22:08:32Z, typed in watch tab t6: "Its fine, let them spend as much as needed, double the limits" (issues/chart/serp-wireframing/approvals/limits-x2.md)'
+  principal: lifecycle implementer seat in the framework repo
+  account: operator DataForSEO account
+  credential:
+    name: DATAFORSEO_LOGIN, DATAFORSEO_PASSWORD
+    holder: framework
+  targets:
+  - api.dataforseo.com
+  fixtures: []
+  operations:
+  - content-parsing (on_page/content_parsing/live) through bun run integration dataforseo content-parsing
+  effects: billing only; read-only API calls, no account changes
+  bounds: at most $0.60 total DataForSEO spend and at most 600 API requests for this leaf, counting every request that reaches a paid endpoint whatever its outcome
+  stop_line: no account, limit or billing setting changes; no endpoint outside the listed operation; no URL outside the parse lists built from the fixtures' marked reads
+retained: []
+proofs:
+- operation: POST on_page/content_parsing/live
+  command: bun run integration dataforseo content-parsing --input <scratchpad>/wf-proof/raw-html-tasks.json --out <scratchpad>/wf-proof/raw-html --max-cost 0.01
+  identity: framework repo .env DataForSEO names (values not printed)
+  target: api.dataforseo.com
+  version: DataForSEO v3
+  date: '2026-11-15'
+  result: HTTP 200, status 20000, $0.00015 per page on two competitor pages; item keys type, fetch_time, status_code, page_content, page_as_markdown; P28's 7 pages give headings, paragraphs, links and main_topic h_title/level/primary_content/table_content
+  cleanup: none, read-only
+  limits: no media counts; a Cloudflare-protected page returns no main content; status 20000 does not prove content (usable decided by the digest script)
+  record: issues/chart/serp-wireframing/forks/evidence.md (P28, P-W1)

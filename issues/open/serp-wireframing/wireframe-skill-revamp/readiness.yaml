@@ -1,0 +1,41 @@
+inputs:
+- kind: file
+  name: issues/chart/serp-wireframing/approvals/n11.md
+  holder: framework
+  purpose: operator approval of the serp-wireframing recorded capture cases (signposts N11, asked with this handoff); this leaf needs at most 5
+  consumers:
+  - wireframe-skill-revamp
+  steps: 'Operator answers N11 in the chart door: "yes 27" approves ia-page-detail-drop 5, trust-facts-record 0, wireframe-evidence 0, wireframe-skill-revamp 5, seo-planning-narrow 7, wireframe-readers-move 6, serp-wireframe-e2e 4; another number asks the door to narrow criteria before dispatch. The door writes the verbatim answer, date and row id to this file.'
+  source: operator reply in the chart door terminal
+  done: the file exists, is non-empty and quotes the operator answer
+produces: []
+grants:
+- approved:
+    by: operator
+    date: '2026-11-15'
+    answer: 'signposts N4 "n4 yes" (paid model test runs approved); the serp-wireframing count is pending as N11, recorded in issues/chart/serp-wireframing/approvals/n11.md; operator doubled every bound on 2026-11-15T22:08:32Z, typed in watch tab t6: "Its fine, let them spend as much as needed, double the limits" (issues/chart/serp-wireframing/approvals/limits-x2.md); operator 2026-11-17, typed in door t1xr: "raise wireframe-skill-revamp to 20" (issues/chart/serp-wireframing/approvals/more-tests.md)'
+  principal: lifecycle implementer seat in the framework repo
+  account: operator Claude subscription used by the seat harness
+  credential:
+    name: none (harness login)
+    holder: framework
+  targets:
+  - skill runs on the Buffalo fixture, its copies and the two synthetic fixtures under .claude/hooks/tests/fixtures/
+  fixtures: []
+  operations:
+  - recorded capture case
+  effects: model usage cost only
+  bounds: at most 20 recorded capture cases (raised from 10 on 2026-11-17, issues/chart/serp-wireframing/approvals/more-tests.md), a case being one capture-driver run (or one README capture run) of one fixture case through every skill it dispatches, counting every case that reaches a paid model session whatever its outcome; nested, at most 40 skill invocations within one case; only once issues/chart/serp-wireframing/approvals/n11.md quotes the operator's yes
+  stop_line: no run against a client project other than the named fixtures; no run outside the leaf done-criteria
+retained: []
+proofs:
+- operation: advance-phase close of a failed plain-phase record after operator acceptance
+  command: bun test --isolate ./.claude/hooks/tests/phase-advance-decisions.test.ts -t "failed plain-phase record closes after acceptance"
+  identity: none (local fixture state)
+  target: .claude/workflow/scripts/advance-phase.ts
+  version: framework a6069248b0, bun 1.4.4
+  date: '2026-11-15'
+  result: 0 fail, 5 expects; the record closes after acceptance with no rerun
+  cleanup: test resets its temp state
+  limits: does not run the new prep gate; the gate's acceptance path is this leaf's criterion 3
+  record: issues/chart/serp-wireframing/forks/stops-locks-trust.md (P-R3)

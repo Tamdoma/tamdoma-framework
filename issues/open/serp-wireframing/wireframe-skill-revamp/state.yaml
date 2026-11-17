@@ -1,0 +1,40 @@
+slug: wireframe-skill-revamp
+phase: merged
+created: 2026-11-15
+repo: framework
+blocked-by:
+  - wireframe-evidence
+  - trust-facts-record
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak8577e09e02ab6ccaca732cfb2177f1
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t216
+  B:
+    session: infra
+    address: t21b
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T13:57:32.023Z
+frozen:
+  .claude/hooks/tests/blueprint-phase-split.test.ts: ef5fb904147ca4213fd8d1546a8982d7536e0da2
+  .claude/hooks/tests/ia-spine.test.ts: b60814fe12271e63c9e8f9f04289737df55724c9
+  .claude/skills/_shared/libraries/wireframe/wireframe.test.ts: d8e009e2c26267b73a8995ac7ba4f41077e04880
+frozen_cited: []

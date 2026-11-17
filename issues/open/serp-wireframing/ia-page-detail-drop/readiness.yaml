@@ -1,0 +1,31 @@
+inputs:
+- kind: file
+  name: issues/chart/serp-wireframing/approvals/n11.md
+  holder: framework
+  purpose: operator approval of the serp-wireframing recorded capture cases (signposts N11, asked with this handoff); this leaf needs at most 5
+  consumers:
+  - ia-page-detail-drop
+  steps: 'Operator answers N11 in the chart door: "yes 27" approves ia-page-detail-drop 5, trust-facts-record 0, wireframe-evidence 0, wireframe-skill-revamp 5, seo-planning-narrow 7, wireframe-readers-move 6, serp-wireframe-e2e 4; another number asks the door to narrow criteria before dispatch. The door writes the verbatim answer, date and row id to this file.'
+  source: operator reply in the chart door terminal
+  done: the file exists, is non-empty and quotes the operator answer
+produces: []
+grants:
+- approved:
+    by: operator
+    date: '2026-11-15'
+    answer: 'signposts N4 "n4 yes" (paid model test runs approved); the serp-wireframing count is pending as N11, recorded in issues/chart/serp-wireframing/approvals/n11.md; operator doubled every bound on 2026-11-15T22:08:32Z, typed in watch tab t6: "Its fine, let them spend as much as needed, double the limits" (issues/chart/serp-wireframing/approvals/limits-x2.md)'
+  principal: lifecycle implementer seat in the framework repo
+  account: operator Claude subscription used by the seat harness
+  credential:
+    name: none (harness login)
+    holder: framework
+  targets:
+  - skill runs on the Buffalo fixture, its copies and the two synthetic fixtures under .claude/hooks/tests/fixtures/
+  fixtures: []
+  operations:
+  - recorded capture case
+  effects: model usage cost only
+  bounds: at most 10 recorded capture cases, a case being one capture-driver run (or one README capture run) of one fixture case through every skill it dispatches, counting every case that reaches a paid model session whatever its outcome; nested, at most 40 skill invocations within one case; only once issues/chart/serp-wireframing/approvals/n11.md quotes the operator's yes
+  stop_line: no run against a client project other than the named fixtures; no run outside the leaf done-criteria
+retained: []
+proofs: []

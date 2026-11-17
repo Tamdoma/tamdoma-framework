@@ -1,0 +1,40 @@
+slug: trust-facts-record
+phase: merged
+created: 2026-11-15
+repo: framework
+blocked-by:
+  - business-facts-records
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak87b7a1b632aa7a6aa6a4881d883a0d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1xf
+  B:
+    session: infra
+    address: t1xg
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-15T21:11:22.595Z
+frozen:
+  .claude/hooks/tests/fixtures/ia-spine/README.md: 4de8090d03796a441909956bfe84b15ab60cc019
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/facts/trust.yaml: 49683975f8fe2abff031fcfaaf02c5477dd9229f
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/trust-confirmation.yaml: 05af5c297d853f7ad79e500a70ac6635d8b8c776
+  .claude/hooks/tests/fixtures/ia-spine/ecommerce/business/facts/trust.yaml: 799c40f0e3ff249d6f6cc7eadd0b9a18a271b778
+  .claude/hooks/tests/fixtures/ia-spine/national/business/facts/trust.yaml: d1e2ac3977a5c61aea3b82f626549b366326075f
+  .claude/hooks/tests/fixtures/ia-spine/stages.json: 47ddd962d41e0f98e0260873a90c546c817678ef
+  .claude/hooks/tests/ia-spine.test.ts: 69b1b21db5f51f432e457de42061c517193197a7
+  .claude/hooks/tests/trust-facts.test.ts: 9897aac2dfd37db68459366bbe29cca3738f0eb4
+frozen_cited: []

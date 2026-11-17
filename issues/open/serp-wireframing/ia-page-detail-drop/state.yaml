@@ -1,0 +1,38 @@
+slug: ia-page-detail-drop
+phase: merged
+created: 2026-11-15
+repo: framework
+blocked-by:
+  - ia-skill-revamp
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak5950970130f57796c869486378a925
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t20w
+  B:
+    session: infra
+    address: t20x
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T06:11:37.708Z
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 05b91061f56856e87aaca1bb92dbe60463ec29f7
+  .claude/hooks/tests/keyword-intent.test.ts: c9b59b67cacd82634ff817d55df4149074a7cd53
+frozen_cited: []

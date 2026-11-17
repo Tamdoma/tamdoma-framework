@@ -1,0 +1,38 @@
+slug: wireframe-evidence
+phase: merged
+created: 2026-11-15
+repo: framework
+blocked-by:
+  - ia-page-detail-drop
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak4661e10c90f79bc8f6d37bc77b9628
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t210
+  B:
+    session: infra
+    address: t211
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T08:15:02.971Z
+frozen:
+  .claude/hooks/tests/fixtures/ia-spine/scripts/cut-scope.ts: c738f01121bf50c0b343576e6bd58a7fe649cb51
+  .claude/hooks/tests/ia-spine.test.ts: 8e97076efecd170484bbdb54fa9a0b5c5343fdf3
+frozen_cited: []

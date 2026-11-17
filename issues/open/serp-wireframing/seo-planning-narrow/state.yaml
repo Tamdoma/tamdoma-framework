@@ -1,0 +1,47 @@
+slug: seo-planning-narrow
+phase: check.fix
+created: 2026-11-15
+repo: framework
+blocked-by:
+  - wireframe-skill-revamp
+sources: []
+busy_since:
+  A: 2026-11-17T16:36:58.090Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak3e2ecef13104fdf1a6593022847489
+worktree: /home/ivan/.akrogon/worktrees/framework/seo-planning-narrow
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t21v
+  B:
+    session: infra
+    address: t21z
+prompted:
+  A:
+    turn: 3
+    address: t21v
+prompted_at: {}
+delivery_error: {}
+frozen:
+  .claude/hooks/tests/fixtures/ia-spine/stages.json: 1076ca7d0f26f28fa271e3ca48fff8fb6f475d31
+  .claude/hooks/tests/ia-spine.test.ts: 26559163bc655e347cfaa37463959ac875757cf2
+  .claude/hooks/tests/keyword-intent.test.ts: cfd60475d5a67820f93561c1ce7a04b0552e6630
+  .claude/hooks/tests/schema-spine.test.ts: 3b0aa6f054ad3d9b6782acb7692247bc3b24db49
+  .claude/hooks/tests/validate-handoff-schema.test.ts: b04277c18d2c8e90235fe17198c589850501bea8
+  .claude/skills/test-verify/scripts/test-meta-content-coverage-cases.ts: 4e532614bad9596636e1516bab27303c16bbf9ae
+  .claude/skills/test-verify/test/meta-content-coverage.test.ts: 53b09a11f825b27ae699b6de1709052c24400238
+frozen_cited: []
