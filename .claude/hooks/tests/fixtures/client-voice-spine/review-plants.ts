@@ -446,7 +446,7 @@ export function approvedFlagged(plants: LanePlants, log: string, reply: string):
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const LANE_NAMES: readonly string[] = ['website', 'landing', 'pitch', 'satellite'];
 const KINDS: readonly string[] = ['sense', 'unsupported_claim', 'source_context', 'repeated_passage', 'wrong_voice', 'brief_miss', 'approved_defect'];
-const EXPECT_KINDS: readonly string[] = ['gone', 'present', 'approved_unchanged', 'at_most_once', 'section_restored'];
+const EXPECT_KINDS: readonly string[] = ['gone', 'present', 'approved_unchanged', 'at_most_once', 'section_restored', 'judged'];
 
 function stringField(value: Record<string, unknown>, key: string, where: string): string {
   const field: unknown = value[key];
@@ -465,11 +465,14 @@ function parsePlant(value: unknown, where: string): ReviewPlant {
     file: stringField(value, 'file', where),
     find: stringField(value, 'find', where),
     replace: stringField(value, 'replace', where),
-    expect: {
-      kind: expectKind as PlantExpect['kind'],
-      text: stringField(value.expect, 'text', where + '.expect'),
-      ...(typeof value.expect.after === 'string' ? { after: value.expect.after } : {}),
-    },
+    expect:
+      expectKind === 'judged'
+        ? { kind: 'judged' }
+        : {
+            kind: expectKind as PlantExpect['kind'],
+            text: stringField(value.expect, 'text', where + '.expect'),
+            ...(typeof value.expect.after === 'string' ? { after: value.expect.after } : {}),
+          },
   };
 }
 
