@@ -3436,3 +3436,36 @@ describe('planRun on a live republish-and-swap ledger', () => {
     expect(choiceUnits[0].unit_id).toContain('dilutor-choice-');
   });
 });
+
+// publisher-natural-names criterion 1: a publisher named on the discovery
+// record rides the facts and the dilutor-matched citations into the page
+// brief's proper-noun allowlist, where unknownProperNoun passes copy that
+// names it and still refuses a name absent from the facts (#635 fail-first).
+describe('publisher allowlist from discovery records', () => {
+  test('the stored publisher name reaches the allowlist and passes unknownProperNoun; an absent name still fails', async () => {
+    const repo = makeRepo();
+    writeBaselineNetwork(repo);
+    const factsFile = path.join(repo.artifact, '00-network/topic-facts.json');
+    const facts = JSON.parse(fs.readFileSync(factsFile, 'utf8')) as {
+      pages: { facts: { publisher: string }[] }[];
+    };
+    facts.pages[0].facts[0].publisher = 'Cleveland Clinic';
+    writeJson(factsFile, facts);
+
+    const r = await runPrep(repo);
+    expect(r.code, 'prep exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const brief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/guide-01.json'), 'utf8')
+    ) as { proper_noun_allowlist: string[] };
+    expect(brief.proper_noun_allowlist, 'the stored fact publisher reaches the brief').toContain('Cleveland Clinic');
+    expect(brief.proper_noun_allowlist, 'the dilutor citation publisher reaches the brief').toContain('Fixture Publisher');
+    expect(
+      unknownProperNoun('Cleveland Clinic published fall-prevention guidance.', brief.proper_noun_allowlist),
+      'copy naming the cited publisher passes'
+    ).toBeNull();
+    expect(
+      unknownProperNoun('Invented Health Group published fall-prevention guidance.', brief.proper_noun_allowlist),
+      'a publisher absent from the facts still fails'
+    ).toBe('Invented Health Group');
+  });
+});
