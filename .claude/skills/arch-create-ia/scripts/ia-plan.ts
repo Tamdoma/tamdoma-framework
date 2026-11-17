@@ -2,6 +2,7 @@
 // suggestions (plan-pages.ts), and the page-plan check (check-page-plan.ts).
 import { existsSync, readFileSync } from 'fs';
 import * as path from 'path';
+import MarkdownIt, { type Token } from 'markdown-it';
 import {
   type Bad,
   type OfficePhrases,
@@ -187,7 +188,7 @@ const isThin = (inputs: Inputs, read: SavedRead): boolean => competitorIndexes(i
 
 // ---------- selection (D3-D7) ----------
 
-type Band = 'merge' | 'keep' | 'model' | 'thin' | 'unread' | 'city_phrase';
+type Band = 'merge' | 'keep' | 'model' | 'unread' | 'city_phrase';
 type PairCity = { city: string; reads: string[]; band: Band; shared: number };
 type Pair = { services: [string, string]; decision: 'merge' | 'keep' | 'model'; reason: string; cities: PairCity[] };
 type UnreadReason = 'service_limit' | 'hub_term' | 'skipped' | 'failed' | 'missing';
@@ -218,7 +219,6 @@ function cityBand(inputs: Inputs, city: string, office: OfficePhrases, a: string
   const reads = [readA.id, readB.id];
   const cityPhrase = (service: string): boolean => office.services.some((entry: ServicePhrase) => entry.service === service && entry.city_phrase);
   if (cityPhrase(a) && cityPhrase(b)) return { city, reads, band: 'city_phrase', shared: 0 };
-  if (isThin(inputs, readA) || isThin(inputs, readB)) return { city, reads, band: 'thin', shared: 0 };
   const pagesOf = (read: SavedRead): Set<string> => new Set(competitorIndexes(inputs, read).map((index: number) => resultPage(read.results[index]!)));
   const other = pagesOf(readB);
   const shared = [...pagesOf(readA)].filter((page: string) => other.has(page)).length;
@@ -229,7 +229,7 @@ function cityBand(inputs: Inputs, city: string, office: OfficePhrases, a: string
 function pairOf(inputs: Inputs, a: string, b: string): Pair {
   const cities = citiesOf(inputs).map(({ city, office }) => cityBand(inputs, city, office, a, b));
   const any = (band: Band): boolean => cities.some((city: PairCity) => city.band === band);
-  const keep = (['unread', 'city_phrase', 'keep', 'thin'] as const).find(any);
+  const keep = (['unread', 'city_phrase', 'keep'] as const).find(any);
   const services: [string, string] = [a, b];
   if (keep !== undefined) return { services, decision: 'keep', reason: keep, cities };
   return { services, decision: cities.every((city: PairCity) => city.band === 'merge') ? 'merge' : 'model', reason: 'shared', cities };
@@ -335,6 +335,7 @@ type Context = {
   selection: Selection;
   plan: PlanEntry[];
   rows: IaRow[];
+  ia: string;
   gbp: GbpProfiles | null;
   market: MarketFacts;
   front: YamlRecord;
@@ -440,6 +441,27 @@ function mergeProblems({ inputs, selection, plan }: Context): Problem[] {
   });
 }
 
+// Every merge and model pair lands under Handoff Notes ### Decisions naming both services and a reason
+// (SKILL.md Final Step, local-pages.md). Markdown list items include their nested fields. The record
+// check is structural only — presence and nonblank: a word must survive the service names, the field
+// labels and the decision words themselves; whether the prose gives the reason stays with the reviewer.
+function decisionProblems({ selection, ia }: Context): Problem[] {
+  const notes = ia.split(/^## Handoff Notes\s*$/m)[1]?.split(/^## /m)[0] ?? '';
+  const section = notes.split(/^#{3,6}\s+Decisions\s*$/m)[1]?.split(/^#{1,6} /m)[0] ?? '';
+  const lines: string[] = section.split('\n');
+  const bullets: string[] = new MarkdownIt()
+    .parse(section, {})
+    .filter((token: Token): boolean => token.type === 'list_item_open' || token.type === 'paragraph_open')
+    .map((token: Token): string => lines.slice(...token.map!).join('\n'));
+  const named = (service: string): RegExp => new RegExp(`\\b${service.replace(/[^\w-]/g, '\\$&').replace(/-/g, '[ -]')}\\b`, 'i');
+  const reasoned = (bullet: string, a: string, b: string): boolean =>
+    /\w/.test(bullet.replace(named(a), '').replace(named(b), '').replace(/[+()\[\],.:;\/\-*'"]/g, '').replace(/\b(decision|reason|choice|keep|merge|merged|model|band)s?\b/gi, ''));
+  return selection.pairs
+    .filter((pair: Pair) => pair.decision !== 'keep')
+    .filter((pair: Pair) => !bullets.some((entry: string) => named(pair.services[0]).test(entry) && named(pair.services[1]).test(entry) && reasoned(entry, pair.services[0], pair.services[1])))
+    .map((pair: Pair) => problem('DECISION_MISSING', `${pair.services.join(' + ')} is ${pair.decision} and must be named in Handoff Notes Decisions with its reason`));
+}
+
 function geoProblems({ selection, plan }: Context): Problem[] {
   const geo = plan.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
   const actual = geo.map((entry: PlanEntry) => `${entry.office}|${entry.area}`).join('\n');
@@ -494,12 +516,13 @@ export function checkPagePlan(files: CheckFiles): Problem[] {
     selection: selectPages(inputs),
     plan,
     rows: parseIaRows(iaText),
+    ia: iaText,
     gbp: inputs.kind === 'city' || plan.some(isLanding) ? readGbpProfiles(files.business) : null,
     market: readMarketFacts(files.business),
     front,
     nav: readFileSync(files.nav, 'utf8')
   };
-  return [routeProblems, pageProblems, entryProblems, officeProblems, mergeProblems, geoProblems, hubProblems, frontmatterProblems].flatMap((check) => check(context));
+  return [routeProblems, pageProblems, entryProblems, officeProblems, mergeProblems, decisionProblems, geoProblems, hubProblems, frontmatterProblems].flatMap((check) => check(context));
 }
 
 // ---------- CLI ----------
