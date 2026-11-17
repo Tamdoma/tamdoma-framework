@@ -6,12 +6,15 @@
  * Framework convention:
  * - Paths starting with "/" are repo-root relative (e.g., "/.spec/..."),
  *   even on Windows where Node treats "/" as OS-absolute.
+ * - OS-absolute paths inside the repo root or the spec root resolve to
+ *   themselves (emitHandoffs prints them); outside both they resolve to a
+ *   missing file.
  * - UTF-8 BOM is stripped before JSON.parse (common on Windows).
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { repoRoot, resolveRepoPathField } from './paths';
+import { repoRoot, resolveRepoPathField, rootSpecDir } from './paths';
 import type { ParsedHandoff } from '../types';
 
 function stripBom(content: string): string {
@@ -35,20 +38,26 @@ export function resolveRepoPath(inputPath: string): string | null {
     return resolveRepoPathField(p0);
   }
 
-  if (p.startsWith('/')) {
-    return path.join(repoRoot(), p.replace(/^\//, ''));
+  if (path.isAbsolute(p0)) {
+    const roots = [repoRoot(), rootSpecDir()]
+      .map((root) => root.replace(/\\/g, '/').replace(/\/+$/, ''))
+      .sort((a, b) => b.length - a.length);
+    const matchedRoot = roots.find((root) => p === root || p.startsWith(`${root}/`));
+    if (matchedRoot) {
+      // Boundary check: the resolved path must stay inside the root it matched
+      try {
+        const resolved = fs.realpathSync(p0);
+        const root = fs.realpathSync(matchedRoot);
+        if (!resolved.startsWith(root + path.sep) && resolved !== root) return null;
+        return resolved;
+      } catch {
+        return null; // Path doesn't exist or can't be resolved
+      }
+    }
   }
 
-  if (path.isAbsolute(p0)) {
-    // Boundary check: absolute paths must resolve within repo root
-    try {
-      const resolved = fs.realpathSync(p0);
-      const root = fs.realpathSync(repoRoot());
-      if (!resolved.startsWith(root + path.sep) && resolved !== root) return null;
-      return resolved;
-    } catch {
-      return null; // Path doesn't exist or can't be resolved
-    }
+  if (p.startsWith('/')) {
+    return path.join(repoRoot(), p.replace(/^\//, ''));
   }
 
   return path.join(repoRoot(), p0);

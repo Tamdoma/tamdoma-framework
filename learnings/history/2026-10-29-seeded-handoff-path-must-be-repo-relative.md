@@ -23,3 +23,5 @@ the machinery writes, not the absolute path it has at hand. An absolute `handoff
 fails closed and silent: the record vanishes from attribution scans with no error, and the
 symptom surfaces downstream as an unrelated refusal. When a scratch record is ignored, check
 `parseHandoffFile(path)` first.
+
+Applied 2026-11-18 by .claude/hooks/infrastructure/handoff.ts (resolveRepoPath): in-repo absolute paths resolve to their file
