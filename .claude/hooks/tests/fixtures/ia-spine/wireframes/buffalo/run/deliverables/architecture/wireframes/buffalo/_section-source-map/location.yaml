@@ -1,0 +1,99 @@
+stem: location
+template_type: LOCATION
+routes:
+  - /locations/buffalo-ny
+  - /locations/buffalo-ny/alden
+  - /locations/buffalo-ny/amherst
+  - /locations/buffalo-ny/cheektowaga
+  - /locations/buffalo-ny/clarence
+  - /locations/buffalo-ny/depew
+  - /locations/buffalo-ny/east-aurora
+  - /locations/buffalo-ny/eden
+  - /locations/buffalo-ny/hamburg
+  - /locations/buffalo-ny/kaisertown
+  - /locations/buffalo-ny/kenmore
+  - /locations/buffalo-ny/lackawanna
+  - /locations/buffalo-ny/lancaster
+  - /locations/buffalo-ny/north-buffalo
+  - /locations/buffalo-ny/orchard-park
+  - /locations/buffalo-ny/west-seneca
+  - /locations/buffalo-ny/williamsville
+blocks:
+  - faq
+  - table
+sections:
+  - id: hero
+    source_tier: consensus
+    source_name: buffalo-new-york-united-states--pest-control#General pest control service overview
+    topics:
+      - General pest control service overview
+    resolution_brief: The business handles pest control for homes and businesses in this part of the Buffalo area. Say what the service covers and that a local team serves this place.
+  - id: location-details
+    source_tier: consensus
+    source_name: buffalo-new-york-united-states--pest-control#Service area and office
+    topics:
+      - Service area and office
+    resolution_brief: The local office serves this area. Give the office address, phone and hours, and name the towns it covers.
+  - id: local-area
+    source_tier: client_fact
+    source_name: locations/buffalo-ny/geo-areas.md
+    topics: []
+    resolution_brief: The team knows this place and the towns around it. Name nearby towns, neighbourhoods and landmarks from the geo-area records and the local pest conditions there.
+  - id: services-grid
+    source_tier: consensus
+    source_name: buffalo-new-york-united-states--pest-control#Pests treated
+    topics:
+      - Pests treated
+      - Wasp removal service
+    resolution_brief: The business treats the common pests of the area, from insects to rodents. List each pest treated with a one-line summary and a link to its service page.
+  - id: service-plans
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--pest-control#Ongoing and one-time pest plans
+    topics:
+      - Ongoing and one-time pest plans
+    resolution_brief: Customers can choose a recurring protection plan or a single visit. Compare the plan choices and say what each one includes.
+  - id: seasonal-pests
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--pest-control#Seasonal pests and Buffalo weather
+    topics:
+      - Seasonal pests and Buffalo weather
+    resolution_brief: Local seasons decide which pests show up and when. Explain how the weather drives pest activity through the year and when to book.
+  - id: commercial-services
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--pest-control#Commercial pest control
+    topics:
+      - Commercial pest control
+    resolution_brief: Local businesses get pest programs fitted to their property. Name the property types served.
+  - id: trust-signals
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--pest-control#Local family-owned experience
+    topics:
+      - Local family-owned experience
+      - Service guarantee
+    resolution_brief: A local team with years in the area does the work and stands behind it. Show the business own history, ownership and guarantee terms from its records.
+  - id: testimonials
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--pest-control#Customer reviews
+    topics:
+      - Customer reviews
+    resolution_brief: Customers in the area confirm the pests were dealt with. Show real reviews from local jobs.
+  - id: faq
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--pest-control#Pest control questions
+    topics:
+      - Pest control questions
+    resolution_brief: Short direct answers settle the questions people ask before booking. Cover safety, visit frequency, what a visit includes and cost.
+  - id: cta-banner
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--pest-control#Contact and same-day service
+    topics:
+      - Contact and same-day service
+    resolution_brief: Call or send the form to book a visit in this area. Make the next step and the response time clear.
+borrowed_bans: []
+omission_waivers:
+  - section_id: services-grid
+    source_tier: client_fact
+    source_name: Termite control service
+    reason: The business records list no termite service, so the office page does not offer termite control.
+    template: LOCATION
+    ref: services/

@@ -1,0 +1,385 @@
+{
+  "case": "buffalo",
+  "steps": [
+    {
+      "step": "prep-gate",
+      "exit": 0,
+      "stdout": "PREP_OK 40 pages\n"
+    },
+    {
+      "step": "batch-create",
+      "exit": 0,
+      "stdout": "/var/tmp/akr-1000/6855/658183ec/claude-1000/-home-ivan--akrogon-worktrees-framework-wireframe-skill-revamp/5a96971c-8bb4-4381-913f-160067e00860/scratchpad/wf-buffalo-10/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\n/var/tmp/akr-1000/6855/658183ec/claude-1000/-home-ivan--akrogon-worktrees-framework-wireframe-skill-revamp/5a96971c-8bb4-4381-913f-160067e00860/scratchpad/wf-buffalo-10/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b2.json\n"
+    },
+    {
+      "step": "wireframing",
+      "exit": 0,
+      "stdout": "10 complete\n"
+    },
+    {
+      "step": "finalize",
+      "exit": 0,
+      "stdout": "PASS section traceability\n"
+    },
+    {
+      "step": "build-parse-list",
+      "exit": 0,
+      "stdout": "OMITTED buffalo-new-york-united-states--mouse-exterminator-near-me position 20 https://ecoservepest.com/services/rodent-control\nPARSE_LIST 11 reads, 94 references, 65 pages: .spec/workspaces/website/deliverables/architecture/evidence/buffalo\n"
+    },
+    {
+      "step": "content-parsing",
+      "exit": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"action\": \"content-parsing\",\n  \"integration\": \"dataforseo\",\n  \"profile\": \"local\",\n  \"manifest\": \"manifest-20261117T115010.445-887933a8.json\",\n  \"answered\": 0,\n  \"reused\": 65,\n  \"spent\": 0,\n  \"cost_state\": \"exact\",\n  \"tasks\": [\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-43b17600cfe4400e.json\",\n      \"fingerprint\": \"43b17600cfe4400e\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-a87480d8d212b640.json\",\n      \"fingerprint\": \"a87480d8d212b640\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cfdd8aaace655f25.json\",\n      \"fingerprint\": \"cfdd8aaace655f25\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-bd278e4e9f0f4b63.json\",\n      \"fingerprint\": \"bd278e4e9f0f4b63\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2d9d0f0c9c0d4ef3.json\",\n      \"fingerprint\": \"2d9d0f0c9c0d4ef3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9309292f14854efb.json\",\n      \"fingerprint\": \"9309292f14854efb\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-373f2ffe9fe9bef7.json\",\n      \"fingerprint\": \"373f2ffe9fe9bef7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-feea06e000049228.json\",\n      \"fingerprint\": \"feea06e000049228\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-5e7a3a40272c8880.json\",\n      \"fingerprint\": \"5e7a3a40272c8880\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ea39a2088c2c28ee.json\",\n      \"fingerprint\": \"ea39a2088c2c28ee\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8027f4f656f5075f.json\",\n      \"fingerprint\": \"8027f4f656f5075f\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-f1f538cd870be21c.json\",\n      \"fingerprint\": \"f1f538cd870be21c\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-142979006139001b.json\",\n      \"fingerprint\": \"142979006139001b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e45206efbc03d0f8.json\",\n      \"fingerprint\": \"e45206efbc03d0f8\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-426cb99d4d9077a9.json\",\n      \"fingerprint\": \"426cb99d4d9077a9\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-3f67aa69d95783fd.json\",\n      \"fingerprint\": \"3f67aa69d95783fd\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ad514057ee043123.json\",\n      \"fingerprint\": \"ad514057ee043123\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-d229a9e39399c628.json\",\n      \"fingerprint\": \"d229a9e39399c628\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e03b96a4aa8e0036.json\",\n      \"fingerprint\": \"e03b96a4aa8e0036\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2e389ff86aa07938.json\",\n      \"fingerprint\": \"2e389ff86aa07938\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-6afdcbe046f1ac36.json\",\n      \"fingerprint\": \"6afdcbe046f1ac36\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-da7e5508c5c6b3a7.json\",\n      \"fingerprint\": \"da7e5508c5c6b3a7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2277fbde090784c6.json\",\n      \"fingerprint\": \"2277fbde090784c6\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-303949ba6f72d634.json\",\n      \"fingerprint\": \"303949ba6f72d634\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-45d250f09dd1943b.json\",\n      \"fingerprint\": \"45d250f09dd1943b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-eda1800681226fb3.json\",\n      \"fingerprint\": \"eda1800681226fb3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-33d61c2c23bc271e.json\",\n      \"fingerprint\": \"33d61c2c23bc271e\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-feafc25e09609f5a.json\",\n      \"fingerprint\": \"feafc25e09609f5a\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-efffe5d74ef69b1d.json\",\n      \"fingerprint\": \"efffe5d74ef69b1d\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8c3d3f3e9f166335.json\",\n      \"fingerprint\": \"8c3d3f3e9f166335\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-a46983bcb3aec739.json\",\n      \"fingerprint\": \"a46983bcb3aec739\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-6b050b007343f89b.json\",\n      \"fingerprint\": \"6b050b007343f89b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-b65d57b3e29958bf.json\",\n      \"fingerprint\": \"b65d57b3e29958bf\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e3a0f7c6e3b233f7.json\",\n      \"fingerprint\": \"e3a0f7c6e3b233f7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-1489b8b8434f734d.json\",\n      \"fingerprint\": \"1489b8b8434f734d\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-66a8aff35ed1d71b.json\",\n      \"fingerprint\": \"66a8aff35ed1d71b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-851a2a11438be910.json\",\n      \"fingerprint\": \"851a2a11438be910\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ddeeb3a3f8c08a94.json\",\n      \"fingerprint\": \"ddeeb3a3f8c08a94\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-459890c5dbd9cbec.json\",\n      \"fingerprint\": \"459890c5dbd9cbec\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ae1876ebeafd8f38.json\",\n      \"fingerprint\": \"ae1876ebeafd8f38\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2a0f483fa6a4e573.json\",\n      \"fingerprint\": \"2a0f483fa6a4e573\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8c3a68bcfcd8b360.json\",\n      \"fingerprint\": \"8c3a68bcfcd8b360\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-4e9ff6498bf55977.json\",\n      \"fingerprint\": \"4e9ff6498bf55977\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-992b8c006355294c.json\",\n      \"fingerprint\": \"992b8c006355294c\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-47589b1cea1f4042.json\",\n      \"fingerprint\": \"47589b1cea1f4042\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-f1f52d7972b31bb3.json\",\n      \"fingerprint\": \"f1f52d7972b31bb3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-eaf520fc2b9b4a92.json\",\n      \"fingerprint\": \"eaf520fc2b9b4a92\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-7ae6c870f3a094f9.json\",\n      \"fingerprint\": \"7ae6c870f3a094f9\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9469f52cd1e122b3.json\",\n      \"fingerprint\": \"9469f52cd1e122b3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ea1689c1f8e82540.json\",\n      \"fingerprint\": \"ea1689c1f8e82540\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cb8fe8062c197344.json\",\n      \"fingerprint\": \"cb8fe8062c197344\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-aa8d36964024b404.json\",\n      \"fingerprint\": \"aa8d36964024b404\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-aeb0a12c0cfd7fbe.json\",\n      \"fingerprint\": \"aeb0a12c0cfd7fbe\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-c51afe5f536e8904.json\",\n      \"fingerprint\": \"c51afe5f536e8904\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e97485f129e1c28b.json\",\n      \"fingerprint\": \"e97485f129e1c28b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cc03718410c96352.json\",\n      \"fingerprint\": \"cc03718410c96352\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-11658cda100d00e2.json\",\n      \"fingerprint\": \"11658cda100d00e2\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9722fe80006be404.json\",\n      \"fingerprint\": \"9722fe80006be404\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-4fd00a767f0d5b93.json\",\n      \"fingerprint\": \"4fd00a767f0d5b93\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-b045f91ae3c03cbf.json\",\n      \"fingerprint\": \"b045f91ae3c03cbf\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9a2b53b96ac02290.json\",\n      \"fingerprint\": \"9a2b53b96ac02290\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-bc025591880c9653.json\",\n      \"fingerprint\": \"bc025591880c9653\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ce2afb9509404146.json\",\n      \"fingerprint\": \"ce2afb9509404146\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-0d9658bf4877667b.json\",\n      \"fingerprint\": \"0d9658bf4877667b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-0f28483d1da39610.json\",\n      \"fingerprint\": \"0f28483d1da39610\"\n    }\n  ]\n}\n"
+    },
+    {
+      "step": "build-digests",
+      "exit": 0,
+      "stdout": "THIN buffalo-new-york-united-states--bed-bug-exterminator 2 usable page-1 pages, below 3\nDIGESTS 65 pages, 59 usable: .spec/workspaces/website/deliverables/architecture/evidence/buffalo\n"
+    },
+    {
+      "step": "check-evidence",
+      "exit": 0,
+      "stdout": "OK .spec/workspaces/website/deliverables/architecture/evidence/buffalo/parse-list.yaml\nOK .spec/workspaces/website/deliverables/architecture/evidence/buffalo/digests.yaml\nOK .spec/workspaces/website/deliverables/architecture/evidence/buffalo/reads.yaml\nOK .spec/workspaces/website/deliverables/architecture/evidence/buffalo/counts.yaml\n"
+    },
+    {
+      "step": "plan-units",
+      "exit": 0,
+      "stdout": "UNIT buffalo-new-york-united-states--ant-exterminator /ants /ants/buffalo-ny\nUNIT buffalo-new-york-united-states--bed-bug-exterminator /bed-bugs /bed-bugs/buffalo-ny\nUNIT buffalo-new-york-united-states--bee-removal-near-me /bees /bees/buffalo-ny\nUNIT buffalo-new-york-united-states--cockroach-exterminator /cockroaches /cockroaches/buffalo-ny\nUNIT buffalo-new-york-united-states--flea-exterminator /fleas /fleas/buffalo-ny\nUNIT buffalo-new-york-united-states--mosquito-control-near-me /mosquitoes /mosquitoes/buffalo-ny\nUNIT buffalo-new-york-united-states--mouse-exterminator-near-me /mice /mice/buffalo-ny\nUNIT buffalo-new-york-united-states--pest-control / /locations/buffalo-ny\nUNIT buffalo-new-york-united-states--rat-exterminator /rats /rats/buffalo-ny\nUNIT buffalo-new-york-united-states--rodent-exterminator /rodents /rodents/buffalo-ny\nUNIT buffalo-new-york-united-states--wasp-exterminator /wasps /wasps/buffalo-ny\nREAD_NOTE / buffalo-new-york-united-states--pest-control usable_page1 5\nREAD_NOTE /ants buffalo-new-york-united-states--ant-exterminator usable_page1 4\nREAD_NOTE /ants/buffalo-ny buffalo-new-york-united-states--ant-exterminator usable_page1 4\nREAD_NOTE /bed-bugs buffalo-new-york-united-states--bed-bug-exterminator usable_page1 2\nREAD_NOTE /bed-bugs/buffalo-ny buffalo-new-york-united-states--bed-bug-exterminator usable_page1 2\nREAD_NOTE /bees buffalo-new-york-united-states--bee-removal-near-me usable_page1 5\nREAD_NOTE /bees/buffalo-ny buffalo-new-york-united-states--bee-removal-near-me usable_page1 5\nREAD_NOTE /cockroaches buffalo-new-york-united-states--cockroach-exterminator usable_page1 4\nREAD_NOTE /cockroaches/buffalo-ny buffalo-new-york-united-states--cockroach-exterminator usable_page1 4\nREAD_NOTE /fleas buffalo-new-york-united-states--flea-exterminator usable_page1 3\nREAD_NOTE /fleas/buffalo-ny buffalo-new-york-united-states--flea-exterminator usable_page1 3\nREAD_NOTE /locations/buffalo-ny buffalo-new-york-united-states--pest-control usable_page1 5\nREAD_NOTE /mice buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 4\nREAD_NOTE /mice/buffalo-ny buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 4\nREAD_NOTE /mosquitoes buffalo-new-york-united-states--mosquito-control-near-me usable_page1 5\nREAD_NOTE /mosquitoes/buffalo-ny buffalo-new-york-united-states--mosquito-control-near-me usable_page1 5\nREAD_NOTE /rats buffalo-new-york-united-states--rat-exterminator usable_page1 3\nREAD_NOTE /rats/buffalo-ny buffalo-new-york-united-states--rat-exterminator usable_page1 3\nREAD_NOTE /rodents buffalo-new-york-united-states--rodent-exterminator usable_page1 4\nREAD_NOTE /rodents/buffalo-ny buffalo-new-york-united-states--rodent-exterminator usable_page1 4\nREAD_NOTE /wasps buffalo-new-york-united-states--wasp-exterminator usable_page1 3\nREAD_NOTE /wasps/buffalo-ny buffalo-new-york-united-states--wasp-exterminator usable_page1 3\nFACTS_ONLY /flies unread\nFACTS_ONLY /flies/buffalo-ny unread\nFACTS_ONLY /ticks unread\nFACTS_ONLY /ticks/buffalo-ny unread\nLOCK_NOT_OFFERED /locations/buffalo-ny Termite control service\nROUTE_FACTS 42 pages, 11 units: .spec/workspaces/website/deliverables/architecture/evidence/buffalo\n"
+    },
+    {
+      "step": "reconcile-add",
+      "exit": 0,
+      "stdout": "buffalo-new-york-united-states--cockroach-exterminator\n"
+    },
+    {
+      "step": "batch-rewrite",
+      "exit": 0,
+      "stdout": "/var/tmp/akr-1000/6855/658183ec/claude-1000/-home-ivan--akrogon-worktrees-framework-wireframe-skill-revamp/5a96971c-8bb4-4381-913f-160067e00860/scratchpad/wf-buffalo-10/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r2-bb-g1-1.json\n"
+    },
+    {
+      "step": "sync-units",
+      "exit": 0,
+      "stdout": "11 complete\n"
+    },
+    {
+      "step": "finalize-rerun",
+      "exit": 0,
+      "stdout": "PASS section traceability\n"
+    }
+  ],
+  "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case buffalo",
+  "source_revision": "6473c3705b3bc4d5f089cbfeffe8cc105bb58013",
+  "recorded_at": "2026-11-17T11:53:53.393Z",
+  "claude_version": "2.1.326 (Claude Code)",
+  "workspace": "website",
+  "blueprint": "local-business-website",
+  "skill": "arch-create-wireframe",
+  "parent_pin": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "total_cost_usd": 6.8700551999999995,
+  "wall_ms": 1109099,
+  "sessions": [
+    {
+      "label": "prep",
+      "skill": "arch-create-wireframe",
+      "phase": "wireframing-prep",
+      "child_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "high"
+      },
+      "session_id": "6440dfb0-f433-4a76-96e1-89c48e571796",
+      "model_usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 33,
+          "outputTokens": 9858,
+          "cacheReadInputTokens": 787660,
+          "cacheCreationInputTokens": 75784,
+          "webSearchRequests": 0,
+          "costUSD": 0.7982680000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 486,
+          "cacheCreationEphemeral5mInputTokens": 54276,
+          "cacheCreationEphemeral1hInputTokens": 21508,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 0.7982680000000001,
+      "wall_ms": 119128,
+      "launch_command": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-opus-5-5",
+        "--effort",
+        "medium",
+        "Invoke the Skill tool with skill \"arch-create-wireframe\" and args \"/.spec/workspaces/website/orchestrator/handoffs/prep.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ]
+    },
+    {
+      "label": "cards-1",
+      "skill": "meta-batch-slot-1",
+      "phase": "wireframing",
+      "child_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "session_id": "bb4efc94-00b4-49b9-b59e-613b1e257e55",
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 201,
+          "cacheReadInputTokens": 43923,
+          "cacheCreationInputTokens": 21588,
+          "webSearchRequests": 0,
+          "costUSD": 0.09276229999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 21588,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 5,
+          "outputTokens": 37199,
+          "cacheReadInputTokens": 38329,
+          "cacheCreationInputTokens": 227890,
+          "webSearchRequests": 0,
+          "costUSD": 1.8911158000000003,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 7983,
+          "cacheCreationEphemeral5mInputTokens": 227890,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 1.9838781000000003,
+      "wall_ms": 345331,
+      "launch_command": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-1\" and args \"/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ]
+    },
+    {
+      "label": "cards-2",
+      "skill": "meta-batch-slot-2",
+      "phase": "wireframing",
+      "child_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "session_id": "18c4e41f-36c0-4262-9bbe-d4105f0ba037",
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 228,
+          "cacheReadInputTokens": 46080,
+          "cacheCreationInputTokens": 21068,
+          "webSearchRequests": 0,
+          "costUSD": 0.091168,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 21068,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 6,
+          "outputTokens": 9658,
+          "cacheReadInputTokens": 96589,
+          "cacheCreationInputTokens": 52533,
+          "webSearchRequests": 0,
+          "costUSD": 0.4751668,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1838,
+          "cacheCreationEphemeral5mInputTokens": 52533,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 0.5663348,
+      "wall_ms": 94092,
+      "launch_command": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-2\" and args \"/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b2.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ]
+    },
+    {
+      "label": "finalize",
+      "skill": "arch-create-wireframe",
+      "phase": "wireframing-finalize",
+      "child_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "high"
+      },
+      "session_id": "040d5358-284e-42c2-9df5-0b488726acda",
+      "model_usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 50,
+          "outputTokens": 32202,
+          "cacheReadInputTokens": 2036214,
+          "cacheCreationInputTokens": 146124,
+          "webSearchRequests": 0,
+          "costUSD": 1.8489668,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 12540,
+          "cacheCreationEphemeral5mInputTokens": 123836,
+          "cacheCreationEphemeral1hInputTokens": 22288,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 1.8489668,
+      "wall_ms": 328324,
+      "launch_command": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-opus-5-5",
+        "--effort",
+        "medium",
+        "Invoke the Skill tool with skill \"arch-create-wireframe\" and args \"/.spec/workspaces/website/orchestrator/handoffs/finalize.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ]
+    },
+    {
+      "label": "cards-added-1",
+      "skill": "meta-batch-slot-1",
+      "phase": "wireframing",
+      "child_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "session_id": "018d8937-3f5b-44f3-bec9-163fc24c32fa",
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 266,
+          "cacheReadInputTokens": 46165,
+          "cacheCreationInputTokens": 21083,
+          "webSearchRequests": 0,
+          "costUSD": 0.0916165,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 21083,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 6,
+          "outputTokens": 5668,
+          "cacheReadInputTokens": 84559,
+          "cacheCreationInputTokens": 52747,
+          "webSearchRequests": 0,
+          "costUSD": 0.3940308,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 833,
+          "cacheCreationEphemeral5mInputTokens": 52747,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 0.4856472999999999,
+      "wall_ms": 59061,
+      "launch_command": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-1\" and args \"/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r2-bb-g1-1.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ]
+    },
+    {
+      "label": "finalize-rerun",
+      "skill": "arch-create-wireframe",
+      "phase": "wireframing-finalize",
+      "child_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "high"
+      },
+      "session_id": "900661ad-c3b2-4b95-8cb9-339f97d59d37",
+      "model_usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 39,
+          "outputTokens": 13408,
+          "cacheReadInputTokens": 1429636,
+          "cacheCreationInputTokens": 113557,
+          "webSearchRequests": 0,
+          "costUSD": 1.1869602000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 2802,
+          "cacheCreationEphemeral5mInputTokens": 91913,
+          "cacheCreationEphemeral1hInputTokens": 21644,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 1.1869602000000001,
+      "wall_ms": 163163,
+      "launch_command": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-opus-5-5",
+        "--effort",
+        "medium",
+        "Invoke the Skill tool with skill \"arch-create-wireframe\" and args \"/.spec/workspaces/website/orchestrator/handoffs/finalize-rerun.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ]
+    }
+  ]
+}

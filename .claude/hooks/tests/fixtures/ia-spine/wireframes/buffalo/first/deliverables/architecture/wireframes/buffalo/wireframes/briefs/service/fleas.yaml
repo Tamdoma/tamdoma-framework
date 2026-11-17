@@ -1,0 +1,272 @@
+route: /fleas
+stem: service
+evidence:
+  kind: read
+  read:
+    id: buffalo-new-york-united-states--flea-exterminator
+    query: flea exterminator
+    place: Buffalo,New York,United States
+  call:
+    use: sections
+    rationale: Three usable page-1 results and three digests, two of them detailed. They agree on signs of fleas, how pets bring fleas inside, treatment methods, a staged process and an FAQ, which is enough to say what a flea page should hold.
+required_sections:
+  - section_id: hero
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control service overview
+    required_topics:
+      - topic: Flea treatment service overview
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment service overview
+      - topic: interior treatment
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment service overview
+      - topic: breaking the life cycle
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment service overview
+      - topic: what a visit includes
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment service overview
+    resolution_brief: Professional flea treatment targets carpets and furniture to break the life cycle and clear the home. State what the service covers.
+    word_ceiling: 40
+  - section_id: pest-signs
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Signs it is time to call for ant control
+    required_topics:
+      - topic: Signs of fleas in the home
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Signs of fleas in the home
+      - topic: flea dirt
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Signs of fleas in the home
+      - topic: bites
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Signs of fleas in the home
+      - topic: pet distress
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Signs of fleas in the home
+      - topic: common hiding spots
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Signs of fleas in the home
+      - topic: How fleas get into the home
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#How fleas get into the home
+      - topic: pets as carriers
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#How fleas get into the home
+      - topic: carpets and furniture
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#How fleas get into the home
+      - topic: flea life cycle
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#How fleas get into the home
+      - topic: why pet treatment alone fails
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#How fleas get into the home
+    resolution_brief: Flea dirt in pet bedding, itchy bites on ankles and a scratching pet are the clearest signs. Tell the reader what to look for and where fleas hide.
+    word_ceiling: 30
+  - section_id: pest-identification
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant species seen in Buffalo homes
+    required_topics: []
+    resolution_brief: Knowing which species is present decides the treatment. Name the species found in Buffalo homes and how to tell them apart.
+    word_ceiling: null
+  - section_id: treatment-options
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+    required_topics:
+      - topic: Flea treatment methods
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
+      - topic: residual dust
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
+      - topic: vacuuming
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
+      - topic: aerosols
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
+      - topic: homeowner preparation
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
+    resolution_brief: Treatment combines residual dust, thorough vacuuming and targeted aerosols. Explain each method and what the homeowner does before and after.
+    word_ceiling: 50
+  - section_id: process-steps
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+    required_topics:
+      - topic: Flea treatment process
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment process
+      - topic: inspection
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment process
+      - topic: treatment
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment process
+      - topic: protection
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment process
+      - topic: monitoring
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment process
+      - topic: follow-up
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment process
+    heading_directive: Present the process as ordered steps.
+    resolution_brief: The process runs inspection, treatment, then protection and monitoring until the fleas are gone. Walk the reader through each step.
+    word_ceiling: 30
+  - section_id: treatment-safety
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment safety and guarantee
+    required_topics: []
+    resolution_brief: Treatment is safe for the household when the steps are followed. Say how children and pets are protected and how to prepare the home before the visit.
+    word_ceiling: null
+  - section_id: seasonal-pests
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant season and Buffalo weather
+    required_topics: []
+    resolution_brief: Buffalo weather sets when this pest is most active. Explain the seasonal peak and when to book treatment.
+    word_ceiling: null
+  - section_id: service-plans
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ongoing pest protection plans
+    required_topics: []
+    resolution_brief: Customers can choose a single treatment or ongoing protection. Compare the plan choices and what each one includes.
+    word_ceiling: null
+  - section_id: service-cost
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee and wasp removal cost
+    required_topics: []
+    resolution_brief: Price depends on the pest, the size of the problem and the property. Explain what drives the cost, and state prices or offers only from the business records.
+    word_ceiling: null
+  - section_id: commercial-services
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for different property types
+    required_topics: []
+    resolution_brief: The service covers homes as well as commercial and rental properties. Name the property types served and what changes for each.
+    word_ceiling: null
+  - section_id: trust-signals
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant control team
+    required_topics:
+      - topic: Flea treatment guarantee
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment guarantee
+      - topic: satisfaction guarantee
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment guarantee
+      - topic: retreatment
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment guarantee
+      - topic: trained technicians
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment guarantee
+    resolution_brief: The work is backed by a guarantee and retreatment if fleas return. State the guarantee and why to hire this business.
+    word_ceiling: 60
+  - section_id: testimonials
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control customer reviews
+    required_topics: []
+    resolution_brief: Local customers confirm the pest was dealt with. Show real reviews from jobs for this pest.
+    word_ceiling: null
+  - section_id: service-area-map
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control service area and booking
+    required_topics: []
+    resolution_brief: The business serves Buffalo and nearby towns for this pest. Name the towns covered and how to book a visit.
+    word_ceiling: null
+  - section_id: faq
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+    required_topics:
+      - topic: Flea control questions
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea control questions
+      - topic: treatment length
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea control questions
+      - topic: pet safety
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea control questions
+      - topic: time until fleas are gone
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea control questions
+    resolution_brief: Answer the common flea questions in short direct replies. Cover how long treatment takes, pet safety and when fleas stop appearing.
+    word_ceiling: 240
+  - section_id: services-grid
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+    required_topics: []
+    resolution_brief: The business treats other common pests too. List the related pests with a one-line summary and a link to each service page.
+    word_ceiling: null
+  - section_id: cta-banner
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Request an ant control estimate
+    required_topics:
+      - topic: Request flea treatment
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Request flea treatment
+      - topic: phone and form
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Request flea treatment
+      - topic: scheduling
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Request flea treatment
+    resolution_brief: Call or send the form to schedule flea treatment. Make the next step clear.
+    word_ceiling: 20
+prohibited_topics: []
+prohibited_sections: []
+locks: []

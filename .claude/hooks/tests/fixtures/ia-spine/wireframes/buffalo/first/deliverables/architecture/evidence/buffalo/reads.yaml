@@ -1,0 +1,41 @@
+reads:
+  - read: buffalo-new-york-united-states--pest-control
+    usable_page1: 5
+    usable_page2: 2
+    thin: false
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    usable_page1: 2
+    usable_page2: 4
+    thin: true
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    usable_page1: 4
+    usable_page2: 2
+    thin: false
+  - read: buffalo-new-york-united-states--ant-exterminator
+    usable_page1: 4
+    usable_page2: 5
+    thin: false
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    usable_page1: 5
+    usable_page2: 3
+    thin: false
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    usable_page1: 3
+    usable_page2: 2
+    thin: false
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    usable_page1: 4
+    usable_page2: 7
+    thin: false
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    usable_page1: 5
+    usable_page2: 7
+    thin: false
+  - read: buffalo-new-york-united-states--rat-exterminator
+    usable_page1: 3
+    usable_page2: 3
+    thin: false
+  - read: buffalo-new-york-united-states--flea-exterminator
+    usable_page1: 3
+    usable_page2: 0
+    thin: false

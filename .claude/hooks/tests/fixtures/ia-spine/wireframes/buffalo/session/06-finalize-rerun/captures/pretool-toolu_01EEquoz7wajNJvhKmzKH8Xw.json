@@ -1,0 +1,17 @@
+{
+  "session_id": "900661ad-c3b2-4b95-8cb9-339f97d59d37",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-658183ec-claude-1000--home-ivan--akrogon-worktrees-framework-wireframe-skill-revamp-5a96971c-8bb4-4381-913f-160067e00860-scratchpad-wf-buffalo-10-wireframes-buffalo-consumer/900661ad-c3b2-4b95-8cb9-339f97d59d37.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "cda912f7-6014-49b7-85c9-25147b18ef3d",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-create-wireframe",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/finalize-rerun.json"
+  },
+  "tool_use_id": "toolu_01EEquoz7wajNJvhKmzKH8Xw"
+}

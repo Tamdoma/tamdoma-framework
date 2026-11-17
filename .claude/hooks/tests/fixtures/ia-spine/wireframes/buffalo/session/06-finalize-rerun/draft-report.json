@@ -1,0 +1,84 @@
+{
+  "status": "RESOLVED",
+  "draft_handoff": {
+    "$schema": "handoff-v1",
+    "id": "9047c5b3-5fe1-415e-b28e-1a2ffd2b9348",
+    "mode": "blueprint",
+    "skill": "arch-create-wireframe",
+    "inputs": {
+      "workspace": "website",
+      "evidence_path": "/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/",
+      "output_path": "/.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/",
+      "business_data_path": "/.spec/shared/business/",
+      "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/buffalo.md",
+      "navigation_path": "/.spec/workspaces/website/deliverables/architecture/ia/navigation.md",
+      "business_type": "PLB",
+      "business_scope": "LOCAL",
+      "page_plan_path": "/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml",
+      "competition_report_path": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml",
+      "competitor_marks_path": "/.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml"
+    },
+    "outputs": {
+      "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/",
+      "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-buffalo-finalize-rerun.md"
+    },
+    "blueprint": "local-business-website",
+    "phase": "wireframing-finalize",
+    "scope": "finalize",
+    "objective": "Finalize the wireframes of this website from the topic cards: write one sidecar per stem, assemble the stem lists and briefs, and run the traceability gate. Write the execution log at log_path.",
+    "route": "finalize"
+  },
+  "resolved_fields": [
+    {
+      "key": "workspace",
+      "status": "RESOLVED",
+      "source": "cli_arg",
+      "verification_required": false,
+      "value": "website"
+    },
+    {
+      "key": "evidence_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/"
+    },
+    {
+      "key": "output_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/"
+    },
+    {
+      "key": "business_data_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/shared/business/"
+    }
+  ],
+  "ambiguous_fields": [],
+  "missing_fields": [],
+  "verification_actions": [
+    {
+      "key": "evidence_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "output_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "business_data_path",
+      "action": "glob",
+      "target": "/.spec/shared/business/",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    }
+  ],
+  "orchestrator_next_steps": []
+}

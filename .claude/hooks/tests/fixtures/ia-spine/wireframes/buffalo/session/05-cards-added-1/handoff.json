@@ -1,0 +1,40 @@
+{
+  "$schema": "handoff-v1",
+  "id": "wireframe-cards-r2-bb-g1-1",
+  "mode": "blueprint",
+  "skill": "arch-template-build-batch",
+  "objective": "Write one topic card per read unit from its unit input, per patterns/topic-card.\n",
+  "blueprint": "local-business-website",
+  "phase": "wireframing",
+  "inputs": {
+    "batch_id": "b-g1-1",
+    "manifest_path": "/.spec/workspaces/website/context/architecture/buffalo/unit-specs/manifest.yaml",
+    "batch_assignments_path": "/.spec/workspaces/website/context/architecture/buffalo/unit-specs/_batch-assignments.yaml",
+    "output_path": "/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/",
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-17-wireframe-cards-r2-bb-g1-1.md"
+  },
+  "work": {
+    "batchId": "bb-g1-1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "buffalo-new-york-united-states--cockroach-exterminator",
+        "unit_type": "read-card",
+        "path": "/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--cockroach-exterminator.yaml",
+        "spec_path": "/.spec/workspaces/website/context/architecture/buffalo/unit-specs/added/buffalo-new-york-united-states--cockroach-exterminator.yaml",
+        "source_paths": [],
+        "batch_id": "b-g1-1",
+        "batch_sequence": 0,
+        "output_path": "/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--cockroach-exterminator.yaml"
+      }
+    ]
+  }
+}

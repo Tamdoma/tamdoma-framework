@@ -1,0 +1,305 @@
+read:
+  id: buffalo-new-york-united-states--rat-exterminator
+  query: rat exterminator
+  place: Buffalo,New York,United States
+usable_page1: 3
+routes:
+  - /rats
+  - /rats/buffalo-ny
+services:
+  - rats
+locks: []
+card: cards/buffalo-new-york-united-states--rat-exterminator.yaml
+digests:
+  - id: 3f67aa69d95783fd
+    headings:
+      - id: 3f67aa69d95783fd.1
+        text: Western New York Mice and Rat Control
+        level: 1
+        words: 215
+      - id: 3f67aa69d95783fd.2
+        text: |-
+          Trust In Freedom Force Pest Control
+          Your Friendly Neighborhood Exterminators.
+        level: 2
+        words: 25
+      - id: 3f67aa69d95783fd.3
+        text: Get A Free Consultation
+        level: 2
+        words: 14
+      - id: 3f67aa69d95783fd.4
+        text: Western New York Mice and Rat Control
+        level: 1
+        words: 597
+    excerpt: Are you hearing sounds in your attic or finding animal droppings in the basement? If yes, then the chances are that you need a quality mice and rat control company for your Buffalo, NY home. Freedom Force Pest Control services the entire WNY area, including the Northtowns and Southtowns, to help hom
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 426cb99d4d9077a9
+    headings:
+      - id: 426cb99d4d9077a9.1
+        text: Rodent Control in Buffalo, NY — Local Exterminator & Removal Experts
+        level: 1
+        words: 37
+      - id: 426cb99d4d9077a9.2
+        text: Why Rodent Infestation Is a Persistent Problem for Buffalo Homes
+        level: 2
+        words: 98
+      - id: 426cb99d4d9077a9.3
+        text: Historic Housing Stock
+        level: 3
+        words: 70
+      - id: 426cb99d4d9077a9.4
+        text: Balloon Frame Architecture
+        level: 3
+        words: 85
+      - id: 426cb99d4d9077a9.5
+        text: Foundation & Freeze-Thaw
+        level: 3
+        words: 65
+      - id: 426cb99d4d9077a9.6
+        text: Postwar Vulnerabilities
+        level: 3
+        words: 50
+      - id: 426cb99d4d9077a9.7
+        text: Meet Your Local Rodent Control Team for Buffalo, NY Homes
+        level: 3
+        words: 55
+      - id: 426cb99d4d9077a9.8
+        text: Signs of a Rodent Infestation in Buffalo, NY Homes
+        level: 3
+        words: 82
+      - id: 426cb99d4d9077a9.9
+        text: Mice
+        level: 3
+        words: 38
+      - id: 426cb99d4d9077a9.10
+        text: Rats
+        level: 3
+        words: 47
+      - id: 426cb99d4d9077a9.11
+        text: Voles
+        level: 3
+        words: 37
+      - id: 426cb99d4d9077a9.12
+        text: Moles
+        level: 3
+        words: 53
+      - id: 426cb99d4d9077a9.13
+        text: Rodent Inspection
+        level: 3
+        words: 21
+      - id: 426cb99d4d9077a9.14
+        text: Rodent Trapping
+        level: 3
+        words: 13
+      - id: 426cb99d4d9077a9.15
+        text: Rodent Exclusion & Proofing
+        level: 3
+        words: 21
+      - id: 426cb99d4d9077a9.16
+        text: Where We Remove Rodents From in Buffalo Homes
+        level: 3
+        words: 67
+      - id: 426cb99d4d9077a9.17
+        text: We Offer Emergency Rodent Removal in Buffalo, NY
+        level: 3
+        words: 39
+      - id: 426cb99d4d9077a9.18
+        text: Call
+        level: 4
+        words: 12
+      - id: 426cb99d4d9077a9.19
+        text: Inspection
+        level: 4
+        words: 22
+      - id: 426cb99d4d9077a9.20
+        text: Trapping & Removal
+        level: 4
+        words: 19
+      - id: 426cb99d4d9077a9.21
+        text: Exclusion, Restoration & Cleanup
+        level: 4
+        words: 17
+      - id: 426cb99d4d9077a9.22
+        text: Cost of Rodent Control Services in Buffalo, NY
+        level: 3
+        words: 130
+      - id: 426cb99d4d9077a9.23
+        text: We inspect before we treat
+        level: 5
+        words: 40
+      - id: 426cb99d4d9077a9.24
+        text: We build for Buffalo's housing stock specifically
+        level: 5
+        words: 40
+      - id: 426cb99d4d9077a9.25
+        text: Exclusion is the plan, not an upsell
+        level: 5
+        words: 30
+      - id: 426cb99d4d9077a9.26
+        text: Free, no-obligation estimates
+        level: 5
+        words: 22
+      - id: 426cb99d4d9077a9.27
+        text: 24/7 emergency availability
+        level: 5
+        words: 25
+      - id: 426cb99d4d9077a9.28
+        text: Licensed and insured technicians
+        level: 5
+        words: 21
+      - id: 426cb99d4d9077a9.29
+        text: Pet- and family-conscious methods
+        level: 5
+        words: 22
+      - id: 426cb99d4d9077a9.30
+        text: Satisfaction guarantee
+        level: 5
+        words: 30
+      - id: 426cb99d4d9077a9.31
+        text: Locally focused
+        level: 5
+        words: 30
+      - id: 426cb99d4d9077a9.32
+        text: How Buffalo's Weather Affects Rodent Infestation
+        level: 4
+        words: 138
+      - id: 426cb99d4d9077a9.33
+        text: Why Our Rodent Control Process Is More Effective Than Bait Alone
+        level: 5
+        words: 132
+      - id: 426cb99d4d9077a9.34
+        text: Areas We Serve in Buffalo, NY and Surrounding Communities
+        level: 5
+        words: 12
+      - id: 426cb99d4d9077a9.35
+        text: Surrounding Communities
+        level: 6
+        words: 11
+      - id: 426cb99d4d9077a9.36
+        text: Why do I suddenly get mice every fall, even though I never see them in summer?
+        level: 6
+        words: 63
+      - id: 426cb99d4d9077a9.37
+        text: My house is a Buffalo double from the early 1900s — why do I hear noise in the walls and not just the attic?
+        level: 6
+        words: 63
+      - id: 426cb99d4d9077a9.38
+        text: Are the rodents in my home Norway rats, roof rats, or something else?
+        level: 6
+        words: 48
+      - id: 426cb99d4d9077a9.39
+        text: I see tunnels in my lawn — does that mean I have rodents inside my house too?
+        level: 6
+        words: 48
+      - id: 426cb99d4d9077a9.40
+        text: How does Buffalo's freeze-thaw winter affect rodent entry points in older foundations?
+        level: 6
+        words: 60
+    excerpt: Rodents can quickly spread through your home or business, causing property damage and contaminating food and surfaces. Our professional rodent control services in Buffalo provide effective removal, exclusion, and prevention solutions to keep your property protected year-round. From the balloon-frame
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: true
+    usable: true
+  - id: ad514057ee043123
+    headings:
+      - id: ad514057ee043123.1
+        text: Reliable Mouse and Rat Removal for Homes and Businesses
+        level: 3
+        words: 93
+      - id: ad514057ee043123.2
+        text: Trust ProStar Pest Services for Your Buffalo Mouse and Rat Removal
+        level: 3
+        words: 56
+      - id: ad514057ee043123.3
+        text: Mice and Rat Control Services in Buffalo
+        level: 2
+        words: 133
+      - id: ad514057ee043123.4
+        text: Get Started With Your Buffalo Rodent Exterminator
+        level: 3
+        words: 59
+      - id: ad514057ee043123.5
+        text: Request Your Free Quote
+        level: 2
+        words: 39
+      - id: ad514057ee043123.6
+        text: Rodent Control and Removal Across Buffalo, NY
+        level: 1
+        words: 35
+    excerpt: ProStar Pest Services serves residential and commercial customers in Buffalo and the surrounding areas. We provide expert rodent control, mouse removal, and rat extermination to help you keep your home or business pest free. When you work with us, you can have confidence that we will get the job don
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: bc025591880c9653
+    headings:
+      - id: bc025591880c9653.1
+        text: Download Rats Extermination Pest Preparation PDF
+        level: 2
+        words: 178
+    excerpt: Rats were not found within the United States until the late 1700’s. Although they originate in Asia, rats are now one of the most common pests found throughout the world. Specifically, a Norway or brown rat has brown fur and is generally between 1-1 ½ feet long. With a lifespan of two years and fema
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: d229a9e39399c628
+    headings:
+      - id: d229a9e39399c628.1
+        text: 'Call me: 716-478-4253'
+        level: 1
+        words: 143
+      - id: d229a9e39399c628.2
+        text: CALL US ANY TIME AT 716-478-4253
+        level: 2
+        words: 292
+      - id: d229a9e39399c628.3
+        text: 'Call me: 716-478-4253'
+        level: 1
+        words: 164
+    excerpt: Welcome! Buffalo Rodent Exterminator is a full-service rodent control company specializing in the permanent removal of mice and rats in Buffalo, NY. Whether you have a problem with mice in your attic, rats in your walls, or rodents scratching in your house, we can solve it! The key to PERMANENT rode
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: e03b96a4aa8e0036
+    headings:
+      - id: e03b96a4aa8e0036.1
+        text: Stop Rodent Problems Before They Take Over Your Home
+        level: 2
+        words: 48
+      - id: e03b96a4aa8e0036.2
+        text: Our Effective Rodent Control Process
+        level: 3
+        words: 118
+      - id: e03b96a4aa8e0036.3
+        text: Why Choose Eco Serve Pest Control For Rodent Problems
+        level: 3
+        words: 67
+      - id: e03b96a4aa8e0036.4
+        text: Your Neighbors Fighting Rodent Problems
+        level: 2
+        words: 84
+      - id: e03b96a4aa8e0036.5
+        text: Warning Signs of Rodent Activity in Your Home
+        level: 2
+        words: 218
+    excerpt: 'Finding mice or rats in your home can be frustrating and concerning. Our comprehensive rodent control service tackles these unwanted visitors with proven methods that work specifically for older homes and buildings in Buffalo. We focus on both immediate removal and long-term prevention to keep your '
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true

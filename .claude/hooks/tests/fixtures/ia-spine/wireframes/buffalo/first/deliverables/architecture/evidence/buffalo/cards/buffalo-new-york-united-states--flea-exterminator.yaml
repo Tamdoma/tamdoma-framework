@@ -1,0 +1,46 @@
+read: buffalo-new-york-united-states--flea-exterminator
+call:
+  use: sections
+  rationale: Three usable page-1 results and three digests, two of them detailed. They agree on signs of fleas, how pets bring fleas inside, treatment methods, a staged process and an FAQ, which is enough to say what a flea page should hold.
+topics:
+  - topic: Signs of fleas in the home
+    service: fleas
+    heading_ids: [0d9658bf4877667b.7, 0d9658bf4877667b.8, 0d9658bf4877667b.9, 0d9658bf4877667b.10, 0d9658bf4877667b.11]
+    resolution_brief: Flea dirt in pet bedding, itchy bites on ankles and a scratching pet are the clearest signs. Tell the reader what to look for and where fleas hide.
+    required_topics: [flea dirt, bites, pet distress, common hiding spots]
+  - topic: How fleas get into the home
+    service: fleas
+    heading_ids: [ce2afb9509404146.3, ce2afb9509404146.4, 0f28483d1da39610.1]
+    resolution_brief: Pets bring fleas inside, and the eggs settle in carpets, furniture and bedding. Explain the flea life cycle and why treating the pet alone is not enough.
+    required_topics: [pets as carriers, carpets and furniture, flea life cycle, why pet treatment alone fails]
+  - topic: Flea treatment service overview
+    service: fleas
+    heading_ids: [0d9658bf4877667b.1, 0d9658bf4877667b.2, ce2afb9509404146.1, ce2afb9509404146.12]
+    resolution_brief: Professional flea treatment targets carpets and furniture to break the life cycle and clear the home. State what the service covers.
+    required_topics: [interior treatment, breaking the life cycle, what a visit includes]
+  - topic: Flea treatment methods
+    service: fleas
+    heading_ids: [0d9658bf4877667b.3, 0d9658bf4877667b.4, 0d9658bf4877667b.5, 0d9658bf4877667b.6]
+    resolution_brief: Treatment combines residual dust, thorough vacuuming and targeted aerosols. Explain each method and what the homeowner does before and after.
+    required_topics: [residual dust, vacuuming, aerosols, homeowner preparation]
+  - topic: Flea treatment process
+    service: fleas
+    heading_ids: [0d9658bf4877667b.15, 0d9658bf4877667b.16, 0d9658bf4877667b.17, ce2afb9509404146.5, ce2afb9509404146.6, ce2afb9509404146.7, ce2afb9509404146.8, ce2afb9509404146.9, ce2afb9509404146.10, ce2afb9509404146.11]
+    heading_directive: Present the process as ordered steps.
+    resolution_brief: The process runs inspection, treatment, then protection and monitoring until the fleas are gone. Walk the reader through each step.
+    required_topics: [inspection, treatment, protection, monitoring, follow-up]
+  - topic: Flea treatment guarantee
+    service: fleas
+    heading_ids: [0d9658bf4877667b.12, 0d9658bf4877667b.13, 0d9658bf4877667b.14, ce2afb9509404146.2, ce2afb9509404146.13]
+    resolution_brief: The work is backed by a guarantee and retreatment if fleas return. State the guarantee and why to hire this business.
+    required_topics: [satisfaction guarantee, retreatment, trained technicians]
+  - topic: Flea control questions
+    service: fleas
+    heading_ids: [0d9658bf4877667b.18]
+    resolution_brief: Answer the common flea questions in short direct replies. Cover how long treatment takes, pet safety and when fleas stop appearing.
+    required_topics: [treatment length, pet safety, time until fleas are gone]
+  - topic: Request flea treatment
+    service: fleas
+    heading_ids: [ce2afb9509404146.14]
+    resolution_brief: Call or send the form to schedule flea treatment. Make the next step clear.
+    required_topics: [phone and form, scheduling]

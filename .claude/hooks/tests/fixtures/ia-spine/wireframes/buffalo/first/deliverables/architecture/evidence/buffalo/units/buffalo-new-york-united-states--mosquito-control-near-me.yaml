@@ -1,0 +1,812 @@
+read:
+  id: buffalo-new-york-united-states--mosquito-control-near-me
+  query: mosquito control near me
+  place: Buffalo,New York,United States
+usable_page1: 5
+routes:
+  - /mosquitoes
+  - /mosquitoes/buffalo-ny
+services:
+  - mosquitoes
+locks: []
+card: cards/buffalo-new-york-united-states--mosquito-control-near-me.yaml
+digests:
+  - id: 11658cda100d00e2
+    headings:
+      - id: 11658cda100d00e2.1
+        text: Mosquito Hunters of Buffalo
+        level: 1
+        words: 9
+      - id: 11658cda100d00e2.2
+        text: |-
+          All Treatments Backed By
+          Our Happiness Promise
+        level: 2
+        words: 22
+      - id: 11658cda100d00e2.3
+        text: Mosquito Control in Buffalo
+        level: 2
+        words: 17
+      - id: 11658cda100d00e2.4
+        text: Joe Principato
+        level: 6
+        words: 56
+      - id: 11658cda100d00e2.5
+        text: Why Choose Mosquito Hunters of Buffalo
+        level: 2
+        words: 33
+      - id: 11658cda100d00e2.6
+        text: How much does pest control cost
+        level: 3
+        words: 77
+      - id: 11658cda100d00e2.7
+        text: Is there an all-natural treatment option?
+        level: 3
+        words: 76
+      - id: 11658cda100d00e2.8
+        text: Do you spray the grass?
+        level: 3
+        words: 79
+      - id: 11658cda100d00e2.9
+        text: Does Mosquito Hunters service commercial accounts?
+        level: 3
+        words: 39
+      - id: 11658cda100d00e2.10
+        text: Does Mosquito Hunters service homeowners associations (HOAs)?
+        level: 3
+        words: 39
+      - id: 11658cda100d00e2.11
+        text: Can mosquito control treatments protect against the mosquitoes that carry West Nile Virus?
+        level: 3
+        words: 32
+      - id: 11658cda100d00e2.12
+        text: Our village has a mosquito truck come through and spray from the street; what makes your service better?
+        level: 3
+        words: 78
+      - id: 11658cda100d00e2.13
+        text: Does normal pest control get rid of mosquitoes? What makes your service different?
+        level: 3
+        words: 29
+      - id: 11658cda100d00e2.14
+        text: Mosquito Hunters of Buffalo
+        level: 1
+        words: 114
+    excerpt: Please contact us for pest and mosquito control options! If you're not happy with your service, just call us in between treatments and we will re-treat your property free of charge. Beyond the incredible mustaches the biggest difference between Mosquito Hunters and other mosquito control companies i
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: true
+    usable: true
+  - id: 2d9d0f0c9c0d4ef3
+    headings:
+      - id: 2d9d0f0c9c0d4ef3.1
+        text: Main Office
+        level: 2
+        words: 12
+      - id: 2d9d0f0c9c0d4ef3.2
+        text: Hassle-Free Relief from Pests
+        level: 2
+        words: 92
+      - id: 2d9d0f0c9c0d4ef3.3
+        text: Guaranteed Service for Your Peace of Mind
+        level: 3
+        words: 68
+      - id: 2d9d0f0c9c0d4ef3.4
+        text: Ant Control in Buffalo, NY
+        level: 2
+        words: 122
+    excerpt: '1323 N Forest Rd MON-FRI: 8AM–5PM SAT: Closed SUN: Closed 1781 Reviews Store-bought treatments might seem like a good idea, but they can actually make your pest problem worse. Instead, trust our pest control in Buffalo. We make things easy by hiring the best exterminators in the state, using high-qu'
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 373f2ffe9fe9bef7
+    headings:
+      - id: 373f2ffe9fe9bef7.1
+        text: Buffalo, NY Pest Control & Extermination Services
+        level: 1
+        words: 40
+      - id: 373f2ffe9fe9bef7.2
+        text: Fox Pest Control office in Orchard Park, NY, serving the Buffalo area
+        level: 2
+        words: 40
+      - id: 373f2ffe9fe9bef7.3
+        text: |-
+          Call now to get SAME DAY
+          service treating these pests in Buffalo, NY
+        level: 2
+        words: 9
+      - id: 373f2ffe9fe9bef7.4
+        text: We treat hundreds of different pests in Buffalo, NY
+        level: 3
+        words: 15
+      - id: 373f2ffe9fe9bef7.5
+        text: |-
+          Your neighbors in Buffalo, NY and beyond love Fox Pest Control.
+          Pests don't.
+        level: 3
+        words: 259
+      - id: 373f2ffe9fe9bef7.6
+        text: Ant Control and Removal in Buffalo
+        level: 3
+        words: 129
+      - id: 373f2ffe9fe9bef7.7
+        text: Bed Bug Treatment and Control in Buffalo
+        level: 3
+        words: 105
+      - id: 373f2ffe9fe9bef7.8
+        text: Cockroach Control and Treatment in Buffalo
+        level: 3
+        words: 108
+      - id: 373f2ffe9fe9bef7.9
+        text: Mouse Control and Extermination in Buffalo
+        level: 3
+        words: 94
+      - id: 373f2ffe9fe9bef7.10
+        text: Rat Control and Treatment in Buffalo
+        level: 3
+        words: 111
+      - id: 373f2ffe9fe9bef7.11
+        text: Termite Control and Treatment in Buffalo
+        level: 3
+        words: 123
+      - id: 373f2ffe9fe9bef7.12
+        text: How Climate and Weather Can Lead To Pests in Buffalo, NY
+        level: 2
+        words: 233
+      - id: 373f2ffe9fe9bef7.13
+        text: Protection Plans
+        level: 2
+        words: 31
+      - id: 373f2ffe9fe9bef7.14
+        text: Home Protection
+        level: 4
+        words: 44
+      - id: 373f2ffe9fe9bef7.15
+        text: Yard Enjoyment
+        level: 4
+        words: 38
+      - id: 373f2ffe9fe9bef7.16
+        text: Termite Defense
+        level: 4
+        words: 27
+      - id: 373f2ffe9fe9bef7.17
+        text: Love us at home? You’ll love us at work, too.
+        level: 4
+        words: 18
+      - id: 373f2ffe9fe9bef7.18
+        text: Protection Plans
+        level: 2
+        words: 19
+      - id: 373f2ffe9fe9bef7.19
+        text: Multi-Family Housing
+        level: 3
+        words: 84
+      - id: 373f2ffe9fe9bef7.20
+        text: Logistics & Warehousing Facilities
+        level: 3
+        words: 74
+      - id: 373f2ffe9fe9bef7.21
+        text: Retail Business
+        level: 3
+        words: 76
+      - id: 373f2ffe9fe9bef7.22
+        text: Commercial Property Management
+        level: 3
+        words: 68
+      - id: 373f2ffe9fe9bef7.23
+        text: Hotels, Resorts & the Hospitality Industry
+        level: 3
+        words: 66
+      - id: 373f2ffe9fe9bef7.24
+        text: Healthcare Facilities
+        level: 3
+        words: 62
+      - id: 373f2ffe9fe9bef7.25
+        text: Restaurants & Food Service
+        level: 3
+        words: 70
+      - id: 373f2ffe9fe9bef7.26
+        text: Food Distribution & Packaging Facilities
+        level: 3
+        words: 73
+      - id: 373f2ffe9fe9bef7.27
+        text: Schools & Educational Facilities
+        level: 3
+        words: 69
+      - id: 373f2ffe9fe9bef7.28
+        text: Frequently asked questions by people in Buffalo, NY.
+        level: 2
+        words: 575
+    excerpt: 'Meet the Orchard Park, NY Fox Pest Control team. Contact them below to solve your pest issues. Feel comfortable in your Buffalo, NY home. Let Fox Pest Control take care of your pest problem. OFF PEST CONTROL in Buffalo, NY Monday - Friday: 7am - 8:30pm EST Saturday: 8am - 7pm EST Fox Pest serves Buf'
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: true
+    usable: true
+  - id: 4fd00a767f0d5b93
+    headings:
+      - id: 4fd00a767f0d5b93.1
+        text: Reliable Pest Exterminator Services
+        level: 3
+        words: 122
+      - id: 4fd00a767f0d5b93.2
+        text: Why Do You Need Professional Mosquito Control in Buffalo?
+        level: 2
+        words: 150
+      - id: 4fd00a767f0d5b93.3
+        text: Total Mosquito Control From ProStar Pest Services
+        level: 3
+        words: 195
+      - id: 4fd00a767f0d5b93.4
+        text: Contact ProStar Pest For Fast & Affordable Mosquito Control Services in Buffalo
+        level: 2
+        words: 22
+      - id: 4fd00a767f0d5b93.5
+        text: Mosquito Control Services Across Western New York
+        level: 1
+        words: 48
+      - id: 4fd00a767f0d5b93.6
+        text: Request Your Free Quote
+        level: 2
+        words: 35
+    excerpt: "Mosquitoes are a particular problem\_as of late, with the Zika virus (carried by Aedes aegypti and Aedes albopictus mosquitos ) becoming an international concern. They also\_spread all types of other diseases like yellow fever, malaria, dengue and the West Nile virus, while transmitting all types of p"
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 9a2b53b96ac02290
+    headings:
+      - id: 9a2b53b96ac02290.1
+        text: Mosquito Control in Buffalo, NY
+        level: 1
+        words: 41
+      - id: 9a2b53b96ac02290.2
+        text: Identifying Breeding Sites on Properties
+        level: 2
+        words: 90
+      - id: 9a2b53b96ac02290.3
+        text: Common Causes Homeowners Can Spot
+        level: 2
+        words: 79
+      - id: 9a2b53b96ac02290.4
+        text: Local Conditions and Mosquito Control
+        level: 2
+        words: 143
+      - id: 9a2b53b96ac02290.5
+        text: Common questions in Buffalo
+        level: 2
+        words: 114
+      - id: 9a2b53b96ac02290.6
+        text: Need Pest Control in Buffalo?
+        level: 2
+        words: 8
+    excerpt: Technicians review the full exterior rather than applying a standard pattern. Records of previous findings help track changes from one season to the next. The focus stays on the conditions present at each address, similar to approaches used in rodent control. Mosquito control begins with a close loo
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: aa8d36964024b404
+    headings:
+      - id: aa8d36964024b404.1
+        text: Say Good Riddance to Pests
+        level: 1
+        words: 26
+      - id: aa8d36964024b404.2
+        text: Our Mission is Your Satisfaction
+        level: 2
+        words: 39
+      - id: aa8d36964024b404.3
+        text: Satisfaction Guarantee
+        level: 3
+        words: 25
+      - id: aa8d36964024b404.4
+        text: Fast Service
+        level: 3
+        words: 33
+      - id: aa8d36964024b404.5
+        text: Say Good Riddance to Pests
+        level: 1
+        words: 9
+      - id: aa8d36964024b404.6
+        text: Lock In 2027 Pest Protection at Early Bird Rates
+        level: 3
+        words: 75
+      - id: aa8d36964024b404.7
+        text: Honoring Those Who Serve Our Community
+        level: 3
+        words: 98
+      - id: aa8d36964024b404.8
+        text: $50 for YOU and $50 for YOUR Friend
+        level: 3
+        words: 81
+      - id: aa8d36964024b404.9
+        text: Built for Buffalo and surrounding Western New York’s Pest Seasons, Inside and Out
+        level: 2
+        words: 320
+      - id: aa8d36964024b404.10
+        text: Say Good Riddance to Pests
+        level: 1
+        words: 20
+      - id: aa8d36964024b404.11
+        text: What pests are most common in Buffalo and Western New York?
+        level: 3
+        words: 58
+      - id: aa8d36964024b404.12
+        text: Does Mosquito Squad of Buffalo treat rodents?
+        level: 3
+        words: 47
+      - id: aa8d36964024b404.13
+        text: Do you offer indoor and outdoor pest control?
+        level: 3
+        words: 45
+      - id: aa8d36964024b404.14
+        text: What is included in Home Shield?
+        level: 3
+        words: 58
+      - id: aa8d36964024b404.15
+        text: What is included in Complete Home & Yard Package?
+        level: 3
+        words: 53
+      - id: aa8d36964024b404.16
+        text: Do you offer one-time event treatments in Buffalo?
+        level: 3
+        words: 49
+      - id: aa8d36964024b404.17
+        text: What pests do you not treat?
+        level: 3
+        words: 49
+      - id: aa8d36964024b404.18
+        text: Part of the Authority Brands Family
+        level: 2
+        words: 33
+      - id: aa8d36964024b404.19
+        text: Enter your contact details
+        level: 2
+        words: 35
+    excerpt: Mosquito Squad Plus of Buffalo provides mosquito, tick, rodent, and general pest control solutions for homes and businesses across Buffalo and surrounding Western New York communities. From your home’s perimeter to the property line, Mosquito Squad is passionate about helping protect from the potent
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: true
+    usable: true
+  - id: b045f91ae3c03cbf
+    headings:
+      - id: b045f91ae3c03cbf.1
+        text: Let’s Talk Ticks in Buffalo, NY
+        level: 1
+        words: 57
+      - id: b045f91ae3c03cbf.2
+        text: 'Tips to Prevent Ticks in Buffalo:'
+        level: 2
+        words: 114
+      - id: b045f91ae3c03cbf.3
+        text: No Contracts
+        level: 3
+        words: 26
+      - id: b045f91ae3c03cbf.4
+        text: Satisfaction Guaranteed
+        level: 3
+        words: 27
+      - id: b045f91ae3c03cbf.5
+        text: Eco-Friendly Leaders
+        level: 3
+        words: 30
+      - id: b045f91ae3c03cbf.6
+        text: Request a Free Quote on Tick Control in Buffalo, NY
+        level: 2
+        words: 50
+      - id: b045f91ae3c03cbf.7
+        text: Mosquito Joe Services
+        level: 2
+        words: 79
+      - id: b045f91ae3c03cbf.8
+        text: Customer Reviews
+        level: 2
+        words: 399
+      - id: b045f91ae3c03cbf.9
+        text: Tick Control FAQs & Answers
+        level: 2
+        words: 63
+      - id: b045f91ae3c03cbf.10
+        text: Are tick treatments okay to use around people and pets?
+        level: 3
+        words: 103
+      - id: b045f91ae3c03cbf.11
+        text: How often should tick control treatments be done?
+        level: 3
+        words: 30
+      - id: b045f91ae3c03cbf.12
+        text: What happens during a tick control service visit?
+        level: 3
+        words: 102
+      - id: b045f91ae3c03cbf.13
+        text: How effective are tick control services?
+        level: 3
+        words: 64
+      - id: b045f91ae3c03cbf.14
+        text: What is the best treatment for a tick infestation?
+        level: 3
+        words: 53
+      - id: b045f91ae3c03cbf.15
+        text: What should I do if I still see ticks after treatment?
+        level: 3
+        words: 47
+      - id: b045f91ae3c03cbf.16
+        text: Can tick control treatments also prevent other pests?
+        level: 3
+        words: 57
+      - id: b045f91ae3c03cbf.17
+        text: What are your tailored tick treatment solutions?
+        level: 3
+        words: 224
+      - id: b045f91ae3c03cbf.18
+        text: How do targeted tick extermination services work?
+        level: 3
+        words: 76
+      - id: b045f91ae3c03cbf.19
+        text: What are some tick prevention techniques?
+        level: 3
+        words: 197
+      - id: b045f91ae3c03cbf.20
+        text: Join Our Team
+        level: 2
+        words: 39
+      - id: b045f91ae3c03cbf.21
+        text: Let’s Talk Ticks in Buffalo, NY
+        level: 1
+        words: 54
+    excerpt: Mosquito Joe of the Greater Buffalo Region tackles both mosquitoes and ticks! Ticks arrive once the ground hits 45°F and linger after mosquito season ends. These pests spread serious diseases like Lyme and Rocky Mountain spotted fever, posing a threat to pets as well as humans. Protect your yard and
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: c51afe5f536e8904
+    headings:
+      - id: c51afe5f536e8904.1
+        text: Mosquito Control in Buffalo, NY
+        level: 1
+        words: 39
+      - id: c51afe5f536e8904.2
+        text: Residential and Commercial Mosquito Control Services in Buffalo, New York
+        level: 2
+        words: 54
+      - id: c51afe5f536e8904.3
+        text: Extra Services We Offer in Buffalo, New York
+        level: 2
+        words: 34
+      - id: c51afe5f536e8904.4
+        text: Claim An Exclusive Deal in Buffalo, New York
+        level: 2
+        words: 38
+      - id: c51afe5f536e8904.5
+        text: Military Discount
+        level: 4
+        words: 34
+      - id: c51afe5f536e8904.6
+        text: Annual rodent plan
+        level: 4
+        words: 46
+      - id: c51afe5f536e8904.7
+        text: Service bundle
+        level: 4
+        words: 64
+      - id: c51afe5f536e8904.8
+        text: 'Mosquito Control Near Me: Mosquito Joe in Buffalo, New York'
+        level: 2
+        words: 46
+      - id: c51afe5f536e8904.9
+        text: Neighborhood Experts, Trusted Service
+        level: 3
+        words: 44
+      - id: c51afe5f536e8904.10
+        text: Eco-Conscious Experts You Can Count On
+        level: 3
+        words: 26
+      - id: c51afe5f536e8904.11
+        text: Consistent Results
+        level: 3
+        words: 29
+      - id: c51afe5f536e8904.12
+        text: Customer Reviews in Buffalo, New York
+        level: 2
+        words: 399
+      - id: c51afe5f536e8904.13
+        text: Frequently Asked Questions About Mosquito Control in Buffalo, New York
+        level: 2
+        words: 44
+      - id: c51afe5f536e8904.14
+        text: How much does mosquito control cost?
+        level: 3
+        words: 76
+      - id: c51afe5f536e8904.15
+        text: How long does it take to do barrier spray treatment, and how long will it last?
+        level: 3
+        words: 76
+      - id: c51afe5f536e8904.16
+        text: What products are being used in my yard and are they safe? What about for my plants/pond/pets/kids?
+        level: 3
+        words: 104
+      - id: c51afe5f536e8904.17
+        text: How soon will I see results, and how long does a mosquito spray treatment last?
+        level: 3
+        words: 84
+      - id: c51afe5f536e8904.18
+        text: How does your mosquito control service work, and what can I expect?
+        level: 3
+        words: 117
+      - id: c51afe5f536e8904.19
+        text: Do you offer natural mosquito control options?
+        level: 3
+        words: 56
+      - id: c51afe5f536e8904.20
+        text: Will rain affect my mosquito control treatment?
+        level: 3
+        words: 45
+      - id: c51afe5f536e8904.21
+        text: Why should I choose Mosquito Joe for mosquito removal services?
+        level: 3
+        words: 61
+      - id: c51afe5f536e8904.22
+        text: When is the best time of year to start mosquito control?
+        level: 3
+        words: 88
+      - id: c51afe5f536e8904.23
+        text: Do you offer one-time mosquito treatments for events or parties?
+        level: 3
+        words: 70
+      - id: c51afe5f536e8904.24
+        text: 'Mosquito Joe: Mosquito Control Experts Near You'
+        level: 2
+        words: 46
+      - id: c51afe5f536e8904.25
+        text: Mosquito Control in Buffalo, NY
+        level: 1
+        words: 54
+    excerpt: 'Your Local Reliable Experts Mosquito Joe has you covered for quality residential and commercial mosquito control in Buffalo, New York. Give our team at Mosquito Joe a call for help in beating the buzz and enjoying your outdoor spaces. Protect your family, pets, and guests with Mosquito Joe’s expert '
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: cb8fe8062c197344
+    headings:
+      - id: cb8fe8062c197344.1
+        text: Mosquito, Tick, & Pest Control Services in Buffalo, NY
+        level: 1
+        words: 33
+      - id: cb8fe8062c197344.2
+        text: 'Areas Served:'
+        level: 3
+        words: 30
+      - id: cb8fe8062c197344.3
+        text: Mosquito, Tick & Perimeter Pest Control Services in Buffalo
+        level: 2
+        words: 15
+      - id: cb8fe8062c197344.4
+        text: Tick Control
+        level: 3
+        words: 26
+      - id: cb8fe8062c197344.5
+        text: Bugs We Battle
+        level: 2
+        words: 27
+      - id: cb8fe8062c197344.6
+        text: All Mosquito Control Service Is Not The Same
+        level: 3
+        words: 26
+      - id: cb8fe8062c197344.7
+        text: "Best Mosquito Control Services\_Proven Process.\_Proven Results."
+        level: 2
+        words: 48
+      - id: cb8fe8062c197344.8
+        text: Get back outside
+        level: 3
+        words: 27
+      - id: cb8fe8062c197344.9
+        text: Reliable, worry free service
+        level: 3
+        words: 58
+      - id: cb8fe8062c197344.10
+        text: |-
+          Local Family
+          Owned Business
+        level: 3
+        words: 12
+      - id: cb8fe8062c197344.11
+        text: Tailored Treatment Plan
+        level: 3
+        words: 45
+      - id: cb8fe8062c197344.12
+        text: Bob Moll
+        level: 2
+        words: 27
+      - id: cb8fe8062c197344.13
+        text: Request Your Free Quote
+        level: 3
+        words: 40
+      - id: cb8fe8062c197344.14
+        text: Schedule Your Service
+        level: 3
+        words: 48
+      - id: cb8fe8062c197344.15
+        text: Get Back Outside
+        level: 3
+        words: 36
+      - id: cb8fe8062c197344.16
+        text: Frequently Asked Questions
+        level: 2
+        words: 578
+    excerpt: 'Proven: Over 20 years of scientific discoveries and field testing Effective: See a difference in as little as 48 hours Trusted: Reliable, counted on by tens of thousands of customers to deliver results Mosquito Shield of Buffalo, NY is proud to offer exceptional mosquito, tick, and perimeter pest co'
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: cc03718410c96352
+    headings:
+      - id: cc03718410c96352.1
+        text: The Orkin Pros. The best in Pests.™
+        level: 1
+        words: 48
+      - id: cc03718410c96352.2
+        text: Already a Customer?
+        level: 2
+        words: 42
+      - id: cc03718410c96352.3
+        text: Orkin Insect 2151 Science Fair
+        level: 2
+        words: 54
+      - id: cc03718410c96352.4
+        text: OUR SERVICES
+        level: 3
+        words: 45
+      - id: cc03718410c96352.5
+        text: Targeted Pest Control
+        level: 2
+        words: 14
+      - id: cc03718410c96352.6
+        text: Mosquito Control
+        level: 2
+        words: 23
+      - id: cc03718410c96352.7
+        text: Preventative Pest Control
+        level: 2
+        words: 21
+      - id: cc03718410c96352.8
+        text: Termite Control
+        level: 2
+        words: 20
+      - id: cc03718410c96352.9
+        text: Full Property Protection
+        level: 2
+        words: 23
+      - id: cc03718410c96352.10
+        text: We're not happy, until you're happy.
+        level: 2
+        words: 25
+      - id: cc03718410c96352.11
+        text: Eliminate pests and prevent future problems.
+        level: 2
+        words: 13
+    excerpt: Get a personalized quote today. Local Pest Control. Same-Day and Next-Day Service Available. Your local Orkin Pros live and work in your community, and know the pests that affect your home. Call 877-819-5061 or enter your ZIP code to find your nearest Orkin branch and check service availability. Cre
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: e97485f129e1c28b
+    headings:
+      - id: e97485f129e1c28b.1
+        text: Mosquito control
+        level: 1
+        words: 25
+      - id: e97485f129e1c28b.2
+        text: Need a mosquito exterminator?
+        level: 2
+        words: 122
+      - id: e97485f129e1c28b.3
+        text: Your mosquito treatment options
+        level: 2
+        words: 38
+      - id: e97485f129e1c28b.4
+        text: Professional-grade spray
+        level: 3
+        words: 58
+      - id: e97485f129e1c28b.5
+        text: Mosquito breeding control
+        level: 3
+        words: 55
+      - id: e97485f129e1c28b.6
+        text: Smart repellent technology
+        level: 3
+        words: 38
+      - id: e97485f129e1c28b.7
+        text: Monthly mosquito control
+        level: 3
+        words: 53
+      - id: e97485f129e1c28b.8
+        text: Monthly mosquito + tick control
+        level: 3
+        words: 29
+      - id: e97485f129e1c28b.9
+        text: "One-Time mosquito control\_service"
+        level: 3
+        words: 73
+      - id: e97485f129e1c28b.10
+        text: Bundle tick + mosquito control
+        level: 2
+        words: 58
+      - id: e97485f129e1c28b.11
+        text: Buzzing sounds
+        level: 3
+        words: 22
+      - id: e97485f129e1c28b.12
+        text: Bites or welts
+        level: 3
+        words: 19
+      - id: e97485f129e1c28b.13
+        text: Standing water
+        level: 3
+        words: 15
+      - id: e97485f129e1c28b.14
+        text: Flying swarms at dusk or dawn
+        level: 3
+        words: 18
+      - id: e97485f129e1c28b.15
+        text: Live mosquitoes
+        level: 3
+        words: 24
+      - id: e97485f129e1c28b.16
+        text: The Terminix Difference
+        level: 2
+        words: 87
+      - id: e97485f129e1c28b.17
+        text: The Terminix Difference
+        level: 2
+        words: 90
+      - id: e97485f129e1c28b.18
+        text: The Terminix Difference
+        level: 2
+        words: 151
+      - id: e97485f129e1c28b.19
+        text: Inspection
+        level: 3
+        words: 19
+      - id: e97485f129e1c28b.20
+        text: Elimination
+        level: 3
+        words: 14
+      - id: e97485f129e1c28b.21
+        text: Protection
+        level: 3
+        words: 11
+      - id: e97485f129e1c28b.22
+        text: Maintenance
+        level: 3
+        words: 15
+      - id: e97485f129e1c28b.23
+        text: FAQs about mosquito control
+        level: 2
+        words: 273
+    excerpt: "We know what attracts mosquitoes and how to help get rid of them for good. Explore our treatment options to help protect your property\_today. Take back your yard with professional mosquito control that knocks out pests where they live and breed. These pests breed fast, bite often, making them diffic"
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: true
+    usable: true
