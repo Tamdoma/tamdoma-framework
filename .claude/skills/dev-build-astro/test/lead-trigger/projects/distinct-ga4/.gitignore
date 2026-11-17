@@ -1,3 +1,4 @@
 src/pages/merci/contact.astro
 src/pages/merci/devis.astro
 src/pages/form-error.astro
+src/pages/404.astro
