@@ -53,6 +53,8 @@ import * as yaml from 'js-yaml';
 import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
 import type { SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import heroCheck from '../../skills/design-create-compositions/scripts/lib/hero-check.js';
+import { joinRoute, readWireframes } from '../../skills/_shared/libraries/wireframe/wireframe';
+import { expectCarriedSpec, type CarriedSpec } from './harness/carried-spec';
 
 const { checkHeroSection } = heroCheck as {
   checkHeroSection: (args: {
@@ -630,5 +632,35 @@ test('composer recording: checkChildTier passes on every recorded dispatch', () 
     );
     expect(result, name + ' tier check: ' + JSON.stringify(result)).toEqual({ pass: true, failure: null });
     expect(meta.tier_checks![i]!.pass).toBe(true);
+  }
+});
+
+// wireframe-readers-move criterion 5a: the re-recorded prep carried the live wireframe briefs and meta-mapping H1
+// into every unit spec, and the re-recorded planner points each unit at the stem list the shared reader names.
+test('wireframe briefs: recorded prep specs carry the live briefs and H1, and planner wireframe paths name each route stem', () => {
+  const wireframes = readWireframes(path.join(liveDir, 'wireframes'));
+  const metaMapping = require('../../skills/_shared/libraries/meta-slice/meta-mapping.js') as {
+    parseMetaMapping: (markdown: string) => Map<string, { h1: string }>;
+    normalizeRouteKey: (route: string) => string;
+  };
+  const rows = metaMapping.parseMetaMapping(fs.readFileSync(path.join(liveDir, 'meta-mapping.md'), 'utf8'));
+  const specDir = path.join(writerRec, 'artifacts', 'unit-specs');
+  const specs = fs.readdirSync(specDir).filter((file: string) => file.endsWith('.yaml') && !file.startsWith('_') && file !== 'internal-links.yaml');
+  expect(specs.length).toBeGreaterThan(0);
+  for (const file of specs) {
+    const spec = readYaml<CarriedSpec>(path.join(specDir, file));
+    expectCarriedSpec(spec, joinRoute(wireframes, spec.route), rows.get(metaMapping.normalizeRouteKey(spec.route))!.h1);
+  }
+
+  const routeOf = new Map(writerCensus().map((unit: ManifestUnit) => [unit.unit_id, unit.route]));
+  const planned = readYaml<{ units: { unit_id: string; unit_type: string; wireframe_path: string | null; members: { route: string }[] | null }[] }>(
+    path.join(plannerRec, 'artifacts', 'manifest.yaml'),
+  ).units.filter((unit) => unit.wireframe_path !== null);
+  expect(planned.length).toBeGreaterThan(0);
+  for (const unit of planned) {
+    const routes = unit.members === null ? [routeOf.get(unit.unit_id)!] : unit.members.map((member) => member.route);
+    for (const route of routes) {
+      expect(unit.wireframe_path!.endsWith(`/wireframes/${joinRoute(wireframes, route).stem}.md`), `${unit.unit_id} ${route} ${unit.wireframe_path}`).toBe(true);
+    }
   }
 });

@@ -106,6 +106,8 @@ import { parseLocalFacts, placesWithoutEntries, type AreaEntry, type LocalFacts 
 import { findBodyH1s } from '../../shared/satellite-markdown/body-h1';
 import { checkWritingPages, readWritingPagesInput } from '../../skills/test-verify/scripts/check-writing-pages';
 import { readLandingCensus } from '../../skills/_shared/libraries/landing-census';
+import { joinRoute, readWireframes } from '../../skills/_shared/libraries/wireframe/wireframe';
+import { expectCarriedSpec, type CarriedSpec } from './harness/carried-spec';
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const SKILLS = '.claude/skills';
@@ -3143,5 +3145,25 @@ describe('stage 4 write (pitch-writing-brief): missing-prospect-noun recording',
       ? fs.readFileSync(logPath, 'utf8')
       : assistantText(childLines(CASE));
     expect(reported).toContain('MISSING_PITCH_SOURCE_EVIDENCE');
+  });
+});
+
+// wireframe-readers-move criterion 6: the re-recorded website/happy prep carried the website input wireframe briefs
+// and meta-mapping H1 into every unit spec the writers and the website review read.
+describe('website wireframe briefs', () => {
+  test('website/happy prep specs carry the input briefs, section lists and meta-mapping H1', () => {
+    const wireframes = readWireframes(path.join(websiteRoot, 'inputs', 'wireframes'));
+    const metaMapping = require('../../skills/_shared/libraries/meta-slice/meta-mapping.js') as {
+      parseMetaMapping: (markdown: string) => Map<string, { h1: string }>;
+      normalizeRouteKey: (route: string) => string;
+    };
+    const rows = metaMapping.parseMetaMapping(fs.readFileSync(path.join(websiteRoot, 'inputs', 'meta-mapping.md'), 'utf8'));
+    const specDir: string = path.join(WEB_WS, WEB_SPEC_DIR);
+    const specs: string[] = fs.readdirSync(specDir).filter((file: string) => file.endsWith('.yaml') && !file.startsWith('_') && file !== 'internal-links.yaml');
+    expect(specs.length).toBeGreaterThan(0);
+    for (const file of specs) {
+      const spec: CarriedSpec = yaml.load(fs.readFileSync(path.join(specDir, file), 'utf8')) as CarriedSpec;
+      expectCarriedSpec(spec, joinRoute(wireframes, spec.route), rows.get(metaMapping.normalizeRouteKey(spec.route))!.h1);
+    }
   });
 });

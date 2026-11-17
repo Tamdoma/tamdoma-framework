@@ -140,24 +140,17 @@ describe('structure and section coverage', () => {
     expect(checksOf(checkWritingPages(fx.input))).toContain('structure/violations');
   });
 
-  test('inputs.sections: null (custom-page contract) is readable and skips only spec-order checks', () => {
-    const fx: Fixture = fixture('lbw');
-    editFile(fx.specFile, (spec) =>
-      spec
-        .replace('unit_type: service-page', 'unit_type: custom-page')
-        .replace(/^  sections:\n(?:    - .*\n)+/m, '  sections: null\n'),
-    );
-    expect(() => checkWritingPages(fx.input)).not.toThrow();
-    // The clean fixture page carries its four markers; with no spec list the
-    // checker runs structural checks only (frontmatter, METADATA, blank bodies).
-    expect(checkWritingPages(fx.input)).toEqual([]);
-  });
-
-  test('inputs.sections: null on a wireframe-bound unit type throws MISSING_INPUT', () => {
-    const fx: Fixture = fixture('lbw');
-    editFile(fx.specFile, (spec) => spec.replace(/^  sections:\n(?:    - .*\n)+/m, '  sections: null\n'));
-    expect(() => checkWritingPages(fx.input)).toThrow(/MISSING_INPUT/);
-  });
+  for (const unitType of ['service-page', 'custom-page', 'core-homepage'] as const) {
+    test(`inputs.sections: null on a ${unitType} unit throws MISSING_INPUT`, () => {
+      const fx: Fixture = fixture('lbw');
+      editFile(fx.specFile, (spec) =>
+        spec
+          .replace('unit_type: service-page', `unit_type: ${unitType}`)
+          .replace(/^  sections:\n(?:    - .*\n)+/m, '  sections: null\n'),
+      );
+      expect(() => checkWritingPages(fx.input)).toThrow(/MISSING_INPUT/);
+    });
+  }
 
   test('a frontmatter route that differs from the manifest is a structure violation', () => {
     const fx: Fixture = fixture('lbw');
