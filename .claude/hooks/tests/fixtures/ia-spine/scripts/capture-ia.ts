@@ -165,13 +165,20 @@ function iaObjective(name: IaCase): string {
         'navigation.md, page-plan.yaml, competitors.yaml and suggestions.yaml under deliverable_dir and the execution log at log_path.';
 }
 
+// output_path has no producer, so the operator gives it. A local case folder holds no
+// business/info.md, so business_info_path names its structured office record instead.
+const iaInputs = (name: IaCase): Record<string, string> => ({
+  output_path: abs(IA_REL) + '/',
+  ...(fs.existsSync(path.join(CASES[name].business, 'business', 'info.md')) ? {} : { business_info_path: abs(BUSINESS_REL) + '/facts/gbp-profiles.yaml' }),
+});
+
 function iaSpec(name: IaCase, label: string): StageSpec {
   return {
     label,
     skill: IA_SKILL,
     phase: IA_PHASE,
     handoffRel: IA_HANDOFF_REL,
-    operatorValues: { objective: iaObjective(name), outputs: { deliverable_dir: abs(IA_REL) + '/', log_path: abs(iaLogRel(label)) } },
+    operatorValues: { objective: iaObjective(name), inputs: iaInputs(name), outputs: { deliverable_dir: abs(IA_REL) + '/', log_path: abs(iaLogRel(label)) } },
     stageArtifacts: caseStage(name),
   };
 }
