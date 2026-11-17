@@ -43,6 +43,9 @@
  *   superseded reads and strict keys with no model run
  * - the accepted-suggestion chain runs the keyword and reads scripts real on recorded inputs, and
  *   allocate-area-facts.ts runs on the Buffalo facts/local.md copy for the geo pages
+ * - ia-page-detail-drop: the scope templates and the re-recorded runs hold no Page Summary, Page Details or page
+ *   sections, the marks cover every saved position of every current read, Buffalo keeps its geo pages, suggestions
+ *   and areas-with-no-fact list, the dropped roles are refused, and the audit ran on the current Buffalo recording
  */
 
 import * as fs from 'fs';
@@ -2342,6 +2345,55 @@ const mergeAt = (office: 'alpha-ny' | 'beta-ny', a: string, b: string): HandRead
   { office, service: b, competitors: SHARED3 }
 ];
 
+// Hand-written national tree, navigation and page plan on the recorded national phrases and reads, every saved
+// result marked `other`: Home, one row per offering, the case rows, then Contact.
+type HandNationalCase = { rows: string[]; routes: PlanEntry[]; footer: string[] };
+function handNational(): { inputs: IaInputs; write: (label: string, extra: HandNationalCase) => string } {
+  const phrases = readYaml<Phrases>(phrasesOf('national'));
+  const report = readYaml<ReadsReport>(path.join(readRun('national'), 'report.yaml'));
+  const readOf = (page: string): string => report.reads.find((entry) => entry.pages.includes(page))!.id;
+  const root = tempDir('ia-hand-national');
+  const marks = path.join(root, 'competitors.yaml');
+  fs.writeFileSync(marks, dump({ marks: report.reads.flatMap((entry) => readYaml<SavedRead>(path.join(readRun('national'), entry.file)).results.map((result: SavedResult) => ({ read: entry.id, position: result.position, class: 'other' }))) }));
+  const offerings = phrases.pages.filter((entry: Page) => entry.page.startsWith('offering/'));
+  const write = (label: string, extra: HandNationalCase): string => {
+    const dir = path.join(root, label);
+    fs.mkdirSync(dir);
+    const lines = [
+      `🏠 Home | / | HOME | CUSTOM | "${phrases.homepage.term} company"`,
+      ...offerings.map((entry: Page) => `├── 💼 ${entry.page.slice('offering/'.length)} | /${entry.page.slice('offering/'.length)} | SOLUTION | SOLUTION | "${entry.queries[0]}"`),
+      ...extra.rows,
+      '└── 📄 Contact | /contact | SECONDARY | SECONDARY | -'
+    ];
+    fs.writeFileSync(path.join(dir, 'ia.md'), `---\nskill: arch-create-ia\nbusiness-type: national\nbusiness-model: B2B\nstatus: draft\nproject: ${label}\n---\n\n# ${label}\n\n## Page Hierarchy\n\n\`\`\`\n${lines.join('\n')}\n\`\`\`\n`);
+    fs.writeFileSync(path.join(dir, 'navigation.md'), `# ${label} navigation\n\n## Footer Navigation\n\n| Company |\n|---------|\n| Contact → /contact |\n${extra.footer.map((link: string) => `| ${link} |\n`).join('')}`);
+    const routes: PlanEntry[] = [
+      { route: '/', pages: ['home'], reads: [readOf('home')] },
+      ...offerings.map((entry: Page): PlanEntry => ({ route: `/${entry.page.slice('offering/'.length)}`, page_role: 'offering', pages: [entry.page], services: [entry.page.slice('offering/'.length)], reads: [readOf(entry.page)] })),
+      ...extra.routes,
+      { route: '/contact', page_role: 'utility' }
+    ];
+    fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+    return dir;
+  };
+  return { inputs: { ...recordedInputs('national'), marks }, write };
+}
+
+// ia-page-detail-drop: the IA document holds no Page Summary, Page Details or per-page section list.
+const DROPPED_SECTIONS: readonly { name: string; pattern: RegExp }[] = [
+  { name: 'Page Summary heading', pattern: /^#{2,4}\s+Page Summary\b/im },
+  { name: 'Page Details heading', pattern: /^#{2,4}\s+Page Details\b/im },
+  { name: 'sections heading', pattern: /^#{2,4}\s+(?:[^\n]*\s)?Sections?\s*$/im },
+  { name: 'Sections: list', pattern: /^\s*Sections:\s*$/im },
+  { name: 'Sections table column', pattern: /^\|[^\n]*\|\s*Sections\s*\|/im }
+];
+const droppedSections = (file: string): string[] => {
+  const text = fs.readFileSync(file, 'utf8');
+  return DROPPED_SECTIONS.filter((entry) => entry.pattern.test(text)).map((entry) => `${path.relative(ROOT, file)}: ${entry.name}`);
+};
+const IA_TEMPLATES = ['physical-location-business', 'service-area-business', 'b2b', 'b2c', 'ecommerce'].map((name: string) => path.join(IA_SKILL, 'kit', `architecture-template-${name}.md`));
+const IA_CASE_NAMES: readonly IaCase[] = ['buffalo', 'national', 'ecommerce'];
+
 describe('stage 4: IA tree and plan', () => {
   test('[ia-c3] a refused city keeps the pair whatever the other city says; a city-phrase refusal needs both reads (criterion 3)', () => {
     const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }];
@@ -2689,36 +2741,17 @@ describe('stage 4: IA tree and plan', () => {
   });
 
   test('[ia-c7] a support hub needs an article: a hub or footer link with no article is refused, recorded Buffalo and e-commerce hold no hub, and national holds one only with an article (criterion 7)', () => {
-    const phrases = readYaml<Phrases>(phrasesOf('national'));
-    const report = readYaml<ReadsReport>(path.join(readRun('national'), 'report.yaml'));
-    const readOf = (page: string): string => report.reads.find((entry) => entry.pages.includes(page))!.id;
-    const marksDir = tempDir('ia-hub');
-    const marks = path.join(marksDir, 'competitors.yaml');
-    fs.writeFileSync(marks, dump({ marks: report.reads.flatMap((entry) => readYaml<SavedRead>(path.join(readRun('national'), entry.file)).results.map((result: SavedResult) => ({ read: entry.id, position: result.position, class: 'other' }))) }));
-    const inputs: IaInputs = { ...recordedInputs('national'), marks };
-    const offerings = phrases.pages.filter((entry: Page) => entry.page.startsWith('offering/'));
-    const write = (label: string, article: boolean, hub: boolean, footer: boolean): string => {
-      const dir = path.join(marksDir, label);
-      fs.mkdirSync(dir);
-      const lines = [
-        `🏠 Home | / | HOME | CUSTOM | "${phrases.homepage.term} company"`,
-        ...offerings.map((entry: Page) => `├── 💼 ${entry.page.slice('offering/'.length)} | /${entry.page.slice('offering/'.length)} | SOLUTION | SOLUTION | "${entry.queries[0]}"`),
-        ...(hub ? ['├── 📂 Resources | /resources | CUSTOM | CUSTOM | "payroll resources"'] : []),
-        ...(hub && article ? ['│   └── 📚 Payroll Tax Deadlines | /resources/payroll-tax-deadlines | RESOURCE | RESOURCE | "payroll tax deadlines"'] : []),
-        '└── 📄 Contact | /contact | SECONDARY | SECONDARY | -'
-      ];
-      fs.writeFileSync(path.join(dir, 'ia.md'), `---\nskill: arch-create-ia\nbusiness-type: national\nbusiness-model: B2B\nstatus: draft\nproject: hub-case\n---\n\n# Hub case\n\n## Page Hierarchy\n\n\`\`\`\n${lines.join('\n')}\n\`\`\`\n`);
-      fs.writeFileSync(path.join(dir, 'navigation.md'), `# Hub case navigation\n\n## Footer Navigation\n\n| Company |\n|---------|\n| Contact → /contact |\n${footer ? '| Resources → /resources |\n' : ''}`);
-      const routes: PlanEntry[] = [
-        { route: '/', pages: ['home'], reads: [readOf('home')] },
-        ...offerings.map((entry: Page): PlanEntry => ({ route: `/${entry.page.slice('offering/'.length)}`, page_role: 'offering', pages: [entry.page], services: [entry.page.slice('offering/'.length)], reads: [readOf(entry.page)] })),
-        ...(hub ? [{ route: '/resources', page_role: 'footer_support_hub' }] : []),
-        ...(hub && article ? [{ route: '/resources/payroll-tax-deadlines', page_role: 'article' }] : []),
-        { route: '/contact', page_role: 'utility' }
-      ];
-      fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
-      return dir;
-    };
+    const hand = handNational();
+    const inputs: IaInputs = hand.inputs;
+    const write = (label: string, article: boolean, hub: boolean, footer: boolean): string =>
+      hand.write(label, {
+        rows: [
+          ...(hub ? ['├── 📂 Resources | /resources | CUSTOM | CUSTOM | "payroll resources"'] : []),
+          ...(hub && article ? ['│   └── 📚 Payroll Tax Deadlines | /resources/payroll-tax-deadlines | RESOURCE | RESOURCE | "payroll tax deadlines"'] : [])
+        ],
+        routes: [...(hub ? [{ route: '/resources', page_role: 'hub' }] : []), ...(hub && article ? [{ route: '/resources/payroll-tax-deadlines', page_role: 'article' }] : [])],
+        footer: footer ? ['Resources → /resources'] : []
+      });
     const withArticle = checkPlan(write('with-article', true, true, true), inputs);
     expect(withArticle.status, withArticle.stderr).toBe(0);
     expect(checkPlan(write('empty-hub', false, true, true), inputs).stderr).toContain('HUB_WITHOUT_ARTICLE');
@@ -2789,6 +2822,83 @@ describe('stage 4: IA tree and plan', () => {
     const refuse = verdict('refuse');
     expect(refuse.verdict).toBe('fail');
     expect(refuse.text).toMatch(/page[- ]plan/i);
+  });
+
+  test('[ipd-c1] the scope templates and the three recorded runs hold no Page Summary, Page Details or page sections, and the page-plan and duplicate checks pass (ia-page-detail-drop criterion 1)', () => {
+    expect(IA_TEMPLATES.flatMap(droppedSections), 'scope templates').toEqual([]);
+    for (const name of IA_CASE_NAMES) {
+      for (const file of ['ia.md', 'navigation.md', 'page-plan.yaml']) expect(fs.existsSync(path.join(iaRun(name), file)), `${name}/${file}`).toBe(true);
+      expect(droppedSections(path.join(iaRun(name), 'ia.md')), `${name} recording`).toEqual([]);
+      const checked = checkPlan(iaRun(name), recordedInputs(name));
+      expect(checked.status, `${name}: ${checked.stderr}`).toBe(0);
+      const duplicates = ia('check-keyword-duplicates.ts', [path.join(iaRun(name), 'ia.md')]);
+      expect(duplicates.status, `${name}: ${duplicates.stdout}${duplicates.stderr}`).toBe(0);
+    }
+  });
+
+  test('[ipd-c1a] each re-recorded run marks every saved position 1-20 of every current read once, keyed by read id and position (ia-page-detail-drop criterion 1a)', () => {
+    for (const name of IA_CASE_NAMES) {
+      expect(droppedSections(path.join(iaRun(name), 'ia.md')), `${name} is the re-recorded run`).toEqual([]);
+      const report = readYaml<ReadsReport>(path.join(readRun(IA_CASES[name].reads), 'report.yaml'));
+      const marks = readYaml<Marks>(path.join(iaRun(name), 'competitors.yaml')).marks;
+      for (const mark of marks) expect(Object.keys(mark).sort(), `${name}: ${mark.read}#${mark.position} keys`).toEqual(['class', 'position', 'read']);
+      for (const entry of report.reads) {
+        const saved = readYaml<SavedRead>(path.join(readRun(IA_CASES[name].reads), entry.file)).results.map((result: SavedResult) => result.position);
+        for (const position of saved) expect(position >= 1 && position <= 20, `${name}: ${entry.id} saved position ${position}`).toBe(true);
+        const marked = marks.filter((mark: Mark) => mark.read === entry.id).map((mark: Mark) => mark.position);
+        expect([...marked].sort((a: number, b: number) => a - b), `${name}: ${entry.id} marks`).toEqual([...saved].sort((a: number, b: number) => a - b));
+      }
+      const current = new Set(report.reads.map((entry) => entry.id));
+      expect(marks.filter((mark: Mark) => !current.has(mark.read)).map((mark: Mark) => mark.read), `${name}: marks outside report.yaml reads`).toEqual([]);
+    }
+  });
+
+  test('[ipd-c1b] the re-recorded Buffalo run keeps its geo page entries, title suggestions and areas-with-no-fact list (ia-page-detail-drop criterion 1b)', () => {
+    expect(droppedSections(path.join(iaRun('buffalo'), 'ia.md')), 'buffalo is the re-recorded run').toEqual([]);
+    const inputs = recordedInputs('buffalo');
+    const selection = selectionOf(planPages(inputs), 'buffalo');
+    const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    const geo = plan.routes.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
+    expect(selection.geo_pages.length, 'Buffalo selects geo pages').toBeGreaterThan(0);
+    expect(geo.map((entry: PlanEntry) => `${entry.office}|${entry.area}|${(entry.reads ?? []).join(',')}`)).toEqual(selection.geo_pages.map((row: GeoPage) => `${row.office}|${row.area}|${row.read}`));
+    const suggestionsFile = path.join(iaRun('buffalo'), 'suggestions.yaml');
+    expect(fs.existsSync(suggestionsFile), 'suggestions.yaml').toBe(true);
+    const checked = planPages(inputs, ['--suggestions', suggestionsFile]);
+    expect(checked.status, checked.stderr).toBe(0);
+    const open = handoffSection(iaRun('buffalo'), 'Open');
+    for (const entry of readYaml<Suggestions>(suggestionsFile).suggestions) {
+      expect(open.split('\n').some((line: string) => line.includes(entry.service) && line.includes(entry.term)), `suggestion ${entry.office}/${entry.service} listed`).toBe(true);
+    }
+    const refusedLine = open.split('\n').find((line: string) => /refused areas|areas? with no fact|no fact/i.test(line));
+    expect(refusedLine, 'Open holds the areas-with-no-fact list').toBeDefined();
+    for (const row of selection.geo_refused) {
+      expect(open.split('\n').some((line: string) => line.includes(row.area)), `refused ${row.office}/${row.area} listed`).toBe(true);
+    }
+  });
+
+  test('[ipd-c2] the page-plan check refuses a page with role trust_credentials_page or footer_support_hub (ia-page-detail-drop criterion 2)', () => {
+    const hand = handNational();
+    const about = (role: string): string =>
+      hand.write(`about-${role}`, { rows: ['├── 📂 About | /about | CUSTOM | CUSTOM | -'], routes: [{ route: '/about', page_role: role }], footer: [] });
+    const allowed = checkPlan(about('utility'), hand.inputs);
+    expect(allowed.status, `utility control: ${allowed.stderr}`).toBe(0);
+    for (const role of ['trust_credentials_page', 'footer_support_hub']) {
+      const refused = checkPlan(about(role), hand.inputs);
+      expect(refused.status, `${role}: ${refused.stderr}`).toBe(1);
+      expect(refused.stderr, role).toContain('PAGE_PLAN_INVALID');
+      expect(refused.stderr, role).toContain('page_role');
+    }
+  });
+
+  test('[ipd-c3] the architecture audit, recorded after the current Buffalo run, accepts the tree without the dropped sections (ia-page-detail-drop criterion 3)', () => {
+    expect(droppedSections(path.join(iaRun('buffalo'), 'ia.md')), 'audited Buffalo tree').toEqual([]);
+    const audit = JSON.parse(fs.readFileSync(path.join(AUDIT_REC, 'accept', 'meta.json'), 'utf8')) as { audited: string; staged_without: string[]; recorded_at: string };
+    const buffalo = JSON.parse(fs.readFileSync(path.join(IA_REC, 'buffalo', 'meta.json'), 'utf8')) as { recorded_at: string };
+    expect(audit.audited).toBe('ia/buffalo/run/');
+    expect(audit.staged_without).toEqual([]);
+    expect(Date.parse(audit.recorded_at) >= Date.parse(buffalo.recorded_at), `audit ${audit.recorded_at} ran on the current Buffalo recording ${buffalo.recorded_at}`).toBe(true);
+    const report = fs.readFileSync(path.join(AUDIT_REC, 'accept', 'report.md'), 'utf8');
+    expect(String((load(report.match(/^---\n([\s\S]*?)\n---/)![1]!) as { verdict: string }).verdict)).toBe('pass');
   });
 
   test('[ia-c13] stage 4 is listed as real (criterion 13)', () => {
