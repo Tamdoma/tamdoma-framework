@@ -2309,8 +2309,9 @@ function handInputs(services: HandService[], reads: HandReadSpec[], geo: PlanGeo
       ...(failed ? { failure: 'FOOTER_MISMATCH' } : { footer: `${entry.place.split(',')[0]}, New York` }),
       read_at: '2026-11-17T10:00:00.000Z', pages: entry.pages, results, ...(failed ? {} : { titles: links.map((link: string) => `Title of ${link}`) })
     }));
-    results.forEach((result, index: number) =>
-      marks.push({ read: entry.id, position: result.position, class: index < entry.spec.competitors.length ? 'competitor' : 'directory' }));
+    results.forEach((result, index: number) => {
+      marks.push({ read: entry.id, position: result.position, class: index < entry.spec.competitors.length ? 'competitor' : 'directory' });
+    });
   }
   const listed = planned.filter((entry) => state(entry) !== 'service_limit' && state(entry) !== 'missing');
   const skipped = planned.filter((entry) => state(entry) === 'skipped');
