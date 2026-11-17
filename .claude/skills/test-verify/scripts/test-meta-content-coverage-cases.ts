@@ -26,6 +26,7 @@ type MetaMappingRecord = {
   route: string;
   title: string;
   description: string;
+  h1: string;
   primary_keyword: string;
 };
 
@@ -189,6 +190,7 @@ function assertPlanCorrespondence(
     if (!planned) continue;
     if (planned.title && record.title !== planned.title) citations.push(`META_PLAN_MISMATCH:${record.route}:title`);
     if (planned.description && record.description !== planned.description) citations.push(`META_PLAN_MISMATCH:${record.route}:description`);
+    if (planned.h1 && record.h1_first_nonempty_text !== planned.h1) citations.push(`META_PLAN_MISMATCH:${record.route}:h1`);
   }
 }
 

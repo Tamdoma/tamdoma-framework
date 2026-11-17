@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { parseMetaMapping } = require('../../_shared/libraries/meta-slice/meta-mapping');
+const { parseMetaMapping, MetaMappingError } = require('../../_shared/libraries/meta-slice/meta-mapping');
 
 const TITLE_CAP = 60;
 const DESCRIPTION_CAP = 160;
@@ -63,7 +63,16 @@ function main() {
     process.exit(2);
   }
 
-  const plan = Array.from(parseMetaMapping(markdown).values());
+  let mapping;
+  try {
+    mapping = parseMetaMapping(markdown);
+  } catch (error) {
+    if (!(error instanceof MetaMappingError)) throw error;
+    process.stderr.write(`META_PLAN_UNREADABLE:${args.mapping}\n${error.message}\n`);
+    process.exit(2);
+  }
+
+  const plan = Array.from(mapping.values());
   const rendered = args.dist ? renderedSlice(args.dist) : null;
 
   process.stdout.write(JSON.stringify({

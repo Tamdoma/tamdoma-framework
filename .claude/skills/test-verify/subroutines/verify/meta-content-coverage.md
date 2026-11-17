@@ -57,7 +57,7 @@ Meta mapping discovery:
 Meta plan summary script:
 - `.claude/skills/test-verify/scripts/meta-plan-summary.js` owns the `meta-mapping.md` parse and the rendered slice. Do not re-derive the parse in this subroutine.
 - Invoke it as `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <meta_mapping_path> --dist <dist_root>` and read its stdout JSON: `{plan, plan_violations, rendered}`.
-- `plan` rows are `{route, title, description, primary_keyword}` keyed by normalized route; `rendered` rows are the same records `extract-meta-slice.js` emits.
+- `plan` rows are `{route, title, description, h1, primary_keyword}` keyed by normalized route; `rendered` rows are the same records `extract-meta-slice.js` emits.
 - Route keys are normalized by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
 - `plan_violations` is data, not a verdict; this subroutine's FAIL verdicts come only from the codes below.
 - A script exit of 2 with `META_PLAN_UNREADABLE:<path>` on stderr maps to FAIL `META_PLAN_UNREADABLE:<path>`.
@@ -78,8 +78,9 @@ Cross-reference:
 8. For indexable routes, assert description exact-string uniqueness.
 9. When `meta_mapping_path` is set, assert rendered title exact-string correspondence to the route's planned title from the script's `plan` records, matched by normalized route key.
 10. When `meta_mapping_path` is set, assert rendered description exact-string correspondence to the route's planned description from the script's `plan` records, matched by normalized route key.
-11. For each indexable route, assert exactly one non-empty `<h1>`. Count only whitespace-normalized non-empty H1 text and skip empty or `&nbsp;`-only elements.
-12. Assert the rendered 404 route ships `<meta name="robots" content="noindex">`.
+11. When `meta_mapping_path` is set, assert the rendered first non-empty H1 text (`h1_first_nonempty_text`) exact-string correspondence to the route's planned `h1` from the script's `plan` records, matched by normalized route key.
+12. For each indexable route, assert exactly one non-empty `<h1>`. Count only whitespace-normalized non-empty H1 text and skip empty or `&nbsp;`-only elements.
+13. Assert the rendered 404 route ships `<meta name="robots" content="noindex">`.
 
 PASS threshold:
 - PASS only if every applicable assertion passes.
@@ -93,11 +94,12 @@ FAIL threshold:
 - FAIL with `META_DESCRIPTION_DUPLICATE:<route-a>,<route-b>` when two indexable routes share the same description.
 - FAIL with `META_PLAN_MISMATCH:<route>:title` when a rendered title differs from the planned title.
 - FAIL with `META_PLAN_MISMATCH:<route>:description` when a rendered description differs from the planned description.
+- FAIL with `META_PLAN_MISMATCH:<route>:h1` when a rendered first H1 differs from the planned H1.
 - FAIL with `META_H1_EMPTY:<route>` when an indexable route has no non-empty H1.
 - FAIL with `META_H1_DUPLICATE:<route>:<count>` when an indexable route has more than one non-empty H1.
 - FAIL with `META_ERROR_PAGE_INDEXABLE:<route>` when a 404 route lacks a `noindex` robots meta signal.
 - FAIL with `META_PLAN_AMBIGUOUS:<count>` when more than one candidate `meta-mapping.md` exists.
-- FAIL with `META_PLAN_UNREADABLE:<path>` when the selected `meta-mapping.md` cannot be read.
+- FAIL with `META_PLAN_UNREADABLE:<path>` when the selected `meta-mapping.md` cannot be read or the parser refuses it (for example `META_MAPPING_H1_MISSING` when the Quick Reference Table has no H1 column).
 - FAIL with the extractor code carried on `meta-plan-summary.js` stderr (for example `MISSING_DIST`) when the rendered slice cannot be produced.
 
 coverage_basis: scope=census; surface=every built HTML route (indexable subset for per-route assertions); renditions=rendered meta slice plus meta-mapping.md
@@ -113,6 +115,7 @@ Repairs mapping (route `development-render-verify`):
 | `META_TITLE_DUPLICATE:<route-a>,<route-b>` | `failing_checks` | the check code, both routes, and the shared title |
 | `META_DESCRIPTION_DUPLICATE:<route-a>,<route-b>` | `failing_checks` | the check code, both routes, and the shared description |
 | `META_PLAN_MISMATCH:<route>:title` or `:description` | `failing_checks` | the check code, the page, and the rendered versus planned value |
+| `META_PLAN_MISMATCH:<route>:h1` | `failing_checks` | the check code, the page, and the rendered versus planned H1 |
 | `META_H1_EMPTY:<route>` | `failing_checks` | the check code plus the page |
 | `META_H1_DUPLICATE:<route>:<count>` | `failing_checks` | the check code, the page, and the cited H1 texts |
 | `META_ERROR_PAGE_INDEXABLE:<route>` | `failing_checks` | the check code plus the page |
