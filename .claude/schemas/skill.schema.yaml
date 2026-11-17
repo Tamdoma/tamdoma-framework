@@ -1,5 +1,5 @@
 name: skill-schema
-version: "3.0.2"
+version: "3.0.3"
 description: Validates SKILL.md frontmatter with semantic description format and kit/libraries support
 
 required_fields:

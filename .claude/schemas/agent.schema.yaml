@@ -1,5 +1,5 @@
 name: agent-schema
-version: "2.0.3"
+version: "2.0.4"
 description: Validates agent.md frontmatter with semantic description format
 
 required_fields:
