@@ -64,25 +64,10 @@ function materializeFixture(name) {
     }]);
   }
 
-  let componentLibraryPath = null;
-  if (typeof fixture.component === 'string') {
-    componentLibraryPath = path.join(root, 'component-library');
-    const sections = fixture.kind === 'custom'
-      ? fixture.composition.sections
-      : fixture.composition.contentArea.sections;
-    const components = {};
-    for (const section of sections) components[section.component] = { status: 'matched', astroComponent: fixture.component };
-    writeJson(path.join(componentLibraryPath, '_component-map.json'), { $schema: 'component-map-v1', components });
-    fs.copyFileSync(
-      path.join(repoRoot, '.claude', 'skills', 'design-create-compositions', 'test', 'hero-check-fixtures', 'components', fixture.component),
-      path.join(componentLibraryPath, fixture.component)
-    );
-  }
-
-  return { fixture, projectPath, compositionMapsPath, componentLibraryPath };
+  return { fixture, projectPath, compositionMapsPath };
 }
 
-function runVerifier(projectPath, compositionMapsPath, componentLibraryPath) {
+function runVerifier(projectPath, compositionMapsPath) {
   const args = [
     verifier,
     '--project-path',
@@ -90,7 +75,6 @@ function runVerifier(projectPath, compositionMapsPath, componentLibraryPath) {
     '--composition-maps-path',
     compositionMapsPath
   ];
-  if (componentLibraryPath) args.push('--component-library-path', componentLibraryPath, '--component-root', componentLibraryPath);
   const result = spawnSync(process.execPath, args, {
     cwd: repoRoot,
     encoding: 'utf8'
@@ -117,8 +101,8 @@ for (const phrase of DISCLAIMER_PHRASES) {
 
 for (const name of walkFixtureDirs()) {
   try {
-    const { fixture, projectPath, compositionMapsPath, componentLibraryPath } = materializeFixture(name);
-    const result = runVerifier(projectPath, compositionMapsPath, componentLibraryPath);
+    const { fixture, projectPath, compositionMapsPath } = materializeFixture(name);
+    const result = runVerifier(projectPath, compositionMapsPath);
     const shouldPass = fixture.expectStatus === 'pass';
     assert(shouldPass ? result.status === 0 : result.status !== 0, `${name} expected ${fixture.expectStatus}\n${result.output}`);
     for (const expected of fixture.expectIncludes || []) {
