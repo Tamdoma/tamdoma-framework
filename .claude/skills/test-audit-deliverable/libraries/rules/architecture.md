@@ -28,7 +28,7 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 
 ### Page Plan
 - **Rule:** `page-plan.yaml` exists and passes the page plan check
-- **Check:** Run `bun .claude/skills/arch-create-ia/scripts/check-page-plan.ts --ia <[project].md> --plan <page-plan.yaml> --nav <navigation.md> --phrases <phrases.yaml> --competition <report.yaml> --marks <competitors.yaml> --business <business folder>`. Exit 0 is clean. Exit 1 prints one `<CODE> <detail>` line per problem, and each line is a finding naming the page plan.
+- **Check:** Run `bun .claude/skills/arch-create-ia/scripts/check-page-plan.ts --ia <[project].md> --plan <page-plan.yaml> --nav <navigation.md> --phrases <phrases.yaml> --competition <competition directory containing report.yaml> --marks <competitors.yaml> --business <business folder>`. Exit 0 is clean. Exit 1 prints one `<CODE> <detail>` line per problem, and each line is a finding naming the page plan.
 - **Severity:** Critical if `page-plan.yaml` is missing or the check exits non-zero
 
 ### Navigation Match
