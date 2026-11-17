@@ -52,7 +52,8 @@ function sidecar(stem: string, type: string, routes: string[], ids: string[]): E
     routes,
     blocks: [],
     sections: ids.map((id: string) => ({ id, source_tier: 'default', source_name: id, topics: [], resolution_brief: `Stem prose for ${id}.` })),
-    omission_waivers: []
+    omission_waivers: [],
+    borrowed_bans: []
   };
 }
 
@@ -60,7 +61,7 @@ function pageBrief(route: string, stem: string, ids: string[], extra: Entry = {}
   return {
     route,
     stem,
-    evidence: { kind: 'read', read: { id: READ, query: 'pest control', place: 'Buffalo,New York,United States' } },
+    evidence: { kind: 'read', read: { id: READ, query: 'pest control', place: 'Buffalo,New York,United States' }, call: { use: 'sections', rationale: 'Five usable competitors share these sections.' } },
     required_sections: ids.map((id: string) => entry(id)),
     prohibited_topics: [],
     prohibited_sections: [],
@@ -172,7 +173,7 @@ test('[wr-c12] a page brief, sidecar, card or overrides file with one unknown ke
   const cases: [string, unknown, (file: string) => unknown][] = [
     ['page-brief.yaml', { ...pageBrief('/', 'home', HOME_IDS), must_cover: [] }, readPageBrief],
     ['sidecar.yaml', { ...sidecar('home', 'HOME', ['/'], HOME_IDS), must_cover: [] }, readSidecar],
-    ['card.yaml', { read: READ, topics: [{ topic: 'treatment cost', heading_ids: ['c51afe5f536e8904.14'], resolution_brief: 'Price first.', required_topics: [], must_cover: [] }] }, readCard],
+    ['card.yaml', { read: READ, call: { use: 'sections', rationale: 'Enough usable competitors.' }, topics: [{ topic: 'treatment cost', heading_ids: ['c51afe5f536e8904.14'], resolution_brief: 'Price first.', required_topics: [], must_cover: [] }] }, readCard],
     ['overrides.yaml', { service: { required_sections: ['faq'], must_cover: [] } }, readOverrides]
   ];
   for (const [name, value, read] of cases) {

@@ -2950,13 +2950,13 @@ type TopicCounts = {
   not_offered: boolean;
 };
 type CountsFile = { reads: { read: string; topics: TopicCounts[] }[] };
-type DefaultKey = 'parse_cap_page1' | 'parse_cap_page2' | 'punish_min_usable_side' | 'punish_page2_share' | 'thin_min_usable_page1' | 'excerpt_chars' | 'excerpt_match_chars';
+type DefaultKey = 'parse_cap_page1' | 'parse_cap_page2' | 'punish_min_usable_side' | 'punish_page2_share' | 'thin_min_usable_page1' | 'excerpt_chars';
 type Defaults = Record<DefaultKey, { value: number; source: string }>;
 type Ref = { read: string; position: number; url: string };
 type ManifestRow = { fingerprint: string; state: string; task_status?: number };
 
 const EV_CASES: EvCase[] = ['buffalo', 'national', 'ecommerce'];
-const DEFAULT_KEYS: DefaultKey[] = ['parse_cap_page1', 'parse_cap_page2', 'punish_min_usable_side', 'punish_page2_share', 'thin_min_usable_page1', 'excerpt_chars', 'excerpt_match_chars'];
+const DEFAULT_KEYS: DefaultKey[] = ['parse_cap_page1', 'parse_cap_page2', 'punish_min_usable_side', 'punish_page2_share', 'thin_min_usable_page1', 'excerpt_chars'];
 
 const wf = (script: string, args: string[]): Run => run(path.join(WF_SCRIPTS, script), args);
 const evOut = (deliverables: string, project: string): string => path.join(deliverables, 'architecture', 'evidence', project);
@@ -3503,7 +3503,8 @@ const READ_OF: Record<string, string> = {
 
 type WfCase = 'buffalo' | 'national' | 'ecommerce';
 type WfReadRef = { id: string; query: string; place: string };
-type WfEvidence = { kind: 'read'; read: WfReadRef; borrowed_from?: string } | { kind: 'facts_only'; reason: string; read?: WfReadRef };
+type WfCall = { use: 'sections' | 'facts_only'; rationale: string };
+type WfEvidence = { kind: 'read'; read: WfReadRef; call?: WfCall; borrowed_from?: string } | { kind: 'facts_only'; reason: string };
 type WfLockFact = { key: string; offered: boolean };
 type WfPage = {
   route: string;
@@ -3517,13 +3518,13 @@ type WfPage = {
   area?: string;
   evidence: WfEvidence;
 };
-type WfUnit = { read: WfReadRef; routes: string[]; services: string[]; locks: WfLockFact[]; card: string; digests: Digest[] };
+type WfUnit = { read: WfReadRef; usable_page1: number; routes: string[]; services: string[]; locks: WfLockFact[]; card: string; digests: Digest[] };
 type WfCardTopic = { topic: string; service?: string; heading_ids: string[]; heading_directive?: string; resolution_brief: string; required_topics: string[] };
-type WfCard = { read: string; topics: WfCardTopic[] };
+type WfCard = { read: string; call: WfCall; topics: WfCardTopic[] };
 type WfSource = { kind: string; ref: string };
 type WfSection = { section_id: string; source: WfSource; required_topics: { topic: string; source: WfSource }[]; heading_directive?: string; resolution_brief: string; word_ceiling: number | null };
 type WfLock = { key: string; section_id?: string; dropped?: { reason: string; section_id?: string } };
-type WfProhibitedTopic = { topic: string; reason: string; source: string; counts?: Record<string, number>; reads?: string[]; borrowed?: boolean };
+type WfProhibitedTopic = { topic: string; reason: string; source: string; counts?: Record<string, number>; reads?: string[]; borrowed?: boolean; rationale?: string };
 type WfProhibitedSection = { section_id: string; reason: string; source: string };
 type WfPageBrief = {
   route: string;
@@ -3537,7 +3538,7 @@ type WfPageBrief = {
 type WfStemBrief = { stem: string; template_type: string; routes: string[]; blocks: string[]; required_sections: WfSection[]; prohibited_sections: WfProhibitedSection[] };
 type WfSidecarSection = { id: string; source_tier: string; source_name: string; topics: string[]; resolution_brief: string };
 type WfWaiver = { section_id: string; source_tier: string; source_name: string; reason: string; template: string; read?: string; counts?: Record<string, number>; ref?: string };
-type WfSidecar = { stem: string; template_type: string; base_stem?: string; routes: string[]; blocks: string[]; sections: WfSidecarSection[]; omission_waivers: WfWaiver[] };
+type WfSidecar = { stem: string; template_type: string; base_stem?: string; routes: string[]; blocks: string[]; sections: WfSidecarSection[]; omission_waivers: WfWaiver[]; borrowed_bans: { route: string; topic: string; rationale: string }[] };
 type WfGate = { verdict: 'PASS' | 'FAIL'; codes: string[]; details: string[]; reports: string[] };
 type WfStep = { step: string; exit: number; stdout: string };
 type WfSet = { root: string; deliverables: string; project: string; business: string; evidence: string; wireframes: string; specs: string; scope: string; competition: string; ia: string };
@@ -3585,6 +3586,7 @@ const planUnits = (set: WfSet): Run =>
   wf('plan-units.ts', ['--plan', set.scope, '--ia', set.ia, '--competition', set.competition, '--business', set.business, ...target(set.deliverables, set.project), '--specs', set.specs]);
 const checkPrep = (set: WfSet): Run => wf('check-prep.ts', ['--evidence', set.evidence, '--business', set.business, '--wireframes', set.wireframes]);
 const poolCards = (set: WfSet): Run => wf('pool-cards.ts', ['--evidence', set.evidence]);
+const borrowCandidates = (set: WfSet): Run => wf('borrow-candidates.ts', ['--evidence', set.evidence]);
 const assemble = (set: WfSet): Run => wf('assemble-wireframes.ts', ['--evidence', set.evidence, '--wireframes', set.wireframes, '--business', set.business]);
 const gateRun = (set: WfSet): Run => wf('verify-section-traceability.ts', ['--wireframes', set.wireframes, '--evidence', set.evidence, '--business', set.business, '--json']);
 const gateOf = (result: Run): WfGate => JSON.parse(result.stdout) as WfGate;
@@ -3660,6 +3662,7 @@ function writeCards(set: WfSet): void {
     const topic = (text: string, brief: string, required: string[] = []): WfCardTopic => ({ topic: text, heading_ids: [heading.id], resolution_brief: brief, required_topics: required });
     writeYaml(cardFile(set, unit.read.id), {
       read: unit.read.id,
+      call: { use: 'sections', rationale: 'The digests show enough usable competitors to build sections.' },
       topics: [
         topic('treatment cost', 'Give the price range and what moves it.', ['inspection visit']),
         topic('safety for pets', 'Say whether the treatment is safe around pets.'),
@@ -3709,6 +3712,7 @@ function writeSidecars(set: WfSet, split: WfSplit | null = null): void {
         section('faq', 'default', 'faq'),
         section('cta-banner', 'default', 'cta-banner')
       ],
+      borrowed_bans: [],
       omission_waivers: notOffered.map((key: string) => ({
         section_id: 'services-grid',
         source_tier: 'client_fact',
@@ -3820,7 +3824,7 @@ function expectReplayPasses(name: WfCase): WfSet {
 }
 
 describe('stage 6: wireframes', () => {
-  test('[wf-c2] the gate passes a hand set and refuses each fault naming the page and field', () => {
+  test('[wf-c2] the gate passes a hand set, refuses each fault naming the page and field, and refuses nothing for a hero directive or digest overlap', () => {
     const set = handFinal(['ants', 'bees', 'wasps', 'mosquitoes']);
     const pass = gateRun(set);
     expect(pass.status, `${pass.stdout}\n${pass.stderr}`).toBe(0);
@@ -3853,7 +3857,6 @@ describe('stage 6: wireframes', () => {
             return { ...brief, locks: brief.locks.map((lock) => (lock.key === LOCK_OFFERED ? { key: LOCK_OFFERED, dropped: { reason: 'not_offered' } } : lock)) };
           })
       },
-      { code: 'HERO_DIRECTIVE', route: antsCity, field: 'heading_directive', apply: (copy) => editSection(copy, antsCity, /^hero(-|$)/, (section) => ({ ...section, heading_directive: 'Ant Exterminator In Buffalo' })) },
       {
         code: 'SOURCE_UNRESOLVED',
         route: antsCity,
@@ -3864,7 +3867,6 @@ describe('stage 6: wireframes', () => {
             return { ...section, required_topics: section.required_topics.map((topic, index) => (index === 0 ? { ...topic, source: { kind: 'consensus', ref: `${READ_OF.ants}#no such topic` } } : topic)) };
           })
       },
-      { code: 'EXCERPT_COPIED', route: antsCity, field: 'resolution_brief', apply: (copy) => editSection(copy, antsCity, /^service-intro$/, (section) => ({ ...section, resolution_brief: antExcerpt })) },
       {
         code: 'ROUTE_STEM_MISSING',
         route: '/ants',
@@ -3889,37 +3891,57 @@ describe('stage 6: wireframes', () => {
         `${fault.code} names ${fault.route} and ${fault.field}\n${gate.details.join('\n')}`
       ).toBe(true);
     }
+
+    const judged = copySet(set);
+    editSection(judged, antsCity, /^hero(-|$)/, (section) => ({ ...section, heading_directive: 'Ant Exterminator In Buffalo' }));
+    editSection(judged, antsCity, /^service-intro$/, (section) => ({ ...section, resolution_brief: antExcerpt }));
+    const allowed = gateRun(judged);
+    expect(allowed.status, `${allowed.stdout}\n${allowed.stderr}`).toBe(0);
+    expect(gateOf(allowed).verdict).toBe('PASS');
   });
 
-  test('[wf-c3] a thin read fails the prep gate on every run until a new read is not thin, and its pages get facts-only briefs', () => {
+  test('[wf-c3] a thin read is a unit with a logged count, prep closes, and its brief records the model call with a rationale', () => {
     const set = handSet(['bed-bugs', 'ants']);
-    expectOk(planUnits(set), 'plan-units');
+    const planned = planUnits(set);
+    expectOk(planned, 'plan-units');
     const thin = ['/bed-bugs', '/bed-bugs/buffalo-ny'];
-    for (const attempt of [1, 2]) {
-      const prep = checkPrep(set);
-      expect(prep.status, `attempt ${attempt}\n${prep.stdout}\n${prep.stderr}`).toBe(1);
-      expect(tagged(prep.stdout, 'THIN_READ')).toEqual(thin);
+    const bedBugsRead = READ_OF['bed-bugs']!;
+    const bedBugs = readYaml<ReadCountsFile>(path.join(set.evidence, 'reads.yaml')).reads.find((entry) => entry.read === bedBugsRead)!;
+    expect(bedBugs.thin, 'the bed-bug read is thin').toBe(true);
+    for (const route of thin) {
+      expect(planned.stdout).toContain(`READ_NOTE ${route} ${bedBugsRead} usable_page1 ${bedBugs.usable_page1}`);
+      expect(factOf(set, route).evidence.kind).toBe('read');
     }
-    for (const route of thin) expect(factOf(set, route).evidence).toMatchObject({ kind: 'facts_only', reason: 'thin' });
-    expect(fs.existsSync(path.join(set.evidence, 'units', `${READ_OF['bed-bugs']}.yaml`)), 'a thin read is no unit').toBe(false);
+    expect(readYaml<WfUnit>(path.join(set.evidence, 'units', `${bedBugsRead}.yaml`)).usable_page1, 'the unit input carries the count').toBe(bedBugs.usable_page1);
+    const prep = checkPrep(set);
+    expect(prep.status, `${prep.stdout}\n${prep.stderr}`).toBe(0);
 
     writeCards(set);
+    const factsOnly: WfCall = { use: 'facts_only', rationale: 'Two usable competitors are too few to build sections from.' };
+    editYaml<WfCard>(cardFile(set, bedBugsRead), (card) => ({ ...card, call: factsOnly, topics: [] }));
     pool(set);
     writeSidecars(set);
-    const assembled = assemble(set);
-    expectOk(assembled, 'assemble');
-    expect(tagged(assembled.stdout, 'FACTS_ONLY')).toEqual(expect.arrayContaining(thin));
-    for (const route of thin) expect(pageBrief(set, route).evidence).toMatchObject({ kind: 'facts_only', reason: 'thin' });
+    expectOk(assemble(set), 'assemble');
+    for (const route of thin) {
+      const brief = pageBrief(set, route);
+      expect(brief.evidence).toMatchObject({ kind: 'read', call: factsOnly });
+      for (const section of brief.required_sections) {
+        expect(section.word_ceiling, `${route} ${section.section_id} word ceiling`).toBeNull();
+        expect(section.required_topics.filter((topic) => topic.source.kind === 'consensus' || topic.source.kind === 'rare'), `${route} ${section.section_id} evidence topics`).toEqual([]);
+      }
+    }
+    for (const route of ['/ants', '/ants/buffalo-ny']) expect(pageBrief(set, route).evidence).toMatchObject({ kind: 'read', call: { use: 'sections' } });
 
-    editYaml<ReadCountsFile>(path.join(set.evidence, 'reads.yaml'), (file) => ({
-      reads: file.reads.map((entry) => (entry.read === READ_OF['bed-bugs'] ? { ...entry, usable_page1: 5, thin: false } : entry))
-    }));
-    expectOk(planUnits(set), 'plan-units after the re-read');
-    const rerun = checkPrep(set);
-    expect(rerun.status, `${rerun.stdout}\n${rerun.stderr}`).toBe(0);
-    expect(tagged(rerun.stdout, 'THIN_READ')).toEqual([]);
-    expect(fs.existsSync(path.join(set.evidence, 'units', `${READ_OF['bed-bugs']}.yaml`)), 'the re-read is a unit').toBe(true);
-    for (const route of thin) expect(factOf(set, route).evidence.kind).toBe('read');
+    const refusals: [string, (card: WfCard) => object][] = [
+      ['missing call', ({ call: _call, ...rest }: WfCard) => rest],
+      ['blank rationale', (card: WfCard) => ({ ...card, call: { use: 'sections', rationale: ' ' } })]
+    ];
+    for (const [label, change] of refusals) {
+      const copy = copySet(set);
+      editYaml<WfCard>(cardFile(copy, READ_OF.ants!), change);
+      const refused = assemble(copy);
+      expect(refused.status, `${label}\n${refused.stdout}\n${refused.stderr}`).toBe(1);
+    }
   });
 
   test('[wf-c4] a disclosure without text names its pages at prep; a trust gap is a report until a section cites it', () => {
@@ -3977,7 +3999,7 @@ describe('stage 6: wireframes', () => {
     expect(tagged(third.stdout, 'CHANGED')).toEqual([]);
   });
 
-  test('[wf-c5] captcha-skipped and unread pages get facts-only briefs with no residue, and borrow bans punished on more than half the read pages', () => {
+  test('[wf-c5] captcha-skipped and unread pages get facts-only briefs with no residue, and carry the model-picked borrowed bans with counts, reads and a rationale', () => {
     const set = handSet(['ants', 'bees', 'wasps', 'mosquitoes', 'flies', 'ticks']);
     editYaml<{ skipped_pages: Record<string, number>; unread_pages: Record<string, number> }>(path.join(set.competition, 'report.yaml'), (report) => ({
       ...report,
@@ -4004,17 +4026,48 @@ describe('stage 6: wireframes', () => {
       ...['ants', 'bees', 'wasps'].map((service: string) => ({ read: READ_OF[service]!, topic: 'safety for pets' })),
       ...['ants', 'bees'].map((service: string) => ({ read: READ_OF[service]!, topic: 'treatment cost' }))
     ]);
+    const banning = (services: string[]): string => services.map((service: string) => READ_OF[service]!).sort().join(',');
+    const candidates = borrowCandidates(set);
+    expectOk(candidates, 'borrow-candidates');
+    for (const route of ['/flies/buffalo-ny', '/ticks/buffalo-ny']) {
+      expect(candidates.stdout).toContain(`BORROW_CANDIDATE ${route} safety for pets 3/4 ${banning(['ants', 'bees', 'wasps'])}`);
+      expect(candidates.stdout).toContain(`BORROW_CANDIDATE ${route} treatment cost 2/4 ${banning(['ants', 'bees'])}`);
+    }
+    expect(candidates.stdout).not.toContain('BORROW_CANDIDATE /ants/buffalo-ny');
+
     writeSidecars(set);
+    const picks = [
+      { route: '/flies/buffalo-ny', topic: 'safety for pets', rationale: 'Most read pages of this stem rank without it.' },
+      { route: '/ticks/buffalo-ny', topic: 'treatment cost', rationale: 'Half the read pages drop it and the ticks page has no price facts.' }
+    ];
+    editYaml<WfSidecar>(wfPaths(set.wireframes).sidecar(cityStem), (sidecar) => ({ ...sidecar, borrowed_bans: picks }));
     const assembled = assemble(set);
     expectOk(assembled, 'assemble');
     expect(tagged(assembled.stdout, 'FACTS_ONLY')).toEqual(expect.arrayContaining(['/flies/buffalo-ny', '/ticks/buffalo-ny']));
-    for (const route of ['/flies/buffalo-ny', '/ticks/buffalo-ny']) {
-      const brief = pageBrief(set, route);
-      expect(brief.evidence.kind).toBe('facts_only');
-      expect(brief.prohibited_topics.filter((topic) => topic.topic === 'safety for pets')).toEqual([
-        expect.objectContaining({ reason: 'punished', borrowed: true, counts: { banning_pages: 3, read_pages: 4 } })
-      ]);
-      expect(brief.prohibited_topics.some((topic) => topic.topic === 'treatment cost'), `${route}: 2 of 4 is not more than half`).toBe(false);
+    const flies = pageBrief(set, '/flies/buffalo-ny');
+    expect(flies.evidence.kind).toBe('facts_only');
+    expect(flies.prohibited_topics.filter((topic) => topic.borrowed === true)).toEqual([
+      expect.objectContaining({ topic: 'safety for pets', reason: 'punished', borrowed: true, counts: { banning_pages: 3, read_pages: 4 }, reads: banning(['ants', 'bees', 'wasps']).split(','), rationale: picks[0]!.rationale })
+    ]);
+    const ticks = pageBrief(set, '/ticks/buffalo-ny');
+    expect(ticks.evidence.kind).toBe('facts_only');
+    expect(ticks.prohibited_topics.filter((topic) => topic.borrowed === true)).toEqual([
+      expect.objectContaining({ topic: 'treatment cost', reason: 'punished', borrowed: true, counts: { banning_pages: 2, read_pages: 4 }, reads: banning(['ants', 'bees']).split(','), rationale: picks[1]!.rationale })
+    ]);
+    const passed = gateRun(set);
+    expect(passed.status, `${passed.stdout}\n${passed.stderr}`).toBe(0);
+
+    for (const bad of [
+      { route: '/flies/buffalo-ny', topic: 'no such topic', rationale: 'A topic no read page bans.' },
+      { route: '/ants/buffalo-ny', topic: 'safety for pets', rationale: 'A read page borrows nothing.' }
+    ]) {
+      const copy = copySet(set);
+      editYaml<WfSidecar>(wfPaths(copy.wireframes).sidecar(cityStem), (sidecar) => ({ ...sidecar, borrowed_bans: [...picks, bad] }));
+      const gate = gateRun(copy);
+      expect(gate.status, `${bad.route} ${bad.topic}\n${gate.stdout}\n${gate.stderr}`).toBe(1);
+      expect(gateOf(gate).details.some((detail: string) => detail.includes('SOURCE_UNRESOLVED') && detail.includes(bad.route) && detail.includes('borrowed_bans')), gateOf(gate).details.join('\n')).toBe(true);
+      const refused = assemble(copy);
+      expect(refused.status, `${bad.route} ${bad.topic}\n${refused.stdout}\n${refused.stderr}`).toBe(1);
     }
   });
 
@@ -4143,16 +4196,23 @@ describe('stage 6: wireframes', () => {
     }
   });
 
-  test('[wf-c3-recorded] the recorded Buffalo prep hit THIN_READ, recorded good enough, closed, and gave the thin pages facts-only briefs', () => {
+  test('[wf-c3-recorded] the recorded Buffalo prep closed without stopping, logged the thin read count, and the thin pages briefs record the model call', () => {
     const { set } = replayOf('buffalo');
     const steps = stepsOf('buffalo');
-    const names = steps.map((step: WfStep) => step.step);
-    const gateStep = steps.find((step: WfStep) => step.step === 'prep-gate');
-    expect(gateStep?.exit).toBe(1);
-    expect(gateStep?.stdout).toContain('THIN_READ /bed-bugs');
-    expect(steps.find((step: WfStep) => step.step === 'accept-thin')?.exit).toBe(0);
-    expect(names.indexOf('prep-gate') < names.indexOf('accept-thin') && names.indexOf('accept-thin') < names.indexOf('wireframing')).toBe(true);
-    for (const route of ['/bed-bugs', '/bed-bugs/buffalo-ny']) expect(pageBrief(set, route).evidence).toMatchObject({ kind: 'facts_only', reason: 'thin' });
+    expect(steps.find((step: WfStep) => step.step === 'prep-gate')?.exit).toBe(0);
+    expect(steps.some((step: WfStep) => step.step.startsWith('accept')), 'no acceptance step').toBe(false);
+    const replayed = planUnits(set);
+    expectOk(replayed, 'plan-units');
+    const bedBugsRead = READ_OF['bed-bugs']!;
+    const bedBugs = readYaml<ReadCountsFile>(path.join(set.evidence, 'reads.yaml')).reads.find((entry) => entry.read === bedBugsRead)!;
+    for (const route of ['/bed-bugs', '/bed-bugs/buffalo-ny']) {
+      expect(replayed.stdout).toContain(`READ_NOTE ${route} ${bedBugsRead} usable_page1 ${bedBugs.usable_page1}`);
+      const evidence = pageBrief(set, route).evidence;
+      expect(evidence.kind, route).toBe('read');
+      const call = evidence.kind === 'read' ? evidence.call : undefined;
+      expect(['sections', 'facts_only'], `${route} call`).toContain(call?.use);
+      expect((call?.rationale ?? '').trim().length, `${route} rationale`).toBeGreaterThan(0);
+    }
   });
 
   test('[wf-c4a-recorded] withheld pages added after wireframing joined through the batch tools, and the finalize rerun names every changed brief', () => {
