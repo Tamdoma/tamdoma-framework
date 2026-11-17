@@ -22,7 +22,7 @@ Section ids use the format from `/.claude/skills/_shared/constants/section-marke
 
 1. Prep (`prep/plan-units`): scripts write route facts, one unit input per read with its usable page-1 count as a note, the manifest and batch assignments. The `prep-evidence` gate checks missing disclosure text and stale overrides.
 2. Units (`patterns/topic-card`): one card per read with the evidence call and its rationale, one topic per subject and per lock, or lock topics only on a `facts_only` call.
-3. Finalize (`finalize/pool-stems`, `finalize/section-traceability`, `finalize/wireframe-merge`): scripts pool and count the topics and list borrow candidates, the model writes one sidecar per stem with its borrowed-ban picks, a script assembles briefs and stem lists, the gate checks them.
+3. Finalize (`finalize/pool-stems`, `finalize/section-traceability`, `finalize/wireframe-merge`): scripts pool and count the topics and list borrow candidates, the model writes one sidecar per stem with its borrowed-ban and `punished_bans` picks, a script assembles briefs and stem lists, the gate checks them.
 
 ## Stems
 

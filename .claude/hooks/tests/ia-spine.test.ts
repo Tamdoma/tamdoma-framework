@@ -3624,7 +3624,7 @@ type WfPageBrief = {
 type WfStemBrief = { stem: string; template_type: string; routes: string[]; blocks: string[]; required_sections: WfSection[]; prohibited_sections: WfProhibitedSection[] };
 type WfSidecarSection = { id: string; source_tier: string; source_name: string; topics: string[]; resolution_brief: string };
 type WfWaiver = { section_id: string; source_tier: string; source_name: string; reason: string; template: string; read?: string; counts?: Record<string, number>; ref?: string };
-type WfSidecar = { stem: string; template_type: string; base_stem?: string; routes: string[]; blocks: string[]; sections: WfSidecarSection[]; omission_waivers: WfWaiver[]; borrowed_bans: { route: string; topic: string; rationale: string }[] };
+type WfSidecar = { stem: string; template_type: string; base_stem?: string; routes: string[]; blocks: string[]; sections: WfSidecarSection[]; omission_waivers: WfWaiver[]; borrowed_bans: { route: string; topic: string; rationale: string }[]; punished_bans?: { route: string; topic: string; rationale: string }[] };
 type WfGate = { verdict: 'PASS' | 'FAIL'; codes: string[]; details: string[]; reports: string[] };
 type WfStep = { step: string; exit: number; stdout: string };
 type WfSet = { root: string; deliverables: string; project: string; business: string; evidence: string; wireframes: string; specs: string; scope: string; competition: string; ia: string };
@@ -4208,6 +4208,197 @@ describe('stage 6: wireframes', () => {
       expect(`${refused.stdout}${refused.stderr}`).toContain('OVERRIDE_STALE');
       expect(snapshot(path.join(set.wireframes, 'wireframes')), 'briefs unchanged').toEqual(before);
     }
+  });
+
+  test('[wf-p1] punish-shaped counts drop no lock and ban no topic by themselves, and an unhosted lock without a waiver still stops assembly (criterion 1)', () => {
+    const set = handSet(['ants']);
+    expectOk(planUnits(set), 'plan-units');
+    writeCards(set);
+    pool(set);
+    const landingPage = factOf(set, '/locations/buffalo-ny');
+    expect(landingPage.evidence.kind, 'landing page has a read').toBe('read');
+    const landingRead = landingPage.evidence.kind === 'read' ? landingPage.evidence.read.id : '';
+    punish(set, [
+      { read: landingRead, topic: LOCK_OFFERED },
+      { read: READ_OF.ants!, topic: 'treatment cost' }
+    ]);
+    writeSidecars(set);
+    expectOk(assemble(set), 'assemble');
+
+    const landing = pageBrief(set, '/locations/buffalo-ny');
+    expect(landing.locks, 'the punished lock stays hosted').toContainEqual({ key: LOCK_OFFERED, section_id: 'services-grid' });
+    const ants = pageBrief(set, '/ants/buffalo-ny');
+    expect(ants.prohibited_topics.some((topic) => topic.topic === 'treatment cost'), 'assembly wrote no ban').toBe(false);
+    expect(ants.required_sections.some((section) => section.required_topics.some((topic) => topic.topic === 'treatment cost')), 'the punished topic stays hosted').toBe(true);
+
+    // Unhosted, unwaivered and offered still halts LOCK_UNHOSTED.
+    editYaml<WfSidecar>(wfPaths(set.wireframes).sidecar(landingPage.stem), (sidecar) => ({
+      ...sidecar,
+      sections: sidecar.sections.map((section) => (section.id === 'services-grid' ? { ...section, topics: section.topics.filter((topic) => topic !== LOCK_OFFERED) } : section))
+    }));
+    const refused = assemble(set);
+    expect(refused.status).toBe(1);
+    expect(`${refused.stdout}${refused.stderr}`).toContain('LOCK_UNHOSTED');
+  });
+
+  test('[wf-p2] punished sidecar picks write the bans and lock drops, each recording the counts weighed (criterion 1)', () => {
+    const set = handSet(['ants']);
+    expectOk(planUnits(set), 'plan-units');
+    writeCards(set);
+    pool(set);
+    const landingPage = factOf(set, '/locations/buffalo-ny');
+    const landingRead = landingPage.evidence.kind === 'read' ? landingPage.evidence.read.id : '';
+    const counts = readYaml<CountsFile>(path.join(set.evidence, 'counts.yaml'));
+    const rowOf = (read: string, topic: string): TopicCounts => counts.reads.find((entry) => entry.read === read)!.topics.find((entry) => entry.topic === topic)!;
+    const weighed = rowOf(landingRead, LOCK_OFFERED);
+    const antsStem = factOf(set, '/ants/buffalo-ny').stem;
+    writeSidecars(set);
+    const rationale = 'No winning page holds it and the record is thin.';
+    editYaml<WfSidecar>(wfPaths(set.wireframes).sidecar(antsStem), (sidecar) => ({ ...sidecar, punished_bans: [{ route: '/ants/buffalo-ny', topic: 'safety for pets', rationale }] }));
+    editYaml<WfSidecar>(wfPaths(set.wireframes).sidecar(landingPage.stem), (sidecar) => ({
+      ...sidecar,
+      omission_waivers: [
+        ...sidecar.omission_waivers,
+        {
+          section_id: 'services-grid',
+          source_tier: 'lock',
+          source_name: LOCK_OFFERED,
+          reason: 'No winner holds it and page 2 carries it consistently.',
+          template: landingPage.template_type,
+          read: landingRead,
+          counts: { usable_page1: weighed.usable_page1, usable_page2: weighed.usable_page2, winners_with: weighed.winners_with, page2_with: weighed.page2_with }
+        }
+      ]
+    }));
+    expectOk(assemble(set), 'assemble');
+
+    const ants = pageBrief(set, '/ants/buffalo-ny');
+    const ban = ants.prohibited_topics.find((topic) => topic.topic === 'safety for pets');
+    expect(ban, 'the punished pick lands in prohibited_topics').toBeDefined();
+    const banRow = rowOf(READ_OF.ants!, 'safety for pets');
+    expect(ban).toEqual({
+      topic: 'safety for pets',
+      reason: 'punished',
+      source: `counts.yaml#${READ_OF.ants}`,
+      counts: { usable_page1: banRow.usable_page1, usable_page2: banRow.usable_page2, winners_with: banRow.winners_with, page2_with: banRow.page2_with },
+      reads: [READ_OF.ants],
+      rationale
+    });
+    expect(pageBrief(set, '/locations/buffalo-ny').locks, 'the waiver drops the lock').toContainEqual({ key: LOCK_OFFERED, dropped: { reason: 'punished' } });
+    const passed = gateRun(set);
+    expect(passed.status, `${passed.stdout}\n${passed.stderr}`).toBe(0);
+
+    // A pick naming no counts row of the page's read, a blank reason, a route the stem does not hold or a lock key is refused with no write.
+    const badPicks: { stem: string; pick: { route: string; topic: string; rationale: string } }[] = [
+      { stem: antsStem, pick: { route: '/ants/buffalo-ny', topic: 'no such topic', rationale: 'Names no counts row of the read.' } },
+      { stem: antsStem, pick: { route: '/ants/buffalo-ny', topic: 'treatment cost', rationale: ' ' } },
+      { stem: antsStem, pick: { route: '/wasps/buffalo-ny', topic: 'safety for pets', rationale: 'A route the stem does not hold.' } },
+      { stem: landingPage.stem, pick: { route: '/locations/buffalo-ny', topic: LOCK_OFFERED, rationale: 'A lock key takes a waiver, not a ban.' } }
+    ];
+    for (const bad of badPicks) {
+      const copy = copySet(set);
+      const before = snapshot(path.join(copy.wireframes, 'wireframes'));
+      editYaml<WfSidecar>(wfPaths(copy.wireframes).sidecar(bad.stem), (sidecar) => ({ ...sidecar, punished_bans: [bad.pick] }));
+      const refused = assemble(copy);
+      expect(refused.status, `${bad.pick.topic}\n${refused.stdout}\n${refused.stderr}`).toBe(1);
+      expect(`${refused.stdout}${refused.stderr}`, bad.pick.topic).toContain('SOURCE_UNRESOLVED');
+      expect(snapshot(path.join(copy.wireframes, 'wireframes')), `${bad.pick.topic} wrote nothing`).toEqual(before);
+    }
+  });
+
+  test('[wf-p3] the gate accepts a punished drop or ban naming a real read, topic and reason whatever the share, and refuses a missing one (criterion 2)', () => {
+    const set = handSet(['ants']);
+    expectOk(planUnits(set), 'plan-units');
+    writeCards(set);
+    pool(set);
+    writeSidecars(set);
+    expectOk(assemble(set), 'assemble');
+    const landingPage = factOf(set, '/locations/buffalo-ny');
+    const landingRead = landingPage.evidence.kind === 'read' ? landingPage.evidence.read.id : '';
+    const landingStem = landingPage.stem;
+
+    // A ban entry naming a real read and topic with a reason passes whatever the punished share says.
+    editYaml<WfPageBrief>(pageBriefFile(set.wireframes, '/ants/buffalo-ny'), (brief) => ({
+      ...brief,
+      prohibited_topics: [
+        ...brief.prohibited_topics,
+        {
+          topic: 'treatment cost',
+          reason: 'punished',
+          source: `counts.yaml#${READ_OF.ants}`,
+          counts: { usable_page1: 5, usable_page2: 5, winners_with: 3, page2_with: 0 },
+          reads: [READ_OF.ants],
+          rationale: 'The session judged the topic off this page.'
+        }
+      ]
+    }));
+    // A lock drop backed by a waiver naming the page's own read, the key and a reason passes whatever the share says.
+    const goodWaiver = {
+      section_id: 'services-grid',
+      source_tier: 'lock',
+      source_name: LOCK_OFFERED,
+      reason: 'The session weighed the counts and dropped it.',
+      template: landingPage.template_type,
+      read: landingRead,
+      counts: { usable_page1: 4, usable_page2: 4, winners_with: 2, page2_with: 1 }
+    };
+    editYaml<WfSidecar>(wfPaths(set.wireframes).sidecar(landingStem), (sidecar) => ({ ...sidecar, omission_waivers: [...sidecar.omission_waivers, goodWaiver] }));
+    editYaml<WfPageBrief>(pageBriefFile(set.wireframes, '/locations/buffalo-ny'), (brief) => ({
+      ...brief,
+      locks: brief.locks.map((lock) => (lock.key === LOCK_OFFERED ? { key: LOCK_OFFERED, dropped: { reason: 'punished' } } : lock))
+    }));
+    const accepted = gateRun(set);
+    expect(accepted.status, `${accepted.stdout}\n${accepted.stderr}`).toBe(0);
+
+    // Ban entries naming a missing read, a missing topic or a blank reason are refused.
+    const badBans: [string, WfProhibitedTopic][] = [
+      ['missing read', { topic: 'treatment cost', reason: 'punished', source: 'counts.yaml#no-such-read', reads: ['no-such-read'], rationale: 'Names a read counts.yaml lacks.' }],
+      ['missing topic', { topic: 'no such topic', reason: 'punished', source: `counts.yaml#${READ_OF.ants}`, reads: [READ_OF.ants], rationale: 'Names a topic counts.yaml lacks.' }],
+      ['blank reason', { topic: 'treatment cost', reason: 'punished', source: `counts.yaml#${READ_OF.ants}`, reads: [READ_OF.ants], rationale: ' ' }]
+    ];
+    for (const [label, entry] of badBans) {
+      const copy = copySet(set);
+      editYaml<WfPageBrief>(pageBriefFile(copy.wireframes, '/ants/buffalo-ny'), (brief) => ({ ...brief, prohibited_topics: [...brief.prohibited_topics, entry] }));
+      const refused = gateRun(copy);
+      expect(refused.status, `${label}\n${refused.stdout}\n${refused.stderr}`).toBe(1);
+      expect(refused.stdout, label).toContain('SOURCE_UNRESOLVED');
+    }
+
+    // A drop backed by a waiver naming no read, a read the page does not draw on, or a blank reason, and a drop with no waiver, are refused.
+    const badDrops: [string, object | null][] = [
+      ['a read the page does not draw on', { ...goodWaiver, read: 'no-such-read' }],
+      ['no read', { ...goodWaiver, read: undefined }],
+      ['blank reason', { ...goodWaiver, reason: ' ' }],
+      ['no waiver', null]
+    ];
+    for (const [label, waiver] of badDrops) {
+      const copy = copySet(set);
+      editYaml<WfSidecar>(wfPaths(copy.wireframes).sidecar(landingStem), (sidecar) => ({
+        ...sidecar,
+        omission_waivers: [
+          ...sidecar.omission_waivers.filter((waiver) => !(waiver.source_tier === 'lock' && waiver.source_name === LOCK_OFFERED)),
+          ...(waiver === null ? [] : [waiver as WfWaiver])
+        ]
+      }));
+      const refused = gateRun(copy);
+      expect(refused.status, `${label}\n${refused.stdout}\n${refused.stderr}`).toBe(1);
+    }
+  });
+
+  test('[wf-p4] assembly and traceability refuse a blank reason on a not-offered lock waiver', () => {
+    const set: WfSet = handFinal(['ants']);
+    expectOk(gateRun(set), 'traceability');
+    const stem: string = factOf(set, '/locations/buffalo-ny').stem;
+    editYaml<WfSidecar>(wfPaths(set.wireframes).sidecar(stem), (sidecar: WfSidecar) => ({
+      ...sidecar,
+      omission_waivers: sidecar.omission_waivers.map((waiver: WfWaiver) => (waiver.source_name === LOCK_NOT_OFFERED ? { ...waiver, reason: ' ' } : waiver))
+    }));
+    const before: Record<string, string> = snapshot(path.join(set.wireframes, 'wireframes'));
+    const assembled: Run = assemble(set);
+    expect(assembled.status, `${assembled.stdout}\n${assembled.stderr}`).toBe(1);
+    expect(snapshot(path.join(set.wireframes, 'wireframes')), 'briefs unchanged').toEqual(before);
+    const gated: Run = gateRun(set);
+    expect(gated.status, `${gated.stdout}\n${gated.stderr}`).toBe(1);
   });
 
   test('[wf-f1] required topics survive an operator-added section on base and split stems', () => {

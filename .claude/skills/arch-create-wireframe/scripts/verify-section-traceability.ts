@@ -37,7 +37,8 @@ import {
   staleOverrides,
   stemOverrides,
   unique,
-  unresolvedPicks
+  unresolvedPicks,
+  unresolvedPunishedPicks
 } from './wireframe-scripts';
 
 export type GateCode =
@@ -104,7 +105,8 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
   const counts = new Map(countsData.reads.flatMap((entry) => entry.topics.map((row) => [`${entry.read}#${row.topic}`, row] as const)));
   const overrides = readOverrides(layout.overrides);
   const sidecars = readSidecars(w);
-  const candidates = borrowCandidates(pages, countsData, operatorTopicsOf(overrides, sidecars));
+  const operatorTopics = operatorTopicsOf(overrides, sidecars);
+  const candidates = borrowCandidates(pages, countsData, operatorTopics);
   const patterns = sectionPatterns();
   const trust = readTrust(business).facts;
   const route = businessRoute(business);
@@ -178,6 +180,10 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
       const pick = entry.sidecar.borrowed_bans[index]!;
       add('SOURCE_UNRESOLVED', pick.route, `borrowed_bans[${index}]`, `${pick.topic} is not a borrow candidate`);
     }
+    for (const index of unresolvedPunishedPicks(entry.sidecar, countsData, pages, operatorTopics)) {
+      const pick = entry.sidecar.punished_bans![index]!;
+      add('SOURCE_UNRESOLVED', pick.route, `punished_bans[${index}]`, `${pick.topic} is no punished counts.yaml topic of the route's read`);
+    }
     checkSections(entry.brief.required_sections, stemPages, stem);
     checkProhibited(entry.brief.prohibited_sections, stem);
 
@@ -186,6 +192,12 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
       if (ids.join('\n') !== entry.list.join('\n')) add('UNBACKED_SECTION', pageRoute, 'required_sections', `${ids.join(', ')} differ from the stem list ${entry.list.join(', ')}`);
       checkSections(brief.required_sections, stemPages, pageRoute);
       checkProhibited(brief.prohibited_sections, pageRoute);
+      for (const topic of brief.prohibited_topics) {
+        if (topic.reason !== 'punished' || topic.borrowed === true) continue;
+        if (topic.reads?.length !== 1 || !counts.has(`${topic.reads[0]}#${topic.topic}`))
+          add('SOURCE_UNRESOLVED', pageRoute, 'prohibited_topics', `${topic.topic} names no counts.yaml row`);
+        else if ((topic.rationale ?? '').trim() === '') add('SOURCE_UNRESOLVED', pageRoute, 'prohibited_topics', `${topic.topic} has a blank rationale`);
+      }
       const page = factOf.get(pageRoute);
       if (page === undefined) {
         add('ROUTE_STEM_MISSING', pageRoute, 'routes', 'a page brief names a route route-facts.yaml does not hold');
@@ -207,7 +219,14 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
           'section_id' in lock.dropped
             ? ov.prohibited_sections.some((section) => section.section_id === (lock.dropped as { section_id: string }).section_id)
             : lock.dropped.reason === 'punished'
-              ? read !== null && counts.get(`${read}#${key}`)?.punished === true
+              ? entry.sidecar.omission_waivers.some(
+                    (waiver) =>
+                      waiver.source_tier === 'lock' &&
+                      waiver.source_name === key &&
+                      waiver.read === read &&
+                      waiver.counts !== undefined &&
+                      waiver.reason.trim() !== ''
+                )
               : !lockOffered(business, route, key) &&
                 entry.sidecar.omission_waivers.some((waiver) => waiver.source_name === key && waiver.source_tier === 'client_fact' && waiver.ref !== undefined);
         if (!backed) add('UNADDRESSED_LOCK', pageRoute, 'locks', `${key} is dropped ${lock.dropped.reason} without backing`);

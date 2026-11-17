@@ -46,7 +46,7 @@ bun .claude/skills/arch-create-wireframe/scripts/borrow-candidates.ts --evidence
 
 ### Step 2: Write One Sidecar Per Stem
 
-Read `E/route-facts.yaml`, `E/cards/*.yaml`, `E/counts.yaml`, the `BORROW_CANDIDATE` lines, the digest flags in `E/digests.yaml` and the loaded pattern libraries. Write `W/_section-source-map/<stem>.yaml` per `kit/contracts.md` §Sidecar for every stem in route facts.
+Read `E/route-facts.yaml`, `E/cards/*.yaml`, `E/counts.yaml`, the `BORROW_CANDIDATE` lines and the `E/counts.yaml` punished rows (borrow candidates and punished-ban picks), the digest flags in `E/digests.yaml` and the loaded pattern libraries. Write `W/_section-source-map/<stem>.yaml` per `kit/contracts.md` §Sidecar for every stem in route facts.
 
 Stems:
 
@@ -58,7 +58,7 @@ Sections:
 
 1. `sections` order is the public stem list order. The first section is the hero (`hero` or `hero-*`).
 2. Host every card topic of a read used by the stem's pages: list its exact text in one section's `topics`. A topic that should not be on the page (counts mark it `punished` or `not_offered`, or it does not fit) goes into `omission_waivers` instead, with `source_name` = the topic text, `source_tier` `consensus` or `rare`, and a specific `reason`.
-3. Lock topics follow the lock rule in `kit/contracts.md` §Locks: host an offered, unpunished lock by listing its key in a section's `topics`; waive a not-offered lock (`client_fact`, `ref`) or a punished lock (`lock`, `read`, four counts). A lock key never needs mapping on a stem whose pages do not hold that lock.
+3. Lock topics follow the lock rule in `kit/contracts.md` §Locks: host an offered, unpunished lock by listing its key in a section's `topics`; waive a not-offered lock (`client_fact`, `ref`) or a punished lock (`lock`, `read` = the page's read, four counts) — the waiver IS the drop. A lock key never needs mapping on a stem whose pages do not hold that lock.
 4. A stem holding a `city_service` page holds `local-area` (`kit/contracts.md` §Local Area).
 5. Section `source_tier` and `source_name` follow `kit/contracts.md` §Source Tiers. A section built from card topics is `consensus` when most winning pages of the read hold its first hosted topic in `E/counts.yaml` (`winners_with` against `usable_page1`), else `rare`.
 6. Each section's `resolution_brief` states what the section resolves on every page of the stem, opening with the first-sentence answer. Write it in your own words.
@@ -69,6 +69,10 @@ Borrowed bans:
 
 - `borrowed_bans` lists the candidate topics the stem's `captcha_skipped` and `unread` pages should not cover, as `{route, topic, rationale}`. Pick only from that stem's `BORROW_CANDIDATE` lines, weighing each line's counts and reads. The `rationale` says why the page should not cover the topic, in your own words. Skip a candidate topic that `W/overrides.yaml` bans or requires on the stem, because the operator's entry already decides it. Write `borrowed_bans: []` when you pick none.
 
+Punished bans:
+
+- `punished_bans` is optional and lists the topics the stem's own-read pages should not cover, as `{route, topic, rationale}`. Pick only from `E/counts.yaml` rows of that page's read, skipping lock keys and topics `W/overrides.yaml` bans or requires on the stem. The `rationale` says why the page should not cover the topic, in your own words. Omit the key when you pick none.
+
 Do not copy operator overrides into sidecars. `assemble-wireframes.ts` applies `W/overrides.yaml`.
 
 ### Step 3: Assemble
@@ -77,13 +81,14 @@ Do not copy operator overrides into sidecars. `assemble-wireframes.ts` applies `
 bun .claude/skills/arch-create-wireframe/scripts/assemble-wireframes.ts --evidence E --wireframes W --business <business_data_path>
 ```
 
-It writes `W/wireframes/<stem>.md`, `W/wireframes/briefs/<stem>.yaml` and `W/wireframes/briefs/<stem>/<route-key>.yaml`, applies overrides, lock outcomes and borrowed bans, and computes each `word_ceiling`. Each borrowed-ban pick lands in that page's `prohibited_topics` with its counts, reads and rationale. It prints `CHANGED <route>`, `NEW <route>`, `LOCK_NOT_OFFERED <route> <key>`, `FACTS_ONLY <route> <reason>` and `BORROWED_BAN <route> <topic> <n>/<m>`. Copy every line to the log.
+It writes `W/wireframes/<stem>.md`, `W/wireframes/briefs/<stem>.yaml` and `W/wireframes/briefs/<stem>/<route-key>.yaml`, applies overrides, lock outcomes and borrowed and punished bans, and computes each `word_ceiling`. Each ban pick lands in that page's `prohibited_topics` with its counts, reads and rationale. It prints `CHANGED <route>`, `NEW <route>`, `LOCK_NOT_OFFERED <route> <key>`, `FACTS_ONLY <route> <reason>`, `BORROWED_BAN <route> <topic> <n>/<m>` and `PUNISHED_BAN <route> <topic>`. Copy every line to the log.
 
 Exit 1 writes nothing:
 
 - `OVERRIDE_STALE: <file>: <key>`: halt. The operator corrects `W/overrides.yaml`.
 - `WIREFRAME_INVALID` on a sidecar: fix that sidecar and rerun Step 3.
 - A `borrowed_bans` pick that is not a `BORROW_CANDIDATE` line, or names a topic `W/overrides.yaml` bans or requires on the stem: assembly stops naming the pick. Fix that sidecar from the candidate lines and rerun Step 3.
+- A `punished_bans` pick that names no `E/counts.yaml` row of that page's read, a lock key, a topic `W/overrides.yaml` bans or requires on the stem, a route the stem does not hold or a blank rationale: assembly stops naming the pick. Fix that sidecar and rerun Step 3.
 - `WIREFRAME_INVALID` on a card: halt naming the card. The read's unit must rerun in `wireframing`.
 
 Never write a brief or a stem list by hand. A page brief carries the sections of its stem, never more or fewer.
@@ -93,5 +98,5 @@ Never write a brief or a stem list by hand. A page brief carries the sections of
 - [ ] `pool-cards.ts`, `count-topics.ts`, `borrow-candidates.ts` and `assemble-wireframes.ts` exited 0
 - [ ] One sidecar per stem, `home` included, every route in exactly one sidecar
 - [ ] Every card topic hosted or waived, every lock hosted or waived per §Locks
-- [ ] Every sidecar has `borrowed_bans`, each pick a candidate line with a rationale
+- [ ] Every sidecar has `borrowed_bans`, each pick a candidate line with a rationale; each `punished_bans` pick names a `counts.yaml` row of that page's read with a rationale
 - [ ] Every assemble line is in the log

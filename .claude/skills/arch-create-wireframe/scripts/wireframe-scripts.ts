@@ -193,6 +193,26 @@ export const unresolvedPicks = (sidecar: Sidecar, candidates: readonly BorrowCan
     sidecar.routes.includes(pick.route) && candidates.some((entry: BorrowCandidate) => entry.route === pick.route && entry.topic === pick.topic) ? [] : [index]
   );
 
+// The sidecar punished_bans picks that are invalid, as indexes: a route the sidecar does not hold, a page with no
+// read, no counts.yaml row for <read>#<topic>, a lock key, an operator topic of the route, or a blank rationale.
+export function unresolvedPunishedPicks(
+  sidecar: Sidecar,
+  counts: Counts,
+  pages: readonly RouteFactsPage[],
+  operatorTopics: (route: string) => ReadonlySet<string>
+): number[] {
+  const lockKeys = new Set(pages.flatMap((page: RouteFactsPage) => page.locks.map((lock) => lock.key)));
+  return (sidecar.punished_bans ?? []).flatMap((pick, index: number): number[] => {
+    const page = pages.find((entry: RouteFactsPage) => entry.route === pick.route);
+    const read = page === undefined ? null : readOf(page);
+    const counted =
+      read !== null && counts.reads.some((entry: { read: string; topics: TopicCounts[] }) => entry.read === read && entry.topics.some((row: TopicCounts) => row.topic === pick.topic));
+    const invalid =
+      !sidecar.routes.includes(pick.route) || read === null || !counted || lockKeys.has(pick.topic) || operatorTopics(pick.route).has(pick.topic) || pick.rationale.trim() === '';
+    return invalid ? [index] : [];
+  });
+}
+
 // ---------- unit inputs, cards, sidecars ----------
 
 const READ_REF = object({ id: text, query: text, place: text });

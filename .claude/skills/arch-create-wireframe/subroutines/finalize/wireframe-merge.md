@@ -52,6 +52,7 @@ Write `output_path/_wireframe-notes.md`:
 - Facts-only pages: [route]: [reason]
 - Locks not offered: [route]: [key]
 - Borrowed bans: [route]: [topic] [n]/[m]: [rationale]
+- Punished bans: [route]: [topic]: [rationale]
 
 ## Custom Patterns
 
@@ -62,7 +63,7 @@ Write `output_path/_wireframe-notes.md`:
 - [template_type] > [section_id]: [source_tier] [source_name]: [reason]
 ```
 
-Take the evidence lines from the `plan-units.ts` and `assemble-wireframes.ts` output recorded in the log, and each borrowed-ban rationale from its sidecar.
+Take the evidence lines from the `plan-units.ts` and `assemble-wireframes.ts` output recorded in the log, and each borrowed-ban and punished-ban rationale from its sidecar.
 
 ### Step 3: Return
 

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { isRecord, type YamlRecord } from '../../../admin-add-business-records/scripts/business-facts';
-import { type Bad, type Shape, bool, list, mapOf, nullable, num, object, oneOf, optional, readYamlFile, text } from '../../../arch-research-keywords/scripts/keyword-research';
+import { type Bad, type Shape, bool, list, mapOf, nullable, num, object, oneOf, optional, readYamlFile, str, text } from '../../../arch-research-keywords/scripts/keyword-research';
 
 export type WireframeErrorCode = 'WIREFRAME_INVALID' | 'LAYOUT_INVALID' | 'ROUTE_STEM_MISSING' | 'ROUTE_STEM_AMBIGUOUS';
 
@@ -101,6 +101,7 @@ export type Sidecar = {
     ref?: string;
   }[];
   borrowed_bans: { route: string; topic: string; rationale: string }[];
+  punished_bans?: { route: string; topic: string; rationale: string }[];
 };
 export type Card = {
   read: string;
@@ -183,7 +184,7 @@ const PAGE_BRIEF: Shape<PageBrief> = object({
       counts: optional(COUNTS),
       reads: optional(list(text)),
       borrowed: optional(yes),
-      rationale: optional(text)
+      rationale: optional(str)
     })
   ),
   prohibited_sections: list(PROHIBITED_SECTION),
@@ -208,7 +209,8 @@ const SIDECAR: Shape<Sidecar> = object({
       ref: optional(text)
     })
   ),
-  borrowed_bans: list(object({ route: text, topic: text, rationale: text }))
+  borrowed_bans: list(object({ route: text, topic: text, rationale: text })),
+  punished_bans: optional(list(object({ route: text, topic: text, rationale: str })))
 });
 const CARD: Shape<Card> = object({
   read: text,
