@@ -120,8 +120,8 @@ describe('display copy rule delivery', () => {
   // finding-remedy-records: a page repair (paragraphs here) carries the shared
   // repair procedure once; the display rule stays out of that context.
   test('a page repair context carries the shared procedure and no display rule', () => {
-    const text = build('write-satellite-batch', PARAGRAPHS_REPAIR_HANDOFF);
     expect(existsSync(PROCEDURE_FILE), 'shared procedure file exists').toBe(true);
+    const text = build('write-satellite-batch', PARAGRAPHS_REPAIR_HANDOFF);
     expect(occurs(text, '## Subroutine: shared/repair-page-procedure')).toBe(1);
     expect(occurs(text, readFileSync(PROCEDURE_FILE, 'utf8').trim())).toBe(1);
     expect(occurs(text, ruleText)).toBe(0);

@@ -186,9 +186,10 @@ describe('ranked-list window rule agreement', () => {
 describe('ranked window instruction agreement', () => {
   const WSC_TARGETED = resolve(SKILL, 'subroutines/targeted');
 
-  test('the top-N writer names the brief window field', () => {
+  test('the top-N writer names the brief window fields', () => {
     const text = readFileSync(resolve(WSC_TARGETED, 'page-kind-topn_list.md'), 'utf8');
     expect(text).toContain('ranked_window');
+    expect(text).toContain('start');
   });
 
   test('the finding records name the window-mismatch remedy and the prose location', () => {
