@@ -1,0 +1,18 @@
+stem: secondary
+template_type: SECONDARY
+routes:
+  - /privacy/
+blocks: []
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: Name the policy and its effective date.
+  - id: body
+    source_tier: default
+    source_name: body
+    topics: []
+    resolution_brief: State what information is collected, how it is used and how to ask about it.
+borrowed_bans: []
+omission_waivers: []

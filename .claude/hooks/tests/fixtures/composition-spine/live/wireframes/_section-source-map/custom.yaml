@@ -1,0 +1,30 @@
+stem: custom
+template_type: CUSTOM
+routes:
+  - /about/
+blocks: []
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: Name the company and who it serves in the first sentence.
+  - id: story
+    source_tier: client_fact
+    source_name: business/info.md
+    topics:
+      - Licensed and insured plumbers
+    resolution_brief: Say how the company works and the standards it holds, from the business record.
+  - id: team
+    source_tier: client_fact
+    source_name: team/overview.md
+    topics:
+      - Owner and lead technician credentials
+    resolution_brief: Introduce each approved team member with role and credentials.
+  - id: cta
+    source_tier: default
+    source_name: cta
+    topics: []
+    resolution_brief: Close with how to reach the team.
+borrowed_bans: []
+omission_waivers: []

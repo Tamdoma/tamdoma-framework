@@ -1,0 +1,25 @@
+routes:
+  - route: /plumbing-repair/
+    page_role: service
+    services:
+      - plumbing-repair
+  - route: /drain-cleaning/
+    page_role: service
+    services:
+      - drain-cleaning
+  - route: /water-heaters/
+    page_role: service
+    services:
+      - water-heater-service
+  - route: /leak-detection/
+    page_role: service
+    services:
+      - leak-detection
+  - route: /sewer-repair/
+    page_role: service
+    services:
+      - sewer-repair
+  - route: /about/
+    page_role: utility
+  - route: /privacy/
+    page_role: utility

@@ -1,0 +1,61 @@
+stem: service
+template_type: SERVICE
+routes:
+  - /plumbing-repair/
+  - /drain-cleaning/
+  - /water-heaters/
+  - /leak-detection/
+  - /sewer-repair/
+blocks:
+  - steps
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Name the service and the service area in the first sentence, then the main reason to call.
+    word_ceiling: 60
+  - section_id: service-intro
+    source:
+      kind: client_fact
+      ref: business/info.md#Services
+    required_topics:
+      - topic: What the service covers
+        source:
+          kind: client_fact
+          ref: business/info.md#Services
+    heading_directive: Say what the service fixes
+    resolution_brief: Say what the service covers and which problems it fixes, from the service record.
+    word_ceiling: 180
+  - section_id: process-steps
+    source:
+      kind: default
+      ref: process-steps
+    required_topics: []
+    heading_directive: Show how a visit runs
+    resolution_brief: Walk through a visit from the call to the finished job in three to five steps.
+    word_ceiling: 150
+  - section_id: benefits
+    source:
+      kind: client_fact
+      ref: business/info.md#USPs
+    required_topics:
+      - topic: Flat-rate quotes before work starts
+        source:
+          kind: client_fact
+          ref: business/info.md#USPs
+      - topic: 90-day workmanship guarantee
+        source:
+          kind: client_fact
+          ref: business/info.md#USPs
+    resolution_brief: Turn the recorded guarantees into concrete customer benefits.
+    word_ceiling: 120
+  - section_id: cta
+    source:
+      kind: default
+      ref: cta
+    required_topics: []
+    resolution_brief: Close with how to book and the same-day response promise.
+    word_ceiling: 60
+prohibited_sections: []
