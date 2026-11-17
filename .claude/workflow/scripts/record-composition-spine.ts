@@ -344,6 +344,7 @@ async function runWriterPrep(stageDir: string): Promise<StageCapture> {
       ia_path: '/' + SCRATCH_REL + '/ia/ia.md',
       wireframes_path: '/' + SCRATCH_REL + '/wireframes',
       meta_mapping_path: '/' + SCRATCH_REL + '/meta-mapping.md',
+      page_plan_path: '/' + SCRATCH_REL + '/page-plan.yaml',
       spec_output_path: '/' + specDirRel + '/',
       spec_path: '/' + specDirRel + '/',
       batch_assignments_path: '/' + specDirRel + '/_batch-assignments.candidate.yaml',
@@ -353,8 +354,10 @@ async function runWriterPrep(stageDir: string): Promise<StageCapture> {
       business_scope: 'LOCAL',
       has_ecommerce: false,
       project: 'spine',
+      // The spine proves composition wiring, not voice: no VoC fixture, so prep Step 0b needs the approval.
+      no_customer_words_approval: 'operator, ' + new Date().toISOString().slice(0, 10) + ', approved drafting without customer words for the composition-spine fixture run',
     },
-    verified_inputs: ['output_path', 'ia_path', 'wireframes_path', 'meta_mapping_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'business_data_path', 'brand_voice_path'],
+    verified_inputs: ['output_path', 'ia_path', 'wireframes_path', 'meta_mapping_path', 'page_plan_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'business_data_path', 'brand_voice_path'],
     outputs: {
       deliverable_dir: '/' + writerContentRel() + '/',
       log_path: logRel,
@@ -499,10 +502,11 @@ async function runPlanner(stageDir: string): Promise<StageCapture> {
       component_map: '/' + SCRATCH_REL + '/component-library/_component-map.json',
       content_path: '/' + SCRATCH_REL + '/content',
       ia_path: '/' + SCRATCH_REL + '/ia/ia.md',
+      wireframes_path: '/' + SCRATCH_REL + '/wireframes',
       design_system_path: '/' + SCRATCH_REL + '/design-system',
       mockup_path: '/' + SCRATCH_REL + '/mockups/about.html',
     },
-    verified_inputs: ['output_path', 'component_library_path', 'component_map', 'content_path', 'ia_path', 'design_system_path', 'mockup_path'],
+    verified_inputs: ['output_path', 'component_library_path', 'component_map', 'content_path', 'ia_path', 'wireframes_path', 'design_system_path', 'mockup_path'],
     outputs: {
       deliverable_dir: '/' + OUTPUT_REL + '/',
       log_path: logRel,

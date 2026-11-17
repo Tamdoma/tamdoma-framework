@@ -62,13 +62,13 @@ const cases: LaneCase[] = [
     },
     prose: (target) => ({
       file: path.join(target, 'core-pages/homepage.md'),
-      from: 'Your hour is your hour. A licensed physical therapist works with you for all of it.',
-      to: 'Your hour belongs to you. A licensed physical therapist works with you for all of it.',
+      from: 'They tell you what is going on and what it will take.',
+      to: 'They explain what is going on and what it will take.',
     }),
     brk: (target) => ({
       file: path.join(target, 'core-pages/homepage.md'),
-      from: 'Self-pay is $145 per visit',
-      to: 'Self-pay is $150 per visit',
+      from: 'self-pay is $145 per visit',
+      to: 'self-pay is $150 per visit',
     }),
     finding: 'REVIEW_EDIT_FINDING approved_text_changed core-pages/homepage.md',
   },
@@ -249,8 +249,8 @@ describe('website metadata suffix', () => {
     expect(run(['record', 'website', target, before]).code).toBe(0);
     applyEdit({
       file: path.join(target, 'core-pages/homepage.md'),
-      from: 'The other three services link nowhere until pages exist.',
-      to: 'The other three services link to the sports injury page until their own pages exist.',
+      from: 'the other three services have no route and carry no link.',
+      to: 'the other three services have no route yet and carry no link.',
     });
     const notes: Run = run(['check', 'website', target, before]);
     expect(notes).toMatchObject({ code: 0, stdout: '' });

@@ -43,6 +43,12 @@
       "name": "SEO planning",
       "mode": "real",
       "provenance": "seo-planning-narrow: check-seo-plan.ts and parseMetaMapping run real on the recorded output of one test-audit-technical-seo planning run per case (seo-planning/buffalo, seo-planning/national, seo-planning/ecommerce, on the stage 6 wireframes, the page plan each case's wireframes were built from and its business folder, recorded by scripts/capture-seo-planning.ts); the refusal cases run the check on copies of the recorded output with one fault each"
+    },
+    {
+      "n": 8,
+      "name": "write-content prep",
+      "mode": "real",
+      "provenance": "wireframe-readers-move: carry-wireframe-briefs.ts runs real on the stage 6 replayed wireframes, the stage 7 recorded meta-mapping and each case page plan (Buffalo's copy adds one kept and one dropped parent lock); refusal and rewrite cases run on copies"
     }
   ]
 }

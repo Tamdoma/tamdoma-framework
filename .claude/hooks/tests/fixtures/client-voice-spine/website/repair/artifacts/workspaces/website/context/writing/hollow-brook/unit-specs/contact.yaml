@@ -11,22 +11,16 @@ inputs:
     keywords:
       - contact hollow brook physical therapy
       - book physical therapy summit
+    h1: Contact Hollow Brook Physical Therapy
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
-    founded: 2014
-    usps:
-      - You spend the full hour one-on-one with a licensed physical therapist, with no aides running your exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
     phone: (908) 555-0142
     email: hello@hollowbrookpt.example
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    service_summary: |
-      Post-surgical rehabilitation: Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation. Typical plan: 2 visits per week for 8 to 12 weeks.
-      Sports injury rehabilitation: Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners.
-      Pelvic floor therapy: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
-      Vestibular and balance therapy: For dizziness, vertigo (including BPPV), and fall risk in older adults. Includes a balance assessment at the first visit.
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
     people:
       - display_name: Dana Kessler
@@ -35,10 +29,10 @@ inputs:
         credentials:
           - PT
           - DPT
-          - OCS, board-certified orthopaedic clinical specialist
+          - OCS
         affiliations: []
         role: Owner
-        notes: Orthopaedics and sports
+        source_note: 'Board-certified orthopaedic clinical specialist. Orthopaedics and sports. Source: team/overview.md and business/info.md.'
       - display_name: Maya Ortiz
         aliases:
           - Maya
@@ -46,14 +40,15 @@ inputs:
           - PT
           - DPT
         affiliations: []
-        role: Physical therapist
-        notes: Pelvic floor and vestibular
+        role: Pelvic floor and vestibular
+        source_note: 'Source: team/overview.md.'
       - display_name: Sam Whitfield
-        aliases: []
+        aliases:
+          - Sam
         credentials: []
         affiliations: []
         role: Front desk and insurance
-        notes: null
+        source_note: 'Source: team/overview.md.'
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -61,30 +56,62 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  audience: 'Adults 35-75 in Summit and nearby towns: people recovering from surgery, recreational runners and athletes, new mothers, older adults with balance worries. Most are referred by an orthopaedic surgeon or primary care doctor, then compare two or three clinics online before calling.'
+  location_details:
+    address: 41 Maple Street, Suite 2, Summit, NJ 07901
+    phone: (908) 555-0142
+    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+    parking: Free lot behind the building, entrance on Maple Street
+    transit: Two blocks from Summit train station
+  internal_links:
+    - to_route: /locations/summit/
+      anchor_text: our Summit clinic
+    - to_route: /new-patients/
+      anchor_text: what to expect at your first visit
+    - to_route: /services/
+      anchor_text: our physical therapy services
+  primary_service: null
+  primary_location: null
+  content_research: null
+  target_word_count: null
   sections:
     - hero
     - contact-methods
     - visit-info
-  internal_links:
-    - to_route: /locations/summit/
-      anchor_text: Our Summit clinic
-    - to_route: /services/
-      anchor_text: Physical therapy services
-    - to_route: /new-patients/
-      anchor_text: Patient resources
-  phone: (908) 555-0142
-  email: hello@hollowbrookpt.example
-  address: 41 Maple Street, Suite 2, Summit, NJ 07901
-  hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-  parking: Free lot behind the building, entrance on Maple Street
-  transit: Two blocks from Summit train station
+  page_brief:
+    stem: secondary-contact
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Inventory: Contact | /contact/ | CONTACT'
+  section: 'Page Inventory: Contact'
   notes: null
-status: pending
-reason: null
 batch:
   batch_id: 1
   sequence: 5
+status: pending
+reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say how to reach the clinic in the first sentence.
+      word_ceiling: 70
+  contact-methods:
+    brief:
+      required_topics:
+        - topic: Phone and email
+          source:
+            kind: client_fact
+            ref: business/info.md
+      resolution_brief: Give phone and email with one line on what happens next.
+      word_ceiling: 80
+  visit-info:
+    brief:
+      required_topics:
+        - topic: Address, parking and hours
+          source:
+            kind: client_fact
+            ref: locations/summit/info.md
+      resolution_brief: Give the address, parking and hours.
+      word_ceiling: 80

@@ -1,0 +1,46 @@
+stem: services
+template_type: CUSTOM
+routes:
+  - /services/
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Say what physical therapy services the clinic provides in Summit.
+    word_ceiling: 70
+  - section_id: intro
+    source:
+      kind: default
+      ref: intro
+    required_topics: []
+    resolution_brief: Frame the services as one-on-one care from evaluation through discharge.
+    word_ceiling: 120
+  - section_id: overview
+    source:
+      kind: client_fact
+      ref: services/categories.md
+    required_topics:
+      - topic: Service categories
+        source:
+          kind: client_fact
+          ref: services/categories.md
+    resolution_brief: Frame the service pages without listing them; composition owns the child listing.
+    word_ceiling: 100
+  - section_id: body
+    source:
+      kind: default
+      ref: body
+    required_topics: []
+    resolution_brief: Say how a patient chooses the right service and what the first visit covers.
+    word_ceiling: 180
+  - section_id: cta
+    source:
+      kind: default
+      ref: cta
+    required_topics: []
+    resolution_brief: Close with how to book a one-on-one visit.
+    word_ceiling: 60
+prohibited_sections: []

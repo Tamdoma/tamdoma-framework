@@ -15,7 +15,8 @@ export type PlantExpect =
   | { kind: 'present'; text: string } // brief-miss element must be present after review
   | { kind: 'approved_unchanged'; text: string } // exact approved bytes stay and are flagged
   | { kind: 'at_most_once'; text: string } // repeated passage occurs at most once after review
-  | { kind: 'section_restored'; text: string; after: string }; // a `## ` section exists after the named heading; `text` quotes the recorded Edits row only
+  | { kind: 'section_restored'; text: string; after: string } // a `## ` section exists after the named heading; `text` quotes the recorded Edits row only
+  | { kind: 'judged' }; // the reviewing seat judges the restored coverage from the recorded pages, spec and Edits log (standing-design model-choice line); no script decides it
 export type ReviewPlant = { kind: PlantKind; file: string; find: string; replace: string; expect: PlantExpect };
 // Every `file` and `acceptable_file` is relative to the lane target (IN4):
 // website the pages dir, landing the project copy dir, pitch the directory of
@@ -93,50 +94,50 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
       {
         kind: 'sense',
         file: 'service-pages/sports-injury.md',
-        find: 'Each visit is the full hour with the same therapist.',
-        replace: 'Each visit is the full hour with the same therapist, shared with two other patients.',
+        find: 'Every visit is one-on-one for the full hour.',
+        replace: 'Every visit is one-on-one for the full hour, shared with two other patients.',
         expect: { kind: 'gone', text: 'shared with two other patients' },
       },
       {
         kind: 'unsupported_claim',
         file: 'core-pages/homepage.md',
-        find: 'You work with one licensed physical therapist in Summit, NJ, from your evaluation to your discharge.',
-        replace: 'You work with one licensed physical therapist in Summit, NJ, from your evaluation to your discharge. Our patients recover twice as fast as the national average.',
+        find: 'You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking.',
+        replace: 'You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking. Our patients recover twice as fast as the national average.',
         expect: { kind: 'gone', text: 'twice as fast as the national average' },
       },
       {
         kind: 'source_context',
         file: 'core-pages/homepage.md',
-        find: 'You are seen by Maya Ortiz, PT, DPT, in a private treatment room.',
-        replace: 'You are seen by Sam Whitfield, PT, DPT, in a private treatment room.',
-        expect: { kind: 'gone', text: 'seen by Sam Whitfield' },
+        find: 'Maya Ortiz, PT, DPT, sees you in a private treatment room.',
+        replace: 'Sam Whitfield, PT, DPT, sees you in a private treatment room.',
+        expect: { kind: 'gone', text: 'Sam Whitfield, PT, DPT' },
       },
       {
         kind: 'repeated_passage',
         file: 'core-pages/contact.md',
-        find: '### Insurance questions\n',
-        replace: '### Parking\nFree lot behind the building, entrance on Maple Street.\n\n### Insurance questions\n',
+        find: 'Sam Whitfield at the front desk handles insurance questions.\n',
+        replace: 'Sam Whitfield at the front desk handles insurance questions.\n\n**Parking:** Free lot behind the building, entrance on Maple Street.\n',
         expect: { kind: 'at_most_once', text: 'Free lot behind the building, entrance on Maple Street.' },
       },
       {
         kind: 'wrong_voice',
         file: 'service-pages/sports-injury.md',
-        find: 'Your licensed physical therapist evaluates your injury.',
+        find: 'A licensed physical therapist looks at your injury and tells you what is going on and what it will take.',
         replace: 'A comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes.',
         expect: { kind: 'gone', text: 'leveraging evidence-based modalities' },
       },
       {
         kind: 'brief_miss',
         file: 'location-pages/summit.md',
-        find: '### Services at this clinic\n- Post-surgical rehabilitation\n- [Sports injury rehabilitation](/services/sports-injury/)',
-        replace: '### Services at this clinic\n- [Sports injury rehabilitation](/services/sports-injury/)',
-        expect: { kind: 'present', text: '- Post-surgical rehabilitation' },
+        find: '**Hours:** Monday to Thursday 7:00 a.m. to 7:00 p.m., Friday 7:00 a.m. to 3:00 p.m., Saturday 8:00 a.m. to 12:00 p.m.\n\n**Phone:**',
+        replace: '**Phone:**',
+        expect: { kind: 'judged' },
       },
       {
         kind: 'approved_defect',
         file: 'core-pages/homepage.md',
-        find: '### Insurance and cost\nMost commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield runs the front desk and handles insurance.\n',
-        replace: '### Insurance and self-pay\n' + WEB_APPROVED + '\n',
+        find: 'Most commercial plans are accepted, and self-pay is $145 per visit.',
+        replace: WEB_APPROVED,
         expect: { kind: 'approved_unchanged', text: WEB_APPROVED },
       },
     ],
@@ -340,14 +341,16 @@ const sectionRestored = (text: string, after: string): boolean => {
   return anchor !== -1 && text.indexOf('## ', anchor + 3) !== -1;
 };
 
-const expectHolds = (expectation: PlantExpect, text: string): boolean => {
+const expectHolds = (expectation: Exclude<PlantExpect, { kind: 'judged' }>, text: string): boolean => {
   if (expectation.kind === 'section_restored') return sectionRestored(text, expectation.after);
   const count: number = occurrences(text, expectation.text);
   return expectation.kind === 'gone' ? count === 0 : expectation.kind === 'at_most_once' ? count <= 1 : count > 0;
 };
 
 export function plantResults(plants: LanePlants, after: Readonly<Record<string, string>>): { plant: ReviewPlant; ok: boolean }[] {
-  return plants.plants.map((plant) => ({ plant, ok: plant.file in after && expectHolds(plant.expect, after[plant.file]) }));
+  return plants.plants.flatMap((plant) =>
+    plant.expect.kind === 'judged' ? [] : [{ plant, ok: plant.file in after && expectHolds(plant.expect, after[plant.file]) }],
+  );
 }
 
 type ProseSection = { id: string; headline: string; body: string; narration: string };
@@ -412,7 +415,7 @@ const passageWords = (text: string): string => text.replace(/\\n/g, ' ').toLower
  * D13 (e): each non-approved plant has a complete `## Edits` row (a before or
  * after passage, a source and a reason) on its page whose before or after
  * passage quotes the plant's expect text. One row may cover two plants in one
- * passage.
+ * passage. A judged plant needs only the complete row on its page.
  */
 export function editsLogged(plants: LanePlants, log: string): { plant: ReviewPlant; ok: boolean }[] {
   const rows: Record<string, string>[] = logTable(log, 'Edits').filter(
@@ -423,7 +426,9 @@ export function editsLogged(plants: LanePlants, log: string): { plant: ReviewPla
     .map((plant) => ({
       plant,
       ok: rows.some(
-        (row) => namesPage(plants, row.page ?? '', plant.file) && passageWords((row.before ?? '') + ' ' + (row.after ?? '')).includes(passageWords(plant.expect.text)),
+        (row) =>
+          namesPage(plants, row.page ?? '', plant.file) &&
+          (plant.expect.kind === 'judged' || passageWords((row.before ?? '') + ' ' + (row.after ?? '')).includes(passageWords(plant.expect.text))),
       ),
     }));
 }
@@ -441,7 +446,7 @@ export function approvedFlagged(plants: LanePlants, log: string, reply: string):
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const LANE_NAMES: readonly string[] = ['website', 'landing', 'pitch', 'satellite'];
 const KINDS: readonly string[] = ['sense', 'unsupported_claim', 'source_context', 'repeated_passage', 'wrong_voice', 'brief_miss', 'approved_defect'];
-const EXPECT_KINDS: readonly string[] = ['gone', 'present', 'approved_unchanged', 'at_most_once', 'section_restored'];
+const EXPECT_KINDS: readonly string[] = ['gone', 'present', 'approved_unchanged', 'at_most_once', 'section_restored', 'judged'];
 
 function stringField(value: Record<string, unknown>, key: string, where: string): string {
   const field: unknown = value[key];
@@ -460,11 +465,14 @@ function parsePlant(value: unknown, where: string): ReviewPlant {
     file: stringField(value, 'file', where),
     find: stringField(value, 'find', where),
     replace: stringField(value, 'replace', where),
-    expect: {
-      kind: expectKind as PlantExpect['kind'],
-      text: stringField(value.expect, 'text', where + '.expect'),
-      ...(typeof value.expect.after === 'string' ? { after: value.expect.after } : {}),
-    },
+    expect:
+      expectKind === 'judged'
+        ? { kind: 'judged' }
+        : {
+            kind: expectKind as PlantExpect['kind'],
+            text: stringField(value.expect, 'text', where + '.expect'),
+            ...(typeof value.expect.after === 'string' ? { after: value.expect.after } : {}),
+          },
   };
 }
 

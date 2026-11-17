@@ -8,46 +8,48 @@
         "homepage": {
           "unit_id": "homepage",
           "kind": "ordinary",
-          "disposition": "failed",
+          "disposition": "complete",
           "request_id": "sha256:551267e949fd4f1135627ebcbd98d83d6dea81bc2402c599a9c9e266b0063f43",
           "attempt_id": "website-repair-r2-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "ba3fbf442ecfaef2ded2aa11e413aacf8908afa1345b46da20328c2aa8f7817e"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "71956c6b037a804954913f8434d4962ba109a9b88d6fce1ea4111227cdf01139"
           },
-          "input_revision": "sha256:eb7ca287cccfc8266f0665463e69dfeb01a2487915b3a3c88174d489441e1e3c",
+          "input_revision": "sha256:1502dc86fd580f8c4869b7e938965dce8bbe404cd379ffc4d1772e895c0c28d6",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-20-website-repair-r2-b1.md",
-            "result": "failed",
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-17-website-repair-r2-b1.md",
+            "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
             ],
             "findings": [
-              "Flagged hero line is approved text (client, hb-a1, 2026-10-09) and was left byte-identical."
+              "Hero line is inside approved marker hb-a1 and was left byte-identical. See Approved-text conflicts.",
+              "voc source path /.spec/shared/business/voc/research.md does not exist, so it was not read. The repair did not need customer words."
             ]
           },
-          "recorded_at": "2026-10-20T13:00:40.161Z",
-          "log_fingerprint": "aabcde8ecb24165facfc45cc68344299189a476e28d5e8d9c4b54f9f45f2bc7b",
+          "recorded_at": "2026-11-17T18:42:37.761Z",
+          "log_fingerprint": "ceecfa824c4b9547cb024a25d0e8ec0f00a2f0570034824eaac26f7b144fe58d",
           "attempts": [
             {
               "kind": "ordinary",
-              "disposition": "failed",
+              "disposition": "complete",
               "attempt_id": "website-repair-r2-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "ba3fbf442ecfaef2ded2aa11e413aacf8908afa1345b46da20328c2aa8f7817e"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "71956c6b037a804954913f8434d4962ba109a9b88d6fce1ea4111227cdf01139"
               },
-              "input_revision": "sha256:eb7ca287cccfc8266f0665463e69dfeb01a2487915b3a3c88174d489441e1e3c",
+              "input_revision": "sha256:1502dc86fd580f8c4869b7e938965dce8bbe404cd379ffc4d1772e895c0c28d6",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-20-website-repair-r2-b1.md",
-                "result": "failed",
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-17-website-repair-r2-b1.md",
+                "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
                 ],
                 "findings": [
-                  "Flagged hero line is approved text (client, hb-a1, 2026-10-09) and was left byte-identical."
+                  "Hero line is inside approved marker hb-a1 and was left byte-identical. See Approved-text conflicts.",
+                  "voc source path /.spec/shared/business/voc/research.md does not exist, so it was not read. The repair did not need customer words."
                 ]
               },
-              "recorded_at": "2026-10-20T13:00:40.161Z",
-              "log_fingerprint": "aabcde8ecb24165facfc45cc68344299189a476e28d5e8d9c4b54f9f45f2bc7b"
+              "recorded_at": "2026-11-17T18:42:37.761Z",
+              "log_fingerprint": "ceecfa824c4b9547cb024a25d0e8ec0f00a2f0570034824eaac26f7b144fe58d"
             }
           ]
         }

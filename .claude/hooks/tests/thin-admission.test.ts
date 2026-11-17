@@ -191,6 +191,7 @@ test('write-content prep route does not require inputs only its second entry dec
       spec_output_path: '.spec/workspaces/website/context/writing/acme/unit-specs/',
       output_path: '.spec/workspaces/website/deliverables/writing/pages/acme/',
       meta_mapping_path: '.spec/workspaces/website/deliverables/architecture/ia/acme/meta-mapping.md',
+      page_plan_path: '.spec/workspaces/website/deliverables/architecture/ia/acme/page-plan.yaml',
       wireframes_path: '.spec/workspaces/website/deliverables/architecture/wireframes/acme/'
     }, {
       deliverable_dir: '.spec/workspaces/website/deliverables/writing/pages/acme/',

@@ -38,7 +38,7 @@
             "atomText": { "literal": "Order" },
             "atomHref": { "literal": "#order-nav" },
             "ownText": { "literal": "Details" },
-            "ownHref": { "literal": "#details" },
+            "ownHref": { "literal": "#links" },
             "wrapperText": { "literal": "Cross" },
             "wrapperHref": { "literal": "/services/drain-cleaning/#order-nav" }
           },

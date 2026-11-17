@@ -1,0 +1,17 @@
+{
+  "session_id": "dd3d6110-aa28-4d85-a4f5-9c78470b1a9a",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-88bd3c09-run-GH57lw-website-writing-brief-kdacFo-happy-sonnet-5-5-high-consumer/dd3d6110-aa28-4d85-a4f5-9c78470b1a9a.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "c0dd6748-1dce-4205-bd7e-ad69d36b67a6",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-happy-prep-001.json"
+  },
+  "tool_use_id": "toolu_01Qx3ABEZxUQPMLGLHijTWMq"
+}

@@ -1,0 +1,19 @@
+routes:
+  - route: /
+    page_role: home
+    offices:
+      - office: summit
+        office_type: plb
+  - route: /services/sports-injury/
+    page_role: service
+    services:
+      - sports-injury
+  - route: /locations/summit/
+    page_role: gbp_landing_page
+    office: summit
+  - route: /services/
+    page_role: hub
+  - route: /new-patients/
+    page_role: utility
+  - route: /contact/
+    page_role: utility

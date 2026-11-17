@@ -1,0 +1,22 @@
+---
+// Component: Section[Name] (section container root)
+// Purpose: Root element every section container copies (component-build Step 4)
+// Usage: <SectionFaq sectionId="faq">...</SectionFaq>
+//
+// Root attributes:
+// - data-section is the static component root name (component-build Step 4.6).
+//   verify-mockup-fidelity.js identifies components by it, so it stays a literal string.
+// - id is the composition consumer id that page-assembly passes as sectionId.
+//   It replaces any literal mockup root id so lock fragments (/page/#<id>) land on this element.
+
+interface Props {
+  sectionId: string;
+  className?: string;
+}
+
+const { sectionId, className = '' } = Astro.props;
+---
+
+<section data-section="section-name" id={sectionId} class:list={['section-name', className]}>
+  <slot />
+</section>

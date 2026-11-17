@@ -1,0 +1,44 @@
+stem: about
+template_type: CUSTOM
+routes:
+  - /about/
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Name the company and who it serves in the first sentence.
+    word_ceiling: 50
+  - section_id: story
+    source:
+      kind: client_fact
+      ref: business/info.md
+    required_topics:
+      - topic: Licensed and insured plumbers
+        source:
+          kind: client_fact
+          ref: business/info.md#USPs
+    heading_directive: Tell how the company works
+    resolution_brief: Say how the company works and the standards it holds, from the business record.
+    word_ceiling: 220
+  - section_id: team
+    source:
+      kind: client_fact
+      ref: team/overview.md
+    required_topics:
+      - topic: Owner and lead technician credentials
+        source:
+          kind: client_fact
+          ref: team/overview.md
+    resolution_brief: Introduce each approved team member with role and credentials.
+    word_ceiling: 160
+  - section_id: cta
+    source:
+      kind: default
+      ref: cta
+    required_topics: []
+    resolution_brief: Close with how to reach the team.
+    word_ceiling: 50
+prohibited_sections: []

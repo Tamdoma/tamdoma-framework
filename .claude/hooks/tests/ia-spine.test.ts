@@ -79,6 +79,7 @@ import { validateSectionContract } from '../validation/validate-section-contract
 import { readSettings } from '../../skills/arch-research-keywords/scripts/keyword-research';
 import { scopeFile, scopeOf } from './fixtures/ia-spine/scripts/cut-scope';
 import { joinRoute, readWireframes } from '../../skills/_shared/libraries/wireframe/wireframe';
+import { expectCarriedSpec } from './harness/carried-spec';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const FIXTURES = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'ia-spine');
@@ -4535,5 +4536,163 @@ describe('stage 7: SEO planning', () => {
     const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
     expect(table.stages.find((stage) => stage.n === 7)).toMatchObject({ n: 7, name: 'SEO planning', mode: 'real' });
     for (const name of WF_CASES) expect(fs.existsSync(path.join(SEO_REC, name, 'meta.json')), name).toBe(true);
+  });
+});
+
+// ---------- stage 8: write-content prep ----------
+
+type WcpLink = { to_route: string; href?: string; anchor_text: string };
+type WcpSpec = {
+  unit_id: string;
+  unit_type: string;
+  route: string;
+  inputs: {
+    seo: { title: string; description: string; keywords: string[]; h1?: string };
+    sections?: string[] | null;
+    internal_links: WcpLink[];
+    target_word_count?: number | null;
+    page_brief?: { stem: string; blocks: unknown; prohibited_topics: unknown; prohibited_sections: unknown };
+  };
+  sections?: Record<string, Record<string, unknown>>;
+  status: string;
+};
+type WcpPlanEntry = { route: string; parent?: { route: string; lock?: string } };
+const CARRY = path.join(ROOT, '.claude', 'skills', 'write-content', 'scripts', 'carry-wireframe-briefs.ts');
+const BUFFALO_PARENT = '/locations/buffalo-ny';
+const KEPT_LOCK = { key: 'Wasp removal service', section_id: 'services-grid' };
+const DROPPED_LOCK = 'Termite control service';
+const wcpUnitId = (route: string): string => (route === '/' ? 'home' : route.replace(/^\/+|\/+$/g, '').replace(/\//g, '--'));
+const wcpSpecFile = (specs: string, route: string): string => path.join(specs, `${wcpUnitId(route)}.yaml`);
+const wcpRead = (specs: string, route: string): WcpSpec => readYaml<WcpSpec>(wcpSpecFile(specs, route));
+const wcpSnapshot = (specs: string): Record<string, string> =>
+  Object.fromEntries(fs.readdirSync(specs).sort().map((file: string) => [file, fs.readFileSync(path.join(specs, file), 'utf8')]));
+const wcpMeta = (dir: string): Map<string, SeoMetaRecord> => seoMeta.parseMetaMapping(fs.readFileSync(path.join(dir, SEO_FILES.meta), 'utf8'));
+
+// The page plan of the case; Buffalo's copy links its first two children of the buffalo-ny landing page up to one kept and one dropped lock.
+function wcpPlan(name: WfCase, set: WfSet): { plan: string; kept: string | null; dropped: string | null } {
+  const scope = readYaml<{ routes: WcpPlanEntry[] }>(set.scope);
+  if (name !== 'buffalo') return { plan: set.scope, kept: null, dropped: null };
+  const children = scope.routes.filter((entry: WcpPlanEntry) => entry.parent?.route === BUFFALO_PARENT).map((entry: WcpPlanEntry) => entry.route);
+  expect(children.length, `children of ${BUFFALO_PARENT}`).toBeGreaterThan(1);
+  const [kept, dropped] = [children[0]!, children[1]!];
+  const lockOf = (route: string): string | null => (route === kept ? KEPT_LOCK.key : route === dropped ? DROPPED_LOCK : null);
+  const plan = path.join(tempDir('wcp-plan'), 'page-plan.yaml');
+  fs.writeFileSync(
+    plan,
+    dump({
+      ...scope,
+      routes: scope.routes.map((entry: WcpPlanEntry) => {
+        const lock = lockOf(entry.route);
+        return lock === null ? entry : { ...entry, parent: { ...entry.parent!, lock } };
+      })
+    })
+  );
+  return { plan, kept, dropped };
+}
+
+// The specs prep writes before the carry step: route, unit type, SEO title and description, and one plain parent link.
+// The home spec holds a framing key the carry keeps, and stale values the carry replaces.
+function wcpSpecs(set: WfSet, meta: string, plan: string): string {
+  const specs = tempDir('wcp-specs');
+  const rows = wcpMeta(meta);
+  const wireframes = readWireframes(set.wireframes);
+  for (const entry of readYaml<{ routes: WcpPlanEntry[] }>(plan).routes) {
+    const row = rows.get(seoMeta.normalizeRouteKey(entry.route))!;
+    const home = entry.route === '/';
+    const first = joinRoute(wireframes, entry.route).sections[0]!;
+    const spec: WcpSpec = {
+      unit_id: wcpUnitId(entry.route),
+      unit_type: home ? 'core-homepage' : 'service-page',
+      route: entry.route,
+      inputs: {
+        seo: { title: row.title, description: row.description, keywords: [row.primary_keyword], ...(home ? { h1: 'stale h1' } : {}) },
+        ...(home ? { sections: null, target_word_count: 900 } : {}),
+        internal_links: entry.parent === undefined ? [] : [{ to_route: entry.parent.route, anchor_text: 'parent page' }]
+      },
+      ...(home ? { sections: { [first]: { headline: 'kept framing', brief: { resolution_brief: 'stale brief' } } } } : {}),
+      status: 'pending'
+    };
+    fs.writeFileSync(wcpSpecFile(specs, entry.route), dump(spec));
+  }
+  return specs;
+}
+
+const carry = (set: WfSet, meta: string, plan: string, specs: string, units: string[]): Run =>
+  run(CARRY, ['--wireframes', set.wireframes, '--meta-mapping', path.join(meta, SEO_FILES.meta), '--page-plan', plan, '--specs', specs, ...units]);
+
+describe('stage 8: write-content prep', () => {
+  for (const name of WF_CASES) {
+    test(`[wcp-c1] ${name} prep carries each page's wireframe briefs, section list, H1 and lock links into its unit spec`, () => {
+      const { set } = replayOf(name);
+      const { plan, kept, dropped } = wcpPlan(name, set);
+      const specs = wcpSpecs(set, seoOut(name), plan);
+      const result = carry(set, seoOut(name), plan, specs, []);
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+
+      const wireframes = readWireframes(set.wireframes);
+      const rows = wcpMeta(seoOut(name));
+      const routes = readYaml<{ routes: WcpPlanEntry[] }>(plan).routes;
+      for (const entry of routes) {
+        const view = joinRoute(wireframes, entry.route);
+        const spec = wcpRead(specs, entry.route);
+        expectCarriedSpec(spec, view, rows.get(seoMeta.normalizeRouteKey(entry.route))!.h1);
+        if (entry.parent !== undefined) expect(spec.inputs.internal_links.filter((link: WcpLink) => link.to_route === entry.parent!.route), entry.route).toHaveLength(1);
+      }
+
+      if (routes.some((entry: WcpPlanEntry) => entry.route === '/')) {
+        const home = wcpRead(specs, '/');
+        expect(joinRoute(wireframes, '/').stem).toBe('home');
+        expect(home.unit_type).toBe('core-homepage');
+        expect(home.sections?.[joinRoute(wireframes, '/').sections[0]!]?.headline).toBe('kept framing');
+      }
+
+      if (kept !== null && dropped !== null) {
+        const parentLink = (route: string): WcpLink[] => wcpRead(specs, route).inputs.internal_links.filter((link: WcpLink) => link.to_route === BUFFALO_PARENT);
+        expect(parentLink(kept)).toEqual([expect.objectContaining({ to_route: BUFFALO_PARENT, href: `${BUFFALO_PARENT}#${KEPT_LOCK.section_id}` })]);
+        expect(parentLink(dropped)).toEqual([expect.objectContaining({ to_route: BUFFALO_PARENT, href: BUFFALO_PARENT })]);
+      }
+    });
+  }
+
+  test('[wcp-c2] prep refuses a route with no stem, a page with no H1 row and an unknown lock, writing no spec, and re-specs only the named units', () => {
+    const { set } = replayOf('buffalo');
+    const { plan, kept } = wcpPlan('buffalo', set);
+    const expectRefused = (result: Run, code: string, route: string, specs: string, before: Record<string, string>): void => {
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(1);
+      expect(`${result.stdout}\n${result.stderr}`).toContain(code);
+      expect(`${result.stdout}\n${result.stderr}`).toContain(route);
+      expect(wcpSnapshot(specs)).toEqual(before);
+    };
+
+    const stemless = wcpSpecs(set, seoOut('buffalo'), plan);
+    const extra = { ...wcpRead(stemless, '/'), unit_id: 'no-such-page', route: '/no-such-page' };
+    fs.writeFileSync(wcpSpecFile(stemless, '/no-such-page'), dump(extra));
+    const stemlessBefore = wcpSnapshot(stemless);
+    expectRefused(carry(set, seoOut('buffalo'), plan, stemless, []), 'ROUTE_STEM_MISSING', '/no-such-page', stemless, stemlessBefore);
+
+    const meta = seoCopy('buffalo');
+    seoEditRow(meta, kept!, () => null);
+    const noH1 = wcpSpecs(set, seoOut('buffalo'), plan);
+    const noH1Before = wcpSnapshot(noH1);
+    expectRefused(carry(set, meta, plan, noH1, []), 'H1', kept!, noH1, noH1Before);
+
+    const badPlan = path.join(tempDir('wcp-badlock'), 'page-plan.yaml');
+    const scope = readYaml<{ routes: WcpPlanEntry[] }>(plan);
+    fs.writeFileSync(badPlan, dump({ ...scope, routes: scope.routes.map((entry: WcpPlanEntry) => (entry.route === kept ? { ...entry, parent: { ...entry.parent!, lock: 'No such lock' } } : entry)) }));
+    const badLock = wcpSpecs(set, seoOut('buffalo'), badPlan);
+    const badLockBefore = wcpSnapshot(badLock);
+    expectRefused(carry(set, seoOut('buffalo'), badPlan, badLock, []), 'No such lock', kept!, badLock, badLockBefore);
+
+    const rewrite = wcpSpecs(set, seoOut('buffalo'), plan);
+    const rewriteBefore = wcpSnapshot(rewrite);
+    const only = carry(set, seoOut('buffalo'), plan, rewrite, [wcpUnitId(kept!)]);
+    expect(only.status, `${only.stdout}\n${only.stderr}`).toBe(0);
+    const after = wcpSnapshot(rewrite);
+    expect(Object.keys(after).filter((file: string) => after[file] !== rewriteBefore[file])).toEqual([`${wcpUnitId(kept!)}.yaml`]);
+  });
+
+  test('[wcp-c7] stages.json lists write-content prep as stage 8', () => {
+    const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
+    expect(table.stages.find((stage) => stage.n === 8)).toMatchObject({ n: 8, name: 'write-content prep', mode: 'real' });
   });
 });

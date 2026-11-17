@@ -1,24 +1,19 @@
-Round 1 of the refine is done. Both client notes were applied to the homepage. Nothing was routed to the operator, and the layout and section order did not change.
-
-**Applied** (both are content edits using the client's exact wording):
-1. **hb-a1, hero:** the paragraph "You work with one licensed physical therapist… No double-booking." is now "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
-2. **hb-a2, insurance and cost:** "Self-pay is $145 per visit" is now "Self-pay is $145 per visit, including your first evaluation". The new text contains the old text, so the "old text must be gone" check would always fail. I widened that check to "Self-pay is $145 per visit." with the period, which is gone after the edit.
-
-**Checks:**
-- The freshness check passed: the variant still matches its accepted review.
-- The manifest passes the Lens runner's parser.
-- The new text is in `final.html` and the old text is not.
-- The old text still appears in the writer page, so the writer sync can find it.
-- The only diff from the base is those two lines.
-
-**Open issue:** I recorded the writer page in the manifest as `core-pages/homepage.md`, its path from the writer manifest. Lens resolve looks for every evidence path inside one `--deliverable-dir` and rejects `..`. If that folder is the mockup folder, this path won't be found and resolve fails with `LENS_CLOSURE_EVIDENCE_UNREADABLE`. Before resolve, either pass a folder that contains both `final.html` and the writer page, or decide on a different path convention.
-
-**Next:** run write-content `targeted/apply-change` on `core-pages/homepage.md` before Lens resolve. Until it runs, the writer page still has the old text.
-
-Files are in `<consumer>/.spec/workspaces/website/`:
-- `deliverables/design/mockups/hollow-brook/final.html`
-- `deliverables/design/mockups/hollow-brook/_applied-annotations.json`
-- `logs/design/design-create-mockup/2026-10-20-hollow-brook-refine.md`
-
 DONE
-Log: /.spec/workspaces/website/logs/design/design-create-mockup/2026-10-20-hollow-brook-refine.md
+Log: `/.spec/workspaces/website/logs/design/design-create-mockup/2026-11-17-hollow-brook-refine.md`
+
+I applied both client annotations as approved content edits to `final.html`, and all 5 sections stay in their original order. The base variant passed the review freshness check first.
+
+1. **hb-a1 (hero):** "You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking." is now "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
+2. **hb-a2 (what-makes-us-different):** "self-pay is $145 per visit" is now "self-pay is $145 per visit, including your first evaluation". The new text contains the old text, so I widened the "absent" check text to "self-pay is $145 per visit. Read". Otherwise the check would always find the old text and the round could never close.
+
+No items need the operator.
+
+**Checks:** the Lens manifest parser accepts `_applied-annotations.json`. The Lens evidence check passes for both entries against `final.html` and an in-memory copy of `homepage.md` with the two edits applied. The real writer file is not edited yet, so it does not pass until the writer sync runs.
+
+**Decision for you:** the evidence paths for the writer file are written as `core-pages/homepage.md`, relative to the writing folder. That file sits outside the mockup folder, and the rules forbid `..` in these paths. If Lens resolve reads paths from the mockup folder, it won't find this file and resolve will fail. Check this when resolve runs.
+
+**Next:** run `write-content` `targeted/apply-change` to write both strings into `core-pages/homepage.md` with the approved marker. Then run Lens resolve.
+
+Files are in `<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/`:
+- `final.html`
+- `_applied-annotations.json`

@@ -1,0 +1,34 @@
+stem: services
+template_type: CUSTOM
+routes:
+  - /services/
+blocks: []
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: Say what physical therapy services the clinic provides in Summit.
+  - id: intro
+    source_tier: default
+    source_name: intro
+    topics: []
+    resolution_brief: Frame the services as one-on-one care from evaluation through discharge.
+  - id: overview
+    source_tier: client_fact
+    source_name: services/categories.md
+    topics:
+      - Service categories
+    resolution_brief: Frame the service pages without listing them; composition owns the child listing.
+  - id: body
+    source_tier: default
+    source_name: body
+    topics: []
+    resolution_brief: Say how a patient chooses the right service and what the first visit covers.
+  - id: cta
+    source_tier: default
+    source_name: cta
+    topics: []
+    resolution_brief: Close with how to book a one-on-one visit.
+borrowed_bans: []
+omission_waivers: []

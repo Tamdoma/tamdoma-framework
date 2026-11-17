@@ -1,0 +1,21 @@
+stem: secondary
+template_type: SECONDARY
+routes:
+  - /privacy/
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Name the policy and its effective date.
+    word_ceiling: 40
+  - section_id: body
+    source:
+      kind: default
+      ref: body
+    required_topics: []
+    resolution_brief: State what information is collected, how it is used and how to ask about it.
+    word_ceiling: null
+prohibited_sections: []

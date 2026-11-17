@@ -1,0 +1,41 @@
+stem: service
+template_type: SERVICE
+routes:
+  - /plumbing-repair/
+  - /drain-cleaning/
+  - /water-heaters/
+  - /leak-detection/
+  - /sewer-repair/
+blocks:
+  - steps
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: Name the service and the service area in the first sentence, then the main reason to call.
+  - id: service-intro
+    source_tier: client_fact
+    source_name: business/info.md#Services
+    topics:
+      - What the service covers
+    resolution_brief: Say what the service covers and which problems it fixes, from the service record.
+  - id: process-steps
+    source_tier: default
+    source_name: process-steps
+    topics: []
+    resolution_brief: Walk through a visit from the call to the finished job in three to five steps.
+  - id: benefits
+    source_tier: client_fact
+    source_name: business/info.md#USPs
+    topics:
+      - Flat-rate quotes before work starts
+      - 90-day workmanship guarantee
+    resolution_brief: Turn the recorded guarantees into concrete customer benefits.
+  - id: cta
+    source_tier: default
+    source_name: cta
+    topics: []
+    resolution_brief: Close with how to book and the same-day response promise.
+borrowed_bans: []
+omission_waivers: []

@@ -84,6 +84,7 @@ import {
   applyReviewPlants,
   approvedFlagged,
   editsLogged,
+  parseLanePlants,
   plantResults,
   REVIEW_PLANTS,
   type LanePlants,
@@ -106,6 +107,8 @@ import { parseLocalFacts, placesWithoutEntries, type AreaEntry, type LocalFacts 
 import { findBodyH1s } from '../../shared/satellite-markdown/body-h1';
 import { checkWritingPages, readWritingPagesInput } from '../../skills/test-verify/scripts/check-writing-pages';
 import { readLandingCensus } from '../../skills/_shared/libraries/landing-census';
+import { joinRoute, readWireframes } from '../../skills/_shared/libraries/wireframe/wireframe';
+import { expectCarriedSpec, type CarriedSpec } from './harness/carried-spec';
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const SKILLS = '.claude/skills';
@@ -478,16 +481,12 @@ interface WebSpec {
   inputs: {
     voice: { [key: string]: Json };
     voc: { research_path: string | null; no_customer_words_approval: string | null };
-    sections: string[] | null;
-    page_title?: string;
+    sections: string[];
+    seo: { h1: string };
     has_child_pages?: boolean;
   };
 }
 
-// The fixed outline the custom-page unit owns while inputs.sections is null
-// (design hub-sections 1a): overview exists only when prep marked the page a hub.
-const customPageMarkers = (spec: WebSpec): string[] =>
-  ['hero', 'intro', ...(spec.inputs.has_child_pages ? ['overview'] : []), 'body', 'cta'];
 interface WebWorkItem { unit_id: string; source_paths: string[] }
 interface WebBatchHandoff { work: { items: WebWorkItem[] } }
 
@@ -544,13 +543,8 @@ function expectWebsitePages(contentFile: (rel: string) => string): void {
     expect(front.route, unit.unit_id + ' route').toBe(unit.route);
     const spec = webSpec(unit);
     const markers: string[] = [...page.matchAll(/^<!-- section: ([\w-]+) -->$/gm)].map((m) => m[1]);
-    if (unit.unit_type === 'custom-page') {
-      expect(markers, unit.unit_id + ' custom-page outline').toEqual(customPageMarkers(spec));
-      expect(front.page_type, unit.unit_id + ' page_type custom').toBe('custom');
-      expect(spec.inputs.sections, unit.unit_id + ' sections null').toBeNull();
-    } else {
-      expect(markers, unit.unit_id + ' section markers').toEqual(spec.inputs.sections);
-    }
+    expect(markers, unit.unit_id + ' section markers').toEqual(spec.inputs.sections);
+    if (unit.unit_type === 'custom-page') expect(front.page_type, unit.unit_id + ' page_type custom').toBe('custom');
     const metadataAt: number = page.indexOf('<!-- METADATA -->');
     expect(metadataAt, unit.unit_id + ' METADATA').toBeGreaterThan(page.lastIndexOf('<!-- section: '));
     const hero: string = sectionBody(page, 'hero');
@@ -558,9 +552,9 @@ function expectWebsitePages(contentFile: (rel: string) => string): void {
     const prose: string[] = hero.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#') && !/^\[[^\]]+\]\([^)]+\)$/.test(line.trim()));
     expect(prose.length, unit.unit_id + ' hero hook paragraph').toBeGreaterThan(0);
     if (unit.unit_type === 'custom-page') {
-      // H1 is the IA Page Name verbatim; the CTA lives in its own section.
+      // H1 is the meta-mapping H1 carried as inputs.seo.h1; the CTA lives in its own section.
       const h1 = hero.split('\n').find((line) => line.startsWith('# '));
-      expect(h1, unit.unit_id + ' H1 equals IA Page Name').toBe('# ' + spec.inputs.page_title);
+      expect(h1, unit.unit_id + ' H1 equals inputs.seo.h1').toBe('# ' + spec.inputs.seo.h1);
       expect(sectionBody(page, 'cta'), unit.unit_id + ' cta link').toMatch(/\[[^\]]+\]\([^)\s]+\)/);
       if (spec.inputs.has_child_pages === true) {
         const overview = sectionBody(page, 'overview');
@@ -1470,14 +1464,10 @@ describe('stage 4: write', () => {
     });
 
     test('the content-writing-verify checker replays clean on the recorded pages and specs', () => {
-      // The recorded 03-verify leg halted on the pre-fix checker
-      // (readSpec threw on custom-page inputs.sections: null); the log is kept
-      // as history while the live checker proves the recorded inputs pass.
       const logDir: string = webRecorded('logs', 'testing', 'test-verify');
       const logName: string | undefined = fs.readdirSync(logDir).find((name) => name.endsWith('-hollow-brook-content-writing-verify.md'));
       expect(logName, 'verify log under ' + logDir).toBeDefined();
       const log: string = fs.readFileSync(path.join(logDir, logName as string), 'utf8');
-      expect(log).toContain('HALT: MISSING_INPUT: inputs.sections');
       const verifyProject: TempProjectRoot = createTempProjectRoot('client-voice-spine-website-verify-');
       tmpRoots.push(verifyProject.root);
       fs.mkdirSync(path.dirname(path.join(verifyProject.root, WEB_WS_REL)), { recursive: true });
@@ -1770,7 +1760,7 @@ const reviewTree = (lane: ReviewLane, side: 'before' | 'after'): Record<string, 
 const reviewTarget = (lane: ReviewLane, side: 'before' | 'after'): string =>
   lane === 'pitch' ? reviewRecorded(lane, side, 'pitch-copy.json') : reviewRecorded(lane, side);
 const failedPlants = (results: { plant: ReviewPlant; ok: boolean }[]): string[] =>
-  results.filter((result) => !result.ok).map((result) => result.plant.kind + ' ' + result.plant.file + ': ' + result.plant.expect.text);
+  results.filter((result) => !result.ok).map((result) => result.plant.kind + ' ' + result.plant.file + ': ' + JSON.stringify(result.plant.expect));
 const isApprovedPlant = (plant: ReviewPlant): boolean => plant.expect.kind === 'approved_unchanged';
 
 function expectRecordedVerify(lane: 'website' | 'landing', verdict: RegExp, reply: RegExp): void {
@@ -3039,6 +3029,14 @@ describe('spine checkers', () => {
     }
   });
 
+  test('pin-test packets preserve the committed plants and keep judged coverage out of text checks', () => {
+    for (const lane of REVIEW_LANES) {
+      const plants: LanePlants = parseLanePlants(JSON.parse(JSON.stringify(REVIEW_PLANTS[lane])), lane);
+      expect(plants).toEqual(REVIEW_PLANTS[lane]);
+      expect(plantResults(plants, {}).some((result) => result.plant.expect.kind === 'judged')).toBe(false);
+    }
+  });
+
   test('applyReviewPlants throws on a missing or repeated anchor', () => {
     const plant: ReviewPlant = { kind: 'sense', file: 'a.md', find: 'anchor', replace: 'x', expect: { kind: 'gone', text: 'x' } };
     const lane: LanePlants = { lane: 'landing', acceptable_file: 'b.md', plants: [plant], extra_files: {} };
@@ -3143,5 +3141,25 @@ describe('stage 4 write (pitch-writing-brief): missing-prospect-noun recording',
       ? fs.readFileSync(logPath, 'utf8')
       : assistantText(childLines(CASE));
     expect(reported).toContain('MISSING_PITCH_SOURCE_EVIDENCE');
+  });
+});
+
+// wireframe-readers-move criterion 6: the re-recorded website/happy prep carried the website input wireframe briefs
+// and meta-mapping H1 into every unit spec the writers and the website review read.
+describe('website wireframe briefs', () => {
+  test('website/happy prep specs carry the input briefs, section lists and meta-mapping H1', () => {
+    const wireframes = readWireframes(path.join(websiteRoot, 'inputs', 'wireframes'));
+    const metaMapping = require('../../skills/_shared/libraries/meta-slice/meta-mapping.js') as {
+      parseMetaMapping: (markdown: string) => Map<string, { h1: string }>;
+      normalizeRouteKey: (route: string) => string;
+    };
+    const rows = metaMapping.parseMetaMapping(fs.readFileSync(path.join(websiteRoot, 'inputs', 'meta-mapping.md'), 'utf8'));
+    const specDir: string = path.join(WEB_WS, WEB_SPEC_DIR);
+    const specs: string[] = fs.readdirSync(specDir).filter((file: string) => file.endsWith('.yaml') && !file.startsWith('_') && file !== 'internal-links.yaml');
+    expect(specs.length).toBeGreaterThan(0);
+    for (const file of specs) {
+      const spec: CarriedSpec = yaml.load(fs.readFileSync(path.join(specDir, file), 'utf8')) as CarriedSpec;
+      expectCarriedSpec(spec, joinRoute(wireframes, spec.route), rows.get(metaMapping.normalizeRouteKey(spec.route))!.h1);
+    }
   });
 });

@@ -69,6 +69,19 @@ inputs:
     - key: unit_specs_path
       type: path
       description: "Path to writer-copy unit specs consumed by the finalize validator to resolve propsSource bindings against canonical_section_props."
+  variants:
+    - when:
+        blueprint:
+          - local-business-website
+          - ecommerce-website
+          - national-brand-website
+          - website/local-business-website
+          - website/ecommerce-website
+          - website/national-brand-website
+      required:
+        - key: wireframes_path
+          type: path
+          description: "Wireframe set root; the page planner names each unit's stem list through read-wireframes.ts."
 
 produces:
   - key: composition_maps_path
@@ -147,6 +160,9 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - `ia_path`: Path to IA deliverable (page list with pageType classifications)
 - `design_system_path`: Path to design system tokens
 - `output_path`: Where to write composition deliverables
+
+**Required on the website blueprints:**
+- `wireframes_path`: Wireframe set root; the page planner names each unit's stem list through `read-wireframes.ts`
 
 **Optional (null if not provided):**
 - `media_path`: Path to user-provided photos directory

@@ -1,52 +1,48 @@
 ---
-created: 2026-10-20
+created: 2026-11-17
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: "custom"
-slug: "services"
+page_type: custom
+slug: services
 route: "/services/"
 ---
 
 <!-- section: hero -->
-# Services
+# Physical Therapy Services
 
-One therapist, one full hour, every visit.
+One-on-one physical therapy in Summit, NJ, from evaluation through discharge.
 
-Every service at Hollow Brook Physical Therapy is one-on-one with a licensed physical therapist in Summit, NJ, from evaluation through discharge.
+Every visit is with a licensed physical therapist for the full hour.
 
-[Contact the clinic](/contact/)
+[Book a one-on-one visit](/contact/)
 
 <!-- section: intro -->
-## Physical Therapy in Summit, NJ
+## Care that stays one-on-one
 
-This page explains how care works at Hollow Brook Physical Therapy and how to find the kind of care that fits you.
-
-We see adults recovering from surgery, runners and athletes, new mothers, and older adults who worry about their balance. Most of our patients are referred by a surgeon or a primary care doctor.
+Whatever brings you in, care starts with an evaluation and ends with discharge. You see the same licensed physical therapist the whole way. No aides run your exercises, and nobody is double-booked.
 
 <!-- section: overview -->
-## Find the Care That Fits Your Situation
+## Find the service that fits what brought you in
 
-Each kind of care we offer has its own page with the detail for that situation. Start with the one closest to what brought you in. If you are not sure, call the clinic.
+Each service has its own page. It says who the service helps and what care looks like, so you can start with the page that matches your situation.
 
 <!-- section: body -->
-## How Care Works at Every Visit
+## Choosing a service and your first visit
 
-### One therapist, the whole hour
-No aides run your exercises, and no one else is booked into your time.
+You do not need to have it all figured out. Your first visit is an evaluation with a licensed physical therapist. If you come in for dizziness or balance, the first visit includes a balance assessment.
 
-### Where to find us
-Find directions and parking at [Our Summit clinic](/locations/summit/). First time here? Read our [Patient resources](/new-patients/).
+Read [what to expect at your first visit](/new-patients/), or see [our Summit clinic](/locations/summit/) for the address, parking and hours.
 
 <!-- section: cta -->
-## Ready to Book?
+## Book a one-on-one visit
 
-Call (908) 555-0142 or [Contact the clinic](/contact/) to book your first visit.
+[Book a one-on-one visit](/contact/) or call [(908) 555-0142](tel:+19085550142).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, intro, overview, body, cta.
-- Decisions: H1 is `inputs.page_title` verbatim ("Services"). `has_child_pages` is true, so the overview section is included as a headline and framing copy only. No child page is named, listed or linked, and no per-service descriptions appear, because composition owns the child listing. The `/services/sports-injury/` link from the spec was left out for the same reason.
-- Open: none.
+- Decisions: has_child_pages is true, so the overview frames the service pages without naming or listing them. The balance assessment mention is a first-visit fact, not a child-page listing.
+- Open: None.

@@ -1,6 +1,7 @@
 unit_id: leak-detection
 unit_type: service-page
 content_origin: authored
+prep_run: spine-writer-001
 output_relpath: service-pages/leak-detection.md
 route: /leak-detection/
 inputs:
@@ -11,13 +12,14 @@ inputs:
       - leak detection
       - water leak
       - hidden leak
+    h1: Leak Detection Without Opening Walls
   business:
     name: Spine Fixture Plumbing
     type: SAB
     usps:
-      - Licensed and insured plumbers who give a flat-rate quote before work starts
-      - A 90-day workmanship guarantee on every repair
-      - Same-day response inside our service area
+      - Licensed and insured plumbers quote a flat rate before work starts.
+      - Every repair carries a 90-day workmanship guarantee.
+      - Same-day response inside the service area.
     phone: (440) 555-0164
     email: hello@spinefixtureplumbing.example
     hours: Mon-Fri 7:00-18:00, Sat 8:00-14:00, emergency line 24/7
@@ -32,7 +34,6 @@ inputs:
         affiliations:
           - Fairbrook Chamber of Commerce
         role: Owner and master plumber
-        notes: null
       - display_name: Marcus Bell
         aliases: []
         credentials:
@@ -40,61 +41,79 @@ inputs:
           - Certified in tankless systems
         affiliations: []
         role: Lead technician
-        notes: Handles water heater and sewer work
+        notes: Handles water heater and sewer work.
   voice:
-    core_theme: Fixed right the first time, priced before we start.
-    tone:
-      - plain-spoken
-      - reassuring
-      - competent, never salesy
-    sample_phrases:
-      - We quote the price before we touch a pipe.
-      - If it leaks, drips, or backs up, we find it and fix it.
-    page_guidance: Expert and reassuring; lead with the problem we solve
-    vocabulary:
-      use:
-        - licensed
-        - insured
-        - flat-rate
-        - guaranteed
-        - same-day
-      avoid:
-        - cheap
-        - premium
-        - world-class
-        - cutting-edge
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: null
+    no_customer_words_approval: operator, 2026-11-17, approved drafting without customer words for the composition-spine fixture run
+  internal_links: []
+  primary_service: Leak Detection
+  primary_location: Fairbrook
+  service_record: Non-invasive locating of hidden water leaks
+  content_research: null
   sections:
     - hero
     - service-intro
     - process-steps
     - benefits
     - cta
-  content_research: null
-  internal_links:
-    - to_route: /plumbing-repair/
-      anchor_text: Plumbing repair in Fairbrook
-    - to_route: /sewer-repair/
-      anchor_text: Sewer repair in Fairbrook
-  primary_service: Leak Detection
-  primary_location: Fairbrook, OH
-  service_description: Non-invasive locating of hidden water leaks
   target_word_count: null
-sections:
-  client-gallery:
-    headline: Examples of leak detection work we handle
-    subhead: Use the gallery to see common project conditions, finishes, and outcomes before booking.
-canonical_section_props:
-  service-area-grid:
-    service-detail:
-      props:
-        headline: Leak Detection help across nearby Lake County suburbs
-        subhead: Same-day leak detection response across Fairbrook and the surrounding Lake County suburbs.
+  page_brief:
+    stem: service
+    blocks:
+      - steps
+    prohibited_topics: []
+    prohibited_sections: []
 source:
-  path: /.temp/composition-spine-43982/ia/ia.md
-  section: 'Page Inventory: Leak Detection | /leak-detection/'
+  path: /.temp/composition-spine-3255017/ia/ia.md
+  section: 'Page Inventory: Leak Detection'
   notes: null
 status: pending
 reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Name the service and the service area in the first sentence, then the main reason to call.
+      word_ceiling: 60
+  service-intro:
+    brief:
+      required_topics:
+        - topic: What the service covers
+          source:
+            kind: client_fact
+            ref: business/info.md#Services
+      heading_directive: Say what the service fixes
+      resolution_brief: Say what the service covers and which problems it fixes, from the service record.
+      word_ceiling: 180
+  process-steps:
+    brief:
+      required_topics: []
+      heading_directive: Show how a visit runs
+      resolution_brief: Walk through a visit from the call to the finished job in three to five steps.
+      word_ceiling: 150
+  benefits:
+    brief:
+      required_topics:
+        - topic: Flat-rate quotes before work starts
+          source:
+            kind: client_fact
+            ref: business/info.md#USPs
+        - topic: 90-day workmanship guarantee
+          source:
+            kind: client_fact
+            ref: business/info.md#USPs
+      resolution_brief: Turn the recorded guarantees into concrete customer benefits.
+      word_ceiling: 120
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book and the same-day response promise.
+      word_ceiling: 60
+
 batch:
   batch_id: 1
   sequence: 3

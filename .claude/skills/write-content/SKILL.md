@@ -26,6 +26,9 @@ inputs:
     - key: wireframes_path
       type: path
       description: "Path to wireframe deliverables directory (provides canonical section names and order per template type)"
+    - key: page_plan_path
+      type: path
+      description: "IA page plan (page-plan.yaml); resolved by key from skill-dependencies.yaml"
   optional:
     - key: business_name
       type: string
@@ -239,7 +242,7 @@ routes:
 | `units/core-contact` | Writes the contact page with contact methods, business hours, and service area information. --- |  | yes | unit_id, inputs.seo.title, inputs.seo.description, inputs.business.name, inputs.sections | `[output_path]/core-pages/contact.md` - Updated manifest (direct dispatch only) |
 | `units/core-homepage` | Writes the homepage with brand-first messaging, service overview, and primary conversion paths. --- |  | yes | unit_id, inputs.seo.title, inputs.seo.description, inputs.business.name, inputs.business.usps | `[output_path]/core-pages/homepage.md` - Updated manifest (direct dispatch only) |
 | `units/core-pricing` | Writes a pricing page with tier comparison, feature matrix, and conversion-focused content. Prioritizes cla... | Unit dispatch through `write-batch` work.items with `unit_type: core-pricing` - Unit spec has `unit_type: core-pricing` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/pricing-pages/pricing.md` - Updated manifest entry (direct dispatch only) |
-| `units/custom-page` | Writes a single custom page based on a pre-generated unit spec. Produces one markdown file with a fixed editorial outline (hero, intro, overview when the page has child pages, body, CTA). Never enumerates child pages. | Unit dispatch through `write-batch` work.items with `unit_type: custom-page` - Unit spec has `unit_type: custom-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/custom-pages/[unit_id].md` - Updated manifest entry (direct dispatch only) |
+| `units/custom-page` | Writes a single custom page based on a pre-generated unit spec. Produces one markdown file with one section per `inputs.sections` id. Never enumerates child pages. | Unit dispatch through `write-batch` work.items with `unit_type: custom-page` - Unit spec has `unit_type: custom-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/custom-pages/[unit_id].md` - Updated manifest entry (direct dispatch only) |
 | `units/industry-page` | Writes a single industry vertical page based on a pre-generated unit spec. Targets "[solution] for [industr... | Unit dispatch through `write-batch` work.items with `unit_type: industry-page` - Unit spec has `unit_type: industry-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/industry-pages/[unit_id].md` - Updated manifest entry (direct dispatch only) |
 | `units/legal-page` | Writes legal pages with standard legal content customized for the business. --- |  | yes | unit_id, inputs.seo.title, inputs.business.name, inputs.business_address, inputs.contact_email | `[output_path]/legal-pages/[unit_id].md` - Updated manifest (direct dispatch only) |
 | `units/location-page` | Writes a single location page based on a pre-generated unit spec. Emphasizes local landmarks and service area d... | Unit dispatch through `write-batch` work.items with `unit_type: location-page` - Unit spec has `unit_type: location-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/location-pages/[unit_id].md` - Updated manifest entry (direct dispatch only) |

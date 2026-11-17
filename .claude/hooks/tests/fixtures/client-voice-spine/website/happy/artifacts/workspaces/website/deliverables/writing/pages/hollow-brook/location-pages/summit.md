@@ -1,62 +1,52 @@
 ---
-created: 2026-10-20
+created: 2026-11-17
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: "location"
-slug: "summit"
+page_type: location
+slug: summit
 route: "/locations/summit/"
-target_location: "Summit"
+target_location: "Summit, NJ"
 ---
 
 <!-- section: hero -->
-# Summit
+# Our Physical Therapy Clinic in Summit, NJ
 
-Two blocks from Summit train station, with a free lot behind the building.
+Hollow Brook Physical Therapy is at 41 Maple Street in Summit, two blocks from the train station.
 
-Hollow Brook Physical Therapy offers post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy at 41 Maple Street.
+Every visit is one-on-one with a licensed physical therapist for the full hour, with free parking behind the building.
 
-[Book a visit](/contact/)
+[Book a one-on-one visit](/contact/)
 
 <!-- section: location-details -->
-## Visit Our Summit Clinic
+## Find us at 41 Maple Street
 
-| | |
-|---|---|
-| Address | 41 Maple Street, Suite 2, Summit, NJ 07901 |
-| Phone | (908) 555-0142 |
-| Hours | Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00 |
-| Parking | Free lot behind the building, entrance on Maple Street |
-| Transit | Two blocks from Summit train station |
+**Address:** 41 Maple Street, Suite 2, Summit, NJ 07901
 
-### Services at this clinic
-- Post-surgical rehabilitation
-- [Sports injury rehabilitation](/services/sports-injury/)
-- Pelvic floor therapy
-- Vestibular and balance therapy
+**Parking:** Free lot behind the building, entrance on Maple Street.
 
-Every visit is the full hour, one-on-one with a licensed physical therapist. See all of our [Physical therapy services](/services/).
+**Transit:** Two blocks from Summit train station.
+
+**Hours:** Monday to Thursday 7:00 a.m. to 7:00 p.m., Friday 7:00 a.m. to 3:00 p.m., Saturday 8:00 a.m. to 12:00 p.m.
+
+**Phone:** [(908) 555-0142](tel:+19085550142)
 
 <!-- section: areas-served -->
-## Towns We Serve Near Summit
+## Patients come from nearby towns
 
-- **Summit:** home of the clinic.
-- **New Providence:** many of our post-surgical patients come from here.
-- **Chatham:** runners and youth athletes.
-- **Berkeley Heights:** older adults, and our balance program.
-- **Madison:** pelvic floor referrals.
+Along with Summit, we see patients from New Providence, Chatham, Berkeley Heights and Madison. Many New Providence patients are recovering from surgery. Chatham sends us runners and youth athletes, Berkeley Heights older adults in our balance program, and Madison pelvic floor referrals.
 
-New to the clinic? Our [Patient resources](/new-patients/) explain what to expect.
+See [sports injury rehabilitation](/services/sports-injury/) or [all of our physical therapy services](/services/), and read [what to expect at your first visit](/new-patients/).
 
 <!-- section: cta -->
-## Book at Our Summit Clinic
+## Book a one-on-one visit
 
-Call (908) 555-0142 or [Contact the clinic](/contact/) to book your visit.
+[Book a one-on-one visit](/contact/) at our Summit clinic or call [(908) 555-0142](tel:+19085550142).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, location-details, areas-served, cta.
-- Decisions: H1 is `inputs.primary_location` verbatim ("Summit"). Area content comes only from the spec's `location_details.areas_served`, kept close to the owner's wording. The spec carries no `area_facts` rows, so no neighbourhood, landmark or local-market claims were added. The spec's sections were used instead of the subroutine's default intro and local-trust sections.
-- Open: none.
+- Decisions: Hours converted from 24-hour to a.m./p.m. Nearby towns and the one-line notes come only from the owner's geo-areas record. No outside area facts, since facts/local.md is missing and no area_facts were supplied.
+- Open: Sunday hours are not in the records, so they are not stated.

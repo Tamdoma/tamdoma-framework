@@ -1,56 +1,51 @@
 ---
-created: 2026-10-20
+created: 2026-11-17
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: "custom"
-slug: "new-patients"
+page_type: custom
+slug: new-patients
 route: "/new-patients/"
 ---
 
 <!-- section: hero -->
-# Patient Resources
+# Your First Visit to Hollow Brook
 
-Know what your first visit looks like before you call.
+Your first visit is an evaluation with a licensed physical therapist. Here is what to expect.
 
-Here is what to expect at Hollow Brook Physical Therapy: who you see, how long you have, and what it costs.
-
-[Contact the clinic](/contact/)
+[Book a one-on-one visit](/contact/)
 
 <!-- section: intro -->
-## Your First Visit
+## What to expect
 
-Your first visit is an evaluation with a licensed physical therapist. You see that same therapist from evaluation to discharge. Each visit is the full hour, one-on-one.
-
-This page is for anyone thinking about physical therapy in Summit, NJ, including people referred by a surgeon or primary care doctor.
+Your therapist tells you what is going on and what it will take. This page covers how long the visit runs, what happens after it and what it costs.
 
 <!-- section: body -->
-## What to Know Before You Come
+## How long it runs, what comes next and what it costs
 
-### Who you will see
-Dana Kessler, PT, DPT, OCS, owns the clinic. She is a board-certified orthopaedic clinical specialist focused on orthopaedics and sports. Maya Ortiz, PT, DPT, focuses on pelvic floor and vestibular care. Sam Whitfield runs the front desk and handles insurance.
+### How long the visit runs
+The full hour, one-on-one with a licensed physical therapist.
 
-### If you are recovering from surgery
-Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
+### What happens after
+You keep seeing the same therapist through to discharge. For post-surgical rehabilitation, Dana Kessler coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
 
-### If you came for dizziness or balance
-Your first visit includes a balance assessment.
+### Cost and insurance
+Most commercial plans are accepted. Self-pay is $145 per visit.
 
-### Insurance and cost
-Most commercial plans are accepted. Self-pay is $145 per visit. For coverage questions, call Sam Whitfield at (908) 555-0142.
+### Getting here
+We are at 41 Maple Street, Suite 2, Summit, NJ 07901. There is a free lot behind the building with its entrance on Maple Street, and we are two blocks from Summit train station. Hours are Monday to Thursday 7:00 a.m. to 7:00 p.m., Friday 7:00 a.m. to 3:00 p.m. and Saturday 8:00 a.m. to 12:00 p.m. See [our Summit clinic](/locations/summit/) or [our physical therapy services](/services/).
 
-### Hours
-Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00. See [Our Summit clinic](/locations/summit/) for the clinic details, or browse our [Physical therapy services](/services/).
+Not sure what to bring? Call [(908) 555-0142](tel:+19085550142) and ask before your visit.
 
 <!-- section: cta -->
-## Ready to Book Your First Visit?
+## Book a one-on-one visit
 
-Call (908) 555-0142 or [Contact the clinic](/contact/).
+[Book a one-on-one visit](/contact/) or call [(908) 555-0142](tel:+19085550142).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, intro, body, cta.
-- Decisions: H1 is `inputs.page_title` verbatim ("Patient Resources"). `has_child_pages` is false, so the overview section is skipped. Content is limited to what the records state about visits, staff, insurance and hours. No forms, documents or "what to bring" details were added because the records do not mention them. No address on this page because the spec does not carry it, so it links to the Summit clinic page.
-- Open: the records have no list of what new patients should bring or fill in.
+- Decisions: The records are silent on what to bring, so the page makes no claim about it and points the reader to the phone number instead. The post-surgical plan is labeled as post-surgical only.
+- Open: Add a what-to-bring list once the owner supplies one.

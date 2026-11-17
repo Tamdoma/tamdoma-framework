@@ -1,0 +1,11 @@
+{
+  "gate_handoff_id": "website-happy-verify-001",
+  "blueprint": "local-business-website",
+  "route": "content-writing-verify",
+  "phase": "content-writing-verify",
+  "scope": "writing",
+  "artifact_revision": null,
+  "output_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
+  "verdict": "pass",
+  "findings": []
+}

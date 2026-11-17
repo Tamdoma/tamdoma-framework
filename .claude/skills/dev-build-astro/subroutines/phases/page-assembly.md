@@ -211,6 +211,8 @@ For each CUSTOM page:
 
 **Render obligations:** All `blocks[]` entries MUST be rendered — never truncate to `blocks[0]`. Markdown content MUST be parsed before rendering via `set:html` or equivalent. Paragraph arrays render with `paragraphs.map(p => <p set:html={mdInline(p)} />)` or an equivalent inline-context helper shape; do not iterate paragraphs as bare `{p}`. See `kit/contracts.md` Section D.
 
+**Section root id:** every section container receives `sectionId` set to the section's consumer id, the entry's own `sectionId` key. Spreading the entry passes it, and a container rendered without a spread passes `sectionId={entry.sectionId}`. The container root renders it as `id={sectionId}` (`kit/pattern-section-container.astro`), so a lock fragment `/<route>/#<consumer id>` lands on that root. This applies to CUSTOM and template pages alike.
+
 ```astro
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -246,7 +248,7 @@ For each template type:
 4. **Render chrome zones** from template composition's `chrome` object
 5. **Render content area sections** from template composition's `contentArea.sections`:
    - **Legacy mode** (when `content_atoms` is absent): render the section `component` as a full-section renderer, passing the full section data (`data[consumerId]`) as props. This is the existing behavior.
-   - **Atom mode** (when `content_atoms` is present): render the section `component` once as a wrapper shell that owns spacing, background, decorations, and insertion point. Then render each atom inside it in composition array order:
+   - **Atom mode** (when `content_atoms` is present): render the section `component` once as a wrapper shell that owns spacing, background, decorations, and insertion point, passing `sectionId={data[consumerId].sectionId}` for its root id. Then render each atom inside it in composition array order:
      1. For each entry in `content_atoms`, filter `data[consumerId].blocks` to entries whose `shape` matches the atom `role`
      2. If `condition` is `"when_present"` and no matching blocks exist, skip this atom
      3. If `condition` is `"always"`, render the atom even when it receives no matching blocks
@@ -336,7 +338,7 @@ const data = entry.data;
 <ServiceLayout>
   <HeroService {...data.hero} />
   <ContentBlock {...data.description} />
-  {data.faq && <FaqAccordion items={data.faq} />}
+  {data.faq && <FaqAccordion sectionId={data.faq.sectionId} items={data.faq} />}
 </ServiceLayout>
 ```
 
@@ -354,7 +356,7 @@ const introBlocks = blocks.filter((block) => block.shape === 'section-intro');
 const bodyBlocks = blocks.filter((block) => block.shape === 'body-prose');
 const calloutBlocks = blocks.filter((block) => block.shape === 'callout');
 ---
-<SectionSpecialtyBody background="base" foregroundRole="text-role-body">
+<SectionSpecialtyBody sectionId={data['specialty-body'].sectionId} background="base" foregroundRole="text-role-body">
   {introBlocks[0] && <SectionLabel {...introBlocks[0]} />}
   {introBlocks[1] && <SectionHeading {...introBlocks[1]} />}
   <ContentBody blocks={bodyBlocks} />

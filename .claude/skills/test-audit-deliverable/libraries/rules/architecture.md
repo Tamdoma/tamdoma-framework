@@ -60,20 +60,15 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 
 ## When `target_skill = arch-create-wireframe`
 
-### Section Skeleton Contract Format
-- **Rule:** Each wireframe uses Section Skeleton Contract format
-- **Check:** Verify structure has "Section Order (fixed)" and "Section Contracts" sections
+### Section List Format
+- **Rule:** Each stem list `wireframes/<stem>.md` is a numbered `## Sections` list of kebab-case section ids with no metadata (no Required/Optional elements, no traceability fields), per `arch-create-wireframe/kit/contracts.md` Section List Format
+- **Check:** The section-contract hook (`validate-section-contract.ts`) passes on every stem list
 - **Severity:** High if missing or incorrect format
 
-### Section Order List
-- **Rule:** Section Order list exists and is numbered
-- **Check:** Verify numbered list under "Section Order" heading
-- **Severity:** High if missing
-
-### Section Contracts
-- **Rule:** Per-section contract exists with Required/Optional elements
-- **Check:** Verify each section has "Required:" and "Optional:" blocks
-- **Severity:** High if missing
+### Stem and Page Briefs
+- **Rule:** Each stem has a stem brief `wireframes/briefs/<stem>.yaml`, and each page with a read or route facts has a page brief `wireframes/briefs/<stem>/<route-key>.yaml`
+- **Check:** The traceability gate (`verify-section-traceability.ts`, `finalize/section-traceability`) passes
+- **Severity:** High if a brief is missing or the gate fails
 
 ### Wireframe Notes
 - **Rule:** _wireframe-notes.md must exist
@@ -90,10 +85,10 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 - **Check:** Search for "minimum paragraphs", "at least 2 paragraphs", "3 paragraphs"
 - **Severity:** Medium if found
 
-### Template Coverage
-- **Rule:** One wireframe exists for each template type in IA
-- **Check:** Count wireframe files vs IA template types
-- **Severity:** High if templates missing
+### Stem Coverage
+- **Rule:** One stem list exists for each stem the IA pages resolve to (`resolveStem` in the shared wireframe reader)
+- **Check:** Compare stem list files against the stems of the IA pages
+- **Severity:** High if stems missing
 
 ---
 
