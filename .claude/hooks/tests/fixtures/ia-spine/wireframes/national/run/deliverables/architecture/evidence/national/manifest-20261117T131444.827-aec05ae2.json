@@ -1,7 +1,7 @@
 {
   "integration": "dataforseo",
   "profile": "local",
-  "created": "2026-11-17T11:28:26.785Z",
+  "created": "2026-11-17T13:14:44.827Z",
   "totals": {
     "spent": 0,
     "highest_single_cost": 0,
@@ -66,7 +66,7 @@
       "cost": 0,
       "attempts": [
         {
-          "time": "2026-11-17T11:28:27.070Z",
+          "time": "2026-11-17T13:14:45.285Z",
           "cost": 0,
           "http_status": 401
         }

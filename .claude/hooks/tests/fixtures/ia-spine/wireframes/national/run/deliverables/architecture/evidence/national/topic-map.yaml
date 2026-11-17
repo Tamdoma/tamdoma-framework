@@ -1,38 +1,36 @@
 topics:
   - read: united-states--payroll-services-for-small-business
-    topic: What the payroll service handles
+    topic: Payroll service overview
     service: payroll-processing
     heading_ids:
       - 04e0cc053e5bbb08.1
       - 0a7f36b66eb75d14.1
       - 0a7f36b66eb75d14.2
+      - 8048ebef0f3831d7.1
       - 8e91393d642d4f36.1
       - 8e91393d642d4f36.2
+      - 9e0ae8fc71746942.1
+      - b226e063dbd6cde2.1
+      - b226e063dbd6cde2.6
+      - b226e063dbd6cde2.7
       - d360281cc78b8984.1
       - efdfd678f64b2eff.1
-      - efdfd678f64b2eff.17
-      - b226e063dbd6cde2.1
-      - 9e0ae8fc71746942.19
-      - 9e0ae8fc71746942.20
   - read: united-states--payroll-services-for-small-business
-    topic: Running payroll quickly
+    topic: Fast automated payroll runs
     service: payroll-processing
     heading_ids:
       - 04e0cc053e5bbb08.3
       - 04e0cc053e5bbb08.14
       - 0a7f36b66eb75d14.3
-      - 9e0ae8fc71746942.1
       - 9e0ae8fc71746942.4
       - 9e0ae8fc71746942.8
-      - 9e0ae8fc71746942.24
       - efdfd678f64b2eff.2
       - efdfd678f64b2eff.6
-      - efdfd678f64b2eff.11
-      - d360281cc78b8984.7
       - b226e063dbd6cde2.8
       - b226e063dbd6cde2.9
+      - d360281cc78b8984.7
   - read: united-states--payroll-services-for-small-business
-    topic: Automatic payroll tax filing and compliance
+    topic: Payroll tax filing and compliance
     service: payroll-processing
     heading_ids:
       - 04e0cc053e5bbb08.4
@@ -47,47 +45,22 @@ topics:
       - efdfd678f64b2eff.12
       - b226e063dbd6cde2.10
   - read: united-states--payroll-services-for-small-business
-    topic: Getting started and setup
-    service: payroll-processing
-    heading_ids:
-      - 04e0cc053e5bbb08.9
-      - 04e0cc053e5bbb08.10
-      - 04e0cc053e5bbb08.11
-      - 04e0cc053e5bbb08.13
-      - 9e0ae8fc71746942.3
-      - 9e0ae8fc71746942.7
-      - 8048ebef0f3831d7.8
-      - 0a7f36b66eb75d14.8
-      - 0a7f36b66eb75d14.11
-      - efdfd678f64b2eff.9
-  - read: united-states--payroll-services-for-small-business
-    topic: Pricing and cost
+    topic: Payroll pricing
     service: payroll-processing
     heading_ids:
       - 04e0cc053e5bbb08.22
-      - 04e0cc053e5bbb08.29
+      - 8048ebef0f3831d7.7
+      - 8e91393d642d4f36.3
       - 9e0ae8fc71746942.2
       - 9e0ae8fc71746942.16
       - 9e0ae8fc71746942.18
       - 9e0ae8fc71746942.22
-      - efdfd678f64b2eff.14
       - d360281cc78b8984.2
       - d360281cc78b8984.3
       - d360281cc78b8984.5
-      - 8048ebef0f3831d7.7
-      - 8e91393d642d4f36.3
-  - read: united-states--payroll-services-for-small-business
-    topic: Plan options compared
-    service: payroll-processing
-    heading_ids:
-      - 04e0cc053e5bbb08.2
-      - b226e063dbd6cde2.2
-      - b226e063dbd6cde2.3
-      - b226e063dbd6cde2.4
-      - d360281cc78b8984.4
+      - efdfd678f64b2eff.14
   - read: united-states--payroll-services-for-small-business
     topic: Human support
-    service: payroll-processing
     heading_ids:
       - 04e0cc053e5bbb08.6
       - 04e0cc053e5bbb08.12
@@ -97,23 +70,53 @@ topics:
       - efdfd678f64b2eff.8
       - 9e0ae8fc71746942.25
   - read: united-states--payroll-services-for-small-business
-    topic: Employee self-service
+    topic: Getting started and switching
     service: payroll-processing
     heading_ids:
-      - 04e0cc053e5bbb08.7
-      - 0a7f36b66eb75d14.5
-      - b226e063dbd6cde2.11
-      - efdfd678f64b2eff.13
+      - 04e0cc053e5bbb08.9
+      - 04e0cc053e5bbb08.10
+      - 04e0cc053e5bbb08.11
+      - 04e0cc053e5bbb08.13
+      - 0a7f36b66eb75d14.8
+      - 0a7f36b66eb75d14.11
+      - 8048ebef0f3831d7.8
+      - 9e0ae8fc71746942.3
+      - 9e0ae8fc71746942.7
+      - 9e0ae8fc71746942.19
+      - efdfd678f64b2eff.9
+      - efdfd678f64b2eff.17
   - read: united-states--payroll-services-for-small-business
-    topic: Integrations with existing tools
+    topic: Do I need a payroll service
     service: payroll-processing
     heading_ids:
-      - 04e0cc053e5bbb08.17
-      - 0a7f36b66eb75d14.6
-      - 8048ebef0f3831d7.6
-      - efdfd678f64b2eff.4
+      - 04e0cc053e5bbb08.20
+      - 04e0cc053e5bbb08.23
+      - 04e0cc053e5bbb08.25
+      - 04e0cc053e5bbb08.26
+      - 04e0cc053e5bbb08.27
+      - 04e0cc053e5bbb08.29
+      - 0a7f36b66eb75d14.9
+      - efdfd678f64b2eff.15
+      - efdfd678f64b2eff.16
+      - b226e063dbd6cde2.21
+      - d360281cc78b8984.8
   - read: united-states--payroll-services-for-small-business
-    topic: Growing with the business
+    topic: Choosing a payroll provider
+    service: payroll-processing
+    heading_ids:
+      - 04e0cc053e5bbb08.2
+      - 04e0cc053e5bbb08.21
+  - read: united-states--payroll-services-for-small-business
+    topic: What is included
+    service: payroll-processing
+    heading_ids:
+      - d360281cc78b8984.4
+      - 9e0ae8fc71746942.17
+      - 9e0ae8fc71746942.20
+      - efdfd678f64b2eff.10
+      - efdfd678f64b2eff.11
+  - read: united-states--payroll-services-for-small-business
+    topic: Grows with your business
     service: payroll-processing
     heading_ids:
       - 04e0cc053e5bbb08.8
@@ -121,68 +124,66 @@ topics:
       - 0a7f36b66eb75d14.7
       - 0a7f36b66eb75d14.10
       - 8048ebef0f3831d7.4
+      - b226e063dbd6cde2.3
+      - b226e063dbd6cde2.4
       - b226e063dbd6cde2.5
   - read: united-states--payroll-services-for-small-business
-    topic: Payroll reporting and dashboard
+    topic: Solo and micro businesses
     service: payroll-processing
+    heading_ids:
+      - 04e0cc053e5bbb08.16
+  - read: united-states--payroll-services-for-small-business
+    topic: Employee self-service
+    heading_ids:
+      - 04e0cc053e5bbb08.7
+      - 0a7f36b66eb75d14.5
+      - b226e063dbd6cde2.2
+      - b226e063dbd6cde2.11
+      - efdfd678f64b2eff.13
+  - read: united-states--payroll-services-for-small-business
+    topic: Software integrations
+    heading_ids:
+      - 04e0cc053e5bbb08.17
+      - 0a7f36b66eb75d14.6
+      - 8048ebef0f3831d7.6
+      - efdfd678f64b2eff.4
+  - read: united-states--payroll-services-for-small-business
+    topic: Payroll reports and dashboard
     heading_ids:
       - 04e0cc053e5bbb08.5
       - 9e0ae8fc71746942.12
   - read: united-states--payroll-services-for-small-business
-    topic: Who the service is for
-    service: payroll-processing
+    topic: HR, time tracking and benefits add-ons
     heading_ids:
-      - 04e0cc053e5bbb08.16
-      - 04e0cc053e5bbb08.25
-      - 9e0ae8fc71746942.17
-      - efdfd678f64b2eff.10
-  - read: united-states--payroll-services-for-small-business
-    topic: Do I need a payroll service
-    service: payroll-processing
-    heading_ids:
-      - 04e0cc053e5bbb08.20
-      - 04e0cc053e5bbb08.21
-      - 04e0cc053e5bbb08.23
-      - 04e0cc053e5bbb08.26
-      - 04e0cc053e5bbb08.27
-      - 0a7f36b66eb75d14.9
-      - efdfd678f64b2eff.15
-      - efdfd678f64b2eff.16
-      - b226e063dbd6cde2.21
-      - d360281cc78b8984.8
-  - read: united-states--payroll-services-for-small-business
-    topic: Customer results and trust
-    heading_ids:
-      - 04e0cc053e5bbb08.18
-      - 04e0cc053e5bbb08.19
-      - 8048ebef0f3831d7.5
-      - b226e063dbd6cde2.6
-      - b226e063dbd6cde2.7
-      - b226e063dbd6cde2.17
-      - 9e0ae8fc71746942.5
-      - 9e0ae8fc71746942.9
-      - 9e0ae8fc71746942.10
-  - read: united-states--payroll-services-for-small-business
-    topic: Benefits and HR add-ons
-    heading_ids:
+      - 8048ebef0f3831d7.2
       - 9e0ae8fc71746942.11
       - 9e0ae8fc71746942.14
       - 9e0ae8fc71746942.15
-      - d360281cc78b8984.9
       - efdfd678f64b2eff.7
+      - d360281cc78b8984.9
       - b226e063dbd6cde2.13
       - b226e063dbd6cde2.14
       - b226e063dbd6cde2.15
   - read: united-states--payroll-services-for-small-business
-    topic: Time tracking
-    heading_ids:
-      - 8048ebef0f3831d7.2
-  - read: united-states--payroll-services-for-small-business
-    topic: Payroll for specific industries
+    topic: Industry-specific payroll
+    service: payroll-processing
     heading_ids:
       - d360281cc78b8984.6
   - read: united-states--payroll-services-for-small-business
-    topic: Resources and guides
+    topic: Payroll technology partner
+    heading_ids:
+      - 9e0ae8fc71746942.5
+      - 9e0ae8fc71746942.9
+  - read: united-states--payroll-services-for-small-business
+    topic: Customer results and recognition
+    heading_ids:
+      - 04e0cc053e5bbb08.18
+      - 04e0cc053e5bbb08.19
+      - 8048ebef0f3831d7.5
+      - 9e0ae8fc71746942.10
+      - b226e063dbd6cde2.17
+  - read: united-states--payroll-services-for-small-business
+    topic: Payroll guides and resources
     heading_ids:
       - 8048ebef0f3831d7.9
       - b226e063dbd6cde2.16

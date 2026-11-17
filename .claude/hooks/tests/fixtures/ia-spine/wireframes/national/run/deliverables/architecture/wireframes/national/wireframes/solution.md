@@ -11,8 +11,7 @@ status: final
 2. feature-grid
 3. integration-grid
 4. process-steps
-5. who-its-for
-6. pricing-overview
-7. trust-signals
-8. faq
-9. demo-cta
+5. pricing-tiers
+6. case-study-cards
+7. faq
+8. demo-cta

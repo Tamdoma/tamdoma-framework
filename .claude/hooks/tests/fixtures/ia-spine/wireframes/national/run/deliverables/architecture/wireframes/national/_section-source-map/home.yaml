@@ -4,89 +4,88 @@ routes:
   - /
 blocks:
   - steps
+  - table
   - faq
 sections:
   - id: hero
     source_tier: consensus
-    source_name: united-states--payroll-services-for-small-business#What the payroll service handles
+    source_name: "united-states--payroll-services-for-small-business#Payroll service overview"
     topics:
-      - What the payroll service handles
-    resolution_brief: Ledgerline runs payroll for small employers from paying staff to filing payroll taxes. Say what the service covers and who it is built for in one glance.
+      - Payroll service overview
+    resolution_brief: Ledgerline runs payroll for small businesses so owners pay their people on time without doing the math or the filings. State who the service is for and what it takes off the owner's plate.
   - id: feature-grid
     source_tier: consensus
-    source_name: united-states--payroll-services-for-small-business#Running payroll quickly
+    source_name: "united-states--payroll-services-for-small-business#Fast automated payroll runs"
     topics:
-      - Running payroll quickly
-      - Automatic payroll tax filing and compliance
+      - Fast automated payroll runs
+      - Payroll tax filing and compliance
+      - What is included
       - Employee self-service
-      - Integrations with existing tools
       - Human support
-    resolution_brief: Payroll takes minutes, taxes file themselves and real people help when needed. Give each core capability a short, scannable answer and leave the detail to the solution page.
+      - Payroll reports and dashboard
+    resolution_brief: Payroll runs in a few clicks, taxes are filed for you and real people help when needed. Show the core capabilities an owner gets in one scannable set.
   - id: process-steps
     source_tier: consensus
-    source_name: united-states--payroll-services-for-small-business#Getting started and setup
+    source_name: "united-states--payroll-services-for-small-business#Getting started and switching"
     topics:
-      - Getting started and setup
-    resolution_brief: Getting set up is a short sequence of steps ending in the first payroll run. Show the steps in order and how a switch from another provider works.
-  - id: who-its-for
+      - Getting started and switching
+    resolution_brief: Getting started takes a few short steps, including a move from another provider. Show the setup sequence and how soon the first payroll can run.
+  - id: integration-grid
+    source_tier: consensus
+    source_name: "united-states--payroll-services-for-small-business#Software integrations"
+    topics:
+      - Software integrations
+      - HR, time tracking and benefits add-ons
+    resolution_brief: Payroll connects to the accounting and time tools the owner already uses, and add-ons extend it. Show which tools connect and which add-ons tie into payroll.
+  - id: pricing-tiers
     source_tier: rare
-    source_name: united-states--payroll-services-for-small-business#Who the service is for
+    source_name: "united-states--payroll-services-for-small-business#Payroll pricing"
     topics:
-      - Who the service is for
-      - Growing with the business
-    resolution_brief: The service fits owners with one employee up to growing small teams in the states it covers. State who qualifies and that the service keeps working as the team grows.
-  - id: trust-signals
+      - Payroll pricing
+      - Grows with your business
+    resolution_brief: Pricing is a plain monthly base fee plus a per-person fee with no hidden charges. Show the price structure and how plans step up as the team grows.
+  - id: case-study-cards
     source_tier: rare
-    source_name: united-states--payroll-services-for-small-business#Customer results and trust
+    source_name: "united-states--payroll-services-for-small-business#Customer results and recognition"
     topics:
-      - Customer results and trust
-    resolution_brief: Small employers who use Ledgerline get accurate payroll with less stress. Back this with concrete client results and recorded credentials.
-  - id: pricing-overview
+      - Customer results and recognition
+    resolution_brief: Small business owners report simpler, faster payroll after switching. Back the promise with customer stories, ratings and recognition.
+  - id: resource-listing
     source_tier: rare
-    source_name: united-states--payroll-services-for-small-business#Pricing and cost
+    source_name: "united-states--payroll-services-for-small-business#Payroll guides and resources"
     topics:
-      - Pricing and cost
-    resolution_brief: Pricing is a published per-employee monthly fee with no hidden charges. Explain how cost is built and what the owner saves compared with doing payroll in-house.
+      - Payroll guides and resources
+    resolution_brief: Free guides and a product tour help owners learn payroll before they commit. List the guides and demo an owner can open next.
   - id: faq
     source_tier: consensus
-    source_name: united-states--payroll-services-for-small-business#Do I need a payroll service
+    source_name: "united-states--payroll-services-for-small-business#Do I need a payroll service"
     topics:
       - Do I need a payroll service
-    resolution_brief: Owners can run payroll themselves, but a service removes tax errors and saves hours. Answer the questions owners ask before choosing a payroll service.
+    resolution_brief: An owner can do payroll alone, but a service saves time and cuts penalty risk even with one employee. Answer the owner's own questions about doing payroll and whether a service pays off.
   - id: demo-cta
     source_tier: default
     source_name: demo-cta
     topics: []
-    resolution_brief: The next step is to talk to Ledgerline or start setup. Close with one clear action for an owner ready to switch.
+    resolution_brief: The next step is to start payroll setup or book a walkthrough. Give the owner one clear action to begin.
 omission_waivers:
-  - section_id: feature-grid
+  - section_id: pricing-tiers
     source_tier: rare
-    source_name: Payroll reporting and dashboard
-    reason: Only one winning page covers reporting. The homepage keeps to the core capabilities, and the solution page hosts reporting in full.
+    source_name: Choosing a payroll provider
+    reason: Only 1 of 4 winning pages holds provider-comparison criteria. The homepage states the offer once, and the solution page answers how to choose.
     template: HOME
-  - section_id: who-its-for
+  - section_id: pricing-tiers
     source_tier: rare
-    source_name: Payroll for specific industries
-    reason: No winning page covers industry pay rules. The solution page hosts it next to the client's restaurant and construction records, so the homepage leaves it out.
-    template: HOME
-  - section_id: pricing-overview
-    source_tier: rare
-    source_name: Plan options compared
-    reason: The business records hold one per-employee pricing stance and no plan tiers, so a tier comparison would have nothing true to show.
+    source_name: Solo and micro businesses
+    reason: Only 1 of 4 winning pages addresses one-person businesses. The homepage speaks to small businesses broadly, and the solution page covers paying the owner and a few contractors.
     template: HOME
   - section_id: feature-grid
     source_tier: rare
-    source_name: Benefits and HR add-ons
-    reason: The solution records list payroll processing, payroll tax filing and employee onboarding only. Retirement, health and workers' comp add-ons are not offered.
+    source_name: Industry-specific payroll
+    reason: No winning page (0 of 4) holds industry pay rules. A homepage capability list does not need them.
     template: HOME
   - section_id: feature-grid
     source_tier: rare
-    source_name: Time tracking
-    reason: No winning page covers time tracking, and no business record offers it.
-    template: HOME
-  - section_id: demo-cta
-    source_tier: rare
-    source_name: Resources and guides
-    reason: The site plan has no resource pages or product tour to point to, and only one winning page covers the topic.
+    source_name: Payroll technology partner
+    reason: No winning page (0 of 4) names the platform behind its payroll. The homepage does not need it.
     template: HOME
 borrowed_bans: []

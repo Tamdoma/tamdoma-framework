@@ -16,20 +16,14 @@
 
 ## Custom Patterns
 
-- home > who-its-for: no library id covers eligibility, state coverage and team growth in one section
-- home > pricing-overview: `pricing-tiers` implies tiers, and the records hold one per-employee pricing stance with no tiers
-- solution > who-its-for: no library id covers eligibility, state coverage, team growth and industry pay rules in one section
-- solution > pricing-overview: `pricing-tiers` implies tiers, and the records hold one per-employee pricing stance with no tiers
+- none
 
 ## Omission Waivers
 
-- HOME > feature-grid: rare Payroll reporting and dashboard: Only one winning page covers reporting. The homepage keeps to the core capabilities, and the solution page hosts reporting in full.
-- HOME > who-its-for: rare Payroll for specific industries: No winning page covers industry pay rules. The solution page hosts it next to the client's restaurant and construction records, so the homepage leaves it out.
-- HOME > pricing-overview: rare Plan options compared: The business records hold one per-employee pricing stance and no plan tiers, so a tier comparison would have nothing true to show.
-- HOME > feature-grid: rare Benefits and HR add-ons: The solution records list payroll processing, payroll tax filing and employee onboarding only. Retirement, health and workers' comp add-ons are not offered.
-- HOME > feature-grid: rare Time tracking: No winning page covers time tracking, and no business record offers it.
-- HOME > demo-cta: rare Resources and guides: The site plan has no resource pages or product tour to point to, and only one winning page covers the topic.
-- SOLUTION > pricing-overview: rare Plan options compared: The business records hold one per-employee pricing stance and no plan tiers, so a tier comparison would have nothing true to show.
-- SOLUTION > feature-grid: rare Benefits and HR add-ons: The solution records list payroll processing, payroll tax filing and employee onboarding only. Retirement, health and workers' comp add-ons are not offered.
-- SOLUTION > feature-grid: rare Time tracking: No winning page covers time tracking, and no business record offers it.
-- SOLUTION > demo-cta: rare Resources and guides: The site plan has no resource pages or product tour to point to, and only one winning page covers the topic.
+- HOME > pricing-tiers: rare Choosing a payroll provider: Only 1 of 4 winning pages holds provider-comparison criteria. The homepage states the offer once, and the solution page answers how to choose.
+- HOME > pricing-tiers: rare Solo and micro businesses: Only 1 of 4 winning pages addresses one-person businesses. The homepage speaks to small businesses broadly, and the solution page covers paying the owner and a few contractors.
+- HOME > feature-grid: rare Industry-specific payroll: No winning page (0 of 4) holds industry pay rules. A homepage capability list does not need them.
+- HOME > feature-grid: rare Payroll technology partner: No winning page (0 of 4) names the platform behind its payroll. The homepage does not need it.
+- SOLUTION > feature-grid: rare Industry-specific payroll: No winning page (0 of 4) holds industry pay rules. The general payroll solution page leaves industry detail to industry pages.
+- SOLUTION > feature-grid: rare Payroll technology partner: No winning page (0 of 4) names the platform behind its payroll. The solution page does not need it.
+- SOLUTION > case-study-cards: rare Payroll guides and resources: Only 1 of 4 winning pages lists guides. The solution page stays on the offer, and the homepage carries the resource listing.

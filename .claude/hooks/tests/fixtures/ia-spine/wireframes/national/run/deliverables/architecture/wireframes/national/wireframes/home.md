@@ -10,8 +10,9 @@ status: final
 1. hero
 2. feature-grid
 3. process-steps
-4. who-its-for
-5. trust-signals
-6. pricing-overview
-7. faq
-8. demo-cta
+4. integration-grid
+5. pricing-tiers
+6. case-study-cards
+7. resource-listing
+8. faq
+9. demo-cta
