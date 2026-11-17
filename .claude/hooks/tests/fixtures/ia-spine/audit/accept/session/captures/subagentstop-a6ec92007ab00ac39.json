@@ -1,0 +1,18 @@
+{
+  "session_id": "329e9cb8-8981-4438-8ae1-088b7471f628",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-520f7500-run-uhvRw6-ia-spine-ia-OvHz2E-ia-audit-accept-consumer/329e9cb8-8981-4438-8ae1-088b7471f628.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "c9d8227c-f684-4cca-b7a7-e573e9c24964",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a6ec92007ab00ac39",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-520f7500-run-uhvRw6-ia-spine-ia-OvHz2E-ia-audit-accept-consumer/329e9cb8-8981-4438-8ae1-088b7471f628/subagents/agent-a6ec92007ab00ac39.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/testing/test-audit-deliverable/2026-11-17-ia-audit-accept.md",
+  "background_tasks": [],
+  "session_crons": []
+}
