@@ -4147,6 +4147,27 @@ describe('stage 6: wireframes', () => {
     }
   });
 
+  test('[wf-f1] required topics survive an operator-added section on base and split stems', () => {
+    const set: WfSet = handSet(['ants', 'mosquitoes']);
+    expectOk(planUnits(set), 'plan-units');
+    writeCards(set);
+    pool(set);
+    writeSidecars(set, { route: '/mosquitoes/buffalo-ny', suffix: 'seasonal' });
+    const stem: string = factOf(set, '/ants/buffalo-ny').stem;
+    const topic: string = 'Verified customer experiences';
+    const required: { topic: string; source: WfSource }[] = [{ topic, source: { kind: 'operator', ref: `overrides.yaml#${stem}.required_topics.testimonials` } }];
+    writeYaml(wfPaths(set.wireframes).overrides, { [stem]: { required_sections: ['testimonials'], required_topics: { testimonials: [topic] } } });
+    expectOk(assemble(set), 'assemble');
+    for (const route of ['/ants/buffalo-ny', '/mosquitoes/buffalo-ny']) {
+      const page: WfPageBrief = pageBrief(set, route);
+      const brief: WfStemBrief = readYaml<WfStemBrief>(wfPaths(set.wireframes).stemBrief(page.stem));
+      for (const sections of [page.required_sections, brief.required_sections]) {
+        expect(sections.find((section: WfSection) => section.section_id === 'testimonials')!.required_topics, route).toEqual(required);
+      }
+    }
+    expectOk(gateRun(set), 'traceability');
+  });
+
   test('[wf-c12] a card with an unknown key stops assembly naming wireframing, and no product file names the old brief keys', () => {
     const set = handSet(['ants']);
     expectOk(planUnits(set), 'plan-units');
