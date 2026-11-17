@@ -1,0 +1,30 @@
+suggestions:
+  - office: buffalo-ny
+    service: ants
+    read: buffalo-new-york-united-states--ant-control-near-me
+    term: ant exterminator
+    titles:
+      - Ant Exterminator Buffalo NY | Queen City Pest Solutions
+      - Ant Exterminator in Buffalo - Erie Ant Control
+      - Carpenter Ant Removal | Niagara Bug Guys
+    volume: 320
+  - office: buffalo-ny
+    service: bed-bugs
+    read: buffalo-new-york-united-states--bed-bug-exterminator
+    term: bed bug treatment
+    titles:
+      - Bed Bug Heat Treatment Buffalo | Heat Bros
+    volume: 210
+none:
+  - office: buffalo-ny
+    service: wasps
+    read: buffalo-new-york-united-states--wasp-removal-near-me
+    reason: no_agreement
+  - office: buffalo-ny
+    service: pests
+    read: buffalo-new-york-united-states--general-pest-control
+    reason: business_type_only
+  - office: buffalo-ny
+    service: fleas
+    read: buffalo-new-york-united-states--flea-control-near-me
+    reason: no_titles

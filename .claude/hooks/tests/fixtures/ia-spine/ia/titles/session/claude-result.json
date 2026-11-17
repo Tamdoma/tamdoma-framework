@@ -1,0 +1,102 @@
+{
+  "duration_api_ms": 103046,
+  "stop_reason": "end_turn",
+  "session_id": "94878509-6aaa-4d8f-8722-9e075a2f9ac6",
+  "total_cost_usd": 0.8670004,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 23642,
+    "cache_read_input_tokens": 42682,
+    "output_tokens": 686,
+    "output_tokens_details": {
+      "thinking_tokens": 42
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 23642,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 582,
+        "cache_read_input_tokens": 31341,
+        "cache_creation_input_tokens": 3642,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3642
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 27,
+      "outputTokens": 10074,
+      "cacheReadInputTokens": 736732,
+      "cacheCreationInputTokens": 89428,
+      "webSearchRequests": 0,
+      "costUSD": 0.8670004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 3517,
+      "cacheCreationEphemeral5mInputTokens": 65786,
+      "cacheCreationEphemeral1hInputTokens": 23642,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "I ran `arch-create-ia` with that handoff, which covered marking competitors and suggesting titles. It finished DONE, and `plan-pages.ts` exits 0.\n\n1. **Competitor marks:** All 45 results across the 5 Google result pages it read now have a type. Yelp, Angi, BBB and Thumbtack are directories, the Reddit thread and Orkin guide are articles, and the rest are competitors. The bed-bug search has only 2 real competitors, so its data is thin.\n2. **Suggested search terms:**\n   - Ants: \"ant exterminator\", volume 320, against 90 for the current term.\n   - Bed bugs: \"bed bug treatment\", volume 210. That is lower than the current term \"bed bug exterminator\" at 390.\n   - Wasps, pests and fleas: no suggestion.\n3. **Brand-word call:** It strips brand words from competitor titles but keeps service words. \"Heat Bros\" lost \"heat\", which produced \"bed bug treatment\". If you keep \"heat\", the suggestion becomes \"bed bug heat treatment\", which has no known volume.\n4. **Checks not run:** `check-page-plan.ts` and `check-keyword-duplicates.ts` did not run, because this handoff doesn't write the page plan they check. The log still says coverage is complete. They will run on the full route.\n\nOutputs are `.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml` and `suggestions.yaml`. The log is at `/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-titles.md`.",
+  "ttft_ms": 3068,
+  "type": "result",
+  "duration_ms": 110341,
+  "uuid": "1035133c-062a-40fe-97f7-848f6f460607",
+  "ttft_stream_ms": 2091,
+  "time_to_request_ms": 114,
+  "first_content_frame_ms": 2091,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-11-25T10:02:54.606Z"
+}
