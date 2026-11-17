@@ -4452,7 +4452,8 @@ describe('stage 7: SEO planning', () => {
       };
 
       const foreign = seoForeignSection(set);
-      const other = routes.find((route: string) => route !== foreign.route)!;
+      // A one-route plan (ecommerce) puts both combined faults on its only page, as before.
+      const other = routes.find((route: string) => route !== foreign.route) ?? last;
       const section = seoCopy(name);
       setSource(section, foreign.route, { section: foreign.section });
       expectSeoRefusal(seoCheck(set, section), 'SEO_PLAN_SECTION_MISSING', foreign.route);
