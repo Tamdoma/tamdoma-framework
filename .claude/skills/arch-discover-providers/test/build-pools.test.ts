@@ -514,10 +514,20 @@ describe("page records (plan D4)", () => {
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/record title duplicates/i] });
   });
 
-  test("formulaic record title halts POOLS_SCHEMA_INVALID", async () => {
-    await expectHalt((doc) => {
+  // satellite-research-counts: a pattern hit on a record title is evidence at
+  // the aggregate gate (V7 P14), not a per-record halt.
+  test("formulaic record title builds with the hit printed as evidence", async () => {
+    const dir = tempDir();
+    try {
+      const doc = validObs();
       doc.page_records[0].title = "Top 7 Water Heaters";
-    }, { code: "POOLS_SCHEMA_INVALID", matches: [/formulaic pattern: Top 7 Water Heaters/] });
+      const result = await runBuild(doc, validConfig(), dir);
+      expect(result.code, result.stderr).toBe(0);
+      expect(result.stdout).toContain("POOL_SMELL_EVIDENCE");
+      expect(result.stdout).toMatch(/formulaic pattern: Top 7 Water Heaters/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("reserved record slug halts POOLS_SCHEMA_INVALID", async () => {

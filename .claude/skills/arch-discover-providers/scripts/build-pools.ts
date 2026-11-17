@@ -36,8 +36,8 @@ import { requiredPoolCounts, URL_SLUG_POOL_KINDS, type GenerateInput } from '../
 import { isBlockingSmell, loadPoolSmellBans, poolCopyGroupsFromData, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import {
   assertValidPageRecord,
-  PageRecordError,
   type PageRecord,
+  type PageRecordError,
   type PageRecordObservation
 } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import {
@@ -430,23 +430,16 @@ function checkObservationsNonEmpty(observations: ObservationsFile): void {
 }
 
 // The page-records stock after appending additions to existing (frozen)
-// records: each addition gets the value checks plus the per-record copy gate
-// (the smell loops moved here from assertValidPageRecord — a record-level hit
-// stays a POOLS_SCHEMA_INVALID halt), the merged set the slug and title
-// uniqueness and group minimums. Existing records pass through as frozen.
+// records: each addition gets the value checks, the merged set the slug and
+// title uniqueness and group minimums. Existing records pass through as
+// frozen. A pattern hit on a record title or slug is evidence at the
+// aggregate smell gate, not a per-record halt (research-counts V7).
 function checkedPageRecords(existing: PageRecord[], additions: PageRecordObservation[], evidence?: (line: string) => void): PageRecord[] {
   const entryError = (entry: string, rule: string): never => schemaInvalid(`${entry}: ${rule}`);
-  const bans = loadPoolSmellBans();
   const records: PageRecord[] = [...existing];
   for (const entry of additions) {
     try {
       assertValidPageRecord({ ...entry, record_id: entry.slug });
-      for (const reason of smellPoolValues([entry.title], bans)) {
-        throw new PageRecordError(entry.slug + ': title ' + reason);
-      }
-      for (const reason of smellPoolValues([entry.slug], bans)) {
-        throw new PageRecordError(entry.slug + ': slug ' + reason);
-      }
     } catch (error) {
       entryError('page_records ' + (error as PageRecordError).detail, 'record value check failed');
     }
