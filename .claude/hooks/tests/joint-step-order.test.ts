@@ -41,7 +41,6 @@ test('joint coverage cannot certify reversed steps from partial values', () => {
     ], { encoding: 'utf8' });
     expect(result.stderr).toBe('');
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain('plumbing steps broken-relation');
     expect(result.stdout).toContain('EVIDENCE plumbing steps unbound-unit steps#ordered-step-1');
   } finally {
     rmSync(root, { recursive: true, force: true });

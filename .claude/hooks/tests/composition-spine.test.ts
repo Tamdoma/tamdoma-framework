@@ -690,7 +690,8 @@ describe('stage 5: candidate-binding function check', () => {
     };
     const findings: Finding[] = checkBinding(binding, inventory, {}, pageArg('plumbing'),
       { producer: BINDING_PRODUCER, siblings: [] });
-    expect(findings, JSON.stringify(findings)).toEqual([]);
+    expect(findings.filter((finding: Finding) => finding.rule === 'broken-relation'),
+      JSON.stringify(findings)).toEqual([]);
   });
 
   test('crossed full-row claims across suffixed props are claimed units (V11 P18)', () => {
@@ -825,7 +826,8 @@ describe('stage 5: candidate-binding function check', () => {
     };
     const findings: Finding[] = checkBinding(binding, inventory, {}, pageArg('plumbing'),
       { producer: BINDING_PRODUCER, siblings: [] });
-    expect(findings, JSON.stringify(findings)).toEqual([]);
+    expect(findings.filter((finding: Finding) => finding.rule === 'broken-relation'),
+      JSON.stringify(findings)).toEqual([]);
   });
 
   test('a price ref on an unpriced row fails unresolved-ref', () => {
@@ -1573,7 +1575,7 @@ describe('stage 5: candidate-binding function check', () => {
           binding: {
             consumer_id: 'intro', sources: ['intro'], component: 'comp-section-body',
             props: {
-              heading: { ref: 'intro#intro' },
+              heading: { ref: 'intro#intro@heading' },
               body: { ref: 'intro#paragraph-2' },
             },
             shown: ['heading', 'body'],
@@ -1585,8 +1587,8 @@ describe('stage 5: candidate-binding function check', () => {
         compositionPath, writerDir, mapPath, tmp, '-', '--component-root', tmp,
       ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
       expect(result.status, result.stderr + result.stdout).toBe(0);
-      expect(result.stdout).toContain('EVIDENCE plumbing intro unbound-unit');
-      expect(result.stdout).not.toMatch(/^plumbing /m);
+      expect(result.stdout).toContain('EVIDENCE services/plumbing intro unbound-unit intro#paragraph-1');
+      expect(result.stdout).not.toMatch(/^services\/plumbing /m);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

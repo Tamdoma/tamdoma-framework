@@ -60,7 +60,15 @@ Coverage scope is the resolved member set from `family-membership.ts check` — 
 
 After all media and team integrations complete, run the post-extraction function check (`scripts/check-extracted-entries.js`) on the final working files across the resolved member set (not per-page): independent source inventory with relationships, resolved N:1 bindings, Props fit, and no blank shown value. Pass the resolved secondary list (the planner `secondary_pages.pages` unit-ID file) as `--secondary <file>` so secondary units check against their own `{meta, content}` extraction contract instead of a composition. The old 90%/50% key census is retired; a dropped block or broken relationship fails as a named finding instead of a percentage.
 
-When a prior approved revision exists, run `scripts/approved-page-data.js diff --root <data-root>`, resolve the reported drift, and rerun the check. After the final files pass with zero findings, save the approved revision with `scripts/approved-page-data.js save --root <data-root>` (`src/data/`, or `src/offers/<slug>/data/` when `offer_slug` is bound). This snapshot includes the integrated gallery, hero-image and provider data. Downstream assembly reads `<data-root>/_approved/`.
+Writer units the data does not claim print as `EVIDENCE <page> <consumer> unbound-unit <target> <producer>` lines, never findings: the check exits 0 on evidence alone. Read those lines and decide per page whether content is actually missing. Record the choice for every page that had evidence as one line in `log_path`:
+
+```
+EVIDENCE-CHOICE <page> choice=<kept|missing> reason=<why> evidence=<comma-separated targets>
+```
+
+`kept` means the page's content is complete as written; `missing` means content the page needs is absent — fix the page data and rerun the check. The record names the evidence lines it weighed, no matter which way the choice falls.
+
+When a prior approved revision exists, run `scripts/approved-page-data.js diff --root <data-root>`, resolve the reported drift, and rerun the check. After the final files pass with zero findings (evidence lines are not findings), save the approved revision with `scripts/approved-page-data.js save --root <data-root>` (`src/data/`, or `src/offers/<slug>/data/` when `offer_slug` is bound). This snapshot includes the integrated gallery, hero-image and provider data. Downstream assembly reads `<data-root>/_approved/`.
 
 ### Step 4.1: Hero Data Gate
 

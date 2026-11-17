@@ -624,9 +624,12 @@ function main() {
   }
 
   for (const finding of findings) {
-    console.log([finding.page, finding.consumerId, finding.rule, finding.target, finding.producer].join(' '));
+    const line = [finding.page, finding.consumerId, finding.rule, finding.target, finding.producer].join(' ');
+    // Unmatched writer units are printed evidence for the model, never a
+    // blocking finding (extraction-coverage-evidence, #644).
+    console.log(finding.rule === 'unbound-unit' ? 'EVIDENCE ' + line : line);
   }
-  process.exit(findings.length > 0 ? 1 : 0);
+  process.exit(findings.some((finding) => finding.rule !== 'unbound-unit') ? 1 : 0);
 }
 
 main();

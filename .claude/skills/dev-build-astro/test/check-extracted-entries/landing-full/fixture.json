@@ -25,7 +25,10 @@
       "expectIncludes": [
         "unresolved-ref"
       ],
-      "expectCount": 2
+      "expectCount": 1,
+      "expectEvidence": [
+        "unbound-unit footer-links#link-2"
+      ]
     },
     {
       "data": "data-blank-label",
