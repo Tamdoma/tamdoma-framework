@@ -82,6 +82,8 @@ Every parallelizable blueprint phase is three phases:
 - **Execution** runs forked batch skills. Each batch skill is `context: fork`, `background: true`, with minimal `allowed-tools` (workers doing lookups declare WebSearch/WebFetch), and works one fixed shape: read all inputs in one message, run zero or more lookup rounds as the question needs, then write all outputs plus the log in one message. Workers never write the manifest.
 - **Finalize** derives per-unit status from the unit-outcome evaluator (`bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>`), aggregates outputs, and writes shared artifacts in single-writer context. Three signals, three sources: the evaluator disposition is coverage, the worker log is outcome, the gate verdict is acceptance — `complete` in the manifest means a complete, current outcome, not that the file merely exists.
 
+  A unit whose work is a model's choice closes the same way: it reports `done` and writes its declared output — "nothing applies" is still a written output (an empty artifact fails the declared-output check, never a `done` close) — and the choice, its reason and the evidence weighed sit in an artifact the unit already writes: the declared output when its format holds them, else the log body outside `findings`. The choice is never the close signal: a quality call never makes a unit `failed`, creates a gate finding or records residue, and a `done` unit's own findings never excuse a live gate finding, which still refuses the close. Review units keep reporting their findings as today.
+
 ### Batch Size vs Concurrency
 
 - `units_per_agent_per_round` is the batch size: 8 by default, 3 for audits.
