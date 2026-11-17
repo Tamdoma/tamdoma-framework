@@ -73,16 +73,40 @@ inputs:
     title: string            # SEO title
     description: string      # Meta description
     keywords: [string]       # Target keywords
+    h1: string               # Hero H1, from the meta-mapping row (prep Step 5c)
   voice:                     # Required: resolved by prep Step 0 (extract-unit-specs)
     sources: [string]        # Voice files in read order: approved-copy.md, then voice.md; [] only with an approval
     neutral_draft_approval: string | null  # Operator approval for a neutral draft, copied from the handoff
   voc:                       # Required: resolved by prep Step 0b (extract-unit-specs)
     research_path: string | null  # voc/research.md; null only with an approval
     no_customer_words_approval: string | null  # Operator approval to write without customer words, copied from the handoff
-  sections: [string] | null   # Required: from wireframes (null for core-homepage and custom-page)
+  sections: [string]         # Required for every unit type: the route's wireframe section ids in order (prep Step 5c)
+  page_brief:                # Required: from the route's wireframe stem and page briefs (prep Step 5c)
+    stem: string
+    blocks: [string]
+    prohibited_topics:       # Topics the page never covers
+      - topic: string
+        reason: punished | not_offered | operator
+        source: string
+    prohibited_sections:     # Sections the page never writes
+      - section_id: string
+        reason: operator
+        source: string
+  target_word_count: null    # Prep Step 5c; length comes from each section's word_ceiling
   internal_links:            # Required: from IA
-    - to_route: string
+    - to_route: string       # Route only, never a fragment
+      href: string           # Optional: link target with the parent lock fragment (prep Step 5c); link to href when present, else to_route
       anchor_text: string
+
+sections:                    # One entry per inputs.sections id (prep Step 5c); Step 2.6c framing keys sit beside brief
+  <section_id>:
+    brief:
+      required_topics:       # Topics the section must cover
+        - topic: string
+          source: {kind: string, ref: string}
+      heading_directive: string  # Optional: what the H2 must say
+      resolution_brief: string   # What the section must resolve for the reader
+      word_ceiling: number | null
 
 source:
   path: string               # IA path reference
@@ -232,13 +256,12 @@ Prep failure: a whitespace-only legal source writes the spec with `status: faile
 
 #### For `unit_type: custom-page` (All scopes)
 
-Required inputs: `seo.title`, `seo.description`, `seo.keywords`, `business.name`, `page_title`, `has_child_pages`, `internal_links`. `sections` is null — the unit uses a fixed editorial outline, never wireframe sections.
+Required inputs: `seo.title`, `seo.description`, `seo.keywords`, `seo.h1`, `business.name`, `page_title`, `has_child_pages`, `sections`, `internal_links`. The unit follows `inputs.sections` and the section briefs like every other unit.
 
 ```yaml
 inputs:
-  page_title: string         # Required: render-ready display label, canonical source for the hero H1
+  page_title: string         # Required: render-ready display label
   has_child_pages: boolean   # Required: true when the IA places other pages under this route
-  sections: null             # Required: custom pages use a fixed outline
 ```
 
 The writer never enumerates child pages (`CANONICAL_SOURCE_VIOLATION` applies at spec level); `has_child_pages` controls overview framing copy only.
@@ -269,7 +292,7 @@ Disclaimer placement: legal, privacy, or compliance copy (privacy-policy referen
 
 Writers MUST use explicit display fields verbatim for primary entities: `inputs.primary_service`, `inputs.primary_location`, `solution_name`, `industry_name`, `customer_name`, `customer_industry`, `resource_topic`, `product_name`, `product_category`, `category_name`, `guide_topic`, and `comparison_category`. Deriving render-eligible strings from `route` or `unit_id` is forbidden. Title-casing a slug is forbidden as a derivation strategy for any render-eligible string.
 
-Hero H1 canonical sources: `service-page` -> `inputs.primary_service`; `location-page` -> `inputs.primary_location`; `solution-page` -> `solution_name`; `industry-page` -> `industry_name`; `resource-page` -> `resource_topic`; `core-homepage` -> `inputs.business.name`; `core-about` -> `inputs.business.name`; `core-contact` -> `inputs.business.name`; `custom-page` -> `inputs.page_title`.
+Hero H1 canonical source: `inputs.seo.h1` (the meta-mapping H1) for every unit type.
 
 H1 hygiene: the hero H1 is the bare canonical entity or title string from its canonical source, never prefixed by category, service-family, eyebrow, breadcrumb, route-family, or section-label text. Labels live in their own fields (`eyebrow`, `category`, `serviceCategory`); duplicating a label into the H1 (`Commercial Cleaning — Office Cleaning`) is a defect even when the label is accurate.
 

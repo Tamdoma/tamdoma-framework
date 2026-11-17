@@ -95,7 +95,10 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 - `inputs.business.name`: Business name
 - `inputs.business.usps`: Unique selling points
 - `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
-- `inputs.sections`: Sections list (null — homepage uses hardcoded structure below)
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.primary_location`: Primary service area
 - `inputs.services`: All services offered (optional)
 - `inputs.internal_links`: Links to service and location pages
@@ -107,8 +110,7 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 ### Step 1: Load and Validate
 
 Verify `unit_type` is `core-homepage`. Check all required `inputs.*` fields present.
-**Exception:** `inputs.sections` is null for homepage — this is expected, not an error.
-**If other fields missing:** set `status: failed`, `reason: "Missing [field]"`, exit immediately (direct dispatch only for manifest; batch workers fail the unit in the batch log).
+**If fields missing:** set `status: failed`, `reason: "Missing [field]"`, exit immediately (direct dispatch only for manifest; batch workers fail the unit in the batch log).
 Update manifest to `in_progress` (direct dispatch only; batch workers skip manifest updates).
 
 ### Step 1.5: Apply Voice Sources
@@ -117,33 +119,21 @@ Apply the files in `inputs.voice.sources` (the first entries of the unit's `sour
 
 Write every section per `libraries/writer-brief.md`: voice, customer words, facts from records, the page job and approved text.
 
-### Step 2: Write Hero Section
+### Step 2: Write Sections
+
+Write one section per `inputs.sections` id, in order, each opened by `<!-- section: {id} -->` on its own line. Each section covers its `sections.<id>.brief`: the `required_topics`, what `resolution_brief` says it must resolve, `heading_directive` when present, and at most `word_ceiling` words when it is a number. Write nothing on `inputs.page_brief.prohibited_topics` and no section named in `prohibited_sections`.
+
+The hero section opens with the H1:
 
 ```markdown
 <!-- section: hero -->
 
-# [Business Name]
+# [inputs.seo.h1]
 ```
 
-**Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
+**Render-ready interpolation rule:** The hero H1 is `inputs.seo.h1` verbatim, the canonical source per `kit/contracts.md` §Render-Ready Field Contract.
 
-Brand-first hook with:
-- Primary value proposition
-- Service category overview
-- Location context
-- Primary CTA
-
-### Step 3: Write Services Overview
-
-Brief overview of each service category with internal links.
-
-### Step 4: Write Why Choose Us
-
-Trust signals, differentiators, years in business.
-
-### Step 5: Write Service Area
-
-Service area overview with links to location pages. When the spec carries `inputs.area_facts`, local area content comes only from those rows: a `research` row's `statement` is used only within its `qualifications` (place and time), and a `folder` row's `text` is the owner's own words, used as written. Make no area claim beyond those rows.
+Place links from `inputs.internal_links` where they fit, linking to `href` when present, else `to_route`. When the spec carries `inputs.area_facts`, local area content comes only from those rows: a `research` row's `statement` is used only within its `qualifications` (place and time), and a `folder` row's `text` is the owner's own words, used as written. Make no area claim beyond those rows.
 
 ### Step 5b: Output Metadata Delimiter
 

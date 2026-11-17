@@ -21,7 +21,10 @@ inputs:
       description: "Path to meta-mapping.md (SEO metadata for all pages)"
     - key: wireframes_path
       type: path
-      description: "Path to wireframe files for section definitions per template type"
+      description: "Wireframes directory, read per route through read-wireframes.ts and carry-wireframe-briefs.ts"
+    - key: page_plan_path
+      type: path
+      description: "IA page plan (page-plan.yaml); its parent locks become lock links in Step 5c"
   optional:
     - key: business_data_path
       type: path
@@ -78,7 +81,8 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 - `spec_output_path`: Where to write unit specs (typically `/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/`)
 - `output_path`: Where pages will be written
 - `meta_mapping_path`: Path to meta-mapping.md (SEO metadata for all pages)
-- `wireframes_path`: Path to wireframe files for section definitions per template type
+- `wireframes_path`: Wireframes directory, read per route through `read-wireframes.ts` and `carry-wireframe-briefs.ts`
+- `page_plan_path`: IA page plan (`page-plan.yaml`); its parent locks become lock links in Step 5c
 
 **Optional:**
 - `business_data_path`: Path to business info files; mandatory for the in-scope content types (homepage, about, service-page, location-page, solution-page, industry-page, case-study-page, resource-page) and legal-page
@@ -111,7 +115,7 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 When the handoff carries `rewrite_unit_ids`, `add_unit_ids` or `retire_unit_ids`, use Rewrite Mode. The selected spec ids are the deduplicated union of `rewrite_unit_ids` and `add_unit_ids`, treating an absent list as empty. A retire-only change selects no specs: return without running Steps 0-8 or writing any files, and pass the existing published `_batch-assignments.yaml` to init-manifest.
 
 1. Before any write, every selected id must name an IA page that Steps 1 and 4 map to that `unit_id`. Otherwise `HALT: REWRITE_UNIT_UNKNOWN` naming the ids, and write nothing. An id the IA maps but with no existing `[spec_output_path]/[unit_id].yaml` is an add: its spec is written new.
-2. Steps 0-3, 5 and 5b run for the selected units only. Specs of other units are not written.
+2. Steps 0-3, 5, 5b and 5c run for the selected units only. Step 5c gets the selected unit ids. Specs of other units are not written.
 3. Step 6 (`internal-links.yaml`) and Step 8 (batch candidate, including the 8.4 batch fields) are skipped. Each re-specced unit keeps the `batch:` block from its existing spec verbatim. A spec written for an add carries no `batch:` block; `batch-lane.ts reconcile` writes it.
 4. Each re-specced unit gets the new `prep_run`. Untouched specs keep their earlier `prep_run`.
 
@@ -214,28 +218,19 @@ for row in meta_mapping:
     }
 ```
 
+The H1 is not copied here. Step 5c writes `inputs.seo.h1` from the route's meta-mapping row.
+
 ### Step 2.6: Read Wireframe Section Definitions (Single Source)
 
-If `wireframes_path` provided, read wireframe files to get section lists per template type:
+Wireframes are the single authority for each route's section ids and order, for every unit type, homepage and custom pages included. If `wireframes_path` is absent, **HALT** with `MISSING_INPUT: wireframes_path`.
 
-```python
-# Conceptual: Build sections by page type from wireframe deliverables
-# Wireframes are the SINGLE authoritative source for section names and order
-sections_by_type = {}
-for wireframe_file in glob(wireframes_path + "/*.md"):
-    template_type = wireframe_file.frontmatter["template-type"]
-    sections = wireframe_file.parse_sections_list()  # Ordered list of kebab-case IDs
-    sections_by_type[template_type] = sections
-# Example result:
-# sections_by_type = {
-#     "SERVICE": ["hero", "service-intro", "process-steps", "benefits", "faq", "cta-banner"],
-#     "LOCATION": ["hero", "location-details", "services-grid", "testimonials", "cta-banner"],
-# }
+Prep never parses wireframe files. Step 5c writes the section list and briefs into each spec. Where an earlier step needs a route's section ids or section briefs (Step 2.6c framing, Step 5b area-using units), read the joined route view:
+
+```bash
+bun .claude/skills/_shared/scripts/read-wireframes.ts --wireframes <wireframes_path> --route <route>
 ```
 
-If `wireframes_path` is absent, **HALT** with `MISSING_INPUT: wireframes_path` — section definitions require wireframes as the single structural authority.
-
-`custom-page` units skip the wireframe section lookup; their specs carry `sections: null` (Step 3).
+It prints JSON with `sections` (ordered ids), `stem_brief`, `page_brief` and `locks`. Exit 1 (`ROUTE_STEM_MISSING`, `ROUTE_STEM_AMBIGUOUS`, a layout refusal): HALT with its message.
 
 Also read `content_research_path` if provided — content research informs topic depth and coverage within sections, NOT section naming:
 
@@ -351,6 +346,7 @@ inputs:
     title: "[SEO title from meta-mapping]"
     description: "[Meta description from meta-mapping]"
     keywords: ["[primary keyword]", "[kw1]", "[kw2]"]
+    h1: "[meta-mapping H1]"      # Step 5c
 
   # Business context (from business data)
   business:
@@ -379,7 +375,7 @@ inputs:
     research_path: "[voc/research.md path]"
     no_customer_words_approval: null
 
-  # Page structure (from wireframes)
+  # Page structure (Step 5c, from the route's wireframe stem list)
   sections:
     - "hero"
     - "service-intro"
@@ -387,14 +383,22 @@ inputs:
     - "benefits"
     - "faq"
 
+  # Page brief (Step 5c, from the wireframe stem and page briefs)
+  page_brief:
+    stem: "service"
+    blocks: ["[block]"]
+    prohibited_topics: [{topic: "[topic]", reason: "[punished|not_offered|operator]", source: "[ref]"}]
+    prohibited_sections: [{section_id: "[id]", reason: operator, source: "[ref]"}]
+
   # Content research context (from _content-research.yaml, null if not provided)
   content_research:
     consensus_topics: ["[topic1]", "[topic2]"]   # Recommended topics for this page type
     recommended_structure: "[structure notes]"     # Structural guidance from research
 
-  # Internal linking (from IA)
+  # Internal linking (from IA). Step 5c adds href to a parent lock link: "/[parent]#[section_id]" for a kept lock, "/[parent]" for a dropped one.
   internal_links:
     - to_route: "/locations/[slug]"
+      href: "/locations/[slug]#[section_id]"   # optional
       anchor_text: "[suggested text]"
     - to_route: "/[related]"
       anchor_text: "[suggested text]"
@@ -405,7 +409,7 @@ inputs:
   # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
   primary_service: "[render-ready display label]"     # null for non-service pages
   primary_location: "[render-ready display label]"
-  target_word_count: [number|null]
+  target_word_count: null        # Step 5c; section word ceilings live in the section briefs
 
   # Location details (for location pages only)
   location_details:
@@ -434,6 +438,15 @@ inputs:
       text: "[scope.places folder_text, verbatim]"
       source_path: "[folder file the place came from]"
 
+# Section briefs (Step 5c), one per inputs.sections id. Step 2.6c framing keys stay beside brief.
+sections:
+  service-intro:
+    brief:
+      required_topics: [{topic: "[topic]", source: {kind: "[consensus|rare|lock|client_fact|default|operator]", ref: "[ref]"}}]
+      heading_directive: "[optional]"
+      resolution_brief: "[what the section must resolve]"
+      word_ceiling: [number|null]
+
 source:
   path: "[ia_path]"
   section: "[section reference in IA]"
@@ -461,6 +474,7 @@ inputs:
     title: "[SEO title from meta-mapping]"
     description: "[Meta description from meta-mapping]"
     keywords: ["[primary keyword]", "[kw1]", "[kw2]"]
+    h1: "[meta-mapping H1]"      # Step 5c
 
   # Business context (from business data)
   business:
@@ -488,15 +502,17 @@ inputs:
     research_path: "[voc/research.md path]"
     no_customer_words_approval: null
 
-  # Page structure (from wireframes)
+  # Page structure and page brief (Step 5c, same shape as the local spec)
   sections:
     - "hero"
     - "solution-overview"
     - "features"
+  page_brief: {stem: "solution", blocks: [], prohibited_topics: [], prohibited_sections: []}
 
   # Internal linking (from IA)
   internal_links:
     - to_route: "/industries/[slug]"
+      href: "/industries/[slug]#[section_id]"   # optional, Step 5c lock link
       anchor_text: "[suggested text]"
 
   # Page-specific (varies by unit_type)
@@ -550,7 +566,12 @@ inputs:
     - question: "[q]"
       answer: "[a]"
 
-  target_word_count: [number|null]
+  target_word_count: null        # Step 5c
+
+# Section briefs (Step 5c), same shape as the local spec
+sections:
+  "[section_id]":
+    brief: {required_topics: [], resolution_brief: "[...]", word_ceiling: null}
 
 source:
   path: "[ia_path]"
@@ -579,6 +600,7 @@ inputs:
     title: "[SEO title from meta-mapping]"
     description: "[Meta description from meta-mapping]"
     keywords: ["[primary keyword]", "[kw1]", "[kw2]"]
+    h1: "[meta-mapping H1]"      # Step 5c
 
   # Business context (from business data)
   business:
@@ -594,15 +616,17 @@ inputs:
     research_path: "[voc/research.md path]"
     no_customer_words_approval: null
 
-  # Page structure (from wireframes)
+  # Page structure and page brief (Step 5c, same shape as the local spec)
   sections:
     - "product-title"
     - "product-description"
     - "specifications"
+  page_brief: {stem: "product", blocks: [], prohibited_topics: [], prohibited_sections: []}
 
   # Internal linking (from IA)
   internal_links:
     - to_route: "/categories/[slug]"
+      href: "/categories/[slug]#[section_id]"   # optional, Step 5c lock link
       anchor_text: "[suggested text]"
 
   # Purchase facts: copied verbatim from the product record; never a depth field
@@ -667,7 +691,12 @@ inputs:
   trust_signals: ["[t1]"]
   support_contact: "[value]"
 
-  target_word_count: [number|null]
+  target_word_count: null        # Step 5c
+
+# Section briefs (Step 5c), same shape as the local spec
+sections:
+  "[section_id]":
+    brief: {required_topics: [], resolution_brief: "[...]", word_ceiling: null}
 
 source:
   path: "[ia_path]"
@@ -680,11 +709,10 @@ reason: null
 
 #### Custom Page Fields
 
-`unit_type: custom-page` has no wireframe and no TYPE-specific spec fields. Its spec uses the shared `inputs` fields above plus:
+`unit_type: custom-page` has no TYPE-specific spec fields. Its spec uses the shared `inputs` fields above, including the Step 5c wireframe fields, plus:
 
 - `inputs.page_title`: the IA Page Name emitted by map-unit-types.ts (Step 4), verbatim.
 - `inputs.has_child_pages`: boolean emitted by map-unit-types.ts (Step 4).
-- `inputs.sections: null`: always; custom-page units skip the Step 2.6 wireframe lookup.
 
 Every `inputs.*` field must be populated from source data. If data is missing:
 - Log which field is missing
@@ -726,7 +754,7 @@ Write each spec to `[spec_output_path]/[unit_id].yaml`
 
 Run this right after Step 5, in every mode, only when `<business_data_path>/facts/local.md` exists. In local scope without it, add the `warning` DATA GAP `area_facts: facts/local.md missing, no area facts allocated` to Step 7 and skip this step.
 
-1. A unit is area-using when one of its `inputs.sections` has a wireframe contract asking for local area content: nearby towns, neighbourhoods, landmarks, community, local history or local market. Other units are not requested and get no `area_facts` key.
+1. A unit is area-using when one of its route's wireframe sections (Step 2.6 `read-wireframes.ts`) has a brief asking for local area content: nearby towns, neighbourhoods, landmarks, community, local history or local market. Other units are not requested and get no `area_facts` key.
 2. Covered places come from the current business folder and IA, never from `facts/local.md`, and keep each place name as the folder writes it:
    - A PLB location page covers every row of its own `locations/<city>/geo-areas.md`.
    - An SAB service-area page covers the service area it is for, as named in the business folder's `service_areas` record.
@@ -738,6 +766,20 @@ Run this right after Step 5, in every mode, only when `<business_data_path>/fact
 6. Exit 0: the script has written `inputs.area_facts` into each requested spec. Entries held by specs outside the request are never assigned, so a rewrite never takes an untouched sibling's entry. Copy its stdout lines into the Step 7 `AREA FACTS` block.
 
 Prep never researches. An `UNRESEARCHED <place>` line is reported, not researched.
+
+### Step 5c: Carry Wireframe Briefs
+
+Run this right after Step 5b, in every mode:
+
+```bash
+bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/carry-wireframe-briefs.ts" --wireframes <wireframes_path> --meta-mapping <meta_mapping_path> --page-plan <page_plan_path> --specs <spec_output_path> [unit_id ...]
+```
+
+Rewrite Mode passes the selected unit ids. Otherwise it carries every spec in `spec_output_path`.
+
+For each spec route the script writes `inputs.sections`, `inputs.page_brief`, `inputs.seo.h1` (meta-mapping H1), `inputs.target_word_count: null`, and `sections.<id>.brief` for every section id, keeping other `sections.<id>` keys. When the route's page-plan entry has `parent: {route, lock}`, it writes one parent link with `href` = parent route plus the lock's section fragment (none for a dropped lock).
+
+Exit 1 (`ROUTE_STEM_MISSING`, `ROUTE_STEM_AMBIGUOUS`, `H1_MISSING`, `LOCK_UNKNOWN`): it wrote no spec. HALT with its message.
 
 ### Step 6: Generate Internal Link Map
 
