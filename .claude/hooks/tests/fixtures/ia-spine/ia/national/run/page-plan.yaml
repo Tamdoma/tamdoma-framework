@@ -1,0 +1,44 @@
+routes:
+  - route: /
+    page_role: home
+    pages: [home]
+    reads: [united-states--payroll-services-for-small-business]
+  - route: /solutions
+    page_role: hub
+  - route: /solutions/payroll-processing
+    page_role: offering
+    pages: [offering/payroll-processing]
+    services: [payroll-processing]
+    reads: [united-states--payroll-services-for-small-business]
+  - route: /solutions/employee-onboarding
+    page_role: offering
+    pages: [offering/employee-onboarding]
+    services: [employee-onboarding]
+    reads: [united-states--employee-onboarding]
+  - route: /solutions/payroll-tax-filing
+    page_role: offering
+    pages: [offering/payroll-tax-filing]
+    services: [payroll-tax-filing]
+    reads: [united-states--payroll-tax-filing]
+  - route: /industries
+    page_role: hub
+  - route: /industries/construction
+    page_role: offering
+    pages: [offering/construction-contractors]
+    services: [construction-contractors]
+    reads: [united-states--construction-payroll-services]
+  - route: /industries/restaurants
+    page_role: offering
+    pages: [offering/restaurants]
+    services: [restaurants]
+    reads: [united-states--payroll-processing-for-restaurants]
+  - route: /pricing
+    page_role: utility
+  - route: /about
+    page_role: utility
+  - route: /contact
+    page_role: utility
+  - route: /privacy
+    page_role: utility
+  - route: /terms
+    page_role: utility
