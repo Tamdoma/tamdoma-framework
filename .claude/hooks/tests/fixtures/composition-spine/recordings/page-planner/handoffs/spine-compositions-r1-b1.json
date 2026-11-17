@@ -8,9 +8,9 @@
   "phase": "composition-maps",
   "inputs": {
     "batch_id": 1,
-    "manifest_path": "/.temp/composition-spine-43982/compositions-out/manifest.yaml",
-    "batch_assignments_path": "/.temp/composition-spine-43982/compositions-out/_batch-assignments.yaml",
-    "output_path": "/.temp/composition-spine-43982/compositions-out/"
+    "manifest_path": "/.temp/composition-spine-3255017/compositions-out/manifest.yaml",
+    "batch_assignments_path": "/.temp/composition-spine-3255017/compositions-out/_batch-assignments.yaml",
+    "output_path": "/.temp/composition-spine-3255017/compositions-out/"
   },
   "verified_inputs": [
     "manifest_path",
@@ -18,8 +18,8 @@
     "output_path"
   ],
   "outputs": {
-    "deliverable_dir": "/.temp/composition-spine-43982/compositions-out/",
-    "log_path": "/.spec/workspaces/spine/logs/design/design-compose-batch/2026-10-08-spine-compositions-r1-b1.md"
+    "deliverable_dir": "/.temp/composition-spine-3255017/compositions-out/",
+    "log_path": "/.spec/workspaces/spine/logs/design/design-compose-batch/2026-11-17-spine-compositions-r1-b1.md"
   },
   "work": {
     "batchId": "b1",
@@ -28,60 +28,62 @@
       {
         "unit_id": "about",
         "unit_type": "custom",
-        "path": "/.temp/composition-spine-43982/compositions-out/custom/about.json",
+        "path": "/.temp/composition-spine-3255017/compositions-out/custom/about.json",
         "content_files": [
-          "/.temp/composition-spine-43982/content/core-pages/about.md"
+          "/.temp/composition-spine-3255017/content/core-pages/about.md"
         ],
         "members": null,
-        "component_map_path": "/.temp/composition-spine-43982/component-library/_component-map.json",
-        "tokens_path": "/.temp/composition-spine-43982/design-system/tokens.yaml",
-        "wireframe_path": "/.temp/composition-spine-43982/wireframes/custom.md",
-        "mockup_path": "/.temp/composition-spine-43982/mockups/about.html",
-        "design_evidence_path": "/.temp/composition-spine-43982/component-library/_component-library.html",
-        "output_path": "/.temp/composition-spine-43982/compositions-out/custom/about.json"
+        "component_map_path": "/.temp/composition-spine-3255017/component-library/_component-map.json",
+        "tokens_path": "/.temp/composition-spine-3255017/design-system/tokens.yaml",
+        "wireframe_path": "/.temp/composition-spine-3255017/wireframes/wireframes/about.md",
+        "mockup_path": "/.temp/composition-spine-3255017/mockups/about.html",
+        "design_evidence_path": "/.temp/composition-spine-3255017/component-library/_component-library.html",
+        "assignment_manifest_path": null,
+        "output_path": "/.temp/composition-spine-3255017/compositions-out/custom/about.json"
       },
       {
         "unit_id": "service",
         "unit_type": "template",
-        "path": "/.temp/composition-spine-43982/compositions-out/templates/service.json",
+        "path": "/.temp/composition-spine-3255017/compositions-out/templates/service.json",
         "content_files": [
-          "/.temp/composition-spine-43982/content/service-pages/plumbing-repair.md",
-          "/.temp/composition-spine-43982/content/service-pages/drain-cleaning.md",
-          "/.temp/composition-spine-43982/content/service-pages/water-heaters.md"
+          "/.temp/composition-spine-3255017/content/service-pages/plumbing-repair.md",
+          "/.temp/composition-spine-3255017/content/service-pages/drain-cleaning.md",
+          "/.temp/composition-spine-3255017/content/service-pages/water-heaters.md"
         ],
         "members": [
           {
             "unit_id": "plumbing-repair",
             "route": "/plumbing-repair/",
-            "source_ref": "/.temp/composition-spine-43982/content/service-pages/plumbing-repair.md"
+            "source_ref": "/.temp/composition-spine-3255017/content/service-pages/plumbing-repair.md"
           },
           {
             "unit_id": "drain-cleaning",
             "route": "/drain-cleaning/",
-            "source_ref": "/.temp/composition-spine-43982/content/service-pages/drain-cleaning.md"
+            "source_ref": "/.temp/composition-spine-3255017/content/service-pages/drain-cleaning.md"
           },
           {
             "unit_id": "water-heaters",
             "route": "/water-heaters/",
-            "source_ref": "/.temp/composition-spine-43982/content/service-pages/water-heaters.md"
+            "source_ref": "/.temp/composition-spine-3255017/content/service-pages/water-heaters.md"
           },
           {
             "unit_id": "leak-detection",
             "route": "/leak-detection/",
-            "source_ref": "/.temp/composition-spine-43982/content/service-pages/leak-detection.md"
+            "source_ref": "/.temp/composition-spine-3255017/content/service-pages/leak-detection.md"
           },
           {
             "unit_id": "sewer-repair",
             "route": "/sewer-repair/",
-            "source_ref": "/.temp/composition-spine-43982/content/service-pages/sewer-repair.md"
+            "source_ref": "/.temp/composition-spine-3255017/content/service-pages/sewer-repair.md"
           }
         ],
-        "component_map_path": "/.temp/composition-spine-43982/component-library/_component-map.json",
-        "tokens_path": "/.temp/composition-spine-43982/design-system/tokens.yaml",
-        "wireframe_path": "/.temp/composition-spine-43982/wireframes/service.md",
+        "component_map_path": "/.temp/composition-spine-3255017/component-library/_component-map.json",
+        "tokens_path": "/.temp/composition-spine-3255017/design-system/tokens.yaml",
+        "wireframe_path": "/.temp/composition-spine-3255017/wireframes/wireframes/service.md",
         "mockup_path": null,
-        "design_evidence_path": "/.temp/composition-spine-43982/component-library/_component-library.html",
-        "output_path": "/.temp/composition-spine-43982/compositions-out/templates/service.json"
+        "design_evidence_path": "/.temp/composition-spine-3255017/component-library/_component-library.html",
+        "assignment_manifest_path": null,
+        "output_path": "/.temp/composition-spine-3255017/compositions-out/templates/service.json"
       }
     ]
   }

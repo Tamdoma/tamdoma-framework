@@ -1,6 +1,7 @@
 unit_id: about
 unit_type: core-about
 content_origin: authored
+prep_run: spine-writer-001
 output_relpath: core-pages/about.md
 route: /about/
 inputs:
@@ -11,13 +12,14 @@ inputs:
       - plumbing company
       - about
       - team
+    h1: About Spine Fixture Plumbing
   business:
     name: Spine Fixture Plumbing
     type: SAB
     usps:
-      - Licensed and insured plumbers who give a flat-rate quote before work starts
-      - A 90-day workmanship guarantee on every repair
-      - Same-day response inside our service area
+      - Licensed and insured plumbers quote a flat rate before work starts.
+      - Every repair carries a 90-day workmanship guarantee.
+      - Same-day response inside the service area.
     phone: (440) 555-0164
     email: hello@spinefixtureplumbing.example
     hours: Mon-Fri 7:00-18:00, Sat 8:00-14:00, emergency line 24/7
@@ -32,7 +34,6 @@ inputs:
         affiliations:
           - Fairbrook Chamber of Commerce
         role: Owner and master plumber
-        notes: null
       - display_name: Marcus Bell
         aliases: []
         credentials:
@@ -40,51 +41,65 @@ inputs:
           - Certified in tankless systems
         affiliations: []
         role: Lead technician
-        notes: Handles water heater and sewer work
+        notes: Handles water heater and sewer work.
   voice:
-    core_theme: Fixed right the first time, priced before we start.
-    tone:
-      - plain-spoken
-      - reassuring
-      - competent, never salesy
-    sample_phrases:
-      - We quote the price before we touch a pipe.
-      - If it leaks, drips, or backs up, we find it and fix it.
-    page_guidance: Warm and factual; company story first
-    vocabulary:
-      use:
-        - licensed
-        - insured
-        - flat-rate
-        - guaranteed
-        - same-day
-      avoid:
-        - cheap
-        - premium
-        - world-class
-        - cutting-edge
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: null
+    no_customer_words_approval: operator, 2026-11-17, approved drafting without customer words for the composition-spine fixture run
+  internal_links: []
+  business_address: 410 Maple Run, Suite 200, Fairbrook, OH 44077
+  page_title: About
   sections:
     - hero
     - story
     - team
     - cta
-  content_research: null
-  internal_links:
-    - to_route: /plumbing-repair/
-      anchor_text: Plumbing repair in Fairbrook
-    - to_route: /water-heaters/
-      anchor_text: Water heater service in Fairbrook
-    - to_route: /sewer-repair/
-      anchor_text: Sewer repair in Fairbrook
-  primary_service: null
-  primary_location: null
   target_word_count: null
+  page_brief:
+    stem: about
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
 source:
-  path: /.temp/composition-spine-43982/ia/ia.md
-  section: 'Page Inventory: About | /about/'
+  path: /.temp/composition-spine-3255017/ia/ia.md
+  section: 'Page Inventory: About'
   notes: null
 status: pending
 reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Name the company and who it serves in the first sentence.
+      word_ceiling: 50
+  story:
+    brief:
+      required_topics:
+        - topic: Licensed and insured plumbers
+          source:
+            kind: client_fact
+            ref: business/info.md#USPs
+      heading_directive: Tell how the company works
+      resolution_brief: Say how the company works and the standards it holds, from the business record.
+      word_ceiling: 220
+  team:
+    brief:
+      required_topics:
+        - topic: Owner and lead technician credentials
+          source:
+            kind: client_fact
+            ref: team/overview.md
+      resolution_brief: Introduce each approved team member with role and credentials.
+      word_ceiling: 160
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to reach the team.
+      word_ceiling: 50
+
 batch:
   batch_id: 1
   sequence: 5

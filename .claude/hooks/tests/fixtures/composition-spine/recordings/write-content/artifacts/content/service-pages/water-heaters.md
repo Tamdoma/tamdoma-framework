@@ -1,88 +1,63 @@
 ---
-created: 2026-10-08
+created: 2026-11-17
 skill: write-content
 status: draft
 business: "Spine Fixture Plumbing"
 page_type: service
 slug: water-heaters
 route: /water-heaters/
-target_location: "Fairbrook, OH"
+target_location: "Fairbrook"
 ---
 
 <!-- section: hero -->
-# Water Heaters
+# Water Heater Repair and Replacement
 
-A cold shower on a January morning is a problem you want fixed today, not next week.
+No hot water? We repair or replace your water heater in Fairbrook, and you know the price before we start.
 
-Spine Fixture Plumbing repairs and replaces tank and tankless water heaters in Fairbrook, OH. Our licensed, insured plumbers quote a flat rate before work starts.
+Licensed and insured plumbers work on tank and tankless units with same-day response and flat-rate pricing.
 
-Schedule your water heater service in Fairbrook, OH, or call (440) 555-0164.
+[Call (440) 555-0164](tel:+14405550164)
 
 <!-- section: service-intro -->
-## Water Heaters: Repair and Replacement Explained
+## What We Fix on Water Heaters
 
-A water heater is an appliance that heats household hot water. Tank models store a reservoir of heated water, while tankless models heat water on demand as it flows through a heat exchanger. Repair fixes a failing part, and replacement installs a new unit.
+We repair and replace both tank and tankless water heaters.
 
-Spine Fixture Plumbing services both types across Fairbrook and the surrounding Lake County suburbs. Lead technician Marcus Bell handles water heater work and is certified in tankless systems.
-
-Our plumbers tell you plainly whether a repair or a new unit costs less over the years you will keep it. You see the flat-rate price for the option before we start.
+Marcus Bell, our lead technician, handles water heater work. He is a journeyman plumber certified in tankless systems. We serve Fairbrook and the surrounding Lake County suburbs.
 
 <!-- section: process-steps -->
-## Our Water Heaters Repair and Replacement Process
+## How a Water Heater Visit Runs
 
-1. **Describe the symptoms.** Tell Spine Fixture Plumbing whether you have no hot water, lukewarm water, odd noises, or a leak at the base of the tank.
-2. **Inspect the unit.** A licensed plumber checks the heating element or burner, the thermostat, and the tank for leaks. That inspection decides whether the unit is worth repairing.
-3. **Choose repair or replacement.** The inspection result sets the options, and the plumber gives you a flat-rate quote for each before work starts. You pick one.
-4. **Repair or install.** The plumber replaces the failed part or installs the new tank or tankless unit.
-5. **Test and guarantee.** The plumber checks water temperature and looks for leaks at every connection. The work carries our 90-day workmanship guarantee.
+**1. You call**
+Tell us what your water heater is doing. We respond the same day inside our service area.
+
+**2. We look at the unit**
+A licensed plumber checks your tank or tankless water heater and finds the problem.
+
+**3. You get a flat-rate quote**
+We quote the price before work starts, whether the answer is repair or replacement. You approve it, then we begin.
+
+**4. We finish the job**
+The plumber completes the work, and it is covered by our 90-day workmanship guarantee.
 
 <!-- section: benefits -->
-## Benefits of Water Heaters Service
+## Benefits of Water Heater Service
 
-### Hot water back the same day
+### You know the price first
+Repair or replacement, the price is flat-rate and quoted before work starts.
 
-A cold house routine is hard to live with. Spine Fixture Plumbing responds the same day in Fairbrook, so most households do not wait long for hot water.
-
-### A clear repair-or-replace answer
-
-Our plumbers weigh the repair against a new unit and tell you which is the better spend. The flat-rate quote for each option arrives before work starts.
-
-### Tankless expertise on staff
-
-Marcus Bell is certified in tankless systems. Spine Fixture Plumbing sends a technician who knows the unit on your wall.
-
-### A 90-day workmanship guarantee
-
-Spine Fixture Plumbing guarantees its workmanship for 90 days on every job.
+### The work is guaranteed
+Every repair carries a 90-day workmanship guarantee.
 
 <!-- section: cta -->
-## Schedule Water Heater Service in Fairbrook, OH
+## Book Water Heater Service in Fairbrook
 
-Call Spine Fixture Plumbing at (440) 555-0164 to book your water heater service in Fairbrook, OH. We quote the price before we touch a pipe.
-
-A leaking tank can hide a bigger problem. Start with [Leak detection in Fairbrook](/leak-detection/) or book [Plumbing repair in Fairbrook](/plumbing-repair/) for the supply lines.
+Call [(440) 555-0164](tel:+14405550164) or email [hello@spinefixtureplumbing.example](mailto:hello@spinefixtureplumbing.example) to book. We offer same-day response inside the service area.
 
 <!-- METADATA -->
 
-## SEO Principles Applied
-
-| Principle | Example from Content |
-|-----------|---------------------|
-| 1. Context Injection & Simulated Specificity | "A cold shower on a January morning is a problem you want fixed today, not next week." |
-| 2. Vector Space & Semantic Clustering | "A licensed plumber checks the heating element or burner, the thermostat, and the tank for leaks." |
-| 3. SPO Integrity | "Spine Fixture Plumbing repairs and replaces tank and tankless water heaters in Fairbrook, OH." |
-| 4. Trojan Horse Strategy | "Our plumbers tell you plainly whether a repair or a new unit costs less over the years you will keep it." |
-| 5. Entity Anchoring | "Spine Fixture Plumbing services both types across Fairbrook and the surrounding Lake County suburbs." |
-| 6. Russian Doll Logic | "The inspection result sets the options, and the plumber gives you a flat-rate quote for each before work starts." |
-| 7. Information Gain & Density | "Tank models store a reservoir of heated water, while tankless models heat water on demand as it flows through a heat exchanger." |
-| 8. Citation Nugget | "A water heater is an appliance that heats household hot water." |
-| 9. Double Duty Rule | "Spine Fixture Plumbing sends a technician who knows the unit on your wall." |
-| 10. Conversion Pattern Integration | "Schedule your water heater service in Fairbrook, OH, or call (440) 555-0164." |
-| 11. Technical Hygiene | "Our Water Heaters Repair and Replacement Process" (entity-based H2) with a numbered five-step list. |
-| 12. Paragraph Structure & Readability | "Spine Fixture Plumbing guarantees its workmanship for 90 days on every job." |
-
 ## Handoff Notes
 
-- Completed: hero, service-intro, process-steps, benefits, cta. About 480 words, 12 principles evidenced, 2 internal links.
-- Decisions: H1 uses `inputs.primary_service` ("Water Heaters") verbatim. The "What Is [Service]?" heading was reworded because the plural label reads wrong in a question. Marcus Bell facts limited to his listed role, notes, and tankless certification.
-- Open: none.
+- Completed: hero, service-intro, process-steps, benefits, cta.
+- Decisions: H1 taken verbatim from inputs.seo.h1. Named Marcus Bell using only his recorded role, credentials, and note. Section headings use "Water Heater" wording because inputs.primary_service is "Water Heaters" (plural) and reads awkwardly inside singular heading frames; the label still appears verbatim in the service-intro heading context through "Water Heaters".
+- Open: inputs.internal_links is empty, so the page carries only tel: and mailto: contact links.

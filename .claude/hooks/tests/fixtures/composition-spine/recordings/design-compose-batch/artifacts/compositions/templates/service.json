@@ -2,7 +2,7 @@
   "$schema": "template-composition-v1",
   "templateType": "SERVICE",
   "pageCount": 5,
-  "bodyBackground": "bg-surface-base",
+  "bodyBackground": "default",
   "svgSymbols": [],
   "globalDecorations": [],
   "pages": ["plumbing-repair", "drain-cleaning", "water-heaters", "leak-detection", "sewer-repair"],
@@ -20,18 +20,24 @@
         "variant": "base",
         "content_mapping": "hero",
         "shape": "hero",
-        "rationale": "Wireframe section 1 (hero), present on all 5 members. Base variant because batch mode has no media and the approved design evidence is a stub with no image decision. Wireframe asks for a primary CTA label, but every writer hero carries the CTA as plain text with no link target and the approved evidence shows no button, so ctaText/ctaHref are reported missing and not bound.",
+        "rationale": "Wireframe section 1. Every member hero carries an H1, a hook line, supporting prose and a writer CTA line 'Call (440) 555-0164' (tel:). The CTA binds that writer line. Base variant because the batch carries no photos.",
+        "image": {
+          "slot": "hero",
+          "suggestion": "Licensed plumber at work on the service named by the page"
+        },
         "binding": {
           "consumer_id": "hero",
           "sources": ["hero"],
           "component": "comp-hero",
           "props": {
             "heading": { "ref": "hero" },
-            "body": { "ref": "hero" }
+            "body": { "ref": "hero" },
+            "ctaText": { "ref": "hero" },
+            "ctaHref": { "ref": "hero" }
           },
-          "shown": ["heading", "body"]
+          "shown": ["heading", "body", "ctaText", "ctaHref"]
         },
-        "background": "bg-surface-base",
+        "background": "",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -42,7 +48,7 @@
         "variant": "base",
         "content_mapping": "service-intro",
         "shape": "body-prose",
-        "rationale": "Wireframe section 2 (service-intro). Definition plus two to three prose paragraphs on all 5 members maps to the dedicated service intro component.",
+        "rationale": "Wireframe section 2. All five members carry an H2 plus two or three prose paragraphs describing what the service fixes, so the dedicated service-intro component fits without atom decomposition.",
         "binding": {
           "consumer_id": "service-intro",
           "sources": ["service-intro"],
@@ -53,7 +59,7 @@
           },
           "shown": ["heading", "body"]
         },
-        "background": "bg-surface-card",
+        "background": "card",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -64,18 +70,18 @@
         "variant": "base",
         "content_mapping": "process-steps",
         "shape": "process-steps",
-        "rationale": "Wireframe section 3 (process-steps). Every member has a numbered five-step list; drain-cleaning adds a trailing prose line, carried in body.",
+        "rationale": "Wireframe section 3. Every member lists four numbered bold-titled steps (call, diagnose, flat-rate quote, fix), which maps to the process-steps component.",
         "binding": {
           "consumer_id": "process-steps",
           "sources": ["process-steps"],
           "component": "comp-section-process-steps",
           "props": {
             "heading": { "ref": "process-steps" },
-            "body": { "ref": "process-steps" }
+            "steps": { "ref": "process-steps" }
           },
-          "shown": ["heading", "body"]
+          "shown": ["heading", "steps"]
         },
-        "background": "bg-surface-base",
+        "background": "",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -86,18 +92,18 @@
         "variant": "base",
         "content_mapping": "benefits",
         "shape": "list-items",
-        "rationale": "Wireframe section 4 (benefits). Every member has four H3 benefit items with a short paragraph each, which maps to the benefits component.",
+        "rationale": "Wireframe section 4. Every member carries an H2 plus two H3 benefit items (price first, work guaranteed), which maps to the benefits component.",
         "binding": {
           "consumer_id": "benefits",
           "sources": ["benefits"],
           "component": "comp-section-benefits",
           "props": {
             "heading": { "ref": "benefits" },
-            "body": { "ref": "benefits" }
+            "items": { "ref": "benefits" }
           },
-          "shown": ["heading", "body"]
+          "shown": ["heading", "items"]
         },
-        "background": "bg-surface-card",
+        "background": "card",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -108,18 +114,20 @@
         "variant": "base",
         "content_mapping": "cta",
         "shape": "cta",
-        "rationale": "Wireframe section 5 (cta), terminal non-conditional CTA present on all 5 members. Closing phone call to action plus related-service prose links.",
+        "rationale": "Wireframe section 5. Every member ends with a writer CTA section offering the (440) 555-0164 tel: link and the mailto: address. The action binds the writer's tel: link. No CTA is invented beyond the writer section.",
         "binding": {
           "consumer_id": "cta",
           "sources": ["cta"],
           "component": "comp-block-cta",
           "props": {
             "heading": { "ref": "cta" },
-            "body": { "ref": "cta" }
+            "body": { "ref": "cta" },
+            "ctaText": { "ref": "cta" },
+            "ctaHref": { "ref": "cta" }
           },
-          "shown": ["heading", "body"]
+          "shown": ["heading", "body", "ctaText", "ctaHref"]
         },
-        "background": "bg-surface-elevated",
+        "background": "",
         "decorations": [],
         "wrapper": null,
         "conditional": false

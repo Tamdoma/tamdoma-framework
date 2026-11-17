@@ -5,9 +5,9 @@
     "bun",
     ".claude/workflow/scripts/record-composition-spine.ts"
   ],
-  "claude_version": "2.1.294 (Claude Code)",
-  "source_revision": "5fdc861696533ee51b0d5d15c8e3676db66ebb4d",
-  "recorded_at_utc": "2026-10-08T19:03:37.937Z",
+  "claude_version": "2.1.326 (Claude Code)",
+  "source_revision": "f261f9b3d57b2da7c7a36c21b7d09d8194e03c37",
+  "recorded_at_utc": "2026-11-17T18:18:52.625Z",
   "launch": {
     "consumer": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
     "model": "claude-sonnet-5-5",
