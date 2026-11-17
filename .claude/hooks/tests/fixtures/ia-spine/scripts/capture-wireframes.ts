@@ -399,7 +399,9 @@ function writeLog(run: Run): void {
 
 function writeRecording(run: Run): void {
   copyDeliverables(run, path.join(run.runDir, 'run'));
-  run.sessions.forEach((session: Recorded, index: number) => writeSession(run, index, session));
+  run.sessions.forEach((session: Recorded, index: number) => {
+    writeSession(run, index, session);
+  });
   writeLog(run);
   const sum = (values: (number | null)[]): number => values.reduce((total: number, value: number | null) => total + (value ?? 0), 0);
   writeJson(path.join(run.runDir, 'meta.json'), {
