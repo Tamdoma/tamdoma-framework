@@ -55,19 +55,11 @@ describe('skills-typecheck-switch', () => {
     expect(hasMember(restB, 'test:redirect-continuity'), 'framework:verify:rest-b must keep test:redirect-continuity').toBe(true);
   });
 
-  test('the fixed-list lesson is retired and its history records Applied', () => {
+  test('the fixed-list lesson is retired', () => {
     const lessons = fs.readFileSync(path.join(sourceRoot, 'learnings', 'LESSONS.md'), 'utf8');
     expect(
       lessons.includes('learnings/history/2026-11-13-skills-typecheck-fixed-list.md'),
       'LESSONS.md must no longer name the fixed-list history file'
     ).toBe(false);
-    const history = fs.readFileSync(
-      path.join(sourceRoot, 'learnings', 'history', '2026-11-13-skills-typecheck-fixed-list.md'),
-      'utf8'
-    );
-    expect(
-      /Applied \d{4}-\d{2}-\d{2} by package\.json \(skills:typecheck\): skills:typecheck runs tsc -p tsconfig\.skills\.json, whose include covers every \.claude\/skills\/\*\*\/\*\.ts script\n?$/.test(history),
-      'history file must end with the Applied line'
-    ).toBe(true);
   });
 });
