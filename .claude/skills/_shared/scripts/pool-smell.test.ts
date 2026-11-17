@@ -179,17 +179,39 @@ describe('pool-smell CLI', () => {
     return { exitCode: result.exitCode, output: result.stdout.toString() + result.stderr.toString() };
   }
 
-  test('exit 0 on clean pools, exit 1 with POOL_SMELL_FAILED lines on smell', () => {
+  test('exit 0 on clean pools', () => {
     const root = tmpRoot();
     const pools = cleanPools(root);
     const providers = cleanProviders(root);
     const poolPathsJson = writeJson(path.join(root, 'pool-paths.json'), pools);
     const clean = runCli(poolPathsJson, providers);
     expect(clean.exitCode).toBe(0);
+  });
+
+  // satellite-research-counts: phrase patterns and repetition shares are
+  // evidence for the research session; only an exact duplicate is blocking.
+  test('pattern and repetition findings print POOL_SMELL_EVIDENCE and exit 0', () => {
+    const root = tmpRoot();
+    const pools = cleanPools(root);
+    const providers = cleanProviders(root);
+    const poolPathsJson = writeJson(path.join(root, 'pool-paths.json'), pools);
     writeJson(pools.qa_topics_path, { topics: Array.from({ length: 60 }, (_, index) => 'Comfort Topic ' + (index + 1)) });
+    const dirty = runCli(poolPathsJson, providers);
+    expect(dirty.exitCode).toBe(0);
+    expect(dirty.output).toContain('POOL_SMELL_EVIDENCE qa-topics:');
+    expect(dirty.output).not.toContain('POOL_SMELL_FAILED');
+  });
+
+  test('an exact duplicate pool phrase prints POOL_SMELL_FAILED and exits 1', () => {
+    const root = tmpRoot();
+    const pools = cleanPools(root);
+    const providers = cleanProviders(root);
+    const poolPathsJson = writeJson(path.join(root, 'pool-paths.json'), pools);
+    writeJson(pools.qa_topics_path, { topics: ['Drain Maintenance', 'drain maintenance', 'Water Heaters'] });
     const dirty = runCli(poolPathsJson, providers);
     expect(dirty.exitCode).toBe(1);
     expect(dirty.output).toContain('POOL_SMELL_FAILED qa-topics:');
+    expect(dirty.output).toContain('duplicate pool phrase');
   });
 });
 

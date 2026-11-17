@@ -497,11 +497,26 @@ describe("halts", () => {
   test("under-min_providers geography halts PROVIDER_SEARCH_INSUFFICIENT naming city and count", () => {
     const dir = tempDir();
     try {
-      const result = runCli(baseArgv("observations-under-min.json", dir));
+      const result = runCli(baseArgv("observations-under-min.json", dir, ["--min-providers", "12"]));
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: PROVIDER_SEARCH_INSUFFICIENT:");
       expect(result.stderr).toContain("Austin");
       expect(result.stderr).toContain("3");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // satellite-research-counts: the provider minimum has no source; without an
+  // explicit --min-providers flag the build does not halt on the count.
+  test("no --min-providers flag builds an under-count geography without halting", () => {
+    const dir = tempDir();
+    try {
+      const result = runCli(baseArgv("observations-under-min.json", dir));
+      expect(result.code, result.stderr).toBe(0);
+      const file = readJson<ProvidersFile>(join(dir, "providers.json"));
+      expect(file.geographies.length).toBeGreaterThan(0);
+      expect(result.stderr).not.toContain("PROVIDER_SEARCH_INSUFFICIENT");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

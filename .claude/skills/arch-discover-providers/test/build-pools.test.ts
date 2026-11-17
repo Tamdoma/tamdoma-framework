@@ -43,6 +43,8 @@ interface PageRecordEntry {
 interface ProbeEntry { http_status: number; final_url: string; fetched_title: string; probed_at: string }
 interface CitationEntry { url: string; title: string; publisher?: string; source_url: string; observed_at: string; probe: ProbeEntry }
 
+interface ChoiceRecord { choice: string; reason: string; evidence: string }
+
 interface ObsFile {
   network_id: string;
   name_topics: SourcedString[];
@@ -53,6 +55,7 @@ interface ObsFile {
   qa_geo_scopes: GeoEntry[];
   page_records: PageRecordEntry[];
   citations: CitationEntry[];
+  choices?: ChoiceRecord[];
 }
 
 interface ConfigSite { site_id: string; site_type: string; target_city: string; region?: string }
@@ -542,8 +545,12 @@ describe("page records (plan D4)", () => {
     }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/page-records\.json/, /have 12/, /need 14/] });
   });
 
-  test("topic_hub group below minimum names group plus have plus need", async () => {
-    await expectHalt((doc) => {
+  // satellite-research-counts: the 3-article/2-comparison group minimums have
+  // no source; a thin group builds and prints its count for the session.
+  test("topic_hub group below minimum builds and prints its count", async () => {
+    const dir = tempDir();
+    try {
+      const doc = validObs();
       doc.page_records.push({
         subject: "isolated sewer group", title: "Isolated Sewer Group", slug: "isolated-sewer-group",
         group: "Sewer Lines", page_kind: "topic_hub", route_key: "editorial",
@@ -554,7 +561,14 @@ describe("page records (plan D4)", () => {
         group: "Sewer Lines", page_kind: "article", route_key: "editorial",
         source_url: "https://pools.example.com/obs", observed_at: "2026-09-26"
       });
-    }, { code: "POOLS_SCHEMA_INVALID", matches: [/Sewer Lines/, /below minimum 3/, /has 1/] });
+      const result = await runBuild(doc, validConfig(), dir);
+      expect(result.code, result.stderr).toBe(0);
+      expect(result.stdout).toContain("POOLS_EVIDENCE");
+      expect(result.stdout).toMatch(/Sewer Lines/);
+      expect(result.stdout).toMatch(/1 article records? below minimum 3/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("record route_key outside default or archetypes halts", async () => {
@@ -564,26 +578,63 @@ describe("page records (plan D4)", () => {
   });
 });
 
+// satellite-research-counts: phrase patterns and the 0.05 repetition share
+// print as POOL_SMELL_EVIDENCE for the research session; only an exact
+// duplicate still halts POOL_SMELL_FAILED.
 describe("pool smell gate (plan D)", () => {
-  test("top-N slug halts POOL_SMELL_FAILED with zero writes", async () => {
-    await expectHalt((doc) => {
+  test("top-N slug builds with the pattern hit printed as evidence", async () => {
+    const dir = tempDir();
+    try {
+      const doc = validObs();
       doc.slug_pools[0].value = "top-5-leak-detection-tools";
-    }, { code: "POOL_SMELL_FAILED", matches: [/pools\/slug-pools\/service\/family_owned\.json/, /slugs/, /formulaic pattern/] });
+      const result = await runBuild(doc, validConfig(), dir);
+      expect(result.code, result.stderr).toBe(0);
+      expect(result.stdout).toContain("POOL_SMELL_EVIDENCE");
+      expect(result.stdout).toMatch(/pools\/slug-pools\/service\/family_owned\.json/);
+      expect(result.stdout).toMatch(/formulaic pattern/);
+      expect(result.stderr).not.toContain("POOL_SMELL_FAILED");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
-  test("formulaic blog_post slug halts POOL_SMELL_FAILED", async () => {
-    await expectHalt((doc) => {
+  test("formulaic blog_post slug builds with evidence printed", async () => {
+    const dir = tempDir();
+    try {
+      const doc = validObs();
       doc.slug_pools[14].value = "top-5-pipe-repair";
-    }, { code: "POOL_SMELL_FAILED", matches: [/pools\/slug-pools\/blog_post\/family_owned\.json/, /slugs/, /formulaic pattern: top-5-pipe-repair/] });
+      const result = await runBuild(doc, validConfig(), dir);
+      expect(result.code, result.stderr).toBe(0);
+      expect(result.stdout).toMatch(/formulaic pattern: top-5-pipe-repair/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
-  test("repeated five-word question prefix halts POOL_SMELL_FAILED", async () => {
-    await expectHalt((doc) => {
+  test("repeated five-word question prefix builds with the share printed as evidence", async () => {
+    const dir = tempDir();
+    try {
+      const doc = validObs();
       const prefix = "Which plumber handles emergency leak";
       for (const [index, tail] of ["repairs today", "this week", "near me", "in phoenix"].entries()) {
         doc.qa_questions[index].question = `${prefix} ${tail}?`;
       }
-    }, { code: "POOL_SMELL_FAILED", matches: [/pools\/qa-questions\.json/, /question/, /phrase repetition above threshold/] });
+      const result = await runBuild(doc, validConfig(), dir);
+      expect(result.code, result.stderr).toBe(0);
+      expect(result.stdout).toContain("POOL_SMELL_EVIDENCE");
+      expect(result.stdout).toMatch(/pools\/qa-questions\.json/);
+      expect(result.stdout).toMatch(/phrase repetition above threshold/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // Slug values dedupe earlier in checkPoolFile; question text reaches the
+  // smell gate's kept exact-duplicate branch.
+  test("an exact duplicate pool value still halts POOL_SMELL_FAILED with zero writes", async () => {
+    await expectHalt((doc) => {
+      doc.qa_questions[1].question = doc.qa_questions[0].question;
+    }, { code: "POOL_SMELL_FAILED", matches: [/duplicate pool phrase/] });
   });
 });
 
@@ -622,17 +673,30 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
     });
   });
 
-  test("error-page title and empty title reject with their reasons in one halt", async () => {
+  test("empty title rejects with its reason", async () => {
     await expectHalt((doc) => {
-      doc.citations[0].probe = probeFor(200, doc.citations[0].url, "Page Not Found");
       doc.citations[1].probe = probeFor(200, doc.citations[1].url, "");
     }, {
       code: "POOLS_SOURCE_REJECTED",
-      matches: [
-        /codes\.example\.com\/plumbing-code -> error-page:not found/,
-        /water\.example\.com\/conservation -> empty-title/
-      ]
+      matches: [/water\.example\.com\/conservation -> empty-title/]
     });
+  });
+
+  // satellite-research-counts: a 2xx citation whose fetched title carries an
+  // error-page token passes and prints the token for the research session;
+  // non-2xx status and bot-check tokens still reject.
+  test("2xx citation with an error-page title token builds with the token printed", async () => {
+    const dir = tempDir();
+    try {
+      const doc = validObs();
+      doc.citations[0].probe = probeFor(200, doc.citations[0].url, "Page Not Found");
+      const result = await runBuild(doc, validConfig(), dir);
+      expect(result.code, result.stderr).toBe(0);
+      expect(result.stdout).toMatch(/codes\.example\.com\/plumbing-code -> error-page:not found/);
+      expect(result.stderr).not.toContain("POOLS_SOURCE_REJECTED");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("session title never gates; frozen citations.json uses the fetched title", async () => {
@@ -690,6 +754,34 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// satellite-research-counts criterion 4: keep-or-rewrite decisions recorded
+// by the pool research session ride pool-observations.json; the schema accepts
+// the record (function checks only — the model's verdict itself is unproven).
+describe("research session choice records", () => {
+  test("a choices record passes the schema and the build reads it", async () => {
+    const dir = tempDir();
+    try {
+      const doc = validObs();
+      doc.choices = [{
+        choice: "keep",
+        reason: "top-N phrasing matches real SERP titles for the niche",
+        evidence: "formulaic pattern: top-5-leak-detection-tools"
+      }];
+      const result = await runBuild(doc, validConfig(), dir);
+      expect(result.code, result.stderr).toBe(0);
+      expect(result.stdout).toMatch(/decisions recorded: 1/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a choices record with a blank reason fails the schema", async () => {
+    await expectHalt((doc) => {
+      doc.choices = [{ choice: "keep", reason: "", evidence: "formulaic pattern: x" }];
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
   });
 });
 
@@ -801,7 +893,7 @@ describe("--check preflight (plan C9)", () => {
     }
   });
 
-  test("frozen formulaic value halts POOL_SMELL_FAILED with zero writes", async () => {
+  test("frozen formulaic value passes --check with the hit printed as evidence", async () => {
     const dir = tempDir();
     try {
       await buildOnce(dir);
@@ -811,10 +903,11 @@ describe("--check preflight (plan C9)", () => {
       writeFileSync(topicsPath, JSON.stringify(doc, null, 2) + "\n");
       const before = treeHash(outputDir(dir));
       const result = await check(dir);
-      expect(result.code).toBe(1);
-      expect(result.stderr).toContain("HALT: POOL_SMELL_FAILED:");
-      expect(result.stderr).toMatch(/pools\/name-topics\.json/);
-      expect(result.stderr).toMatch(/formulaic pattern: Top 5 Repairs/);
+      expect(result.code, result.stderr).toBe(0);
+      expect(result.stdout).toContain("POOL_SMELL_EVIDENCE");
+      expect(result.stdout).toMatch(/pools\/name-topics\.json/);
+      expect(result.stdout).toMatch(/formulaic pattern: Top 5 Repairs/);
+      expect(result.stderr).not.toContain("POOL_SMELL_FAILED");
       expect(treeHash(outputDir(dir))).toBe(before);
     } finally {
       rmSync(dir, { recursive: true, force: true });
