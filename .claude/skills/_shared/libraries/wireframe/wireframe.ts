@@ -202,7 +202,7 @@ const SIDECAR: Shape<Sidecar> = object({
       section_id: text,
       source_tier: oneOf(SOURCE_KINDS),
       source_name: text,
-      reason: str,
+      reason: text,
       template: text,
       read: optional(text),
       counts: optional(USABLE_COUNTS),
