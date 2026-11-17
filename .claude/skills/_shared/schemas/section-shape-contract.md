@@ -56,7 +56,7 @@ type SectionBlock =
 
 ## Required-Field Enforcement
 
-A `required_fields[]` entry on a role gates a present section on both lanes:
+A `required_fields[]` entry on a role gates a present unbound section on both lanes (sections carrying a binding check `binding.shown` instead):
 
 - **Writer lane**: content-extraction Step 3c HALTs with `SECTION_FIELD_EMPTY:<page>/<sectionId>:<role>:<field>` after the composition-override merge, and `verify-composition-coverage.js` re-checks the same rule at build time through `validateRequiredSectionFields`.
 - **Canonical lane**: sections bound through `dataSource` skip required-field validation; their gate is generation-time (`CANONICAL_VARIANT_UNKNOWN` / `CANONICAL_DATASET_EMPTY` in content-extraction Step 2.6) plus the build-time consumed-dataset check — the generated dataset file must parse to a non-empty top-level JSON array.
