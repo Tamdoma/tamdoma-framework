@@ -200,11 +200,10 @@ describe('criterion 3: removed keyword prescriptions stay removed', () => {
     expect(body.includes('### Prevention Rules'), 'section still holds its own rules').toBe(false);
   });
 
-  test('criterion 3: e-commerce meta planning lists the IA keyword and drops the old formats', () => {
+  test('criterion 3: e-commerce meta planning takes the read query as its keyword and drops the old formats', () => {
     const md: string = read(META_FILE);
     expect(md.includes('Shop [category]'), 'old CATEGORY format Shop [category] present').toBe(false);
     expect(md.includes('Find the best [product type]'), 'old BUYING_GUIDE format Find the best [product type] present').toBe(false);
-    expect(sectionBody(md, 'Input').includes('ia_keyword'), 'Input lists no ia_keyword').toBe(true);
-    expect(md.includes('targeted/apply-change'), 'no route back to the IA targeted route').toBe(true);
+    expect(md.includes('evidence.read.query'), 'Target Keyword does not come from the page brief read query').toBe(true);
   });
 });
