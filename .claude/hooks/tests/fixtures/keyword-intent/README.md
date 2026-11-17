@@ -2,23 +2,32 @@
 
 One real `arch-create-ia` e-commerce session (leaf keyword-intent, criterion 1). `keyword-intent.test.ts` replays it offline.
 
+## Inputs
+
+The same staging as the ia-spine `--case ecommerce` recording:
+
+- `fixtures/ia-spine/ecommerce/business/` at `.spec/shared/business/`.
+- `fixtures/ia-spine/phrases/ecommerce/run/phrases.yaml` at the keywords deliverable. Its `homepage.term` is the head term the test checks.
+- `fixtures/ia-spine/reads/ecommerce/run/` (`reads-plan.yaml`, `reads/`, `report.yaml`) at the competition deliverable folder.
+
 ## Files
 
-- `catalog.md`: synthetic business info (no client), seeded verbatim at `.spec/shared/business/business/info.md`. Its frontmatter `head_term` is what the test checks.
-- `handoff.json`: the handoff sent verbatim (route `ecommerce`, mode `direct`, workspace `website`).
-- `meta.json`: framework revision, date, Claude version, launch command, cwd, models, session id, transcript paths, cost.
+- `handoff.json`: the handoff the resolver drafted for the `ecommerce-website` blueprint, phase `information-architecture`, route `ecommerce`. The consumer path is replaced by `<consumer>`.
+- `meta.json`: capture command, `framework_revision` (the archived HEAD), UTC date, claude version, parent and child pins, session id, model usage, cost, wall time, `launch_command` (`--model claude-opus-5-5 --effort medium` for the parent), `transcript_path` (parent and child, home shown as `~`) and `deliverable_paths`.
 - `result.json`: the `claude -p --output-format json` stdout.
-- `transcript-child.jsonl`: the forked arch-create-ia child transcript.
-- `output/`: the IA deliverable (`ia.md`) and its navigation companion, byte for byte as the session wrote them, plus the log when written. Never hand-patched. The handoff's `log_path` is dated (`2026-11-14-keyword-intent.md`) because `validate-spec-path.ts` refuses undated log names (logs need `[YYYY-MM-DD]-[task].md`).
+- `transcript-child.jsonl`: the forked `arch-create-ia` child transcript.
+- `output/`: the IA document (`ia.md`, the session's `[project].md` saved under a fixed name), `navigation.md`, `page-plan.yaml` and the execution log `log.md`, byte for byte as the session wrote them. Never hand-patched.
 
 ## Capture
 
-1. Commit every instruction change. Archive the committed HEAD into `.temp/keyword-intent/consumer` under the main checkout (`git archive HEAD -- . ':!issues' | tar -x`), rewrite the SKILL.md `inject-context.ts` path to the consumer, `git init`, `bun install --frozen-lockfile`.
-2. Delete `.claude/hooks/tests/keyword-intent.test.ts` and this folder from the consumer so the session cannot read the expectations.
-3. Seed `.spec` from `.claude/workflow/.spec-template`, `.spec/config.md` and both state files in direct mode with `workspace: website`, the catalog and the handoff. On a re-record, give the handoff a dated `log_path` so the log is written.
-4. Free checks: `bun .claude/hooks/scripts/validate-handoff.ts arch-create-ia <handoff>` prints `VALID`; `inject-context.ts arch-create-ia <handoff> --page 1..3` exit 0.
-5. Launch the command in `meta.json` `launch_command` (paid; needs operator approval). Unset the variables in `meta.json` `env_unset` so the skill's own model pin holds.
+From a clean committed worktree. One paid session, so it needs a run grant.
+
+```bash
+bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-ia.ts --keyword-intent [--evidence-root <dir>]
+```
+
+The driver archives HEAD into a consumer without the ia-spine and keyword-intent fixtures or their tests, stages the inputs above, drafts the handoff through the resolver, checks it with `validate-handoff.ts`, and runs one session. It replaces every recorded file here and keeps this README. Free checks before a launch: `validate-handoff.ts` and `inject-context.ts arch-create-ia <handoff> --page 1..10`.
 
 ## Re-record trigger
 
-Any change to `arch-create-ia/SKILL.md`, a file the e-commerce route loads (`kit/contracts.md`, `kit/quickref.md`, `kit/process-ecommerce.md`, `kit/architecture-template-ecommerce.md`, the ECOMMERCE subroutines and their libraries), or `catalog.md`.
+Any change to `arch-create-ia` SKILL.md, subroutines, kit, libraries or scripts, the keyword settings `merge_bands`, the e-commerce business folder, the recorded e-commerce phrases or reads, or the skill's model pin.
