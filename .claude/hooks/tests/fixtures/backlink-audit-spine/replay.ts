@@ -292,25 +292,6 @@ export function seedRun(workspaceRoot: string): { runRoot: string; manifestPath:
   return seedRunAt(workspaceRoot, RECORDING_ROOT, SITE, RUN_ID);
 }
 
-/** The recorded validator sessions predate the `sourcing_calls` result
- *  contract; overlay stamps one valid entry so the completion gate reads a
- *  current-shape record. Captures are never edited (verify-analysis-completion
- *  does the same). */
-const SOURCING_RESULT = /^analysis\/source-citation-(team|client)\.json$/;
-const SOURCING_CALL_ENTRY: Record<string, string> = {
-  claim: "percentage-range claim in report",
-  call: "supported",
-  reason: "resolver-backed citation present",
-  evidence: "[ahrefs-anchor-study-2020-04-03] resolves",
-};
-
-const stampSourcingCalls = (rel: string, text: string): string => {
-  if (!SOURCING_RESULT.test(rel)) return text;
-  const data = JSON.parse(text) as Record<string, unknown>;
-  if (data.sourcing_calls === undefined) data.sourcing_calls = [SOURCING_CALL_ENTRY];
-  return `${JSON.stringify(data, null, 2)}\n`;
-};
-
 /** Overlay one recorded agent-written output into the live run root. */
 export function overlayOutput(
   runRoot: string,
@@ -321,8 +302,7 @@ export function overlayOutput(
   const src = path.join(recordingRoot, "output", rel);
   const dest = path.join(runRoot, rel);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  const text = restoreConsumerPaths(fs.readFileSync(src, "utf8"), workspaceRoot);
-  fs.writeFileSync(dest, stampSourcingCalls(rel, text));
+  fs.writeFileSync(dest, restoreConsumerPaths(fs.readFileSync(src, "utf8"), workspaceRoot));
 }
 
 /** Overlay every recorded agent-written output (never the deterministic set). */

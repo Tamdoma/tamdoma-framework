@@ -92,7 +92,9 @@ for (const side of SIDES) {
     const record = data as Record<string, unknown>;
     const keys = Object.keys(record).sort();
     if (keys.join(",") !== RESULT_KEYS.join(",")) {
-      fail("invalid", rel, ` (keys: ${keys.join(",")})`);
+      const missing = RESULT_KEYS.filter((k) => !keys.includes(k));
+      const detail = missing.length > 0 ? `, missing: ${missing.join(",")}` : "";
+      fail("invalid", rel, ` (keys: ${keys.join(",")}${detail})`);
       continue;
     }
     if (record.report !== `report-${side}.md`) {
