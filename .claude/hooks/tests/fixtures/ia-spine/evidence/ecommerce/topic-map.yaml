@@ -1,0 +1,15 @@
+# Hand-written topic map on the recorded e-commerce digests (stands in for the page unit's model mapping).
+topics:
+  - read: united-states--sencha-green-tea
+    topic: country of origin
+    heading_ids: [5eb444dc41bada4e.2, 28b540d88fe6a39a.3, 8fafe839d24f2912.2, 52c9bdf720979813.4]
+  - read: united-states--sencha-green-tea
+    topic: brewing
+    heading_ids: [b74ecc3d73ed1b24.2, b74ecc3d73ed1b24.7, 9e3ce2cebeba5ae8.8, 52c9bdf720979813.7]
+  - read: united-states--sencha-green-tea
+    topic: caffeine
+    heading_ids: [b74ecc3d73ed1b24.8]
+  - read: united-states--sencha-green-tea
+    topic: iced sencha
+    service: Green Tea
+    heading_ids: [b74ecc3d73ed1b24.12]

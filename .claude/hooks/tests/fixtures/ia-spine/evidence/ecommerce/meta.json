@@ -1,0 +1,11 @@
+{
+  "command": "akrogon run-check --name rec-ecommerce -- bun --env-file=<framework repo .env> integrations/_runner.ts dataforseo content-parsing --input <evidence>/content-parsing-tasks.json --out <evidence> --max-cost 0.05",
+  "source_revision": "a99fe9829b",
+  "recorded_at": "2026-11-17T07:17:36.308Z",
+  "requests": 13,
+  "spent": 0.00165,
+  "manifests": [
+    "manifest-20261117T071736.308-56b94977.json"
+  ],
+  "check_log": "implementation/check-rec-ecommerce-1794900077101-3700164.log"
+}

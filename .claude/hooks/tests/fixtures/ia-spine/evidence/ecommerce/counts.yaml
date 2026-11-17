@@ -1,0 +1,35 @@
+reads:
+  - read: united-states--sencha-green-tea
+    topics:
+      - topic: country of origin
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 0
+        page2_with: 4
+        punished: true
+        inconclusive: false
+        not_offered: false
+      - topic: brewing
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 2
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: caffeine
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: iced sencha
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false

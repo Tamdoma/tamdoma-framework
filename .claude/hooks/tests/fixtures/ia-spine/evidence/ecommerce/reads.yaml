@@ -1,0 +1,5 @@
+reads:
+  - read: united-states--sencha-green-tea
+    usable_page1: 5
+    usable_page2: 5
+    thin: false
