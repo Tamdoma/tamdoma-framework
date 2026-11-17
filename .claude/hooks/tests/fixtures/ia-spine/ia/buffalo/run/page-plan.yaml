@@ -1,618 +1,690 @@
 routes:
-- route: /
-  page_role: home
-  pages:
-  - home
-  reads:
-  - buffalo-new-york-united-states--pest-control
-- route: /locations
-  page_role: hub
-- route: /locations/buffalo-ny
-  page_role: gbp_landing_page
-  pages:
-  - city/buffalo
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  offices:
-  - office: buffalo-ny
-    office_type: plb
-  locks: []
-- route: /locations/buffalo-ny/alden
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Alden
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/amherst
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Amherst
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/cheektowaga
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Cheektowaga
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/clarence
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Clarence
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/depew
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Depew
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/east-aurora
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: East Aurora
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/eden
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Eden
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/hamburg
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Hamburg
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/kaisertown
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Kaisertown
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/kenmore
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Kenmore
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/lackawanna
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Lackawanna
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/lancaster
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Lancaster
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/north-buffalo
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: North Buffalo
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/orchard-park
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Orchard Park
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/west-seneca
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: West Seneca
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/buffalo-ny/williamsville
-  page_role: geo_area
-  reads:
-  - buffalo-new-york-united-states--pest-control
-  office: buffalo-ny
-  area: Williamsville
-  parent:
-    route: /locations/buffalo-ny
-- route: /locations/niagara-falls-ny
-  page_role: gbp_landing_page
-  pages:
-  - city/niagara-falls
-  reads:
-  - niagara-falls-new-york-united-states--pest-control
-  offices:
-  - office: niagara-falls-ny
-    office_type: plb
-  locks: []
-- route: /locations/niagara-falls-ny/grand-island
-  page_role: geo_area
-  reads:
-  - niagara-falls-new-york-united-states--pest-control
-  office: niagara-falls-ny
-  area: Grand Island
-  parent:
-    route: /locations/niagara-falls-ny
-- route: /locations/niagara-falls-ny/lewiston
-  page_role: geo_area
-  reads:
-  - niagara-falls-new-york-united-states--pest-control
-  office: niagara-falls-ny
-  area: Lewiston
-  parent:
-    route: /locations/niagara-falls-ny
-- route: /locations/niagara-falls-ny/tonawanda
-  page_role: geo_area
-  reads:
-  - niagara-falls-new-york-united-states--pest-control
-  office: niagara-falls-ny
-  area: Tonawanda
-  parent:
-    route: /locations/niagara-falls-ny
-- route: /locations/niagara-falls-ny/youngstown
-  page_role: geo_area
-  reads:
-  - niagara-falls-new-york-united-states--pest-control
-  office: niagara-falls-ny
-  area: Youngstown
-  parent:
-    route: /locations/niagara-falls-ny
-- route: /locations/sanborn-ny
-  page_role: gbp_landing_page
-  pages:
-  - city/sanborn
-  reads:
-  - sanborn-new-york-united-states--pest-control
-  offices:
-  - office: sanborn-ny
-    office_type: sab
-  locks:
-  - Service establishment
-- route: /locations/sanborn-ny/east-amherst
-  page_role: geo_area
-  reads:
-  - sanborn-new-york-united-states--pest-control
-  office: sanborn-ny
-  area: East Amherst
-  parent:
-    route: /locations/sanborn-ny
-- route: /locations/sanborn-ny/gasport
-  page_role: geo_area
-  reads:
-  - sanborn-new-york-united-states--pest-control
-  office: sanborn-ny
-  area: Gasport
-  parent:
-    route: /locations/sanborn-ny
-- route: /locations/sanborn-ny/getzville
-  page_role: geo_area
-  reads:
-  - sanborn-new-york-united-states--pest-control
-  office: sanborn-ny
-  area: Getzville
-  parent:
-    route: /locations/sanborn-ny
-- route: /locations/sanborn-ny/lockport
-  page_role: geo_area
-  reads:
-  - sanborn-new-york-united-states--pest-control
-  office: sanborn-ny
-  area: Lockport
-  parent:
-    route: /locations/sanborn-ny
-- route: /locations/sanborn-ny/wheatfield
-  page_role: geo_area
-  reads:
-  - sanborn-new-york-united-states--pest-control
-  office: sanborn-ny
-  area: Wheatfield
-  parent:
-    route: /locations/sanborn-ny
-- route: /services
-  page_role: hub
-- route: /bed-bugs
-  page_role: service
-  pages:
-  - service/bed-bugs
-  services:
-  - bed-bugs
-  reads:
-  - buffalo-new-york-united-states--bed-bug-exterminator
-- route: /bed-bugs/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/bed-bugs
-  services:
-  - bed-bugs
-  reads:
-  - buffalo-new-york-united-states--bed-bug-exterminator
-- route: /bed-bugs/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/bed-bugs
-  services:
-  - bed-bugs
-  reads:
-  - niagara-falls-new-york-united-states--bed-bug-exterminator
-- route: /bed-bugs/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/bed-bugs
-  services:
-  - bed-bugs
-  reads:
-  - sanborn-new-york-united-states--bed-bug-exterminator
-- route: /rodents
-  page_role: service
-  pages:
-  - service/rodents
-  services:
-  - rodents
-  reads:
-  - buffalo-new-york-united-states--rodent-exterminator
-- route: /rodents/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/rodents
-  services:
-  - rodents
-  reads:
-  - buffalo-new-york-united-states--rodent-exterminator
-- route: /rodents/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/rodents
-  services:
-  - rodents
-  reads:
-  - niagara-falls-new-york-united-states--rodent-control-near-me
-- route: /rodents/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/rodents
-  services:
-  - rodents
-  reads:
-  - sanborn-new-york-united-states--rodent-control-near-me
-- route: /ants
-  page_role: service
-  pages:
-  - service/ants
-  services:
-  - ants
-  reads:
-  - buffalo-new-york-united-states--ant-exterminator
-- route: /ants/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/ants
-  services:
-  - ants
-  reads:
-  - buffalo-new-york-united-states--ant-exterminator
-- route: /ants/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/ants
-  services:
-  - ants
-  reads:
-  - niagara-falls-new-york-united-states--ant-exterminator-near-me
-- route: /ants/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/ants
-  services:
-  - ants
-  reads:
-  - sanborn-new-york-united-states--ant-exterminator-near-me
-- route: /bees
-  page_role: service
-  pages:
-  - service/bees
-  services:
-  - bees
-  reads:
-  - buffalo-new-york-united-states--bee-removal-near-me
-- route: /bees/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/bees
-  services:
-  - bees
-  reads:
-  - buffalo-new-york-united-states--bee-removal-near-me
-- route: /bees/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/bees
-  services:
-  - bees
-  reads:
-  - niagara-falls-new-york-united-states--bee-removal-near-me
-- route: /bees/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/bees
-  services:
-  - bees
-  reads:
-  - sanborn-new-york-united-states--bee-removal-near-me
-- route: /cockroaches
-  page_role: service
-  pages:
-  - service/cockroaches
-  services:
-  - cockroaches
-  reads:
-  - buffalo-new-york-united-states--cockroach-exterminator
-- route: /cockroaches/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/cockroaches
-  services:
-  - cockroaches
-  reads:
-  - buffalo-new-york-united-states--cockroach-exterminator
-- route: /cockroaches/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/cockroaches
-  services:
-  - cockroaches
-  reads:
-  - niagara-falls-new-york-united-states--cockroach-exterminator
-- route: /cockroaches/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/cockroaches
-  services:
-  - cockroaches
-  reads:
-  - sanborn-new-york-united-states--cockroach-exterminator
-- route: /wasps
-  page_role: service
-  pages:
-  - service/wasps
-  services:
-  - wasps
-  reads:
-  - buffalo-new-york-united-states--wasp-exterminator
-- route: /wasps/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/wasps
-  services:
-  - wasps
-  reads:
-  - buffalo-new-york-united-states--wasp-exterminator
-- route: /wasps/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/wasps
-  services:
-  - wasps
-  reads:
-  - niagara-falls-new-york-united-states--wasp-exterminator
-- route: /wasps/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/wasps
-  services:
-  - wasps
-  reads:
-  - sanborn-new-york-united-states--wasp-exterminator-near-me
-- route: /mice
-  page_role: service
-  pages:
-  - service/mice
-  services:
-  - mice
-  reads:
-  - buffalo-new-york-united-states--mouse-exterminator-near-me
-- route: /mice/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/mice
-  services:
-  - mice
-  reads:
-  - buffalo-new-york-united-states--mouse-exterminator-near-me
-- route: /mice/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/mice
-  services:
-  - mice
-  reads:
-  - niagara-falls-new-york-united-states--mouse-exterminator-near-me
-- route: /mice/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/mice
-  services:
-  - mice
-  reads:
-  - sanborn-new-york-united-states--mouse-exterminator-near-me
-- route: /mosquitoes
-  page_role: service
-  pages:
-  - service/mosquitoes
-  services:
-  - mosquitoes
-  reads:
-  - buffalo-new-york-united-states--mosquito-control-near-me
-- route: /mosquitoes/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/mosquitoes
-  services:
-  - mosquitoes
-  reads:
-  - buffalo-new-york-united-states--mosquito-control-near-me
-- route: /mosquitoes/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/mosquitoes
-  services:
-  - mosquitoes
-  reads:
-  - niagara-falls-new-york-united-states--mosquito-control-near-me
-- route: /mosquitoes/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/mosquitoes
-  services:
-  - mosquitoes
-  reads:
-  - sanborn-new-york-united-states--mosquito-control-near-me
-- route: /rats
-  page_role: service
-  pages:
-  - service/rats
-  services:
-  - rats
-  reads:
-  - buffalo-new-york-united-states--rat-exterminator
-- route: /rats/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/rats
-  services:
-  - rats
-  reads:
-  - buffalo-new-york-united-states--rat-exterminator
-- route: /rats/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/rats
-  services:
-  - rats
-  reads:
-  - niagara-falls-new-york-united-states--rat-exterminator
-- route: /rats/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/rats
-  services:
-  - rats
-  reads:
-  - sanborn-new-york-united-states--rat-exterminator
-- route: /fleas
-  page_role: service
-  pages:
-  - service/fleas
-  services:
-  - fleas
-  reads:
-  - buffalo-new-york-united-states--flea-exterminator
-- route: /fleas/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/fleas
-  services:
-  - fleas
-  reads:
-  - buffalo-new-york-united-states--flea-exterminator
-- route: /fleas/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/fleas
-  services:
-  - fleas
-  reads:
-  - niagara-falls-new-york-united-states--flea-exterminator
-- route: /fleas/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/fleas
-  services:
-  - fleas
-  reads:
-  - sanborn-new-york-united-states--flea-exterminator
-- route: /flies
-  page_role: service
-  pages:
-  - service/flies
-  services:
-  - flies
-- route: /flies/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/flies
-  services:
-  - flies
-- route: /flies/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/flies
-  services:
-  - flies
-- route: /flies/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/flies
-  services:
-  - flies
-- route: /ticks
-  page_role: service
-  pages:
-  - service/ticks
-  services:
-  - ticks
-- route: /ticks/buffalo-ny
-  page_role: city_service
-  pages:
-  - city/buffalo/ticks
-  services:
-  - ticks
-- route: /ticks/niagara-falls-ny
-  page_role: city_service
-  pages:
-  - city/niagara-falls/ticks
-  services:
-  - ticks
-- route: /ticks/sanborn-ny
-  page_role: city_service
-  pages:
-  - city/sanborn/ticks
-  services:
-  - ticks
-- route: /about
-  page_role: trust_credentials_page
-- route: /contact
-  page_role: utility
-- route: /privacy
-  page_role: utility
-- route: /terms
-  page_role: utility
+  - route: /
+    page_role: home
+    pages:
+      - home
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations
+    page_role: hub
+  - route: /locations/buffalo-ny
+    page_role: gbp_landing_page
+    pages:
+      - city/buffalo
+    offices:
+      - office: buffalo-ny
+        office_type: plb
+    locks: []
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/alden
+    page_role: geo_area
+    office: buffalo-ny
+    area: Alden
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/amherst
+    page_role: geo_area
+    office: buffalo-ny
+    area: Amherst
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/cheektowaga
+    page_role: geo_area
+    office: buffalo-ny
+    area: Cheektowaga
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/clarence
+    page_role: geo_area
+    office: buffalo-ny
+    area: Clarence
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/depew
+    page_role: geo_area
+    office: buffalo-ny
+    area: Depew
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/east-aurora
+    page_role: geo_area
+    office: buffalo-ny
+    area: East Aurora
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/eden
+    page_role: geo_area
+    office: buffalo-ny
+    area: Eden
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/hamburg
+    page_role: geo_area
+    office: buffalo-ny
+    area: Hamburg
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/kaisertown
+    page_role: geo_area
+    office: buffalo-ny
+    area: Kaisertown
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/kenmore
+    page_role: geo_area
+    office: buffalo-ny
+    area: Kenmore
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/lackawanna
+    page_role: geo_area
+    office: buffalo-ny
+    area: Lackawanna
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/lancaster
+    page_role: geo_area
+    office: buffalo-ny
+    area: Lancaster
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/north-buffalo
+    page_role: geo_area
+    office: buffalo-ny
+    area: North Buffalo
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/orchard-park
+    page_role: geo_area
+    office: buffalo-ny
+    area: Orchard Park
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/west-seneca
+    page_role: geo_area
+    office: buffalo-ny
+    area: West Seneca
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/williamsville
+    page_role: geo_area
+    office: buffalo-ny
+    area: Williamsville
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/niagara-falls-ny
+    page_role: gbp_landing_page
+    pages:
+      - city/niagara-falls
+    offices:
+      - office: niagara-falls-ny
+        office_type: plb
+    locks: []
+    reads:
+      - niagara-falls-new-york-united-states--pest-control
+  - route: /locations/niagara-falls-ny/grand-island
+    page_role: geo_area
+    office: niagara-falls-ny
+    area: Grand Island
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--pest-control
+  - route: /locations/niagara-falls-ny/lewiston
+    page_role: geo_area
+    office: niagara-falls-ny
+    area: Lewiston
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--pest-control
+  - route: /locations/niagara-falls-ny/tonawanda
+    page_role: geo_area
+    office: niagara-falls-ny
+    area: Tonawanda
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--pest-control
+  - route: /locations/niagara-falls-ny/youngstown
+    page_role: geo_area
+    office: niagara-falls-ny
+    area: Youngstown
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--pest-control
+  - route: /locations/sanborn-ny
+    page_role: gbp_landing_page
+    pages:
+      - city/sanborn
+    offices:
+      - office: sanborn-ny
+        office_type: sab
+    locks:
+      - Service establishment
+    reads:
+      - sanborn-new-york-united-states--pest-control
+  - route: /locations/sanborn-ny/east-amherst
+    page_role: geo_area
+    office: sanborn-ny
+    area: East Amherst
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--pest-control
+  - route: /locations/sanborn-ny/gasport
+    page_role: geo_area
+    office: sanborn-ny
+    area: Gasport
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--pest-control
+  - route: /locations/sanborn-ny/getzville
+    page_role: geo_area
+    office: sanborn-ny
+    area: Getzville
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--pest-control
+  - route: /locations/sanborn-ny/lockport
+    page_role: geo_area
+    office: sanborn-ny
+    area: Lockport
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--pest-control
+  - route: /locations/sanborn-ny/wheatfield
+    page_role: geo_area
+    office: sanborn-ny
+    area: Wheatfield
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--pest-control
+  - route: /services
+    page_role: hub
+  - route: /bed-bugs
+    page_role: service
+    pages:
+      - service/bed-bugs
+    services:
+      - bed-bugs
+    reads:
+      - buffalo-new-york-united-states--bed-bug-exterminator
+  - route: /bed-bugs/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/bed-bugs
+    services:
+      - bed-bugs
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--bed-bug-exterminator
+  - route: /bed-bugs/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/bed-bugs
+    services:
+      - bed-bugs
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--bed-bug-exterminator
+  - route: /bed-bugs/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/bed-bugs
+    services:
+      - bed-bugs
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--bed-bug-exterminator
+  - route: /rodents
+    page_role: service
+    pages:
+      - service/rodents
+    services:
+      - rodents
+    reads:
+      - buffalo-new-york-united-states--rodent-exterminator
+  - route: /rodents/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/rodents
+    services:
+      - rodents
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--rodent-exterminator
+  - route: /rodents/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/rodents
+    services:
+      - rodents
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--rodent-control-near-me
+  - route: /rodents/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/rodents
+    services:
+      - rodents
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--rodent-control-near-me
+  - route: /ants
+    page_role: service
+    pages:
+      - service/ants
+    services:
+      - ants
+    reads:
+      - buffalo-new-york-united-states--ant-exterminator
+  - route: /ants/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/ants
+    services:
+      - ants
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--ant-exterminator
+  - route: /ants/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/ants
+    services:
+      - ants
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--ant-exterminator-near-me
+  - route: /ants/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/ants
+    services:
+      - ants
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--ant-exterminator-near-me
+  - route: /bees
+    page_role: service
+    pages:
+      - service/bees
+    services:
+      - bees
+    reads:
+      - buffalo-new-york-united-states--bee-removal-near-me
+  - route: /bees/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/bees
+    services:
+      - bees
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--bee-removal-near-me
+  - route: /bees/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/bees
+    services:
+      - bees
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--bee-removal-near-me
+  - route: /bees/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/bees
+    services:
+      - bees
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--bee-removal-near-me
+  - route: /cockroaches
+    page_role: service
+    pages:
+      - service/cockroaches
+    services:
+      - cockroaches
+    reads:
+      - buffalo-new-york-united-states--cockroach-exterminator
+  - route: /cockroaches/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/cockroaches
+    services:
+      - cockroaches
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--cockroach-exterminator
+  - route: /cockroaches/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/cockroaches
+    services:
+      - cockroaches
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--cockroach-exterminator
+  - route: /cockroaches/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/cockroaches
+    services:
+      - cockroaches
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--cockroach-exterminator
+  - route: /wasps
+    page_role: service
+    pages:
+      - service/wasps
+    services:
+      - wasps
+    reads:
+      - buffalo-new-york-united-states--wasp-exterminator
+  - route: /wasps/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/wasps
+    services:
+      - wasps
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--wasp-exterminator
+  - route: /wasps/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/wasps
+    services:
+      - wasps
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--wasp-exterminator
+  - route: /wasps/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/wasps
+    services:
+      - wasps
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--wasp-exterminator-near-me
+  - route: /mice
+    page_role: service
+    pages:
+      - service/mice
+    services:
+      - mice
+    reads:
+      - buffalo-new-york-united-states--mouse-exterminator-near-me
+  - route: /mice/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/mice
+    services:
+      - mice
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--mouse-exterminator-near-me
+  - route: /mice/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/mice
+    services:
+      - mice
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--mouse-exterminator-near-me
+  - route: /mice/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/mice
+    services:
+      - mice
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--mouse-exterminator-near-me
+  - route: /mosquitoes
+    page_role: service
+    pages:
+      - service/mosquitoes
+    services:
+      - mosquitoes
+    reads:
+      - buffalo-new-york-united-states--mosquito-control-near-me
+  - route: /mosquitoes/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/mosquitoes
+    services:
+      - mosquitoes
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--mosquito-control-near-me
+  - route: /mosquitoes/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/mosquitoes
+    services:
+      - mosquitoes
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--mosquito-control-near-me
+  - route: /mosquitoes/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/mosquitoes
+    services:
+      - mosquitoes
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--mosquito-control-near-me
+  - route: /rats
+    page_role: service
+    pages:
+      - service/rats
+    services:
+      - rats
+    reads:
+      - buffalo-new-york-united-states--rat-exterminator
+  - route: /rats/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/rats
+    services:
+      - rats
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--rat-exterminator
+  - route: /rats/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/rats
+    services:
+      - rats
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--rat-exterminator
+  - route: /rats/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/rats
+    services:
+      - rats
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--rat-exterminator
+  - route: /fleas
+    page_role: service
+    pages:
+      - service/fleas
+    services:
+      - fleas
+    reads:
+      - buffalo-new-york-united-states--flea-exterminator
+  - route: /fleas/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/fleas
+    services:
+      - fleas
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--flea-exterminator
+  - route: /fleas/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/fleas
+    services:
+      - fleas
+    parent:
+      route: /locations/niagara-falls-ny
+    reads:
+      - niagara-falls-new-york-united-states--flea-exterminator
+  - route: /fleas/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/fleas
+    services:
+      - fleas
+    parent:
+      route: /locations/sanborn-ny
+    reads:
+      - sanborn-new-york-united-states--flea-exterminator
+  - route: /flies
+    page_role: service
+    pages:
+      - service/flies
+    services:
+      - flies
+  - route: /flies/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/flies
+    services:
+      - flies
+    parent:
+      route: /locations/buffalo-ny
+  - route: /flies/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/flies
+    services:
+      - flies
+    parent:
+      route: /locations/niagara-falls-ny
+  - route: /flies/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/flies
+    services:
+      - flies
+    parent:
+      route: /locations/sanborn-ny
+  - route: /ticks
+    page_role: service
+    pages:
+      - service/ticks
+    services:
+      - ticks
+  - route: /ticks/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/ticks
+    services:
+      - ticks
+    parent:
+      route: /locations/buffalo-ny
+  - route: /ticks/niagara-falls-ny
+    page_role: city_service
+    pages:
+      - city/niagara-falls/ticks
+    services:
+      - ticks
+    parent:
+      route: /locations/niagara-falls-ny
+  - route: /ticks/sanborn-ny
+    page_role: city_service
+    pages:
+      - city/sanborn/ticks
+    services:
+      - ticks
+    parent:
+      route: /locations/sanborn-ny
+  - route: /about
+    page_role: utility
+  - route: /contact
+    page_role: utility
+  - route: /privacy
+    page_role: utility
+  - route: /terms
+    page_role: utility

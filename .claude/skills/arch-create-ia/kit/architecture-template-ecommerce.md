@@ -53,26 +53,6 @@ project: [project-name]
 └── 📄 Terms of Service | /terms | SECONDARY | SECONDARY | -
 ```
 
-## Page Summary
-
-| Template Type | Count | Pages |
-|--------------|-------|-------|
-| CUSTOM | [n] | [list] |
-| PRODUCT | [n] | [list] |
-| CATEGORY | [n] | [list] |
-| COLLECTION | [n] | [list] |
-| BUYING-GUIDE | [n] | [list] |
-| COMPARISON | [n] | [list] |
-| FUNCTIONAL | [n] | [list] |
-| SECONDARY | [n] | [list] |
-| **Total** | **[n]** | |
-
-## Page Details
-
-| Page | URL | Sections |
-|------|-----|----------|
-| [Page] | [/url] | [sections] |
-
 ## Catalog Taxonomy
 
 | Department | Categories | Product Count |

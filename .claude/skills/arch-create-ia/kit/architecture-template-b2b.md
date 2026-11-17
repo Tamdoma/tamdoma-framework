@@ -41,23 +41,6 @@ project: [project-name]
 └── 📄 Terms of Service | /terms | SECONDARY | SECONDARY | -
 ```
 
-## Page Summary
-
-| Template Type | Count | Pages |
-|--------------|-------|-------|
-| CUSTOM | [n] | [list] |
-| SOLUTION | [n] | [list] |
-| INDUSTRY | [n] | [list] |
-| RESOURCE | [n] | [list] |
-| SECONDARY | [n] | [list] |
-| **Total** | **[n]** | |
-
-## Page Details
-
-| Page | URL | Sections |
-|------|-----|----------|
-| [Page] | [/url] | [sections] |
-
 ## Content Hub Map
 
 Written only when `mapping/content-hub` returns at least one article. The hub row and its article rows then join the tree.

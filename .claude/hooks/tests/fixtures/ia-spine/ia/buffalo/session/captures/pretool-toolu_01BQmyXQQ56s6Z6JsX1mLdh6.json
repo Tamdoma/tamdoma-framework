@@ -1,0 +1,17 @@
+{
+  "session_id": "9fa8f605-045a-4e12-a552-3bd41b8c293f",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-520f7500-run-DJQCIe-ia-spine-ia-yEOvcb-ia-buffalo-consumer/9fa8f605-045a-4e12-a552-3bd41b8c293f.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "152e1298-00eb-4bc1-b27a-fef1657fe458",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-create-ia",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/information-architecture.json"
+  },
+  "tool_use_id": "toolu_01BQmyXQQ56s6Z6JsX1mLdh6"
+}

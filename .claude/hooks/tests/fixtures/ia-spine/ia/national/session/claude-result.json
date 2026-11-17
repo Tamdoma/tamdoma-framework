@@ -1,15 +1,15 @@
 {
-  "duration_api_ms": 272469,
+  "duration_api_ms": 171102,
   "stop_reason": "end_turn",
-  "session_id": "1cda351f-103f-448b-870b-74dee3ac22da",
-  "total_cost_usd": 1.9619757999999996,
+  "session_id": "5693e599-74b4-4e9b-bed5-e41165d0c909",
+  "total_cost_usd": 1.3981694,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 21116,
-    "cache_read_input_tokens": 46083,
-    "output_tokens": 188,
+    "cache_creation_input_tokens": 22360,
+    "cache_read_input_tokens": 44835,
+    "output_tokens": 210,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 22
     },
     "server_tool_use": {
       "web_search_requests": 0,
@@ -17,15 +17,15 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 21116,
+      "ephemeral_1h_input_tokens": 22360,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 84,
-        "cache_read_input_tokens": 33496,
+        "output_tokens": 106,
+        "cache_read_input_tokens": 33494,
         "cache_creation_input_tokens": 207,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
@@ -39,17 +39,17 @@
   },
   "modelUsage": {
     "claude-opus-5-5": {
-      "inputTokens": 59,
-      "outputTokens": 25730,
-      "cacheReadInputTokens": 3064184,
-      "cacheCreationInputTokens": 154191,
+      "inputTokens": 31,
+      "outputTokens": 17211,
+      "cacheReadInputTokens": 1355177,
+      "cacheCreationInputTokens": 143142,
       "webSearchRequests": 0,
-      "costUSD": 1.9619757999999996,
+      "costUSD": 1.3981694,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 10907,
-      "cacheCreationEphemeral5mInputTokens": 133075,
-      "cacheCreationEphemeral1hInputTokens": 21116,
+      "thinkingTokens": 7787,
+      "cacheCreationEphemeral5mInputTokens": 120782,
+      "cacheCreationEphemeral1hInputTokens": 22360,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
       "costBasis": "list"
@@ -88,14 +88,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "I ran `arch-create-ia` on the information architecture handoff and it finished. I haven't opened its outputs. The run log is at `/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-national.md`.",
-  "ttft_ms": 3056,
+  "result": "I ran `arch-create-ia` on the handoff and it reported `DONE`. I didn't open the output or check it. The log is at `/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-national.md`.",
+  "ttft_ms": 2942,
   "type": "result",
-  "duration_ms": 281299,
-  "uuid": "704741ee-e1ea-4661-9973-ff20316e5537",
-  "ttft_stream_ms": 2419,
-  "time_to_request_ms": 86,
-  "first_content_frame_ms": 2419,
+  "duration_ms": 178649,
+  "uuid": "5687d5fb-fe0e-432d-be56-8e9278e0d8d7",
+  "ttft_stream_ms": 2254,
+  "time_to_request_ms": 92,
+  "first_content_frame_ms": 2254,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-11-25T10:02:54.606Z"

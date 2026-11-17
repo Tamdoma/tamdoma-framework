@@ -97,6 +97,13 @@ describe('criterion 1: recorded arch-create-ia e-commerce run', () => {
     expect(phrases().homepage.term.length).toBeGreaterThan(0);
   });
 
+  test('ia-page-detail-drop criterion 4: the recording ran on the IA skill without Page Summary, Page Details or page sections', () => {
+    const output: string = read(path.join(REC, 'output', 'ia.md'));
+    expect(output, 'recorded IA document').not.toMatch(/^#{2,4}\s+Page (?:Summary|Details)\b/im);
+    expect(output, 'recorded IA document').not.toMatch(/^\|[^\n]*\|\s*Sections\s*\|/im);
+    expect(read(path.join(REC, 'transcript-child.jsonl')).includes('## Page Details'), 'the session loaded a template with Page Details').toBe(false);
+  });
+
   test('criterion 1: the IA holds a SECONDARY row', () => {
     const rows: TreeRow[] = ia();
     expect(rows.some((row: TreeRow): boolean => row.type === 'SECONDARY'), 'no SECONDARY row').toBe(true);

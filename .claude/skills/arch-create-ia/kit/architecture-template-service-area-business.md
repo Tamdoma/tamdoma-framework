@@ -35,22 +35,6 @@ One office city: the homepage is the office landing page. The tree shape follows
 └── 📄 Terms | /terms | SECONDARY | SECONDARY | -
 ```
 
-## Page Summary
-
-| Template Type | Count | Pages |
-|--------------|-------|-------|
-| CUSTOM | [n] | [list] |
-| SERVICE-AREA | [n] | [list] |
-| SERVICE-LOCATION | [n] | [list] |
-| SECONDARY | [n] | [list] |
-| **Total** | **[n]** | |
-
-## Page Details
-
-| Page | URL | Sections |
-|------|-----|----------|
-| [Page] | [/url] | [sections] |
-
 ## Handoff Notes
 
 ### Decisions

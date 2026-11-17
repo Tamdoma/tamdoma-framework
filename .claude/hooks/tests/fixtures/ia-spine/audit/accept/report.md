@@ -21,7 +21,7 @@ verdict: pass
 | Principle Adherence | pass | 0 issues |
 
 **Verdict:** pass
-**Rationale:** No Critical, High or Medium findings. The page plan check exits 0 and every architecture rule for arch-create-ia passes.
+**Rationale:** No Critical, High or Medium findings. The page plan check and keyword duplicate check both exit 0, and every architecture rule for `arch-create-ia` passes.
 
 ## Findings
 
@@ -37,25 +37,32 @@ None.
 ### Low
 None.
 
-## Rule Evidence
+## Rule Results
 
-- Site tree: `## Page Hierarchy` holds an ASCII tree. Every line has five columns, for example `🏠 Home | / | HOME | CUSTOM | "pest control"`. Home uses 🏠, hubs and custom pages 📂, location and geo pages 📍, services 🔧, legal pages 📄.
-- Navigation files: `buffalo-exterminators.md`, `navigation.md` and `page-plan.yaml` all exist (plus `competitors.yaml` and `suggestions.yaml`).
-- Page plan: `bun .claude/skills/arch-create-ia/scripts/check-page-plan.ts --ia ... --plan ... --nav ... --phrases ... --competition ... --marks ... --business ...` exited 0.
-- Navigation match: the 83 routes in the tree equal the 83 routes in `navigation.md`.
-- Custom pages: 4 (/locations, /services, /about, /contact), under the limit of 7.
-- URL depth: city service pages have 2 segments (`/bed-bugs/buffalo-ny`). Geo pages have 3 segments under office pages and are exempt. Office pages are kept live URLs.
-- Local navigation order: three office cities, and Locations (item 2) comes before Services (item 3).
-- Geo areas: 25 areas selected, each with a parent office in Handoff Notes. "Refused areas: none." The page plan check confirms selection and order.
-- Placeholders: none found in the deliverable files. The only bracket match is the Line Format legend.
-- Handoff Notes: `### Decisions` and `### Open` close the IA document, as the skill requires.
-- Execution log: `/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md` exists, lists all five deliverables, has valid facts frontmatter (`result: DONE`, `coverage: complete`), and its 83-page summary matches the Page Summary table.
+| Rule | Result | Evidence |
+|------|--------|----------|
+| Site Tree Diagram | pass | `## Page Hierarchy` in buffalo.md holds the ASCII tree |
+| Tree Diagram Format | pass | Every row has 5 columns, e.g. `🏠 Home \| / \| HOME \| CUSTOM \| "pest control"` |
+| Tree Emoji Legend | pass | Home uses 🏠, hubs 📂, offices and geo 📍, services 🔧, legal 📄 |
+| Navigation Files | pass | buffalo.md, navigation.md, page-plan.yaml all present (plus competitors.yaml, suggestions.yaml) |
+| Page Plan | pass | `check-page-plan.ts` exit 0 with `--ia buffalo.md --plan page-plan.yaml --nav navigation.md --phrases keywords/phrases.yaml --competition competition --marks competitors.yaml --business .spec/shared/business`. page-plan.yaml holds 83 routes. |
+| Navigation Match | pass | Every navigation.md URL exists in the tree. Geo pages are intentionally linked from office pages only. |
+| Custom Page Count | pass | 4 CUSTOM hubs/pages (Locations, Services, About, Contact), limit 7 |
+| URL Depth | pass | Service city pages are `/<service>/<office>` (2 segments). The only 3-segment routes are geo pages under `/locations/<office>/<area>`, which are exempt. |
+| Local Navigation Order | pass | Three office cities: Locations (item 2) precedes Services (item 3) |
+| Geo Areas | pass | 25 geo pages match the `plan-pages.ts` selection (`geo_refused: []`), which the Page Plan check also verifies. Handoff Notes list "Refused areas: none". |
+| Placeholder Detection | pass | No TBD, TODO, Lorem or placeholder text in buffalo.md or navigation.md |
+| Execution Log | pass | logs/architecture/arch-create-ia/2026-11-17-buffalo.md exists, lists the five deliverables, which exist |
+| Handoff Notes | pass | buffalo.md closes with `### Decisions` and `### Open`, as the skill specifies |
+| Frontmatter Complete | pass | created, skill, business-type, status, project all populated |
+
+Other checks: `check-keyword-duplicates.ts` exit 0. `plan-pages.ts --suggestions` exit 0. The log's 83-page count matches page-plan.yaml. The three kept live URLs match `locations/*/info.md` in the business records. The open question about live service URLs follows the `kit/contracts.md` Kept URLs rule.
 
 ## Deliverables Reviewed
 
 | Deliverable | Path | Status |
 |-------------|------|--------|
-| IA document | /.spec/workspaces/website/deliverables/architecture/ia/buffalo-exterminators.md | pass |
+| IA document | /.spec/workspaces/website/deliverables/architecture/ia/buffalo.md | pass |
 | Navigation | /.spec/workspaces/website/deliverables/architecture/ia/navigation.md | pass |
 | Page plan | /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml | pass |
 | Competitor marks | /.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml | pass |
@@ -63,12 +70,12 @@ None.
 
 ## Specification Sources
 
-- Skill Definition: /.claude/skills/arch-create-ia/SKILL.md
+- Skill Definition: /.claude/skills/arch-create-ia/SKILL.md (with kit/contracts.md)
 - Category Principles: /.claude/skills/_principles/principles-arch.md
-- Rule Pack: libraries/rules/architecture.md
+- Rule Pack: libraries/rules/architecture.md (test-audit-deliverable)
 
 ## Handoff Notes
 
-- **Completed:** Universal checks, quality criteria, architecture rule pack and the page plan script on the full IA deliverable.
-- **Decisions:** All rules passed, so no severities were assigned. Geo pages at three segments are exempt per the URL Depth rule.
-- **Open:** None from this audit. The IA's own open items (unread flies and ticks pages, Sanborn fleas title suggestion, live service URL confirmation) remain with the skill owner.
+- **Completed:** Full-scope audit of the five IA files, the page plan check, the keyword duplicate check and the selection rerun.
+- **Decisions:** No findings, so no severity calls were needed. The skill's Handoff Notes contract names Decisions and Open only, so a missing Completed heading is not a finding.
+- **Open:** The IA's own open items stay with the operator: live service URL question, Sanborn fleas title suggestion ("flea pest control"), 8 unread pages.

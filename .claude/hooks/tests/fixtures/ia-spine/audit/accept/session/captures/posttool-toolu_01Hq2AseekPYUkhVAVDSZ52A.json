@@ -1,0 +1,26 @@
+{
+  "session_id": "329e9cb8-8981-4438-8ae1-088b7471f628",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-520f7500-run-uhvRw6-ia-spine-ia-OvHz2E-ia-audit-accept-consumer/329e9cb8-8981-4438-8ae1-088b7471f628.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "c9d8227c-f684-4cca-b7a7-e573e9c24964",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-deliverable",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/ia-audit.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-deliverable",
+    "status": "forked",
+    "agentId": "a6ec92007ab00ac39",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/testing/test-audit-deliverable/2026-11-17-ia-audit-accept.md",
+    "toolsUsedLine": "<tools-used-before-summary>Bash</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01Hq2AseekPYUkhVAVDSZ52A",
+  "duration_ms": 41121
+}

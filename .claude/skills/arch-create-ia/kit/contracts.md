@@ -198,7 +198,6 @@ Services (dropdown):
 ```
 
 - Do NOT have URLs
-- Do NOT appear in page counts
 - Do NOT appear in the site tree diagram
 - Breadcrumbs skip non-clickable levels
 
@@ -289,8 +288,6 @@ Routes are written in the form the project's URL policy serves (the `fileUrl` fo
 | `geo_area` | SERVICE-AREA |
 | `hub` | CUSTOM |
 | `utility` | CUSTOM, SECONDARY |
-| `trust_credentials_page` | CUSTOM |
-| `footer_support_hub` | CUSTOM |
 | `offering` | SOLUTION, INDUSTRY, CATEGORY, PRODUCT, COLLECTION |
 | `article` | RESOURCE, BUYING-GUIDE, COMPARISON |
 | `functional` | FUNCTIONAL |

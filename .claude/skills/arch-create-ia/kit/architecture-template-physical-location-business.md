@@ -39,24 +39,6 @@ Offices in different towns. The tree shape follows `mapping/local-pages`.
 └── 📄 Terms | /terms | SECONDARY | SECONDARY | -
 ```
 
-## Page Summary
-
-| Template Type | Count | Pages |
-|--------------|-------|-------|
-| CUSTOM | [n] | [list] |
-| LOCATION | [n] | [list] |
-| SERVICE-AREA | [n] | [list] |
-| SERVICE | [n] | [list] |
-| SERVICE-LOCATION | [n] | [list] |
-| SECONDARY | [n] | [list] |
-| **Total** | **[n]** | |
-
-## Page Details
-
-| Page | URL | Sections |
-|------|-----|----------|
-| [Page] | [/url] | [sections] |
-
 ## Handoff Notes
 
 ### Decisions

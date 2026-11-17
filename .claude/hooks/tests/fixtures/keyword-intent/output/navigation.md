@@ -1,6 +1,12 @@
+---
+created: 2026-11-17
+skill: arch-create-ia
+project: fernhollow-tea-co
+---
+
 # Fernhollow Tea Co. — Navigation
 
-All items below are clickable pages unless marked as a header.
+All items below are clickable pages. There are no non-clickable headers.
 
 ## Primary Navigation
 
@@ -8,32 +14,36 @@ All items below are clickable pages unless marked as a header.
 2. Shop (dropdown) → /shop
    - Green Tea → /shop/green-tea
      - Matcha → /shop/matcha
-     - Sencha → /shop/sencha
+     - Sencha Green Tea → /shop/sencha
    - Black Tea → /shop/black-tea
-     - Earl Grey → /shop/earl-grey
      - Assam → /shop/assam
-3. About → /about
+     - Earl Grey → /shop/earl-grey
+3. Our Story → /about
+
+Products are reached from their category pages: Sencha 100 g (/products/sencha-100g) from /shop/sencha, Assam 100 g (/products/assam-100g) from /shop/assam.
 
 ## Utility Navigation
 
-- Search (site search field, no page)
 - Cart → /cart
+- Order Tracking → /order-tracking
+
+Checkout (/checkout) is reached from the cart.
 
 ## Footer Navigation
 
-SHOP (header - no link)
+Shop
 - Green Tea → /shop/green-tea
 - Black Tea → /shop/black-tea
 
-CUSTOMER SERVICE (header - no link)
-- Order Tracking → /order-tracking
-- Shipping → /shipping
-- Returns → /returns
+Company
+- Our Story → /about
 - Contact → /contact
 
-COMPANY (header - no link)
-- About → /about
+Customer Service
+- Shipping → /shipping
+- Returns → /returns
+- Order Tracking → /order-tracking
 
-LEGAL (header - no link)
+Legal
 - Privacy Policy → /privacy
 - Terms of Service → /terms
