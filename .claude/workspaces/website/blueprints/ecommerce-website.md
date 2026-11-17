@@ -785,21 +785,27 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Purpose:** Design website structure — catalog taxonomy, commerce pages, buying guides, URL hierarchy, navigation
 
 **Input:**
-- All files from `/.spec/shared/business/`
-- E-commerce model (B2C/DTC/Marketplace/B2B Commerce — auto-detected)
+- Keyword phrases (`phrases_path`: keywords `phrases.yaml`)
+- Competition report (`competition_report_path`: competition `report.yaml`)
+- All files from `/.spec/shared/business/` (`business_data_path`)
+- E-commerce model (B2C/DTC/Marketplace/B2B Commerce) from `facts/market.yaml`
 
 **Output:**
-- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md` — site architecture
-- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project]-navigation.md` — navigation structure
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md` — site tree (`ia_path`)
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/navigation.md` — navigation structure (`navigation_path`)
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/page-plan.yaml` — page plan (`page_plan_path`)
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/competitors.yaml` — competitor marks (`competitor_marks_path`)
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/suggestions.yaml` — title suggestions
 
 **Subroutines:**
-1. `detection/business-scope` -- confirms ECOMMERCE scope
-2. `detection/ecommerce-model` -- classifies B2C/DTC/Marketplace/B2B
-3. `mapping/product-catalog` -- builds catalog taxonomy (departments -> categories -> products)
-4. `mapping/commerce-pages` -- defines functional pages (cart, checkout, account)
-5. `mapping/buying-guides` -- plans content-commerce pages (guides, comparisons)
-6. `structure/url-design` -- URLs per the URL Rule in arch-create-ia `kit/contracts.md`
-7. `output/site-tree-diagram` -- ASCII tree with e-commerce emojis
+1. `detection/competitors` -- marks competitor hosts and paths from the competition report
+2. `mapping/title-suggestions` -- suggests page titles from competitor titles
+3. `detection/ecommerce-model` -- classifies B2C/DTC/Marketplace/B2B
+4. `mapping/product-catalog` -- builds catalog taxonomy (departments -> categories -> products)
+5. `mapping/commerce-pages` -- defines functional pages (cart, checkout, account)
+6. `mapping/buying-guides` -- plans content-commerce pages (guides, comparisons)
+7. `structure/url-design` -- URLs per the URL Rule in arch-create-ia `kit/contracts.md`
+8. `output/site-tree-diagram` -- ASCII tree with e-commerce emojis
 
 **Key Differences from National:**
 - Product-first navigation (not solution-first)
@@ -1351,13 +1357,13 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 
 ### Phase 2 → Phase 2b (SEO Planning)
 **Context to pass:**
-- Complete IA structure (architecture.md)
+- Complete IA structure (`ia/[project].md`)
 - Page inventory with target keywords
 - Catalog taxonomy (departments, categories, product URLs)
 - Business name and model
 
 **Validation criteria:**
-- architecture.md exists
+- `ia/[project].md` exists
 - Target keywords assigned to all pages
 - Catalog taxonomy defined with URL patterns
 
@@ -1365,8 +1371,8 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 
 ### Phase 2b → Phase 2c (Wireframing)
 **Context to pass:**
-- Complete IA structure (architecture.md)
-- Navigation structure (navigation.md)
+- Complete IA structure (`ia/[project].md`)
+- Navigation structure (`ia/navigation.md`)
 - Template type list with page assignments
 - Business type and scope
 
@@ -1378,8 +1384,8 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 
 ### Phase 2c → Phase 4 (Content Writing)
 **Context to pass:**
-- Complete IA structure (architecture.md)
-- Navigation structure (navigation.md)
+- Complete IA structure (`ia/[project].md`)
+- Navigation structure (`ia/navigation.md`)
 - Wireframe deliverables (`wireframes_path`) — canonical section names and order per template type
 - Template type list with page assignments
 - SEO meta mapping (for keyword alignment)
@@ -1387,8 +1393,8 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 - Product data from `/.spec/shared/business/products/`
 
 **Validation criteria:**
-- architecture.md exists
-- navigation.md exists
+- `ia/[project].md` exists
+- `ia/navigation.md` exists
 - wireframes directory exists with section-list files
 - All pages have template assignments
 - meta-mapping.md exists from Phase 2b
@@ -1567,7 +1573,7 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 ## User Checkpoints
 
 1. **After Phase 1 (Info Gathering):** Confirm all business and product info provided
-2. **After Phase 2 (IA):** Approve site structure — catalog taxonomy, commerce pages, buying guides, navigation
+2. **After Phase 2 (IA):** Approve on one screen: keyword groups, page list (catalog taxonomy, commerce pages, buying guides, navigation), every merge with its reason, title suggestions, and geo pages (none outside local, so no area fact list)
 3. **After Phase 4e-r (Lens Client Review):** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot
 4. **After Phase 4e-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
 5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up

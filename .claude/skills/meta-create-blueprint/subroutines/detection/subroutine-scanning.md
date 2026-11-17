@@ -63,8 +63,8 @@ Invoke during Step 3g of meta-create-blueprint after skill existence is confirme
 
 | id | purpose | use when | multi-fit |
 |----|---------|----------|-----------|
-| `detection/business-type` | Detect PLB vs SAB business type | Phase needs business-type classification | yes |
-| `mapping/plb-locations` | Map location structure | Phase needs PLB locations | ordered-only |
+| `detection/competitors` | Mark real competitors in the search results | Phase needs competitor marks | yes |
+| `mapping/local-pages` | Map local city and service pages | Phase needs local pages | ordered-only |
 ```
 
 Legacy-compatible input:
@@ -72,14 +72,14 @@ Legacy-compatible input:
 ```markdown
 | Subroutine | Description |
 |------------|-------------|
-| `detection/business-type` | Detect PLB vs SAB business type |
+| `detection/competitors` | Mark real competitors in the search results |
 ```
 
 ### Extract Identifiers
 
 Parse each row to extract subroutine identifiers in the order provided by the user-authored spec or table:
 - Pattern: backtick-wrapped `[partition]/[name]`
-- Examples: `detection/business-type`, `planning/meta-tag-generation`
+- Examples: `detection/competitors`, `planning/meta-tag-generation`
 - New-format rows expose routing metadata from `purpose`, `use when`, and `multi-fit`; legacy rows expose only identifier plus description.
 
 ### Validate File Existence
@@ -93,7 +93,7 @@ Build existence map:
 
 | Identifier | Expected Path | Status |
 |------------|---------------|--------|
-| `detection/business-type` | `subroutines/detection/business-type.md` | Exists |
+| `detection/competitors` | `subroutines/detection/competitors.md` | Exists |
 | `mapping/invalid` | `subroutines/mapping/invalid.md` | Missing |
 
 ### Apply Scope Filtering
@@ -124,7 +124,7 @@ Returns subroutine list for blueprint phase:
 **When subroutines found:**
 | output field | ordered targets |
 |---|---|
-| `subroutines` | `detection/business-type`, `mapping/plb-locations`, `structure/url-design` |
+| `subroutines` | `detection/competitors`, `mapping/local-pages`, `structure/url-design` |
 
 **When no subroutines (or all filtered):**
 No `subroutines` field is added to phase.
@@ -143,9 +143,9 @@ Never return an empty `subroutines` array. An empty result means the generated p
 ```markdown
 | id | purpose | use when | multi-fit |
 |----|---------|----------|-----------|
-| `detection/business-type` | Detect PLB vs SAB | Phase needs business-type classification | yes |
-| `mapping/plb-locations` | Map locations | Phase needs PLB locations | ordered-only |
-| `mapping/sab-service-areas` | Map service areas | Phase needs SAB service areas | ordered-only |
+| `detection/competitors` | Mark real competitors | Phase needs competitor marks | yes |
+| `mapping/title-suggestions` | Suggest page titles | Phase needs title suggestions | yes |
+| `mapping/local-pages` | Map local pages | Phase needs local city and service pages | ordered-only |
 | `structure/url-design` | Design URL hierarchy | Phase needs URL structure | yes |
 | `output/site-tree-diagram` | Build tree diagram | Phase needs visual IA output | no |
 ```
@@ -153,7 +153,7 @@ Never return an empty `subroutines` array. An empty result means the generated p
 **Output:**
 | output field | ordered targets |
 |---|---|
-| `subroutines` | `detection/business-type`, `mapping/plb-locations`, `mapping/sab-service-areas`, `structure/url-design`, `output/site-tree-diagram` |
+| `subroutines` | `detection/competitors`, `mapping/title-suggestions`, `mapping/local-pages`, `structure/url-design`, `output/site-tree-diagram` |
 
 ### Example 2: Planning Scope Filter
 

@@ -298,8 +298,8 @@ modules that give the skill extra instructions for a specific task.
 ```
    SKILL: arch-create-ia (Information Architecture)
       │
-      ├── subroutines: [detection/business-scope]
-      │     "Figure out what the business actually does"
+      ├── subroutines: [detection/competitors]
+      │     "Mark which search results are real competitors"
       │
       ├── subroutines: [detection/business-model]
       │     "Identify how they make money"

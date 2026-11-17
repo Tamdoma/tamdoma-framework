@@ -150,7 +150,7 @@ After init, the orchestrator runs phases in order.
 - Created via `meta-create-skill`.
 
 ### Subroutines
-- File at `<skill-folder>/subroutines/<partition>/<name>.md` (e.g., `arch-create-ia/subroutines/detection/business-scope.md`).
+- File at `<skill-folder>/subroutines/<partition>/<name>.md` (e.g., `arch-create-ia/subroutines/detection/business-model.md`).
 - ID is exactly two kebab-case segments: `<partition>/<name>`.
 - Partition folders (such as `detection/`, `mapping/`, `planning/`, `validation/`) are created as needed.
 - The parent skill's `SKILL.md` lists all subroutines in a `## Subroutines` table. Invocation is via `subroutines: [<partition>/<name>]` in the handoff input.

@@ -248,7 +248,7 @@ content_research_by_type = {
 
 ### Step 2.6b: Refuse Canonical Entity Enumeration
 
-Before writing unit specs, derive canonical entity sets from the IA at `ia_path`. Use the IA memberships produced by `.claude/skills/arch-create-ia/subroutines/mapping/sab-service-areas.md` and `.claude/skills/arch-create-ia/subroutines/mapping/plb-locations.md` as the city-county, service-area, and service-category authorities. Do not read `_navigation-spec.json` here: composition maps are produced later, after content-writing prep.
+Before writing unit specs, derive canonical entity sets from the IA at `ia_path`. Use the IA memberships produced by `.claude/skills/arch-create-ia/subroutines/mapping/local-pages.md` as the city-county, service-area, and service-category authorities. Do not read `_navigation-spec.json` here: composition maps are produced later, after content-writing prep.
 
 Scan only structured `inputs.*` fields that would duplicate those canonical entity sets. HALT with `CANONICAL_SOURCE_VIOLATION` when a unit spec would include fields such as `citiesInCountyWithOfficeCleaning: []`, `cities_in_county: []`, `servicesInCategory: []`, or equivalent structured arrays/objects whose field name and shape duplicate IA-owned entities.
 
@@ -730,6 +730,7 @@ Run this right after Step 5, in every mode, only when `<business_data_path>/fact
 2. Covered places come from the current business folder and IA, never from `facts/local.md`, and keep each place name as the folder writes it:
    - A PLB location page covers every row of its own `locations/<city>/geo-areas.md`.
    - An SAB service-area page covers the service area it is for, as named in the business folder's `service_areas` record.
+   - A geo page covers its own area, named as its page-plan entry's `area`.
    - Every other area-using unit covers every place of the location it serves: all `geo-areas.md` rows for a single-location PLB, or every `service_areas` area for an SAB.
 3. Build the request `{"units":[{"unit_id":"<unit_id>","places":["<place>", ...]}]}` with one row per area-using unit. In Rewrite Mode it names only the selected units.
 4. Run `printf '%s' '<request json>' | bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/allocate-area-facts.ts" <business_data_path>/facts/local.md <spec_output_path>`.

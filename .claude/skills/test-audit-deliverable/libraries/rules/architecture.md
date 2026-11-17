@@ -7,13 +7,13 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 ## When `target_skill = arch-create-ia`
 
 ### Site Tree Diagram (REQUIRED)
-- **Rule:** Deliverable must include Site Tree Diagram section
-- **Check:** Search for "Site Tree Diagram" heading with ASCII tree
+- **Rule:** Deliverable must include the site tree diagram
+- **Check:** Search for the `## Page Hierarchy` heading with an ASCII tree
 - **Severity:** Critical if missing
 
 ### Tree Diagram Format
-- **Rule:** Tree uses correct format: `[emoji] Name | /url/ | TYPE | "keyword"`
-- **Check:** Verify 4 columns present in tree lines
+- **Rule:** Tree lines under `## Page Hierarchy` use the five-column format: `[emoji] Name | /url | TYPE | pageType | "keyword"`
+- **Check:** Verify 5 columns present in tree lines
 - **Severity:** High if format incorrect
 
 ### Tree Emoji Legend
@@ -22,12 +22,17 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 - **Severity:** Medium if wrong emojis
 
 ### Navigation Files
-- **Rule:** Both architecture.md AND navigation.md created
-- **Check:** Verify both files exist at deliverable path
-- **Severity:** Critical if either missing
+- **Rule:** `[project].md`, `navigation.md` and `page-plan.yaml` all created
+- **Check:** Verify all three files exist at the deliverable path `/.spec/workspaces/[workspace]/deliverables/architecture/ia/`
+- **Severity:** Critical if any is missing
+
+### Page Plan
+- **Rule:** `page-plan.yaml` exists and passes the page plan check
+- **Check:** Run `bun .claude/skills/arch-create-ia/scripts/check-page-plan.ts --ia <[project].md> --plan <page-plan.yaml> --nav <navigation.md> --phrases <phrases.yaml> --competition <report.yaml> --marks <competitors.yaml> --business <business folder>`. Exit 0 is clean. Exit 1 prints one `<CODE> <detail>` line per problem, and each line is a finding naming the page plan.
+- **Severity:** Critical if `page-plan.yaml` is missing or the check exits non-zero
 
 ### Navigation Match
-- **Rule:** Navigation.md URLs must match architecture.md
+- **Rule:** `navigation.md` URLs must match `[project].md`
 - **Check:** Cross-reference URL lists
 - **Severity:** High if mismatch
 
@@ -37,8 +42,8 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 - **Severity:** Medium if exceeded
 
 ### URL Depth
-- **Rule:** URL depth follows the URL Rule in arch-create-ia `kit/contracts.md`: count the non-empty path segments of each route, at most 2. Routes the IA's decisions keep as existing live URLs are exempt.
-- **Check:** Count non-empty path segments per route, skip routes kept as existing live URLs.
+- **Rule:** URL depth follows the URL Rule in arch-create-ia `kit/contracts.md`: count the non-empty path segments of each route, at most 2. Routes the IA's decisions keep as existing live URLs are exempt. Geo area pages under an office location page (`/locations/<location-slug>/<area-slug>/`) are exempt.
+- **Check:** Count non-empty path segments per route, skip routes kept as existing live URLs and geo area pages under an office location page.
 - **Severity:** High if exceeded
 
 ### PLB Navigation Order

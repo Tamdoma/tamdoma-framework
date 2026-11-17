@@ -65,7 +65,7 @@ A phase `route:` names a key in the skill's `routes:` map; the route's entries a
 - Never write a `subroutines:` key on a phase; selection is expressed only through `route:`
 - Blueprint Mode and Direct Mode use the same dispatch rule
 - Phase does not advance just because one subroutine ran
-- Route entries use `[partition]/[name]` format (e.g., `planning/meta-tag-generation`, `detection/business-type`)
+- Route entries use `[partition]/[name]` format (e.g., `planning/meta-tag-generation`, `detection/business-model`)
 - Entries are stored at: `/.claude/skills/{category}/{skill}/subroutines/{partition}/{name}.md`
 
 **Example:**
