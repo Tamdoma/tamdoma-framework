@@ -3258,6 +3258,22 @@ describe('stage 5: evidence', () => {
     expect(usable.get(pageId(pages.noItems)), 'no items').toBe(false);
     expect(usable.get(pageId(pages.failed)), 'vendor-failed').toBe(false);
 
+    // A later retry that fails account-wide (no task status) says nothing about the page: the vendor failure stands.
+    fs.writeFileSync(
+      path.join(ok.out, 'manifest-20261117T010000Z-retry.json'),
+      JSON.stringify({
+        integration: 'dataforseo',
+        profile: 'local',
+        created: '2026-11-17T01:00:00.000Z',
+        totals: { spent: 0, highest_single_cost: 0, cost_state: 'exact' },
+        tasks: [{ task: { url: pages.failed }, endpoint: CP_ENDPOINT, fingerprint: pageId(pages.failed), state: 'failed', cost: 0, attempts: [{ time: '2026-11-17T01:00:00.000Z', cost: 0, http_status: 401 }], http_status: 401, error: 'dataforseo account-wide failure: http 401' }]
+      }),
+      'utf8'
+    );
+    const retried = buildDigests(ok.deliverables, 'hand');
+    expect(retried.status, retried.stderr).toBe(0);
+    expect(readYaml<{ digests: Digest[] }>(path.join(ok.out, 'digests.yaml')).digests.find((digest: Digest) => digest.id === pageId(pages.failed))?.usable, 'vendor-failed after an account-wide retry').toBe(false);
+
     const missing = stage('ev-c3a-missing', [pages.control, pages.missing]);
     const refused = buildDigests(missing.deliverables, 'hand');
     expect(refused.status, refused.stderr).toBe(1);
