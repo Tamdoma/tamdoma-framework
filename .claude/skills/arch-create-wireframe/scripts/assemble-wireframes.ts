@@ -1,7 +1,7 @@
 // Finalize: writes every stem list, stem brief and page brief from the sidecars, cards, counts and route facts, applying
 // overrides (D20), lock outcomes (D7), word ceilings (D14), each card's evidence call (AM2) and the sidecar borrowed-ban
-// picks (AM3). Every input is read, every override key and every pick checked before the first write. Prints CHANGED/NEW
-// <route> per page brief, LOCK_NOT_OFFERED, FACTS_ONLY and BORROWED_BAN.
+// and punished-ban picks (AM3). Every input is read, every override key and every pick checked before the first write.
+// Prints CHANGED/NEW <route> per page brief, LOCK_NOT_OFFERED, FACTS_ONLY, BORROWED_BAN and PUNISHED_BAN.
 // Usage: bun assemble-wireframes.ts --evidence <E> --wireframes <W> --business <dir> [--defaults <json>]
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'fs';
 import * as path from 'path';
@@ -39,7 +39,8 @@ import {
   staleOverrides,
   stemOverrides,
   unique,
-  unresolvedPicks
+  unresolvedPicks,
+  unresolvedPunishedPicks
 } from './wireframe-scripts';
 
 type CardTopic = Card['topics'][number];
@@ -77,10 +78,19 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
   const patterns = sectionPatterns();
   const stale = staleOverrides(overrides, new Set([...pages.map((page: RouteFactsPage) => page.stem), ...sidecars.keys()]), new Set(patterns.keys()));
   if (stale.length > 0) throw new WireframeScriptError('OVERRIDE_STALE', `${layout.overrides}: ${stale.join(', ')}`);
-  const candidates = borrowCandidates(pages, countsData, operatorTopicsOf(overrides, sidecars));
+  const operatorTopicsByRoute = operatorTopicsOf(overrides, sidecars);
+  const candidates = borrowCandidates(pages, countsData, operatorTopicsByRoute);
   for (const [stem, sidecar] of sidecars) {
     const bad = unresolvedPicks(sidecar, candidates).map((index: number) => `borrowed_bans[${index}]: ${sidecar.borrowed_bans[index]!.route} ${sidecar.borrowed_bans[index]!.topic}`);
     if (bad.length > 0) throw new WireframeScriptError('SOURCE_UNRESOLVED', `${layout.sidecar(stem)}: ${bad.join(', ')} is not a borrow candidate; run borrow-candidates.ts and pick from its lines`);
+    const badPunished = unresolvedPunishedPicks(sidecar, countsData, pages, operatorTopicsByRoute).map(
+      (index: number) => `punished_bans[${index}]: ${sidecar.punished_bans![index]!.route} ${sidecar.punished_bans![index]!.topic}`
+    );
+    if (badPunished.length > 0)
+      throw new WireframeScriptError(
+        'SOURCE_UNRESOLVED',
+        `${layout.sidecar(stem)}: ${badPunished.join(', ')} is not a resolvable punished pick; the pick needs a route this sidecar holds, a page read, a counts.yaml row for that read, a non-lock non-operator topic and a non-blank rationale`
+      );
   }
   const route = businessRoute(args.business);
   const folder = offeringsFolder(route);
@@ -179,8 +189,8 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
         if (!offered) return { key, dropped: { reason: 'not_offered' } };
         const host = hostOf(key);
         if (host !== undefined && prohibited.has(host.id)) return { key, dropped: { reason: 'operator', section_id: host.id } };
-        if (read !== null && row(read, key)?.punished === true) return { key, dropped: { reason: 'punished' } };
-        if (host === undefined) throw new WireframeScriptError('LOCK_UNHOSTED', `${layout.sidecar(stem)}: lock ${key} of ${page.route} is offered, unpunished and in no section topics; host or waive it`);
+        if (sidecar.omission_waivers.some((waiver) => waiver.source_tier === 'lock' && waiver.source_name === key && waiver.read === read)) return { key, dropped: { reason: 'punished' } };
+        if (host === undefined) throw new WireframeScriptError('LOCK_UNHOSTED', `${layout.sidecar(stem)}: lock ${key} of ${page.route} is offered, unhosted and unwaivered; host or waive it`);
         return { key, section_id: host.id };
       });
       const keptLocks = new Set(locks.flatMap((lock: Lock) => ('section_id' in lock ? [lock.key] : [])));
@@ -194,11 +204,25 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
               .filter((topic: string) => !operatorBanned.has(topic) && !operatorRequired.has(topic))
               .flatMap((topic: string): ProhibitedTopic[] => {
                 const counted = row(read, topic) ?? staleEvidence(`${countsFile}: read ${read} has no row for topic ${topic}`);
-                if (counted.punished) {
-                  const { usable_page1, usable_page2, winners_with, page2_with } = counted;
-                  return [{ topic, reason: 'punished', source: `counts.yaml#${read}`, counts: { usable_page1, usable_page2, winners_with, page2_with }, reads: [read] }];
-                }
                 return counted.not_offered ? [{ topic, reason: 'not_offered', source: folder, reads: [read] }] : [];
+              });
+      const punishedBans: ProhibitedTopic[] =
+        read === null
+          ? []
+          : (sidecar.punished_bans ?? [])
+              .filter((pick) => pick.route === page.route)
+              .map((pick): ProhibitedTopic => {
+                const counted = row(read, pick.topic) ?? staleEvidence(`${countsFile}: read ${read} has no row for topic ${pick.topic}`);
+                const { usable_page1, usable_page2, winners_with, page2_with } = counted;
+                lines.push(`PUNISHED_BAN ${page.route} ${pick.topic}`);
+                return {
+                  topic: pick.topic,
+                  reason: 'punished',
+                  source: `counts.yaml#${read}`,
+                  counts: { usable_page1, usable_page2, winners_with, page2_with },
+                  reads: [read],
+                  rationale: pick.rationale
+                };
               });
       const borrowedBans: ProhibitedTopic[] = sidecar.borrowed_bans
         .filter((pick) => pick.route === page.route)
@@ -215,7 +239,7 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
             rationale: pick.rationale
           };
         });
-      const prohibitedTopics: ProhibitedTopic[] = [...ov.prohibited_topics, ...evidenceBans, ...borrowedBans];
+      const prohibitedTopics: ProhibitedTopic[] = [...ov.prohibited_topics, ...evidenceBans, ...punishedBans, ...borrowedBans];
       const view: PageView = {
         read,
         card,
