@@ -103,7 +103,13 @@ Exit 0 prints `batch=<id> pages=<n> size=<n>` per batch. Any refusal stops prep 
 
 ### Step 4: The Prep Gate
 
-The run's last step runs the gates through `run-verification-gates.ts --handoff` (SKILL.md §Run Gates). The blocking gate `prep-evidence` runs `check-prep.ts --evidence E --business <business_data_path> --wireframes W`. It exits 1 with:
+Before leaving prep on any route, including `default`, run:
+
+```bash
+bun .claude/skills/arch-create-wireframe/scripts/check-prep.ts --evidence E --business <business_data_path> --wireframes W
+```
+
+Exit 1 halts before any topic-card unit runs. Record the findings and write the prep log before returning. On route `prep`, also run the configured gates through `run-verification-gates.ts --handoff` (SKILL.md §Run Gates), so the blocking `prep-evidence` gate records the findings for operator triage. The checker exits 1 with:
 
 - `DISCLOSURE_TEXT_MISSING <route> disclosures[i]`: a required disclosure for that page type has no text in `facts/trust.yaml`.
 - `OVERRIDE_STALE: <file>: <key>`: an `W/overrides.yaml` stem or section id no longer exists.
