@@ -84,6 +84,7 @@ import {
   applyReviewPlants,
   approvedFlagged,
   editsLogged,
+  parseLanePlants,
   plantResults,
   REVIEW_PLANTS,
   type LanePlants,
@@ -3025,6 +3026,14 @@ describe('spine checkers', () => {
       const planted: Record<string, string> = applyReviewPlants(plants, source);
       expect(plants.plants.some((plant) => plant.file === plants.acceptable_file && plants.acceptable_section === undefined), lane).toBe(false);
       expect(acceptableUnchanged(plants, source, planted), lane + ' acceptable file').toBe(true);
+    }
+  });
+
+  test('pin-test packets preserve the committed plants and keep judged coverage out of text checks', () => {
+    for (const lane of REVIEW_LANES) {
+      const plants: LanePlants = parseLanePlants(JSON.parse(JSON.stringify(REVIEW_PLANTS[lane])), lane);
+      expect(plants).toEqual(REVIEW_PLANTS[lane]);
+      expect(plantResults(plants, {}).some((result) => result.plant.expect.kind === 'judged')).toBe(false);
     }
   });
 
