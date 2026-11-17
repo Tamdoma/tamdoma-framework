@@ -2455,6 +2455,52 @@ describe('stage 4: IA tree and plan', () => {
     expect(thinNone.cities.every((city: PairCity) => city.band === 'keep' && city.shared === 0)).toBe(true);
   });
 
+  test('[ia-thin-band-c2] a model pair must land in the IA\'s Decisions naming both services and a reason, or check-page-plan refuses the deliverable (ia-thin-band criterion 2)', () => {
+    const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }];
+    const thin2: HandReadSpec[] = ['alpha-ny', 'beta-ny'].flatMap((office) => [
+      { office: office as 'alpha-ny' | 'beta-ny', service: 'ants', competitors: ['rival-a.com/x', 'rival-b.com/x'] },
+      { office: office as 'alpha-ny' | 'beta-ny', service: 'bees', competitors: ['rival-a.com/x', 'rival-b.com/x', 'rival-c.com/x'] }
+    ]);
+    const inputs = handInputs(services, thin2);
+    fs.writeFileSync(path.join(inputs.business, 'facts', 'gbp-profiles.yaml'), dump({ offices: (Object.keys(HAND_OFFICES) as ('alpha-ny' | 'beta-ny')[]).map((office) => ({ name: office, place_id: `place-${office}`, phone: null, primary_category: 'Pest control service', secondary_categories: [], office_type: 'plb', read_place: HAND_OFFICES[office].place })) }));
+    const selection = selectionOf(planPages(inputs), 'thin-2 selection');
+    expect(pairOf(selection, 'ants', 'bees').decision, 'the fabricated pair is the model band').toBe('model');
+    const readId = (page: string): string => readYaml<ReadsReport>(path.join(inputs.competition, 'report.yaml')).reads.find((entry) => entry.pages.includes(page))!.id;
+    const write = (label: string, bullets: string[]): string => {
+      const dir = tempDir(`ia-model-${label}`);
+      const routes: PlanEntry[] = [
+        { route: '/', page_role: 'home', pages: ['home'], services: [], reads: [readId('home')] },
+        { route: '/locations/alpha', page_role: 'gbp_landing_page', pages: ['city/alpha'], reads: [readId('city/alpha')], offices: [{ office: 'alpha-ny', office_type: 'plb' }], locks: [] },
+        { route: '/locations/beta', page_role: 'gbp_landing_page', pages: ['city/beta'], reads: [readId('city/beta')], offices: [{ office: 'beta-ny', office_type: 'plb' }], locks: [] },
+        ...['alpha', 'beta'].flatMap((city) => ['ants', 'bees'].map((service) => ({ route: `/${service}/${city}-ny`, page_role: 'city_service', pages: [`city/${city}/${service}`], services: [service], reads: [readId(`city/${city}/${service}`)] }))),
+        { route: '/ants', page_role: 'service', pages: ['service/ants'], services: ['ants'], reads: [] },
+        { route: '/bees', page_role: 'service', pages: ['service/bees'], services: ['bees'], reads: [] }
+      ];
+      const tree = [
+        `🏠 Home | / | HOME | CUSTOM | "${MAIN_TERM}"`,
+        ...['alpha', 'beta'].flatMap((city) => [
+          `├── 📍 ${city} | /locations/${city} | LOCATION | LOCATION | "${MAIN_TERM} ${city}"`,
+          `│   ├── 🔧 Ant Exterminator in ${city} | /ants/${city}-ny | SERVICE-LOCATION | SERVICE-LOCATION | "ant exterminator ${city}"`,
+          `│   └── 🔧 Bee Removal in ${city} | /bees/${city}-ny | SERVICE-LOCATION | SERVICE-LOCATION | "bee exterminator ${city}"`
+        ]),
+        '├── 🔧 Ant Exterminator | /ants | SERVICE | SERVICE | "ant exterminator"',
+        '└── 🔧 Bee Removal | /bees | SERVICE | SERVICE | "bee exterminator"'
+      ];
+      fs.writeFileSync(path.join(dir, 'ia.md'), `---\nskill: arch-create-ia\nbusiness-type: PLB\nstatus: draft\nproject: ${label}\n---\n\n# ${label}\n\n## Page Hierarchy\n\n\`\`\`\n${tree.join('\n')}\n\`\`\`\n\n## Handoff Notes\n\n### Decisions\n\n${bullets.map((line) => `- ${line}`).join('\n')}\n\n### Open\n\n- none\n`);
+      fs.writeFileSync(path.join(dir, 'navigation.md'), `# ${label} navigation\n\n## Footer Navigation\n\n| Company |\n|---------|\n`);
+      fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+      return dir;
+    };
+    const recorded = write('recorded', ['ants + bees keep their own pages: the model band with 2 shared real-competitor pages is too weak to merge']);
+    expect(checkPlan(recorded, inputs).status, 'a recorded model pair passes').toBe(0);
+    const omitted = checkPlan(write('omitted', ['kept the live landing routes']), inputs);
+    expect(omitted.status, 'a missing model-pair record is refused').toBe(1);
+    expect(omitted.stderr).toContain('DECISION_MISSING');
+    const blank = checkPlan(write('blank', ['ants + bees']), inputs);
+    expect(blank.status, 'a record naming the pair with no reason is refused').toBe(1);
+    expect(blank.stderr).toContain('DECISION_MISSING');
+  });
+
   test('[ia-c14] a superseded read file left in reads/ is never counted and its marks are refused (criterion 14)', () => {
     const inputs = handInputs([{ service: 'ants' }, { service: 'bees' }], [...mergeAt('alpha-ny', 'ants', 'bees'), ...mergeAt('beta-ny', 'ants', 'bees')]);
     const place = HAND_OFFICES['beta-ny'].place;
