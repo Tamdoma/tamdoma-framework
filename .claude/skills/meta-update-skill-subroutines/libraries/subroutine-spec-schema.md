@@ -21,7 +21,7 @@ All required fields must be present and non-empty. Missing any required field tr
 | `outputs_written` | array | Non-empty, valid items | List of output definitions |
 | `procedure_steps` | array | Non-empty, at least 3 items | Explicit numbered steps (no inference) |
 | `halt_conditions` | array | Contains MISSING_INPUT | List of HALT conditions |
-| `verification` | array | At least 3 items | Binary verification checks |
+| `verification` | array | Non-empty | Binary verification checks |
 | `direct_mode_or_whole_skill_impact` | string | Non-empty | Behavior impact summary, or `none` |
 | `skill_table_update` | object | Valid catalog row fields | Exact SKILL.md table update |
 
@@ -246,9 +246,11 @@ halt_conditions:
 
 **Format**: Array of verification check strings
 
-**Validation**: Must have at least 3 items
+**Validation**: Must be a non-empty array
 
 **Guideline**: Each check should be answerable as yes/no (binary)
+
+**Sourcing**: When a check is a mechanical (script) check, name the source that gives it one right answer — operator words for that outcome, an outside standard or provider limit, or a schema or literal contract. Without such a source the call is the model's: record the decision and its reason instead of inventing a threshold.
 
 **Valid Example**:
 ```yaml
@@ -262,8 +264,8 @@ verification:
 **Invalid Examples**:
 ```yaml
 verification:
-  - "Check the output"              # Only 1 item
-  - "Verify everything works"       # Only 1 item, vague
+  - "Check the output"              # Vague: names no observable state
+  - "Verify everything works"       # Vague: not a binary check
 ```
 
 ### subroutine_kind

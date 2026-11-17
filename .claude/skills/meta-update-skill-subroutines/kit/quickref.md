@@ -12,7 +12,7 @@ Before creating a subroutine, verify:
 - [ ] `inputs_required` list is explicit (no inference allowed)
 - [ ] `outputs_written` list is explicit
 - [ ] `halt_conditions` includes at least one MISSING_INPUT
-- [ ] `verification` has at least 3 binary checks
+- [ ] `verification` is non-empty, each check binary
 - [ ] If output is a markdown deliverable consumed by other skills, `metadata_boundary: true` is set
 
 ## ID Validation Examples
@@ -67,7 +67,7 @@ Every subroutine must have:
 3. `## Required Inputs`
 4. `## Procedure` (Step 1 must be input validation)
 5. `## Outputs`
-6. `## Verification` (3+ items)
+6. `## Verification` (non-empty, binary checks)
 7. `## HALT Conditions`
 
 ## Bindings

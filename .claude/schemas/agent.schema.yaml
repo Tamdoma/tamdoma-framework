@@ -1,5 +1,5 @@
 name: agent-schema
-version: "2.0.3"
+version: "2.0.4"
 description: Validates agent.md frontmatter with semantic description format
 
 required_fields:
@@ -18,7 +18,7 @@ fields:
     min_length: 200
     max_length: 600
     format: |
-      Clear, discoverable description for human and orchestrator selection (40-80 words).
+      Clear, discoverable description for human and orchestrator selection.
       Apply the 6 LLM-Friendly Principles:
       1. VECTOR DENSITY: Include specific domain examples (plumber, Tailwind, not just "businesses" or "design")
       2. SPO INTEGRITY: Clear Subject → Verb → Object in each sentence

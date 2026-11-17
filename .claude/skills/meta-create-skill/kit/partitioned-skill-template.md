@@ -3,7 +3,7 @@ name: [prefix]-[action]-[object]  # e.g., arch-create-wireframe, dev-build-astro
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  [Semantic description following 6 LLM-friendly principles: 40-80 words]
+  [Semantic description following 6 LLM-friendly principles]
 model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep

@@ -31,7 +31,7 @@ inputs:
       description: "5-10 actionable process steps"
     - key: validation-checks
       type: array
-      description: "3+ domain-specific verification items"
+      description: "Domain-specific verification items"
   optional:
 kit:
   quickref: kit/quickref.md
@@ -125,7 +125,7 @@ execution_log_entry:
 | Whole-skill first-class | Small single-purpose skills use the whole-skill template without a catalog. | `phases/whole-skill-default`, `kit/skill-template.md` |
 | Partition only when needed | Repeated units, branches, phases, or target-specific procedures use the partitioned template. | `phases/whole-skill-default`, `kit/partitioned-skill-template.md` |
 | Route-selected targets | Generated partitioned skills select targets through `routes:` maps resolved from the phase `route:` key or `handoff.route`, never a handoff-carried target field. | `phases/whole-skill-default`, templates |
-| Semantic descriptions | Skill descriptions remain 40-80 words, specific, discoverable, and disambiguated from neighbors. | `semantic/description-generation`, `libraries/semantic-description-guide.md` |
+| Semantic descriptions | Skill descriptions remain specific, discoverable, and disambiguated from neighbors. | `semantic/description-generation`, `libraries/semantic-description-guide.md` |
 | Placeholder gate | Generated files contain no placeholder text before success. | `validation/placeholder-scanning` |
 | Required scaffolding | Every generated skill includes `scripts/.gitkeep` and `kit/quickref.md`. | `phases/whole-skill-default` |
 | Focused-change default | Generated artifact-producing `arch-`, `design-`, `dev-`, and `write-` skills include `targeted/apply-change` as a default subroutine wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-change.md`; other prefixes may include it when the generated skill can participate in mini-blueprint walks. | `phases/whole-skill-default`, templates |

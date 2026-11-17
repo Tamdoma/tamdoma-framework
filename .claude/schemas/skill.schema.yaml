@@ -1,5 +1,5 @@
 name: skill-schema
-version: "3.0.2"
+version: "3.0.3"
 description: Validates SKILL.md frontmatter with semantic description format and kit/libraries support
 
 required_fields:
@@ -22,7 +22,7 @@ fields:
     min_length: 200
     max_length: 600
     format: |
-      Semantic description optimized for ColBERT token-level matching (40-80 words).
+      Semantic description optimized for ColBERT token-level matching.
       Apply the 6 LLM-Friendly Principles:
       1. VECTOR DENSITY: Include specific domain examples users would search for
       2. SPO INTEGRITY: Clear Subject → Verb → Object in each sentence

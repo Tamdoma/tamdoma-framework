@@ -8,7 +8,7 @@ name: [prefix]-[action]-[object]     # e.g., arch-create-wireframe, dev-build-as
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  [Clear, discoverable description. Write 2-4 sentences (40-80 words) that:
+  [Clear, discoverable description. Write 2-4 sentences that:
 
   Apply the 6 LLM-Friendly Principles:
   1. VECTOR DENSITY: Include specific domain examples users would search for (plumber, dentist, not just "businesses")

@@ -92,7 +92,7 @@ Validate required content fields:
    - At least 3 steps required
 10. **Check `halt_conditions`**: Must be non-empty array
    - At least one must contain `MISSING_INPUT`
-11. **Check `verification`**: Must have at least 3 items
+11. **Check `verification`**: Must be a non-empty array
 12. **Check `direct_mode_or_whole_skill_impact`**: Must be non-empty string; use `none` only when behavior is unchanged
 13. **Check `skill_table_update`**: Must include `id`, `purpose`, `use_when`, and `multi_fit` matching this spec
 14. **Check `context_targets`**: Required when target skill uses `context_loading.mode: conditional`
@@ -168,7 +168,6 @@ After validation:
 - `HALT: INVALID_ID: [id]` – ID doesn't have exactly 2 kebab-case segments
 - `HALT: INVALID_PATH: [path]` – Path not under `/.claude/skills/` or SKILL.md missing
 - `HALT: MISSING_REQUIRED_FIELD: [field]` – Required spec field missing or invalid
-- `HALT: INSUFFICIENT_VERIFICATION: [count]` – Fewer than 3 verification items
 - `HALT: MISSING_METADATA_BOUNDARY: [path]` – Markdown deliverable output missing required `metadata_boundary: true`
 - `HALT: INVALID_METADATA_BOUNDARY_FLAG: [path]` – Non-markdown output incorrectly marked with `metadata_boundary: true`
 - `HALT: INVALID_OWNERSHIP: [path]` – `outputs_written[].ownership` must be `workspace` or `shared`

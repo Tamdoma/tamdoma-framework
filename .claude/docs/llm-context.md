@@ -143,7 +143,7 @@ After init, the orchestrator runs phases in order.
 
 ### Skills
 - Folder at `.claude/skills/<prefix>-<name>/` containing `SKILL.md`, `kit/quickref.md`, `scripts/`.
-- `SKILL.md` frontmatter: `name`, `version`, `_schema_version: "3.0.1"`, `description` (40–80 words), `model`, `tools`, `output-type` (`artifact` or `log`), `workspace`.
+- `SKILL.md` frontmatter: `name`, `version`, `_schema_version: "3.0.1"`, `description`, `model`, `tools`, `output-type` (`artifact` or `log`), `workspace`.
 - Name pattern: `[prefix]-[action]-[object]`. Prefix must be one of: `admin`, `arch`, `cast`, `design`, `dev`, `meta`, `test`, `write`.
 - Process always starts with `Step 0: Load Handoff (BLOCKING)` — skills halt on missing inputs, never search or invent data.
 - Optional subfolders: `subroutines/`, `libraries/`.

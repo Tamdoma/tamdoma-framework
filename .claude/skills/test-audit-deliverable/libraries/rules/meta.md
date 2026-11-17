@@ -17,9 +17,9 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 - **Severity:** Critical if frontmatter missing
 
 ### Description Quality
-- **Rule:** Description should be 40-80 words with specific domain examples
-- **Check:** Count words, verify examples not generic categories
-- **Severity:** Medium if outside range or generic
+- **Rule:** Description should be 2-4 sentences with specific domain examples
+- **Check:** Verify examples are not generic categories
+- **Severity:** Medium if generic
 
 ### Line Count (Advisory)
 - **Rule:** Skills should be 80-150 lines
@@ -37,9 +37,9 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 - **Severity:** High if protocol incomplete
 
 ### Validation Checklist Count
-- **Rule:** Validation checklist must have 7+ items
-- **Check:** Count checklist items
-- **Severity:** Medium if under 7
+- **Rule:** Validation checklist must cover the skill's verification input and structural checks
+- **Check:** Read the checklist
+- **Severity:** Medium if missing checks
 
 ### Quality Criteria Format
 - **Rule:** Quality Criteria must have Good AND Bad examples

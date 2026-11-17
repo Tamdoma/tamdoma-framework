@@ -20,7 +20,7 @@ context_loading:            # required when libraries.required is non-empty
 3. **Input** - What's needed to start
 4. **Output** - Location AND format template
 5. **Process** - Numbered steps (5-10)
-6. **Validation Checklist** - Binary checks (7+ items)
+6. **Validation Checklist** - Binary checks
 7. **Quality Criteria** - Good vs Bad examples
 8. **Handoff Requirements** - What to pass along
 
@@ -33,10 +33,9 @@ If longer: Split into multiple skills.
 
 ## Validation Checklist Requirements
 
-Minimum 7 items including:
+Include every `validation-checks` input item plus:
 - Output file exists at correct path
 - All frontmatter fields populated
-- 3+ domain-specific checks
 - Handoff Notes section included
 - No placeholder text remains
 
