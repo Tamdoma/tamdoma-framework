@@ -5,11 +5,11 @@ status: success
 coverage: complete
 units: []
 inventory:
-  - .spec/workspaces/website/deliverables/architecture/ia/fernhollow-tea.md
-  - .spec/workspaces/website/deliverables/architecture/ia/navigation.md
-  - .spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml
-  - .spec/workspaces/website/deliverables/architecture/ia/competitors.yaml
-  - .spec/workspaces/website/deliverables/architecture/ia/suggestions.yaml
+  - /.spec/workspaces/website/deliverables/architecture/ia/fernhollow-tea.md
+  - /.spec/workspaces/website/deliverables/architecture/ia/navigation.md
+  - /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml
+  - /.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml
+  - /.spec/workspaces/website/deliverables/architecture/ia/suggestions.yaml
 local_plans:
   - detection/competitors
   - mapping/title-suggestions
@@ -21,22 +21,13 @@ local_plans:
   - output/site-tree-diagram
 ---
 
-# arch-create-ia — ecommerce — 2026-11-17
-
-```yaml
-execution_log_entry:
-  chosen_plan: ["detection/competitors", "mapping/title-suggestions", "detection/ecommerce-model", "mapping/product-catalog", "mapping/commerce-pages", "mapping/buying-guides", "structure/url-design", "output/site-tree-diagram"]
-  rationale: "Handoff route ecommerce with a full-IA objective; ran the whole ecommerce route in order."
-```
+# arch-create-ia — Fernhollow Tea Co. (ecommerce route)
 
 ## Summary
 
-Designed a 19-page IA for Fernhollow Tea Co. (DTC, `facts/market.yaml`). Business data path: `/.spec/shared/business/`. Marked 104 results across the 6 current reads (36 competitor, 56 article, 3 marketplace, 1 directory, 8 other). `plan-pages.ts` kept all 15 service pairs apart (10 keep at 0 shared pages, 5 thin through Assam), found no unread pages and no geo pages, and made Assam due for a title suggestion. The tree has Shop, two departments (Green Tea, Black Tea), four categories (Sencha, Matcha, Assam, Earl Grey), two products, three functional pages and the policy, contact, about and legal pages.
+Ran the `ecommerce` route in order. Marked 104 results across the 6 current reads. The assam read is thin (0 competitors, all results about the Indian state). All 15 service pairs keep their own pages. The tree holds 19 pages: Home, Shop, 2 departments, 4 categories, 2 products, About, Contact, Cart, Checkout, Order Tracking, Shipping, Returns, Privacy and Terms. The e-commerce model is DTC (`facts/market.yaml`).
 
-Checks:
-- `plan-pages.ts --suggestions`: exit 0
-- `check-page-plan.ts`: exit 0
-- `check-keyword-duplicates.ts`: exit 0
+Checks: `plan-pages.ts --suggestions` exit 0, `check-page-plan.ts` exit 0, `check-keyword-duplicates.ts` exit 0.
 
 ## Deliverables Created
 
@@ -50,21 +41,18 @@ Checks:
 
 ### Decisions
 
-- No merges. All 15 service pairs keep their own pages. Ten pairs share 0 competitor pages (keep band). The five pairs with Assam keep because the Assam read is thin.
-- Homepage and Matcha share the query "matcha". Home holds "matcha" (the `phrases.yaml` homepage term). `/shop/matcha` takes "matcha powder" (135,000).
-- No kept live URLs. The records name no live site.
-- Departments and categories are kept for a 2-product catalog because the records name them and each answers its own searched query. Cost: Matcha and Earl Grey launch with no product, and product breadcrumbs run four levels.
-- Two departments because the records name two.
-- No collections, buying guides or comparison pages. The catalog is below the product counts these need.
-- `/shop` holds "loose leaf tea" from `business/info.md`. This term has no volume in `phrases.yaml`.
-- `/cart` and `/checkout` are noindex.
+- No merges. All 15 service pairs keep their own pages. Every read pair shares 0 competitor pages. Pairs with assam keep because the assam read is thin.
+- Homepage and offering keyword: "matcha" is both the homepage term and the matcha offering query. `/shop/matcha` holds "matcha" because the store sells green and black tea, and the competitors for "matcha" are matcha stores and matcha collections. Home holds "online tea shop".
+- Shop holds "loose leaf tea", matching the business record "online loose-leaf tea shop".
+- Sencha and Assam stay category pages above their one product each. The category query differs from the product query, and the category URL holds when more pack sizes arrive.
+- Departments and categories stay as pages despite a 2-product catalog because each holds a researched head term.
+- No kept live URLs. The business records name no live site.
+- No collections, buying guides or comparisons. The records name no collections, and no category has enough products for a guide or a comparison.
 
 ### Open
 
 - Unread pages: none.
-- Title suggestions: none. Assam is listed under `none` with reason `no_titles`: page 1 has no real competitor because "assam" returns the Indian state, not tea. "assam tea" (22,200) and "assam black tea" (14,800) are tea queries in the same group. A head-term change needs a new read and `targeted/apply-change`.
+- Title suggestion for assam: none (`no_titles`). The "assam" read returned no tea seller on pages 1-2. `phrases.yaml` also lists "assam tea" (22,200) and "assam black tea" (14,800). The head term stays "assam" until changed through the targeted route.
 - Geo pages: none. Refused areas: none.
-- Recorded-fact conflicts: none.
-- Matcha and Earl Grey have no product record.
-- `/shipping` and `/returns` (SECONDARY per `mapping/commerce-pages`) print `UNMAPPED_IA_PAGE` in `write-content/scripts/map-unit-types.ts` on ECOMMERCE scope.
-- No record covers customer accounts or wishlists, so no account pages are planned.
+- Account pages: not planned. No record says the store supports accounts or wishlists.
+- Matcha and Earl Grey have no product records.
