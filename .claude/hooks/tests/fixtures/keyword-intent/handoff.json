@@ -1,35 +1,21 @@
 {
   "$schema": "handoff-v1",
-  "id": "keyword-intent-arch-create-ia",
-  "mode": "direct",
+  "id": "2a63c3dd-ca18-4aee-8b48-3e66a322926c",
+  "mode": "blueprint",
   "skill": "arch-create-ia",
-  "route": "ecommerce",
-  "blueprint": null,
-  "phase": null,
-  "objective": "Design the e-commerce information architecture for Emberline Ironworks from the business info file. Write the IA deliverable with its 5-column site tree and the navigation companion file.",
   "inputs": {
+    "workspace": "website",
     "business_info_path": "/.spec/shared/business/business/info.md",
     "output_path": "/.spec/workspaces/website/deliverables/architecture/ia/",
-    "business_scope": "ECOMMERCE",
-    "business_model": "D2C",
-    "ecommerce_model": "DTC",
-    "has_ecommerce": false
+    "phrases_path": "/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml",
+    "competition_report_path": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml"
   },
-  "verified_inputs": [
-    "business_info_path",
-    "output_path",
-    "business_scope",
-    "business_model"
-  ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/ia/",
-    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-14-keyword-intent.md"
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-keyword-intent.md"
   },
-  "user_confirmation": {
-    "proceed": true
-  },
-  "session_run": {
-    "model": "claude-opus-5-5",
-    "effort": "medium"
-  }
+  "blueprint": "ecommerce-website",
+  "phase": "information-architecture",
+  "objective": "Design the information architecture of this e-commerce store website from the head terms in phrases_path, the competition reads in competition_report_path and the business records under business_data_path. Write the IA document, navigation.md, page-plan.yaml, competitors.yaml and suggestions.yaml under deliverable_dir and the execution log at log_path.",
+  "route": "ecommerce"
 }

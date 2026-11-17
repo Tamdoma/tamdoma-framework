@@ -813,12 +813,17 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Purpose:** Design website structure, URL hierarchy, navigation, template assignments
 
 **Input:**
-- All files from `/.spec/shared/business/`
-- Business type (physical location or service area - auto-detected)
+- Keyword phrases (`phrases_path`: keywords `phrases.yaml`)
+- Competition report (`competition_report_path`: competition `report.yaml`)
+- All files from `/.spec/shared/business/` (`business_data_path`)
+- Office type per office from `facts/gbp-profiles.yaml`
 
 **Output:**
-- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project]-navigation.md`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md` — site tree (`ia_path`)
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/navigation.md` — navigation structure (`navigation_path`)
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/page-plan.yaml` — page plan (`page_plan_path`)
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/competitors.yaml` — competitor marks (`competitor_marks_path`)
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/suggestions.yaml` — title suggestions
 
 ---
 
@@ -829,8 +834,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Purpose:** Produce simplified section lists (names + order) per template type from IA
 
 **Input:**
-- Complete IA structure (architecture.md)
-- Navigation structure (navigation.md)
+- Complete IA structure (`ia/[project].md`)
+- Navigation structure (`ia/navigation.md`)
 - Template type list with pageType classifications
 - Business type and scope
 
@@ -1451,26 +1456,26 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 
 ### Phase 2 → Phase 2b (Wireframing)
 **Context to pass:**
-- Complete IA structure (architecture.md)
-- Navigation structure (navigation.md)
+- Complete IA structure (`ia/[project].md`)
+- Navigation structure (`ia/navigation.md`)
 - Template type list with pageType classifications
 - Business type and scope
 
 **Validation criteria:**
-- architecture.md exists
-- navigation.md exists
+- `ia/[project].md` exists
+- `ia/navigation.md` exists
 - Template types assigned to all pages
 
 **Failure action:** retry
 
 ### Phase 2b → Phase 2c (SEO Planning)
 **Context to pass:**
-- Complete IA structure (architecture.md)
+- Complete IA structure (`ia/[project].md`)
 - Page inventory with target keywords
 - Business name and type
 
 **Validation criteria:**
-- architecture.md exists
+- `ia/[project].md` exists
 - Target keywords assigned to all pages
 - Wireframe files exist for each non-homepage template type
 
@@ -1478,15 +1483,15 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 
 ### Phase 2c → Phase 3a (Content Writing Prep)
 **Context to pass:**
-- Complete IA structure (architecture.md)
-- Navigation structure (navigation.md)
+- Complete IA structure (`ia/[project].md`)
+- Navigation structure (`ia/navigation.md`)
 - Wireframe deliverables (`wireframes_path`) — canonical section names and order per template type
 - Template type list with pageType classifications
 - SEO meta mapping (for title alignment)
 
 **Validation criteria:**
-- architecture.md exists
-- navigation.md exists
+- `ia/[project].md` exists
+- `ia/navigation.md` exists
 - wireframes directory exists with section-list files
 - All pages have template assignments and pageType classifications
 - meta-mapping.md exists from Phase 2c
@@ -1696,7 +1701,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 ## User Checkpoints
 
 1. **After Phase 1 (Info Gathering):** Confirm all business info provided
-2. **After Phase 2 (IA):** Approve site structure before wireframing begins
+2. **After Phase 2 (IA):** Approve on one screen before wireframing begins: keyword groups, page list, every merge with its reason, title suggestions, geo pages with their office and fact count, and areas with no fact (no page yet)
 3. **After Phase 4b-r (Lens Client Review):** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot
 4. **After Phase 4b-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
 5. **After Phase 6-prep (Deployment Prep):** Approve publishing the prepared outputs to the production branch for Workers bring-up

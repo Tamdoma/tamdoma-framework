@@ -100,6 +100,8 @@ Two URL strategies depending on preference:
 
 Choose one strategy and apply consistently. Both strategies rely on internal linking for cluster signals. URLs follow the URL Rule in `kit/contracts.md`.
 
+**Hub condition:** a `/resources` or `/blog` hub row exists only when this mapping returns at least one RESOURCE article row. With no article, write no hub row, no hub navigation entry and no `## Footer Navigation` link to it. A hub is never empty.
+
 **pageType assignments:**
 - Pillar pages: pageType = RESOURCE
 - Spoke pages: pageType = RESOURCE
@@ -134,3 +136,4 @@ Returns:
 - [ ] URLs follow chosen strategy consistently
 - [ ] Content calendar prioritizes high-intent spokes first
 - [ ] Cross-links between sibling spokes identified
+- [ ] A hub row and its footer link exist only with at least one RESOURCE article row

@@ -4,11 +4,9 @@ result: DONE
 status: success
 coverage: complete
 units: []
-inventory:
-  - .spec/workspaces/website/deliverables/architecture/ia/architecture.md
-  - .spec/workspaces/website/deliverables/architecture/ia/navigation.md
 local_plans:
-  - detection/business-scope
+  - detection/competitors
+  - mapping/title-suggestions
   - detection/ecommerce-model
   - mapping/product-catalog
   - mapping/commerce-pages
@@ -17,35 +15,41 @@ local_plans:
   - output/site-tree-diagram
 ---
 
-# arch-create-ia Execution Log: Emberline Ironworks (2026-11-14)
-
-```yaml
-execution_log_entry:
-  chosen_plan: ["detection/business-scope", "detection/ecommerce-model", "mapping/product-catalog", "mapping/commerce-pages", "mapping/buying-guides", "structure/url-design", "output/site-tree-diagram"]
-  rationale: "Handoff route ecommerce carries no entries and the objective asks for the full IA, so the whole e-commerce process kit ran."
-```
+# arch-create-ia — Execution Log (2026-11-17)
 
 ## Summary
 
-Built the e-commerce IA for Emberline Ironworks (DTC, 7 products) from `/.spec/shared/business/business/info.md`. 23 pages in total. Every new URL is within 2 levels. Each indexable URL owns one keyword. The keyword duplicate check exited 0.
+Ran the `ecommerce` route for Fernhollow Tea Co. (DTC, from `facts/market.yaml`). Marked all 104 saved results of the 6 current reads. The selection script kept every service pair apart and flagged one due suggestion (assam: unsure and thin). The site has 19 pages: Home, a Shop hub, 2 department pages (Green Tea, Black Tea), 4 category pages (Matcha, Sencha, Earl Grey, Assam), 2 products, and the commerce and policy pages. All 7 `phrases.yaml` page keys sit on their own route.
+
+Checks: `plan-pages.ts --suggestions` exit 0, `check-page-plan.ts` exit 0, `check-keyword-duplicates.ts` exit 0.
+
+Real competitors on page 1 per read: matcha 3, green tea 5, earl gray black tea 4, black tea 5, sencha green tea 5, assam 0.
 
 ## Deliverables Created
 
-- `/.spec/workspaces/website/deliverables/architecture/ia/architecture.md` (5-column site tree, page summary, template registry, taxonomy, content-commerce map)
-- `/.spec/workspaces/website/deliverables/architecture/ia/navigation.md` (primary, utility, mobile and footer navigation)
-
-## Decisions
-
-- Scope ECOMMERCE, model DTC. Both match the records and the handoff.
-- Skillets and Griddles get no category page because each holds one product. The skillet and griddle sit directly under Shop.
-- Dutch Ovens and Cast Iron Care get category pages. Each answers a broader query than any of its products.
-- Shop owns the head term "cast iron cookware". Home owns "emberline ironworks".
-- No Collections hub, Guides hub, blog, account or wishlist pages. None are in the records.
-- Order Tracking carries `-` (FUNCTIONAL rule in the process kit). The commerce-pages subroutine recommends indexing it. The process kit and contracts both say FUNCTIONAL pages carry `-`, so that rule was used.
-- The skillet guide is kept because the owner asked for it, even though its category has one product. It links to 4 products.
-- The handoff `has_ecommerce: false` has no effect on the ECOMMERCE route.
+- `/.spec/workspaces/website/deliverables/architecture/ia/fernhollow-tea-co.md`
+- `/.spec/workspaces/website/deliverables/architecture/ia/navigation.md`
+- `/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml`
+- `/.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml`
+- `/.spec/workspaces/website/deliverables/architecture/ia/suggestions.yaml`
 
 ## Handoff Notes
 
-- **Downstream gap:** `bun .claude/skills/write-content/scripts/map-unit-types.ts <ia> ECOMMERCE` exits 1 with `UNMAPPED_IA_PAGE` for FAQ `/faq`, Shipping `/shipping` and Returns `/returns`. The IA kit requires these as SECONDARY pages (ECOM-3c, ECOM-5), but the mapper only maps SECONDARY rows at `/contact`, `/privacy` and `/terms`. write-content prep will stop on these rows until the mapper covers them.
-- **Open:** The records list no live URLs. If emberline.example.com is already live, list its URLs so any live page this IA replaces keeps its URL.
+### Decisions
+
+- No merges. The script kept all 15 service pairs apart: 10 pairs share 0 real-competitor pages (keep band), and the 5 pairs with assam are kept because the assam read is thin.
+- Homepage/offering keyword: the homepage term "matcha" is also the matcha offering query. `/shop/matcha` holds "matcha" because 2 of the 3 real competitors on that read rank a matcha category page and this store sells more than matcha. Home takes "loose leaf tea", the business description in `business/info.md`. That phrase has no volume in `phrases.yaml`.
+- Shop hub takes "buy tea online" so it does not repeat the homepage keyword.
+- No kept live URLs. The business records list no live site.
+- No buying guides, comparisons or collections. The catalog has 2 products, below the 3-product minimum for a guide, and no records name a curated set.
+- No account, order history or wishlist pages. The records do not say the store has accounts or wishlists.
+- Marking: tea brands' own shop pages are `competitor`. Brand blog posts are `article`. Amazon is `marketplace`. Starbucks menu pages are `local` (café chain). Assam government, tourism and map sites are `other`, and Tripadvisor is `directory`.
+
+### Open
+
+- Unread pages: none.
+- Title suggestion for assam (read `united-states--assam`): none, reason `no_titles`. The read has 0 real competitors. Every result is about the Indian state, so the head term "assam" does not match a tea buyer. "assam tea" (22,200) and "assam black tea" (14,800) are in the assam terms. A head-term change goes through the `targeted` route.
+- Geo pages: none. Refused areas: none.
+- Pages not planned because of a recorded fact: none.
+- Accounts: confirm whether the store will have customer accounts or wishlists.
+- Catalog: only 2 sample products are recorded. Matcha and Earl Grey have no product. Confirm the full product list.

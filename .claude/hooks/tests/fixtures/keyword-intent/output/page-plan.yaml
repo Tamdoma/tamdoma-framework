@@ -1,0 +1,59 @@
+routes:
+  - route: /
+    page_role: home
+    pages: [home]
+    reads: [united-states--matcha]
+  - route: /shop
+    page_role: hub
+  - route: /shop/green-tea
+    page_role: offering
+    pages: [offering/green-tea]
+    services: [green-tea]
+    reads: [united-states--green-tea]
+  - route: /shop/matcha
+    page_role: offering
+    pages: [offering/matcha]
+    services: [matcha]
+    reads: [united-states--matcha]
+  - route: /shop/sencha
+    page_role: offering
+    pages: [offering/sencha]
+    services: [sencha]
+    reads: [united-states--sencha-green-tea]
+  - route: /products/sencha-100g
+    page_role: offering
+  - route: /shop/black-tea
+    page_role: offering
+    pages: [offering/black-tea]
+    services: [black-tea]
+    reads: [united-states--black-tea]
+  - route: /shop/earl-grey
+    page_role: offering
+    pages: [offering/earl-grey]
+    services: [earl-grey]
+    reads: [united-states--earl-gray-black-tea]
+  - route: /shop/assam
+    page_role: offering
+    pages: [offering/assam]
+    services: [assam]
+    reads: [united-states--assam]
+  - route: /products/assam-100g
+    page_role: offering
+  - route: /about
+    page_role: utility
+  - route: /contact
+    page_role: utility
+  - route: /cart
+    page_role: functional
+  - route: /checkout
+    page_role: functional
+  - route: /order-tracking
+    page_role: functional
+  - route: /shipping
+    page_role: utility
+  - route: /returns
+    page_role: utility
+  - route: /privacy
+    page_role: utility
+  - route: /terms
+    page_role: utility

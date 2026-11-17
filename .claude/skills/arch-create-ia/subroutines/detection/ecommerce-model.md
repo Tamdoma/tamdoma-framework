@@ -2,21 +2,26 @@
 
 ## Purpose
 
-Classify e-commerce model within ecommerce scope to determine catalog structure, page types, and navigation patterns.
+Read the recorded e-commerce model; it sets catalog structure, page types, and navigation patterns.
 
 ## When to Use
 
-Invoke after detection/business-scope returns `scope = ECOMMERCE`. This determines whether the IA follows B2C retail patterns (multi-brand catalog), DTC patterns (own-brand focus), marketplace patterns (seller platform), or B2B commerce patterns (wholesale portal).
+Invoke on the `ecommerce` route. The model decides whether the IA follows B2C retail patterns (multi-brand catalog), DTC patterns (own-brand focus), marketplace patterns (seller platform), or B2B commerce patterns (wholesale portal).
 
 ## Input
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `business_description` | string | Yes | Description of the business |
-| `product_type` | string | Yes | What is sold (physical, digital, both) |
-| `seller_model` | string | Yes | Who supplies products (own-brand, resale, third-party sellers) |
+| `ecommerce_model` | string | Yes | `facts/market.yaml` under `business_data_path` |
 
 ## Process
+
+1. Read `ecommerce_model` from `facts/market.yaml`.
+2. When the file or the field is missing, or the value is not one of "B2C" | "DTC" | "MARKETPLACE" | "B2B": `HALT: MISSING_BUSINESS_DATA: facts/market.yaml ecommerce_model`. The orchestrator's halt runbook adds the record through `admin-add-business-records` and reruns this phase.
+3. Write the value as `ecommerce-model` in the deliverable frontmatter.
+4. Follow the matching model pattern below.
+
+## Model Patterns
 
 ### B2C Retail
 
@@ -70,26 +75,12 @@ Wholesale portal for business purchasing (Grainger-style):
 **Key page types:** Product catalog, Spec sheets, Industry solutions, Account dashboard
 **URL pattern:** see the URL Rule in `kit/contracts.md`
 
-### Detection Flow
-
-1. Identify who supplies the products (own-brand vs resale vs third-party)
-2. Identify who buys (consumers vs businesses)
-3. Check if the platform hosts multiple sellers
-4. Match against indicator lists above
-5. If ambiguous, ask: "Does your e-commerce business resell other brands' products (B2C retail), sell your own manufactured products directly (DTC), host third-party sellers on a platform (marketplace), or sell wholesale to businesses (B2B commerce)?"
-
 ## Output
 
 Returns:
 - `ecommerce_model`: "B2C" | "DTC" | "MARKETPLACE" | "B2B"
-- `confidence`: "high" | "medium" | "ambiguous"
 
 ## Validation
 
-- [ ] Product type identified (physical, digital, both)
-- [ ] Seller model analyzed (own-brand, resale, third-party)
-- [ ] Buyer type confirmed (consumer vs business)
-- [ ] Platform vs direct-sell checked
-- [ ] Model determined or flagged ambiguous
-- [ ] User asked if ambiguous
-- [ ] Final model confirmed
+- [ ] `ecommerce_model` read from `facts/market.yaml`
+- [ ] `ecommerce-model` written in the deliverable frontmatter

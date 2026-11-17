@@ -242,7 +242,7 @@ test('documented location and combo routes keep distinct spec and output paths',
   const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-combos-'));
   const ia: string = path.join(dir, 'ia.md');
   try {
-    for (const mapping of ['plb-locations.md', 'sab-service-areas.md']) {
+    for (const mapping of ['local-pages.md']) {
       const source: string = fs.readFileSync(path.join(repoRoot, '.claude/skills/arch-create-ia/subroutines/mapping', mapping), 'utf8');
       const rows: string[] = source.split('\n')
         .filter((line) => /^\| (LOCATION|SERVICE-LOCATION|SERVICE-AREA|SERVICE-AREA-COMBO) \|/.test(line))
@@ -250,7 +250,7 @@ test('documented location and combo routes keep distinct spec and output paths',
           const fields: string[] = line.split('|').map((field) => field.trim());
           return `- ${fields[2]} | ${fields[3]} | ${fields[4]} | ${fields[4]} | "kw"`;
         });
-      expect(rows.length).toBe(2);
+      expect(rows.length).toBe(3);
       fs.writeFileSync(ia, rows.join('\n'));
       const result: CliResult = run(ia, 'LOCAL');
       expect(result.code, result.stderr).toBe(0);

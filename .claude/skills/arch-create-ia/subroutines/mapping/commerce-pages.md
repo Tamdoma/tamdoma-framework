@@ -6,7 +6,7 @@ Define functional commerce pages for e-commerce IA.
 
 ## When to Use
 
-Invoke during ECOM-3 step of the e-commerce IA process.
+Invoke on the `ecommerce` route, after `mapping/product-catalog`.
 
 ## Input
 
@@ -78,7 +78,6 @@ Returns:
 - Complete list of functional pages with URLs
 - Page types (all FUNCTIONAL)
 - `noindex` recommendations per page
-- Feature-flag mapping (which pages depend on which flags)
 
 ## Validation
 

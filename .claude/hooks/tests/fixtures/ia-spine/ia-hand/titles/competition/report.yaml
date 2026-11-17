@@ -1,0 +1,36 @@
+kind: city
+built: '2026-11-17T10:05:00.000Z'
+planned: 5
+ok: 5
+failed: 0
+skipped: 0
+unread: 0
+stop: null
+skipped_pages: {}
+unread_pages: {}
+reads:
+  - id: buffalo-new-york-united-states--ant-control-near-me
+    file: reads/buffalo-new-york-united-states--ant-control-near-me.yaml
+    status: ok
+    pages:
+      - city/buffalo/ants
+  - id: buffalo-new-york-united-states--wasp-removal-near-me
+    file: reads/buffalo-new-york-united-states--wasp-removal-near-me.yaml
+    status: ok
+    pages:
+      - city/buffalo/wasps
+  - id: buffalo-new-york-united-states--general-pest-control
+    file: reads/buffalo-new-york-united-states--general-pest-control.yaml
+    status: ok
+    pages:
+      - city/buffalo/pests
+  - id: buffalo-new-york-united-states--bed-bug-exterminator
+    file: reads/buffalo-new-york-united-states--bed-bug-exterminator.yaml
+    status: ok
+    pages:
+      - city/buffalo/bed-bugs
+  - id: buffalo-new-york-united-states--flea-control-near-me
+    file: reads/buffalo-new-york-united-states--flea-control-near-me.yaml
+    status: ok
+    pages:
+      - city/buffalo/fleas

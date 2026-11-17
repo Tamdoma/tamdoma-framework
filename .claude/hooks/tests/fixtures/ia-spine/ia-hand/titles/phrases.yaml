@@ -1,0 +1,97 @@
+area:
+  name: New York,United States
+  ads_location_code: 21167
+  location_honored: true
+offices:
+  - office: buffalo-ny
+    read_place: Buffalo,New York,United States
+    uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    services:
+      - service: ants
+        head_term: ant control near me
+        volume: 90
+        grouped_volume: 410
+        city_phrase: false
+        pinned: false
+        unsure:
+          - city_only
+        terms:
+          - term: ant control near me
+            volume: 90
+          - term: ant exterminator
+            volume: 320
+      - service: wasps
+        head_term: wasp removal near me
+        volume: 70
+        grouped_volume: 210
+        city_phrase: false
+        pinned: false
+        unsure:
+          - city_only
+        terms:
+          - term: wasp removal near me
+            volume: 70
+          - term: wasp nest removal
+            volume: 140
+      - service: pests
+        head_term: general pest control
+        volume: 110
+        grouped_volume: 2510
+        city_phrase: false
+        pinned: false
+        unsure:
+          - city_only
+        terms:
+          - term: general pest control
+            volume: 110
+          - term: pest control
+            volume: 2400
+      - service: bed-bugs
+        head_term: bed bug exterminator
+        volume: 390
+        grouped_volume: 600
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - term: bed bug exterminator
+            volume: 390
+          - term: bed bug treatment
+            volume: 210
+      - service: fleas
+        head_term: flea control near me
+        volume: null
+        grouped_volume: null
+        city_phrase: false
+        pinned: false
+        unsure:
+          - unknown_volume
+        terms:
+          - term: flea control near me
+            volume: null
+homepage:
+  term: pest control
+  region: null
+geo_areas: []
+pages:
+  - page: home
+    queries:
+      - pest control
+  - page: city/buffalo
+    queries:
+      - pest control
+  - page: city/buffalo/ants
+    queries:
+      - ant control near me
+  - page: city/buffalo/wasps
+    queries:
+      - wasp removal near me
+  - page: city/buffalo/pests
+    queries:
+      - general pest control
+  - page: city/buffalo/bed-bugs
+    queries:
+      - bed bug exterminator
+  - page: city/buffalo/fleas
+    queries:
+      - flea control near me

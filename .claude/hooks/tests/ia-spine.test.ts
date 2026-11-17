@@ -35,6 +35,14 @@
  *   national and e-commerce reads carry no place and no browser location
  * - hand-written page outputs and saved times run save-page.ts and the pause rule for the footer
  *   check, the CAPTCHA stop, the targeted re-plan, superseded reads and strict keys with no model run
+ *
+ * Stage 4, IA tree and plan (ia-skill-revamp):
+ * - plan-pages.ts and check-page-plan.ts run real on the committed phrases and reads with the competitor marks,
+ *   tree and page plan of one arch-create-ia run per case (ia/<case>/), plus the title run on ia-hand/titles/
+ * - hand-written inputs built in the test cover the merge bands, refusals, unread pages, geo joins, support hubs,
+ *   superseded reads and strict keys with no model run
+ * - the accepted-suggestion chain runs the keyword and reads scripts real on recorded inputs, and
+ *   allocate-area-facts.ts runs on the Buffalo facts/local.md copy for the geo pages
  */
 
 import * as fs from 'fs';
@@ -2147,5 +2155,644 @@ describe('stage 3: reads', () => {
       expect(extra.status, `raw page ${page} with an extra key: ${extra.stderr}`).toBe(0);
     }
     expect(readYaml<SavedRead>(readPath(area, fresh.id))).toMatchObject({ status: 'ok', titles: [...pageResults(fresh.id, 1), ...pageResults(fresh.id, 2)].map(([, title]) => title) });
+  });
+});
+
+// ---------- stage 4: IA tree and plan (ia-skill-revamp) ----------
+
+const IA_SKILL = path.join(ROOT, '.claude', 'skills', 'arch-create-ia');
+const IA_SCRIPTS = path.join(IA_SKILL, 'scripts');
+const IA_REC = path.join(FIXTURES, 'ia');
+const TITLES_HAND = path.join(FIXTURES, 'ia-hand', 'titles');
+const AUDIT_REC = path.join(FIXTURES, 'audit');
+const ALLOCATE = path.join(ROOT, '.claude', 'skills', 'write-content', 'scripts', 'allocate-area-facts.ts');
+const UNIT_SPECS_DOC = path.join(ROOT, '.claude', 'skills', 'write-content', 'subroutines', 'prep', 'extract-unit-specs.md');
+const BLUEPRINT_DIR = path.join(ROOT, '.claude', 'workspaces', 'website', 'blueprints');
+const IA_BLUEPRINTS = ['local-business-website.md', 'national-brand-website.md', 'ecommerce-website.md'];
+const REMOVED_SUBROUTINES = ['detection/business-scope', 'detection/business-type', 'mapping/plb-locations', 'mapping/sab-service-areas'];
+
+type IaCase = 'buffalo' | 'national' | 'ecommerce';
+type MarkClass = 'competitor' | 'directory' | 'marketplace' | 'article' | 'local' | 'other';
+type Mark = { read: string; position: number; class: MarkClass };
+type Marks = { marks: Mark[] };
+type Band = 'merge' | 'keep' | 'model' | 'thin' | 'unread' | 'city_phrase';
+type PairCity = { city: string; reads: string[]; band: Band; shared: number };
+type Pair = { services: [string, string]; decision: 'merge' | 'keep' | 'model'; reason: string; cities: PairCity[] };
+type UnreadPage = { page: string; reason: 'service_limit' | 'hub_term' | 'skipped' | 'failed' | 'missing' };
+type GeoPage = { office: string; area: string; read: string; facts: number };
+type GeoRefused = { office: string; area: string; reason: 'no_place' | 'no_facts' };
+type Selection = {
+  pairs: Pair[];
+  unread: UnreadPage[];
+  thin: string[];
+  geo_pages: GeoPage[];
+  geo_refused: GeoRefused[];
+  suggestions_due: { office: string; service: string; read: string; why: string[] }[];
+};
+type PlanEntry = {
+  route: string;
+  page_role?: string;
+  pages?: string[];
+  services?: string[];
+  reads?: string[];
+  offices?: { office: string; office_type: string }[];
+  locks?: string[];
+  office?: string;
+  area?: string;
+  parent?: { route: string; lock?: string };
+};
+type PagePlan = { routes: PlanEntry[] };
+type Suggestion = { office: string; service: string; read: string; term: string; titles: string[]; volume: number | null };
+type Suggestions = { suggestions: Suggestion[]; none: { office: string; service: string; read: string; reason: 'no_titles' | 'no_agreement' | 'business_type_only' }[] };
+type IaInputs = { phrases: string; competition: string; marks: string; business: string };
+type TreeRow = { route: string; type: string; keyword: string };
+
+const IA_CASES: Record<IaCase, { phrases: CaseName; reads: ReadCase }> = {
+  buffalo: { phrases: 'buffalo', reads: 'buffalo' },
+  national: { phrases: 'national', reads: 'national' },
+  ecommerce: { phrases: 'ecommerce', reads: 'ecommerce' }
+};
+
+const ia = (script: string, args: string[]): Run => run(path.join(IA_SCRIPTS, script), args);
+const iaRun = (name: IaCase): string => path.join(IA_REC, name, 'run');
+const recordedInputs = (name: IaCase): IaInputs => ({
+  phrases: phrasesOf(IA_CASES[name].phrases),
+  competition: readRun(IA_CASES[name].reads),
+  marks: path.join(iaRun(name), 'competitors.yaml'),
+  business: CASES[IA_CASES[name].phrases].business
+});
+const inputArgs = (inputs: IaInputs): string[] => ['--phrases', inputs.phrases, '--competition', inputs.competition, '--marks', inputs.marks, '--business', inputs.business];
+const planPages = (inputs: IaInputs, extra: string[] = []): Run => ia('plan-pages.ts', [...inputArgs(inputs), ...extra]);
+const selectionOf = (result: Run, label: string): Selection => {
+  expect(result.status, `${label}: ${result.stderr}`).toBe(0);
+  return load(result.stdout) as Selection;
+};
+const checkPlan = (dir: string, inputs: IaInputs): Run =>
+  ia('check-page-plan.ts', ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml'), '--nav', path.join(dir, 'navigation.md'), ...inputArgs(inputs)]);
+const pairOf = (selection: Selection, a: string, b: string): Pair => {
+  const pair = selection.pairs.find((entry: Pair) => [...entry.services].sort().join('|') === [a, b].sort().join('|'));
+  expect(pair, `pair ${a} + ${b}`).toBeDefined();
+  return pair!;
+};
+const treeRowsOf = (markdown: string): TreeRow[] =>
+  markdown.split('\n')
+    .map((line: string): string[] => line.replace(/^[\s│├└─-]*/u, '').split('|').map((cell: string): string => cell.trim()))
+    .filter((cells: string[]): boolean => cells.length >= 5 && cells[1]!.startsWith('/') && cells[1] !== '/url' && cells[1] !== '/url/')
+    .map((cells: string[]): TreeRow => ({ route: cells[1]!, type: cells[2]!, keyword: cells[4]!.replace(/^"|"$/g, '') }));
+const routeKey = (route: string): string => (route === '/' ? '/' : route.replace(/\/+$/, ''));
+const handoffSection = (dir: string, heading: string): string => {
+  const text = ['ia.md', 'log.md'].map((file: string) => fs.readFileSync(path.join(dir, file), 'utf8')).join('\n');
+  const start = text.search(new RegExp(`^#{2,4} .*${heading}`, 'm'));
+  expect(start, `no ${heading} section in ia.md or log.md`).toBeGreaterThanOrEqual(0);
+  const rest = text.slice(start);
+  const body = rest.indexOf('\n') + 1;
+  const next = rest.slice(body).search(/^#{2,3} /m);
+  return next === -1 ? rest : rest.slice(0, body + next);
+};
+
+// Hand-written selection inputs: two offices (alpha-ny in Alpha, beta-ny in Beta), services named by the case,
+// one city read per office service, page 1 of every read holding the listed competitor pages then directory filler.
+type HandService = { service: string; cityPhrase?: Partial<Record<'alpha-ny' | 'beta-ny', boolean>> };
+type HandReadSpec = { office: 'alpha-ny' | 'beta-ny'; service: string; competitors: string[]; state?: 'ok' | 'failed' | 'service_limit' | 'skipped' | 'missing' };
+const HAND_OFFICES = { 'alpha-ny': { city: 'alpha', place: 'Alpha,New York,United States' }, 'beta-ny': { city: 'beta', place: 'Beta,New York,United States' } } as const;
+
+function handInputs(services: HandService[], reads: HandReadSpec[], geo: PlanGeo[] = []): IaInputs {
+  const dir = tempDir('ia-hand');
+  const competition = path.join(dir, 'competition');
+  fs.mkdirSync(path.join(competition, 'reads'), { recursive: true });
+  const business = path.join(dir, 'business');
+  fs.mkdirSync(path.join(business, 'facts'), { recursive: true });
+  const offices = Object.keys(HAND_OFFICES) as ('alpha-ny' | 'beta-ny')[];
+  const term = (service: string): string => `${service} exterminator`;
+  const phrases: Phrases = {
+    area: { name: 'New York,United States', ads_location_code: AREA_CODE, location_honored: true },
+    offices: offices.map((office) => ({
+      office,
+      read_place: HAND_OFFICES[office].place,
+      services: services.map((entry: HandService) => ({
+        service: entry.service, head_term: term(entry.service), volume: 100, grouped_volume: 100,
+        city_phrase: entry.cityPhrase?.[office] ?? false, pinned: false, unsure: [], terms: [{ term: term(entry.service), volume: 100 }]
+      }))
+    })),
+    homepage: { term: MAIN_TERM, region: null },
+    geo_areas: geo,
+    pages: [
+      { page: 'home', queries: [MAIN_TERM] },
+      ...offices.flatMap((office) => [
+        { page: `city/${HAND_OFFICES[office].city}`, queries: [MAIN_TERM] },
+        ...services.map((entry: HandService) => ({ page: `city/${HAND_OFFICES[office].city}/${entry.service}`, queries: [term(entry.service)] }))
+      ]),
+      ...services.map((entry: HandService) => ({ page: `service/${entry.service}`, queries: [term(entry.service)] }))
+    ]
+  };
+  const phrasesFile = path.join(dir, 'phrases.yaml');
+  fs.writeFileSync(phrasesFile, dump(phrases));
+  const homeReads: HandReadSpec[] = offices.map((office) => ({ office, service: '', competitors: [] }));
+  const planned = [...homeReads, ...reads].map((spec: HandReadSpec) => {
+    const place = HAND_OFFICES[spec.office].place;
+    const home = spec.service === '';
+    const query = home ? MAIN_TERM : term(spec.service);
+    const id = `${slug(place)}--${slug(query)}`;
+    const city = `city/${HAND_OFFICES[spec.office].city}`;
+    const pages = home ? [...(spec.office === offices[0] ? ['home'] : []), city] : [`${city}/${spec.service}`];
+    return { spec, id, query, place, office: spec.office, pages, urls: { p1: `https://www.google.com/search?q=${id}`, p2: `https://www.google.com/search?q=${id}&start=10` } };
+  });
+  const state = (entry: (typeof planned)[number]): string => entry.spec.state ?? 'ok';
+  const saved = planned.filter((entry) => ['ok', 'failed'].includes(state(entry)));
+  const marks: Mark[] = [];
+  for (const entry of saved) {
+    const failed = state(entry) === 'failed';
+    const links = failed ? [] : [...entry.spec.competitors, ...Array.from({ length: 10 }, (_, index: number) => `dir-${entry.id}-${index}.com/`)].slice(0, 10);
+    const results = links.map((link: string, index: number) => ({ position: index + 1, page: 1 as const, host: link.slice(0, link.indexOf('/')), path: link.slice(link.indexOf('/')) }));
+    fs.writeFileSync(readPath(competition, entry.id), dump({
+      id: entry.id, query: entry.query, place: entry.place, kind: 'city', location_honored: !failed, status: failed ? 'failed' : 'ok',
+      ...(failed ? { failure: 'FOOTER_MISMATCH' } : { footer: `${entry.place.split(',')[0]}, New York` }),
+      read_at: '2026-11-17T10:00:00.000Z', pages: entry.pages, results, ...(failed ? {} : { titles: links.map((link: string) => `Title of ${link}`) })
+    }));
+    results.forEach((result, index: number) => {
+      marks.push({ read: entry.id, position: result.position, class: index < entry.spec.competitors.length ? 'competitor' : 'directory' });
+    });
+  }
+  const listed = planned.filter((entry) => state(entry) !== 'service_limit' && state(entry) !== 'missing');
+  const skipped = planned.filter((entry) => state(entry) === 'skipped');
+  const limited = planned.filter((entry) => state(entry) === 'service_limit');
+  fs.writeFileSync(path.join(competition, 'reads-plan.yaml'), dump({
+    kind: 'city',
+    reads: listed.map(({ id, query, place, office, pages, urls }) => ({ id, query, place, office, pages, urls })),
+    unread: limited.map(({ id, query, place, pages }) => ({ id, query, place, pages, reason: 'service_limit' }))
+  }));
+  fs.writeFileSync(path.join(competition, 'report.yaml'), dump({
+    kind: 'city', built: '2026-11-17T10:05:00.000Z', planned: listed.length,
+    ok: saved.filter((entry) => state(entry) === 'ok').length, failed: saved.filter((entry) => state(entry) === 'failed').length,
+    skipped: skipped.length, unread: limited.length,
+    stop: skipped.length === 0 ? null : { read: skipped[0]!.id, page: 1, at: '2026-11-17T10:04:00.000Z' },
+    skipped_pages: pageCounts(skipped), unread_pages: pageCounts(limited),
+    reads: saved.map((entry) => ({ id: entry.id, file: `reads/${entry.id}.yaml`, status: state(entry), ...(state(entry) === 'failed' ? { failure: 'FOOTER_MISMATCH' } : {}), pages: entry.pages }))
+  }));
+  const marksFile = path.join(dir, 'competitors.yaml');
+  fs.writeFileSync(marksFile, dump({ marks }));
+  return { phrases: phrasesFile, competition, marks: marksFile, business };
+}
+
+const phrasesOfOffice = (office: string): OfficePhrases => readYaml<Phrases>(phrasesOf('buffalo')).offices.find((entry: OfficePhrases) => entry.office === office)!;
+const SHARED3 = ['rival-a.com/x', 'rival-b.com/x', 'rival-c.com/x'];
+const own = (tag: string): string[] => [`${tag}-1.com/`, `${tag}-2.com/`, `${tag}-3.com/`];
+const mergeAt = (office: 'alpha-ny' | 'beta-ny', a: string, b: string): HandReadSpec[] => [
+  { office, service: a, competitors: SHARED3 },
+  { office, service: b, competitors: SHARED3 }
+];
+
+describe('stage 4: IA tree and plan', () => {
+  test('[ia-c3] a refused city keeps the pair whatever the other city says; a city-phrase refusal needs both reads (criterion 3)', () => {
+    const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }];
+    const unreadSecond = selectionOf(planPages(handInputs(services, [...mergeAt('alpha-ny', 'ants', 'bees'), { office: 'beta-ny', service: 'ants', competitors: SHARED3 }, { office: 'beta-ny', service: 'bees', competitors: [], state: 'service_limit' }])), 'unread second');
+    expect(pairOf(unreadSecond, 'ants', 'bees')).toMatchObject({ decision: 'keep', reason: 'unread' });
+    expect(pairOf(unreadSecond, 'ants', 'bees').cities.map((city: PairCity) => [city.city, city.band])).toEqual([['alpha', 'merge'], ['beta', 'unread']]);
+
+    const unreadFirst = selectionOf(planPages(handInputs(services, [{ office: 'alpha-ny', service: 'ants', competitors: SHARED3 }, { office: 'alpha-ny', service: 'bees', competitors: [], state: 'missing' }, ...mergeAt('beta-ny', 'ants', 'bees')])), 'unread first');
+    expect(pairOf(unreadFirst, 'ants', 'bees')).toMatchObject({ decision: 'keep', reason: 'unread' });
+
+    const control = selectionOf(planPages(handInputs(services, [...mergeAt('alpha-ny', 'ants', 'bees'), ...mergeAt('beta-ny', 'ants', 'bees')])), 'control');
+    expect(pairOf(control, 'ants', 'bees')).toMatchObject({ decision: 'merge' });
+    expect(pairOf(control, 'ants', 'bees').cities.every((city: PairCity) => city.band === 'merge' && city.shared === 3)).toBe(true);
+
+    const both = selectionOf(planPages(handInputs([{ service: 'ants', cityPhrase: { 'beta-ny': true } }, { service: 'bees', cityPhrase: { 'beta-ny': true } }], [...mergeAt('alpha-ny', 'ants', 'bees'), ...mergeAt('beta-ny', 'ants', 'bees')])), 'both city phrase');
+    expect(pairOf(both, 'ants', 'bees')).toMatchObject({ decision: 'keep', reason: 'city_phrase' });
+    expect(pairOf(both, 'ants', 'bees').cities.find((city: PairCity) => city.city === 'beta')!.band).toBe('city_phrase');
+
+    const one = selectionOf(planPages(handInputs([{ service: 'ants', cityPhrase: { 'beta-ny': true } }, { service: 'bees' }], [...mergeAt('alpha-ny', 'ants', 'bees'), ...mergeAt('beta-ny', 'ants', 'bees')])), 'one city phrase');
+    expect(pairOf(one, 'ants', 'bees'), 'one city-phrase read still merges').toMatchObject({ decision: 'merge' });
+  });
+
+  test('[ia-c3] bands follow the settings: 3 shared real competitors merge, 1 keeps, 2 is the model\'s, fewer than 3 real is thin, page 2 and non-competitors never count (criterion 3)', () => {
+    expect(readYaml<{ merge_bands: Setting<Record<string, number>> }>(KW_SETTINGS).merge_bands.value).toEqual({ merge_min_shared: 3, keep_max_shared: 1, model_decides_shared: 2, thin_real_competitors_below: 3 });
+    const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }];
+    const at = (aComp: string[], bComp: string[]): Pair => pairOf(selectionOf(planPages(handInputs(services, [
+      { office: 'alpha-ny', service: 'ants', competitors: aComp }, { office: 'alpha-ny', service: 'bees', competitors: bComp },
+      { office: 'beta-ny', service: 'ants', competitors: aComp }, { office: 'beta-ny', service: 'bees', competitors: bComp }
+    ])), 'band'), 'ants', 'bees');
+    expect(at(['rival-a.com/x', ...own('a')], ['rival-a.com/x/', ...own('b')]), 'one shared (trailing slash ignored)').toMatchObject({ decision: 'keep', reason: 'keep' });
+    expect(at(['rival-a.com/x', 'rival-b.com/x', ...own('a')], ['RIVAL-A.com/x', 'rival-b.com/x', ...own('b')]).decision, 'two shared (host case ignored)').toBe('model');
+    const thin = at(['rival-a.com/x', 'rival-b.com/x'], ['rival-a.com/x', 'rival-b.com/x', 'rival-c.com/x']);
+    expect(thin).toMatchObject({ decision: 'keep', reason: 'thin' });
+    expect(thin.cities.every((city: PairCity) => city.band === 'thin')).toBe(true);
+  });
+
+  test('[ia-c14] a superseded read file left in reads/ is never counted and its marks are refused (criterion 14)', () => {
+    const inputs = handInputs([{ service: 'ants' }, { service: 'bees' }], [...mergeAt('alpha-ny', 'ants', 'bees'), ...mergeAt('beta-ny', 'ants', 'bees')]);
+    const place = HAND_OFFICES['beta-ny'].place;
+    const current = readYaml<SavedRead>(readPath(inputs.competition, `${slug(place)}--${slug('bees exterminator')}`));
+    const oldId = `${slug(place)}--${slug('bees removal')}`;
+    fs.writeFileSync(readPath(inputs.competition, oldId), dump({ ...current, id: oldId, query: 'bees removal', results: current.results.map((result: SavedResult) => ({ ...result, host: `old-${result.position}.com` })) }));
+    expect(pairOf(selectionOf(planPages(inputs), 'superseded file'), 'ants', 'bees'), 'the old file is not read').toMatchObject({ decision: 'merge' });
+    const marks = readYaml<Marks>(inputs.marks);
+    fs.writeFileSync(inputs.marks, dump({ marks: [...marks.marks, ...current.results.map((result: SavedResult): Mark => ({ read: oldId, position: result.position, class: 'competitor' }))] }));
+    const refused = planPages(inputs);
+    expect(refused.status, 'marks of a read outside the report are refused').toBe(1);
+    expect(refused.stderr).toContain('MARKS_INVALID');
+  });
+
+  test('[ia-c4] missing, past-the-cap, CAPTCHA-skipped and failed pages keep their own page, are listed with their reason, and a reread clears the skip (criterion 4)', () => {
+    const services: HandService[] = ['ants', 'bees', 'flies', 'mice', 'rats'].map((service: string) => ({ service }));
+    const alpha = services.map((entry: HandService): HandReadSpec => ({ office: 'alpha-ny', service: entry.service, competitors: SHARED3 }));
+    const beta: HandReadSpec[] = [
+      { office: 'beta-ny', service: 'ants', competitors: SHARED3 },
+      { office: 'beta-ny', service: 'bees', competitors: [], state: 'missing' },
+      { office: 'beta-ny', service: 'flies', competitors: [], state: 'service_limit' },
+      { office: 'beta-ny', service: 'mice', competitors: [], state: 'skipped' },
+      { office: 'beta-ny', service: 'rats', competitors: [], state: 'failed' }
+    ];
+    const inputs = handInputs(services, [...alpha, ...beta]);
+    const selection = selectionOf(planPages(inputs), 'unread pages');
+    const reasons = Object.fromEntries(selection.unread.map((entry: UnreadPage) => [entry.page, entry.reason]));
+    expect(reasons).toMatchObject({ 'city/beta/bees': 'missing', 'city/beta/flies': 'service_limit', 'city/beta/mice': 'skipped', 'city/beta/rats': 'failed' });
+    for (const other of ['bees', 'flies', 'mice', 'rats']) expect(pairOf(selection, 'ants', other), other).toMatchObject({ decision: 'keep', reason: 'unread' });
+
+    const reread = handInputs(services, [...alpha, ...beta.map((spec: HandReadSpec) => (spec.service === 'mice' ? { ...spec, competitors: SHARED3, state: 'ok' as const } : spec))]);
+    const after = selectionOf(planPages(reread), 'after reread');
+    expect(after.unread.map((entry: UnreadPage) => entry.page), 'the reread page leaves unread').not.toContain('city/beta/mice');
+    expect(pairOf(after, 'ants', 'mice').decision).toBe('merge');
+  });
+
+  test('[ia-c4] Buffalo: every unread page of the recorded report is listed with its plan reason, keeps its own route and is named in the recorded log (criterion 4)', () => {
+    const selection = selectionOf(planPages(recordedInputs('buffalo')), 'buffalo');
+    const report = readYaml<ReadsReport>(path.join(readRun('buffalo'), 'report.yaml'));
+    const planUnread = readYaml<ReadsPlan>(path.join(readRun('buffalo'), 'reads-plan.yaml')).unread;
+    const reasons = Object.fromEntries(planUnread.flatMap((entry: UnreadRead) => entry.pages.map((page: string) => [page, entry.reason])));
+    expect(Object.keys(report.unread_pages).length).toBeGreaterThan(0);
+    for (const page of Object.keys(report.unread_pages)) expect(selection.unread, page).toContainEqual({ page, reason: reasons[page] });
+    const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    const open = handoffSection(iaRun('buffalo'), 'Open');
+    for (const page of Object.keys(report.unread_pages)) {
+      const holders = plan.routes.filter((entry: PlanEntry) => entry.pages?.includes(page));
+      expect(holders.length, `${page} on one route`).toBe(1);
+      expect(holders[0]!.pages, `${page} keeps its own route`).toEqual([page]);
+      expect(open, `${page} listed under Open`).toContain(page.split('/').at(-1)!);
+    }
+  });
+
+  test('[ia-c5] geo pages join area and office on facts/local.md, refuse an area with a fact only under another office or with no entry, and stop on an area under two offices (criterion 5)', () => {
+    const services: HandService[] = [{ service: 'ants' }];
+    const reads: HandReadSpec[] = [{ office: 'alpha-ny', service: 'ants', competitors: SHARED3 }, { office: 'beta-ny', service: 'ants', competitors: SHARED3 }];
+    const facts = (inputs: IaInputs, places: { place: string; location: string; entries: number }[]): void => {
+      const text = `---\nbuilt: '2026-11-17'\nroute: local\nscope:\n  places:\n${places.map((row) => `    - place: ${row.place}\n      location: ${row.location}\n      source_path: /.spec/shared/business/locations/${row.location}/geo-areas.md\n      folder_text: ${row.place}, NY\n`).join('')}sources_tried: []\nconflicts: []\nentries:\n${places.flatMap((row) => Array.from({ length: row.entries }, (_, index: number) => `  - id: ${slug(row.place)}-${index + 1}\n    place: ${row.place}\n    type: history\n    statement: ${row.place} fact ${index + 1}.\n    excerpt: ${row.place} fact ${index + 1}\n    context: hand\n    url: https://example.org/${slug(row.place)}\n    retrieved: '2026-11-17'\n    subject: hand\n    qualifications:\n      place: ${row.place}\n      time: now\n`)).join('')}---\n`;
+      fs.writeFileSync(path.join(inputs.business, 'facts', 'local.md'), text);
+    };
+    const geo: PlanGeo[] = [{ office: 'alpha-ny', area: 'Kenmore' }, { office: 'beta-ny', area: 'Amherst' }, { office: 'beta-ny', area: 'Grand Island' }];
+    const inputs = handInputs(services, reads, geo);
+    facts(inputs, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }, { place: 'Amherst', location: 'alpha-ny', entries: 3 }, { place: 'Grand Island', location: 'beta-ny', entries: 0 }]);
+    const selection = selectionOf(planPages(inputs), 'geo');
+    expect(selection.geo_pages).toEqual([{ office: 'alpha-ny', area: 'Kenmore', read: `${slug(HAND_OFFICES['alpha-ny'].place)}--${slug(MAIN_TERM)}`, facts: 2 }]);
+    expect(selection.geo_refused).toEqual([{ office: 'beta-ny', area: 'Amherst', reason: 'no_place' }, { office: 'beta-ny', area: 'Grand Island', reason: 'no_facts' }]);
+
+    const shared = handInputs(services, reads, [{ office: 'alpha-ny', area: 'Kenmore' }, { office: 'beta-ny', area: 'kenmore' }]);
+    facts(shared, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }]);
+    const stopped = planPages(shared);
+    expect(stopped.status).toBe(1);
+    expect(stopped.stderr).toContain('GEO_AREA_SHARED');
+    expect(stopped.stderr).toContain('alpha-ny');
+    expect(stopped.stderr).toContain('beta-ny');
+
+    const noFacts = selectionOf(planPages(handInputs(services, reads, geo)), 'no facts/local.md');
+    expect(noFacts.geo_pages).toEqual([]);
+    expect(noFacts.geo_refused.map((row: GeoRefused) => row.reason)).toEqual(['no_place', 'no_place', 'no_place']);
+  });
+
+  test('[ia-c5] Buffalo: all 25 geo areas get a page in file order under their office landing page, each borrowing the office home read (criterion 5)', () => {
+    const phrases = readYaml<Phrases>(phrasesOf('buffalo'));
+    const selection = selectionOf(planPages(recordedInputs('buffalo')), 'buffalo');
+    expect(selection.geo_pages.map((row: GeoPage) => [row.office, row.area])).toEqual(phrases.geo_areas.map((row: PlanGeo) => [row.office, row.area]));
+    expect(selection.geo_refused).toEqual([]);
+    for (const area of ['Kaisertown', 'North Buffalo']) expect(selection.geo_pages.map((row: GeoPage) => row.area)).toContain(area);
+    const report = readYaml<ReadsReport>(path.join(readRun('buffalo'), 'report.yaml'));
+    const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    for (const row of selection.geo_pages) {
+      const office = phrases.offices.find((entry: OfficePhrases) => entry.office === row.office)!;
+      const homeRead = readYaml<SavedRead>(path.join(readRun('buffalo'), report.reads.find((entry) => entry.pages.includes(`city/${slug(OFFICE_CITY[row.office]!)}`))!.file));
+      expect(row.read, row.area).toBe(homeRead.id);
+      expect(homeRead.query).toBe(phrases.homepage.term);
+      expect(homeRead.place).toBe(office.read_place);
+      expect(row.facts, row.area).toBeGreaterThan(0);
+      const entry = plan.routes.find((candidate: PlanEntry) => candidate.page_role === 'geo_area' && candidate.area === row.area);
+      expect(entry, `${row.area} geo entry`).toBeDefined();
+      const parent = plan.routes.find((candidate: PlanEntry) => candidate.page_role === 'gbp_landing_page' && candidate.offices?.some((item) => item.office === row.office))!;
+      expect(routeKey(entry!.route)).toBe(`${routeKey(parent.route)}/${slug(row.area)}`);
+      expect(entry!.reads).toEqual([homeRead.id]);
+    }
+    const checked = checkPlan(iaRun('buffalo'), recordedInputs('buffalo'));
+    expect(checked.status, checked.stderr).toBe(0);
+  });
+
+  test('[ia-c5] single-city Buffalo keeps geo URLs under locations while the homepage is their parent (F3)', () => {
+    const source: IaInputs = recordedInputs('buffalo');
+    const dir: string = tempDir('ia-single-city');
+    const phrases: Phrases = readYaml<Phrases>(source.phrases);
+    const office: OfficePhrases = phrases.offices.find((entry: OfficePhrases) => entry.office === 'buffalo-ny')!;
+    const pages: string[] = ['home', 'city/buffalo', 'city/buffalo/ants'];
+    const inputs: IaInputs = { ...source, phrases: path.join(dir, 'phrases.yaml') };
+    fs.writeFileSync(inputs.phrases, dump({
+      ...phrases,
+      offices: [{ ...office, services: office.services.filter((entry: ServicePhrase) => entry.service === 'ants') }],
+      pages: phrases.pages.filter((entry: Page) => pages.includes(entry.page)),
+      geo_areas: phrases.geo_areas.filter((entry: PlanGeo) => entry.office === office.office)
+    }));
+    const original: PlanEntry[] = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes;
+    const home: PlanEntry = original.find((entry: PlanEntry) => entry.route === '/')!;
+    const landing: PlanEntry = original.find((entry: PlanEntry) => entry.pages?.includes('city/buffalo'))!;
+    const routes: PlanEntry[] = original.filter((entry: PlanEntry) =>
+      entry.route === '/' || entry.pages?.includes('city/buffalo/ants') || (entry.page_role === 'geo_area' && entry.office === office.office)
+    ).map((entry: PlanEntry): PlanEntry => entry.route === '/' ? {
+      ...home, page_role: 'gbp_landing_page', pages: ['home', 'city/buffalo'],
+      reads: [...new Set([...home.reads!, ...landing.reads!])], offices: landing.offices, locks: landing.locks
+    } : { ...entry, parent: { ...entry.parent, route: '/' } });
+    const sourceText: string = fs.readFileSync(path.join(iaRun('buffalo'), 'ia.md'), 'utf8');
+    const sourceRows: TreeRow[] = treeRowsOf(sourceText);
+    const write = (entries: PlanEntry[]): void => {
+      const rows: string[] = entries.map((entry: PlanEntry, index: number): string => {
+        const sourceRow: TreeRow = sourceRows.find((row: TreeRow) => row.route === routes[index]!.route)!;
+        return `Page ${index} | ${entry.route} | ${sourceRow.type} | ${sourceRow.type === 'HOME' ? 'CUSTOM' : sourceRow.type} | "${sourceRow.keyword}"`;
+      });
+      fs.writeFileSync(path.join(dir, 'ia.md'), `${sourceText.slice(0, sourceText.indexOf('\n---', 4) + 4)}\n\n## Page Hierarchy\n\n\`\`\`\n${rows.join('\n')}\n\`\`\`\n`);
+      fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: entries }));
+      fs.writeFileSync(path.join(dir, 'navigation.md'), '# Navigation\n');
+    };
+    write(routes);
+    const valid: Run = checkPlan(dir, inputs);
+    expect(valid.status, valid.stderr).toBe(0);
+    write(routes.map((entry: PlanEntry): PlanEntry => entry.page_role === 'geo_area' ? { ...entry, route: `/${slug(entry.area!)}` } : entry));
+    const rootGeo: Run = checkPlan(dir, inputs);
+    expect(rootGeo.status, rootGeo.stderr).toBe(1);
+    expect(rootGeo.stderr).toContain('GEO_ROUTE');
+  });
+
+  test('[ia-c1] Buffalo: merges follow the bands, every merge is named with its reason, and the plan, page-plan and duplicate checks pass on the recording (criterion 1)', () => {
+    const selection = selectionOf(planPages(recordedInputs('buffalo')), 'buffalo');
+    const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    const decisions = handoffSection(iaRun('buffalo'), 'Decisions');
+    const services = readYaml<Phrases>(phrasesOf('buffalo')).offices[0]!.services.map((entry: ServicePhrase) => entry.service);
+    const merged = plan.routes.filter((entry: PlanEntry) => (entry.services ?? []).length === 2);
+    for (const pair of selection.pairs) {
+      const shared = merged.some((entry: PlanEntry) => pair.services.every((service: string) => entry.services!.includes(service)));
+      if (pair.decision === 'merge') expect(shared, `${pair.services.join('+')} merges`).toBe(true);
+      if (pair.decision === 'keep') expect(shared, `${pair.services.join('+')} keeps`).toBe(false);
+      if (shared) for (const service of pair.services) expect(decisions, `${service} named in Decisions`).toContain(service);
+    }
+    for (const service of services) expect(plan.routes.some((entry: PlanEntry) => entry.services?.includes(service)), `${service} has a route`).toBe(true);
+    const checked = checkPlan(iaRun('buffalo'), recordedInputs('buffalo'));
+    expect(checked.status, checked.stderr).toBe(0);
+    const duplicates = ia('check-keyword-duplicates.ts', [path.join(iaRun('buffalo'), 'ia.md')]);
+    expect(duplicates.status, duplicates.stdout + duplicates.stderr).toBe(0);
+  });
+
+  test('[ia-c2] Buffalo: one landing page per office with its record office type, a route for every service page in each city, service hubs, and the homepage term on / (criterion 2)', () => {
+    const phrases = readYaml<Phrases>(phrasesOf('buffalo'));
+    const records = readYaml<GbpProfiles>(SAVED_RECORD);
+    const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    const rows = treeRowsOf(fs.readFileSync(path.join(iaRun('buffalo'), 'ia.md'), 'utf8'));
+    const landing = plan.routes.filter((entry: PlanEntry) => entry.page_role === 'gbp_landing_page');
+    expect(landing.length).toBe(3);
+    for (const office of records.offices) {
+      const entry = landing.find((candidate: PlanEntry) => candidate.offices?.some((item) => item.office === office.name));
+      expect(entry, office.name).toBeDefined();
+      expect(entry!.offices!.find((item) => item.office === office.name)!.office_type).toBe(office.office_type);
+      expect(entry!.pages).toContain(`city/${slug(OFFICE_CITY[office.name]!)}`);
+    }
+    for (const page of phrases.pages.map((entry: Page) => entry.page).filter((key: string) => key !== 'home')) {
+      expect(plan.routes.filter((entry: PlanEntry) => entry.pages?.includes(page)).length, page).toBe(1);
+    }
+    for (const service of phrases.offices[0]!.services) expect(plan.routes.some((entry: PlanEntry) => entry.pages?.includes(`service/${service.service}`)), `service/${service.service}`).toBe(true);
+    const home = plan.routes.find((entry: PlanEntry) => routeKey(entry.route) === '/')!;
+    expect(home.pages).toContain('home');
+    expect(rows.find((row: TreeRow) => routeKey(row.route) === '/')!.keyword).toBe(phrases.homepage.term);
+  });
+
+  test('[ia-c13a] Buffalo plan and marks keep their keys: plural lists, one read per geo page, known services and page keys, marks cover every current read position once, and nested unknown keys are refused naming IA (criterion 13a)', () => {
+    const phrases = readYaml<Phrases>(phrasesOf('buffalo'));
+    const serviceNames = new Set(phrases.offices.flatMap((office: OfficePhrases) => office.services.map((entry: ServicePhrase) => entry.service)));
+    const pageKeys = new Set(phrases.pages.map((entry: Page) => entry.page));
+    const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    for (const entry of plan.routes) {
+      for (const key of ['serp', 'service', 'read', 'page', 'geo_areas']) expect(Object.keys(entry), `${entry.route} has no ${key}`).not.toContain(key);
+      for (const service of entry.services ?? []) expect(serviceNames.has(service), `${entry.route}: ${service}`).toBe(true);
+      for (const page of entry.pages ?? []) expect(pageKeys.has(page), `${entry.route}: ${page}`).toBe(true);
+      if ((entry.services ?? []).length === 2) expect(entry.pages!.length, `${entry.route} merged`).toBeGreaterThanOrEqual(2);
+      if (entry.page_role === 'geo_area') expect(entry.reads!.length).toBe(1);
+    }
+    expect(plan.routes.find((entry: PlanEntry) => routeKey(entry.route) === '/')!.services ?? []).toEqual([]);
+
+    const report = readYaml<ReadsReport>(path.join(readRun('buffalo'), 'report.yaml'));
+    const expected = report.reads.flatMap((entry) => readYaml<SavedRead>(path.join(readRun('buffalo'), entry.file)).results.map((result: SavedResult) => `${entry.id}#${result.position}`)).sort();
+    const marks = readYaml<Marks>(path.join(iaRun('buffalo'), 'competitors.yaml'));
+    expect(marks.marks.map((mark: Mark) => `${mark.read}#${mark.position}`).sort()).toEqual(expected);
+
+    const dir = tempDir('ia-strict');
+    for (const file of ['ia.md', 'navigation.md']) fs.copyFileSync(path.join(iaRun('buffalo'), file), path.join(dir, file));
+    fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: plan.routes.map((entry: PlanEntry, index: number) => (index === 0 ? { ...entry, parent: { route: '/', extra: true } } : entry)) }));
+    const refusedPlan = checkPlan(dir, recordedInputs('buffalo'));
+    expect(refusedPlan.status).toBe(1);
+    expect(refusedPlan.stderr).toContain('PAGE_PLAN_INVALID');
+    expect(refusedPlan.stderr).toMatch(/information architecture/);
+    fs.copyFileSync(path.join(iaRun('buffalo'), 'page-plan.yaml'), path.join(dir, 'page-plan.yaml'));
+    const badMarks = path.join(dir, 'competitors.yaml');
+    fs.writeFileSync(badMarks, dump({ marks: marks.marks.map((mark: Mark, index: number) => (index === 0 ? { ...mark, note: 'x' } : mark)) }));
+    const refusedMarks = planPages({ ...recordedInputs('buffalo'), marks: badMarks });
+    expect(refusedMarks.status).toBe(1);
+    expect(refusedMarks.stderr).toContain('MARKS_INVALID');
+    expect(refusedMarks.stderr).toMatch(/information architecture/);
+    fs.writeFileSync(badMarks, dump({ marks: marks.marks.slice(1) }));
+    expect(planPages({ ...recordedInputs('buffalo'), marks: badMarks }).stderr, 'a missing mark is refused').toContain('MARKS_INVALID');
+  });
+
+  test('[ia-c14] an accepted title suggestion re-plans only that service: pin, one new read, superseded read and marks dropped, every other pair unchanged (criterion 14)', async () => {
+    const office = 'buffalo-ny';
+    const term = 'mouse exterminator';
+    const deliverable = tempDir('ia-accept');
+    fs.copyFileSync(phrasesOf('buffalo'), path.join(deliverable, 'phrases.yaml'));
+    const headTerms = writeJson(path.join(tempDir('ia-pin'), 'head-terms.yaml'), { mice: term });
+    const targeted = await targetedRun(deliverable, office, headTerms);
+    expect(targeted.calls, 'no paid call').toEqual([]);
+    const merged = kw('merge-office.ts', ['--phrases', path.join(deliverable, 'phrases.yaml'), '--office', office, '--entries', path.join(targeted.built.out, 'phrases.yaml'), '--head-terms', headTerms]);
+    expect(merged.status, merged.stderr).toBe(0);
+    expect(readYaml<Overrides>(overridesOf(deliverable)).pins.mice).toEqual({ [office]: term });
+
+    const runDir = tempDir('ia-accept-reads');
+    fs.cpSync(readRun('buffalo'), runDir, { recursive: true });
+    const replanned = planRun(path.join(deliverable, 'phrases.yaml'), 'city', runDir);
+    const newId = `${slug(phrasesOfOffice(office).read_place)}--${slug(term)}`;
+    expect(toRead(replanned.stdout), 'exactly one missing read').toEqual([newId]);
+    const oldId = readYaml<ReadsReport>(path.join(readRun('buffalo'), 'report.yaml')).reads.find((entry) => entry.pages.includes('city/buffalo/mice'))!.id;
+    const standIn = 'buffalo-new-york-united-states--rodent-exterminator';
+    fs.writeFileSync(readPath(runDir, newId), dump({ ...readYaml<SavedRead>(readPath(runDir, standIn)), id: newId, query: term, pages: replanned.plan.reads.find((read: PlannedRead) => read.id === newId)!.pages }));
+    const reported = cr('report-reads.ts', ['--run', runDir]);
+    expect(reported.status, reported.stderr).toBe(0);
+    const report = readYaml<ReadsReport>(path.join(runDir, 'report.yaml'));
+    expect(report.reads.map((entry) => entry.id)).toContain(newId);
+    expect(report.reads.map((entry) => entry.id), 'the superseded read is not current').not.toContain(oldId);
+    expect(fs.existsSync(readPath(runDir, oldId)), 'the superseded read file stays').toBe(true);
+
+    const recordedMarks = readYaml<Marks>(path.join(iaRun('buffalo'), 'competitors.yaml')).marks;
+    const added: Mark[] = recordedMarks.filter((mark: Mark) => mark.read === standIn).map((mark: Mark) => ({ ...mark, read: newId }));
+    const marksDir = tempDir('ia-accept-marks');
+    const stale = path.join(marksDir, 'stale.yaml');
+    fs.writeFileSync(stale, dump({ marks: [...recordedMarks, ...added] }));
+    const inputs: IaInputs = { phrases: path.join(deliverable, 'phrases.yaml'), competition: runDir, marks: stale, business: CASES.buffalo.business };
+    const refused = planPages(inputs);
+    expect(refused.status, 'marks of the superseded read are refused').toBe(1);
+    expect(refused.stderr).toContain('MARKS_INVALID');
+    const fresh = path.join(marksDir, 'fresh.yaml');
+    fs.writeFileSync(fresh, dump({ marks: [...recordedMarks.filter((mark: Mark) => mark.read !== oldId), ...added] }));
+    const after = selectionOf(planPages({ ...inputs, marks: fresh }), 'after accept');
+    const base = selectionOf(planPages(recordedInputs('buffalo')), 'base');
+    const withoutMice = (selection: Selection): Pair[] => selection.pairs.filter((pair: Pair) => !pair.services.includes('mice'));
+    expect(withoutMice(after)).toEqual(withoutMice(base));
+    const micePairs = after.pairs.filter((pair: Pair) => pair.services.includes('mice'));
+    expect(micePairs.length).toBeGreaterThan(0);
+    for (const pair of micePairs) expect(pair.cities.find((city: PairCity) => city.city === 'buffalo')!.reads, pair.services.join('+')).toContain(newId);
+  });
+
+  test('[ia-c15] a geo page unit gets area facts for its own area only (criterion 15)', () => {
+    const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    const geo = plan.routes.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
+    expect(geo.length).toBe(readYaml<Phrases>(phrasesOf('buffalo')).geo_areas.length);
+    const specDir = tempDir('ia-geo-specs');
+    const units = geo.map((entry: PlanEntry) => ({ unit_id: `geo-${slug(entry.area!)}`, places: [entry.area!] }));
+    for (const unit of units) fs.writeFileSync(path.join(specDir, `${unit.unit_id}.yaml`), dump({ unit_id: unit.unit_id, unit_type: 'location-page', inputs: {} }));
+    const allocated = spawnSync('bun', [ALLOCATE, path.join(CASES.buffalo.business, 'facts', 'local.md'), specDir], { cwd: ROOT, encoding: 'utf8', input: JSON.stringify({ units }) });
+    expect(allocated.status, allocated.stderr).toBe(0);
+    for (const unit of units) {
+      const rows = readYaml<{ inputs: { area_facts: { origin: string; place: string }[] } }>(path.join(specDir, `${unit.unit_id}.yaml`)).inputs.area_facts;
+      expect(rows.filter((row) => row.origin === 'research').length, unit.unit_id).toBeGreaterThan(0);
+      for (const row of rows) expect(row.place, unit.unit_id).toBe(unit.places[0]);
+    }
+    expect(fs.readFileSync(UNIT_SPECS_DOC, 'utf8'), 'Step 5b names the geo page case').toMatch(/geo page[^.\n]*(its own area|own area)/i);
+  });
+
+  test('[ia-c6] the recorded title run suggests a term only where real competitors agree on more than the business type, takes a thin read\'s first real title, and the suggestions pass the script check (criterion 6)', () => {
+    const recording = path.join(IA_REC, 'titles');
+    const suggestionsFile = path.join(recording, 'run', 'suggestions.yaml');
+    const meta = JSON.parse(fs.readFileSync(path.join(recording, 'meta.json'), 'utf8')) as { launch_command: string[] };
+    expect(meta.launch_command.join(' ')).toContain('claude-opus-5-5');
+    const inputs: IaInputs = { phrases: path.join(TITLES_HAND, 'phrases.yaml'), competition: path.join(TITLES_HAND, 'competition'), marks: path.join(recording, 'run', 'competitors.yaml'), business: path.join(TITLES_HAND, 'business') };
+    const checked = planPages(inputs, ['--suggestions', suggestionsFile]);
+    expect(checked.status, checked.stderr).toBe(0);
+    const saved = readYaml<Suggestions>(suggestionsFile);
+    const of = (service: string): Suggestion | undefined => saved.suggestions.find((entry: Suggestion) => entry.service === service);
+    const none = (service: string): string | undefined => saved.none.find((entry) => entry.service === service)?.reason;
+    expect(of('ants')?.term).toMatch(/ant exterminator/);
+    expect(of('ants')!.term).not.toMatch(/buffalo|queen|erie|niagara|lakeshore/i);
+    expect(none('wasps')).toBe('no_agreement');
+    expect(none('pests')).toBe('business_type_only');
+    const bedBugTerms = readYaml<Phrases>(inputs.phrases).offices[0]!.services.find((entry: ServicePhrase) => entry.service === 'bed-bugs')!.terms;
+    expect(of('bed-bugs')!.volume, 'thin suggestion volume is its term\'s phrases.yaml volume, else null').toBe(bedBugTerms.find((entry) => entry.term === of('bed-bugs')!.term)?.volume ?? null);
+    expect(of('bed-bugs')!.titles.length).toBe(1);
+    expect(none('fleas')).toBe('no_titles');
+  });
+
+  test('[ia-c7] a support hub needs an article: a hub or footer link with no article is refused, recorded Buffalo and e-commerce hold no hub, and national holds one only with an article (criterion 7)', () => {
+    const phrases = readYaml<Phrases>(phrasesOf('national'));
+    const report = readYaml<ReadsReport>(path.join(readRun('national'), 'report.yaml'));
+    const readOf = (page: string): string => report.reads.find((entry) => entry.pages.includes(page))!.id;
+    const marksDir = tempDir('ia-hub');
+    const marks = path.join(marksDir, 'competitors.yaml');
+    fs.writeFileSync(marks, dump({ marks: report.reads.flatMap((entry) => readYaml<SavedRead>(path.join(readRun('national'), entry.file)).results.map((result: SavedResult) => ({ read: entry.id, position: result.position, class: 'other' }))) }));
+    const inputs: IaInputs = { ...recordedInputs('national'), marks };
+    const offerings = phrases.pages.filter((entry: Page) => entry.page.startsWith('offering/'));
+    const write = (label: string, article: boolean, hub: boolean, footer: boolean): string => {
+      const dir = path.join(marksDir, label);
+      fs.mkdirSync(dir);
+      const lines = [
+        `🏠 Home | / | HOME | CUSTOM | "${phrases.homepage.term} company"`,
+        ...offerings.map((entry: Page) => `├── 💼 ${entry.page.slice('offering/'.length)} | /${entry.page.slice('offering/'.length)} | SOLUTION | SOLUTION | "${entry.queries[0]}"`),
+        ...(hub ? ['├── 📂 Resources | /resources | CUSTOM | CUSTOM | "payroll resources"'] : []),
+        ...(hub && article ? ['│   └── 📚 Payroll Tax Deadlines | /resources/payroll-tax-deadlines | RESOURCE | RESOURCE | "payroll tax deadlines"'] : []),
+        '└── 📄 Contact | /contact | SECONDARY | SECONDARY | -'
+      ];
+      fs.writeFileSync(path.join(dir, 'ia.md'), `---\nskill: arch-create-ia\nbusiness-type: national\nbusiness-model: B2B\nstatus: draft\nproject: hub-case\n---\n\n# Hub case\n\n## Page Hierarchy\n\n\`\`\`\n${lines.join('\n')}\n\`\`\`\n`);
+      fs.writeFileSync(path.join(dir, 'navigation.md'), `# Hub case navigation\n\n## Footer Navigation\n\n| Company |\n|---------|\n| Contact → /contact |\n${footer ? '| Resources → /resources |\n' : ''}`);
+      const routes: PlanEntry[] = [
+        { route: '/', pages: ['home'], reads: [readOf('home')] },
+        ...offerings.map((entry: Page): PlanEntry => ({ route: `/${entry.page.slice('offering/'.length)}`, page_role: 'offering', pages: [entry.page], services: [entry.page.slice('offering/'.length)], reads: [readOf(entry.page)] })),
+        ...(hub ? [{ route: '/resources', page_role: 'footer_support_hub' }] : []),
+        ...(hub && article ? [{ route: '/resources/payroll-tax-deadlines', page_role: 'article' }] : []),
+        { route: '/contact', page_role: 'utility' }
+      ];
+      fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+      return dir;
+    };
+    const withArticle = checkPlan(write('with-article', true, true, true), inputs);
+    expect(withArticle.status, withArticle.stderr).toBe(0);
+    expect(checkPlan(write('empty-hub', false, true, true), inputs).stderr).toContain('HUB_WITHOUT_ARTICLE');
+    expect(checkPlan(write('footer-only', false, false, true), inputs).stderr).toContain('HUB_WITHOUT_ARTICLE');
+
+    const hubRows = (name: IaCase): { hubs: TreeRow[]; articles: TreeRow[] } => {
+      const rows = treeRowsOf(fs.readFileSync(path.join(iaRun(name), 'ia.md'), 'utf8'));
+      return { hubs: rows.filter((row: TreeRow) => ['/resources', '/blog'].includes(routeKey(row.route))), articles: rows.filter((row: TreeRow) => row.type === 'RESOURCE') };
+    };
+    expect(hubRows('buffalo').hubs).toEqual([]);
+    expect(hubRows('ecommerce').hubs).toEqual([]);
+    const national = hubRows('national');
+    expect(national.hubs.length > 0, 'national hub only with an article').toBe(national.articles.length > 0);
+  });
+
+  test('[ia-c8] no live file names the four removed subroutines and the IA skill asks the user nothing (criterion 8)', () => {
+    const roots = ['skills', 'workspaces', 'workflow', 'docs'].map((dir: string) => path.join(ROOT, '.claude', dir));
+    const files = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry: fs.Dirent): string[] =>
+        entry.isDirectory() ? (entry.name === 'node_modules' ? [] : files(path.join(dir, entry.name))) : /\.(md|ts|js|yaml|yml|json)$/.test(entry.name) ? [path.join(dir, entry.name)] : []);
+    const hits = roots.flatMap(files).flatMap((file: string) => {
+      const text = fs.readFileSync(file, 'utf8');
+      return REMOVED_SUBROUTINES.filter((name: string) => text.includes(name)).map((name: string) => `${path.relative(ROOT, file)}: ${name}`);
+    });
+    expect(hits).toEqual([]);
+    for (const name of REMOVED_SUBROUTINES) expect(fs.existsSync(path.join(IA_SKILL, 'subroutines', `${name}.md`)), name).toBe(false);
+    const asks = files(IA_SKILL).flatMap((file: string) =>
+      fs.readFileSync(file, 'utf8').split('\n').filter((line: string) => /\bask (the )?(user|operator|client)\b|AskUserQuestion/i.test(line)).map((line: string) => `${path.relative(ROOT, file)}: ${line.trim()}`));
+    expect(asks).toEqual([]);
+  });
+
+  test('[ia-c9] the recorded national and e-commerce runs hold the outputs, and the page-plan and duplicate checks pass (criterion 9)', () => {
+    for (const name of ['national', 'ecommerce'] as const) {
+      for (const file of ['ia.md', 'navigation.md', 'page-plan.yaml', 'competitors.yaml', 'log.md']) expect(fs.existsSync(path.join(iaRun(name), file)), `${name}/${file}`).toBe(true);
+      const checked = checkPlan(iaRun(name), recordedInputs(name));
+      expect(checked.status, `${name}: ${checked.stderr}`).toBe(0);
+      const duplicates = ia('check-keyword-duplicates.ts', [path.join(iaRun(name), 'ia.md')]);
+      expect(duplicates.status, `${name}: ${duplicates.stdout}${duplicates.stderr}`).toBe(0);
+      selectionOf(planPages(recordedInputs(name)), name);
+    }
+  });
+
+  test('[ia-c10] the IA checkpoint of each blueprint names the six items, and the Buffalo log lists each geo page with its office and fact count and each merge (criterion 10)', () => {
+    const items = [/keyword group/i, /page list/i, /merge/i, /title suggestion/i, /geo page/i, /no (area )?fact/i];
+    for (const file of IA_BLUEPRINTS) {
+      const text = fs.readFileSync(path.join(BLUEPRINT_DIR, file), 'utf8');
+      const checkpoints = text.split(/^## User Checkpoints\s*$/m)[1]!.split(/^## /m)[0]!;
+      const line = checkpoints.split('\n').find((entry: string) => /\bIA\b|information architecture/i.test(entry));
+      expect(line, `${file}: IA checkpoint line`).toBeDefined();
+      for (const item of items) expect(line!, `${file}: ${item}`).toMatch(item);
+    }
+    const selection = selectionOf(planPages(recordedInputs('buffalo')), 'buffalo');
+    const open = handoffSection(iaRun('buffalo'), 'Open');
+    for (const row of selection.geo_pages) {
+      const line = open.split('\n').find((entry: string) => entry.includes(row.area));
+      expect(line, `${row.area} listed`).toBeDefined();
+      expect(line!, `${row.area} office`).toMatch(new RegExp(`${row.office}|${OFFICE_CITY[row.office]}`, 'i'));
+      expect(line!, `${row.area} fact count`).toContain(String(row.facts));
+    }
+  });
+
+  test('[ia-c11] the recorded audit passes the Buffalo IA with its page plan and fails it without (criterion 11)', () => {
+    const verdict = (name: string): { verdict: string; text: string } => {
+      const text = fs.readFileSync(path.join(AUDIT_REC, name, 'report.md'), 'utf8');
+      return { verdict: String((load(text.match(/^---\n([\s\S]*?)\n---/)![1]!) as { verdict: string }).verdict), text };
+    };
+    expect(verdict('accept').verdict).toBe('pass');
+    const refuse = verdict('refuse');
+    expect(refuse.verdict).toBe('fail');
+    expect(refuse.text).toMatch(/page[- ]plan/i);
+  });
+
+  test('[ia-c13] stage 4 is listed as real (criterion 13)', () => {
+    const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
+    expect(table.stages[3]).toMatchObject({ n: 4, name: 'IA tree and plan', mode: 'real' });
   });
 });

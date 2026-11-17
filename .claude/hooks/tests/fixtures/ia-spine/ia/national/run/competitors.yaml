@@ -1,0 +1,271 @@
+marks:
+  - read: united-states--payroll-services-for-small-business
+    position: 1
+    class: competitor
+  - read: united-states--payroll-services-for-small-business
+    position: 2
+    class: competitor
+  - read: united-states--payroll-services-for-small-business
+    position: 3
+    class: competitor
+  - read: united-states--payroll-services-for-small-business
+    position: 4
+    class: article
+  - read: united-states--payroll-services-for-small-business
+    position: 5
+    class: competitor
+  - read: united-states--payroll-services-for-small-business
+    position: 6
+    class: article
+  - read: united-states--payroll-services-for-small-business
+    position: 7
+    class: competitor
+  - read: united-states--payroll-services-for-small-business
+    position: 8
+    class: competitor
+  - read: united-states--payroll-services-for-small-business
+    position: 9
+    class: article
+  - read: united-states--payroll-services-for-small-business
+    position: 10
+    class: article
+  - read: united-states--payroll-services-for-small-business
+    position: 11
+    class: article
+  - read: united-states--payroll-services-for-small-business
+    position: 12
+    class: article
+  - read: united-states--payroll-services-for-small-business
+    position: 13
+    class: competitor
+  - read: united-states--payroll-services-for-small-business
+    position: 14
+    class: article
+  - read: united-states--payroll-services-for-small-business
+    position: 15
+    class: competitor
+  - read: united-states--payroll-services-for-small-business
+    position: 16
+    class: article
+  - read: united-states--payroll-services-for-small-business
+    position: 17
+    class: article
+  - read: united-states--payroll-services-for-small-business
+    position: 18
+    class: competitor
+  - read: united-states--payroll-services-for-small-business
+    position: 19
+    class: competitor
+  - read: united-states--payroll-services-for-small-business
+    position: 20
+    class: competitor
+  - read: united-states--employee-onboarding
+    position: 1
+    class: article
+  - read: united-states--employee-onboarding
+    position: 2
+    class: article
+  - read: united-states--employee-onboarding
+    position: 3
+    class: article
+  - read: united-states--employee-onboarding
+    position: 4
+    class: article
+  - read: united-states--employee-onboarding
+    position: 5
+    class: article
+  - read: united-states--employee-onboarding
+    position: 6
+    class: article
+  - read: united-states--employee-onboarding
+    position: 7
+    class: article
+  - read: united-states--employee-onboarding
+    position: 11
+    class: article
+  - read: united-states--employee-onboarding
+    position: 12
+    class: article
+  - read: united-states--employee-onboarding
+    position: 13
+    class: article
+  - read: united-states--employee-onboarding
+    position: 14
+    class: article
+  - read: united-states--employee-onboarding
+    position: 15
+    class: article
+  - read: united-states--employee-onboarding
+    position: 16
+    class: article
+  - read: united-states--employee-onboarding
+    position: 17
+    class: other
+  - read: united-states--employee-onboarding
+    position: 18
+    class: article
+  - read: united-states--employee-onboarding
+    position: 19
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 1
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 2
+    class: other
+  - read: united-states--payroll-tax-filing
+    position: 3
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 4
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 5
+    class: competitor
+  - read: united-states--payroll-tax-filing
+    position: 6
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 7
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 8
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 11
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 12
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 13
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 14
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 15
+    class: other
+  - read: united-states--payroll-tax-filing
+    position: 16
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 17
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 18
+    class: article
+  - read: united-states--payroll-tax-filing
+    position: 19
+    class: article
+  - read: united-states--construction-payroll-services
+    position: 1
+    class: competitor
+  - read: united-states--construction-payroll-services
+    position: 2
+    class: competitor
+  - read: united-states--construction-payroll-services
+    position: 3
+    class: local
+  - read: united-states--construction-payroll-services
+    position: 4
+    class: competitor
+  - read: united-states--construction-payroll-services
+    position: 5
+    class: competitor
+  - read: united-states--construction-payroll-services
+    position: 6
+    class: competitor
+  - read: united-states--construction-payroll-services
+    position: 7
+    class: competitor
+  - read: united-states--construction-payroll-services
+    position: 8
+    class: article
+  - read: united-states--construction-payroll-services
+    position: 9
+    class: article
+  - read: united-states--construction-payroll-services
+    position: 11
+    class: article
+  - read: united-states--construction-payroll-services
+    position: 12
+    class: competitor
+  - read: united-states--construction-payroll-services
+    position: 13
+    class: article
+  - read: united-states--construction-payroll-services
+    position: 14
+    class: competitor
+  - read: united-states--construction-payroll-services
+    position: 15
+    class: article
+  - read: united-states--construction-payroll-services
+    position: 16
+    class: competitor
+  - read: united-states--construction-payroll-services
+    position: 17
+    class: article
+  - read: united-states--construction-payroll-services
+    position: 18
+    class: article
+  - read: united-states--construction-payroll-services
+    position: 19
+    class: article
+  - read: united-states--construction-payroll-services
+    position: 20
+    class: competitor
+  - read: united-states--payroll-processing-for-restaurants
+    position: 1
+    class: competitor
+  - read: united-states--payroll-processing-for-restaurants
+    position: 2
+    class: article
+  - read: united-states--payroll-processing-for-restaurants
+    position: 3
+    class: competitor
+  - read: united-states--payroll-processing-for-restaurants
+    position: 4
+    class: article
+  - read: united-states--payroll-processing-for-restaurants
+    position: 5
+    class: article
+  - read: united-states--payroll-processing-for-restaurants
+    position: 6
+    class: competitor
+  - read: united-states--payroll-processing-for-restaurants
+    position: 7
+    class: article
+  - read: united-states--payroll-processing-for-restaurants
+    position: 8
+    class: competitor
+  - read: united-states--payroll-processing-for-restaurants
+    position: 11
+    class: article
+  - read: united-states--payroll-processing-for-restaurants
+    position: 12
+    class: article
+  - read: united-states--payroll-processing-for-restaurants
+    position: 13
+    class: competitor
+  - read: united-states--payroll-processing-for-restaurants
+    position: 14
+    class: article
+  - read: united-states--payroll-processing-for-restaurants
+    position: 15
+    class: competitor
+  - read: united-states--payroll-processing-for-restaurants
+    position: 16
+    class: article
+  - read: united-states--payroll-processing-for-restaurants
+    position: 17
+    class: article
+  - read: united-states--payroll-processing-for-restaurants
+    position: 18
+    class: article
+  - read: united-states--payroll-processing-for-restaurants
+    position: 19
+    class: article
+  - read: united-states--payroll-processing-for-restaurants
+    position: 20
+    class: local

@@ -15,39 +15,19 @@ bindings:
 
 Default-loaded context. Load `libraries/*` files only when deeper reference is needed.
 
-## Scope Detection Decision Tree
+## Process Kit per Route
 
-```
-1. Does the business sell products online as its PRIMARY revenue model?
-   YES → ECOMMERCE scope
-   NO → continue
+| Route | Checklist |
+|-------|-----------|
+| `default` | `kit/process-local.md` |
+| `national-brand` | `kit/process-national.md` |
+| `ecommerce` | `kit/process-ecommerce.md` |
 
-2. Does the business serve customers at physical locations OR travel to customers locally?
-   YES → LOCAL scope (detect PLB vs SAB via detection/business-type)
-   NO → continue
-
-3. Does the business serve a national/multi-region audience without physical customer-facing locations?
-   YES → NATIONAL scope (detect B2B vs B2C via detection/business-model)
-   NO → ask user for clarification
-
-4. Regardless of primary scope: does the business also sell products online?
-   YES → set has_ecommerce = true (load process-ecommerce-addon.md)
-   NO → has_ecommerce = false
-```
-
-## Process Routing
-
-| Scope | has_ecommerce | Load |
-|-------|--------------|------|
-| LOCAL | false | `kit/process-local.md` |
-| LOCAL | true | `kit/process-local.md` + `kit/process-ecommerce-addon.md` |
-| NATIONAL | false | `kit/process-national.md` |
-| NATIONAL | true | `kit/process-national.md` + `kit/process-ecommerce-addon.md` |
-| ECOMMERCE | — | `kit/process-ecommerce.md` |
+Add `kit/process-ecommerce-addon.md` on `default` or `national-brand` when the business records show online product sales.
 
 ## Keyword Patterns
 
-Each scope's keyword patterns live in its process file (`kit/process-local.md`, `kit/process-national.md`, `kit/process-ecommerce.md`). Every scope follows Keyword Ownership in `kit/contracts.md`.
+Every scope follows Keyword Ownership and Keyword Cells in `kit/contracts.md`.
 
 ## Quality Criteria (All Scopes)
 
@@ -67,19 +47,18 @@ Each scope's keyword patterns live in its process file (`kit/process-local.md`, 
 
 ## Common Gotchas
 
-1. **Local SAB targeting city instead of county** — SABs target PARENT GEO (county)
-2. **Local PLB: Services before Locations in nav** — Locations come first
-3. **National: no content hub** — National sites need pillar-spoke architecture
-4. **E-commerce: flat product listing** — Products need category hierarchy
-5. **Addon: shop displacing primary nav** — Shop is additive, not primary
-6. **All scopes: duplicate URLs** — each route appears once in the tree. Read the route column before finalizing and fix any repeat.
+1. **Local: Services before Locations in nav** — Locations come first when the site has more than one office city
+2. **National: no content hub** — National sites need pillar-spoke architecture
+3. **E-commerce: flat product listing** — Products need category hierarchy
+4. **Addon: shop displacing primary nav** — Shop is additive, not primary
+5. **All scopes: duplicate URLs** — each route appears once in the tree. Read the route column before finalizing and fix any repeat.
 
 ## When To Load Full Libraries
 
 | Library | Load When |
 |---------|-----------|
-| `geo-hierarchy-guide.md` | Local SAB — county targeting rules |
-| `location-page-guide.md` | Local PLB — location page structure |
+| `geo-hierarchy-guide.md` | Local — geo pages under office landing pages |
+| `location-page-guide.md` | Local — office landing page structure |
 | `content-hub-guide.md` | National — pillar-spoke design |
 | `national-keyword-guide.md` | National — topical authority keywords |
 | `industry-page-guide.md` | National B2B — industry verticals |

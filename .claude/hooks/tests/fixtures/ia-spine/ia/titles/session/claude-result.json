@@ -1,0 +1,102 @@
+{
+  "duration_api_ms": 103151,
+  "stop_reason": "end_turn",
+  "session_id": "547c300d-405f-48b6-9347-eb3ee861a076",
+  "total_cost_usd": 0.8650560000000002,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 21882,
+    "cache_read_input_tokens": 46085,
+    "output_tokens": 753,
+    "output_tokens_details": {
+      "thinking_tokens": 17
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21882,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 649,
+        "cache_read_input_tokens": 33498,
+        "cache_creation_input_tokens": 971,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 971
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 27,
+      "outputTokens": 9729,
+      "cacheReadInputTokens": 750485,
+      "cacheCreationInputTokens": 90925,
+      "webSearchRequests": 0,
+      "costUSD": 0.8650560000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 3254,
+      "cacheCreationEphemeral5mInputTokens": 69043,
+      "cacheCreationEphemeral1hInputTokens": 21882,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "I ran `arch-create-ia`. It marked the competitors and suggested head terms. It did not write the full IA, because this handoff's objective leaves that out.\n\n**Marks:** all 45 saved results across the 5 Google reads are marked.\n- 6 local pest firms are `competitor`.\n- Yelp, Angi, BBB and Thumbtack are `directory`.\n- 1 Reddit thread and 1 Orkin guide are `article`.\n\n**Head-term suggestions** (Buffalo office):\n- **Ants:** \"ant exterminator\" (volume 320) to replace \"ant control near me\" (90). Two of the first three competitor titles use it.\n- **Bed bugs:** it suggested \"bed bug treatment\" (210). The skill still recommends keeping \"bed bug exterminator\" because it has more volume (390).\n- **Wasps, general pest control, fleas:** no suggestion.\n\n**Judgment call:** the rule says to strip every word of a competitor's name from its title. The skill kept generic words like \"Pest\" so titles stayed readable. It did strip \"Heat\" from Heat Bros, which is where \"bed bug treatment\" came from. Both choices are in the log under Decisions.\n\n**Checks:** `plan-pages.ts` passed on the marks and suggestions files.\n\n**Still open:**\n- The page-plan check and the keyword-duplicate check were not run. They need the full IA, so run them once it is written.\n- The bed bug read has only 2 real competitors, below the threshold of 3, so it counts as thin.\n- The home and Buffalo city pages have no Google read, and the checkpoint will show that.\n\nFiles are in `.spec/workspaces/website/`:\n- `deliverables/architecture/ia/competitors.yaml`\n- `deliverables/architecture/ia/suggestions.yaml`\n- `logs/architecture/arch-create-ia/2026-11-17-titles.md`",
+  "ttft_ms": 2789,
+  "type": "result",
+  "duration_ms": 110211,
+  "uuid": "8cb0c408-cadf-4394-ac61-b72bd9a0bcfe",
+  "ttft_stream_ms": 2133,
+  "time_to_request_ms": 77,
+  "first_content_frame_ms": 2133,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-11-25T10:02:54.606Z"
+}

@@ -71,3 +71,42 @@ Restart boundary: a case, and inside Buffalo, the read.
 - After the operator solves the CAPTCHA in Chrome, `--case buffalo --resume <stopped-dir>` seeds that run folder (except `log.md` and `report.yaml`) into a fresh consumer and runs the `targeted` route. It clears the stop, plans again and reads only the missing reads. Saved reads are kept. A second CAPTCHA keeps a new stopped folder the same way.
 
 Re-record every case when any of these change: the `arch-extract-competition-data` SKILL.md or subroutines; the `arch-competition-reader` agent.md; the skill scripts; the keyword settings `read_services_per_office`, `google_load_pause_seconds`, `office_pause_seconds` or `language_code`; the case `phrases.yaml`; the `pretool-personal-browser` hook; the skill's model pin; claude-in-chrome; or Google's result page. The replay test fails on a stale reads plan or report.
+
+## Stage 4: IA tree and plan
+
+Inputs:
+
+- The three case business folders from stage 1, the recorded `phrases/<case>/run/phrases.yaml` from stage 2 and the recorded `reads/<case>/run/` (`reads-plan.yaml`, `reads/`, `report.yaml`) from stage 3.
+- `ia-hand/titles/`: hand-written title-suggestion inputs (`phrases.yaml`, `competition/`, `business/`), one office with due services for every suggestion outcome.
+- The keyword settings `merge_bands` in `arch-research-keywords/data/settings.yaml`.
+
+Recordings, each from one real session. Run files are byte for byte. Only `session/` files replace the consumer path with `<consumer>`.
+
+- `ia/<case>/` for `buffalo`, `national` and `ecommerce`: one `arch-create-ia` run on the blueprint route (`default`, `national-brand`, `ecommerce`).
+  - `run/`: `ia.md` (the session's `[project].md` saved under a fixed name), `navigation.md`, `page-plan.yaml`, `competitors.yaml`, `suggestions.yaml` when written, and the execution log `log.md`.
+  - `session/`: child transcript, Skill hook captures, handoff, claude result, resolver draft report, operator values and `session.json`.
+  - `meta.json`: capture command, source revision, UTC date, claude version, blueprint, phase, skill, parent and child pins, session id, model usage, total cost, wall time, `launch_command`, and for the three cases `ia_file` (the original `[project].md` name) and `log_rel`.
+- `ia/titles/`: one `arch-create-ia` run on `ia-hand/titles/` on the `default` route (a handoff cannot name a subroutine subset), with an objective naming `detection/competitors` then `mapping/title-suggestions`. `run/` keeps `competitors.yaml`, `suggestions.yaml` and `log.md`, plus `session/` and `meta.json`.
+- `audit/accept/` and `audit/refuse/`: one `test-audit-deliverable` run (direct mode, route `default`) on the recorded Buffalo deliverable staged at the IA deliverable folder with its inputs. `refuse` stages it without `page-plan.yaml`. Each holds `report.md` (the QA report, frontmatter `verdict`), `session/` and `meta.json`.
+
+The driver gives two operator values the resolver cannot fill: `output_path` (the IA folder) and, for a local case folder with no `business/info.md`, `business_info_path` (`facts/gbp-profiles.yaml`). The parent session runs `claude-opus-5-5` at effort `medium`. The child runs the skill's pin.
+
+Capture, from a clean committed worktree, one paid session per run, no credentials:
+
+```bash
+bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-ia.ts --case buffalo|national|ecommerce|titles [--evidence-root <dir>]
+bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-ia.ts --audit accept|refuse [--evidence-root <dir>]
+```
+
+The driver archives HEAD into a consumer without this fixture tree, the keyword-intent fixture or their tests, stages the inputs at their deliverable paths (business folder at `.spec/shared/business/`), drafts the handoff through the resolver, checks it with `validate-handoff.ts`, and runs one session. A failed run keeps its partial workspace under the evidence root and writes nothing here. The same driver records `fixtures/keyword-intent/` with `--keyword-intent` (see its README).
+
+Restart boundary: a case. The three IA cases and titles are independent. The audit cases need the Buffalo case, because they stage `ia/buffalo/run/` under its recorded `ia_file` and `log_rel`.
+
+Re-record when any of these change:
+
+- `arch-create-ia` SKILL.md, subroutines, kit, libraries or scripts
+- the keyword settings `merge_bands`
+- the case business folder (or `ia-hand/titles/` for titles)
+- the recorded phrases or reads
+- the skill's model pin
+- `test-audit-deliverable` (audit cases)

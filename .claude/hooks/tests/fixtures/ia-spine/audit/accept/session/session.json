@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-opus-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-audit-deliverable\" and args \"/.spec/workspaces/website/orchestrator/handoffs/ia-audit.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "3f6f6c08-a410-4224-9fc2-0b069b99547c",
+  "dispatches": [
+    {
+      "session_id": "3f6f6c08-a410-4224-9fc2-0b069b99547c",
+      "skill": "test-audit-deliverable",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/ia-audit.json",
+      "tool_use_id": "toolu_012jjJXJoNCEX4SBXx3braaQ",
+      "agent_id": "ad9ad6c577e78a6ea",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-11-17T04:29:54.847Z",
+      "stopped_at": "2026-11-17T04:30:31.379Z"
+    }
+  ]
+}

@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-11-16'
+last_updated: '2026-11-17'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -86,6 +86,11 @@ input_producers:
     format: yaml
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/competition/report.yaml
     producer_skill: arch-extract-competition-data
+  competitor_marks_path:
+    description: One class per saved result position of every current competition read
+    format: yaml
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/ia/competitors.yaml
+    producer_skill: arch-create-ia
   component_library_path:
     description: Design component library HTML and component map JSON
     fallback_option: null
@@ -232,6 +237,11 @@ input_producers:
   meta-mapping:
     output_path_pattern: null
     producer_skill: test-audit-technical-seo
+  navigation_path:
+    description: Primary, utility and footer navigation for the IA routes
+    format: markdown
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/ia/navigation.md
+    producer_skill: arch-create-ia
   network_deploy_readiness_path:
     description: Network comparison readiness artifact
     format: json
@@ -251,6 +261,11 @@ input_producers:
     format: directory
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/
     producer_skill: design-create-mockup
+  page_plan_path:
+    description: One entry per tree route with page role, page keys, services, reads, offices, locks and geo area
+    format: yaml
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/ia/page-plan.yaml
+    producer_skill: arch-create-ia
   page-entry-map.json:
     description: Page to entry ID map linking routes, data files, collections, and block keys.
     format: json

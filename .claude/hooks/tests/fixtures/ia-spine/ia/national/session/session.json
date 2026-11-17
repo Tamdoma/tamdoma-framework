@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-opus-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"arch-create-ia\" and args \"/.spec/workspaces/website/orchestrator/handoffs/information-architecture.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "1cda351f-103f-448b-870b-74dee3ac22da",
+  "dispatches": [
+    {
+      "session_id": "1cda351f-103f-448b-870b-74dee3ac22da",
+      "skill": "arch-create-ia",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/information-architecture.json",
+      "tool_use_id": "toolu_01ADBb2rD7uuh3uq4FyY8rWQ",
+      "agent_id": "aa0667a7e3635cc01",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-11-17T04:24:09.973Z",
+      "stopped_at": "2026-11-17T04:28:44.181Z"
+    }
+  ]
+}

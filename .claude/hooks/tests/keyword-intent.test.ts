@@ -3,7 +3,7 @@
  *
  * Replays committed evidence only:
  * - criterion 1: the recorded real arch-create-ia e-commerce run under
- *   fixtures/keyword-intent/ (catalog input, emitted IA)
+ *   fixtures/keyword-intent/ on the ia-spine e-commerce phrases and reads (emitted IA and page plan)
  * - criterion 2: the schema-spine producer-ecommerce meta-mapping against the
  *   spine e-commerce IA fixture, read through parseMetaMapping
  * - criterion 3: removed keyword prescriptions stay out of the instruction files
@@ -21,12 +21,14 @@ const { parseMetaMapping, normalizeRouteKey } = require('../../skills/_shared/li
 };
 
 interface TreeRow { name: string; url: string; type: string; pageType: string; keyword: string }
-interface Catalog { business_name: string; head_term: string }
+interface Phrases { homepage: { term: string }; pages: { page: string; queries: string[] }[] }
+interface PlanEntry { route: string; pages?: string[] }
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..');
 const REC: string = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'keyword-intent');
 const SPINE: string = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'schema-spine');
 const IA_SKILL: string = path.join(ROOT, 'skills', 'arch-create-ia');
+const SPINE_PHRASES: string = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'ia-spine', 'phrases', 'ecommerce', 'run', 'phrases.yaml');
 const META_FILE: string = path.join(ROOT, 'skills', 'test-audit-technical-seo', 'subroutines', 'planning', 'ecommerce-meta-tag-generation.md');
 
 const PAGE_TYPE_WORDS: ReadonlySet<string> = new Set([
@@ -78,14 +80,10 @@ const sectionBody = (markdown: string, heading: string): string => {
 
 describe('criterion 1: recorded arch-create-ia e-commerce run', () => {
   const ia = (): TreeRow[] => treeRows(read(path.join(REC, 'output', 'ia.md')));
-  const catalog = (): Catalog => {
-    const match: RegExpMatchArray | null = read(path.join(REC, 'catalog.md')).match(/^---\n([\s\S]*?)\n---/);
-    expect(match, 'catalog.md has no frontmatter').not.toBeNull();
-    return yaml.load((match as RegExpMatchArray)[1]) as Catalog;
-  };
+  const phrases = (): Phrases => yaml.load(read(SPINE_PHRASES)) as Phrases;
 
-  test('criterion 1: the recording holds catalog, handoff, revision, launch command, transcript path and IA', () => {
-    for (const rel of ['catalog.md', 'handoff.json', 'meta.json', 'result.json', 'output/ia.md']) {
+  test('criterion 1: the recording holds handoff, revision, launch command, transcript path, IA and page plan', () => {
+    for (const rel of ['handoff.json', 'meta.json', 'result.json', 'output/ia.md', 'output/page-plan.yaml']) {
       expect(fs.existsSync(path.join(REC, rel)), rel + ' missing').toBe(true);
     }
     const meta = JSON.parse(read(path.join(REC, 'meta.json'))) as {
@@ -96,12 +94,11 @@ describe('criterion 1: recorded arch-create-ia e-commerce run', () => {
     expect(meta.launch_command).toContain('medium');
     expect(meta.transcript_path.parent.length).toBeGreaterThan(0);
     expect(meta.transcript_path.child.length).toBeGreaterThan(0);
-    expect(catalog().head_term.length).toBeGreaterThan(0);
+    expect(phrases().homepage.term.length).toBeGreaterThan(0);
   });
 
-  test('criterion 1: the IA holds a BUYING-GUIDE row and a SECONDARY row', () => {
+  test('criterion 1: the IA holds a SECONDARY row', () => {
     const rows: TreeRow[] = ia();
-    expect(rows.some((row: TreeRow): boolean => row.type === 'BUYING-GUIDE'), 'no BUYING-GUIDE row').toBe(true);
     expect(rows.some((row: TreeRow): boolean => row.type === 'SECONDARY'), 'no SECONDARY row').toBe(true);
   });
 
@@ -115,11 +112,16 @@ describe('criterion 1: recorded arch-create-ia e-commerce run', () => {
     expect(shared, 'rows claiming the same query').toEqual([]);
   });
 
-  test('criterion 1: the head term sits on exactly one of Home or the Shop hub', () => {
-    const head: string = queryKey(catalog().head_term);
+  test('criterion 1: the phrases head term sits on exactly one row, planned for home or the offering page queried by it', () => {
+    const term: string = phrases().homepage.term;
+    const head: string = queryKey(term);
     const holders: TreeRow[] = indexable(ia()).filter((row: TreeRow): boolean => queryKey(row.keyword) === head);
     expect(holders.map((row: TreeRow): string => row.url), 'rows holding head term ' + head).toHaveLength(1);
-    expect(['/', '/shop']).toContain(routeKey(holders[0].url));
+    const plan = yaml.load(read(path.join(REC, 'output', 'page-plan.yaml'))) as { routes: PlanEntry[] };
+    const entry: PlanEntry | undefined = plan.routes.find((candidate: PlanEntry): boolean => routeKey(candidate.route) === routeKey(holders[0].url));
+    expect(entry, 'no page-plan entry for ' + holders[0].url).toBeDefined();
+    const allowed: string[] = ['home', ...phrases().pages.filter((page) => page.page.startsWith('offering/') && page.queries.includes(term)).map((page) => page.page)];
+    expect((entry as PlanEntry).pages?.some((page: string): boolean => allowed.includes(page)), holders[0].url + ' pages').toBe(true);
   });
 });
 

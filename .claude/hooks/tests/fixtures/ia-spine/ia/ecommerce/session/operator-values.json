@@ -1,0 +1,10 @@
+{
+  "objective": "Design the information architecture of this e-commerce store website from the head terms in phrases_path, the competition reads in competition_report_path and the business records under business_data_path. Write the IA document, navigation.md, page-plan.yaml, competitors.yaml and suggestions.yaml under deliverable_dir and the execution log at log_path.",
+  "inputs": {
+    "output_path": "/.spec/workspaces/website/deliverables/architecture/ia/"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/ia/",
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-ecommerce.md"
+  }
+}

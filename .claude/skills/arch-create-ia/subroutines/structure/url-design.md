@@ -6,15 +6,14 @@ Design URLs following the URL Rule in `kit/contracts.md` and SEO slug practice f
 
 ## When to Use
 
-Invoke during Common Steps (Step 3) of the IA process for any scope.
+Invoke on every full route after the mapping subroutines.
 
 ## Input
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `pages` | array | Yes | All pages from mapping phase |
-| `scope` | string | Yes | LOCAL, NATIONAL, or ECOMMERCE |
-| `business_type` | string | Conditional | PLB or SAB (required if scope=LOCAL) |
+| `scope` | string | Yes | From the route: `default` local, `national-brand` national, `ecommerce` e-commerce |
 
 ## Process
 
@@ -40,12 +39,11 @@ Every new URL follows the URL Rule in `kit/contracts.md`.
 ### Hub Pages
 
 Create hub pages for groupings:
-- `/locations` — Lists all physical locations (Local PLB)
-- `/service-areas` — Lists all service areas (Local SAB)
+- `/locations` — Lists all office landing pages (Local, more than one office city)
 - `/services` — Lists all services (Local)
 - `/solutions` — Lists all solutions (National)
 - `/industries` — Lists all industry pages (National B2B)
-- `/resources` or `/blog` — Content hub (National)
+- `/resources` or `/blog` — Content hub (National), only with at least one RESOURCE article row under it. The `## Footer Navigation` link to it exists only with the hub row.
 - `/shop` — Product catalog root (E-commerce)
 - `/collections` — Curated collections (E-commerce)
 - `/guides` — Buying guides hub (E-commerce)

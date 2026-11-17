@@ -217,14 +217,14 @@ Create in your skill folder:
 
 ### Invoking Subroutines
 
-Subroutine IDs are exactly **two segments**: `[partition]/[name]` (e.g., `detection/business-type`).
+Subroutine IDs are exactly **two segments**: `[partition]/[name]` (e.g., `detection/business-model`).
 
 In your SKILL.md Process section:
 
 ```markdown
-### 3. Validate Business Type
+### 3. Detect Business Model
 
-Invoke: `detection/business-type`
+Invoke: `detection/business-model`
 
 [Subroutine handles detection logic, returns result]
 ```

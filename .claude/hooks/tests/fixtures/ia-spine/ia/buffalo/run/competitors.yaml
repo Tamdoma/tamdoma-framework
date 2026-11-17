@@ -1,0 +1,1792 @@
+marks:
+  - read: buffalo-new-york-united-states--pest-control
+    position: 1
+    class: directory
+  - read: buffalo-new-york-united-states--pest-control
+    position: 2
+    class: competitor
+  - read: buffalo-new-york-united-states--pest-control
+    position: 3
+    class: competitor
+  - read: buffalo-new-york-united-states--pest-control
+    position: 4
+    class: directory
+  - read: buffalo-new-york-united-states--pest-control
+    position: 5
+    class: competitor
+  - read: buffalo-new-york-united-states--pest-control
+    position: 6
+    class: competitor
+  - read: buffalo-new-york-united-states--pest-control
+    position: 7
+    class: directory
+  - read: buffalo-new-york-united-states--pest-control
+    position: 8
+    class: competitor
+  - read: buffalo-new-york-united-states--pest-control
+    position: 9
+    class: article
+  - read: buffalo-new-york-united-states--pest-control
+    position: 10
+    class: article
+  - read: buffalo-new-york-united-states--pest-control
+    position: 11
+    class: article
+  - read: buffalo-new-york-united-states--pest-control
+    position: 12
+    class: article
+  - read: buffalo-new-york-united-states--pest-control
+    position: 13
+    class: directory
+  - read: buffalo-new-york-united-states--pest-control
+    position: 14
+    class: competitor
+  - read: buffalo-new-york-united-states--pest-control
+    position: 15
+    class: competitor
+  - read: buffalo-new-york-united-states--pest-control
+    position: 16
+    class: directory
+  - read: buffalo-new-york-united-states--pest-control
+    position: 17
+    class: directory
+  - read: buffalo-new-york-united-states--pest-control
+    position: 18
+    class: other
+  - read: buffalo-new-york-united-states--pest-control
+    position: 19
+    class: article
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 1
+    class: directory
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 2
+    class: competitor
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 3
+    class: article
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 4
+    class: competitor
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 5
+    class: directory
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 6
+    class: other
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 7
+    class: competitor
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 11
+    class: directory
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 12
+    class: competitor
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 13
+    class: competitor
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 14
+    class: article
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 15
+    class: directory
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 16
+    class: competitor
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 17
+    class: directory
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 18
+    class: competitor
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    position: 19
+    class: article
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 1
+    class: directory
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 2
+    class: competitor
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 3
+    class: article
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 4
+    class: article
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 5
+    class: competitor
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 6
+    class: directory
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 7
+    class: competitor
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 8
+    class: competitor
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 11
+    class: competitor
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 12
+    class: article
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 13
+    class: other
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 14
+    class: competitor
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 15
+    class: directory
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 16
+    class: competitor
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 17
+    class: article
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 18
+    class: directory
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    position: 19
+    class: directory
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 1
+    class: directory
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 2
+    class: competitor
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 3
+    class: competitor
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 4
+    class: directory
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 5
+    class: competitor
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 6
+    class: competitor
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 7
+    class: competitor
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 11
+    class: directory
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 12
+    class: article
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 13
+    class: article
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 14
+    class: competitor
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 15
+    class: article
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 16
+    class: competitor
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 17
+    class: competitor
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 18
+    class: competitor
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 19
+    class: directory
+  - read: buffalo-new-york-united-states--ant-exterminator
+    position: 20
+    class: competitor
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 1
+    class: competitor
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 2
+    class: directory
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 3
+    class: competitor
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 4
+    class: directory
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 5
+    class: article
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 6
+    class: competitor
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 7
+    class: competitor
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 8
+    class: competitor
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 9
+    class: directory
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 11
+    class: article
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 12
+    class: directory
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 13
+    class: directory
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 14
+    class: article
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 15
+    class: competitor
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 16
+    class: article
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 17
+    class: other
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 18
+    class: competitor
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 19
+    class: competitor
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    position: 20
+    class: directory
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 1
+    class: directory
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 2
+    class: competitor
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 3
+    class: directory
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 4
+    class: competitor
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 5
+    class: competitor
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 6
+    class: competitor
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 11
+    class: competitor
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 12
+    class: directory
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 13
+    class: competitor
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 14
+    class: competitor
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 15
+    class: competitor
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 16
+    class: competitor
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 17
+    class: other
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 18
+    class: competitor
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 19
+    class: competitor
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    position: 20
+    class: competitor
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 1
+    class: directory
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 2
+    class: competitor
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 3
+    class: competitor
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 4
+    class: article
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 5
+    class: competitor
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 6
+    class: directory
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 11
+    class: article
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 12
+    class: competitor
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 13
+    class: competitor
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 14
+    class: article
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 15
+    class: competitor
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 16
+    class: competitor
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 17
+    class: other
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 18
+    class: article
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 19
+    class: competitor
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    position: 20
+    class: article
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 1
+    class: directory
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 2
+    class: article
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 3
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 4
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 5
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 6
+    class: directory
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 7
+    class: other
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 8
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 9
+    class: directory
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 11
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 12
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 13
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 14
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 15
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 16
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 17
+    class: directory
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 18
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 19
+    class: competitor
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 20
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 1
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 2
+    class: article
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 3
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 4
+    class: directory
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 5
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 6
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 7
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 8
+    class: article
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 9
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 11
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 12
+    class: directory
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 13
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 14
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 15
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 16
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 17
+    class: directory
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 18
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 19
+    class: competitor
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    position: 20
+    class: competitor
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 1
+    class: directory
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 2
+    class: article
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 3
+    class: competitor
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 4
+    class: article
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 5
+    class: competitor
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 6
+    class: directory
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 7
+    class: competitor
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 8
+    class: article
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 11
+    class: other
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 12
+    class: directory
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 13
+    class: directory
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 14
+    class: competitor
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 15
+    class: competitor
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 16
+    class: article
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 17
+    class: competitor
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 18
+    class: directory
+  - read: buffalo-new-york-united-states--rat-exterminator
+    position: 19
+    class: article
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 1
+    class: competitor
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 2
+    class: competitor
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 3
+    class: article
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 4
+    class: article
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 5
+    class: competitor
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 6
+    class: directory
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 7
+    class: article
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 8
+    class: article
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 9
+    class: marketplace
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 11
+    class: marketplace
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 12
+    class: directory
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 13
+    class: article
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 14
+    class: article
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 15
+    class: article
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 16
+    class: article
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 17
+    class: marketplace
+  - read: buffalo-new-york-united-states--flea-exterminator
+    position: 18
+    class: article
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 1
+    class: directory
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 2
+    class: competitor
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 3
+    class: competitor
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 4
+    class: directory
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 5
+    class: competitor
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 6
+    class: competitor
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 7
+    class: competitor
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 8
+    class: directory
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 9
+    class: article
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 10
+    class: article
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 11
+    class: article
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 12
+    class: article
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 13
+    class: competitor
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 14
+    class: directory
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 15
+    class: article
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 16
+    class: directory
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 17
+    class: competitor
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 18
+    class: article
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 19
+    class: article
+  - read: niagara-falls-new-york-united-states--pest-control
+    position: 20
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 1
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 2
+    class: directory
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 3
+    class: article
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 4
+    class: directory
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 5
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 6
+    class: directory
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 7
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 11
+    class: directory
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 12
+    class: article
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 13
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 14
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 15
+    class: article
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 16
+    class: directory
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 17
+    class: article
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 18
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 19
+    class: article
+  - read: niagara-falls-new-york-united-states--bed-bug-exterminator
+    position: 20
+    class: other
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 1
+    class: directory
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 2
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 3
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 4
+    class: directory
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 5
+    class: directory
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 6
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 7
+    class: directory
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 8
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 9
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 11
+    class: article
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 12
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 13
+    class: directory
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 14
+    class: competitor
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 15
+    class: article
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 16
+    class: directory
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 17
+    class: directory
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 18
+    class: article
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 19
+    class: other
+  - read: niagara-falls-new-york-united-states--bee-removal-near-me
+    position: 20
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 1
+    class: directory
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 2
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 3
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 4
+    class: directory
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 5
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 6
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 7
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 8
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 9
+    class: directory
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 11
+    class: directory
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 12
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 13
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 14
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 15
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 16
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 17
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 18
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 19
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rodent-control-near-me
+    position: 20
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 1
+    class: directory
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 2
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 3
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 4
+    class: directory
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 5
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 6
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 7
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 8
+    class: directory
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 9
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 11
+    class: article
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 12
+    class: directory
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 13
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 14
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 15
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 16
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 17
+    class: article
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 18
+    class: other
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 19
+    class: competitor
+  - read: niagara-falls-new-york-united-states--ant-exterminator-near-me
+    position: 20
+    class: directory
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 1
+    class: directory
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 2
+    class: competitor
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 3
+    class: competitor
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 4
+    class: article
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 5
+    class: competitor
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 6
+    class: competitor
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 7
+    class: directory
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 8
+    class: article
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 11
+    class: competitor
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 12
+    class: competitor
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 13
+    class: article
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 14
+    class: competitor
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 15
+    class: article
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 16
+    class: article
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 17
+    class: competitor
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 18
+    class: competitor
+  - read: niagara-falls-new-york-united-states--wasp-exterminator
+    position: 19
+    class: article
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 1
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 2
+    class: directory
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 3
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 4
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 5
+    class: directory
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 6
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 7
+    class: article
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 8
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 9
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 11
+    class: directory
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 12
+    class: directory
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 13
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 14
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 15
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 16
+    class: directory
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 17
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 18
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 19
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
+    position: 20
+    class: other
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 1
+    class: competitor
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 2
+    class: directory
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 3
+    class: directory
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 4
+    class: competitor
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 5
+    class: competitor
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 6
+    class: competitor
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 7
+    class: directory
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 11
+    class: competitor
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 12
+    class: article
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 13
+    class: directory
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 14
+    class: competitor
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 15
+    class: article
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 16
+    class: competitor
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 17
+    class: article
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 18
+    class: competitor
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 19
+    class: article
+  - read: niagara-falls-new-york-united-states--cockroach-exterminator
+    position: 20
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 1
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 2
+    class: article
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 3
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 4
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 5
+    class: directory
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 6
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 7
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 8
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 9
+    class: directory
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 11
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 12
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 13
+    class: directory
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 14
+    class: article
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 15
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 16
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 17
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 18
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 19
+    class: competitor
+  - read: niagara-falls-new-york-united-states--mosquito-control-near-me
+    position: 20
+    class: directory
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 1
+    class: directory
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 2
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 3
+    class: article
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 4
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 5
+    class: article
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 6
+    class: article
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 7
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 8
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 11
+    class: directory
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 12
+    class: directory
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 13
+    class: article
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 14
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 15
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 16
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 17
+    class: directory
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 18
+    class: article
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 19
+    class: competitor
+  - read: niagara-falls-new-york-united-states--rat-exterminator
+    position: 20
+    class: other
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 1
+    class: competitor
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 2
+    class: competitor
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 3
+    class: article
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 4
+    class: article
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 5
+    class: marketplace
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 6
+    class: article
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 7
+    class: article
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 8
+    class: article
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 9
+    class: competitor
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 11
+    class: article
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 12
+    class: article
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 13
+    class: directory
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 14
+    class: article
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 15
+    class: article
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 16
+    class: article
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 17
+    class: competitor
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 18
+    class: marketplace
+  - read: niagara-falls-new-york-united-states--flea-exterminator
+    position: 19
+    class: directory
+  - read: sanborn-new-york-united-states--pest-control
+    position: 1
+    class: directory
+  - read: sanborn-new-york-united-states--pest-control
+    position: 2
+    class: competitor
+  - read: sanborn-new-york-united-states--pest-control
+    position: 3
+    class: directory
+  - read: sanborn-new-york-united-states--pest-control
+    position: 4
+    class: competitor
+  - read: sanborn-new-york-united-states--pest-control
+    position: 5
+    class: competitor
+  - read: sanborn-new-york-united-states--pest-control
+    position: 6
+    class: competitor
+  - read: sanborn-new-york-united-states--pest-control
+    position: 7
+    class: article
+  - read: sanborn-new-york-united-states--pest-control
+    position: 8
+    class: article
+  - read: sanborn-new-york-united-states--pest-control
+    position: 9
+    class: article
+  - read: sanborn-new-york-united-states--pest-control
+    position: 10
+    class: article
+  - read: sanborn-new-york-united-states--pest-control
+    position: 11
+    class: article
+  - read: sanborn-new-york-united-states--pest-control
+    position: 12
+    class: article
+  - read: sanborn-new-york-united-states--pest-control
+    position: 13
+    class: competitor
+  - read: sanborn-new-york-united-states--pest-control
+    position: 14
+    class: competitor
+  - read: sanborn-new-york-united-states--pest-control
+    position: 15
+    class: article
+  - read: sanborn-new-york-united-states--pest-control
+    position: 16
+    class: competitor
+  - read: sanborn-new-york-united-states--pest-control
+    position: 17
+    class: competitor
+  - read: sanborn-new-york-united-states--pest-control
+    position: 18
+    class: marketplace
+  - read: sanborn-new-york-united-states--pest-control
+    position: 19
+    class: directory
+  - read: sanborn-new-york-united-states--pest-control
+    position: 20
+    class: article
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 1
+    class: competitor
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 2
+    class: directory
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 3
+    class: article
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 4
+    class: competitor
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 5
+    class: directory
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 6
+    class: competitor
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 7
+    class: article
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 8
+    class: article
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 11
+    class: competitor
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 12
+    class: directory
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 13
+    class: directory
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 14
+    class: article
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 15
+    class: competitor
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 16
+    class: other
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 17
+    class: article
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 18
+    class: competitor
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 19
+    class: article
+  - read: sanborn-new-york-united-states--bed-bug-exterminator
+    position: 20
+    class: competitor
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 1
+    class: competitor
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 2
+    class: directory
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 3
+    class: article
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 4
+    class: competitor
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 5
+    class: directory
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 6
+    class: directory
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 7
+    class: directory
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 8
+    class: competitor
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 9
+    class: article
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 11
+    class: competitor
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 12
+    class: article
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 13
+    class: competitor
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 14
+    class: directory
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 15
+    class: directory
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 16
+    class: directory
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 17
+    class: competitor
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 18
+    class: article
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 19
+    class: directory
+  - read: sanborn-new-york-united-states--bee-removal-near-me
+    position: 20
+    class: article
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 1
+    class: directory
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 2
+    class: competitor
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 3
+    class: competitor
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 4
+    class: competitor
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 5
+    class: directory
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 6
+    class: competitor
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 7
+    class: competitor
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 8
+    class: competitor
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 11
+    class: article
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 12
+    class: directory
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 13
+    class: directory
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 14
+    class: competitor
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 15
+    class: competitor
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 16
+    class: competitor
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 17
+    class: article
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 18
+    class: competitor
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 19
+    class: competitor
+  - read: sanborn-new-york-united-states--ant-exterminator-near-me
+    position: 20
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 1
+    class: directory
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 2
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 3
+    class: article
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 4
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 5
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 6
+    class: directory
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 7
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 8
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 9
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 11
+    class: directory
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 12
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 13
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 14
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 15
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 16
+    class: competitor
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 17
+    class: directory
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 18
+    class: other
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 19
+    class: directory
+  - read: sanborn-new-york-united-states--mouse-exterminator-near-me
+    position: 20
+    class: article
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 1
+    class: directory
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 2
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 3
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 4
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 5
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 6
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 7
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 8
+    class: directory
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 9
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 11
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 12
+    class: directory
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 13
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 14
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 15
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 16
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 17
+    class: competitor
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 18
+    class: article
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 19
+    class: other
+  - read: sanborn-new-york-united-states--rodent-control-near-me
+    position: 20
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 1
+    class: directory
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 2
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 3
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 4
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 5
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 6
+    class: directory
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 7
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 8
+    class: directory
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 9
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 11
+    class: article
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 12
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 13
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 14
+    class: article
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 15
+    class: directory
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 16
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 17
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 18
+    class: other
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 19
+    class: competitor
+  - read: sanborn-new-york-united-states--wasp-exterminator-near-me
+    position: 20
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 1
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 2
+    class: article
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 3
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 4
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 5
+    class: directory
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 6
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 7
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 8
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 9
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 11
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 12
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 13
+    class: article
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 14
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 15
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 16
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 17
+    class: directory
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 18
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 19
+    class: competitor
+  - read: sanborn-new-york-united-states--mosquito-control-near-me
+    position: 20
+    class: directory
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 1
+    class: directory
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 2
+    class: competitor
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 3
+    class: article
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 4
+    class: article
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 5
+    class: competitor
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 6
+    class: competitor
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 7
+    class: competitor
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 8
+    class: article
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 9
+    class: directory
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 11
+    class: directory
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 12
+    class: article
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 13
+    class: competitor
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 14
+    class: competitor
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 15
+    class: competitor
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 16
+    class: competitor
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 17
+    class: competitor
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 18
+    class: article
+  - read: sanborn-new-york-united-states--rat-exterminator
+    position: 19
+    class: other
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 1
+    class: directory
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 2
+    class: competitor
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 3
+    class: competitor
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 4
+    class: directory
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 5
+    class: article
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 6
+    class: competitor
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 7
+    class: competitor
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 11
+    class: directory
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 12
+    class: competitor
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 13
+    class: article
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 14
+    class: article
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 15
+    class: competitor
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 16
+    class: competitor
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 17
+    class: competitor
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 18
+    class: competitor
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 19
+    class: competitor
+  - read: sanborn-new-york-united-states--cockroach-exterminator
+    position: 20
+    class: other
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 1
+    class: competitor
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 2
+    class: competitor
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 3
+    class: article
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 4
+    class: marketplace
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 5
+    class: article
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 6
+    class: article
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 7
+    class: article
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 8
+    class: directory
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 11
+    class: article
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 12
+    class: article
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 13
+    class: marketplace
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 14
+    class: article
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 15
+    class: article
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 16
+    class: competitor
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 17
+    class: article
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 18
+    class: directory
+  - read: sanborn-new-york-united-states--flea-exterminator
+    position: 19
+    class: competitor

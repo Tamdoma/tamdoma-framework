@@ -1,0 +1,11 @@
+{
+  "objective": "Run only detection/competitors then mapping/title-suggestions: mark every saved result of every current read in competition_report_path, then suggest head terms for the due services in phrases_path from real competitors' titles. Write competitors.yaml and suggestions.yaml under deliverable_dir and the execution log at log_path.",
+  "inputs": {
+    "output_path": "/.spec/workspaces/website/deliverables/architecture/ia/",
+    "business_info_path": "/.spec/shared/business/facts/gbp-profiles.yaml"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/ia/",
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-titles.md"
+  }
+}

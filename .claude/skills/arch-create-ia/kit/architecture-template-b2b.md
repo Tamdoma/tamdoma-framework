@@ -1,22 +1,13 @@
 ---
 created: [YYYY-MM-DD]
 skill: arch-create-ia
-business-type: national-b2b
+business-type: national
+business-model: B2B
 status: draft
 project: [project-name]
 ---
 
 # [Business Name] — Site Architecture
-
-## Business Context
-
-| Field | Value |
-|-------|-------|
-| Type | National B2B |
-| Business Model | B2B |
-| Industry | [industry] |
-| Solutions | [count] core solutions |
-| Target Industries | [count] verticals |
 
 ## Legend
 
@@ -42,11 +33,6 @@ project: [project-name]
 ├── 📂 Industries | /industries | CUSTOM | CUSTOM | "[industries keyword]"
 │   ├── 🏭 [Industry 1] | /industries/[slug] | INDUSTRY | INDUSTRY | "[solution] for [industry]"
 │   └── 🏭 [Industry 2] | /industries/[slug] | INDUSTRY | INDUSTRY | "[solution] for [industry]"
-├── 📂 Resources | /resources | CUSTOM | CUSTOM | "[resources keyword]"
-│   ├── 📚 [Pillar Topic] | /resources/[pillar] | RESOURCE | RESOURCE | "[pillar keyword]"
-│   │   ├── 📚 [Spoke Article] | /resources/[slug] | RESOURCE | RESOURCE | "[long-tail keyword]"
-│   │   └── 📚 [Spoke Article] | /resources/[slug] | RESOURCE | RESOURCE | "[long-tail keyword]"
-│   └── 📚 [Case Study] | /case-studies/[slug] | RESOURCE | RESOURCE | "[customer] case study"
 ├── 📂 Pricing | /pricing | CUSTOM | CUSTOM | "[pricing keyword]"
 ├── 📂 About | /about | CUSTOM | SECONDARY | "about [company]"
 ├── 📄 Careers | /careers | SECONDARY | SECONDARY | "careers at [company]"
@@ -66,7 +52,15 @@ project: [project-name]
 | SECONDARY | [n] | [list] |
 | **Total** | **[n]** | |
 
+## Page Details
+
+| Page | URL | Sections |
+|------|-----|----------|
+| [Page] | [/url] | [sections] |
+
 ## Content Hub Map
+
+Written only when `mapping/content-hub` returns at least one article. The hub row and its article rows then join the tree.
 
 | Pillar | Spoke Articles | Target Cluster |
 |--------|---------------|----------------|
@@ -75,7 +69,10 @@ project: [project-name]
 
 ## Handoff Notes
 
-- **Completed:** [what was done]
-- **Decisions:** [choices made and why]
-- **Content Strategy:** Pillar-spoke architecture with [n] clusters
-- **Open:** [questions or incomplete items]
+### Decisions
+
+- [every merge with its reason; kept live URLs; the homepage/offering keyword choice]
+
+### Open
+
+- [unread pages with reasons; title suggestions; recorded-fact conflicts]

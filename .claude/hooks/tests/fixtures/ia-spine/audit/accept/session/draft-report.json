@@ -1,0 +1,61 @@
+{
+  "status": "RESOLVED",
+  "draft_handoff": {
+    "$schema": "handoff-v1",
+    "id": "d24c1b79-3dee-439d-ac5b-02b5bbd89883",
+    "mode": "direct",
+    "skill": "test-audit-deliverable",
+    "inputs": {
+      "workspace": "website",
+      "target_skill": "arch-create-ia",
+      "deliverable_paths": [
+        "/.spec/workspaces/website/deliverables/architecture/ia/"
+      ],
+      "category": "architecture",
+      "scope": "full",
+      "execution_log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md"
+    },
+    "outputs": {
+      "deliverable_dir": "/.spec/workspaces/website/deliverables/testing/qa-reports/",
+      "log_path": "/.spec/workspaces/website/logs/testing/test-audit-deliverable/2026-11-17-ia-audit-accept.md"
+    },
+    "objective": "Audit the arch-create-ia deliverable in /.spec/workspaces/website/deliverables/architecture/ia/ (scope full) against its specification and the architecture rule pack. The IA was built from phrases at /.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml, the competition report at /.spec/workspaces/website/deliverables/architecture/competition/report.yaml and the business folder at /.spec/shared/business/. Write the QA report under deliverable_dir and the execution log at log_path.",
+    "route": "default"
+  },
+  "resolved_fields": [
+    {
+      "key": "workspace",
+      "status": "RESOLVED",
+      "source": "cli_arg",
+      "verification_required": false,
+      "value": "website"
+    },
+    {
+      "key": "target_skill",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": false,
+      "value": "arch-create-ia"
+    },
+    {
+      "key": "deliverable_paths",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": false,
+      "value": [
+        "/.spec/workspaces/website/deliverables/architecture/ia/"
+      ]
+    }
+  ],
+  "ambiguous_fields": [],
+  "missing_fields": [],
+  "verification_actions": [
+    {
+      "key": "execution_log_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    }
+  ],
+  "orchestrator_next_steps": []
+}

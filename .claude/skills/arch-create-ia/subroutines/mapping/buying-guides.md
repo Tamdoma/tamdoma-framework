@@ -6,7 +6,7 @@ Plan content-commerce pages that drive organic traffic to products.
 
 ## When to Use
 
-Invoke during ECOM-4 step of the e-commerce IA process.
+Invoke on the `ecommerce` route, after `mapping/commerce-pages`.
 
 ## Input
 
@@ -14,7 +14,6 @@ Invoke during ECOM-4 step of the e-commerce IA process.
 |-------|------|----------|-------------|
 | `product_categories` | array | Yes | Product categories from catalog taxonomy |
 | `top_products` | array | Yes | High-priority products with competitor overlap |
-| `competitor_content` | array | No | Known competitor content pages for gap analysis |
 
 ## Process
 
@@ -110,8 +109,6 @@ Returns:
 - pageType assignments
 - Product cross-link map (which content pages link to which products)
 - Keyword targets for each content page
-- Content funnel map (blog → guide → product)
-- Competitor content gap analysis (if competitor_content provided)
 
 ## Validation
 

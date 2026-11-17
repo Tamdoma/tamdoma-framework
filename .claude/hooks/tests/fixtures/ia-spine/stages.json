@@ -19,6 +19,12 @@
       "name": "reads",
       "mode": "real",
       "provenance": "competition-read-skill: plan-reads.ts and report-reads.ts run real on the saved reads and titles of one arch-extract-competition-data run per case (national, ecommerce, buffalo, recorded in that order) in the operator's Chrome (reads/<case>/, recorded by scripts/capture-reads.ts); read scope: per office the office home read plus up to 10 services, no town reads, one office per sitting with a 4-minute office pause; a Buffalo run stopped at a CAPTCHA is kept outside reads/ and resumed on the targeted route (--resume) after the operator solves it; save-page.ts runs on hand-written page outputs for the footer, CAPTCHA and targeted cases"
+    },
+    {
+      "n": 4,
+      "name": "IA tree and plan",
+      "mode": "real",
+      "provenance": "ia-skill-revamp: plan-pages.ts, check-page-plan.ts, check-keyword-duplicates.ts and allocate-area-facts.ts run real on the recorded output of one arch-create-ia run per case (ia/buffalo, ia/national, ia/ecommerce, on the stage 2 phrases and stage 3 reads) and of one run on the hand-written ia-hand/titles/ inputs (ia/titles), plus two test-audit-deliverable runs on the Buffalo deliverable with and without page-plan.yaml (audit/accept, audit/refuse), all recorded by scripts/capture-ia.ts; the selection cases run the scripts on hand inputs built in the test"
     }
   ]
 }

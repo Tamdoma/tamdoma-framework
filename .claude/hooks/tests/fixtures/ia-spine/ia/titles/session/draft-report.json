@@ -1,0 +1,90 @@
+{
+  "status": "RESOLVED",
+  "draft_handoff": {
+    "$schema": "handoff-v1",
+    "id": "c99e9d47-d339-4635-a2a9-d51445c46737",
+    "mode": "blueprint",
+    "skill": "arch-create-ia",
+    "inputs": {
+      "workspace": "website",
+      "business_info_path": "/.spec/shared/business/facts/gbp-profiles.yaml",
+      "output_path": "/.spec/workspaces/website/deliverables/architecture/ia/",
+      "phrases_path": "/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml",
+      "competition_report_path": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml"
+    },
+    "outputs": {
+      "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/ia/",
+      "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-titles.md"
+    },
+    "blueprint": "local-business-website",
+    "phase": "information-architecture",
+    "objective": "Run only detection/competitors then mapping/title-suggestions: mark every saved result of every current read in competition_report_path, then suggest head terms for the due services in phrases_path from real competitors' titles. Write competitors.yaml and suggestions.yaml under deliverable_dir and the execution log at log_path.",
+    "route": "default"
+  },
+  "resolved_fields": [
+    {
+      "key": "workspace",
+      "status": "RESOLVED",
+      "source": "cli_arg",
+      "verification_required": false,
+      "value": "website"
+    },
+    {
+      "key": "business_info_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/shared/business/facts/gbp-profiles.yaml"
+    },
+    {
+      "key": "output_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/ia/"
+    },
+    {
+      "key": "phrases_path",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml"
+    },
+    {
+      "key": "competition_report_path",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml"
+    }
+  ],
+  "ambiguous_fields": [],
+  "missing_fields": [],
+  "verification_actions": [
+    {
+      "key": "business_info_path",
+      "action": "glob",
+      "target": "/.spec/shared/business/facts/gbp-profiles.yaml",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "output_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/ia/",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "phrases_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml",
+      "reason": "canonical path-backed input must be verified before spawn"
+    },
+    {
+      "key": "competition_report_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml",
+      "reason": "canonical path-backed input must be verified before spawn"
+    }
+  ],
+  "orchestrator_next_steps": []
+}

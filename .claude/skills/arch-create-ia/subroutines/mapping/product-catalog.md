@@ -6,7 +6,7 @@ Build product catalog taxonomy for e-commerce IA.
 
 ## When to Use
 
-Invoke during ECOM-1 step of the e-commerce IA process.
+Invoke on the `ecommerce` route, after `detection/ecommerce-model`.
 
 ## Input
 
@@ -90,17 +90,6 @@ One strategy for every catalog size, following the URL Rule in `kit/contracts.md
 
 Taxonomy hierarchy lives in breadcrumbs and navigation.
 
-### ECOM-1g: Map Breadcrumb Trails
-
-For each product, define the breadcrumb path:
-- Breadcrumbs must follow the taxonomy hierarchy exactly
-- Every intermediate level in the breadcrumb must be a real, navigable page
-
-**Example:**
-```
-Home > Shop > Electronics > Headphones > [Product Name]
-```
-
 ## Output
 
 Returns:
@@ -108,7 +97,6 @@ Returns:
 - Product-to-category assignments
 - URL assignments for all products and category pages
 - pageType assignments (PRODUCT for products, CATEGORY for category/department pages)
-- Breadcrumb map for each product
 - Collection definitions (for cross-category product groupings)
 
 ## Validation
@@ -119,4 +107,3 @@ Returns:
 - [ ] No duplicate URLs across the catalog
 - [ ] Departments limited to 3-8 top-level groups
 - [ ] Every category answers a query that differs from each of its products
-- [ ] Breadcrumb trails are complete and navigable

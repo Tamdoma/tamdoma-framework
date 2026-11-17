@@ -2,22 +2,12 @@
 created: [YYYY-MM-DD]
 skill: arch-create-ia
 business-type: ecommerce
+ecommerce-model: [B2C/DTC/MARKETPLACE/B2B]
 status: draft
 project: [project-name]
 ---
 
 # [Business Name] — Site Architecture
-
-## Business Context
-
-| Field | Value |
-|-------|-------|
-| Type | E-commerce |
-| E-commerce Model | [B2C/DTC/Marketplace/B2B Commerce] |
-| Industry | [industry] |
-| Catalog Size | [count] products |
-| Departments | [count] |
-| Target Audience | [description] |
 
 ## Legend
 
@@ -77,6 +67,12 @@ project: [project-name]
 | SECONDARY | [n] | [list] |
 | **Total** | **[n]** | |
 
+## Page Details
+
+| Page | URL | Sections |
+|------|-----|----------|
+| [Page] | [/url] | [sections] |
+
 ## Catalog Taxonomy
 
 | Department | Categories | Product Count |
@@ -93,7 +89,10 @@ project: [project-name]
 
 ## Handoff Notes
 
-- **Completed:** [what was done]
-- **Decisions:** [collection strategy]
-- **Content Strategy:** [buying guides and comparison pages planned]
-- **Open:** [questions or incomplete items]
+### Decisions
+
+- [every merge with its reason; kept live URLs; the homepage/offering keyword choice]
+
+### Open
+
+- [unread pages with reasons; title suggestions; recorded-fact conflicts]

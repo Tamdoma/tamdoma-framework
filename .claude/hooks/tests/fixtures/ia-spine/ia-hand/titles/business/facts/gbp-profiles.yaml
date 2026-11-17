@@ -1,0 +1,8 @@
+offices:
+  - name: buffalo-ny
+    place_id: hand-titles-buffalo
+    phone: +1716-555-0100
+    primary_category: Pest control service
+    secondary_categories: []
+    office_type: plb
+    read_place: Buffalo,New York,United States

@@ -1,0 +1,118 @@
+{
+  "duration_api_ms": 32886,
+  "stop_reason": "end_turn",
+  "session_id": "3f6f6c08-a410-4224-9fc2-0b069b99547c",
+  "total_cost_usd": 0.42907910000000005,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 21263,
+    "cache_read_input_tokens": 46093,
+    "output_tokens": 320,
+    "output_tokens_details": {
+      "thinking_tokens": 14
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21263,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 214,
+        "cache_read_input_tokens": 33506,
+        "cache_creation_input_tokens": 344,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 344
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 320,
+      "cacheReadInputTokens": 46093,
+      "cacheCreationInputTokens": 21263,
+      "webSearchRequests": 0,
+      "costUSD": 0.1857386,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 14,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 21263,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 3767,
+      "cacheReadInputTokens": 246405,
+      "cacheCreationInputTokens": 72404,
+      "webSearchRequests": 0,
+      "costUSD": 0.24334050000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 367,
+      "cacheCreationEphemeral5mInputTokens": 72404,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The IA deliverable audit passed with no findings at any severity.\n\n- The page-plan check script (`check-page-plan.ts`) exited with no errors.\n- The site tree and the navigation list the same URLs.\n- The audit only confirmed that the competitors and suggestions files exist. It did not check what they contain.\n\nFiles are in `/.spec/workspaces/website/`:\n- QA report: `deliverables/testing/qa-reports/2026-11-17-arch-create-ia.md`\n- Log: `logs/testing/test-audit-deliverable/2026-11-17-ia-audit-accept.md`",
+  "ttft_ms": 3370,
+  "type": "result",
+  "duration_ms": 44219,
+  "uuid": "728072cc-83d0-45a0-a151-01c1406edf5e",
+  "ttft_stream_ms": 2689,
+  "time_to_request_ms": 115,
+  "first_content_frame_ms": 2689,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-11-25T10:02:54.606Z"
+}

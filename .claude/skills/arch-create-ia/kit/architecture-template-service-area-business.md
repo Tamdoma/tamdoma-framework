@@ -1,21 +1,12 @@
 ---
 created: [YYYY-MM-DD]
 skill: arch-create-ia
-business-type: service-area-business
+business-type: SAB
 status: draft
 project: [project-name]
 ---
 
 # [Business Name] - Site Architecture
-
-## Business Context
-
-| Field | Value |
-|-------|-------|
-| Type | Service Area Business |
-| Base Location | [city, state where business is physically located] |
-| Phone | [phone] |
-| Service Areas | [list of counties/regions] |
 
 ## Legend
 
@@ -23,24 +14,21 @@ project: [project-name]
 |-------|------|
 | 🏠 | HOME (root page only) |
 | 📂 | CUSTOM (hub/landing pages, 5-7 max) |
-| 📍 | SERVICE-AREA (county/region geo-targeted pages) |
-| 🔧 | SERVICE / SERVICE-AREA-COMBO |
+| 📍 | SERVICE-AREA (geo page) |
+| 🔧 | SERVICE-LOCATION (service in the office city) |
 | 📄 | SECONDARY (utility pages) |
 
 **Line Format:** `[emoji] Page Name | /url | TYPE | pageType | "keyword"`
 
-**Keyword Format:** `[business type] [county] ([base location])`
-
 ## Page Hierarchy
 
+One office city: the homepage is the office landing page. The tree shape follows `mapping/local-pages`.
+
 ```
-🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
-├── 📂 Service Areas | /service-areas | CUSTOM | CUSTOM | -
-│   ├── 📍 [County] | /service-areas/[county-slug] | SERVICE-AREA | SERVICE-AREA | "[business type] [county] ([base])"
-│   └── 📍 [County] | /service-areas/[county-slug] | SERVICE-AREA | SERVICE-AREA | "[business type] [county] ([base])"
+🏠 Home | / | HOME | CUSTOM | "[homepage term]"
+├── 📍 [Area] | /locations/[office]/[area-slug] | SERVICE-AREA | SERVICE-AREA | "[homepage term] [area]"
 ├── 📂 Services | /services | CUSTOM | CUSTOM | "[services keyword]"
-│   └── 🔧 [Service] | /[service-slug] | SERVICE | SERVICE | "[service keyword]"
-│       └── 🔧 [Service] [County] | /[service-slug]/[county-slug] | SERVICE-AREA-COMBO | SERVICE-AREA-COMBO | "[service] [county] ([base])"
+│   └── 🔧 [Service] | /[service-slug] | SERVICE-LOCATION | SERVICE-LOCATION | "[head term] [city]"
 ├── 📂 About | /about | CUSTOM | CUSTOM | -
 ├── 📂 Contact | /contact | CUSTOM | CUSTOM | -
 ├── 📄 Privacy Policy | /privacy | SECONDARY | SECONDARY | -
@@ -53,14 +41,22 @@ project: [project-name]
 |--------------|-------|-------|
 | CUSTOM | [n] | [list] |
 | SERVICE-AREA | [n] | [list] |
-| SERVICE | [n] | [list] |
-| SERVICE-AREA-COMBO | [n] | [list] |
+| SERVICE-LOCATION | [n] | [list] |
 | SECONDARY | [n] | [list] |
 | **Total** | **[n]** | |
 
+## Page Details
+
+| Page | URL | Sections |
+|------|-----|----------|
+| [Page] | [/url] | [sections] |
+
 ## Handoff Notes
 
-- **Completed:** [what was done]
-- **Decisions:** [choices made and why]
-- **Base Location:** [where business is physically located]
-- **Open:** [questions or incomplete items]
+### Decisions
+
+- [every merge with its reason; kept live URLs]
+
+### Open
+
+- [unread pages with reasons; title suggestions; geo pages; refused areas; recorded-fact conflicts]

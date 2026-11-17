@@ -1,0 +1,54 @@
+{
+  "case": "buffalo",
+  "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-ia.ts --case buffalo",
+  "source_revision": "9706700faf08b283e0eb356575a532bafcc6bb2d",
+  "recorded_at": "2026-11-17T04:28:50.860Z",
+  "claude_version": "2.1.326 (Claude Code)",
+  "workspace": "website",
+  "blueprint": "local-business-website",
+  "phase": "information-architecture",
+  "skill": "arch-create-ia",
+  "parent_pin": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "child_pin": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+  },
+  "session_id": "ee4e8b0a-fe26-4d91-ba93-4cc28ccebc13",
+  "model_usage": {
+    "claude-opus-5-5": {
+      "inputTokens": 54,
+      "outputTokens": 25586,
+      "cacheReadInputTokens": 3486725,
+      "cacheCreationInputTokens": 209664,
+      "webSearchRequests": 0,
+      "costUSD": 2.3209729999999995,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 9637,
+      "cacheCreationEphemeral5mInputTokens": 188540,
+      "cacheCreationEphemeral1hInputTokens": 21124,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "total_cost_usd": 2.3209729999999995,
+  "wall_ms": 285279,
+  "launch_command": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-opus-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"arch-create-ia\" and args \"/.spec/workspaces/website/orchestrator/handoffs/information-architecture.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "ia_file": "buffalo-exterminators.md",
+  "log_rel": ".spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md"
+}

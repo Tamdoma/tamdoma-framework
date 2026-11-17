@@ -2,21 +2,26 @@
 
 ## Purpose
 
-Classify business model within national scope to determine nav structure and page types.
+Read the recorded business model for national scope; it sets nav structure and page types.
 
 ## When to Use
 
-Invoke after detection/business-scope returns `scope = NATIONAL`. This determines whether the IA follows B2B patterns (solutions + industries), B2C patterns (products + content), B2B2C patterns (partner + consumer), or D2C patterns (brand + product).
+Invoke on the `national-brand` route. The model decides whether the IA follows B2B patterns (solutions + industries), B2C patterns (products + content), B2B2C patterns (partner + consumer), or D2C patterns (brand + product).
 
 ## Input
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `business_description` | string | Yes | Description of the business |
-| `revenue_model` | string | Yes | How the business makes money |
-| `customer_type` | string | Yes | Who buys (businesses, consumers, both) |
+| `business_model` | string | Yes | `facts/market.yaml` under `business_data_path` |
 
 ## Process
+
+1. Read `business_model` from `facts/market.yaml`.
+2. When the file or the field is missing, or the value is not one of "B2B" | "B2C" | "B2B2C" | "D2C": `HALT: MISSING_BUSINESS_DATA: facts/market.yaml business_model`. The orchestrator's halt runbook adds the record through `admin-add-business-records` and reruns this phase.
+3. Write the value as `business-model` in the deliverable frontmatter.
+4. Follow the matching model pattern below.
+
+## Model Patterns
 
 ### B2B Indicators
 
@@ -70,26 +75,12 @@ Manufacturer selling directly to consumers, bypassing traditional retail:
 **Nav patterns:** Shop, Our Story, Reviews, Blog/Journal, About
 **Key page types:** Product pages, Brand story, Customer reviews, Lifestyle content
 
-### Detection Flow
-
-1. Identify who the buyer is (business or consumer)
-2. Check if there is a channel/partner layer
-3. Determine if the business manufactures its own products
-4. Match against indicator lists above
-5. If ambiguous, ask: "Does your business sell to other businesses (B2B), directly to consumers (B2C), through partners to consumers (B2B2C), or manufacture your own products sold directly (D2C)?"
-
 ## Output
 
 Returns:
 - `business_model`: "B2B" | "B2C" | "B2B2C" | "D2C"
-- `confidence`: "high" | "medium" | "ambiguous"
 
 ## Validation
 
-- [ ] Customer type identified (business vs consumer)
-- [ ] Revenue model analyzed
-- [ ] Channel/partner layer checked
-- [ ] Own-brand manufacturing checked
-- [ ] Model determined or flagged ambiguous
-- [ ] User asked if ambiguous
-- [ ] Final model confirmed
+- [ ] `business_model` read from `facts/market.yaml`
+- [ ] `business-model` written in the deliverable frontmatter

@@ -1,0 +1,53 @@
+kind: city
+reads:
+  - id: buffalo-new-york-united-states--ant-control-near-me
+    query: ant control near me
+    place: Buffalo,New York,United States
+    uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    office: buffalo-ny
+    pages:
+      - city/buffalo/ants
+    urls:
+      p1: https://www.google.com/search?q=ant%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=ant%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: buffalo-new-york-united-states--wasp-removal-near-me
+    query: wasp removal near me
+    place: Buffalo,New York,United States
+    uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    office: buffalo-ny
+    pages:
+      - city/buffalo/wasps
+    urls:
+      p1: https://www.google.com/search?q=wasp%20removal%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=wasp%20removal%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: buffalo-new-york-united-states--general-pest-control
+    query: general pest control
+    place: Buffalo,New York,United States
+    uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    office: buffalo-ny
+    pages:
+      - city/buffalo/pests
+    urls:
+      p1: https://www.google.com/search?q=general%20pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=general%20pest%20control&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: buffalo-new-york-united-states--bed-bug-exterminator
+    query: bed bug exterminator
+    place: Buffalo,New York,United States
+    uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    office: buffalo-ny
+    pages:
+      - city/buffalo/bed-bugs
+    urls:
+      p1: https://www.google.com/search?q=bed%20bug%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=bed%20bug%20exterminator&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+  - id: buffalo-new-york-united-states--flea-control-near-me
+    query: flea control near me
+    place: Buffalo,New York,United States
+    uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    office: buffalo-ny
+    pages:
+      - city/buffalo/fleas
+    urls:
+      p1: https://www.google.com/search?q=flea%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+      p2: https://www.google.com/search?q=flea%20control%20near%20me&hl=en&gl=US&pws=0&uule=w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz&start=10
+unread: []
