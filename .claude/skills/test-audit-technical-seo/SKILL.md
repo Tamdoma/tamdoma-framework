@@ -32,7 +32,7 @@ inputs:
   optional:
     - key: ia_path
       type: path
-      description: "Path to IA deliverable (prep and validation)"
+      description: "Path to IA deliverable (validation)"
     - key: target_url
       type: string
       description: "Website URL or local project path (validation modes)"

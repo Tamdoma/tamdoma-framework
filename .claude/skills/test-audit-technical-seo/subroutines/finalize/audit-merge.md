@@ -13,9 +13,6 @@ inputs:
     - key: output_path
       type: path
       description: "Deliverables output directory"
-    - key: ia_path
-      type: path
-      description: "IA deliverable"
   optional:
     - key: business_scope
       type: string
@@ -48,7 +45,6 @@ Handles cross-page deduplication and cross-template validation that cannot happe
 |-------|------|----------|-------------|
 | `manifest_path` | path | Yes | Status tracking manifest |
 | `output_path` | path | Yes | Deliverables output directory |
-| `ia_path` | path | Yes | IA deliverable |
 | `business_scope` | string | No | LOCAL, NATIONAL, or ECOMMERCE |
 
 ## Process

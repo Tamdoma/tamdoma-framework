@@ -58,9 +58,15 @@ inputs:
   - when:
       scope: planning
     required:
-    - key: ia_path
+    - key: page_plan_path
       type: path
-      description: Path to IA deliverable (architecture.md)
+      description: IA page plan (page-plan.yaml); its routes[] are the planned pages.
+    - key: wireframes_path
+      type: path
+      description: Wireframes dir, read per route through read-wireframes.ts.
+    - key: business_data_path
+      type: path
+      description: Client business folder.
     optional:
     - key: business_schema_type
       type: string

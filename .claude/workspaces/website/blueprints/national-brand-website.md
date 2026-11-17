@@ -381,7 +381,7 @@ New projects enter at `project-init` (index 0). A returning operator may re-ente
 ┌─────────────────────────────────────────────────────────────────┐
 │                   PHASE 2c: SEO PLANNING                         │
 │  • Skill: test-audit-technical-seo (scope: planning)             │
-│  • Meta mapping, schema recommendations, content clusters        │
+│  • Meta mapping, H1s, schema recommendations                     │
 │  • No checkpoint                                                 │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -843,7 +843,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Scope:** planning
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Generate SEO meta tags, schema recommendations, and content cluster mapping
+- **Purpose:** Generate SEO meta tags, H1s and schema recommendations from the page plan and wireframes
 
 **Input:**
 - IA deliverable (page inventory, target keywords, template types)
@@ -857,7 +857,6 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Title tags for all pages (50-60 characters, topical keywords)
 - Meta descriptions for all pages (150-160 characters)
 - JSON-LD schema templates: Organization, Product, Article, FAQ, HowTo, BreadcrumbList
-- Content cluster map: pillar pages → spoke pages with link direction
 - Implementation notes for developer
 
 ---
@@ -891,7 +890,6 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Input:**
 - Unit specs, batch assignments, manifest from Phase 3a
-- Content cluster map from Phase 2c
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/[page-name].md`
@@ -1138,7 +1136,6 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Design system tokens
 - SEO meta mapping from Phase 2c
 - Schema recommendations from Phase 2c
-- Content cluster map from Phase 2c
 - Media assets
 
 **Output:**
@@ -1203,7 +1200,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Input:**
 - Built website (URL or codebase path)
 - Prior meta mapping from Phase 2c
-- Content cluster map from Phase 2c
+- IA page plan (`parent` routes) and navigation for cluster link checks
 - `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 
 **Output:**
@@ -1454,7 +1451,6 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 - Wireframe deliverables (`wireframes_path`) — canonical section names and order per template type
 - Template type list with pageType classifications
 - SEO meta mapping (for title alignment)
-- Content cluster map (for internal linking in content)
 
 **Validation criteria:**
 - `ia/[project].md` exists
@@ -1470,7 +1466,6 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 - Unit spec directory from Phase 3a
 - Batch assignments from Phase 3a
 - Manifest from Phase 3a
-- Content cluster map from Phase 2c
 
 **Validation criteria:**
 - Unit spec directory exists and is non-empty
@@ -1588,7 +1583,6 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 - Asset manifest
 - SEO meta mapping from Phase 2c
 - Schema recommendations from Phase 2c via `schema_recommendations_path`
-- Content cluster map from Phase 2c
 - `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 - Implementation guide path
 
@@ -1620,7 +1614,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 **Context to pass:**
 - Built website URL or codebase path
 - Prior meta mapping from Phase 2c
-- Content cluster map from Phase 2c
+- IA page plan (`parent` routes) and navigation for cluster link checks
 - `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 
 **Validation criteria:**
@@ -1703,7 +1697,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 3. Solutions MUST appear before Industries in navigation
 4. Content hub pages (resources/blog) go after core sections in nav
 5. All pages must have assigned keywords from IA
-6. Internal links must follow content cluster map
+6. Internal links must follow the page plan `parent` routes and navigation
 7. max-retries: 3
 8. require-qa-logs: true
 9. require-handoff-notes: true
@@ -1717,7 +1711,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 | arch-extract-competition-data | Exists | architecture | `/.claude/arch-extract-competition-data/` |
 | arch-create-ia | Exists | architecture | Running in NATIONAL scope |
 | arch-create-wireframe | Exists | architecture | Section lists per template type |
-| test-audit-technical-seo | Exists | testing | v2.0.0 with planning mode + content clusters |
+| test-audit-technical-seo | Exists | testing | v2.0.0 with planning mode |
 | write-research-voc | Exists | writing | Customer quotes before IA |
 | write-content | Exists | writing | Running in NATIONAL scope |
 | write-review-copy | Exists | writing | Route `website`, phase `content-writing-review` |
@@ -1754,8 +1748,8 @@ This blueprint covers the national brand website workflow through deployment and
 
 1. **Info gathering is critical** - Solutions, industries, and customer data must be collected before IA begins
 2. **Wireframing before content** - Phase 2b (`wireframing-prep` → `wireframing` → `wireframing-finalize`) produces section lists per template type; content writers and composition maps consume these as canonical structure
-3. **SEO planning includes content clusters** - Not just meta tags but pillar-spoke link architecture
-4. **Content clusters carry through** - Generated in Phase 2c, implemented in Phase 3b content and Phase 5 development, verified in Phase 5d
+3. **SEO planning is technical only** - Meta tags, H1s and schema from the page plan and wireframes
+4. **Content clusters come from the IA** - The page plan `parent` routes and navigation set pillar-spoke links, implemented in Phase 3b content and Phase 5 development, verified in Phase 5d
 5. **Content writing is split** - Phase 3a (prep) extracts unit specs from IA and wireframes; Phase 3b (execution) batch-writes pages via write-batch; Phase 3c (finalize) syncs the manifest; Phase 3c-r (`content-writing-review`) reviews the copy in place. Lightweight QA between prep and execution
 6. **Content before design** - Writer delivers content using wireframe-defined section structure; content shapes drive component design
 7. **Design phase lane** - Design system → homepage mockup variants → Lens client review ⇄ mockups refine → component extraction → composition maps
