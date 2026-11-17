@@ -3258,6 +3258,42 @@ describe('verify-network', () => {
       }]);
     });
 
+    test('B F1: a residual after an accepted finding keeps its verdict index and cannot accept the affected finding', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      await seedBound(repo, handoff);
+      writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      const affected = {
+        finding: 'same opening framing', reference: 0,
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+      };
+      const residual = {
+        finding: 'peer overlap',
+        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
+        disposition: { choice: 'accept', reason: 'peer overlap acceptable', evidence: 'peer judged passage' }
+      };
+      writeVerdict(repo, 'findings', [affected, residual]);
+      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'operator accepts affected framing' }]);
+      const accepted = await runVerifyOnce(repo, handoff, decisions);
+      expect(accepted.code, accepted.stderr).toBe(0);
+      const consumed = readCopyState(repo)!.consumed as { reference: string; snapshot_reference: number }[];
+      expect(consumed.map((entry) => ({ reference: entry.reference, snapshot_reference: entry.snapshot_reference }))).toEqual([
+        { reference: 'f0', snapshot_reference: 0 },
+        { reference: 'f1', snapshot_reference: 1 }
+      ]);
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
+      writeEvidence(repo, 'site-1', 'page-01');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
+      writeVerdict(repo, 'findings', [affected, { ...residual, reference: 1 }]);
+      const rerun = await runVerifyOnce(repo, handoff);
+      expect(rerun.code).toBe(1);
+      expect(rerun.stderr).toContain('VERIFY_COPY_BOUND');
+      expect(fs.existsSync(repairsPath(repo))).toBe(false);
+    });
+
     test('a verdict mixing a routed finding and a disposed residual routes and consumes in one run', async () => {
       const repo = makeRepo();
       copyRepo(repo);
