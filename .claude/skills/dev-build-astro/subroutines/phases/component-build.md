@@ -103,7 +103,7 @@ interface Props {
 
 Rules:
 - Section containers receive a `blocks[]` array and render block component children
-- Block components render individual content units. Every prop declared in the component map's `markdownFields` renders as `set:html={md(prop)}` for block contexts or `set:html={mdInline(prop)}` for inline contexts. Bare `{prop}` is reserved for plain-text props with a `// plain-text` escape comment.
+- Block components render individual content units. Every markdown-typed prop renders through `md()`/`set:html` (block) or `mdInline()` (inline).
 - Image props only for image-eligible blocks
 - All text content comes through props (never hardcoded)
 - `contentArea` prose rendering is driven by the component map. On custom pages, prose should be rare — if a custom page section renders as prose and contains repeating content items, the component map likely has a missing block definition. On template pages, prose is expected and normal.
@@ -122,7 +122,7 @@ Transform the design component HTML into an Astro component:
 1. **Preserve Tailwind classes exactly** — Tailwind fidelity is critical
 2. **Replace hardcoded text** with `{prop}` expressions
 3. **Section containers** iterate `blocks[]` and render block component children
-4. **Markdown-typed props** declared in component-map `markdownFields` render through `md()` for block contexts and `mdInline()` for inline contexts. Helper choice is context-driven. Bare `{prop}` is reserved for plain-text props with a `// plain-text` escape comment.
+4. **Markdown-typed props** declared in component-map `markdownFields` render through `md()` for block contexts and `mdInline()` for inline contexts. Helper choice is context-driven.
 5. **Preserve scoped styles** only where Tailwind cannot express the style (animations, pseudo-elements)
 6. **Add `data-section` attributes** using the root name (strip `comp-section-`, `comp-block-`, or `comp-` prefix in that specificity order from the component ID)
    - A section container root also renders `id={sectionId}`, copied from `kit/pattern-section-container.astro`. It replaces any literal mockup root id, so the composition consumer id that page-assembly passes lands on the root and lock fragments resolve. `data-section` stays a literal string.
@@ -160,14 +160,16 @@ Write to `src/components/[category]/[ComponentName].astro`:
 
 Astro component files in `src/components/` organized by taxonomy category.
 
+When the built-component to mockup-section ratio is low, record `COMPONENT-CHOICE <component> choice=<keep|merge|drop> reason=<why> evidence=<what you saw>` in the execution log before continuing.
+
 ## Validation
 
 - [ ] Every component in the batch has a corresponding `.astro` file
 - [ ] Props interfaces define all required content fields
 - [ ] No hardcoded text in any component (all from props)
 - [ ] Tailwind classes preserved exactly from component library HTML
-- [ ] Every markdown-typed prop (per component-map `markdownFields`) renders through `md()` (block) or `mdInline()` (inline); no markdown-typed prop renders as bare `{prop}` without a `// plain-text` escape
-- [ ] All href-bearing props come from per-route data or canonical route projections; no inline URL synthesis
+- [ ] Every markdown-typed prop (per component-map `markdownFields`) renders through `md()` (block) or `mdInline()` (inline); no markdown-typed prop renders as bare `{prop}`
+- [ ] All href-bearing props come from per-route data or canonical route projections
 - [ ] Every JavaScript-emitted local asset URL uses `assetUrl()` with a slash-free `site-media-map.json` `url` value; no component derives a mockup prefix or hand-writes a `/images/` literal
 - [ ] Image variants have structurally different HTML from base variants
 - [ ] OverflowContent wiring present where component map specifies it

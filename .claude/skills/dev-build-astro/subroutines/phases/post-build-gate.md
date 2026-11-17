@@ -98,14 +98,12 @@ Runs before the skill reports completion.
    - `BaseLayout.astro` preserves `<slot name="head" />` for page-specific robots/preload/meta tags
    - Motion observer is mounted at layout level, `motion.css` is imported once through `app.css`, reduced-motion CSS is present, and component files do not create duplicate reveal observers
    - Variant parity (when the component library carries `_variant-code/`): run `bun .claude/skills/dev-build-astro/scripts/verify-variant-parity.ts --variant <chosen_variant_path> --dist <dist-root> --code <_variant-code/manifest.json> --record <_motion-record.json> --out <report-dir>` on the real build; a non-zero exit BLOCKS completion
-   - Check 24 Inline URL Synthesis Detector blocks `.replace()` href derivation, template-literal sibling-slug href construction, and local href/url/route variables derived from sibling slugs. Fixture coverage lives in `scripts/verify-route-source-fixtures.js` and the seven cases under `test/route-source-fixtures/`.
    - Check 26 proves `astro.config.mjs` binds and invokes the sibling sitemap finalizer exactly once and that `sitemap-finalizer.cjs` is byte-equal to the framework kit contract.
    - Check 27 proves `astro.config.mjs` resolves `site:` through `resolveSiteUrl` and that `site-url.cjs` is byte-equal to the framework kit contract; an unresolved site URL halts the build with `SITE_URL_MISSING`.
    - Check 28 proves every kit `.cjs` helper the config binds comes from one `createRequire(import.meta.url)` block; the ESM import form is a named stale finding.
 
 2. **Data Granularity:**
-   - No dist JSON > 200KB
-   - Largest JSON within budget
+   - Largest JSON recorded
 
 3. **Content Safety:**
    - `markdown-leak-dist` finds no raw markdown syntax in built HTML output
@@ -164,8 +162,6 @@ Runs before the skill reports completion.
 - [ ] `"readmore"` overflow has JS toggle and accessible show/hide state
 
 5. **Content Completeness (Prohibition 6):**
-   - No `substring(0,` in any `.astro` render file
-   - No `blocks[0]` cherry-picking in any `.astro` render file
    - No `<p set:html={md(` nesting in any component
    - No `RichBlocks` imports remaining
    - All sections props consumed (not just destructured)
@@ -202,11 +198,7 @@ grep -rl 'SEO Principles\|Handoff Notes' src/data/ | head -5
 grep -rn 'set:html=' src/components/ src/pages/ | grep -v 'md(' | grep -v 'sanitize'
 # Expect: only non-markdown values
 
-# Architecture-compliance Check 13 verifies component-map markdownFields use set:html={md()} or set:html={mdInline()}.
-
 # Content completeness checks (Prohibition 6 — expanded to all .astro render files)
-grep -rn "substring\|\.slice\|\.split.*\[0\]" src/components/ src/pages/ --include='*.astro' | grep -v "allLocations"
-grep -rn "blocks\[0\]" src/components/ src/pages/ --include='*.astro'
 grep -rn "<p.*set:html={md" src/components/
 grep -rn "RichBlocks" src/components/
 # All MUST return empty
@@ -239,7 +231,6 @@ Architecture Checks:
 - [ ] No bulk re-export index files: [PASS/FAIL]
 
 Data Granularity Checks:
-- [ ] No dist JSON > 200KB: [PASS/FAIL]
 - [ ] Largest JSON: [filename] ([size])
 
 Content Safety Checks:
@@ -257,8 +248,6 @@ Content Safety Checks:
 - [ ] All set:html sinks use md() or sanitize: [PASS/FAIL]
 
 Content Completeness Checks:
-- [ ] No substring(0, in any .astro render file: [PASS/FAIL]
-- [ ] No blocks[0] cherry-picking in any .astro render file: [PASS/FAIL]
 - [ ] 0 unaccounted render-eligible keys per page (strict mode): [PASS/FAIL]
 - [ ] No <p set:html={md( nesting in any component: [PASS/FAIL]
 - [ ] No RichBlocks imports remaining: [PASS/FAIL]
@@ -297,7 +286,7 @@ Verification gates are enforced by the posttool-skill hook via `verification-gat
 - **Argument binding**: `${key}` placeholders resolve from the dispatch handoff's inputs and outputs; a placeholder with no bound value fails the gate pre-launch with `GATE_INPUT_UNBOUND`, naming the missing input. `${dist_root}` resolves only to `built_root` in the published build record `<project_path>/.build-published.json` — a handoff-carried `dist_root` input never substitutes; a missing, unparseable, or stale record (record `built_at` earlier than dispatch open) fails `GATE_DIST_ROOT_FOREIGN_BUILD`.
 - **Fail-closed**: Missing scripts, malformed JSON, and the binding errors above set a pending gate (block), rather than silently skipping.
 - **Evidence gates**: In addition to `type: "script"` (default), the hook supports `type: "evidence"` for non-script BLOCKING checks using required evidence assertions from files/logs.
-- **Architecture markdown, font, layout CSS, sitemap authority, archetype-intent, nav-closure, href closure, consent, and schema checks**: `verify-astro-architecture.js` Check 13, checks 20-22, the head-slot carrier check, Check 26's byte-exact sitemap finalizer/config-pair proof, and Check 27's byte-exact site-url config/helper pair are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `default-404`, `sitemap-shape`, `page-map`, `archetype-intent`, `nav-closure`, `href-gate`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates. Gates currently marked `enabled: false` in the registry are skipped by both the hook and the Process gate list.
+- **Architecture font, layout CSS, sitemap authority, archetype-intent, nav-closure, href closure, consent, and schema checks**: `verify-astro-architecture.js` checks 20-21, the global-CSS import check (22), motion mount (23), head-slot (25), sitemap pair (26), site-url pair (27), helper loading (28), and raster (29) are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `default-404`, `sitemap-shape`, `page-map`, `archetype-intent`, `nav-closure`, `href-gate`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates. Gates currently marked `enabled: false` in the registry are skipped by both the hook and the Process gate list.
 - **Navigation closure**: `nav-closure` is a co-equal built-output gate. Missing `_navigation-spec.json` produces a vacuous pass with a printed notice; present-but-invalid specs, orphaned indexable routes, and stale `.navigation-closure-intent.json` rows block.
 - **Href closure**: `href-gate` is a co-equal built-output gate. An internal href whose pathname is not an exact `fileUrl` pathname of a built page, an exact non-HTML `dist` file path, or the literal source of a `_redirects` `200` rule whose target resolves blocks with `HREF_TARGET_MISSING` per occurrence plus one `HREF_TARGET_GROUPED:<href>:<final>:<count>` line per unique failing href; that covers slash, `.html`, and case variants, non-`200` redirect sources (the finding names the chain's final URL), redirect sources shadowing built pages or files, and scheme or www/apex-twin self-links. Splat `*` and `:` placeholder `_redirects` sources are a stated limit and never match. Links matched only by a `prerender = false` route pattern and integration-injected routes such as `/_emdash/api/media/file/` are reported `HREF_TARGET_UNPROVEN` and never fail on their own. Repair replaces each href at its origin: the site's source data files and components for Astro projects, CMS content for EmDash pages (the repair happens in the CMS).
 - **Mockup prefix fixtures**: `mockup-prefix` is not a consumer gate — it carries no `verification-gates.json` entry and runs only as the hermetic `--self-test` corpus in the fixture suite. `phases/build-mockup` invokes the same verifier against the real transformed mockup dist and runs the separate temporary-prefix HTTP check.

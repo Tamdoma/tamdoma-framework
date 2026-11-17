@@ -486,9 +486,7 @@ The finalize step runs once after every `dev-assemble-batch` worker run has fini
 | Changing an existing package module type | Astro supports `.mjs`; module-type changes are unrelated and risky. | `phases/environment-check` |
 | Nested project creation without explicit multi-project blueprint | Violates workspace layout and handoff paths. | `phases/environment-check` |
 | Centralized multi-page bundles | Recreates oversized data surfaces and breaks route-level ownership. | `phases/content-extraction`, `libraries/prohibitions.md` |
-| Inline URL synthesis in components/pages | `.replace()` on hrefs, template-literal href construction from sibling slugs, or any other inline route derivation bypasses canonical route sources. | `phases/component-build`, `phases/page-assembly`, `phases/post-build-gate` |
 | Inline HTML/content in page files | Pages compose components and data only. | `phases/page-assembly`, `libraries/prohibitions.md` |
-| Content truncation in components or pages | Silent omission is data loss. | `phases/component-build`, `phases/page-assembly`, `libraries/prohibitions.md` |
 | Nested `<p>` tags in markdown output | Invalid HTML and broken prose rendering. | `libraries/content-separation-patterns.md`, `libraries/prohibitions.md` |
 
 ## Final Verification

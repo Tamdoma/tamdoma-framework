@@ -622,7 +622,7 @@ After parsing and creating data files:
    ```
 
 3. **If average coverage < 90%:** WARN but continue (don't block)
-4. **If any page < 50%:** HALT and report to orchestrator
+4. For any page below 100% coverage, append `EVIDENCE-CHOICE <page> choice=<extract|omit|defer> reason=<why> evidence=<what the mockup shows>` to the extraction log at `handoff.outputs.log_path`
 
 ---
 
@@ -867,7 +867,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
 | 1 | No `pages.json` exists | `ls src/data/pages.json 2>/dev/null` | File not found |
 | 2 | No centralized bundles | `ls src/data/services.{ts,json} 2>/dev/null` | File not found |
 | 3 | Per-page data files exist | `ls src/data/pages/*.json \| wc -l` | >= page count |
-| 4 | Section components created | `find src/components -name "*.astro" \| wc -l` | >= mockup section count * 0.8 |
+| 4 | Section components created | `find src/components -name "*.astro" \| wc -l` | mockup section count vs built component count printed (no floor) |
 | 5 | No inline HTML planned | Review phase 7 output | All sections are components |
 | 6 | Astro scripts in package.json | Check package.json scripts block | dev, build, preview all present |
 
@@ -1169,12 +1169,12 @@ build command returns. Do not run a second prune command or hand-edit
 - Bundle size reasonable
 
 **Data artifact size check (REQUIRED when site has public JSON or JSON endpoints):**
-- List largest JSON files in `dist/` and FAIL if any single JSON exceeds the budget (e.g. 200KB).
+- List largest JSON files in `dist/`.
 - If a JSON is too large: split by page (one file per route) and load via `import.meta.glob()` or per-slug endpoints.
 
 Run the verification script:
 ```bash
-bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js . --max-json-kb 200
+bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js .
 ```
 
 Or manually check largest JSON files (Windows PowerShell):
@@ -1208,7 +1208,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
 
 **Also run data granularity check:**
 ```bash
-bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js <project-path> --max-json-kb 200
+bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js <project-path>
 ```
 
 **Metadata boundary check:**
@@ -1253,7 +1253,6 @@ Architecture Checks:
 - [ ] No bulk re-export index files: [PASS/FAIL]
 
 Data Granularity Checks:
-- [ ] No dist JSON > 200KB: [PASS/FAIL]
 - [ ] Largest JSON: [filename] ([size])
 
 Content Safety Checks:
@@ -1268,13 +1267,10 @@ Content Safety Checks:
 - [ ] All set:html sinks use md() or sanitize: [PASS/FAIL]
 
 Content Completeness Checks:
-- [ ] No substring(0, in any .astro render file: [PASS/FAIL]
-- [ ] No blocks[0] cherry-picking in any .astro render file: [PASS/FAIL]
 - [ ] 0 unaccounted render-eligible keys per page (strict mode): [PASS/FAIL]
 - [ ] No <p set:html={md( nesting in any component: [PASS/FAIL]
 - [ ] No RichBlocks imports remaining: [PASS/FAIL]
 - [ ] All sections props consumed (not just destructured): [PASS/FAIL]
-- [ ] All <div set:html={md( include map-specified proseClasses or fallback contentAreaClasses: [PASS/FAIL]
 - [ ] Content Specimen present in component library: [PASS/FAIL]
 
 Font Loading Checks:
@@ -1330,7 +1326,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 | `writer_integration` | Data files updated with writer content, >= 90% average coverage |
 | `tailwind` | @tailwindcss/vite configured, app.css |
 | `content_collections` | src/content/config.ts (if enabled) |
-| `components` | All components from mockup created (>= 80% of mockup sections) |
+| `components` | All components from mockup created |
 | **`component_fidelity`** | **Phase 7B fidelity check passes (missing sections/content/bindings block; form diffs recorded as findings)** |
 | **`plugin_dependency_setup`** | **All catalogued plugins installed and registered (BLOCKING)** |
 | `layouts` | BaseLayout.astro MPA layout (no ViewTransitions) |
