@@ -622,7 +622,7 @@ After parsing and creating data files:
    ```
 
 3. **If average coverage < 90%:** WARN but continue (don't block)
-4. For any page below 100% coverage, append `EVIDENCE-CHOICE <page> choice=<extract|omit|defer> reason=<why> evidence=<what the mockup shows>` to the extraction log at `handoff.outputs.log_path`
+4. For any page below 100% coverage, follow `subroutines/finalize/coverage.md` Step 4 to inspect the function check's `EVIDENCE` lines and record the coverage choice, reason and evidence in the extraction log at `handoff.outputs.log_path`. Reuse that step's `EVIDENCE-CHOICE` states and evidence target references, then rerun `scripts/check-extracted-entries.js` with the same inputs plus `--coverage-log <log_path>` to validate the record.
 
 ---
 
