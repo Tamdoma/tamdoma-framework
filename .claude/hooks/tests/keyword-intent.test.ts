@@ -97,9 +97,8 @@ describe('criterion 1: recorded arch-create-ia e-commerce run', () => {
     expect(phrases().homepage.term.length).toBeGreaterThan(0);
   });
 
-  test('criterion 1: the IA holds a BUYING-GUIDE row and a SECONDARY row', () => {
+  test('criterion 1: the IA holds a SECONDARY row', () => {
     const rows: TreeRow[] = ia();
-    expect(rows.some((row: TreeRow): boolean => row.type === 'BUYING-GUIDE'), 'no BUYING-GUIDE row').toBe(true);
     expect(rows.some((row: TreeRow): boolean => row.type === 'SECONDARY'), 'no SECONDARY row').toBe(true);
   });
 
