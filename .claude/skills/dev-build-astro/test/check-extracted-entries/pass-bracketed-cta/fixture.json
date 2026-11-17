@@ -1,0 +1,13 @@
+{
+  "description": "#645 N1: a bracketed CTA writing note stored without brackets in submitLabel leaves the writer line as evidence, never a finding.",
+  "runs": [
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": [
+        "unbound-unit form#paragraph-2"
+      ]
+    }
+  ]
+}

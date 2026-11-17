@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "body": {
+      "sectionId": "body",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "heading": "Intro",
+      "body": "Repairs and installs."
+    }
+  }
+}

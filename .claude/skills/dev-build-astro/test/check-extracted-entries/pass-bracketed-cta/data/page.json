@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "form": {
+      "sectionId": "form",
+      "parseStatus": "structured",
+      "component": "comp-section-form",
+      "heading": "Product",
+      "body": "Japanese whetstone 240/1000 grit.",
+      "action": "shopify-cart-add",
+      "submitLabel": "Dodaj u košaricu"
+    }
+  }
+}

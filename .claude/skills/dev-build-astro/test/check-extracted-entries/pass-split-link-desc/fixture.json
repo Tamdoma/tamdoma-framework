@@ -1,0 +1,14 @@
+{
+  "description": "#645 N3: writer '[label](href): description' list lines stored as {label, href, description} records leave the list lines as evidence, never findings.",
+  "runs": [
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": [
+        "unbound-unit nav#list-1",
+        "unbound-unit nav#list-2"
+      ]
+    }
+  ]
+}
