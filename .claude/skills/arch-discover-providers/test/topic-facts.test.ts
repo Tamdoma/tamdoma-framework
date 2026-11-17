@@ -215,6 +215,22 @@ test('C2: --preview prints the error-page tokens found in each capture text', as
   rmSync(join(capturesDir, gone.url_sha256 + '.json'), { force: true });
 });
 
+test('--preview prints error-page tokens from the capitalized EPA error title', async () => {
+  const url = 'https://www.epa.gov/plumbing-note-site-1-1';
+  const record = buildCaptureRecord({ url, final_url: url, status: 404, captured_at: NOW, html: '<title>Page Not Found | US EPA</title>' });
+  const capturePath = join(capturesDir, record.url_sha256 + '.json');
+  const original = readFileSync(capturePath, 'utf8');
+  writeFileSync(capturePath, stableJsonForHash(record as never), 'utf8');
+  try {
+    const previewOut = await runFacts(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', factsInputPath]);
+    expect(previewOut.code).toBe(0);
+    const listed = (JSON.parse(readFileSync(factsInputPath, 'utf8')) as { captures: Array<{ url: string; error_page_tokens: string[] }> }).captures;
+    expect(listed.find((entry) => entry.url === url)?.error_page_tokens).toEqual(['not found', 'page not found']);
+  } finally {
+    writeFileSync(capturePath, original, 'utf8');
+  }
+});
+
 test('a fact credits the citation publisher before the capture publisher, then the hostname', async () => {
   const citationUrl = sourceUrl(0);
   const original = readFileSync(citationsPath, 'utf8');
