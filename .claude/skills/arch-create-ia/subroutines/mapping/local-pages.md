@@ -41,7 +41,7 @@ Category hubs follow `category_hub_pages` (default false) and the URL Rule in `k
 
 Each `geo_pages` row of the selection, in its order, becomes one geo page:
 
-- route `<landing route>/<slugify(area)>` (the URL Rule's geo exception),
+- route per the Geo Pages rule in `kit/contracts.md` (the URL Rule's geo exception),
 - TYPE and pageType `SERVICE-AREA`, `page_role: geo_area`,
 - `office` and `area` set from the row, `parent.route` the office landing route,
 - `reads`: the parent office home read (the row's `read`).
@@ -54,7 +54,7 @@ Every geo page goes under Handoff Notes **Open** with its area, parent office an
 |------|-------------|---------------|------|
 | LOCATION | Office landing page | /locations/buffalo | LOCATION |
 | SERVICE-LOCATION | Service in one office city | /bed-bugs/amherst-ny | SERVICE-LOCATION |
-| SERVICE-AREA | Geo area page (one office city, landing at `/`) | /kenmore | SERVICE-AREA |
+| SERVICE-AREA | Geo area page (one office city, landing at `/`) | /locations/buffalo-ny/kenmore | SERVICE-AREA |
 
 A one-city landing page at `/` is TYPE HOME. A `/<service>` hub is TYPE SERVICE.
 
@@ -70,5 +70,5 @@ Returns:
 
 - [ ] One `gbp_landing_page` entry per office city, each office with its record `office_type`
 - [ ] Every service page key on exactly one route; merges follow the selection
-- [ ] Geo pages match `geo_pages` in order, each under its office landing route
+- [ ] Geo pages match `geo_pages` in order, each linked to its office landing page with its URL per `kit/contracts.md`
 - [ ] Every merge, unread page, geo page and refused area named in Handoff Notes

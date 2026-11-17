@@ -348,7 +348,7 @@ const PLACEHOLDER = /[[\]<>{}]|TBD|TODO/;
 const isLanding = (entry: PlanEntry): boolean => entry.page_role === 'gbp_landing_page';
 const landingOf = (plan: readonly PlanEntry[], office: string): PlanEntry | undefined =>
   plan.find((entry: PlanEntry) => isLanding(entry) && (entry.offices ?? []).some((item) => item.office === office));
-const childRoute = (parent: string, area: string): string => `${routeKey(parent) === '/' ? '' : routeKey(parent)}/${slugify(area)}`;
+const childRoute = (parent: string, office: string, area: string): string => `${routeKey(parent) === '/' ? `/locations/${slugify(office)}` : routeKey(parent)}/${slugify(area)}`;
 
 function routeProblems({ plan, rows }: Context): Problem[] {
   const treeRoutes = unique(rows.map((row: IaRow) => routeKey(row.route)));
@@ -451,7 +451,7 @@ function geoProblems({ selection, plan }: Context): Problem[] {
     ...geo.flatMap((entry: PlanEntry): Problem[] => {
       const landing = landingOf(plan, entry.office ?? '');
       if (landing === undefined) return [problem('GEO_ROUTE', `${entry.route}: office ${entry.office} has no gbp_landing_page entry`)];
-      const route = childRoute(landing.route, entry.area ?? '');
+      const route = childRoute(landing.route, entry.office ?? '', entry.area ?? '');
       return [
         ...(routeKey(entry.route) === route ? [] : [problem('GEO_ROUTE', `${entry.route} must be ${route}`)]),
         ...(entry.parent !== undefined && routeKey(entry.parent.route) === routeKey(landing.route) ? [] : [problem('GEO_ROUTE', `${entry.route}: parent must be ${landing.route}`)])

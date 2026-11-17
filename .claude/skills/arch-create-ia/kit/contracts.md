@@ -84,7 +84,7 @@ Name every kept route in the IA's Handoff Notes **Decisions**, so a later target
 
 **Local**
 - An office landing page keeps the live URL the business records list, else `/locations/<city-slug>`. A single-city site uses `/` as its landing page.
-- A geo page is `<landing route>/<area-slug>` (the 3-level exception above).
+- Geo Pages: a geo page is `<landing route>/<area-slug>`. When the landing page is `/`, use `/locations/<office>/<area-slug>` with the office key from `phrases.yaml`, and keep `/` as its tree parent and `parent.route`. The URL path does not require an extra location page (the 3-level exception above).
 - `/services` is a one-segment hub page with nothing under it in the path.
 - Every main service sits at root: `/<service>`.
 - Category hubs sit at root `/<category>` and stay opt-in (`category_hub_pages` default false). A category hub's specialised child may sit at `/<category>/<child>`.

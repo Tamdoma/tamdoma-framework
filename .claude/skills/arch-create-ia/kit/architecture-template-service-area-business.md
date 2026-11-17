@@ -26,7 +26,7 @@ One office city: the homepage is the office landing page. The tree shape follows
 
 ```
 🏠 Home | / | HOME | CUSTOM | "[homepage term]"
-├── 📍 [Area] | /[area-slug] | SERVICE-AREA | SERVICE-AREA | "[homepage term] [area]"
+├── 📍 [Area] | /locations/[office]/[area-slug] | SERVICE-AREA | SERVICE-AREA | "[homepage term] [area]"
 ├── 📂 Services | /services | CUSTOM | CUSTOM | "[services keyword]"
 │   └── 🔧 [Service] | /[service-slug] | SERVICE-LOCATION | SERVICE-LOCATION | "[head term] [city]"
 ├── 📂 About | /about | CUSTOM | CUSTOM | -
