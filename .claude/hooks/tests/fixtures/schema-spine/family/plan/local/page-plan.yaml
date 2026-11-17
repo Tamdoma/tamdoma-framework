@@ -1,0 +1,14 @@
+routes:
+  - route: /
+    page_role: home
+    offices:
+      - office: harrison
+        office_type: sab
+  - route: /services/drain-cleaning/
+    page_role: service
+    services:
+      - drain-cleaning
+  - route: /contact/
+    page_role: utility
+  - route: /thank-you/
+    page_role: utility

@@ -1,0 +1,33 @@
+stem: solution
+template_type: SOLUTION
+routes:
+  - /platform/
+blocks: []
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: The inventory management platform tracks stock across warehouses. Say what it replaces.
+  - id: feature-grid
+    source_tier: default
+    source_name: feature-grid
+    topics: []
+    resolution_brief: List the platform features with one line each.
+  - id: process-steps
+    source_tier: default
+    source_name: process-steps
+    topics: []
+    resolution_brief: Show the onboarding steps and how long they take.
+  - id: pricing-tiers
+    source_tier: default
+    source_name: pricing-tiers
+    topics: []
+    resolution_brief: Show the plan structure and what each tier adds.
+  - id: demo-cta
+    source_tier: default
+    source_name: demo-cta
+    topics: []
+    resolution_brief: 'Give one action: book a demo.'
+omission_waivers: []
+borrowed_bans: []

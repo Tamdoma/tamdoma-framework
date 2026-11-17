@@ -1,0 +1,14 @@
+stem: secondary
+template_type: SECONDARY
+routes:
+  - /thank-you/
+blocks: []
+required_sections:
+  - section_id: body
+    source:
+      kind: default
+      ref: body
+    required_topics: []
+    resolution_brief: Confirm the request was sent and say when the office replies.
+    word_ceiling: null
+prohibited_sections: []

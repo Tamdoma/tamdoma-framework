@@ -1,0 +1,22 @@
+# Business Info
+
+- business_name: Spine Cloud Systems
+- business_type: B2B
+- business_schema_type: Organization
+- industry: inventory software
+- service_area: United States
+- summary: Spine Cloud Systems builds a cloud inventory management platform for mid-market distributors.
+- services: Inventory Management Platform
+- website: https://spine.example.com
+- phone: +1-555-013-5500
+- email: sales@spine.example.com
+- street: 400 Ledger Avenue
+- city: Columbus
+- state: OH
+- zip: 43215
+- latitude: 39.9612
+- longitude: -82.9988
+- logo_url: https://spine.example.com/logo.png
+- price_range: $$$
+- hours: Mo-Fr 09:00-17:00
+- same_as: https://linkedin.com/company/spinecloudsystems, https://x.com/spinecloudsystems

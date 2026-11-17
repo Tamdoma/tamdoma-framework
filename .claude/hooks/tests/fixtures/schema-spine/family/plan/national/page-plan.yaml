@@ -1,0 +1,11 @@
+routes:
+  - route: /
+    page_role: home
+  - route: /platform/
+    page_role: offering
+    services:
+      - inventory-management-platform
+  - route: /about/
+    page_role: utility
+  - route: /contact/
+    page_role: utility

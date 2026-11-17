@@ -59,6 +59,8 @@ const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_S
 const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
 const INJECTOR = '.claude/skills/_shared/scripts/inject-schema-facts.ts';
 const LOG_DIR = '/.spec/development/logs/dev-assemble-batch';
+const BUSINESS_REL = '.spec/shared/business';
+const PLAN_REL = WS_REL + '/deliverables/architecture/ia/page-plan.yaml';
 
 function fail(msg: string): never {
   throw new Error('capture: ' + msg);
@@ -98,7 +100,7 @@ async function buildConsumer(): Promise<AcceptanceConsumer> {
   return createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
 }
 
-function seedBase(): void {
+function seedBase(def: ProducerStage): void {
   // ensureSpecExists() recreates the whole root .spec/ (resetting state.md) when
   // config.md is absent; seed it so the mid-session template copy never fires.
   const specRoot = path.join(CONSUMER, '.spec');
@@ -132,35 +134,7 @@ function seedBase(): void {
     '# Workspace State - ' + WS,
     '',
   ].join('\n'));
-  writeText(path.join(CONSUMER, '.spec/shared/business/business/info.md'), [
-    '# Business Info',
-    '',
-    '- business_name: Spine Plumbing Co',
-    '- business_type: SAB',
-    '- business_schema_type: Plumber',
-    '- industry: plumbing',
-    '- service_area: Harrison',
-    '- summary: Spine Plumbing Co provides scheduled drain, pipe, and fixture service for Harrison homes and shops.',
-    '- services: Drain Cleaning, Pipe Repair, Fixture Service',
-    '- website: https://spine.example.com',
-    '- phone: +1-555-013-4477',
-    '- email: dispatch@spine.example.com',
-    '- street: 12 Foundry Row',
-    '- city: Harrison',
-    '- state: OH',
-    '- zip: 45030',
-    '- latitude: 39.2615',
-    '- longitude: -84.8124',
-    '- logo_url: https://spine.example.com/logo.png',
-    '- price_range: $$',
-    '- hours: Mo-Fr 08:00-18:00; Sa 09:00-14:00',
-    '- same_as: https://facebook.com/spineplumbingco, https://instagram.com/spineplumbingco',
-    '',
-  ].join('\n'));
-}
-
-function seedWorkspace(rel: string, src: string): void {
-  copyFile(src, path.join(CONSUMER, rel));
+  copyDir(path.join(planDir(def), 'business'), path.join(CONSUMER, BUSINESS_REL));
 }
 
 function runBunConsumer(args: string[]): string {
@@ -300,20 +274,23 @@ async function runSession(recDir: string, expectedSkill: string, handoffRel: str
   return session;
 }
 
-interface ProducerStage { stage: string; route: string; ia: string; businessType: string; businessSchemaType?: string; project: string }
+interface ProducerStage { stage: string; route: string; businessType: string; businessSchemaType?: string; project: string }
 const PRODUCERS: Record<string, ProducerStage> = {
-  'producer-local': { stage: 'producer-local', route: 'planning-local', ia: 'local.md', businessType: 'SAB', businessSchemaType: 'Plumber', project: 'spine-local' },
-  'producer-national': { stage: 'producer-national', route: 'planning-national', ia: 'national.md', businessType: 'B2B', project: 'spine-national' },
-  'producer-ecommerce': { stage: 'producer-ecommerce', route: 'planning-ecommerce', ia: 'ecommerce.md', businessType: 'D2C', project: 'spine-ecommerce' },
+  'producer-local': { stage: 'producer-local', route: 'planning-local', businessType: 'SAB', businessSchemaType: 'Plumber', project: 'spine-local' },
+  'producer-national': { stage: 'producer-national', route: 'planning-national', businessType: 'B2B', project: 'spine-national' },
+  'producer-ecommerce': { stage: 'producer-ecommerce', route: 'planning-ecommerce', businessType: 'D2C', project: 'spine-ecommerce' },
 };
+// The committed planning inputs of a producer: page-plan.yaml, wireframes/ and business/.
+const planDir = (def: ProducerStage): string => path.join(FAMILY, 'plan', def.route.slice('planning-'.length));
 
 async function producerStage(def: ProducerStage): Promise<void> {
   // Shared-path discipline: wait for foreign drivers, then seed + emit the
   // handoff immediately before launch so a foreign rebuild cannot wipe them.
   await waitConsumerIdle();
-  seedBase();
-  const iaRel = WS_REL + '/deliverables/architecture/' + def.project + '-ia/ia.md';
-  seedWorkspace(iaRel, path.join(FAMILY, 'ia', def.ia));
+  seedBase(def);
+  const wireframesRel = WS_REL + '/deliverables/architecture/wireframes/' + def.project + '/';
+  copyFile(path.join(planDir(def), 'page-plan.yaml'), path.join(CONSUMER, PLAN_REL));
+  copyDir(path.join(planDir(def), 'wireframes'), path.join(CONSUMER, wireframesRel));
   const deliverableRel = '/' + WS_REL + '/deliverables/testing/seo-planning/' + def.project;
   const handoffRel = '/' + WS_REL + '/orchestrator/handoffs/' + def.stage + '.json';
   const handoff = {
@@ -324,17 +301,19 @@ async function producerStage(def: ProducerStage): Promise<void> {
     route: def.route,
     blueprint: null,
     phase: null,
-    objective: 'Run ' + def.route + ' schema and meta planning for the ' + def.project + ' IA. Write schema-recommendations.md and meta-mapping.md (and content-cluster-map.md when the route declares it) into ' + deliverableRel + '/. In the marked machine plan, stamp every route tokens map with the fully resolved site-url and page-url values so downstream checks never see a bracket literal.',
+    objective: 'Run ' + def.route + ' schema and meta planning for the ' + def.project + ' page plan and wireframes. Write schema-recommendations.md and meta-mapping.md into ' + deliverableRel + '/. In the marked machine plan, stamp every route tokens map with the fully resolved site-url and page-url values so downstream checks never see a bracket literal.',
     inputs: {
       scope: 'planning',
-      ia_path: '/' + iaRel,
+      page_plan_path: '/' + PLAN_REL,
+      wireframes_path: '/' + wireframesRel,
+      business_data_path: '/' + BUSINESS_REL + '/',
       business_name: def.project === 'spine-local' ? 'Spine Plumbing Co' : def.project === 'spine-national' ? 'Spine Cloud Systems' : 'Spine Outfitters',
       business_type: def.businessType,
       business_scope: def.stage === 'producer-local' ? 'LOCAL' : def.stage === 'producer-national' ? 'NATIONAL' : 'ECOMMERCE',
       has_ecommerce: false,
       ...(def.businessSchemaType ? { business_schema_type: def.businessSchemaType } : {}),
     },
-    verified_inputs: ['scope', 'ia_path', 'business_name', 'business_type'],
+    verified_inputs: ['scope', 'page_plan_path', 'wireframes_path', 'business_data_path', 'business_name', 'business_type'],
     outputs: {
       deliverable_dir: deliverableRel + '/',
       log_path: '/' + WS_REL + '/logs/testing/test-audit-technical-seo/' + new Date().toISOString().slice(0, 10) + '-' + def.stage + '.md',
@@ -375,10 +354,8 @@ async function producerStage(def: ProducerStage): Promise<void> {
   // lane's docs (shared consumer rebuild) and the stage must be re-run.
   const planCheck = parseSchemaPlan(mdForCheck);
   if (planCheck.error) fail('recorded plan does not parse under this worktree reader: ' + planCheck.error.code + ' ' + planCheck.error.message);
-  for (const extra of ['meta-mapping.md', 'content-cluster-map.md']) {
-    const p = path.join(deliverableAbs, extra);
-    if (fs.existsSync(p)) copyFile(p, path.join(recDir, 'output', extra));
-  }
+  const metaMd = path.join(deliverableAbs, 'meta-mapping.md');
+  if (fs.existsSync(metaMd)) copyFile(metaMd, path.join(recDir, 'output', 'meta-mapping.md'));
   const logPath = path.join(CONSUMER, (handoff.outputs.log_path as string).slice(1));
   if (fs.existsSync(logPath)) copyFile(logPath, path.join(recDir, 'output', 'log.md'));
   writeJson(path.join(recDir, 'handoff.json'), handoff);
@@ -395,7 +372,7 @@ async function workerStage(): Promise<void> {
   if (!fs.existsSync(localMd)) fail('run --stage producer-local first: ' + localMd + ' missing');
   await waitConsumerIdle();
   requireConsumerIntact();
-  seedBase();
+  seedBase(PRODUCERS['producer-local']);
 
   // Seed the site skeleton (fixture-site) and per-unit inputs into the consumer.
   const siteRel = SPINE_TMP + '/site';
@@ -491,7 +468,6 @@ if (stage === undefined) fail('usage: capture.ts --stage ' + [...Object.keys(PRO
 // that flock for the run's duration.
 const consumer = await buildConsumer();
 try {
-  seedBase();
   if (stage === 'all' || stage in PRODUCERS) {
     for (const key of stage === 'all' ? Object.keys(PRODUCERS) : [stage]) {
       await producerStage(PRODUCERS[key]);

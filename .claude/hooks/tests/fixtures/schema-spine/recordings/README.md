@@ -17,12 +17,13 @@ install), so the recorded run sees this lane's skill docs and hooks.
 ## Layout
 
 - producer-local/ — one test-audit-technical-seo run, route planning-local over
-  ../family/ia/local.md. handoff.json (sent verbatim), session.json (argv,
+  ../family/plan/local/ (page-plan.yaml, wireframes/, business/). handoff.json (sent verbatim), session.json (argv,
   session id, dispatch), transcript-child.jsonl, captures/ (PreToolUse/
   PostToolUse/SubagentStop hook captures), output/schema-recommendations.md +
   meta-mapping.md + log.md, meta.json.
-- producer-national/, producer-ecommerce/ — same shape over the national and
-  ecommerce IA fixtures; these replay through the reader stage only (D10).
+- producer-national/, producer-ecommerce/ — same shape over
+  ../family/plan/national/ and ../family/plan/ecommerce/; these replay through
+  the reader stage only (D10).
 - worker/ — one dev-assemble-batch run on the batch-lane create handoff whose
   work.items carry schema_facts injected from the producer-local plan.
   handoff.json is the emitted batch handoff verbatim; inputs/ holds the
@@ -32,4 +33,5 @@ install), so the recorded run sees this lane's skill docs and hooks.
   capture_command, claude_version, session_id, launch }.
 
 Re-record trigger: any change to the kit template, a planning subroutine,
-schema-graph-rendering.md, or the schema_facts shape (D10).
+schema-graph-rendering.md, the schema_facts shape (D10), or the family plan
+inputs under ../family/plan/<scope>/.

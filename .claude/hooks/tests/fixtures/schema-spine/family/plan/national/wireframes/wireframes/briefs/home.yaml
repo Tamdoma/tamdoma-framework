@@ -1,0 +1,35 @@
+stem: home
+template_type: HOME
+routes:
+  - /
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Spine Cloud Systems sells cloud inventory software to mid-market distributors. Say who it is for.
+    word_ceiling: null
+  - section_id: feature-grid
+    source:
+      kind: default
+      ref: feature-grid
+    required_topics: []
+    resolution_brief: List the core inventory features a distributor gets.
+    word_ceiling: null
+  - section_id: integration-grid
+    source:
+      kind: default
+      ref: integration-grid
+    required_topics: []
+    resolution_brief: Show the ERP and accounting tools the platform connects to.
+    word_ceiling: null
+  - section_id: demo-cta
+    source:
+      kind: default
+      ref: demo-cta
+    required_topics: []
+    resolution_brief: 'Give one action: book a demo.'
+    word_ceiling: null
+prohibited_sections: []

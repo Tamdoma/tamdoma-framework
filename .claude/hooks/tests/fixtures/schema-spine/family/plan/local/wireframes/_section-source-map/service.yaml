@@ -1,0 +1,13 @@
+stem: service
+template_type: SERVICE
+routes:
+  - /services/drain-cleaning/
+blocks: []
+sections:
+  - id: body
+    source_tier: default
+    source_name: body
+    topics: []
+    resolution_brief: Drain cleaning in Harrison. Say what the service clears, how a visit runs and how to book.
+omission_waivers: []
+borrowed_bans: []

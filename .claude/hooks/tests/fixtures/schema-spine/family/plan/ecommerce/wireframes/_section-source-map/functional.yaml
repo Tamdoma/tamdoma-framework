@@ -1,0 +1,18 @@
+stem: functional
+template_type: FUNCTIONAL
+routes:
+  - /cart/
+blocks: []
+sections:
+  - id: cart-items
+    source_tier: default
+    source_name: cart-items
+    topics: []
+    resolution_brief: List the items in the cart with quantity and price.
+  - id: checkout-cta
+    source_tier: default
+    source_name: checkout-cta
+    topics: []
+    resolution_brief: 'Give one action: go to checkout.'
+omission_waivers: []
+borrowed_bans: []

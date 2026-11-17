@@ -1,0 +1,21 @@
+stem: collection
+template_type: COLLECTION
+routes:
+  - /collections/packs/
+blocks: []
+required_sections:
+  - section_id: collection-intro
+    source:
+      kind: default
+      ref: collection-intro
+    required_topics: []
+    resolution_brief: Say what the packs collection holds and who it suits.
+    word_ceiling: null
+  - section_id: product-grid
+    source:
+      kind: default
+      ref: product-grid
+    required_topics: []
+    resolution_brief: List every pack with name, price and image.
+    word_ceiling: null
+prohibited_sections: []

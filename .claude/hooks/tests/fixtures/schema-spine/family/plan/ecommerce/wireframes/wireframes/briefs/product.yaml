@@ -1,0 +1,35 @@
+stem: product
+template_type: PRODUCT
+routes:
+  - /products/trail-pack/
+blocks: []
+required_sections:
+  - section_id: product-gallery
+    source:
+      kind: default
+      ref: product-gallery
+    required_topics: []
+    resolution_brief: Show the Trail Pack 32L from the front, back and side.
+    word_ceiling: null
+  - section_id: product-details
+    source:
+      kind: default
+      ref: product-details
+    required_topics: []
+    resolution_brief: Give the name, price, stock status and the add-to-cart action.
+    word_ceiling: null
+  - section_id: specs-table
+    source:
+      kind: default
+      ref: specs-table
+    required_topics: []
+    resolution_brief: List capacity, weight, materials and dimensions.
+    word_ceiling: null
+  - section_id: reviews
+    source:
+      kind: default
+      ref: reviews
+    required_topics: []
+    resolution_brief: Show customer ratings and reviews.
+    word_ceiling: null
+prohibited_sections: []

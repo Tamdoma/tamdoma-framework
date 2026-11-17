@@ -1,0 +1,22 @@
+# Business Info
+
+- business_name: Spine Plumbing Co
+- business_type: SAB
+- business_schema_type: Plumber
+- industry: plumbing
+- service_area: Harrison
+- summary: Spine Plumbing Co provides scheduled drain, pipe, and fixture service for Harrison homes and shops.
+- services: Drain Cleaning, Pipe Repair, Fixture Service
+- website: https://spine.example.com
+- phone: +1-555-013-4477
+- email: dispatch@spine.example.com
+- street: 12 Foundry Row
+- city: Harrison
+- state: OH
+- zip: 45030
+- latitude: 39.2615
+- longitude: -84.8124
+- logo_url: https://spine.example.com/logo.png
+- price_range: $$
+- hours: Mo-Fr 08:00-18:00; Sa 09:00-14:00
+- same_as: https://facebook.com/spineplumbingco, https://instagram.com/spineplumbingco

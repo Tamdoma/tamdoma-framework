@@ -1,0 +1,19 @@
+stem: secondary-contact
+template_type: SECONDARY
+base_stem: secondary
+routes:
+  - /contact/
+blocks: []
+sections:
+  - id: contact-form
+    source_tier: default
+    source_name: contact-form
+    topics: []
+    resolution_brief: Give the form to reach sales.
+  - id: contact-details
+    source_tier: default
+    source_name: contact-details
+    topics: []
+    resolution_brief: Give the phone, email, address and office hours.
+omission_waivers: []
+borrowed_bans: []
