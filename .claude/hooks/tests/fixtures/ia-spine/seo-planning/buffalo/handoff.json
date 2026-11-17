@@ -1,0 +1,23 @@
+{
+  "$schema": "handoff-v1",
+  "id": "a8ea3b70-177f-4832-9f7a-72572cc31358",
+  "mode": "blueprint",
+  "skill": "test-audit-technical-seo",
+  "inputs": {
+    "workspace": "website",
+    "scope": "planning",
+    "page_plan_path": "/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml",
+    "wireframes_path": "/.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/",
+    "business_data_path": "/.spec/shared/business/",
+    "business_schema_type": "HomeAndConstructionBusiness"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/",
+    "log_path": "/.spec/workspaces/website/logs/testing/test-audit-technical-seo/2026-11-17-buffalo-seo-planning.md"
+  },
+  "blueprint": "local-business-website",
+  "phase": "seo-planning",
+  "scope": "planning",
+  "objective": "Plan the title, meta description, H1 and JSON-LD schema of every page in page_plan_path from its wireframe view and the business records. Write meta-mapping.md and schema-recommendations.md under deliverable_dir and the execution log at log_path.",
+  "route": "planning-local"
+}
