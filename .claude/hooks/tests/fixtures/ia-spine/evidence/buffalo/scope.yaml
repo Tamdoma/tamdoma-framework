@@ -1,0 +1,353 @@
+routes:
+  - route: /
+    page_role: home
+    pages:
+      - home
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny
+    page_role: gbp_landing_page
+    pages:
+      - city/buffalo
+    offices:
+      - office: buffalo-ny
+        office_type: plb
+    locks: []
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/alden
+    page_role: geo_area
+    office: buffalo-ny
+    area: Alden
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/amherst
+    page_role: geo_area
+    office: buffalo-ny
+    area: Amherst
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/cheektowaga
+    page_role: geo_area
+    office: buffalo-ny
+    area: Cheektowaga
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/clarence
+    page_role: geo_area
+    office: buffalo-ny
+    area: Clarence
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/depew
+    page_role: geo_area
+    office: buffalo-ny
+    area: Depew
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/east-aurora
+    page_role: geo_area
+    office: buffalo-ny
+    area: East Aurora
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/eden
+    page_role: geo_area
+    office: buffalo-ny
+    area: Eden
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/hamburg
+    page_role: geo_area
+    office: buffalo-ny
+    area: Hamburg
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/kaisertown
+    page_role: geo_area
+    office: buffalo-ny
+    area: Kaisertown
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/kenmore
+    page_role: geo_area
+    office: buffalo-ny
+    area: Kenmore
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/lackawanna
+    page_role: geo_area
+    office: buffalo-ny
+    area: Lackawanna
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/lancaster
+    page_role: geo_area
+    office: buffalo-ny
+    area: Lancaster
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/north-buffalo
+    page_role: geo_area
+    office: buffalo-ny
+    area: North Buffalo
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/orchard-park
+    page_role: geo_area
+    office: buffalo-ny
+    area: Orchard Park
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/west-seneca
+    page_role: geo_area
+    office: buffalo-ny
+    area: West Seneca
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /locations/buffalo-ny/williamsville
+    page_role: geo_area
+    office: buffalo-ny
+    area: Williamsville
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--pest-control
+  - route: /bed-bugs
+    page_role: service
+    pages:
+      - service/bed-bugs
+    services:
+      - bed-bugs
+    reads:
+      - buffalo-new-york-united-states--bed-bug-exterminator
+  - route: /bed-bugs/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/bed-bugs
+    services:
+      - bed-bugs
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--bed-bug-exterminator
+  - route: /rodents
+    page_role: service
+    pages:
+      - service/rodents
+    services:
+      - rodents
+    reads:
+      - buffalo-new-york-united-states--rodent-exterminator
+  - route: /rodents/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/rodents
+    services:
+      - rodents
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--rodent-exterminator
+  - route: /ants
+    page_role: service
+    pages:
+      - service/ants
+    services:
+      - ants
+    reads:
+      - buffalo-new-york-united-states--ant-exterminator
+  - route: /ants/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/ants
+    services:
+      - ants
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--ant-exterminator
+  - route: /bees
+    page_role: service
+    pages:
+      - service/bees
+    services:
+      - bees
+    reads:
+      - buffalo-new-york-united-states--bee-removal-near-me
+  - route: /bees/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/bees
+    services:
+      - bees
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--bee-removal-near-me
+  - route: /cockroaches
+    page_role: service
+    pages:
+      - service/cockroaches
+    services:
+      - cockroaches
+    reads:
+      - buffalo-new-york-united-states--cockroach-exterminator
+  - route: /cockroaches/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/cockroaches
+    services:
+      - cockroaches
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--cockroach-exterminator
+  - route: /wasps
+    page_role: service
+    pages:
+      - service/wasps
+    services:
+      - wasps
+    reads:
+      - buffalo-new-york-united-states--wasp-exterminator
+  - route: /wasps/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/wasps
+    services:
+      - wasps
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--wasp-exterminator
+  - route: /mice
+    page_role: service
+    pages:
+      - service/mice
+    services:
+      - mice
+    reads:
+      - buffalo-new-york-united-states--mouse-exterminator-near-me
+  - route: /mice/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/mice
+    services:
+      - mice
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--mouse-exterminator-near-me
+  - route: /mosquitoes
+    page_role: service
+    pages:
+      - service/mosquitoes
+    services:
+      - mosquitoes
+    reads:
+      - buffalo-new-york-united-states--mosquito-control-near-me
+  - route: /mosquitoes/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/mosquitoes
+    services:
+      - mosquitoes
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--mosquito-control-near-me
+  - route: /rats
+    page_role: service
+    pages:
+      - service/rats
+    services:
+      - rats
+    reads:
+      - buffalo-new-york-united-states--rat-exterminator
+  - route: /rats/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/rats
+    services:
+      - rats
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--rat-exterminator
+  - route: /fleas
+    page_role: service
+    pages:
+      - service/fleas
+    services:
+      - fleas
+    reads:
+      - buffalo-new-york-united-states--flea-exterminator
+  - route: /fleas/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/fleas
+    services:
+      - fleas
+    parent:
+      route: /locations/buffalo-ny
+    reads:
+      - buffalo-new-york-united-states--flea-exterminator
+  - route: /flies
+    page_role: service
+    pages:
+      - service/flies
+    services:
+      - flies
+  - route: /flies/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/flies
+    services:
+      - flies
+    parent:
+      route: /locations/buffalo-ny
+  - route: /ticks
+    page_role: service
+    pages:
+      - service/ticks
+    services:
+      - ticks
+  - route: /ticks/buffalo-ny
+    page_role: city_service
+    pages:
+      - city/buffalo/ticks
+    services:
+      - ticks
+    parent:
+      route: /locations/buffalo-ny

@@ -1,0 +1,26 @@
+{
+  "parse_cap_page1": {
+    "value": 8,
+    "source": "serp-wireframing design, wireframe-evidence grant fit: at most 8 per side (16 URLs per read); forks/evidence.md K11 cap per side."
+  },
+  "parse_cap_page2": {
+    "value": 8,
+    "source": "serp-wireframing design, wireframe-evidence grant fit: at most 8 per side (16 URLs per read); forks/evidence.md K11 cap per side."
+  },
+  "punish_min_usable_side": {
+    "value": 5,
+    "source": "forks/evidence.md Q3: punished needs at least 5 usable pages on each side; fewer is inconclusive."
+  },
+  "punish_page2_share": {
+    "value": 0.6,
+    "source": "forks/evidence.md Q3: punished needs the topic on at least 60% of usable page-2 pages (11-20)."
+  },
+  "thin_min_usable_page1": {
+    "value": 3,
+    "source": "PENDING"
+  },
+  "excerpt_chars": {
+    "value": 300,
+    "source": "forks/evidence.md Q2 and signposts S10 capped digests: 300 characters keeps a read's 16 page excerpts near 5,000 characters."
+  }
+}
