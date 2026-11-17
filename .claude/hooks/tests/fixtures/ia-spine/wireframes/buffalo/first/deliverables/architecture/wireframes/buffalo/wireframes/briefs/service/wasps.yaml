@@ -8,305 +8,330 @@ evidence:
     place: Buffalo,New York,United States
   call:
     use: sections
-    rationale: Three usable page-1 results and five usable digests. Three digests are dedicated stinging-insect pages that agree on when to call, which insects are handled, what the service includes and urgent removal. One digest is a general pest page and one is a single heading, but the dedicated pages give enough structure for wasp pages.
+    rationale: Three usable page-1 results is thin, and one usable page is a general pest page. Still, four digests focus on stinging insects and agree on the core subjects - which insects, when to call, what removal includes, permanent nest removal, urgency and booking. That is enough to say what these pages should hold.
 required_sections:
   - section_id: hero
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control service overview
-    required_topics:
-      - topic: Wasp control service overview
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control service overview
-      - topic: wasps hornets and yellow jackets
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control service overview
-      - topic: nest removal
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control service overview
-      - topic: homes and businesses served
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control service overview
-    resolution_brief: We remove wasp, hornet and yellow jacket nests from Buffalo homes and businesses safely. Say which stinging insects are handled and what the service covers.
-    word_ceiling: 160
-  - section_id: pest-signs
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: This page names the pest and says the local team removes it from Buffalo homes and businesses. State the service, the place and the main way to book.
+    word_ceiling: null
+  - section_id: service-intro
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Signs it is time to call for ant control
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
     required_topics:
-      - topic: Why wasp nests are a risk
+      - topic: Stinging insects removed
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Why wasp nests are a risk
-      - topic: sting risk to family and pets
+          ref: buffalo-new-york-united-states--wasp-exterminator#Stinging insects removed
+      - topic: Paper wasps
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Why wasp nests are a risk
-      - topic: allergic reactions
+          ref: buffalo-new-york-united-states--wasp-exterminator#Stinging insects removed
+      - topic: Yellow jackets
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Why wasp nests are a risk
-      - topic: why not to disturb the nest yourself
+          ref: buffalo-new-york-united-states--wasp-exterminator#Stinging insects removed
+      - topic: Bald-faced hornets
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Why wasp nests are a risk
+          ref: buffalo-new-york-united-states--wasp-exterminator#Stinging insects removed
+      - topic: Bees versus wasps
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Stinging insects removed
+    resolution_brief: We remove wasps, hornets, yellow jackets and nuisance bees around Buffalo homes and businesses. Resolve which stinging insects are covered and how to tell them apart.
+    word_ceiling: 90
+  - section_id: signs-of-infestation
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+    required_topics:
       - topic: When to call a wasp exterminator
         source:
           kind: rare
           ref: buffalo-new-york-united-states--wasp-exterminator#When to call a wasp exterminator
-      - topic: visible nests
+      - topic: Signs of a nest
         source:
           kind: rare
           ref: buffalo-new-york-united-states--wasp-exterminator#When to call a wasp exterminator
-      - topic: wasp traffic near entry points
+      - topic: Nests in eaves, soffits, sheds and wall voids
         source:
           kind: rare
           ref: buffalo-new-york-united-states--wasp-exterminator#When to call a wasp exterminator
-      - topic: nests in wall voids
+      - topic: Risks of removing a nest yourself
         source:
           kind: rare
           ref: buffalo-new-york-united-states--wasp-exterminator#When to call a wasp exterminator
-      - topic: seasonal timing
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#When to call a wasp exterminator
-    heading_directive: Phrase as the signs that mean it is time to call.
-    resolution_brief: Nests near doors, eaves and play areas put family and pets at risk of stings, and disturbing them yourself makes it worse. Explain the risk and what to do when you find a nest.
-    word_ceiling: 70
-  - section_id: pest-identification
+    heading_directive: Frame the heading around when to call a professional.
+    resolution_brief: Call a professional when a nest is near entry points, inside walls or hard to reach, or when wasps keep returning. Resolve the signs of a nest and why DIY spraying is risky.
+    word_ceiling: 120
+  - section_id: pest-causes
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant species seen in Buffalo homes
+      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
     required_topics:
-      - topic: Stinging insects we remove
+      - topic: Buffalo climate and pests
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Stinging insects we remove
-      - topic: paper wasps
+          ref: buffalo-new-york-united-states--wasp-exterminator#Buffalo climate and pests
+      - topic: Summer nesting season
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Stinging insects we remove
-      - topic: yellow jackets
+          ref: buffalo-new-york-united-states--wasp-exterminator#Buffalo climate and pests
+      - topic: Winter dormancy
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Stinging insects we remove
-      - topic: bald-faced hornets
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Stinging insects we remove
-      - topic: how they differ from bees
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Stinging insects we remove
-    resolution_brief: Paper wasps, yellow jackets, bald-faced hornets and similar stinging insects are all handled. Help the reader identify what they have.
-    word_ceiling: 90
-  - section_id: treatment-options
+          ref: buffalo-new-york-united-states--wasp-exterminator#Buffalo climate and pests
+    resolution_brief: Buffalo's warm summers and cold winters drive when stinging insects build nests and when they go dormant. Resolve how local weather shapes the pest season.
+    word_ceiling: 240
+  - section_id: pest-risks
     source:
       kind: rare
       ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+    required_topics:
+      - topic: Why wasp control matters
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Why wasp control matters
+      - topic: Sting risk to family and pets
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Why wasp control matters
+      - topic: Allergic reactions
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Why wasp control matters
+      - topic: Nests growing over the season
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Why wasp control matters
+    resolution_brief: Wasp and hornet nests near doors, decks and play areas put family and pets at risk of stings. Resolve the real risks and why nests should not be left alone.
+    word_ceiling: 80
+  - section_id: treatment-options
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
     required_topics: []
-    resolution_brief: Professional treatment works where store-bought fixes fail. Compare the treatment methods offered, what each achieves and how long results last.
+    resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
     word_ceiling: null
   - section_id: process-steps
     source:
       kind: rare
       ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
     required_topics:
-      - topic: What wasp service includes
+      - topic: What wasp removal includes
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#What wasp service includes
-      - topic: inspection
+          ref: buffalo-new-york-united-states--wasp-exterminator#What wasp removal includes
+      - topic: Inspection with findings explained
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#What wasp service includes
-      - topic: nest treatment and removal
+          ref: buffalo-new-york-united-states--wasp-exterminator#What wasp removal includes
+      - topic: Nest treatment and removal
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#What wasp service includes
-      - topic: follow-up check
+          ref: buffalo-new-york-united-states--wasp-exterminator#What wasp removal includes
+      - topic: Follow-up verification
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#What wasp service includes
-    heading_directive: List what every job includes.
-    resolution_brief: Every job includes an inspection, nest treatment and removal, and follow-up to confirm the nest is gone. List what is included.
-    word_ceiling: 100
+          ref: buffalo-new-york-united-states--wasp-exterminator#What wasp removal includes
+    resolution_brief: Every job includes an inspection, nest treatment and removal, and a follow-up check. Resolve each step and what the customer can expect.
+    word_ceiling: 90
   - section_id: treatment-safety
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment safety and guarantee
+      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
     required_topics:
-      - topic: Pet and family safety
+      - topic: Family and pet safety
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Pet and family safety
-      - topic: safe treatment methods
+          ref: buffalo-new-york-united-states--wasp-exterminator#Family and pet safety
+      - topic: Keeping people and pets away during treatment
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Pet and family safety
-      - topic: keeping pets and children away
+          ref: buffalo-new-york-united-states--wasp-exterminator#Family and pet safety
+      - topic: Safe product use
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Pet and family safety
-      - topic: what to expect after treatment
+          ref: buffalo-new-york-united-states--wasp-exterminator#Family and pet safety
+      - topic: Family and pet safety
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Pet and family safety
-      - topic: Preparing for wasp treatment
+          ref: buffalo-new-york-united-states--wasp-exterminator#Family and pet safety
+      - topic: Keeping people and pets away during treatment
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Preparing for wasp treatment
-      - topic: keep people and pets away from the nest
+          ref: buffalo-new-york-united-states--wasp-exterminator#Family and pet safety
+      - topic: Safe product use
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Preparing for wasp treatment
-      - topic: clear access
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Preparing for wasp treatment
-      - topic: note nest locations
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Preparing for wasp treatment
-    resolution_brief: Nest removal is done with methods that keep children and pets safe. Explain the precautions taken.
-    word_ceiling: 120
-  - section_id: seasonal-pests
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant season and Buffalo weather
-    required_topics:
-      - topic: Buffalo climate and pests
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Buffalo climate and pests
-      - topic: spring nest building
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Buffalo climate and pests
-      - topic: late-summer peak
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Buffalo climate and pests
-      - topic: winter dormancy
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Buffalo climate and pests
-    resolution_brief: Buffalo's warm summers bring wasp activity to a peak after quiet winters. Explain how local weather shapes when nests appear.
-    word_ceiling: 240
-  - section_id: service-plans
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ongoing pest protection plans
-    required_topics:
-      - topic: Seasonal protection plans
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Seasonal protection plans
-      - topic: recurring visits
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Seasonal protection plans
-      - topic: yard protection
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Seasonal protection plans
-      - topic: what the plan covers
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Seasonal protection plans
-    resolution_brief: Recurring service keeps stinging insects and other pests from returning each season. Explain what an ongoing plan covers.
+          ref: buffalo-new-york-united-states--wasp-exterminator#Family and pet safety
+    resolution_brief: Nest removal is done with methods chosen around children and pets. Resolve how the household is kept safe during and after treatment.
     word_ceiling: 30
+  - section_id: prevention
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+    required_topics:
+      - topic: Permanent nest removal and prevention
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Permanent nest removal and prevention
+      - topic: Removing the whole nest
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Permanent nest removal and prevention
+      - topic: Treating reuse spots
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Permanent nest removal and prevention
+      - topic: Seasonal return in spring
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Permanent nest removal and prevention
+      - topic: Protection plans
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Protection plans
+      - topic: Home protection
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Protection plans
+      - topic: Yard coverage
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Protection plans
+      - topic: Commercial plans
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Protection plans
+    resolution_brief: Lasting control means removing the nest and treating the spots wasps reuse so they do not rebuild. Resolve how nests are kept from coming back each spring.
+    word_ceiling: 40
   - section_id: service-cost
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee and wasp removal cost
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
     required_topics: []
-    resolution_brief: Price depends on the pest, the size of the problem and the property. Explain what drives the cost, and state prices or offers only from the business records.
+    resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
     word_ceiling: null
-  - section_id: commercial-services
+  - section_id: commercial-service
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for different property types
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
     required_topics:
-      - topic: Commercial and rental properties
+      - topic: Wasp control for businesses and rentals
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Commercial and rental properties
-      - topic: restaurants and food businesses
+          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control for businesses and rentals
+      - topic: Restaurants and food businesses
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Commercial and rental properties
-      - topic: apartments and rentals
+          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control for businesses and rentals
+      - topic: Apartments and rentals
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Commercial and rental properties
-      - topic: other commercial properties
+          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control for businesses and rentals
+      - topic: Other commercial properties
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Commercial and rental properties
-    resolution_brief: Wasp removal also covers restaurants, apartments, rentals and other commercial properties. Explain how service works for these property types.
+          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control for businesses and rentals
+    resolution_brief: Restaurants, apartments, rentals and other commercial properties get nest removal that fits around customers and tenants. Resolve how commercial and rental jobs are handled.
     word_ceiling: 70
   - section_id: trust-signals
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant control team
+      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
     required_topics:
-      - topic: Why choose this wasp team
+      - topic: Why customers choose this service
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Why choose this wasp team
-      - topic: long hours
+          ref: buffalo-new-york-united-states--wasp-exterminator#Why customers choose this service
+      - topic: Long service hours
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Why choose this wasp team
-      - topic: discreet service
+          ref: buffalo-new-york-united-states--wasp-exterminator#Why customers choose this service
+      - topic: Discreet service
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Why choose this wasp team
-      - topic: verified follow-up
+          ref: buffalo-new-york-united-states--wasp-exterminator#Why customers choose this service
+      - topic: Customer reviews
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Why choose this wasp team
-      - topic: local customer reviews
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Why choose this wasp team
-    resolution_brief: A local team with long hours, discreet service and verified follow-up is the reason to call. State what customers value and show local reviews.
+          ref: buffalo-new-york-united-states--wasp-exterminator#Why customers choose this service
+    resolution_brief: Customers value long hours, discreet service and verified follow-up. Resolve the proof points and real customer words that build trust.
     word_ceiling: 20
   - section_id: testimonials
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control customer reviews
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
     required_topics: []
-    resolution_brief: Local customers confirm the pest was dealt with. Show real reviews from jobs for this pest.
+    resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
     word_ceiling: null
+  - section_id: services-grid
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+    required_topics:
+      - topic: Other pests treated
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Other pests treated
+      - topic: Related pest services
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Other pests treated
+      - topic: Other pests treated
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Other pests treated
+      - topic: Related pest services
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Other pests treated
+      - topic: Other pests treated
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Other pests treated
+      - topic: Related pest services
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Other pests treated
+    resolution_brief: Beyond stinging insects, other common household pests can be treated too. Resolve which related services are available.
+    word_ceiling: 110
   - section_id: service-area-map
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control service area and booking
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control service area
     required_topics:
-      - topic: Wasp control service area
+      - topic: Service area
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control service area
+          ref: buffalo-new-york-united-states--wasp-exterminator#Service area
       - topic: Buffalo neighborhoods
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control service area
-      - topic: surrounding suburbs
+          ref: buffalo-new-york-united-states--wasp-exterminator#Service area
+      - topic: Erie County towns
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control service area
-      - topic: Erie County coverage
+          ref: buffalo-new-york-united-states--wasp-exterminator#Service area
+      - topic: Service area
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control service area
-    resolution_brief: Wasp service covers Buffalo and surrounding Erie County communities. Name the areas served.
-    word_ceiling: 90
+          ref: buffalo-new-york-united-states--wasp-exterminator#Service area
+      - topic: Buffalo neighborhoods
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Service area
+      - topic: Erie County towns
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--wasp-exterminator#Service area
+    resolution_brief: Wasp and hornet removal is available across Buffalo and Erie County. Resolve which neighborhoods and nearby towns are covered.
+    word_ceiling: 70
   - section_id: faq
     source:
       kind: rare
@@ -316,77 +341,54 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control questions
-      - topic: how fast nests are gone
+      - topic: How long treatment takes
         source:
           kind: rare
           ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control questions
-      - topic: whether wasps return
+      - topic: Whether wasps come back
         source:
           kind: rare
           ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control questions
-      - topic: safety after treatment
+      - topic: Cost questions
         source:
           kind: rare
           ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control questions
-    resolution_brief: Answer the questions Buffalo homeowners ask most before booking wasp removal. Keep each answer short and direct.
+    resolution_brief: Short answers to the questions Buffalo homeowners ask most about wasp and hornet removal. Resolve common questions not covered elsewhere on the page.
     word_ceiling: 360
-  - section_id: services-grid
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
-    required_topics:
-      - topic: Related pest services
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Related pest services
-      - topic: other pests treated
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Related pest services
-      - topic: links to related services
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Related pest services
-    resolution_brief: Other common pests are also treated. Point readers to the other services they may need.
-    word_ceiling: 110
   - section_id: cta-banner
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Request an ant control estimate
+      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
     required_topics:
-      - topic: Booking wasp removal
+      - topic: Urgent and same-day wasp removal
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Booking wasp removal
-      - topic: how to contact
+          ref: buffalo-new-york-united-states--wasp-exterminator#Urgent and same-day wasp removal
+      - topic: What counts as urgent
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Booking wasp removal
-      - topic: free quote
+          ref: buffalo-new-york-united-states--wasp-exterminator#Urgent and same-day wasp removal
+      - topic: Same-day availability
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Booking wasp removal
-      - topic: next steps after booking
+          ref: buffalo-new-york-united-states--wasp-exterminator#Urgent and same-day wasp removal
+      - topic: How booking works
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Booking wasp removal
-      - topic: Urgent wasp nest removal
+          ref: buffalo-new-york-united-states--wasp-exterminator#How booking works
+      - topic: Ways to contact
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Urgent wasp nest removal
-      - topic: what counts as urgent
+          ref: buffalo-new-york-united-states--wasp-exterminator#How booking works
+      - topic: Free quote
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Urgent wasp nest removal
-      - topic: same-day availability
+          ref: buffalo-new-york-united-states--wasp-exterminator#How booking works
+      - topic: Scheduling the visit
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Urgent wasp nest removal
-      - topic: service hours
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--wasp-exterminator#Urgent wasp nest removal
-    resolution_brief: Call or request a free quote to book nest removal. Explain how booking works and what happens next.
+          ref: buffalo-new-york-united-states--wasp-exterminator#How booking works
+    resolution_brief: Urgent nests near doors, play areas or inside the home can often be treated the same day. Resolve what counts as urgent and how quickly help arrives.
     word_ceiling: 40
 prohibited_topics: []
 prohibited_sections: []

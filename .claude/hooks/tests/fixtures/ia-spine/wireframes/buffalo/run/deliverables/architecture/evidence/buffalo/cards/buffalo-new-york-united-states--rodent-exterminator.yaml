@@ -1,98 +1,144 @@
 read: buffalo-new-york-united-states--rodent-exterminator
 call:
   use: sections
-  rationale: Four usable page-1 results and six usable digests with dedicated rodent pages. Most of them share clear subjects such as warning signs, species, Buffalo housing and weather, entry points and exclusion, the treatment process and cost. One digest is only phone-number headings, but the rest give enough structure to say what a rodent page should hold.
+  rationale: Six usable digests with four usable page-1 results share a clear set of subjects. Most pages cover signs of activity, why older Buffalo homes get rodents, entry points and exclusion, the removal process and contact steps. Several also cover species, seasons, cost and safety. That is enough agreement to say what these pages should hold.
 topics:
-  - topic: Rodent control service overview
+  - topic: Mice and rat removal for homes and businesses
     service: rodents
-    heading_ids: [2e389ff86aa07938.1, 3f67aa69d95783fd.1, 3f67aa69d95783fd.4, 426cb99d4d9077a9.1, ad514057ee043123.6, e03b96a4aa8e0036.1]
-    resolution_brief: We remove mice and rats from Buffalo homes and businesses and seal them out so they do not return. Say which rodents are handled, what the service covers from removal to proofing, and who it is for.
-    required_topics: [mice and rats handled, removal plus prevention, homes and businesses served]
-  - topic: Warning signs of rodents
+    heading_ids: [3f67aa69d95783fd.1, 3f67aa69d95783fd.4, ad514057ee043123.1, ad514057ee043123.3, d229a9e39399c628.2]
+    resolution_brief: We remove mice and rats from homes, apartments and businesses across Buffalo and Erie County. Resolve what the service covers, who it is for and that the aim is a lasting fix, not a one-time treatment.
+    required_topics:
+      - Mice and rats in attics, walls and basements
+      - Residential and commercial properties served
+      - Removal plus long-term prevention
+  - topic: Signs of a rodent problem
     service: rodents
-    heading_ids: [2e389ff86aa07938.3, 2e389ff86aa07938.16, 426cb99d4d9077a9.8, e03b96a4aa8e0036.5]
-    heading_directive: Phrase as the signs that mean you have rodents and should call.
-    resolution_brief: Droppings, gnaw marks, scratching in walls or ceilings and chewed food packaging mean rodents are already inside. Help the reader confirm activity and know when it is time to call.
-    required_topics: [droppings and gnaw marks, noises in walls attic or ceiling, chewed packaging and nesting material, when to call]
-  - topic: Identifying the rodent
+    heading_ids: [2e389ff86aa07938.3, 2e389ff86aa07938.16, 426cb99d4d9077a9.8, e03b96a4aa8e0036.1, e03b96a4aa8e0036.5]
+    heading_directive: Name the warning signs a homeowner can check for.
+    resolution_brief: Droppings, gnaw marks, scratching in walls or ceilings and chewed food packaging are the main signs you need rodent control. Resolve which signs point to an active problem and when to call instead of waiting.
+    required_topics:
+      - Droppings and urine odor
+      - Gnaw marks and chewed wiring or packaging
+      - Noises in walls, attic or ceiling at night
+      - When signs mean it is time to call
+  - topic: Which rodent you are dealing with
     service: rodents
     heading_ids: [2e389ff86aa07938.2, 426cb99d4d9077a9.9, 426cb99d4d9077a9.10, 426cb99d4d9077a9.11, 426cb99d4d9077a9.12, 426cb99d4d9077a9.38, 426cb99d4d9077a9.39]
-    resolution_brief: Most Buffalo indoor problems are house mice or Norway rats, while voles and moles stay in the yard. Explain how to tell them apart and why it changes the treatment.
-    required_topics: [house mice, Norway rats, voles and moles outdoors, lawn tunnels versus indoor activity, why identification matters]
+    resolution_brief: Most Buffalo indoor problems are house mice or Norway rats, while voles and moles stay mostly in yards. Resolve how to tell them apart and whether lawn activity means rodents are inside.
+    required_topics:
+      - House mice
+      - Norway rats versus roof rats
+      - Voles and moles in lawns
+      - Whether yard tunnels mean an indoor problem
   - topic: Why Buffalo homes get rodents
     service: rodents
-    heading_ids: [2e389ff86aa07938.4, 2e389ff86aa07938.13, 426cb99d4d9077a9.2, 426cb99d4d9077a9.3, 426cb99d4d9077a9.4, 426cb99d4d9077a9.5, 426cb99d4d9077a9.6, 426cb99d4d9077a9.24, 426cb99d4d9077a9.32, 426cb99d4d9077a9.37, 426cb99d4d9077a9.40]
-    heading_directive: Tie the heading to Buffalo housing and weather.
-    resolution_brief: Older Buffalo houses, balloon-frame walls and freeze-thaw cracked foundations give rodents easy paths inside. Explain the local housing and climate factors and what they mean for treatment.
-    required_topics: [older housing stock and basements, balloon-frame wall voids, freeze-thaw foundation cracks, cold winters driving rodents indoors]
+    heading_ids: [2e389ff86aa07938.4, 2e389ff86aa07938.13, 426cb99d4d9077a9.2, 426cb99d4d9077a9.3, 426cb99d4d9077a9.4, 426cb99d4d9077a9.5, 426cb99d4d9077a9.6, 426cb99d4d9077a9.37]
+    heading_directive: Tie the heading to Buffalo's older housing.
+    resolution_brief: Buffalo's older housing stock, balloon-frame walls and freeze-thaw cracked foundations give rodents easy paths inside. Resolve how local building types create entry routes and why noise travels through walls.
+    required_topics:
+      - Older homes and basements
+      - Balloon-frame wall cavities
+      - Foundation cracks from freeze-thaw
+      - Postwar construction gaps
   - topic: When rodent activity peaks
     service: rodents
-    heading_ids: [2e389ff86aa07938.5, 2e389ff86aa07938.12, 426cb99d4d9077a9.36]
-    resolution_brief: Rodent calls rise in fall as temperatures drop and mice move indoors for winter. Explain the seasonal pattern and the best time to act.
-    required_topics: [fall surge, winter activity indoors, best time for prevention]
-  - topic: Entry points and rodent proofing
+    heading_ids: [2e389ff86aa07938.5, 2e389ff86aa07938.12, 426cb99d4d9077a9.32, 426cb99d4d9077a9.36, 426cb99d4d9077a9.40]
+    resolution_brief: Rodent activity rises in fall when Buffalo temperatures drop and mice look for warm shelter. Resolve the seasonal pattern, how winter weather affects entry points and the best time to act.
+    required_topics:
+      - Fall surge of mice indoors
+      - Winter freeze-thaw and entry points
+      - Best season to schedule control
+  - topic: Entry points and exclusion
     service: rodents
-    heading_ids: [2e389ff86aa07938.6, 2e389ff86aa07938.9, 2e389ff86aa07938.10, 426cb99d4d9077a9.15, 426cb99d4d9077a9.25]
-    resolution_brief: Sealing the gaps rodents use is what stops repeat infestations. Name the common entry points and explain how exclusion closes them.
-    required_topics: [common entry points around the property, sealing and exclusion materials, why proofing prevents return]
-  - topic: Where rodents hide in the home
-    service: rodents
-    heading_ids: [426cb99d4d9077a9.16]
-    resolution_brief: Rodents nest in attics, wall voids, basements and crawl spaces, and we remove them from each. List the areas covered and what removal looks like there.
-    required_topics: [attics, wall voids, basements and crawl spaces, garages and kitchens]
+    heading_ids: [2e389ff86aa07938.6, 2e389ff86aa07938.9, 2e389ff86aa07938.10, 426cb99d4d9077a9.15, 426cb99d4d9077a9.25, 426cb99d4d9077a9.33]
+    heading_directive: Make sealing entry points the point of the heading.
+    resolution_brief: Sealing the gaps rodents use is what stops repeat problems, because bait alone does not keep new rodents out. Resolve where to check around a property and why exclusion is core to the plan.
+    required_topics:
+      - Common entry points around the property
+      - Sealing and proofing methods
+      - Why bait alone fails
+      - Exclusion as part of the plan, not an add-on
   - topic: Rodent control process
     service: rodents
-    heading_ids: [426cb99d4d9077a9.13, 426cb99d4d9077a9.14, 426cb99d4d9077a9.18, 426cb99d4d9077a9.19, 426cb99d4d9077a9.20, 426cb99d4d9077a9.21, 426cb99d4d9077a9.23, 426cb99d4d9077a9.33, e03b96a4aa8e0036.2]
-    heading_directive: Present the process as ordered steps.
-    resolution_brief: Every job starts with an inspection, then trapping and removal, then exclusion and cleanup. Walk through each step and why it works better than bait alone.
-    required_topics: [inspection, trapping and removal, exclusion, cleanup and restoration, follow-up, why not bait alone]
+    heading_ids: [426cb99d4d9077a9.13, 426cb99d4d9077a9.14, 426cb99d4d9077a9.18, 426cb99d4d9077a9.19, 426cb99d4d9077a9.20, 426cb99d4d9077a9.21, 426cb99d4d9077a9.23, e03b96a4aa8e0036.2]
+    resolution_brief: The process runs from a call and inspection to trapping and removal, then exclusion, restoration and cleanup. Resolve each step in order and what the customer sees at each.
+    required_topics:
+      - First call
+      - Inspection with findings explained before work
+      - Trapping and removal
+      - Exclusion, restoration and cleanup
+  - topic: Where rodents hide in homes
+    service: rodents
+    heading_ids: [426cb99d4d9077a9.16]
+    resolution_brief: Rodents are removed from attics, wall voids, basements, crawl spaces and garages. Resolve the common hiding spots and how each is handled.
+    required_topics:
+      - Attics and wall voids
+      - Basements and crawl spaces
+      - Garages and outbuildings
   - topic: Emergency rodent removal
     service: rodents
     heading_ids: [426cb99d4d9077a9.17, 426cb99d4d9077a9.27]
-    resolution_brief: Urgent rodent problems can be handled quickly when a rodent is loose in living space. Say when emergency service applies and how fast it is available.
-    required_topics: [what counts as an emergency, availability hours, response time]
+    resolution_brief: Urgent rodent problems can be handled quickly when a rodent is loose in living space or damage is ongoing. Resolve what counts as urgent and how fast help arrives.
+    required_topics:
+      - What counts as an emergency
+      - Availability and response time
   - topic: Rodent control cost
     service: rodents
     heading_ids: [426cb99d4d9077a9.22, 426cb99d4d9077a9.26]
-    resolution_brief: Cost depends on the size of the infestation and how much exclusion work the property needs, and an estimate comes first. Explain what drives price and how the estimate works.
-    required_topics: [factors that change cost, free estimate, what the price includes]
-  - topic: Pet and family safety
-    service: rodents
-    heading_ids: [2e389ff86aa07938.15, 426cb99d4d9077a9.29]
-    resolution_brief: Treatment uses methods chosen to keep children and pets safe. Explain how baits and traps are placed and what households should know.
-    required_topics: [safe placement of traps and baits, pets and children, what to expect during treatment]
+    resolution_brief: Cost depends on the size of the infestation, the property and how much exclusion work is needed, and estimates are free. Resolve what drives the price and how a quote is given.
+    required_topics:
+      - Factors that change the price
+      - Free estimate before work
   - topic: Preparing for rodent service
     service: rodents
     heading_ids: [2e389ff86aa07938.14]
-    resolution_brief: A little preparation before the visit makes inspection faster and treatment more effective. List what the homeowner should do beforehand.
-    required_topics: [clear access to attic and basement, store food securely, note where activity was seen]
-  - topic: Residential and commercial rodent control
+    resolution_brief: Clear access to basements, attics and problem areas and store food sealed before the visit. Resolve what the customer should do ahead of the appointment.
+    required_topics:
+      - Access to problem areas
+      - Food storage
+      - Pets during the visit
+  - topic: Family and pet safety
     service: rodents
-    heading_ids: [ad514057ee043123.1, ad514057ee043123.3]
-    resolution_brief: Rodent control covers houses, apartments and commercial properties. Explain how the service fits each property type.
-    required_topics: [homes and apartments, businesses and commercial buildings, differences in approach]
-  - topic: Why choose this rodent team
+    heading_ids: [2e389ff86aa07938.15, 426cb99d4d9077a9.29]
+    resolution_brief: Rodent control can be done with methods chosen around children and pets. Resolve how traps and treatments are placed to keep the household safe.
+    required_topics:
+      - Placement of traps and bait
+      - Precautions for children and pets
+  - topic: Why choose this rodent service
     service: rodents
-    heading_ids: [2e389ff86aa07938.7, 3f67aa69d95783fd.2, 426cb99d4d9077a9.7, 426cb99d4d9077a9.28, 426cb99d4d9077a9.30, 426cb99d4d9077a9.31, ad514057ee043123.2, e03b96a4aa8e0036.3]
-    resolution_brief: A licensed local team that inspects first and stands behind the work is the reason to call. State the credentials, guarantee and local focus.
-    required_topics: [licensed and insured technicians, satisfaction guarantee, local team]
+    heading_ids: [426cb99d4d9077a9.7, 426cb99d4d9077a9.24, 426cb99d4d9077a9.28, 426cb99d4d9077a9.30, 426cb99d4d9077a9.31, ad514057ee043123.2, e03b96a4aa8e0036.3, 3f67aa69d95783fd.2]
+    resolution_brief: Customers pick a local, licensed and insured team that inspects first and stands behind its work. Resolve the proof points that make the business trustworthy.
+    required_topics:
+      - Local team
+      - Licensed and insured technicians
+      - Satisfaction guarantee
+      - Experience with Buffalo homes
   - topic: Customer stories
     service: rodents
     heading_ids: [e03b96a4aa8e0036.4]
-    resolution_brief: Local customers have had rodent problems solved. Show real experiences from nearby homeowners.
-    required_topics: [local customer experiences, problem and result]
+    resolution_brief: Local customers report rodent problems solved for good. Resolve with real customer words about outcomes.
+    required_topics:
+      - Real customer reviews
+      - Outcomes after service
   - topic: Rodent control questions
     service: rodents
     heading_ids: [2e389ff86aa07938.8]
-    resolution_brief: Answer the questions Buffalo homeowners ask most before booking rodent control. Keep each answer short and direct.
-    required_topics: [how long treatment takes, whether rodents come back, what happens after removal]
-  - topic: Rodent control service area
+    resolution_brief: Short answers to the questions Buffalo homeowners ask most about rodent control. Resolve common questions not covered elsewhere on the page.
+    required_topics:
+      - How long removal takes
+      - Whether rodents come back
+      - What the visit involves
+  - topic: Service area
     service: rodents
     heading_ids: [2e389ff86aa07938.11, 426cb99d4d9077a9.34, 426cb99d4d9077a9.35]
-    resolution_brief: Rodent service covers Buffalo and the surrounding Erie County communities. Name the areas served.
-    required_topics: [Buffalo neighborhoods, surrounding suburbs, Erie County coverage]
-  - topic: Booking a rodent inspection
+    resolution_brief: Rodent control is available across Buffalo and its surrounding communities. Resolve which neighborhoods and suburbs are covered.
+    required_topics:
+      - Buffalo neighborhoods
+      - Surrounding suburbs and towns
+  - topic: Get a free quote
     service: rodents
-    heading_ids: [3f67aa69d95783fd.3, ad514057ee043123.4, ad514057ee043123.5, d229a9e39399c628.1, d229a9e39399c628.2, d229a9e39399c628.3]
-    resolution_brief: Call or request a quote to book an inspection. Explain how to get started and what happens after contact.
-    required_topics: [how to contact, free quote or consultation, next steps after booking]
+    heading_ids: [2e389ff86aa07938.7, 3f67aa69d95783fd.3, ad514057ee043123.4, ad514057ee043123.5]
+    resolution_brief: Call or request a free quote to book a rodent inspection. Resolve how to get started and what happens after contact.
+    required_topics:
+      - Ways to contact
+      - What happens after the request

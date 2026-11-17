@@ -9,12 +9,12 @@ status: final
 
 1. hero
 2. location-details
-3. local-area
-4. services-grid
-5. service-plans
-6. seasonal-pests
-7. commercial-services
-8. trust-signals
-9. testimonials
+3. services-grid
+4. treatment-options
+5. pest-causes
+6. commercial-service
+7. trust-signals
+8. testimonials
+9. local-area
 10. faq
 11. cta-banner

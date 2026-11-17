@@ -9,10 +9,10 @@ status: final
 
 1. hero
 2. services-grid
-3. trust-signals
-4. service-plans
-5. seasonal-pests
-6. commercial-services
+3. treatment-options
+4. pest-causes
+5. commercial-service
+6. trust-signals
 7. testimonials
 8. service-area-map
 9. faq

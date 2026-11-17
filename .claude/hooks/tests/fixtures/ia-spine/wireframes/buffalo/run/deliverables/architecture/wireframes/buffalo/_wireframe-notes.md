@@ -3,13 +3,13 @@
 ## Stems
 
 - home (HOME): 1 route, evidence read
-- location (LOCATION): 17 routes, evidence read (16 geo pages borrow the /locations/buffalo-ny read)
-- service (SERVICE): 12 routes, evidence read (10 pages), facts-only (2 pages)
-- service-location (SERVICE-LOCATION): 12 routes, evidence read (10 pages), facts-only (2 pages)
+- service (SERVICE): 12 routes, evidence read (10) and facts-only (2)
+- service-location (SERVICE-LOCATION): 12 routes, evidence read (10) and facts-only (2)
+- location (LOCATION): 17 routes, evidence read (1 landing page, 16 geo pages borrowing its read)
 
 ## Evidence
 
-- Units: 11 reads carded
+- Units: 11 reads carded, all with a `sections` call
 - Read notes: /: buffalo-new-york-united-states--pest-control usable_page1 5
 - Read notes: /locations/buffalo-ny: buffalo-new-york-united-states--pest-control usable_page1 5
 - Read notes: /ants, /ants/buffalo-ny: buffalo-new-york-united-states--ant-exterminator usable_page1 4
@@ -31,15 +31,15 @@
 
 ## Custom Patterns
 
-- service, service-location > pest-signs: signs, hiding spots, entry routes and risk of one pest; no library id covers pest diagnosis
-- service, service-location > pest-identification: species and biology of one pest; no library id covers identification
-- service, service-location > treatment-options: comparison of treatment methods and DIY versus professional; `service-benefits` covers benefits only, not method choice
-- service, service-location > treatment-safety: household safety and preparation before a visit; no library id covers it
-- service, service-location > service-cost: cost drivers and offers; the local library has no pricing id
-- home, location, service, service-location > seasonal-pests: how Buffalo seasons drive pest activity; no library id covers it
-- home, location, service, service-location > service-plans: one-time versus recurring plans; the local library has no plan or pricing id
-- home, location, service, service-location > commercial-services: property types served beyond homes; no library id covers it
+- service, service-location > signs-of-infestation: no library id covers the signs that tell a homeowner to call
+- service, service-location, home, location > pest-causes: no library id covers why, where and when a pest shows up locally
+- service, service-location > pest-risks: no library id covers health and damage risk or why DIY falls short
+- service, service-location, home, location > treatment-options: no library id compares treatment choices or plan types on a local site
+- service, service-location > treatment-safety: no library id covers child, pet and plant safety of treatment
+- service, service-location > prevention: no library id covers stopping a pest from returning
+- service, service-location > service-cost: `pricing-tiers` is a national pattern for plan pricing; local pest cost depends on inspection
+- service, service-location, home, location > commercial-service: no library id covers service for rentals and businesses
 
 ## Omission Waivers
 
-- LOCATION > services-grid: client_fact Termite control service: The business records list no termite service, so the office page does not offer termite control.
+- LOCATION > services-grid: client_fact Termite control service: No service record under services/ offers termite control, so the location page does not promise it.

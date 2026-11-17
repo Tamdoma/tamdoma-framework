@@ -20,83 +20,82 @@ routes:
   - /locations/buffalo-ny/williamsville
 blocks:
   - faq
-  - table
 required_sections:
   - section_id: hero
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#General pest control service overview
+      kind: default
+      ref: hero
     required_topics: []
-    resolution_brief: The business handles pest control for homes and businesses in this part of the Buffalo area. Say what the service covers and that a local team serves this place.
+    resolution_brief: The business provides pest control for Buffalo homes and businesses. State what it does, where, and the main way to book.
     word_ceiling: null
   - section_id: location-details
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Service area and office
+      kind: rare
+      ref: buffalo-new-york-united-states--pest-control#Office and service area
     required_topics: []
-    resolution_brief: The local office serves this area. Give the office address, phone and hours, and name the towns it covers.
-    word_ceiling: null
-  - section_id: local-area
-    source:
-      kind: client_fact
-      ref: locations/buffalo-ny/geo-areas.md
-    required_topics: []
-    resolution_brief: The team knows this place and the towns around it. Name nearby towns, neighbourhoods and landmarks from the geo-area records and the local pest conditions there.
+    resolution_brief: The Buffalo office serves this area. Give the address, hours, contact details and the communities served.
     word_ceiling: null
   - section_id: services-grid
     source:
       kind: consensus
       ref: buffalo-new-york-united-states--pest-control#Pests treated
     required_topics: []
-    resolution_brief: The business treats the common pests of the area, from insects to rodents. List each pest treated with a one-line summary and a link to its service page.
+    resolution_brief: The business treats the common Buffalo pests. Group the pests so a visitor finds theirs fast and link each to its service page.
     word_ceiling: null
-  - section_id: service-plans
+  - section_id: treatment-options
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Ongoing and one-time pest plans
+      ref: buffalo-new-york-united-states--pest-control#One-time and ongoing pest plans
     required_topics: []
-    resolution_brief: Customers can choose a recurring protection plan or a single visit. Compare the plan choices and say what each one includes.
+    resolution_brief: Customers choose a one-time treatment or an ongoing plan. Compare the options and who each suits.
     word_ceiling: null
-  - section_id: seasonal-pests
+  - section_id: pest-causes
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Seasonal pests and Buffalo weather
+      ref: buffalo-new-york-united-states--pest-control#Seasonal pests and local climate
     required_topics: []
-    resolution_brief: Local seasons decide which pests show up and when. Explain how the weather drives pest activity through the year and when to book.
+    resolution_brief: Buffalo seasons decide which pests show up and when. Explain the seasonal pattern and how weather drives it.
     word_ceiling: null
-  - section_id: commercial-services
+  - section_id: commercial-service
     source:
       kind: rare
       ref: buffalo-new-york-united-states--pest-control#Commercial pest control
     required_topics: []
-    resolution_brief: Local businesses get pest programs fitted to their property. Name the property types served.
+    resolution_brief: Pest control is available for businesses as well as homes. Name the property types served.
     word_ceiling: null
   - section_id: trust-signals
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Local family-owned experience
+      kind: consensus
+      ref: buffalo-new-york-united-states--pest-control#Local experience and ownership
     required_topics: []
-    resolution_brief: A local team with years in the area does the work and stands behind it. Show the business own history, ownership and guarantee terms from its records.
+    resolution_brief: A local team with real experience stands behind its work with a guarantee. State the ownership, experience, credentials and guarantee facts.
     word_ceiling: null
   - section_id: testimonials
     source:
       kind: rare
       ref: buffalo-new-york-united-states--pest-control#Customer reviews
     required_topics: []
-    resolution_brief: Customers in the area confirm the pests were dealt with. Show real reviews from local jobs.
+    resolution_brief: Buffalo customers describe the service in their own words. Show real reviews.
+    word_ceiling: null
+  - section_id: local-area
+    source:
+      kind: client_fact
+      ref: locations/buffalo-ny/geo-areas.md
+    required_topics: []
+    resolution_brief: The page covers this specific area. Name its towns, neighbourhoods, landmarks and local pest conditions from the office geo-area records.
     word_ceiling: null
   - section_id: faq
     source:
       kind: rare
       ref: buffalo-new-york-united-states--pest-control#Pest control questions
     required_topics: []
-    resolution_brief: Short direct answers settle the questions people ask before booking. Cover safety, visit frequency, what a visit includes and cost.
+    resolution_brief: Answer the questions Buffalo residents ask most about pest control in short, direct answers.
     word_ceiling: null
   - section_id: cta-banner
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Contact and same-day service
+      ref: buffalo-new-york-united-states--pest-control#Scheduling pest control
     required_topics: []
-    resolution_brief: Call or send the form to book a visit in this area. Make the next step and the response time clear.
+    resolution_brief: Service starts with one call or online request. Explain how to book and when same-day visits are possible.
     word_ceiling: null
 prohibited_sections: []

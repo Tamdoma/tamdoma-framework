@@ -12,17 +12,17 @@
     "--dangerously-skip-permissions"
   ],
   "cwd": "<consumer>",
-  "session_id": "018d8937-3f5b-44f3-bec9-163fc24c32fa",
+  "session_id": "aaea5dd5-0483-4e28-a296-d14dbe9b201b",
   "dispatches": [
     {
-      "session_id": "018d8937-3f5b-44f3-bec9-163fc24c32fa",
+      "session_id": "aaea5dd5-0483-4e28-a296-d14dbe9b201b",
       "skill": "meta-batch-slot-1",
       "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r2-bb-g1-1.json",
-      "tool_use_id": "toolu_01QbTg78wkPheJQdPe9iXjf5",
-      "agent_id": "a4b44040726dd2e51",
+      "tool_use_id": "toolu_01GU4bk5wvGN7dgoYWt6x1mR",
+      "agent_id": "a839564688c4a63ff",
       "child_transcript_path": "transcript-child.jsonl",
-      "dispatched_at": "2026-11-17T11:50:13.840Z",
-      "stopped_at": "2026-11-17T11:51:07.212Z"
+      "dispatched_at": "2026-11-17T13:27:48.317Z",
+      "stopped_at": "2026-11-17T13:28:41.865Z"
     }
   ]
 }
