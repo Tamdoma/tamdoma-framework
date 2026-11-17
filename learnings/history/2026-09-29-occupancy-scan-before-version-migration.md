@@ -14,3 +14,5 @@ Leaf: variant-geometry (review nit)
 ## Learning
 
 A dedup/occupancy pre-pass grouped by a mutable field must either run after mutations on that field or count the post-mutation value. "Read recorded assignments" is only safe when the axis it groups by cannot change between the scan and the render.
+
+Applied 2026-11-17 by 861191b49c (variant-assignment.ts): occupancy is grouped by the planned post-migration version

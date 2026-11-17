@@ -8,3 +8,5 @@ The schema-version repair updated validate-yaml-frontmatter.test.ts after the la
 The hook-tree manifest has no runtime reader in the inspected hooks or factory-update paths. Runtime checksum utilities read .spec/checksums.json instead. This test-only stored hash was therefore a Nit, with no current enforcement failure established.
 
 Regenerate generated hashes after final edits, including fixture/test edits. Before treating drift as blocking, identify the real consumer and the current consequence. This repeats the mechanism recorded in 2026-09-13-checksums-after-post-generation-edits.md.
+
+Applied 2026-11-17 by 70cb76dfcc: removed .claude/hooks/checksums.json and generate-checksums.ts

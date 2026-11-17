@@ -12,3 +12,5 @@
 ## Learning
 
 Passing `bun test`/`bun run` does not prove a checkout's dependencies are installed — the global cache masks a missing `node_modules` until typecheck, real `import`, or a fixture/symlink touches it. Before merge checks (and before diagnosing "no cause in diff" reds on dependency imports), verify `node_modules` exists in the worktree and run `bun install` if absent.
+
+Applied 2026-11-17 by issues/config.yaml setup (bun install --frozen-lockfile) run by akrogon before every check and verify

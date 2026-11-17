@@ -25,3 +25,5 @@ A determinism test that executes the real generator rewrites the tracked
 artifact it checks. After any whole run, re-checkout generated files before
 asserting a clean tree or moving phase; treat the rewrite as expected noise
 and keep leaf checksum updates surgical.
+
+Applied 2026-11-17 by 70cb76dfcc: removed the hooks checksums manifest, its generator and the determinism test

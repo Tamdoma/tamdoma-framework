@@ -12,3 +12,5 @@ the first `<p class="text-role-body">` paragraph.
 Learning: when one authored field feeds two visible slots, either give the
 template a distinct lede field or accept and document the duplication; a
 halved sentence budget in the copy contract is the cheap fix.
+
+Applied 2026-11-17 by e3cef45a3f: retired the pooled render path (render404); site-package-render.ts renders the 404 body once

@@ -13,3 +13,5 @@
 ## Learning
 
 A `checksums.json` diff that reorders untouched entries is generator noise, not tampering or a missed file — verify by recomputing the SHA-256 of the touched files against the recorded hashes. If review signal matters, the fix is sorting `files` keys in the generator, not hand-editing the JSON.
+
+Applied 2026-11-17 by 70cb76dfcc: removed generate-checksums.ts and the hooks checksums manifest
