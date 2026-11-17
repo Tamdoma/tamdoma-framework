@@ -30,7 +30,7 @@ outputs: []
 
 ## Purpose
 
-Hard-fail the analysis phase when `report-team.md` or `report-client.md` contains analytical claims that cannot be bound to the live citation resolver, unsupported percentage targets, renderer placeholder leakage, or rendered Ahrefs spam score values that do not exist in the run's normalized link-grade findings.
+Hard-fail the analysis phase when `report-team.md` or `report-client.md` contains analytical claims that cannot be bound to the live citation resolver, literal folklore percentage strings, renderer placeholder leakage, or rendered Ahrefs spam score values that do not exist in the run's normalized link-grade findings.
 
 The validator reads both reports independently. A pass on one report does not excuse a failure in the other report.
 
