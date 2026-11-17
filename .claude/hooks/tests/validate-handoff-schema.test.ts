@@ -4050,8 +4050,6 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'admin-satellite-network-decommission', entry: 'prep/enumerate-deliverables', required: ['network_root'] },
   { skill: 'admin-satellite-network-decommission', entry: 'prep/resolve-network', required: ['network_root'] },
   { skill: 'admin-satellite-network-decommission', entry: 'validation/preflight', required: ['archive_root'] },
-  { skill: 'arch-create-wireframe', entry: 'extraction/ia-deliverable', required: ['ia_path', 'navigation_path'] },
-  { skill: 'arch-create-wireframe', entry: 'research/page-section-intelligence', optional: ['business_data_path'] },
   { skill: 'cast-draft-changelog', entry: 'phases/draft-changelog', required: ['workspace_root'] },
   { skill: 'cast-draft-changelog', entry: 'phases/dry-run', required: ['workspace_root'] },
   { skill: 'cast-draft-changelog', entry: 'prep/gather-change-proof', required: ['workspace_root'] },
@@ -5308,10 +5306,11 @@ describe('wireframe-default-route-parity', () => {
       business_type: 'PLB',
       output_path: deliverableDir,
       business_data_path: '.spec/shared/business/',
-      template_types: ['SERVICE', 'LOCATION'],
-      section_research_path: `${deliverableDir}_section-research.yaml`,
-      manifest_path: wireframeUnitSpecsPath('manifest.yaml'),
-      ia_sections_path: wireframeUnitSpecsPath('ia-sections.yaml')
+      page_plan_path: createPlaceholder('wireframe-page-plan.yaml'),
+      competition_report_path: createPlaceholder('wireframe-competition-report.yaml'),
+      competitor_marks_path: createPlaceholder('wireframe-competitors.yaml'),
+      evidence_path: `.spec/workspaces/website/deliverables/architecture/evidence/${WIREFRAME_PROJECT}/`,
+      manifest_path: wireframeUnitSpecsPath('manifest.yaml')
     };
     for (const [key, value] of Object.entries(inputOverrides)) {
       if (value === undefined) {
@@ -5320,7 +5319,7 @@ describe('wireframe-default-route-parity', () => {
         baseInputs[key] = value;
       }
     }
-    const pathKeys = ['ia_path', 'navigation_path', 'output_path', 'business_data_path', 'section_research_path', 'manifest_path', 'ia_sections_path'];
+    const pathKeys = ['ia_path', 'navigation_path', 'output_path', 'business_data_path', 'page_plan_path', 'competition_report_path', 'competitor_marks_path', 'evidence_path', 'manifest_path'];
     const verifiedInputs = pathKeys.filter((key) => key in baseInputs);
     return {
       $schema: 'handoff-v1',
@@ -5349,7 +5348,7 @@ describe('wireframe-default-route-parity', () => {
     seedWebsiteWorkspace();
     const handoff = makeWireframeHandoff();
     const inputs = handoff.inputs as Record<string, string>;
-    for (const key of ['manifest_path', 'ia_sections_path', 'section_research_path']) {
+    for (const key of ['manifest_path', 'evidence_path']) {
       expect(fs.existsSync(path.join(repoRoot(), inputs[key])), `${key} must not be pre-existing`).toBe(false);
     }
     const result = validateHandoffSchema(handoff, WIREFRAME_SKILL, wireframeContext());
