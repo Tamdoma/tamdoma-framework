@@ -537,6 +537,8 @@ test('t4b-consume-missing: a completion with no attempt-bound runs blocks unrun 
   const record = dispatches()[normalizeRepoRelative(handoff)];
   expect(String(record?.failure_evidence ?? ''), 'missing gates block').toContain('unrun');
   expect(String(record?.failure_evidence ?? ''), 'blocked notice names the validated recheck for the claimed record').toContain('recheck-completion');
+  const recovery: string = String(record?.failure_evidence ?? '').split('; run ')[1];
+  expect(recovery, 'the notice recovery command starts with its executable').toStartWith('bun .claude/hooks/scripts/recheck-completion.ts ');
   expect(markerNames()).toEqual([]);
 }, { timeout: 120000 });
 
