@@ -125,6 +125,7 @@ interface RuntimeHooks {
   sshExec: (options: SshExecOptions) => Promise<SshExecOutcome>;
   scpDownload: (options: ScpDownloadOptions) => Promise<void>;
   scpUpload: (options: ScpUploadOptions) => Promise<void>;
+  rename: (src: string, dest: string) => Promise<void>;
   now: () => Date;
 }
 
@@ -264,7 +265,7 @@ function classifyFileEntry(fileName: string): { type: CrawlFileEntry['type']; so
   if (normalized.endsWith('.csv')) {
     return { type: 'export-tab', source: basenameWithoutExtension(fileName) };
   }
-  if (normalized.endsWith('.crawl') || normalized.endsWith('.seospider') || normalized.endsWith('.srp')) {
+  if (normalized.endsWith('.crawl') || normalized.endsWith('.srp')) {
     return { type: 'report', source: basenameWithoutExtension(fileName) };
   }
   return { type: 'unknown', source: basenameWithoutExtension(fileName) };
@@ -288,6 +289,7 @@ function getRuntime(): RuntimeHooks {
     sshExec: runtimeState.override?.sshExec ?? sshExec,
     scpDownload: runtimeState.override?.scpDownload ?? scpDownload,
     scpUpload: runtimeState.override?.scpUpload ?? scpUpload,
+    rename: runtimeState.override?.rename ?? fsp.rename,
     now: runtimeState.override?.now ?? (() => new Date())
   };
 }
@@ -776,6 +778,47 @@ function buildCrawlRunScript(options: {
   return lines.join('\n');
 }
 
+async function stripProjectFiles(crawlDir: string): Promise<void> {
+  const entries = await fsp.readdir(crawlDir, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(crawlDir, entry.name);
+    if (entry.isDirectory()) {
+      await stripProjectFiles(fullPath);
+    } else {
+      const normalized = entry.name.toLowerCase();
+      if (normalized.endsWith('.seospider') || normalized.endsWith('.dbseospider')) {
+        await fsp.unlink(fullPath);
+      }
+    }
+  }
+}
+
+async function publishStagedRun(options: {
+  runtime: RuntimeHooks;
+  stagedDir: string;
+  runDir: string;
+  runId: string;
+}): Promise<void> {
+  const stagedCrawlDir = path.join(options.stagedDir, 'crawl');
+  const rawDir = path.join(options.runDir, 'raw');
+  const backupDir = path.join(path.dirname(options.stagedDir), `prev-raw-${options.runId}`);
+  await fsp.mkdir(options.runDir, { recursive: true });
+  await stripProjectFiles(stagedCrawlDir);
+  const hadRaw = fs.existsSync(rawDir);
+  if (hadRaw) {
+    await fsp.rename(rawDir, backupDir);
+  }
+  try {
+    await options.runtime.rename(stagedCrawlDir, rawDir);
+  } catch (error) {
+    if (hadRaw) {
+      await fsp.rename(backupDir, rawDir);
+    }
+    throw error;
+  }
+  await fsp.copyFile(path.join(options.stagedDir, 'provenance.json'), path.join(options.runDir, 'provenance.json'));
+}
+
 async function runRemoteCrawl(options: {
   runtime: RuntimeHooks;
   sshParams: SshParams;
@@ -784,12 +827,12 @@ async function runRemoteCrawl(options: {
   runId: string;
   remoteRunRoot: string;
   remoteRunRootScp: string;
-  localRunDir: string;
+  scratchParent: string;
   exportTier: ExportTier;
   configName?: string;
   configPath?: string;
   authConfigName?: string;
-}): Promise<void> {
+}): Promise<{ stagedDir: string; provenance: RunProvenance }> {
   const remoteCrawlDir = joinRemoteWindowsPath(options.remoteRunRoot, 'crawl');
   const remoteConfigDir = toRemoteWindowsPath(
     resolveRemoteSfConfigDir(options.settings.sfConfigDir, options.sshParams.user)
@@ -832,20 +875,22 @@ async function runRemoteCrawl(options: {
     throw new Error(`Remote crawl failed for ${options.url}: ${crawlResult.stderr || crawlResult.stdout || 'no output'}`);
   }
 
-  await fsp.mkdir(options.localRunDir, { recursive: true });
+  const stagedDir = path.join(options.scratchParent, options.runId);
+  await fsp.mkdir(stagedDir, { recursive: true });
   await options.runtime.scpDownload({
     ...options.sshParams,
     remotePath: `${options.remoteRunRootScp}/crawl`,
-    localPath: options.localRunDir,
+    localPath: stagedDir,
     timeoutMs: 10 * 60 * 1000
   });
-  await fsp.rename(path.join(options.localRunDir, 'crawl'), path.join(options.localRunDir, 'raw'));
   await options.runtime.scpDownload({
     ...options.sshParams,
     remotePath: `${options.remoteRunRootScp}/provenance.json`,
-    localPath: options.localRunDir,
+    localPath: stagedDir,
     timeoutMs: 10 * 60 * 1000
   });
+  const provenance = parseRunProvenance(await fsp.readFile(path.join(stagedDir, 'provenance.json'), 'utf8'));
+  return { stagedDir, provenance };
 }
 
 async function stageSkippedRun(options: {
@@ -854,8 +899,9 @@ async function stageSkippedRun(options: {
   runId: string;
   remoteRunRootScp: string;
   remoteProvenancePath: string;
-  localCrawlsRoot: string;
-}): Promise<{ runDir: string; stagingDir: string; provenance: RunProvenance }> {
+  scratchParent: string;
+  runDir: string;
+}): Promise<{ stagedDir: string; provenance: RunProvenance }> {
   const present = unwrapRemoteExit(
     await options.runtime.sshExec({
       ...options.sshParams,
@@ -870,42 +916,36 @@ async function stageSkippedRun(options: {
     );
   }
 
-  const runDir = path.join(options.localCrawlsRoot, options.runId);
-  const stagingDir = path.join(options.localCrawlsRoot, `.staging-${options.runId}`);
-  await fsp.mkdir(stagingDir, { recursive: true });
+  const stagedDir = path.join(options.scratchParent, `.staging-${options.runId}`);
+  await fsp.mkdir(stagedDir, { recursive: true });
   await options.runtime.scpDownload({
     ...options.sshParams,
     remotePath: `${options.remoteRunRootScp}/crawl`,
-    localPath: stagingDir,
+    localPath: stagedDir,
     timeoutMs: 10 * 60 * 1000
   });
   await options.runtime.scpDownload({
     ...options.sshParams,
     remotePath: `${options.remoteRunRootScp}/provenance.json`,
-    localPath: stagingDir,
+    localPath: stagedDir,
     timeoutMs: 10 * 60 * 1000
   });
-  const provenance = parseRunProvenance(await fsp.readFile(path.join(stagingDir, 'provenance.json'), 'utf8'));
+  const provenance = parseRunProvenance(await fsp.readFile(path.join(stagedDir, 'provenance.json'), 'utf8'));
 
-  const localProvenancePath = path.join(runDir, 'provenance.json');
+  const localProvenancePath = path.join(options.runDir, 'provenance.json');
   if (fs.existsSync(localProvenancePath)) {
     const localProvenance = parseRunProvenance(await fsp.readFile(localProvenancePath, 'utf8'));
     const differingField = (Object.keys(provenance) as Array<keyof RunProvenance>).find(
       (key) => provenance[key] !== localProvenance[key]
     );
     if (differingField !== undefined) {
-      await fsp.rm(stagingDir, { recursive: true, force: true });
       throw new Error(
         `Remote provenance for run ${options.runId} differs from the local copy in field '${differingField}': local ${localProvenancePath}, remote ${options.remoteProvenancePath}.`
       );
     }
   }
 
-  await fsp.mkdir(runDir, { recursive: true });
-  await fsp.rm(path.join(runDir, 'raw'), { recursive: true, force: true });
-  await fsp.rename(path.join(stagingDir, 'crawl'), path.join(runDir, 'raw'));
-  await fsp.copyFile(path.join(stagingDir, 'provenance.json'), localProvenancePath);
-  return { runDir, stagingDir, provenance };
+  return { stagedDir, provenance };
 }
 
 function approvedProfileFile(profileName: string): string {
@@ -973,86 +1013,93 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
     remoteConfigPath = joinRemoteWindowsPath(remoteRunRoot, 'profile', `${configName}.seospiderconfig`);
   }
 
-  const staged = skipRunId === null
-    ? null
-    : await stageSkippedRun({
+  const runDir = path.join(localCrawlsRoot, runId);
+  const scratchRoot = path.join(repoRoot(), '.temp', 'integrations', 'seo-spider');
+  await fsp.mkdir(scratchRoot, { recursive: true });
+  const scratchParent = await fsp.mkdtemp(path.join(scratchRoot, 'pull-'));
+
+  try {
+    let stagedRun: { stagedDir: string; provenance: RunProvenance };
+    if (skipRunId === null) {
+      if (approvedLocalPath !== null && remoteConfigPath !== undefined) {
+        const mkdirResult = unwrapRemoteExit(
+          await runtime.sshExec({
+            ...sshParams,
+            command: buildPowerShellCommand(
+              `New-Item -ItemType Directory -Force -Path ${quoteForPowerShell(`${remoteRunRoot}\\profile`)} | Out-Null`
+            )
+          })
+        );
+        if (mkdirResult.exitCode !== 0) {
+          throw new Error(
+            `Could not create remote run folder for the approved profile upload: ${mkdirResult.stderr || mkdirResult.stdout || 'no output'}`
+          );
+        }
+        await runtime.scpUpload({
+          ...sshParams,
+          localPath: approvedLocalPath,
+          remotePath: `${remoteRunRootScp}/profile`
+        });
+      }
+      stagedRun = await runRemoteCrawl({
+        runtime,
+        sshParams,
+        settings,
+        url,
+        runId,
+        remoteRunRoot,
+        remoteRunRootScp,
+        scratchParent,
+        exportTier,
+        configName,
+        configPath: remoteConfigPath,
+        authConfigName: parseOptionalString(options.authConfig)
+      });
+    } else {
+      stagedRun = await stageSkippedRun({
         runtime,
         sshParams,
         runId,
         remoteRunRootScp,
         remoteProvenancePath: `${remoteRunRoot}\\provenance.json`,
-        localCrawlsRoot
-      });
-
-  const runDir = staged?.runDir ?? path.join(localCrawlsRoot, runId);
-  if (staged === null) {
-    if (approvedLocalPath !== null && remoteConfigPath !== undefined) {
-      const mkdirResult = unwrapRemoteExit(
-        await runtime.sshExec({
-          ...sshParams,
-          command: buildPowerShellCommand(
-            `New-Item -ItemType Directory -Force -Path ${quoteForPowerShell(`${remoteRunRoot}\\profile`)} | Out-Null`
-          )
-        })
-      );
-      if (mkdirResult.exitCode !== 0) {
-        throw new Error(
-          `Could not create remote run folder for the approved profile upload: ${mkdirResult.stderr || mkdirResult.stdout || 'no output'}`
-        );
-      }
-      await runtime.scpUpload({
-        ...sshParams,
-        localPath: approvedLocalPath,
-        remotePath: `${remoteRunRootScp}/profile`
+        scratchParent,
+        runDir
       });
     }
-    await runRemoteCrawl({
-      runtime,
-      sshParams,
-      settings,
-      url,
-      runId,
-      remoteRunRoot,
-      remoteRunRootScp,
-      localRunDir: runDir,
-      exportTier,
-      configName,
-      configPath: remoteConfigPath,
-      authConfigName: parseOptionalString(options.authConfig)
+
+    await publishStagedRun({ runtime, stagedDir: stagedRun.stagedDir, runDir, runId });
+
+    const provenance = stagedRun.provenance;
+    const structuredDataExtraction = computeStructuredDataExtraction({ provenance, runDir, settings });
+    const manifest = await writeManifest({
+      dir: runDir,
+      provenance,
+      vpsHostAlias: sshParams.host,
+      structuredDataExtraction
     });
-  }
+    const crawlRelPath = path.posix.join('crawls', runId);
+    await writeLatestPointer({
+      artifactRoot: localArtifactRoot,
+      crawlRelPath,
+      timestamp: provenance.crawl_end
+    });
 
-  const provenance = staged?.provenance ?? parseRunProvenance(await fsp.readFile(path.join(runDir, 'provenance.json'), 'utf8'));
-  const structuredDataExtraction = computeStructuredDataExtraction({ provenance, runDir, settings });
-  const manifest = await writeManifest({
-    dir: runDir,
-    provenance,
-    vpsHostAlias: sshParams.host,
-    structuredDataExtraction
-  });
-  const crawlRelPath = path.posix.join('crawls', runId);
-  await writeLatestPointer({
-    artifactRoot: localArtifactRoot,
-    crawlRelPath,
-    timestamp: provenance.crawl_end
-  });
-  if (staged !== null) {
-    await fsp.rm(staged.stagingDir, { recursive: true, force: true });
+    return {
+      manifestPath: path.join(runDir, 'manifest.json'),
+      crawlDir: runDir,
+      rawDir: path.join(runDir, 'raw'),
+      remotePath: remoteRunRootScp,
+      localRelativePath: path.posix.join(workspaceArtifactRoot, siteSlug, crawlRelPath),
+      exportTier: provenance.export_tier,
+      skippedCrawl: skipRunId !== null,
+      runId,
+      crawlStart: provenance.crawl_start,
+      crawlEnd: provenance.crawl_end,
+      manifest
+    };
+  } finally {
+    await fsp.rm(scratchParent, { recursive: true, force: true });
   }
-
-  return {
-    manifestPath: path.join(runDir, 'manifest.json'),
-    crawlDir: runDir,
-    rawDir: path.join(runDir, 'raw'),
-    remotePath: remoteRunRootScp,
-    localRelativePath: path.posix.join(workspaceArtifactRoot, siteSlug, crawlRelPath),
-    exportTier: provenance.export_tier,
-    skippedCrawl: staged !== null,
-    runId,
-    crawlStart: provenance.crawl_start,
-    crawlEnd: provenance.crawl_end,
-    manifest
-  };
 }
 
 export async function loadLatestManifest(siteSlug: string): Promise<{ latestPath: string; manifestPath: string; manifest: CrawlManifest } | null> {

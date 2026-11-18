@@ -113,6 +113,8 @@ seo/
 
 On the VPS the run folder also holds `profile\<name>.seospiderconfig` — the uploaded copy when `--config` names an approved profile. Only `crawl/` (downloaded as `raw/`) and `provenance.json` come back locally.
 
+The Screaming Frog project file (`*.seospider`, and its `*.dbseospider` companion) stays on the server and is never downloaded into the local `seo/` tree. If a run pulled before this change left an untracked `raw/crawl.seospider`, move the file out of the repo. If a project file is already in an unpushed commit, fixing that history is the operator's call.
+
 `manifest.json` `structured_data_extraction` is `enabled` when the run's own provenance digest is in `approved_profiles` and both `structured_data_all.csv` and `structured_data_error_report.csv` downloaded; otherwise it stays `not_captured`.
 
 The site name in the folder (`your-site-com`) is automatically derived from the URL you pass to `--url`.
