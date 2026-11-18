@@ -1,9 +1,7 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'bun:test';
 import Ajv2020 from 'ajv/dist/2020';
-import { BASE_REV, REPLAY_RELS, runReplay } from './content-batch-replay';
 
 const DATA_DIR = join(process.cwd(), '.claude', 'skills', 'write-satellite-content', 'data');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -195,67 +193,68 @@ test('page-evidence schema accepts a final evidence record', () => {
 // _schema_version (optional-evidence-ids D1).
 const FIXTURE_SITES = join(process.cwd(), '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network', 'sites');
 
+// The recorded #519 manifests, committed under this directory with every
+// host replaced by a synthetic domain and every (site, page, judgment)
+// session/tool id pair kept identical to the manifests at c660cdb05e
+// (comparison recorded in the verify-history-free report). Reading them
+// from the tree is what lets this proof run in a consumer repo, which has
+// no framework objects in its history.
+const ID_BEARING_FIXTURES = join(import.meta.dir, 'fixtures', 'id-bearing-manifests');
+
+const loadIdBearingManifests = (): { label: string; manifest: RecordedManifest }[] =>
+  readdirSync(ID_BEARING_FIXTURES)
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => ({
+      label: name,
+      manifest: JSON.parse(readFileSync(join(ID_BEARING_FIXTURES, name), 'utf8')) as RecordedManifest,
+    }));
+
+type RecordedManifest = { pages: { generation: Record<string, unknown>; anchor_judgments: Record<string, unknown>[] }[] };
+
+const checkIdBearing = (label: string, manifest: RecordedManifest): number => {
+  const idPages = manifest.pages.filter((page) => page.generation.session_id !== undefined);
+  for (const page of idPages) {
+    expect(page.anchor_judgments.length, label + ' anchor_judgments').toBeGreaterThan(0);
+    expect(page.anchor_judgments.every((judgment) => typeof judgment.session_id === 'string')).toBe(true);
+  }
+  return idPages.length;
+};
+
 test('recorded fixture manifests carrying session/tool ids still validate', () => {
   const sites = readdirSync(FIXTURE_SITES, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .filter((site) => existsSync(join(FIXTURE_SITES, site, '04-content', 'weave-manifest.json')));
   expect(sites.length).toBeGreaterThan(0);
-  type RecordedManifest = { pages: { generation: Record<string, unknown>; anchor_judgments: Record<string, unknown>[] }[] };
   // session_id/tool_use_id are optional: the fixture-weave re-recording
   // stamps generation without them. Assert ids where a recorded page carries
   // them and return how many pages do.
   const checkManifest = (label: string, manifest: RecordedManifest): number => {
     expect(validateManifest(manifest), label + ': ' + JSON.stringify(validateManifest.errors)).toBe(true);
-    const idPages = manifest.pages.filter((page) => page.generation.session_id !== undefined);
-    for (const page of idPages) {
-      expect(page.anchor_judgments.length, label + ' anchor_judgments').toBeGreaterThan(0);
-      expect(page.anchor_judgments.every((judgment) => typeof judgment.session_id === 'string')).toBe(true);
-    }
-    return idPages.length;
+    return checkIdBearing(label, manifest);
   };
   for (const site of sites) {
     checkManifest(site, JSON.parse(readFileSync(join(FIXTURE_SITES, site, '04-content', 'weave-manifest.json'), 'utf8')) as RecordedManifest);
   }
   // The live population was re-recorded without ids, so the id-bearing proof
-  // reads the committed #519 recordings at BASE_REV: real worker-stamped
-  // output that must keep validating.
+  // reads the committed scrubbed manifests instead: real worker-stamped
+  // output that must keep validating, from committed files alone.
   let idBearing = 0;
-  for (const site of sites) {
-    const rel = '.claude/workspaces/seo/satellite-network/test/fixture-network/sites/' + site + '/04-content/weave-manifest.json';
-    const historical = JSON.parse(execFileSync('git', ['show', BASE_REV + ':' + rel], { cwd: process.cwd(), encoding: 'utf8' })) as RecordedManifest;
-    idBearing += checkManifest(site + '@' + BASE_REV.slice(0, 10), historical);
+  for (const { label, manifest } of loadIdBearingManifests()) {
+    expect(validateManifest(manifest), label + ': ' + JSON.stringify(validateManifest.errors)).toBe(true);
+    idBearing += checkIdBearing(label, manifest);
   }
   expect(idBearing).toBeGreaterThan(0);
 });
 
-// Criterion 2's byte-identical leg: replay the real assembler over the
-// recorded 04-content population on both the leaf's base revision and this
-// head. Inputs are reconstructed only from committed files — bodies via the
-// same rebuildSessionBodies the fixture spine uses, and the contact page's
-// evidence draft reconstituted from its manifest row (judgments, hash, ids)
-// plus its page's front-matter meta_description. The contact page is the only
-// fixture page whose brief is recorded, so it is the replayable slice; its
-// assembly must emit the same bytes on both revisions, proving id-carrying
-// content assembles byte-identically across the loosening. The machinery
-// lives in content-batch-replay.ts so the cleanup regression exercises the
-// same path without spawning a nested test run.
-test('recorded fixture contact pages reassemble byte-identically on the base and head revisions', () => {
-  const outputs = runReplay();
-  for (const site of ['site-2', 'site-4']) {
-    // With equivalent inputs staged from the recorded 04-content population,
-    // the assembler emits identical bytes on the base and head revisions —
-    // page file, evidence draft (id-carrying generation stamp included) and
-    // manifest (id-carrying row included). Equality to the recorded files
-    // themselves is not asserted: the committed contact brief's `title`
-    // postdates the recording (`24 7 Services` vs the recorded `Contact`), so
-    // no revision can re-emit the recorded page bytes. Site-1/site-3 contact
-    // carry a recorded body h1 the body_h1 gate (on base and head) aborts on,
-    // so they have no re-assembly output to compare.
-    for (const rel of REPLAY_RELS) {
-      expect(outputs.get('HEAD')!.get(site + '/' + rel), site + '/' + rel + ' base-vs-head').toBe(outputs.get(BASE_REV)!.get(site + '/' + rel));
-    }
-  }
+test('an id-bearing page whose anchor judgment lacks session_id fails the invariant', () => {
+  const { label, manifest } = loadIdBearingManifests()[0];
+  const page = manifest.pages.find((entry) => entry.generation.session_id !== undefined);
+  expect(page, label + ' carries an id-bearing page').toBeDefined();
+  const mutated = structuredClone(manifest);
+  const mutatedPage = mutated.pages.find((entry) => entry.generation.session_id !== undefined)!;
+  delete mutatedPage.anchor_judgments[0].session_id;
+  expect(() => checkIdBearing(label, mutated)).toThrow();
 });
 
 test('recorded fixture evidence drafts carrying session/tool ids still validate', () => {

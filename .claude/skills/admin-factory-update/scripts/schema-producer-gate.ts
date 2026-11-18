@@ -14,7 +14,7 @@
  * are not read.
  */
 
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   analyzeSchemaChanges,
@@ -41,6 +41,14 @@ type BaseSelection = {
   readonly ref: string;
   readonly source: BaseSource;
 };
+
+// The updater's marker. A consumer whose snapshot carry installed-release
+// holds no producer refs, so without an explicit base the gate skips.
+type BaseResolution =
+  | { readonly kind: "base"; readonly base: BaseSelection }
+  | { readonly kind: "skip"; readonly reason: string };
+
+const INSTALLED_RELEASE_MARKER = ".claude/installed-release";
 
 type ProducerSnapshot = {
   readonly base_input: string;
@@ -183,40 +191,58 @@ const hasOriginHead = (cwd: string): boolean => {
   }
 };
 
-const resolveBase = (cwd: string, argv: readonly string[], env: NodeJS.ProcessEnv): BaseSelection => {
+const installedConsumer = (cwd: string): boolean => {
+  try {
+    return lstatSync(resolve(cwd, INSTALLED_RELEASE_MARKER)).isFile();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw error;
+  }
+};
+
+const resolveBase = (cwd: string, argv: readonly string[], env: NodeJS.ProcessEnv): BaseResolution => {
   if (argv.length === 2 && argv[0] === "--base") {
-    return { ref: argv[1], source: "--base" };
+    return { kind: "base", base: { ref: argv[1], source: "--base" } };
   }
   if (argv.length !== 0) {
     throw new UsageError(argv.length, USAGE);
   }
   const envBase: string = (env.AKROGON_BASE ?? "").trim();
   if (envBase.length > 0) {
-    return { ref: envBase, source: "AKROGON_BASE" };
+    return { kind: "base", base: { ref: envBase, source: "AKROGON_BASE" } };
+  }
+  if (installedConsumer(cwd)) {
+    return { kind: "skip", reason: "installed consumer: " + INSTALLED_RELEASE_MARKER + " is a regular file and no base was supplied" };
   }
   if (hasOriginHead(cwd)) {
-    return { ref: "refs/remotes/origin/HEAD", source: "origin/HEAD" };
+    return { kind: "base", base: { ref: "refs/remotes/origin/HEAD", source: "origin/HEAD" } };
   }
   throw new UsageError(argv.length, USAGE);
 };
 
 if (import.meta.main) {
   try {
-    const result = runProducerGate(process.cwd(), { base: resolveBase(process.cwd(), process.argv.slice(2), process.env) });
-    if (result.unbumped_paths.length > 0) {
-      process.stderr.write(`${JSON.stringify({
-        error: "SchemaVersionBumpRequired",
-        message: "Schema content changed without a top-level version bump.",
-        context: {
-          unbumped_paths: result.unbumped_paths,
-          repairs: result.unbumped_paths.map(
-            (path) => `Bump the top-level version: field in ${path}.`,
-          ),
-        },
-      }, null, 2)}\n`);
-      process.exitCode = 1;
+    const resolution: BaseResolution = resolveBase(process.cwd(), process.argv.slice(2), process.env);
+    if (resolution.kind === "skip") {
+      process.stdout.write(`${JSON.stringify({ skipped: true, reason: resolution.reason, unbumped_paths: [] }, null, 2)}\n`);
+      process.exitCode = 0;
     } else {
-      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      const result = runProducerGate(process.cwd(), { base: resolution.base });
+      if (result.unbumped_paths.length > 0) {
+        process.stderr.write(`${JSON.stringify({
+          error: "SchemaVersionBumpRequired",
+          message: "Schema content changed without a top-level version bump.",
+          context: {
+            unbumped_paths: result.unbumped_paths,
+            repairs: result.unbumped_paths.map(
+              (path) => `Bump the top-level version: field in ${path}.`,
+            ),
+          },
+        }, null, 2)}\n`);
+        process.exitCode = 1;
+      } else {
+        process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      }
     }
   } catch (error) {
     if (!(error instanceof Error) || !isKnownGateError(error)) throw error;
