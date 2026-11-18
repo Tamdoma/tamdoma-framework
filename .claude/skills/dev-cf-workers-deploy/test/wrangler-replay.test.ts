@@ -5,7 +5,7 @@
 // other argv fails recording-missing.
 
 import { expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseLifecycleRules } from "../scripts/libraries/r2-lifecycle";
@@ -99,6 +99,60 @@ test("the recorded default multipart abort rule is never parsed as the expiry ru
     { default: "p2-r2-lifecycle-list-configured" },
   );
   expect(parseLifecycleRules(configured.stdout)).toEqual([{ name: "expire-30d", prefix: "(all prefixes)", days: 30 }]);
+});
+
+test.each(["extra", "ambiguous"])("a declared-argv refusal propagates through select.default instead of replaying the default (%s)", async (slot: string) => {
+  const tmp = mkdtempSync(path.join(tmpdir(), "replay-decl-"));
+  const recordingsRoot = path.join(tmp, "data", "recordings", "wrangler-1.0.0");
+  for (const name of ["drifted", "default-ok"]) {
+    mkdirSync(path.join(recordingsRoot, name), { recursive: true });
+  }
+  writeFileSync(path.join(tmp, "data", "wrangler-version.txt"), "1.0.0\n");
+  writeFileSync(
+    path.join(recordingsRoot, "cases.json"),
+    JSON.stringify({
+      tool: "wrangler",
+      version: "1.0.0",
+      pin_file: "data/wrangler-version.txt",
+      cases: [
+        { name: "drifted", argv: ["whoami", "--json", `{${slot}}`] },
+        { name: "default-ok", argv: ["kv", "namespace", "create", "{ns}"] },
+      ],
+    }),
+  );
+  for (const [name, argv] of [
+    ["drifted", ["whoami", "--json"]],
+    ["default-ok", ["kv", "namespace", "create", "fixture-ns"]],
+  ] as const) {
+    const dir = path.join(recordingsRoot, name);
+    writeFileSync(
+      path.join(dir, "case.json"),
+      JSON.stringify({
+        case: name,
+        tool: "wrangler",
+        version: "1.0.0",
+        pin_file: "data/wrangler-version.txt",
+        argv,
+        scenario: "scratch",
+        exit_code: 0,
+        files_written: [],
+      }),
+    );
+    writeFileSync(path.join(dir, "stdout.txt"), `${name} stdout\n`);
+    writeFileSync(path.join(dir, "stderr.txt"), "");
+  }
+  const pinFile = path.join(tmp, "data", "wrangler-version.txt");
+
+  // The drifted declaration matches this never-recorded argv; the refusal
+  // must reject, not resolve with the select.default case's recording.
+  await expect(
+    wranglerAnswer(spec(["whoami", "--json", "phantom"]), pinFile, { default: "default-ok" }),
+  ).rejects.toThrow(/recording-declaration-mismatch/);
+
+  // A refused named selection under select.default propagates the same way.
+  await expect(
+    wranglerAnswer(spec(["whoami", "--json", "phantom"]), pinFile, { default: "default-ok", byPattern: { "whoami --json {extra}": "drifted" } }),
+  ).rejects.toThrow(/recording-declaration-mismatch/);
 });
 
 test("inject changes the recorded answer and sees live stdin (deliberate break and secret echo)", async () => {

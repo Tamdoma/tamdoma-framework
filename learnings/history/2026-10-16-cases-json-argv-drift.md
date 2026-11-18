@@ -24,3 +24,5 @@ replays them), not only against the capture command that produced them. A
 slot added by analogy to a sibling pattern (`{prefix}` copied from the emdash
 capture) silently dead-ends replay. Fleet-replay's `d1`/`d1 execute` patterns
 and any new capture declarations should be diffed token-for-token with both.
+
+Applied 2026-11-18 by fecbd0431b: replay refuses a declaration that does not match its recording
