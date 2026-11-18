@@ -645,7 +645,7 @@ function starBlockIsSignature(
     if (header === undefined) {
       fail(filePath, 'line ' + (block.start + 1) + ': empty /* rule looks like a damaged legacy writer rule — remove it or wrap the writer blocks in the region markers');
     }
-    fail(filePath, 'line ' + (header.line + 1) + ': /* rule header ' + JSON.stringify(header.name) + ' has no Content-Security-Policy line, so the rule is not a legacy writer signature — move it to a narrower path or remove it');
+    return false;
   }
   const allowed = new Set<string>([...LEGACY_BASELINE4, ...securityNames]);
   for (const header of others) {
