@@ -171,18 +171,18 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `build/page-builder` | Builds one definitive page mockup from a locked aesthetic and component library. | Page Mockups Mode needs one page HTML file. | yes | page_type, assignments_path, master_handoff_path | `[page-type].html`, execution log |
-| `build/variant-builder` | Builds one complete homepage variant HTML mockup from its injected unit brief. | Homepage Variant Exploration needs one variant. | yes | unit_id, spec_path, tokens_path, content_files, ia_path | `variant-NN-[slug].html`, execution log |
-| `finalize/page-assembler` | Validates page mockup outputs, writes notes, and records final execution. | Page Mockups Mode build agents have completed. | yes | assignments_path, output_path, master_handoff_path | `_page-mockup-notes.md`, execution log |
-| `finalize/variant-assembler` | Validates variant outputs, writes notes, and records final execution. | Homepage Variant Exploration build agents have completed. | yes | assignments_path, output_path, master_handoff_path | `_variant-notes.md`, `_mockup-notes.md`, `_photo-treatments.yaml` |
-| `phases/whole-skill-mockup-refine` | Executes the full annotation-driven refine path when Direct Mode selects the refine flow. | Mockup refine when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. | yes | chosen_variant_path, annotations_path, content_path, output_path, design_system_path | `final.html`, `_applied-annotations.json`, execution log |
-| `phases/whole-skill-page-mockups` | Executes the full page mockup composition path when Direct Mode selects the page flow. | Page mockups composition when `chosen_variant_path` and `composition_maps_path` are both present. | yes | chosen_variant_path, composition_maps_path, component_library_path, content_path, output_path, design_system_path, pages | page HTML files, notes, execution log |
-| `prep/page-planner` | Reads IA, component library, chosen variant, and composition maps, then writes page assignments. | Page Mockups Mode needs prep before page builds. | yes | master_handoff_path, composition_maps_path | `_page-assignments.yaml`, execution log |
-| `prep/variant-planner` | Loads handoff, tokens, and client direction, then writes N variant briefs and assignments. | Homepage Variant Exploration needs prep before variant builds. | yes | master_handoff_path, variant_count, supplied_briefs | `_variant-assignments.yaml`, `_batch-assignments.yaml`, execution log |
-| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing mockup artifact edits. | A bounded mockup HTML or notes change is requested without rerunning planners or assemblers. | yes | mockup_path | affected_files |
-| `validation/visual-validation` | Runs browser-based validation of mockup outputs. | Visual QA is requested for generated mockups. | yes | mockup_path | validation notes |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `build/page-builder` | Builds one definitive page mockup from a locked aesthetic and component library. | Page Mockups Mode needs one page HTML file. | yes |
+| `build/variant-builder` | Builds one complete homepage variant HTML mockup from its injected unit brief. | Homepage Variant Exploration needs one variant. | yes |
+| `finalize/page-assembler` | Validates page mockup outputs, writes notes, and records final execution. | Page Mockups Mode build agents have completed. | yes |
+| `finalize/variant-assembler` | Validates variant outputs, writes notes, and records final execution. | Homepage Variant Exploration build agents have completed. | yes |
+| `phases/whole-skill-mockup-refine` | Executes the full annotation-driven refine path when Direct Mode selects the refine flow. | Mockup refine when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. | yes |
+| `phases/whole-skill-page-mockups` | Executes the full page mockup composition path when Direct Mode selects the page flow. | Page mockups composition when `chosen_variant_path` and `composition_maps_path` are both present. | yes |
+| `prep/page-planner` | Reads IA, component library, chosen variant, and composition maps, then writes page assignments. | Page Mockups Mode needs prep before page builds. | yes |
+| `prep/variant-planner` | Loads handoff, tokens, and client direction, then writes N variant briefs and assignments. | Homepage Variant Exploration needs prep before variant builds. | yes |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing mockup artifact edits. | A bounded mockup HTML or notes change is requested without rerunning planners or assemblers. | yes |
+| `validation/visual-validation` | Runs browser-based validation of mockup outputs. | Visual QA is requested for generated mockups. | yes |
 
 ## Dispatch and Local Planning
 

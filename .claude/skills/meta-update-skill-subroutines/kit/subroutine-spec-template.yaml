@@ -101,8 +101,6 @@ skill_table_update:  # [REQUIRED] Exact SKILL.md catalog update
   purpose: "[one-line purpose]"
   use_when: "[concrete trigger]"
   multi_fit: "yes"
-  key_inputs: null
-  key_outputs: null
 
 # OPTIONAL FIELDS
 # ===============

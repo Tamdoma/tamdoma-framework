@@ -78,12 +78,12 @@ Read the handoff JSON from `$ARGUMENTS` before any planning or file writes.
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `analysis/intent-normalization` | Normalize the operator request into a concrete extension definition candidate. | Every whole-skill run before sufficiency checks. | ordered-only | extension_intent, optional phases, optional contributions | normalized extension draft |
-| `validation/sufficiency-analysis` | Prove referenced skills, routes and route subroutines exist before writing. | After intent normalization and before any output write. | ordered-only | normalized extension draft, candidate target blueprints | sufficiency findings |
-| `finalize/routed-report` | Emit owner-routed blocking gaps and stop without writing a definition. | Sufficiency analysis finds any missing skill, route, route subroutine, or contribution target phase. | ordered-only | sufficiency findings | halt report |
-| `finalize/write-definition` | Write `extension.yaml` and `extension.md` for a clean candidate. | Sufficiency analysis is clean. | ordered-only | normalized extension draft | extension registry files |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `analysis/intent-normalization` | Normalize the operator request into a concrete extension definition candidate. | Every whole-skill run before sufficiency checks. | ordered-only |
+| `validation/sufficiency-analysis` | Prove referenced skills, routes and route subroutines exist before writing. | After intent normalization and before any output write. | ordered-only |
+| `finalize/routed-report` | Emit owner-routed blocking gaps and stop without writing a definition. | Sufficiency analysis finds any missing skill, route, route subroutine, or contribution target phase. | ordered-only |
+| `finalize/write-definition` | Write `extension.yaml` and `extension.md` for a clean candidate. | Sufficiency analysis is clean. | ordered-only |
 
 ## Dispatch and Local Planning
 

@@ -11,3 +11,5 @@
 ## Learning
 
 When a repair drops or renames a subroutine's manifest keys, grep the parent SKILL.md catalog row for the removed names — the row is a second surface that drifts silently, and no check catches it.
+
+Applied 2026-11-18 by 638992444c: catalogs no longer restate subroutine inputs or outputs

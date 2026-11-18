@@ -347,10 +347,6 @@ function assertOfferImportWiringDocs(): void {
   expect(phase6c.includes('verify-offer-tracking.ts'), 'blueprint Phase 6c must reference the tracking run').toBe(true);
   expect(phase6c.includes('offer-tracking.json'), 'blueprint Phase 6c must list offer-tracking.json').toBe(true);
   expect(phase6c.includes('offer-tracking/'), 'blueprint Phase 6c must list the offer-tracking outputs').toBe(true);
-  const skill = readText('.claude/skills/arch-create-analytics-config/SKILL.md');
-  expect(skill.includes('import_path'), 'SKILL.md preflight row must gain import_path').toBe(true);
-  expect(skill.includes('plan_backup_path'), 'SKILL.md preflight row must gain plan_backup_path').toBe(true);
-  expect(skill.includes('tracking_path'), 'SKILL.md verify row must gain tracking_path').toBe(true);
 }
 
 function assertConditionalImportCleanup(): void {

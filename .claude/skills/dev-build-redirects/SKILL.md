@@ -86,11 +86,11 @@ Own the decision-to-rule transformation for launch redirect continuity. This ski
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `phases/propose-map` | Normalize authored decisions, then merge the canonical JSON, crawled inventory, and assembled routes into a complete proposal. | Redirect review needs a deterministic starting map. | ordered-only | existing_url_inventory_path, mapping_decisions_authoring_path, mapping_decisions_path, pages_root | proposed_redirect_map_path |
-| `phases/review-and-freeze` | Re-normalize edited decisions, rebuild and validate the proposal, itemize review evidence, and freeze the approved map. | The operator is reviewing every non-live prior URL at a checkpoint. | ordered-only | inventory, decisions authoring and JSON paths, pages_root, proposal path | approved_redirect_map_path |
-| `phases/emit-map` | Render the approved map into deterministic Cloudflare static redirect rules. | The frozen map is ready for the next Astro rebuild. | ordered-only | approved_redirect_map_path, pages_root | public_redirects_path |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `phases/propose-map` | Normalize authored decisions, then merge the canonical JSON, crawled inventory, and assembled routes into a complete proposal. | Redirect review needs a deterministic starting map. | ordered-only |
+| `phases/review-and-freeze` | Re-normalize edited decisions, rebuild and validate the proposal, itemize review evidence, and freeze the approved map. | The operator is reviewing every non-live prior URL at a checkpoint. | ordered-only |
+| `phases/emit-map` | Render the approved map into deterministic Cloudflare static redirect rules. | The frozen map is ready for the next Astro rebuild. | ordered-only |
 
 ## Dispatch
 

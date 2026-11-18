@@ -84,9 +84,9 @@ Artifact-producing `arch-`, `design-`, `dev-`, and `write-` skills should includ
 
 When this slot is emitted, add the matching `## Subroutines` catalog row:
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing artifact edits. | A bounded artifact change is requested without rerunning the full skill pipeline. | yes | [artifact_path] | affected_files |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing artifact edits. | A bounded artifact change is requested without rerunning the full skill pipeline. | yes |
 
 ## Dispatch
 

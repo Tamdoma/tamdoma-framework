@@ -96,10 +96,10 @@ Logs may include `secret_refs: ["MONKEY_INDEXER_API_KEY"]`. Logs must not includ
 
 ## Subroutines
 
-| id | purpose | use when | key inputs/outputs | multi-subroutine fit |
-|---|---|---|---|---|
-| `phases/whole-skill-default` | Submit operator-provided URLs from any source. | Direct Mode has a URL list and no explicit target. | Input: `urls`; output: runner JSON contract and log summary. | ordered-only |
-| `phases/index-from-sitemap` | Fetch `sitemap.xml`, require absolute canonical-host URLs, then submit them. | Blueprint phases need canonical sitemap indexing. | Input: `canonical_domain`, optional `sitemap_url`; output: runner JSON contract and log summary. | ordered-only |
+| id | purpose | use when | multi-subroutine fit |
+|---|---|---|---|
+| `phases/whole-skill-default` | Submit operator-provided URLs from any source. | Direct Mode has a URL list and no explicit target. | ordered-only |
+| `phases/index-from-sitemap` | Fetch `sitemap.xml`, require absolute canonical-host URLs, then submit them. | Blueprint phases need canonical sitemap indexing. | ordered-only |
 
 ## Validation Checklist
 - [ ] Startup read the handoff before any work.

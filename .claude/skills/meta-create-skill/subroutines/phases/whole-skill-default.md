@@ -388,10 +388,10 @@ Use templates from `kit/skill-template.md` (single deliverable) or `kit/partitio
 
 For partitioned skills only, populate `## Subroutines` from input metadata:
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|----|---------|----------|-----------|------------|-------------|
+| id | purpose | use when | multi-fit |
+|----|---------|----------|-----------|
 
-Required columns are `id`, `purpose`, `use when`, and `multi-fit`. Include `key inputs` and `key outputs` only when the spec provides useful routing data. Sort rows lexicographically by `id`.
+Required columns are `id`, `purpose`, `use when`, and `multi-fit`. Sort rows lexicographically by `id`.
 
 ### 6.6. Insert Partitioned Dispatch Guidance
 

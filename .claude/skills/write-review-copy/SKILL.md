@@ -71,12 +71,12 @@ Read finished copy as a careful editor would and fix concrete defects in place, 
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `lanes/website` | Maps the website writer's pages, manifest voice sources and business records into the review. | Reviewing write-content pages. | no | previous_phase_handoff_path, voc_research_path | edited pages, log |
-| `lanes/landing` | Maps the landing project copy dir and approved copy into the review. | Reviewing write-draft-landing-copy output. | no | previous_phase_handoff_path | edited landing-page.md, log |
-| `lanes/pitch` | Maps the pitch copy JSON, agency voice and source manifest into the review. | Reviewing write-draft-pitch-copy output. | no | previous_phase_handoff_path, business_data_path | edited pitch-copy.json, log |
-| `lanes/satellite` | Maps satellite bodies, editorial identities and claim bindings into the review, then reassembles and refinalizes. | Reviewing write-satellite-content output. | no | previous_phase_handoff_path | edited bodies, assembled pages, log |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `lanes/website` | Maps the website writer's pages, manifest voice sources and business records into the review. | Reviewing write-content pages. | no |
+| `lanes/landing` | Maps the landing project copy dir and approved copy into the review. | Reviewing write-draft-landing-copy output. | no |
+| `lanes/pitch` | Maps the pitch copy JSON, agency voice and source manifest into the review. | Reviewing write-draft-pitch-copy output. | no |
+| `lanes/satellite` | Maps satellite bodies, editorial identities and claim bindings into the review, then reassembles and refinalizes. | Reviewing write-satellite-content output. | no |
 
 ## Dispatch
 

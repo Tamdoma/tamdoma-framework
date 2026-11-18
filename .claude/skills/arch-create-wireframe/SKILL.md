@@ -204,15 +204,15 @@ Do NOT include content samples, explanations, summaries, or next steps.
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `definition/section-skeleton` | Define the sections of a stem with no read with a `sections` call from the pattern libraries, tier `default`. | Called from `finalize/pool-stems` for a stem with no read with a `sections` call. | yes | stem, template_type, routes | Sidecar sections for the stem. |
-| `finalize/pool-stems` | Pool and count the cards and list borrow candidates by script, write one sidecar per stem with its borrowed-ban and `punished_bans` picks, assemble stem lists and briefs by script. | First finalize step, after every unit completes. | ordered-only | evidence_path, output_path, business_data_path | topic-map.yaml, counts.yaml, sidecars, stem lists, briefs |
-| `finalize/section-traceability` | Run `verify-section-traceability.ts`; HALT on any failing code. | After `finalize/pool-stems`. | ordered-only | output_path, evidence_path, business_data_path | PASS, or HALT with the printed detail lines |
-| `finalize/wireframe-merge` | Write `_wireframe-notes.md` once with the validated omission waivers. | After the traceability gate passes. | ordered-only | output_path | `_wireframe-notes.md`, log |
-| `patterns/topic-card` | Batch unit: write one topic card for one read, with the evidence call and its rationale. | A `read-card` unit. | yes | spec_path, output_path | `E/cards/<read>.yaml` |
-| `prep/plan-units` | Build the evidence, write route facts, unit inputs, manifest and batch assignments by script. | Prep. | ordered-only | page_plan_path, ia_path, competition_report_path, competitor_marks_path, business_data_path, evidence_path, output_path | route-facts.yaml, units/, manifest, `_batch-assignments.yaml` |
-| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for a bounded stem change through its sidecar. | A bounded section-list change without rerunning prep or the units. | yes | wireframes_path | affected_files |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `definition/section-skeleton` | Define the sections of a stem with no read with a `sections` call from the pattern libraries, tier `default`. | Called from `finalize/pool-stems` for a stem with no read with a `sections` call. | yes |
+| `finalize/pool-stems` | Pool and count the cards and list borrow candidates by script, write one sidecar per stem with its borrowed-ban and `punished_bans` picks, assemble stem lists and briefs by script. | First finalize step, after every unit completes. | ordered-only |
+| `finalize/section-traceability` | Run `verify-section-traceability.ts`; HALT on any failing code. | After `finalize/pool-stems`. | ordered-only |
+| `finalize/wireframe-merge` | Write `_wireframe-notes.md` once with the validated omission waivers. | After the traceability gate passes. | ordered-only |
+| `patterns/topic-card` | Batch unit: write one topic card for one read, with the evidence call and its rationale. | A `read-card` unit. | yes |
+| `prep/plan-units` | Build the evidence, write route facts, unit inputs, manifest and batch assignments by script. | Prep. | ordered-only |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for a bounded stem change through its sidecar. | A bounded section-list change without rerunning prep or the units. | yes |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 

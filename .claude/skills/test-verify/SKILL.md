@@ -309,25 +309,25 @@ coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `verify/component-coverage` |  |  | yes | phase_handoff_path |  |
-| `verify/content-extraction-coverage` |  |  | yes | phase_handoff_path |  |
-| `verify/content-writing-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
-| `verify/css-output-coverage` |  |  | yes | phase_handoff_path | verdict |
-| `verify/finished-site-review` | Judges the published build's rendered pages against the approved design: delivered colors, section rhythm, missing actions, writer-shape fit, status-page look, product-first-screen, image-delivery, and card-navigation. | Render verification must judge form on the finished site after deterministic coverage checks. | yes | phase_handoff_path, previous_phase_handoff_path, dist_root | verdict, site-review |
-| `verify/image-coverage` | Checks rendered image-bearing slots, literal img src values, local stand-ins, and approved-source provenance when authority is present. | Render verification must prove image slots are not empty, emitted image sources resolve, stand-ins are absent, and approved-authority slots trace to approved image sources. | yes | phase_handoff_path, known_external_allowlist, approved_image_sources, local_provenance_exceptions | verdict |
-| `verify/invariant-adherence` | Verifies operator invariant declarations carried by the phase handoff. | Use when a workspace handoff carries `operator_invariant_refs[]`. | yes | phase_handoff_path, operator_invariant_refs | verdict |
-| `verify/meta-content-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path | verdict |
-| `verify/mockup-content-coverage` | Verifies every writer paragraph appears in the produced mockup HTML files. | A design-create-mockup phase has produced variant or page mockup HTML and content completeness must be confirmed against the writer deliverable. | yes | phase_handoff_path | verdict |
-| `verify/nav-render-coverage` | Checks typed navigation panels in built HTML against `_navigation-spec.json`. | Render verification must prove dropdown and mega-menu markup survived the Astro build. | yes | phase_handoff_path, previous_phase_handoff_path | verdict |
-| `verify/proper-noun-consistency` | Checks person, credential, and affiliation surfaces across writing and upstream artifacts against evidence-derived source-record keys. | Use after writing phases that must not invent proper nouns. | yes | phase_handoff_path, previous_phase_handoff_path, proper_noun_evidence_path | verdict |
-| `verify/report-coverage` | Checks Journey Strategy report analysis coverage for render-demanded WHO/Personal Trust gates. | Use when a report renders WHO/Personal Trust in sections 11/15 and must prove sections 3/4 carry the social audience-analysis layer. | yes | phase_handoff_path, previous_phase_handoff_path | verdict |
-| `verify/redirect-continuity` | Independently checks map coverage, emitted rules, rebuilt byte parity, terminal targets, and Worker routing shape. | A redirect-continuity extension has rebuilt the site. | yes | inventory, approved map, public redirects, dist root | coverage report, verdict |
-| `verify/remediation-coverage` |  |  | yes | phase_handoff_path, execution_plan_path, affected_files |  |
-| `verify/render-coverage` |  |  | yes | phase_handoff_path |  |
-| `verify/substrate-coverage` | Verifies the R0 audience-concept substrate against the five upstream parts, the source-choice gate, and the 16-slot method list. | An `r0-substrate-verify` phase must prove the substrate is complete and faithful to its R0 evidence. | yes | phase_handoff_path | verdict |
-| `verify/text-contrast-measurement` | Measures WCAG text contrast on every built route at 360px and 1440px in the emitted color schemes, resolving alpha-composited backgrounds and flagging image, opacity, and pseudo-element layers as unresolved. | Render verification must prove rendered text meets AA contrast on the published build. | yes | phase_handoff_path, dist_root, project_path, composition_maps_path | verdict |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `verify/component-coverage` |  |  | yes |
+| `verify/content-extraction-coverage` |  |  | yes |
+| `verify/content-writing-coverage` |  |  | yes |
+| `verify/css-output-coverage` |  |  | yes |
+| `verify/finished-site-review` | Judges the published build's rendered pages against the approved design: delivered colors, section rhythm, missing actions, writer-shape fit, status-page look, product-first-screen, image-delivery, and card-navigation. | Render verification must judge form on the finished site after deterministic coverage checks. | yes |
+| `verify/image-coverage` | Checks rendered image-bearing slots, literal img src values, local stand-ins, and approved-source provenance when authority is present. | Render verification must prove image slots are not empty, emitted image sources resolve, stand-ins are absent, and approved-authority slots trace to approved image sources. | yes |
+| `verify/invariant-adherence` | Verifies operator invariant declarations carried by the phase handoff. | Use when a workspace handoff carries `operator_invariant_refs[]`. | yes |
+| `verify/meta-content-coverage` |  |  | yes |
+| `verify/mockup-content-coverage` | Verifies every writer paragraph appears in the produced mockup HTML files. | A design-create-mockup phase has produced variant or page mockup HTML and content completeness must be confirmed against the writer deliverable. | yes |
+| `verify/nav-render-coverage` | Checks typed navigation panels in built HTML against `_navigation-spec.json`. | Render verification must prove dropdown and mega-menu markup survived the Astro build. | yes |
+| `verify/proper-noun-consistency` | Checks person, credential, and affiliation surfaces across writing and upstream artifacts against evidence-derived source-record keys. | Use after writing phases that must not invent proper nouns. | yes |
+| `verify/report-coverage` | Checks Journey Strategy report analysis coverage for render-demanded WHO/Personal Trust gates. | Use when a report renders WHO/Personal Trust in sections 11/15 and must prove sections 3/4 carry the social audience-analysis layer. | yes |
+| `verify/redirect-continuity` | Independently checks map coverage, emitted rules, rebuilt byte parity, terminal targets, and Worker routing shape. | A redirect-continuity extension has rebuilt the site. | yes |
+| `verify/remediation-coverage` |  |  | yes |
+| `verify/render-coverage` |  |  | yes |
+| `verify/substrate-coverage` | Verifies the R0 audience-concept substrate against the five upstream parts, the source-choice gate, and the 16-slot method list. | An `r0-substrate-verify` phase must prove the substrate is complete and faithful to its R0 evidence. | yes |
+| `verify/text-contrast-measurement` | Measures WCAG text contrast on every built route at 360px and 1440px in the emitted color schemes, resolving alpha-composited backgrounds and flagging image, opacity, and pseudo-element layers as unresolved. | Render verification must prove rendered text meets AA contrast on the published build. | yes |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 

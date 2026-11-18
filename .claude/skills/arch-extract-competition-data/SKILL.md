@@ -70,13 +70,13 @@ Read Google result pages 1 and 2 for the head term of every page in `phrases.yam
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `output/write-report` | Build `report.yaml` and write the execution log. | Every route; runs last. | ordered-only | `<run>/reads/` | `<run>/report.yaml`, log |
-| `prep/area-reads` | Plan one read per page head term with no place. | National brand and e-commerce projects. | ordered-only | phrases_path | `<run>/reads-plan.yaml` |
-| `prep/city-reads` | Plan one read per page head term at its office place. | Local business projects. | ordered-only | phrases_path | `<run>/reads-plan.yaml` |
-| `search/read-google` | Run every planned read in one Chrome tab, step by step as the scripts print them. | Every route; runs after the plan step. | ordered-only | `<run>/reads-plan.yaml` | `<run>/reads/`, `<run>/pending/` |
-| `targeted/resume-reads` | Clear the CAPTCHA stop and plan the unread reads again. | Rerun started by the operator after a CAPTCHA stop. | ordered-only | `<run>`, phrases_path | `<run>/reads-plan.yaml` |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `output/write-report` | Build `report.yaml` and write the execution log. | Every route; runs last. | ordered-only |
+| `prep/area-reads` | Plan one read per page head term with no place. | National brand and e-commerce projects. | ordered-only |
+| `prep/city-reads` | Plan one read per page head term at its office place. | Local business projects. | ordered-only |
+| `search/read-google` | Run every planned read in one Chrome tab, step by step as the scripts print them. | Every route; runs after the plan step. | ordered-only |
+| `targeted/resume-reads` | Clear the CAPTCHA stop and plan the unread reads again. | Rerun started by the operator after a CAPTCHA stop. | ordered-only |
 
 ## Dispatch and Local Planning
 

@@ -87,12 +87,12 @@ Find what real customers say about this kind of offer, in their own words, and s
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `discovery/gather-quotes` | Gather verbatim quotes by source type and write the draft under `outputs.deliverable_dir`. | Every build or refresh run; runs first. | ordered-only | business_data_path, scope | draft research file |
-| `finalize/save-research` | Check the draft, fix it until the check passes, and save it to the business folder with one Write. | Every build or refresh run; runs after gathering. | ordered-only | draft path, business_data_path | `<business_data_path>/voc/research.md` |
-| `discovery/gather-local-facts` | Build the current places, make the facts decision, and write the draft facts file under `outputs.deliverable_dir`. | Route `local` only; runs after the VOC pass, even on a VOC reuse. | ordered-only | business_data_path, current places | draft facts file |
-| `finalize/save-local-facts` | Check the draft facts file, fix it until the check passes, and save it with one Write. | Route `local` on a facts `build`, `gap` or `refresh`. | ordered-only | draft path, business_data_path | `<business_data_path>/facts/local.md` |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `discovery/gather-quotes` | Gather verbatim quotes by source type and write the draft under `outputs.deliverable_dir`. | Every build or refresh run; runs first. | ordered-only |
+| `finalize/save-research` | Check the draft, fix it until the check passes, and save it to the business folder with one Write. | Every build or refresh run; runs after gathering. | ordered-only |
+| `discovery/gather-local-facts` | Build the current places, make the facts decision, and write the draft facts file under `outputs.deliverable_dir`. | Route `local` only; runs after the VOC pass, even on a VOC reuse. | ordered-only |
+| `finalize/save-local-facts` | Check the draft facts file, fix it until the check passes, and save it with one Write. | Route `local` on a facts `build`, `gap` or `refresh`. | ordered-only |
 
 When the resolved route carries no entries, use `handoff.objective` plus resolved `handoff.inputs.*` to run the whole-skill path: `discovery/gather-quotes`, then `finalize/save-research`. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify `business_data_path`.
 

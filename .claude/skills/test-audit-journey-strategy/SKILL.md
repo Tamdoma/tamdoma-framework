@@ -192,29 +192,29 @@ Scope dispatch map: `intake -> r0/record-intake`; `harvest -> r0/harvest-surface
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `finalize/distill-business-strategy` | Distill the completed Journey Strategy audit run into the nine business-strategy consumables (eight purpose-named files plus `SOURCE.md`). | `scope=distill` in `journey-strategy-buildout` extension context after the audit excursion completes. | ordered-only | client_slug, run_path, strategy_output_path | nine strategy consumables + SOURCE.md |
-| `finalize/promote-deliverable` | Declare the approved Journey Strategy audit run as shared-owned for infrastructure promotion. | `scope=promote` after manual report approval. | ordered-only | client_slug, run_path, approval_path, report_path | shared promotion declaration |
-| `phases/build-crm` | Build the R5 CRM audit part. | `scope=crm`. | ordered-only | client_slug, run_path | crm.md |
-| `phases/build-diffusion-curve` | Build the measured adoption-curve placement part (mechanism + offer bands per market) and its machine verification bundle. | `scope=diffusion-curve`. | ordered-only | client_slug, run_path, client-declared markets | diffusion-curve.md + diffusion-curve-bundle.json |
-| `phases/build-identity` | Build the R4 resonance identity audit part. | `scope=identity`. | ordered-only | client_slug, run_path | identity.md |
-| `phases/build-manifesto` | Build the R4 resonance manifesto audit part. | `scope=manifesto`. | ordered-only | client_slug, run_path | manifesto.md |
-| `phases/build-nurture` | Build the R5 nurture audit part. | `scope=nurture`. | ordered-only | client_slug, run_path | nurture.md |
-| `phases/build-reach` | Build the R1 reach audit part. | `scope=reach`. | ordered-only | client_slug, run_path | reach.md |
-| `phases/build-reality-audit` | Build the R7 category reality audit part. | `scope=reality-audit`. | ordered-only | client_slug, run_path | reality-audit.md |
-| `phases/build-reality-pr` | Build the R7 reality PR audit part. | `scope=reality-pr`. | ordered-only | client_slug, run_path | reality-pr.md |
-| `phases/build-relevance` | Build the R2 relevance and IA audit part. | `scope=relevance`. | ordered-only | client_slug, run_path | relevance.md |
-| `phases/build-relatability` | Build the R3 relatability audit part. | `scope=relatability`. | ordered-only | client_slug, run_path | relatability.md |
-| `phases/build-reliance` | Build the R6 reliance audit part. | `scope=reliance`. | ordered-only | client_slug, run_path | reliance.md |
-| `r0/extract-keywords` | Extract keyword and demand signals for R0. | `scope=keywords`. | ordered-only | client_slug, run_path | keywords.md |
-| `r0/harvest-surfaces` | Harvest owned surfaces and prior assets for R0. | `scope=harvest`. | ordered-only | client_slug, run_path | harvest.md |
-| `r0/pull-ahrefs-data` | Pull real Ahrefs authority or keyword data for R0 via the shared Ahrefs client. | Ahrefs-mode step inside `r0/sweep-signals` or `r0/extract-keywords`, or direct named-route targeting. Refuses without an ahrefs source choice. | ordered-only | operation, client_slug, run_path | ahrefs/authority-snapshot.json or ahrefs/keyword-surfaces.json + pull-log.json |
-| `r0/record-intake` | Record the client brief in Journey Strategy intake form. | `scope=intake`. | ordered-only | client_slug, client_brief_path, run_path | intake.md |
-| `r0/recon-category` | Gather competitive and category context. | `scope=recon`. | ordered-only | client_slug, run_path | recon.md |
-| `r0/sweep-signals` | Sweep gathered sources for marketing-health signals. | `scope=sweep`. | ordered-only | client_slug, run_path | sweep.md |
-| `r0/synthesize-substrate` | Synthesize the audience-concept substrate. | `scope=substrate`. | ordered-only | client_slug, run_path | substrate.md |
-| `report/build-report` | Build the client-facing Journey Strategy audit report from all parts. | `scope=report`. | ordered-only | client_slug, run_path | report.md |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `finalize/distill-business-strategy` | Distill the completed Journey Strategy audit run into the nine business-strategy consumables (eight purpose-named files plus `SOURCE.md`). | `scope=distill` in `journey-strategy-buildout` extension context after the audit excursion completes. | ordered-only |
+| `finalize/promote-deliverable` | Declare the approved Journey Strategy audit run as shared-owned for infrastructure promotion. | `scope=promote` after manual report approval. | ordered-only |
+| `phases/build-crm` | Build the R5 CRM audit part. | `scope=crm`. | ordered-only |
+| `phases/build-diffusion-curve` | Build the measured adoption-curve placement part (mechanism + offer bands per market) and its machine verification bundle. | `scope=diffusion-curve`. | ordered-only |
+| `phases/build-identity` | Build the R4 resonance identity audit part. | `scope=identity`. | ordered-only |
+| `phases/build-manifesto` | Build the R4 resonance manifesto audit part. | `scope=manifesto`. | ordered-only |
+| `phases/build-nurture` | Build the R5 nurture audit part. | `scope=nurture`. | ordered-only |
+| `phases/build-reach` | Build the R1 reach audit part. | `scope=reach`. | ordered-only |
+| `phases/build-reality-audit` | Build the R7 category reality audit part. | `scope=reality-audit`. | ordered-only |
+| `phases/build-reality-pr` | Build the R7 reality PR audit part. | `scope=reality-pr`. | ordered-only |
+| `phases/build-relevance` | Build the R2 relevance and IA audit part. | `scope=relevance`. | ordered-only |
+| `phases/build-relatability` | Build the R3 relatability audit part. | `scope=relatability`. | ordered-only |
+| `phases/build-reliance` | Build the R6 reliance audit part. | `scope=reliance`. | ordered-only |
+| `r0/extract-keywords` | Extract keyword and demand signals for R0. | `scope=keywords`. | ordered-only |
+| `r0/harvest-surfaces` | Harvest owned surfaces and prior assets for R0. | `scope=harvest`. | ordered-only |
+| `r0/pull-ahrefs-data` | Pull real Ahrefs authority or keyword data for R0 via the shared Ahrefs client. | Ahrefs-mode step inside `r0/sweep-signals` or `r0/extract-keywords`, or direct named-route targeting. Refuses without an ahrefs source choice. | ordered-only |
+| `r0/record-intake` | Record the client brief in Journey Strategy intake form. | `scope=intake`. | ordered-only |
+| `r0/recon-category` | Gather competitive and category context. | `scope=recon`. | ordered-only |
+| `r0/sweep-signals` | Sweep gathered sources for marketing-health signals. | `scope=sweep`. | ordered-only |
+| `r0/synthesize-substrate` | Synthesize the audience-concept substrate. | `scope=substrate`. | ordered-only |
+| `report/build-report` | Build the client-facing Journey Strategy audit report from all parts. | `scope=report`. | ordered-only |
 
 ## Input
 

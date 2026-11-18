@@ -116,27 +116,27 @@ A resolved route with entries is a mandatory exact target list. Execute each lis
 
 ## Subroutines
 
-| id | purpose | use when | key inputs/outputs | multi-subroutine fit |
-|---|---|---|---|---|
-| `phases/per-pitch` | Halt and redirect whole-pitch execution to the `client-pitch-presentation` blueprint. | Direct Mode asks for a whole pitch build. | pitch handoff / `NEEDS_BLUEPRINT_DISPATCH` | ordered-only |
-| `prep/select-mode` | Pick subfolder or subdomain mode and co-brand defaults. | Setup needs hosting mode. | config / mode decision | yes |
-| `prep/resolve-voice-engine` | Resolve ElevenLabs or Kokoro voice. | Before narration. | voice config / voice decision | yes |
-| `prep/discover-pitch-sources` | Find cross-workspace inputs. | Before outline. | client slug / source manifest | yes |
-| `prep/estimate-narration-cost` | Estimate cost and gate paid synthesis. | Before ElevenLabs calls. | scripts / operator approval | yes |
-| `composition/draft-pitch-outline` | Draft section outline and clip plan. | Outline phase. | sources / pitch outline | yes |
-| `composition/emit-tailwind-token-block` | Emit Tailwind v4 token bridge. | Composition phase. | design tokens / CSS block | yes |
-| `composition/clip-hook-intro` | Author hook intro clip. | Intro section needs motion. | outline / clip composition | yes |
-| `composition/clip-cta-outro` | Author CTA outro clip. | Final section. | copy / clip composition | yes |
-| `composition/clip-data-viz` | Author data visualization clip. | Audit data needs motion. | findings / clip composition | yes |
-| `composition/clip-site-walkthrough` | Author site walkthrough clip. | Page evidence needs walkthrough. | screenshots / clip composition | yes |
-| `composition/clip-talking-points-reveal` | Author reveal clip. | Key points need staged reveal. | outline / clip composition | yes |
-| `composition/clip-before-after-comparison` | Author comparison clip. | Before/after evidence exists. | before-after assets / clip composition | yes |
-| `composition/author-bespoke-clip` | Author one-off clip with mandatory review. | Fixed clip types do not fit. | prompt / reviewed composition | yes |
-| `media/synthesize-narration` | Generate narration audio. | Cost gate approved. | scripts / audio files | yes |
-| `media/render-clip` | Render Hyperframes clips. | Clip compositions are ready. | compositions / videos | yes |
-| `finalize/assemble-pitch-page` | Assemble Astro pitch page. | Rendered clips are approved. | videos + copy / page | yes |
-| `finalize/atomic-publish` | Swap staging to live or quarantine failure. | Full assembly passes. | staging / live root | yes |
-| `finalize/build-deploy-handoff` | Build deploy handoff JSON. | Deploy phase needs inputs. | pitch artifacts / handoff | yes |
+| id | purpose | use when | multi-subroutine fit |
+|---|---|---|---|
+| `phases/per-pitch` | Halt and redirect whole-pitch execution to the `client-pitch-presentation` blueprint. | Direct Mode asks for a whole pitch build. | ordered-only |
+| `prep/select-mode` | Pick subfolder or subdomain mode and co-brand defaults. | Setup needs hosting mode. | yes |
+| `prep/resolve-voice-engine` | Resolve ElevenLabs or Kokoro voice. | Before narration. | yes |
+| `prep/discover-pitch-sources` | Find cross-workspace inputs. | Before outline. | yes |
+| `prep/estimate-narration-cost` | Estimate cost and gate paid synthesis. | Before ElevenLabs calls. | yes |
+| `composition/draft-pitch-outline` | Draft section outline and clip plan. | Outline phase. | yes |
+| `composition/emit-tailwind-token-block` | Emit Tailwind v4 token bridge. | Composition phase. | yes |
+| `composition/clip-hook-intro` | Author hook intro clip. | Intro section needs motion. | yes |
+| `composition/clip-cta-outro` | Author CTA outro clip. | Final section. | yes |
+| `composition/clip-data-viz` | Author data visualization clip. | Audit data needs motion. | yes |
+| `composition/clip-site-walkthrough` | Author site walkthrough clip. | Page evidence needs walkthrough. | yes |
+| `composition/clip-talking-points-reveal` | Author reveal clip. | Key points need staged reveal. | yes |
+| `composition/clip-before-after-comparison` | Author comparison clip. | Before/after evidence exists. | yes |
+| `composition/author-bespoke-clip` | Author one-off clip with mandatory review. | Fixed clip types do not fit. | yes |
+| `media/synthesize-narration` | Generate narration audio. | Cost gate approved. | yes |
+| `media/render-clip` | Render Hyperframes clips. | Clip compositions are ready. | yes |
+| `finalize/assemble-pitch-page` | Assemble Astro pitch page. | Rendered clips are approved. | yes |
+| `finalize/atomic-publish` | Swap staging to live or quarantine failure. | Full assembly passes. | yes |
+| `finalize/build-deploy-handoff` | Build deploy handoff JSON. | Deploy phase needs inputs. | yes |
 
 ## Startup
 

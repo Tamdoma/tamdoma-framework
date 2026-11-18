@@ -134,22 +134,22 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `phases/per-site` | Run the full per-site deploy pipeline. | A `domain_ready` site is ready to publish. | ordered-only | handoff path | deploy_log, ledger live state |
-| `phases/per-network` | Run the full network deploy pipeline for every domain-ready affected site. | A `satellite-network` handoff is ready to publish. | ordered-only | handoff path | deploy logs, ledger live state, STATUS |
-| `phases/per-pitch` | Run the full pitch deploy pipeline. | An assembled pitch page is ready to publish. | ordered-only | handoff path | pitch deploy evidence |
-| `phases/shutdown` | Script-entry shutdown operation through `scripts/run-per-site.ts` with a shutdown `mode` handoff. Not a routed phase. | Never dispatched as an agent route. | no | n/a | n/a |
-| `prep/pick-hosting-account` | Assign a Cloudflare hosting account before purchase. Not a deploy step: deploy prep binds the purchase log account. | Pre-purchase allocation needs isolated review. | yes | config, ledger site | account label/account id |
-| `prep/pick-pitch-hosting-account` | Select the Cloudflare hosting account for a pitch artifact. | Pitch mode needs account resolution before deploy. | yes | pitch handoff | account label/account id |
-| `validation/preflight` | Validate env, Wrangler account, build freshness, domain, quota, and ledger state. | Before any external mutation. | yes | site_root, config, ledger | preflight evidence or typed halt |
-| `validation/pitch-preflight` | Validate pitch artifact readiness, noindex headers, and hosting inputs. | Before pitch deploy mutation. | yes | pitch_root | preflight evidence or typed halt |
-| `connectors/wrangler-deploy` | Upload static assets with a generated Workers config. | Build is ready. | yes | dist path, worker name, custom domain | Worker deploy evidence |
-| `connectors/wrangler-project` | Retired legacy Pages project connector retained only as migration history. | Do not invoke for Workers deploys. | no | n/a | n/a |
-| `connectors/cf-custom-domain` | Retired legacy Pages custom-domain connector retained only as migration history. | Do not invoke for Workers deploys. | no | n/a | n/a |
-| `validation/liveness` | Wait for DNS to settle, then fetch the custom domain with bounded retries. | Domain is attached and should be reachable. | yes | live URL | liveness result |
-| `validation/url-smoke` | Fetch every emitted page URL (canonical, og:url, sitemap locs, internal links) with redirects off; require direct 200 and self-canonical on indexable pages. | After liveness, before any success path reaches live. | yes | dist path, domain | url_smoke evidence or typed halt |
-| `validation/post-deploy` | Write deploy logs, deploy index, and final ledger fields. | Deploy, liveness and URL smoke succeeded. | yes | deploy result | deploy artifacts |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `phases/per-site` | Run the full per-site deploy pipeline. | A `domain_ready` site is ready to publish. | ordered-only |
+| `phases/per-network` | Run the full network deploy pipeline for every domain-ready affected site. | A `satellite-network` handoff is ready to publish. | ordered-only |
+| `phases/per-pitch` | Run the full pitch deploy pipeline. | An assembled pitch page is ready to publish. | ordered-only |
+| `phases/shutdown` | Script-entry shutdown operation through `scripts/run-per-site.ts` with a shutdown `mode` handoff. Not a routed phase. | Never dispatched as an agent route. | no |
+| `prep/pick-hosting-account` | Assign a Cloudflare hosting account before purchase. Not a deploy step: deploy prep binds the purchase log account. | Pre-purchase allocation needs isolated review. | yes |
+| `prep/pick-pitch-hosting-account` | Select the Cloudflare hosting account for a pitch artifact. | Pitch mode needs account resolution before deploy. | yes |
+| `validation/preflight` | Validate env, Wrangler account, build freshness, domain, quota, and ledger state. | Before any external mutation. | yes |
+| `validation/pitch-preflight` | Validate pitch artifact readiness, noindex headers, and hosting inputs. | Before pitch deploy mutation. | yes |
+| `connectors/wrangler-deploy` | Upload static assets with a generated Workers config. | Build is ready. | yes |
+| `connectors/wrangler-project` | Retired legacy Pages project connector retained only as migration history. | Do not invoke for Workers deploys. | no |
+| `connectors/cf-custom-domain` | Retired legacy Pages custom-domain connector retained only as migration history. | Do not invoke for Workers deploys. | no |
+| `validation/liveness` | Wait for DNS to settle, then fetch the custom domain with bounded retries. | Domain is attached and should be reachable. | yes |
+| `validation/url-smoke` | Fetch every emitted page URL (canonical, og:url, sitemap locs, internal links) with redirects off; require direct 200 and self-canonical on indexable pages. | After liveness, before any success path reaches live. | yes |
+| `validation/post-deploy` | Write deploy logs, deploy index, and final ledger fields. | Deploy, liveness and URL smoke succeeded. | yes |
 
 When the resolved route carries no entries, use `handoff.objective` and resolved `deploy_mode` to choose `phases/per-site`, `phases/per-network`, or `phases/per-pitch`. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 

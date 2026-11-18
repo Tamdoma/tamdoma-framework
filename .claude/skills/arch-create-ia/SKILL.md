@@ -196,22 +196,22 @@ routes:
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `detection/business-model` | Read the recorded business model for national scope; it sets nav structure and page types. | `national-brand` route, after `mapping/title-suggestions`. | yes | `facts/market.yaml` `business_model` | Returns: - `business_model`: "B2B" / "B2C" / "B2B2C" / "D2C"; frontmatter `business-model` |
-| `detection/competitors` | Mark every saved result of every current competition read with one class. | First on `default`, `national-brand` and `ecommerce`. | yes | competition_report_path, `reads/` files | `competitors.yaml` |
-| `detection/ecommerce-model` | Read the recorded e-commerce model; it sets catalog structure, page types, and navigation patterns. | `ecommerce` route, after `mapping/title-suggestions`. | yes | `facts/market.yaml` `ecommerce_model` | Returns: - `ecommerce_model`: "B2C" / "DTC" / "MARKETPLACE" / "B2B"; frontmatter `ecommerce-model` |
-| `mapping/buying-guides` | Plan content-commerce pages that drive organic traffic to products. | `ecommerce` route, after `mapping/commerce-pages`. | yes | product_categories, top_products | Returns: - Content-commerce page list with URLs |
-| `mapping/commerce-pages` | Define functional commerce pages for e-commerce IA. | `ecommerce` route, after `mapping/product-catalog`. | yes | catalog_size, has_accounts, has_wishlist | Returns: - Complete list of functional pages with URLs |
-| `mapping/content-hub` | Design pillar-spoke content hub architecture; a hub exists only with at least one article. | `national-brand` route, after `mapping/industry-verticals`. | yes | core_topics, keyword_research, business_model | Returns: - Content hub map, or no hub when no article is planned |
-| `mapping/industry-verticals` | Build industry vertical pages for B2B national brands, mapping target industries to solutions, case studies, and keywords. | `national-brand` route when `business_model = B2B`. | yes | target_industries, solutions, case_studies | Returns: - Industry list (4-8 industries) |
-| `mapping/local-pages` | Plan office landing pages, city service pages, service hubs and geo pages from offices, phrases and the selection. | `default` route, after `mapping/title-suggestions`. | yes | `facts/gbp-profiles.yaml`, phrases_path, `plan-pages.ts` selection | Landing, city service, hub and geo rows with page plan entries |
-| `mapping/product-catalog` | Build product catalog taxonomy for e-commerce IA. | `ecommerce` route, after `detection/ecommerce-model`. | yes | products, product_categories, catalog_size | Returns: - Catalog taxonomy tree (departments, categories, subcategories) |
-| `mapping/solution-hierarchy` | Build solution hierarchy for national brand IA, mapping solutions or products to URLs and cross-links. | `national-brand` route, after `detection/business-model`. | yes | solutions, target_personas, business_model | Returns: - Solution hierarchy (3-7 core solutions with optional sub-solutions) |
-| `mapping/title-suggestions` | Suggest head terms for due services from real competitors' page-1 titles. | After `detection/competitors` on `default`, `national-brand` and `ecommerce`. | yes | phrases_path, competition_report_path, `competitors.yaml` | `suggestions.yaml` |
-| `output/site-tree-diagram` | Build the ASCII site tree and the matching page plan entries. Supports all scopes. | Last on every full route. | yes | pages, scope | Returns the tree and page plan entries. |
-| `structure/url-design` | Design URLs following the URL Rule and SEO slug practice for all scopes. | Every full route, after the mapping subroutines. | yes | pages, scope | Returns: - Complete URL list |
-| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing IA artifact edits, including an accepted title suggestion and the first article. | A bounded structural IA change is requested without rerunning discovery and mapping. | yes | ia_path | affected_files |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `detection/business-model` | Read the recorded business model for national scope; it sets nav structure and page types. | `national-brand` route, after `mapping/title-suggestions`. | yes |
+| `detection/competitors` | Mark every saved result of every current competition read with one class. | First on `default`, `national-brand` and `ecommerce`. | yes |
+| `detection/ecommerce-model` | Read the recorded e-commerce model; it sets catalog structure, page types, and navigation patterns. | `ecommerce` route, after `mapping/title-suggestions`. | yes |
+| `mapping/buying-guides` | Plan content-commerce pages that drive organic traffic to products. | `ecommerce` route, after `mapping/commerce-pages`. | yes |
+| `mapping/commerce-pages` | Define functional commerce pages for e-commerce IA. | `ecommerce` route, after `mapping/product-catalog`. | yes |
+| `mapping/content-hub` | Design pillar-spoke content hub architecture; a hub exists only with at least one article. | `national-brand` route, after `mapping/industry-verticals`. | yes |
+| `mapping/industry-verticals` | Build industry vertical pages for B2B national brands, mapping target industries to solutions, case studies, and keywords. | `national-brand` route when `business_model = B2B`. | yes |
+| `mapping/local-pages` | Plan office landing pages, city service pages, service hubs and geo pages from offices, phrases and the selection. | `default` route, after `mapping/title-suggestions`. | yes |
+| `mapping/product-catalog` | Build product catalog taxonomy for e-commerce IA. | `ecommerce` route, after `detection/ecommerce-model`. | yes |
+| `mapping/solution-hierarchy` | Build solution hierarchy for national brand IA, mapping solutions or products to URLs and cross-links. | `national-brand` route, after `detection/business-model`. | yes |
+| `mapping/title-suggestions` | Suggest head terms for due services from real competitors' page-1 titles. | After `detection/competitors` on `default`, `national-brand` and `ecommerce`. | yes |
+| `output/site-tree-diagram` | Build the ASCII site tree and the matching page plan entries. Supports all scopes. | Last on every full route. | yes |
+| `structure/url-design` | Design URLs following the URL Rule and SEO slug practice for all scopes. | Every full route, after the mapping subroutines. | yes |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing IA artifact edits, including an accepted title suggestion and the first article. | A bounded structural IA change is requested without rerunning discovery and mapping. | yes |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 

@@ -20,7 +20,6 @@ Partitioned skills must include a `## Subroutines` catalog with enough metadata 
 | `id` | Exact `<partition>/<name>` target. |
 | `purpose` | What the subroutine does. |
 | `use when` | When this subroutine is a good fit. |
-| `key inputs/outputs` | Include when useful for safe routing. |
 | `multi-subroutine fit` | Whether it can participate in an ordered local plan. |
 
 `SKILL.md` must include a local-planning instruction block. When the resolved route carries no entries, regardless of mode or handoff origin, the skill first looks for the best advertised subroutine or ordered set of advertised subroutines. The `default` route carries the whole-skill outcome path; the skill uses it when that broad path is the better fit. It halts with `NEEDS_CLARIFICATION` when no safe plan exists or required inputs are missing.
