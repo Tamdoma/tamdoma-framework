@@ -2,9 +2,10 @@
  * accepted-residue-close doc agreement (criterion 4).
  *
  * The advance-phase header, residue-triage.md and invoke-contract.md all name
- * the recheck command as the close after an accepted residue, and all state
- * that a bare `advance-phase.ts --from` runs no route-bound verification
- * gates and no shared promotion.
+ * the recheck command as the close after an accepted residue and name the
+ * bare `advance-phase.ts --from` close. Assertions cover only literal command
+ * references; the meaning of each statement is reviewed against the code, not
+ * by phrase matching (check-issue's prose-wording rule).
  */
 
 import * as fs from 'fs';
@@ -33,10 +34,8 @@ for (const surface of SURFACES) {
     expect(text, `${surface.name} names the recheck command`).toContain('recheck-completion.ts');
   });
 
-  test(`${surface.name} states a bare advance-phase --from runs no route-bound gates and no promotion`, () => {
+  test(`${surface.name} names the bare advance-phase --from close`, () => {
     const text = read(surface.name, surface.path, surface.section);
-    expect(text, `${surface.name} names the bare --from close`).toContain('advance-phase.ts --from');
-    expect(text, `${surface.name} states route-bound gates never run`).toContain('route-bound verification gates');
-    expect(text, `${surface.name} states promotion never runs`).toContain('shared promotion');
+    expect(text, `${surface.name} names the bare --from command`).toContain('advance-phase.ts --from');
   });
 }

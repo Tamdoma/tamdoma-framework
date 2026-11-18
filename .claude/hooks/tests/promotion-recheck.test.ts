@@ -1082,6 +1082,43 @@ test('the printed recheck command closes an accepted residue: gates run, the sha
   expect(skippedAfter, 'the gate run cleared the unrun-check problem').toBeUndefined();
 });
 
+test('the accepted-residue close commits the step when a declared output is commit-eligible', () => {
+  const f = buildFixture();
+  writeGate(f);
+  // A declared unit output under the tracked artifact root gives the step
+  // commit something real to write; .spec/ outputs are all ignored.
+  const handoff: ParsedHandoff = JSON.parse(fs.readFileSync(path.join(f.root, HANDOFF), 'utf8'));
+  writeIn(f.root, HANDOFF, JSON.stringify({
+    ...handoff,
+    work: { items: [{ unit_id: 'unit-a', output_path: 'site/output/' }] }
+  }));
+  writeIn(f.root, 'site/output/pack.json', '{"pack":true}\n');
+  const log: string = residueLog(['coverage-a']).replace('units: []', [
+    'units:',
+    '  - unit_id: unit-a',
+    '    result: done'
+  ].join('\n'));
+  writeIn(f.root, LOG_PATH, log);
+  // Admission baseline with the declared root clean at open.
+  f.setDispatch({ baseline: { roots: ['site/output'], captured_at: 2000, entries: {} } });
+
+  const first = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(`${first.stdout}\n${first.stderr}`, 'first completion blocked on the residue log').toContain('LOG_RESIDUE');
+  const headBefore = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: f.root, encoding: 'utf8' }).stdout.trim();
+
+  const summary = acceptProblems(f, (problem) => problem.kind === 'leftover');
+  const result = runPrintedCommand(f, summary.recheck_command as string);
+  expect(result.status, `printed recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+
+  const headAfter = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: f.root, encoding: 'utf8' }).stdout.trim();
+  expect(headAfter, 'the close created a step commit').not.toBe(headBefore);
+  const subject = spawnSync('git', ['log', '-1', '--format=%s'], { cwd: f.root, encoding: 'utf8' }).stdout.trim();
+  expect(subject).toContain('promote');
+  const committedBytes = spawnSync('git', ['show', 'HEAD:site/output/pack.json'], { cwd: f.root, encoding: 'utf8' }).stdout;
+  expect(committedBytes, 'the committed file carries the worker output bytes').toBe('{"pack":true}\n');
+  expect(f.phase(), 'phase still advanced by the excused residue close').toBe('finish');
+});
+
 test('recheck keeps blocking while any residue obligation is unaccepted', () => {
   const f = buildFixture();
   writeGate(f);
