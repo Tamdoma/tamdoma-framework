@@ -2113,6 +2113,18 @@ test("foreign splats match literal suffixes without collapsing placeholder path 
   }
 });
 
+test("foreign fragment destinations stay valid and their path still participates in loops", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  try {
+    const passing: ReturnType<typeof verifyReport> = verifyReport(site, regionMapEntries(), regionBlock(REGION_LINES) + "/page/ /page2/#fragment 301\n");
+    assert(passing.verdict === "PASS", `foreign fragment must pass: ${JSON.stringify(passing.errors)}`);
+    const loop: ReturnType<typeof verifyReport> = verifyReport(site, regionMapEntries(), regionBlock(REGION_LINES) + "/new /old#details 301\n");
+    assert(loop.errors.some((error: string): boolean => error.includes("loop") && error.includes("/old")), `fragment-free path must reveal the region loop: ${JSON.stringify(loop.errors)}`);
+  } finally {
+    cleanupSite(site);
+  }
+});
+
 for (const asyncTest of asyncTests) {
   try {
     await asyncTest.run();
