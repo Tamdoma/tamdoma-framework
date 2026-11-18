@@ -53,6 +53,9 @@ export interface PromotionResult {
   localRootRelative?: string;
   sharedRootRelative?: string;
   sharedRootPath?: string;
+  // Set only when the refusal was over a shared root holding no
+  // promotion.yaml at all; posttool then names the archive recovery.
+  unrecordedRoot?: boolean;
   error?: string;
 }
 
@@ -215,27 +218,40 @@ interface PromotionRecord {
   originalPath: string;
 }
 
+export type SharedRecordState = 'absent' | 'unreadable' | 'present';
+
+/**
+ * Read the promotion record at a shared root, distinguishing an absent
+ * promotion.yaml from one that exists but does not parse as a mapping.
+ * 'absent' means no record file; 'unreadable' means the file exists but is
+ * not a parseable mapping; 'present' parses to a record exposing the raw
+ * original_path string (empty when the field is absent or non-string).
+ */
+export function sharedPromotionRecordState(sharedRootPath: string): { state: SharedRecordState; record: PromotionRecord | null } {
+  const recordPath = path.join(sharedRootPath, 'promotion.yaml');
+  if (!fs.existsSync(recordPath)) {
+    return { state: 'absent', record: null };
+  }
+
+  try {
+    const parsed = yaml.load(fs.readFileSync(recordPath, 'utf8'));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return { state: 'unreadable', record: null };
+    }
+    const originalPath = (parsed as Record<string, unknown>).original_path;
+    return { state: 'present', record: { originalPath: typeof originalPath === 'string' ? originalPath : '' } };
+  } catch {
+    return { state: 'unreadable', record: null };
+  }
+}
+
 /**
  * Read the promotion record at a shared root. Returns null when the record is
  * missing or does not parse as a mapping; a parsed record exposes the raw
  * original_path string (empty when the field is absent or non-string).
  */
 function readPromotionRecord(sharedRootPath: string): PromotionRecord | null {
-  const recordPath = path.join(sharedRootPath, 'promotion.yaml');
-  if (!fs.existsSync(recordPath)) {
-    return null;
-  }
-
-  try {
-    const parsed = yaml.load(fs.readFileSync(recordPath, 'utf8'));
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return null;
-    }
-    const originalPath = (parsed as Record<string, unknown>).original_path;
-    return { originalPath: typeof originalPath === 'string' ? originalPath : '' };
-  } catch {
-    return null;
-  }
+  return sharedPromotionRecordState(sharedRootPath).record;
 }
 
 /**
@@ -388,8 +404,27 @@ export function promoteSharedDeliverableForHandoff(inputPath: string, logPath?: 
   }
 
   if (fs.existsSync(roots.sharedRootPath)) {
-    const record = readPromotionRecord(roots.sharedRootPath);
-    if (record === null) {
+    const recordState = sharedPromotionRecordState(roots.sharedRootPath);
+    if (recordState.record === null) {
+      const recordless = 'Shared deliverable root exists without a readable promotion record: '
+        + roots.sharedRootRelative + ' (local root: ' + roots.localRootRelative + ')';
+      // Only a root holding no promotion.yaml names the archive recovery;
+      // a present-but-unreadable record keeps the bare refusal so nobody
+      // archives a root that still carries a record file.
+      if (recordState.state === 'absent') {
+        return {
+          attempted: true,
+          promoted: false,
+          alreadyPromoted: false,
+          localRootRelative: roots.localRootRelative,
+          sharedRootRelative: roots.sharedRootRelative,
+          sharedRootPath: roots.sharedRootPath,
+          unrecordedRoot: true,
+          error: recordless
+            + ' Recover: bun .claude/hooks/scripts/archive-unrecorded-shared-root.ts --handoff ' + inputPath
+            + ' (archives every pack under the root; the recheck then promotes the local output)'
+        };
+      }
       return {
         attempted: true,
         promoted: false,
@@ -397,10 +432,10 @@ export function promoteSharedDeliverableForHandoff(inputPath: string, logPath?: 
         localRootRelative: roots.localRootRelative,
         sharedRootRelative: roots.sharedRootRelative,
         sharedRootPath: roots.sharedRootPath,
-        error: 'Shared deliverable root exists without a readable promotion record: '
-          + roots.sharedRootRelative + ' (local root: ' + roots.localRootRelative + ')'
+        error: recordless
       };
     }
+    const record = recordState.record;
     if (normalizeDeclaredOutputPath(record.originalPath) !== normalizeDeclaredOutputPath(roots.localRootRelative)) {
       return {
         attempted: true,

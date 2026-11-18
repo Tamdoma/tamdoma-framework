@@ -104,6 +104,7 @@ const promotionModule = require(modulePath) as {
   prepareHandoffOwnershipForExecution: (inputPath: string, skillName?: string) => { handoff: any; fullPath: string } | null;
   resolveEffectiveOwnership: (handoff: any, skillName?: string) => { ownership: 'workspace' | 'shared'; source: 'subroutine' | 'subroutine-conflict' | 'skill' | 'skill-manifest' | 'default' };
   promoteSharedDeliverableForHandoff: (inputPath: string) => { promoted: boolean; alreadyPromoted: boolean; error?: string };
+  sharedPromotionRecordState: (sharedRootPath: string) => { state: 'absent' | 'unreadable' | 'present'; record: { originalPath: string } | null };
 };
 
 function writeFile(relativePath: string, content: string): void {
@@ -396,6 +397,53 @@ beforeAll(() => {
     expect(after, 'consumers entries survive').toContain('workspace: shop');
     expect(fs.readFileSync(path.join(tempRoot, localRoot, 'promoted-to.txt'), 'utf8'), 'marker repaired')
       .toContain(`promoted-to: ${sharedRoot}/`);
+  });
+
+  test('sharedPromotionRecordState distinguishes an absent record file from an unreadable one and a readable one', () => {
+    const probeRoot = path.join(tempRoot, '.spec/shared/deliverables/design/state-probe');
+    fs.mkdirSync(probeRoot, { recursive: true });
+
+    expect(promotionModule.sharedPromotionRecordState(probeRoot).state, 'no promotion.yaml at all reads absent').toBe('absent');
+
+    writeFile('.spec/shared/deliverables/design/state-probe/promotion.yaml', '\ta: 1\n');
+    expect(promotionModule.sharedPromotionRecordState(probeRoot).state, 'a record file that does not parse reads unreadable').toBe('unreadable');
+
+    writeFile('.spec/shared/deliverables/design/state-probe/promotion.yaml', '- just\n- a\n- list\n');
+    expect(promotionModule.sharedPromotionRecordState(probeRoot).state, 'a record that is not a mapping reads unreadable').toBe('unreadable');
+
+    writeFile('.spec/shared/deliverables/design/state-probe/promotion.yaml', [
+      'promoted_from: website',
+      'promoted_at: 2026-01-01T00:00:00.000Z',
+      'promoted_by: shared-promotion-automation',
+      'artifact_kind: directory',
+      'original_path: .spec/workspaces/website/deliverables/design/state-probe/',
+      'consumers: []',
+      ''
+    ].join('\n'));
+    const present = promotionModule.sharedPromotionRecordState(probeRoot);
+    expect(present.state, 'a readable record reads present').toBe('present');
+    expect(present.record?.originalPath).toBe('.spec/workspaces/website/deliverables/design/state-probe/');
+  });
+
+  test('a shared-owned handoff whose outputs derive no shared root refuses without naming a recovery command', () => {
+    const handoffPath = '.spec/workspaces/website/orchestrator/handoffs/no-shared-root.json';
+    writeFile(handoffPath, `${JSON.stringify({
+      $schema: 'handoff-v1',
+      skill: 'design-create-design-system',
+      mode: 'direct',
+      route: 'default',
+      inputs: { output_path: 'elsewhere/outside/' },
+      outputs: {
+        deliverable_dir: 'elsewhere/outside/',
+        log_path: '.spec/workspaces/website/logs/design/design-create-design-system/2026-11-12-outside.md'
+      },
+      user_confirmation: { proceed: true }
+    }, null, 2)}\n`);
+
+    const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath);
+    expect(result.attempted, 'promotion attempted').toBe(true);
+    expect(result.promoted, 'promotion refused').toBe(false);
+    expect(result.error, 'non-canonical refusal names no recovery command').not.toContain('archive-unrecorded-shared-root');
   });
 
   test('workspace-owned outputs remain local when no output scope is declared', () => {

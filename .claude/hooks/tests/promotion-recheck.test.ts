@@ -20,6 +20,7 @@ import { afterEach, expect, test } from 'bun:test';
 
 const SOURCE_ROOT = process.cwd();
 const RECHECK_SCRIPT = path.join('.claude', 'hooks', 'scripts', 'recheck-completion.ts');
+const ARCHIVE_SCRIPT = path.join('.claude', 'hooks', 'scripts', 'archive-unrecorded-shared-root.ts');
 const SKILL = 'test-promote';
 const WORKSPACE = 'site';
 const BLUEPRINT = 'promotion-recheck-bp';
@@ -36,6 +37,7 @@ interface Fixture {
   write(relativePath: string, content: string): void;
   runPosttoolSync(toolOutput: string): ReturnType<typeof spawnSync>;
   runRecheck(step: string): ReturnType<typeof spawnSync>;
+  runArchive(): ReturnType<typeof spawnSync>;
   gitStatus(): string;
   gitLsFiles(): string;
   phase(): string | null;
@@ -233,6 +235,14 @@ function buildFixture(options: { rel?: string; tokenFile?: string } = {}): Fixtu
     },
     runRecheck(step) {
       return spawnSync('bun', [path.join(SOURCE_ROOT, RECHECK_SCRIPT), '--step', step], {
+        cwd: root,
+        encoding: 'utf8',
+        timeout: 15000,
+        env
+      });
+    },
+    runArchive() {
+      return spawnSync('bun', [path.join(SOURCE_ROOT, ARCHIVE_SCRIPT), '--handoff', HANDOFF], {
         cwd: root,
         encoding: 'utf8',
         timeout: 15000,
@@ -815,4 +825,113 @@ test('a nested subtree holding bookkeeping filenames still counts as payload', (
   expect(f.phase()).toBe('finish');
   expect(fs.readdirSync(path.join(f.root, SHARED_ROOT, 'site-b')), 'shared site-b holds exactly the new payload').toEqual(['promotion.yaml']);
   expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'site-b', 'old.yaml')), 'old shared entry removed').toBe(false);
+});
+
+// ── shared-pack-recovery (#684): archive command for a record-less shared root ──
+
+const ARCHIVE_COMMAND = `bun .claude/hooks/scripts/archive-unrecorded-shared-root.ts --handoff ${HANDOFF}`;
+const ARCHIVE_ROOT = '.spec/shared/archived-deliverables/design';
+
+function archiveEntries(root: string): string[] {
+  const dir = path.join(root, ARCHIVE_ROOT);
+  return fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+}
+
+test('a shared root with no promotion record refuses naming the archive command and every pack under the root', () => {
+  const f = buildFixture();
+  fs.mkdirSync(path.join(f.root, SHARED_ROOT), { recursive: true });
+  writeIn(f.root, `${SHARED_ROOT}/site-a/pack.json`, '{"site":"a"}\n');
+  writeIn(f.root, `${SHARED_ROOT}/site-b/pack.json`, '{"site":"b"}\n');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(output).toContain('shared-promotion-failed');
+  expect(output, 'refusal names the recovery command bound to this handoff').toContain(ARCHIVE_COMMAND);
+  expect(output, 'refusal says every pack under the root is archived').toMatch(/every pack/i);
+  expect(f.phase(), 'phase unchanged').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'site-a', 'pack.json')), 'root not moved by the refusal').toBe(true);
+});
+
+test('the archive command moves every pack outside the discovery walk and the recheck promotes the local output', () => {
+  const f = buildFixture();
+  fs.mkdirSync(path.join(f.root, SHARED_ROOT), { recursive: true });
+  writeIn(f.root, `${SHARED_ROOT}/site-a/pack.json`, '{"site":"a"}\n');
+  writeIn(f.root, `${SHARED_ROOT}/site-b/pack.json`, '{"site":"b"}\n');
+
+  const first = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(`${first.stdout}\n${first.stderr}`).toContain('shared-promotion-failed');
+  expect(f.phase()).toBe('promote');
+
+  const archive = f.runArchive();
+  const archiveOutput = `${archive.stdout}\n${archive.stderr}`;
+  expect(archive.status, `archive exited ${archive.status}: ${archiveOutput}`).toBe(0);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT)), 'shared root left the discovery walk').toBe(false);
+  const archived = archiveEntries(f.root);
+  expect(archived.length, 'exactly one archived root').toBe(1);
+  const archivedRoot = path.join(f.root, ARCHIVE_ROOT, archived[0]);
+  expect(archived[0], 'archive path carries the name plus a UTC stamp').toMatch(/^tokens-\d{4}-\d{2}-\d{2}T/);
+  expect(fs.readFileSync(path.join(archivedRoot, 'site-a', 'pack.json'), 'utf8'), 'site-a pack archived whole').toBe('{"site":"a"}\n');
+  expect(fs.readFileSync(path.join(archivedRoot, 'site-b', 'pack.json'), 'utf8'), 'site-b pack archived whole').toBe('{"site":"b"}\n');
+  expect(archiveOutput, 'archive prints the printed recheck command').toContain('recheck-completion.ts --step promote');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase(), 'phase advanced by the printed recheck').toBe('finish');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml')), 'local output promoted').toBe(true);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml')), 'promotion record written').toBe(true);
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'forwarding marker repaired').toBe(true);
+});
+
+test('the archive command refuses, changing nothing, on a shared root that still holds a promotion record file', () => {
+  const cases: Array<{ name: string; record: string }> = [
+    { name: 'a readable record naming a foreign origin', record: promotionYamlText('.spec/workspaces/other/deliverables/design/tokens/') },
+    { name: 'a record file that does not parse', record: '\ta: 1\n' },
+    { name: 'a record file that is not a mapping', record: '- just\n- a\n- list\n' }
+  ];
+  for (const entry of cases) {
+    const f: Fixture = buildFixture();
+    writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, entry.record);
+    writeIn(f.root, `${SHARED_ROOT}/site-a/pack.json`, '{"site":"a"}\n');
+    const before: string = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8');
+
+    const archive: ReturnType<typeof spawnSync> = f.runArchive();
+    const output: string = `${archive.stdout}\n${archive.stderr}`;
+    expect(archive.status, `archive refuses with ${entry.name}: ${output}`).toBe(1);
+    expect(output, 'refusal names the shared root').toContain(SHARED_ROOT);
+    expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8'), `${entry.name}: record untouched`).toBe(before);
+    expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'site-a', 'pack.json')), `${entry.name}: root untouched`).toBe(true);
+    expect(archiveEntries(f.root), `${entry.name}: nothing archived`).toEqual([]);
+  }
+});
+
+test('the archive command refuses a handoff whose outputs derive no shared root', () => {
+  const f = buildFixture();
+  const handoff = JSON.parse(fs.readFileSync(path.join(f.root, HANDOFF), 'utf8'));
+  handoff.outputs.deliverable_dir = '.spec/shared/deliverables/design/elsewhere/';
+  writeIn(f.root, HANDOFF, JSON.stringify(handoff, null, 2) + '\n');
+
+  const archive = f.runArchive();
+  const output = `${archive.stdout}\n${archive.stderr}`;
+  expect(archive.status, `archive refuses a non-canonical handoff: ${output}`).toBe(1);
+  expect(output.toLowerCase()).toContain('shared root');
+  expect(archiveEntries(f.root), 'nothing archived').toEqual([]);
+});
+
+test('a promotion refusal over a present record file names no archive command', () => {
+  const cases: Array<{ name: string; record: string }> = [
+    { name: 'a readable record naming a foreign origin', record: promotionYamlText('.spec/workspaces/other/deliverables/design/tokens/') },
+    { name: 'a record file that does not parse', record: '\ta: 1\n' },
+    { name: 'a record file that is not a mapping', record: '- just\n- a\n- list\n' }
+  ];
+  for (const entry of cases) {
+    const f: Fixture = buildFixture();
+    writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, entry.record);
+    writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  payload: true\n');
+
+    const result: ReturnType<typeof spawnSync> = f.runPosttoolSync(SUCCESS_OUTPUT);
+    const output: string = `${result.stdout}\n${result.stderr}`;
+    expect(output).toContain('shared-promotion-failed');
+    expect(output, `${entry.name}: refusal names no archive command`).not.toContain('archive-unrecorded-shared-root');
+    expect(f.phase(), `${entry.name}: phase unchanged`).toBe('promote');
+  }
 });
