@@ -285,7 +285,7 @@ function run(argv: string[]): number {
     return 1;
   }
   try {
-    checkHeadersRegion(marked.before + marked.after, expectedRegion, path.join(project, 'public'));
+    checkHeadersRegion(shipped, expectedRegion, path.join(project, 'public'));
   } catch (error) {
     console.error('verify-csp-freshness: ' + (error as Error).message);
     return 1;

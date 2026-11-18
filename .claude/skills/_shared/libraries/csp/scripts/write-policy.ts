@@ -475,22 +475,22 @@ export function renderHeaders(
 interface HeadersBlock {
   path: string;
   start: number;
-  headers: { line: number; name: string; value: string; detach: boolean }[];
+  headers: { line: number; name: string; value: string; detach: boolean; owned: boolean }[];
 }
 
 type EarlyIndented = 'refuse' | 'skip';
 
 // An indented header line is either "! name:" (detach) or "name: value";
 // anything else parses to an empty name.
-function parseHeaderLine(index: number, line: string): HeadersBlock['headers'][number] {
+function parseHeaderLine(index: number, line: string, owned: boolean): HeadersBlock['headers'][number] {
   const trimmed = line.trim();
   if (trimmed.startsWith('!')) {
     const rest = trimmed.slice(1).trim();
-    return { line: index, name: (rest.endsWith(':') ? rest.slice(0, -1) : rest).trim(), value: '', detach: true };
+    return { line: index, name: (rest.endsWith(':') ? rest.slice(0, -1) : rest).trim(), value: '', detach: true, owned };
   }
   const separator = trimmed.indexOf(':');
-  if (separator === -1) return { line: index, name: '', value: trimmed, detach: false };
-  return { line: index, name: trimmed.slice(0, separator).trim(), value: trimmed.slice(separator + 1).trim(), detach: false };
+  if (separator === -1) return { line: index, name: '', value: trimmed, detach: false, owned };
+  return { line: index, name: trimmed.slice(0, separator).trim(), value: trimmed.slice(separator + 1).trim(), detach: false, owned };
 }
 
 // Parses the file into blocks keyed by path line. earlyIndented chooses what a
@@ -504,8 +504,11 @@ function parseHeadersBlocks(
   const blocks: HeadersBlock[] = [];
   const early: number[] = [];
   let current: HeadersBlock | null = null;
+  let owned = false;
   fileText.split('\n').forEach((line, index) => {
     const trimmed = line.trim();
+    if (trimmed === REGION_BEGIN) owned = true;
+    if (trimmed === REGION_END) owned = false;
     if (trimmed === '' || trimmed.startsWith('#')) {
       return;
     }
@@ -517,7 +520,7 @@ function parseHeadersBlocks(
         early.push(index);
         return;
       }
-      current.headers.push(parseHeaderLine(index, line));
+      current.headers.push(parseHeaderLine(index, line, owned));
       return;
     }
     current = { path: trimmed, start: index, headers: [] };
@@ -586,7 +589,7 @@ function pathProvablyDisjointFromAssets(rulePath: string): boolean {
 // detaching any header the region sets (names derived from regionText), a
 // header line before any path line, and any existing entry inside
 // <publicDir>/_assets/.
-export function checkHeadersRegion(foreignText: string, regionText: string, publicDir: string): void {
+export function checkHeadersRegion(fileText: string, regionText: string, publicDir: string): void {
   const filePath = path.join(publicDir, '_headers');
   const regionNames = new Set<string>();
   for (const block of parseHeadersBlocks(regionText, filePath, 'skip').blocks) {
@@ -594,10 +597,10 @@ export function checkHeadersRegion(foreignText: string, regionText: string, publ
       if (header.name !== '') regionNames.add(header.name.toLowerCase());
     }
   }
-  const { blocks } = parseHeadersBlocks(foreignText, filePath, 'refuse');
+  const { blocks } = parseHeadersBlocks(fileText, filePath, 'refuse');
   for (const block of blocks) {
     for (const header of block.headers) {
-      if (header.name === '') continue;
+      if (header.owned || header.name === '') continue;
       const verb = header.detach ? 'detaches' : 'sets';
       if (header.name.toLowerCase() === 'cache-control' && !pathProvablyDisjointFromAssets(block.path)) {
         fail(filePath, 'line ' + (header.line + 1) + ': foreign rule ' + JSON.stringify(block.path) + ' ' + verb + ' Cache-Control on a path that can match /_assets/ — the region pins ' + ASSETS_CACHE_VALUE + '; rename the path or drop the header');
@@ -656,25 +659,19 @@ function starBlockIsSignature(
   fail(filePath, 'line ' + (block.start + 1) + ': /* rule is a partial legacy signature (missing ' + missing.join(', ') + ') — restore the full baseline or remove the /* rule');
 }
 
-interface MergedHeaders {
-  fileText: string;
-  foreignText: string;
-}
-
 // Merges the region into an existing --out-headers file. Marked file: the
 // region text between markers is replaced, every other byte kept. Unmarked:
 // legacy signature blocks (the /* security block, the workers.dev noindex
 // rule, the /_assets immutable rule) are dropped and the region replaces the
 // earliest signature block; comments and blank lines remain outside it.
 // No signature block: the region goes to the file head.
-// Returns the merged file plus the surviving foreign text for
-// checkHeadersRegion.
-function mergeHeaders(existing: string, regionText: string, filePath: string, securityNames: ReadonlySet<string>): MergedHeaders {
+// Returns the full file so collision checks retain rule context and line numbers.
+function mergeHeaders(existing: string, regionText: string, filePath: string, securityNames: ReadonlySet<string>): string {
   const marked = readHeadersRegion(existing, filePath);
   if (marked !== null) {
-    return { fileText: marked.before + regionText + marked.after, foreignText: marked.before + marked.after };
+    return marked.before + regionText + marked.after;
   }
-  if (existing.trim() === '') return { fileText: regionText, foreignText: '' };
+  if (existing.trim() === '') return regionText;
   const { blocks, earlyIndented } = parseHeadersBlocks(existing, filePath, 'skip');
   if (earlyIndented.length > 0) {
     fail(filePath, 'line ' + (earlyIndented[0] + 1) + ': header line before any path line — put it under a path rule or remove it');
@@ -708,7 +705,7 @@ function mergeHeaders(existing: string, regionText: string, filePath: string, se
   }
   const lines = existing.split('\n');
   if (signatureBlocks.length === 0) {
-    return { fileText: regionText + '\n' + existing, foreignText: existing };
+    return regionText + '\n' + existing;
   }
   const dropped: Set<number> = new Set(signatureBlocks.flatMap((block) => [
     block.start,
@@ -716,7 +713,6 @@ function mergeHeaders(existing: string, regionText: string, filePath: string, se
   ]));
   const regionLines = regionText.endsWith('\n') ? regionText.slice(0, -1).split('\n') : regionText.split('\n');
   const merged: string[] = [];
-  const foreign: string[] = [];
   let inserted = false;
   const earliest = Math.min(...signatureBlocks.map((block) => block.start));
   lines.forEach((line, index) => {
@@ -726,10 +722,9 @@ function mergeHeaders(existing: string, regionText: string, filePath: string, se
       inserted = true;
     }
     merged.push(line);
-    foreign.push(line);
   });
   if (!inserted) merged.push(...regionLines);
-  return { fileText: merged.join('\n'), foreignText: foreign.join('\n') };
+  return merged.join('\n');
 }
 
 function run(argv: string[]): number {
@@ -762,14 +757,13 @@ function run(argv: string[]): number {
     const analyticsPath = args.analytics !== null ? path.resolve(project, args.analytics) : null;
     const securityHeaders = analyticsPath !== null ? parseSecurityHeadersFromYaml(analyticsPath) : null;
     const regionText = renderHeaders(policy, securityHeaders, analyticsPath);
-    const merged = mergeHeaders(
+    headersText = mergeHeaders(
       fs.existsSync(headersPath) ? fs.readFileSync(headersPath, 'utf8') : '',
       regionText,
       headersPath,
       new Set(Object.keys(securityHeaders ?? {}).map((key) => key.toLowerCase())),
     );
-    checkHeadersRegion(merged.foreignText, regionText, path.dirname(headersPath));
-    headersText = merged.fileText;
+    checkHeadersRegion(headersText, regionText, path.dirname(headersPath));
   } catch (error) {
     console.error('write-policy: ' + (error as Error).message);
     return 1;
