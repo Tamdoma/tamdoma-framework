@@ -7,9 +7,10 @@
  *   advance-phase.ts --from <phase> [--manifest <path>] [--gate-handoff <path>]
  *
  * Exit 0 on advance, cohort-wait, or the just-left no-op; exit 1 naming the
- * refused reason; exit 2 on usage. Evidence is hook state, the handoff files
- * admitted records name, the passed manifest plus unit outputs, and the gate
- * run's repairs file: no directory scan, no log reparse, no session identity.
+ * refused reason; exit 2 on usage. Evidence is hook state, each admitted
+ * record's stored work identity first and the handoff file it names second,
+ * the passed manifest plus unit outputs, and the gate run's repairs file: no
+ * directory scan, no log reparse, no session identity.
  * A bare `advance-phase.ts --from` runs no route-bound verification gates
  * and no shared promotion; after an accepted residue the close is the
  * printed `recheck_command`: the `recheck-completion.ts` replay that runs
@@ -42,7 +43,8 @@ import type {
   HookStateData,
   ProgressionOutcome,
   SignalOrigin,
-  SkillDispatch
+  SkillDispatch,
+  WorkIdentity
 } from '../../hooks/infrastructure/hook-state';
 import type { FrozenStepFile } from '../../hooks/infrastructure/hook-state-core';
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
@@ -67,6 +69,7 @@ import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
 import { attemptEvidenceClear, candidateClear, checkerProblemId, effortProblemId, gateFindingId, hardBreakReplaced, residueDisposition, type Disposition } from '../../hooks/infrastructure/residue-triage';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
+import type { RepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 import { gateReceiptDirs, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
 
 const USAGE =
@@ -117,7 +120,32 @@ export interface CliArgs {
 interface PhaseRecord {
   key: string;
   record: SkillDispatch;
-  handoff: ParsedHandoff;
+  handoff: ParsedHandoff | null;
+  view: HandoffView | null;
+}
+
+// The handoff facts one dispatch record resolves to for the close: stored
+// work_identity fields when the record carries the new shape (mode present),
+// else the same facts parsed off the record's handoff file. Skill and
+// worker_skill are the handoff's worker, never the stored launcher name, so a
+// meta-batch-slot record still matches its worker on supersede reads.
+// manifest_path null means no string manifest came from anywhere; a null
+// repairs_envelope marks a generation record.
+interface HandoffView {
+  mode: string | undefined;
+  skill: string;
+  blueprint: string | null;
+  phase: string | null;
+  units: string[];
+  manifest_path: string | null;
+  manifest_resolved: boolean;
+  unit_dispatch: boolean;
+  worker_skill: string;
+  route: string | null;
+  handoff_id: string | null;
+  step_outputs: string[];
+  repairs_envelope: RepairsEnvelope | null;
+  resolvable: boolean;
 }
 
 function parseArgs(argv: string[]): CliArgs {
@@ -142,28 +170,102 @@ function parseArgs(argv: string[]): CliArgs {
   return { from, manifest, gateHandoff };
 }
 
-// Admitted dispatch records whose handoff is blueprint-mode for this
-// blueprint and phase; the handoff file a record names is the evidence.
-// Blueprint identity is canonical, not textual: a qualified package/name
-// handoff matches the bare workspace name when both resolve to the same
-// file, and a missing or non-string blueprint never matches.
-function blueprintPhaseRecords(
+// A record whose manifest path parses as a repairs envelope is a repair
+// record (batch-lane repair writes manifestRel to the repairs file) and adds
+// no generation inventory. The view caches the parsed envelope so repair
+// reads never re-touch the file.
+function repairsEnvelopeFor(manifestPath: string | null): RepairsEnvelope | null {
+  if (manifestPath === null) return null;
+  try {
+    return parseRepairsEnvelope(resolveRepoPathField(manifestPath)).envelope;
+  } catch {
+    return null;
+  }
+}
+
+// One record's resolved handoff view. Stored work_identity wins when the
+// record carries the new shape (mode is the marker), the parsed handoff file
+// is the fallback, and neither yields a null view the caller must guard.
+function viewFor(
+  record: { handoff_path: string; work_identity?: WorkIdentity },
+  handoff?: ParsedHandoff | null
+): HandoffView | null {
+  const wi = record.work_identity;
+  if (wi !== undefined && wi.mode !== undefined) {
+    const manifestPath = typeof wi.manifest_path === 'string' && wi.manifest_path !== '' ? wi.manifest_path : null;
+    const workerSkill = wi.worker_skill ?? wi.skill;
+    return {
+      mode: wi.mode,
+      skill: workerSkill,
+      blueprint: typeof wi.blueprint === 'string' ? wi.blueprint : null,
+      phase: typeof wi.phase === 'string' ? wi.phase : null,
+      units: wi.units,
+      manifest_path: manifestPath,
+      manifest_resolved: manifestPath !== null,
+      unit_dispatch: wi.unit_dispatch === true,
+      worker_skill: workerSkill,
+      route: typeof wi.route === 'string' ? wi.route : null,
+      handoff_id: typeof wi.handoff_id === 'string' && wi.handoff_id !== '' ? wi.handoff_id : null,
+      step_outputs: wi.step_outputs ?? [],
+      repairs_envelope: repairsEnvelopeFor(manifestPath),
+      resolvable: true
+    };
+  }
+  const parsed = handoff !== undefined ? handoff : parseHandoffFile(record.handoff_path)?.handoff ?? null;
+  if (parsed === null) return null;
+  const rawManifest = parsed.inputs?.manifest_path;
+  const manifestPath = typeof rawManifest === 'string' && rawManifest !== '' ? rawManifest : null;
+  const rawRoute = parsed.route;
+  return {
+    mode: parsed.mode,
+    skill: parsed.skill,
+    blueprint: typeof parsed.blueprint === 'string' ? parsed.blueprint : null,
+    phase: typeof parsed.phase === 'string' ? parsed.phase : null,
+    units: handoffUnitIds(parsed),
+    manifest_path: manifestPath,
+    manifest_resolved: manifestPath !== null,
+    unit_dispatch: unitOutcomes().isUnitDispatch(parsed),
+    worker_skill: parsed.skill,
+    route: typeof rawRoute === 'string' ? rawRoute : null,
+    handoff_id: typeof parsed.id === 'string' && parsed.id !== '' ? parsed.id : null,
+    step_outputs: resolveStepOutputs(parsed),
+    repairs_envelope: repairsEnvelopeFor(manifestPath),
+    resolvable: true
+  };
+}
+
+// Admitted dispatch records whose resolved view is blueprint-mode for this
+// blueprint and phase. The stored work identity is evidence first, the
+// handoff file a record names second; an old-shape work identity (no mode)
+// whose file is already gone still joins on its stored blueprint and phase
+// with a null view. Blueprint identity is canonical, not textual: a
+// qualified package/name handoff matches the bare workspace name when both
+// resolve to the same file, and a missing or non-string blueprint never
+// matches.
+function handoffRecords(
   state: HookStateData,
   blueprint: string,
   phase: string
 ): PhaseRecord[] {
   const records: PhaseRecord[] = [];
   for (const [key, record] of Object.entries(state.skill_dispatches ?? {})) {
-    const parsed = parseHandoffFile(record.handoff_path);
-    const handoff = parsed ? parsed.handoff : null;
-    if (
-      handoff &&
-      handoff.mode === 'blueprint' &&
-      typeof handoff.blueprint === 'string' &&
-      sameBlueprintIdentity(handoff.blueprint, blueprint) &&
-      handoff.phase === phase
-    ) {
-      records.push({ key, record, handoff });
+    const handoff = parseHandoffFile(record.handoff_path)?.handoff ?? null;
+    const view = viewFor(record, handoff);
+    if (view !== null
+      && view.mode === 'blueprint'
+      && typeof view.blueprint === 'string'
+      && sameBlueprintIdentity(view.blueprint, blueprint)
+      && view.phase === phase) {
+      records.push({ key, record, handoff, view });
+      continue;
+    }
+    const identity = record.work_identity;
+    if (view === null
+      && identity !== undefined
+      && typeof identity.blueprint === 'string'
+      && sameBlueprintIdentity(identity.blueprint, blueprint)
+      && identity.phase === phase) {
+      records.push({ key, record, handoff, view });
     }
   }
   return records;
@@ -209,20 +311,11 @@ export function handoffUnitIds(handoff: ParsedHandoff): string[] {
   return typeof inputUnit === 'string' && inputUnit !== '' ? [inputUnit] : [];
 }
 
-// A record whose inputs.manifest_path parses as a repairs envelope is a
-// repair record (batch-lane repair writes manifestRel to the repairs file)
-// and adds no generation inventory.
-function isRepairRecord(handoff: ParsedHandoff): boolean {
-  const manifestPath = handoff.inputs?.manifest_path;
-  if (typeof manifestPath !== 'string' || manifestPath === '') {
-    return false;
-  }
-  try {
-    parseRepairsEnvelope(resolveRepoPathField(manifestPath));
-    return true;
-  } catch {
-    return false;
-  }
+// A record whose resolved manifest path parses as a repairs envelope is a
+// repair record and adds no generation inventory. The view already holds the
+// parsed envelope; an unresolvable record is not a repair record.
+function isRepairRecord(view: HandoffView | null): boolean {
+  return view !== null && view.repairs_envelope !== null;
 }
 
 // A failed record is excused by its live accepted evidence; retired findings
@@ -241,25 +334,29 @@ function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, 
 // supersedes. The scan covers the live dispatch records plus preserved
 // attempt history.
 function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData, fresh?: { phaseEnteredAt: number }): boolean {
+  const view = entry.view;
+  if (view === null || typeof view.blueprint !== 'string') return false;
+  const blueprint = view.blueprint;
   const closedAt = entry.record.completed_at;
   if (closedAt === undefined) return false;
   const liveHit = records.some((other) =>
-    other.handoff.skill === entry.handoff.skill
-    && typeof other.handoff.blueprint === 'string'
-    && sameBlueprintIdentity(other.handoff.blueprint, entry.handoff.blueprint!)
-    && other.handoff.phase === entry.handoff.phase
+    other.view !== null
+    && other.view.skill === view.skill
+    && typeof other.view.blueprint === 'string'
+    && sameBlueprintIdentity(other.view.blueprint, blueprint)
+    && other.view.phase === view.phase
     && other.record.opened_at > closedAt
     && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh));
   if (liveHit) return true;
   return Object.values(state.attempt_records ?? {}).some((attempt) => {
     if (attempt.opened_at <= closedAt) return false;
     if (!candidateClear(state, { key: attempt.dispatch_id, log_path: attempt.log_path ?? null, opened_at: attempt.opened_at, completed_at: attempt.completed_at, failure_evidence: attempt.failure_evidence, completion_outcome: attempt.completion_outcome }, fresh)) return false;
-    const handoff = parseHandoffFile(attempt.handoff_path)?.handoff ?? null;
-    if (handoff === null) return false;
-    return handoff.skill === entry.handoff.skill
-      && typeof handoff.blueprint === 'string'
-      && sameBlueprintIdentity(handoff.blueprint, entry.handoff.blueprint!)
-      && handoff.phase === entry.handoff.phase;
+    const attemptView = viewFor(attempt);
+    if (attemptView === null) return false;
+    return attemptView.skill === view.skill
+      && typeof attemptView.blueprint === 'string'
+      && sameBlueprintIdentity(attemptView.blueprint, blueprint)
+      && attemptView.phase === view.phase;
   });
 }
 
@@ -269,23 +366,27 @@ function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: Hoo
 // protected on the other paths; a rerun through a different dispatch name
 // (meta-batch-slot-N vs a direct skill) still matches on worker identity.
 function recordSupersededByRerun(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData, fresh?: { phaseEnteredAt: number }): boolean {
+  const view = entry.view;
+  if (view === null || typeof view.blueprint !== 'string') return false;
+  const blueprint = view.blueprint;
   const liveHit = records.some((other) =>
-    other.handoff.skill === entry.handoff.skill
-    && typeof other.handoff.blueprint === 'string'
-    && sameBlueprintIdentity(other.handoff.blueprint, entry.handoff.blueprint!)
-    && other.handoff.phase === entry.handoff.phase
+    other.view !== null
+    && other.view.skill === view.skill
+    && typeof other.view.blueprint === 'string'
+    && sameBlueprintIdentity(other.view.blueprint, blueprint)
+    && other.view.phase === view.phase
     && other.record.opened_at > entry.record.opened_at
     && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh));
   if (liveHit) return true;
   return Object.values(state.attempt_records ?? {}).some((attempt) => {
     if (attempt.opened_at <= entry.record.opened_at) return false;
     if (!candidateClear(state, { key: attempt.dispatch_id, log_path: attempt.log_path ?? null, opened_at: attempt.opened_at, completed_at: attempt.completed_at, failure_evidence: attempt.failure_evidence, completion_outcome: attempt.completion_outcome }, fresh)) return false;
-    const handoff = parseHandoffFile(attempt.handoff_path)?.handoff ?? null;
-    if (handoff === null) return false;
-    return handoff.skill === entry.handoff.skill
-      && typeof handoff.blueprint === 'string'
-      && sameBlueprintIdentity(handoff.blueprint, entry.handoff.blueprint!)
-      && handoff.phase === entry.handoff.phase;
+    const attemptView = viewFor(attempt);
+    if (attemptView === null) return false;
+    return attemptView.skill === view.skill
+      && typeof attemptView.blueprint === 'string'
+      && sameBlueprintIdentity(attemptView.blueprint, blueprint)
+      && attemptView.phase === view.phase;
   });
 }
 
@@ -371,11 +472,11 @@ function acceptedCoverageUnits(state: HookStateData, from: string, fresh: { phas
 // one; null when no record carries a manifest (gate-only phases).
 function manifestDirForRecords(records: PhaseRecord[]): string | null {
   for (const entry of records) {
-    if (isRepairRecord(entry.handoff)) continue;
-    if (!unitOutcomes().isUnitDispatch(entry.handoff)) continue;
-    const value = entry.handoff.inputs?.manifest_path;
-    if (typeof value === 'string' && value !== '') {
-      return path.dirname(resolveRepoPathField(value));
+    if (entry.view === null) continue;
+    if (isRepairRecord(entry.view)) continue;
+    if (!entry.view.unit_dispatch) continue;
+    if (entry.view.manifest_path !== null) {
+      return path.dirname(resolveRepoPathField(entry.view.manifest_path));
     }
   }
   return null;
@@ -407,16 +508,23 @@ function dispatchClear(state: HookStateData, record: SkillDispatch, key: string,
 }
 
 function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string, fresh: { phaseEnteredAt: number }): boolean {
-  const units: string[] = handoffUnitIds(entry.handoff);
+  const view = entry.view;
+  if (view === null) return false;
+  const units: string[] = view.units;
   if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
   if (entry.record.failure_evidence !== undefined && !recordExcusedByAcceptance(state, entry.record, entry.key, fresh) && !recordSupersededByRerun(entry, records, state, fresh)) return false;
   if (!dispatchBreakBlocking(state, entry.key, fresh)) return true;
-  const replacements: Set<string> = new Set(records
-    .filter((other) => other.handoff.skill === entry.handoff.skill
+  const replacementIds = records
+    .filter((other) => other.view !== null
+      && other.view.skill === view.skill
       && other.record.opened_at > entry.record.opened_at
       && other.record.completed_at !== undefined
       && dispatchClear(state, other.record, other.key, fresh))
-    .map((other) => other.handoff.id));
+    .flatMap((other): string[] => {
+      const id = other.view?.handoff_id;
+      return typeof id === 'string' ? [id] : [];
+    });
+  const replacements: Set<string> = new Set(replacementIds);
   const requests: ReturnType<OutcomesApi['readOutcomes']>['requests'] = unitOutcomes().readOutcomes(manifestDir).requests;
   return units.every((id) => Object.values(requests).some((request) => {
     const proof: (typeof request.units)[string] | undefined = request.units[id];
@@ -433,7 +541,9 @@ function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: 
 // Records that never forked ran nothing and need no termination.
 function recordExcusedByProof(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string | null, fresh: { phaseEnteredAt: number }): boolean {
   if (manifestDir === null) return false;
-  const units = handoffUnitIds(entry.handoff);
+  const view = entry.view;
+  if (view === null) return false;
+  const units = view.units;
   if (units.length === 0) return false;
   if (!unitsProvenComplete(state, entry, records, manifestDir, fresh)) return false;
   if (isNeverForked(entry.record)) return true;
@@ -442,15 +552,19 @@ function recordExcusedByProof(state: HookStateData, entry: PhaseRecord, records:
 }
 
 // Units a signal origin attributes: the single unit when known, else every
-// unit of the origin dispatch's handoff. Null means unknown scope, which
-// keeps the whole-phase refusal.
-function originUnitIds(origin: SignalOrigin | null | undefined): string[] | null {
+// unit of the origin dispatch's resolved view. The dispatch id resolves
+// through skill_dispatches first; the stored work identity covers a record
+// whose handoff file is gone, and ids not in state keep the file read. Null
+// means unknown scope, which keeps the whole-phase refusal.
+function originUnitIds(state: HookStateData, origin: SignalOrigin | null | undefined): string[] | null {
   if (!origin || origin.dispatch_id === '') return null;
   if (origin.unit_id !== '') return [origin.unit_id];
-  const handoff = parseHandoffFile(origin.dispatch_id)?.handoff ?? null;
-  if (handoff === null) return null;
-  const ids = handoffUnitIds(handoff);
-  return ids.length > 0 ? ids : null;
+  const dispatch = state.skill_dispatches?.[origin.dispatch_id];
+  const view = dispatch !== undefined
+    ? viewFor(dispatch)
+    : viewFor({ handoff_path: origin.dispatch_id });
+  if (view === null) return null;
+  return view.units.length > 0 ? view.units : null;
 }
 
 // A refused record key, marked when the denied-dispatch reconcile kept it: the
@@ -476,14 +590,14 @@ export function checkManifestRule(
 ): string | null {
   const manifestAbs = resolveRepoPathField(manifestArg);
   const admitted = records.filter((entry) => entry.record.opened_at > enteredAt);
-  const generation = admitted.filter((entry) => !isRepairRecord(entry.handoff));
+  const generation = admitted.filter((entry) => !isRepairRecord(entry.view));
   // A review record naming inputs.unit_ids plus a domain manifest is not a
   // unit dispatch: its manifest counts for neither comparison (#652), while
   // the record stays in the unfinished/failed-dispatch loop below.
   const recordManifest = (entry: PhaseRecord): string | null => {
-    if (!unitOutcomes().isUnitDispatch(entry.handoff)) return null;
-    const value = entry.handoff.inputs?.manifest_path;
-    return typeof value === 'string' && value !== '' ? resolveRepoPathField(value) : null;
+    const view = entry.view;
+    if (view === null || !view.unit_dispatch || view.manifest_path === null) return null;
+    return resolveRepoPathField(view.manifest_path);
   };
   if (!generation.some((entry) => recordManifest(entry) === manifestAbs)) {
     return `--manifest ${manifestArg} matches no admitted record's inputs.manifest_path for phase ${from}`;
@@ -493,7 +607,7 @@ export function checkManifestRule(
     return value !== null && value !== manifestAbs;
   });
   if (different.length > 0) {
-    return `record ${different[0].key} names manifest ${different[0].handoff.inputs?.manifest_path}, not ${manifestArg}`;
+    return `record ${different[0].key} names manifest ${different[0].view!.manifest_path}, not ${manifestArg}`;
   }
   const coverage = coverageMissingUnits(manifestArg);
   if ('error' in coverage) {
@@ -506,8 +620,9 @@ export function checkManifestRule(
   }
   const manifestDir = path.dirname(manifestAbs);
   for (const entry of records.filter((entry) => entry.record.completed_at === undefined || entry.record.failure_evidence !== undefined)) {
+    if (entry.view === null) continue;
     if (recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) continue;
-    const units = handoffUnitIds(entry.handoff);
+    const units = entry.view.units;
     if (units.length === 0) {
       // No unit obligations on the record (the test-adv-par units phase
       // exercises this branch without repairs_with): a later same-skill clean
@@ -568,10 +683,14 @@ function checkGateRule(
     return `gate record ${latest.record.handoff_path} is unfinished${runningWorker(latest.record)}${recordPositionHint(latest.record)}${recordReplayHint(latest.record)}`;
   }
   for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
+    if (entry.view === null) continue;
     if (!recordSuperseded(entry, records, state, { phaseEnteredAt: enteredAt })
       && !recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
       return `gate record ${entry.record.handoff_path} carries failure_evidence and is neither superseded nor accepted${recordReplayHint(entry.record)}`;
     }
+  }
+  if (latest.handoff === null) {
+    return `gate record ${latest.record.handoff_path} cannot resolve its gate-only fields (handoff file gone; handoff id: ${latest.view?.handoff_id ?? 'unknown'})`;
   }
   let found: { path: string; envelope: import('../../skills/_shared/scripts/repairs-envelope').RepairsEnvelope } | null = null;
   const tried: string[] = [];
@@ -635,7 +754,8 @@ function supersededWindows(state: HookStateData, records: PhaseRecord[], fresh: 
   const manifestDir = manifestDirForRecords(records);
   if (manifestDir === null) return out;
   for (const failed of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
-    const units = handoffUnitIds(failed.handoff);
+    if (failed.view === null) continue;
+    const units = failed.view.units;
     if (units.length === 0) continue;
     if (unitsProvenComplete(state, failed, records, manifestDir, fresh)) out.add(failed.key);
   }
@@ -717,7 +837,7 @@ export function pendingRefusals(state: HookStateData, from: string, entry: { ent
     const problemId = effortProblemId(key, failure);
     const disposition = residueDisposition(state, problemId, fresh);
     if (disposition.status === 'accepted' && disposition.current) continue;
-    const units = originUnitIds(failure.origin);
+    const units = originUnitIds(state, failure.origin);
     names.push(`effort_failures ${key} (${failure.record_id}) for phase ${from} (disposition: ${disposition.status}${units === null ? '' : `; units: ${units.join(', ')}`})${replayHint(state, key)}`);
   }
   for (const [key, deferred] of Object.entries(state.deferred_progressions ?? {})) {
@@ -727,7 +847,7 @@ export function pendingRefusals(state: HookStateData, from: string, entry: { ent
     const phase = handoffPhase(deferred.handoff_path);
     if (phase !== null && phase.phase === from && !signalOriginRetired(deferred.origin, retired)) {
       const deferredHandoff = parseHandoffFile(deferred.handoff_path)?.handoff ?? null;
-      const units = originUnitIds(deferred.origin) ?? (deferredHandoff === null ? [] : handoffUnitIds(deferredHandoff));
+      const units = originUnitIds(state, deferred.origin) ?? (deferredHandoff === null ? [] : handoffUnitIds(deferredHandoff));
       names.push(`deferred_progressions ${key} for phase ${from}${units.length === 0 ? '' : ` (units: ${units.join(', ')})`}${replayHint(state, key)}`);
     }
   }
@@ -778,16 +898,46 @@ export function triageRefusals(
     let scope = '';
     if ((problem.kind === 'hard-break' || problem.kind === 'leftover') && problem.dispatch !== undefined && problem.dispatch !== null) {
       const dispatch = state.skill_dispatches?.[problem.dispatch];
-      const handoff = dispatch === undefined || dispatch.handoff_path === ''
-        ? null
-        : parseHandoffFile(dispatch.handoff_path)?.handoff ?? null;
-      const ids = handoff === null ? [] : handoffUnitIds(handoff);
+      const view = dispatch !== undefined
+        ? viewFor(dispatch)
+        : viewFor({ handoff_path: problem.dispatch });
+      const ids = view === null ? [] : view.units;
       if (ids.length > 0) scope = `; units: ${ids.join(', ')}`;
     }
     names.push(`triage ${problem.kind} ${problem.problem_id} (${problem.obligation}) for phase ${from} (disposition: ${disposition.status}${scope})`);
   }
   for (const gateId of uncoveredRequiredGates(state, entry.skill, from, entry.enteredAt)) {
     names.push(`required gate ${gateId} for phase ${from} has no run record in this entry`);
+  }
+  return names;
+}
+
+// The D4 named-recovery refusal. A record with no usable view blocks the
+// close only when it is tied to this phase entry: its stored work identity
+// names the closing phase under the same phase_entered_at, or the dispatch
+// ran under the closing phase's skill after the entry opened. Tied records
+// get the operator recovery command (re-enter the dispatch through
+// enter-blueprint.ts rebound at the next phase); untied records are skipped
+// and block nothing.
+function unresolvableTiedRecords(
+  state: HookStateData,
+  from: string,
+  enteredAt: number,
+  closingSkill: string,
+  blueprint: string,
+  nextPhase: string
+): string[] {
+  const names: string[] = [];
+  for (const [key, record] of Object.entries(state.skill_dispatches ?? {})) {
+    if (viewFor(record) !== null) continue;
+    const identity = record.work_identity;
+    const tied = (identity !== undefined && identity.phase === from && identity.phase_entered_at === enteredAt)
+      || (record.skill === closingSkill && record.opened_at > enteredAt);
+    if (!tied) continue;
+    const bindings = Object.entries(identity?.bindings ?? {}).map(([k, v]) => `${k}=${v}`);
+    const bindArg = bindings.length > 0 ? ` --bind ${bindings.join(',')}` : '';
+    const recordBlueprint = typeof identity?.blueprint === 'string' ? identity.blueprint : blueprint;
+    names.push(`record ${key} cannot be resolved (handoff file gone and no stored fields); enter that record's dispatch through .claude/workflow/scripts/enter-blueprint.ts ${recordBlueprint}${bindArg} --at ${nextPhase}`);
   }
   return names;
 }
@@ -850,7 +1000,7 @@ export function decide(
   if (fromPhase.checkpoint) {
     // Still-open dispatch records close through their own recheck command;
     // name it so the refusal line is executable.
-    const openCheckpointRecords = blueprintPhaseRecords(state, blueprint, args.from)
+    const openCheckpointRecords = handoffRecords(state, blueprint, args.from)
       .filter((entry) => entry.record.completed_at === undefined)
       .map((entry) => recordReplayHint(entry.record));
     return refuse(`phase ${args.from} is a checkpoint phase: it advances on the operator approval path (checkpoint approve), not advance-phase.ts${openCheckpointRecords.join('')}`);
@@ -873,23 +1023,28 @@ export function decide(
     return refuse(`phase ${args.from} close refused: ${pending.join('; ')}`);
   }
 
-  const records = blueprintPhaseRecords(state, blueprint, args.from);
+  const records = handoffRecords(state, blueprint, args.from);
+  const unresolvable = unresolvableTiedRecords(state, args.from, enteredAt, fromPhase.skill, blueprint, advancement.to);
+  if (unresolvable.length > 0) {
+    return refuse(unresolvable.join('; '));
+  }
   if (!needsGate && !needsManifest) {
     const completed = records.filter((entry) =>
-      entry.record.completed_at !== undefined && entry.record.opened_at > enteredAt);
+      entry.view !== null && entry.record.completed_at !== undefined && entry.record.opened_at > enteredAt);
     if (completed.length === 0) {
       // Open records are the reason nothing completed; name each one's
       // executable recheck instead of leaving the operator to find it.
       const openRecords = records
-        .filter((entry) => entry.record.completed_at === undefined)
+        .filter((entry) => entry.view !== null && entry.record.completed_at === undefined)
         .map((entry) => recordReplayHint(entry.record));
       return refuse(`this phase advances from its completion${openRecords.join('')}`);
     }
-    const unfinished = records.filter((entry) => entry.record.completed_at === undefined);
+    const unfinished = records.filter((entry) => entry.view !== null && entry.record.completed_at === undefined);
     if (unfinished.length > 0) {
       return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => `${recordKeyMention(entry.key, deniedConflicts)}${runningWorker(entry.record)}${recordPositionHint(entry.record)}${recordReplayHint(entry.record)}`).join(', ')}`);
     }
     for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
+      if (entry.view === null) continue;
       if (!recordSuperseded(entry, records, state, { phaseEnteredAt: enteredAt })
         && !recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
         return refuse(`failed record ${entry.key} for phase ${args.from} is neither superseded nor accepted${recordReplayHint(entry.record)}`);
@@ -956,7 +1111,7 @@ export function decide(
   const commitUnproven: { roots: string[]; reason: string }[] = [];
   for (const entry of records) {
     if (entry.record.completed_at === undefined) continue;
-    const sources = commitSourcesFor(entry.record, resolveStepOutputs(entry.handoff));
+    const sources = commitSourcesFor(entry.record, entry.view?.step_outputs ?? []);
     commitFiles.push(...sources.files);
     commitUnproven.push(...sources.unproven);
   }
