@@ -43,6 +43,21 @@ function manifestAt(ref: string): PackageManifest {
   return JSON.parse(show.stdout) as PackageManifest;
 }
 
+interface TscConfig {
+  include?: string[];
+  exclude?: string[];
+}
+
+function configAt(ref: string, configPath: string): TscConfig {
+  const show = ref === 'worktree'
+    ? { status: 0, stdout: fs.readFileSync(path.join(sourceRoot, configPath), 'utf8'), stderr: '' }
+    : spawnSync('git', ['show', `${ref}:${configPath}`], { cwd: sourceRoot, encoding: 'utf8' });
+  if (show.status !== 0) {
+    throw new Error(`git show ${ref}:${configPath} failed: ${show.stderr}`);
+  }
+  return JSON.parse(show.stdout) as TscConfig;
+}
+
 function script(manifest: PackageManifest, name: string): string {
   const value = manifest.scripts[name];
   if (!value) {
@@ -321,6 +336,85 @@ function retiredUnderSkillsTypecheck(
   return targets.every((target) => includes.some((pattern) => new Bun.Glob(pattern).match(target)));
 }
 
+// The -p/--project value of a tsc segment, both `-p cfg` and `-p=cfg`
+// forms; undefined when the body runs no tsc -p segment.
+function tscProjectConfigArg(body: string): string | undefined {
+  for (const segment of body.split('&&')) {
+    const tokens = segment.trim().split(/\s+/).filter((token) => token !== '');
+    if (tokens[0] !== 'tsc') continue;
+    for (let index = 1; index < tokens.length; index += 1) {
+      const token = tokens[index];
+      if (token === '-p' || token === '--project') return tokens[index + 1];
+      if (token.startsWith('-p=')) return token.slice('-p='.length);
+      if (token.startsWith('--project=')) return token.slice('--project='.length);
+    }
+  }
+  return undefined;
+}
+
+// tsconfig program membership over a file list: an include pattern without
+// glob magic names a directory (equivalent to a `/**/*` suffix) except a
+// literal .ts path kept verbatim; exclude drops by the same matching and
+// only .ts/.d.ts entries belong to the program.
+function tscProgramFiles(config: TscConfig, files: string[]): Set<string> {
+  const matches = (pattern: string, file: string): boolean =>
+    file === pattern || file.startsWith(`${pattern}/`) || new Bun.Glob(pattern).match(file);
+  const program = new Set<string>();
+  for (const file of files) {
+    if (!file.endsWith('.ts')) continue;
+    if (!(config.include ?? []).some((pattern) => matches(pattern, file))) continue;
+    if ((config.exclude ?? []).some((pattern) => matches(pattern, file))) continue;
+    program.add(file);
+  }
+  return program;
+}
+
+// Deleted files need no surviving coverage; an all-deleted retired set is the
+// runsOnlyDeletedFiles case, not a program retirement.
+function retiredCoveredBySurvivor(
+  retired: Set<string>,
+  survivor: Set<string>,
+  stillThere: (file: string) => boolean,
+): boolean {
+  const kept = [...retired].filter((file) => stillThere(file));
+  return kept.length > 0 && kept.every((file) => survivor.has(file));
+}
+
+// A base tsc -p step is excused when its config file was deleted with the
+// step (a kept config is an ordinary removal, not a program retirement), the
+// retired program is expanded from the base tree, and the union of surviving
+// framework:verify tsc -p programs covers every retired-program file that
+// still exists in the worktree.
+function retiredUnderSurvivingTscProject(
+  baseManifest: PackageManifest,
+  name: string,
+  currentManifest: PackageManifest,
+  closureRoot: string,
+  tree: TreeAccess,
+  baseTreeAccess: TreeAccess,
+  baseFiles: string[],
+): boolean {
+  if (name in currentManifest.scripts) return false;
+  const configArg = tscProjectConfigArg(script(baseManifest, name));
+  if (configArg === undefined) return false;
+  const configPath = normalizeTestArg(configArg);
+  if (tree.isFile(configPath)) return false;
+  const retired = tscProgramFiles(
+    configAt(akrogonBase, configPath),
+    baseFiles.filter((file) => baseTreeAccess.isFile(file)),
+  );
+  const steps = effectiveSteps(currentManifest, closureRoot);
+  const survivor = new Set<string>();
+  for (const [stepName, body] of Object.entries(currentManifest.scripts)) {
+    const survivorConfig = tscProjectConfigArg(body);
+    if (survivorConfig === undefined || !steps.has(stepName)) continue;
+    for (const file of tscProgramFiles(configAt('worktree', normalizeTestArg(survivorConfig)), baseFiles)) {
+      survivor.add(file);
+    }
+  }
+  return retiredCoveredBySurvivor(retired, survivor, (file) => tree.isFile(file));
+}
+
 function coreCoverage(manifest: PackageManifest, coreRoot: string, tree: TreeAccess): Map<string, string[]> {
   const coverage = new Map<string, string[]>();
   for (const name of effectiveSteps(manifest, coreRoot)) {
@@ -412,7 +506,9 @@ test('framework:verify closure preserves fast steps, base verify files and base 
 
   // A test file is preserved when any framework:verify step still runs it,
   // so moving a file's only run between fast and core is not an orphan.
-  const baseCoverage = coreCoverage(base, 'framework:verify', baseTree(sourceRoot, akrogonBase));
+  const baseTreeAccess = baseTree(sourceRoot, akrogonBase);
+  const baseCoverage = coreCoverage(base, 'framework:verify', baseTreeAccess);
+  const baseFiles = listTrackedFiles(sourceRoot);
   const tree = worktreeTree(sourceRoot);
   const currentCoverage = coreCoverage(current, 'framework:verify', tree);
   // Files deliberately removed from merge coverage by a leaf brief; each
@@ -424,8 +520,8 @@ test('framework:verify closure preserves fast steps, base verify files and base 
   const orphaned = findOrphaned(new Set([...baseCoverage.keys()].filter((file) => tree.isFile(file) && !allowedOrphans.has(file))), new Set(currentCoverage.keys()));
 
   const unwired = unwiredNewTests(
-    listTrackedFiles(sourceRoot),
-    process.env.AKROGON_BASE === undefined ? null : baseTree(sourceRoot, akrogonBase),
+    baseFiles,
+    process.env.AKROGON_BASE === undefined ? null : baseTreeAccess,
     currentCoverage,
     allowedOrphans,
   );
@@ -439,7 +535,8 @@ test('framework:verify closure preserves fast steps, base verify files and base 
     if (fileCoveredScripts.has(name)) continue;
     if (!(name in current.scripts)) {
       if (!runsOnlyDeletedFiles(script(base, name), tree)
-        && !retiredUnderSkillsTypecheck(base, name, current, 'framework:verify', tree)) missingNames.push(name);
+        && !retiredUnderSkillsTypecheck(base, name, current, 'framework:verify', tree)
+        && !retiredUnderSurvivingTscProject(base, name, current, 'framework:verify', tree, baseTreeAccess, baseFiles)) missingNames.push(name);
     } else if (isCompositionAlias(script(current, name))) {
       missingNames.push(...[...effectiveSteps(current, name)].filter((step) => !reached.has(step)));
     } else if (!reached.has(name)) {
