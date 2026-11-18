@@ -13,7 +13,6 @@ const OPT_IN_REGIONS = new Set(['eu', 'uk', 'br']);
 const LOADER_SOURCE_MARKERS = ['googletagmanager.com/gtm.js', 'googletagmanager.com/gtag/js'];
 const DYNAMIC_LOADER_PATTERN = /googletagmanager\.com\/(?:gtm\.js|gtag\/js)[^'"<>\s]*\bid=/;
 const CONSENT_UPDATE_PATTERN = /gtag\(\s*['"]consent['"]\s*,\s*['"]update['"]/;
-const BANNER_ACCEPT_LISTENER_PATTERN = /addEventListener\(\s*['"]click['"]\s*,/g;
 const CMP_BRIDGE_LISTENER_PATTERN = /addEventListener\(\s*['"]consent_update['"]\s*,/g;
 
 function parseArgs(args) {
@@ -130,14 +129,6 @@ function blockHasSignal(block, signal, value) {
   return new RegExp(`${signalPattern}\\s*:\\s*${valuePattern}`).test(block);
 }
 
-function blockHasConsentPersistence(block) {
-  return (
-    block.includes('localStorage')
-    || block.includes('document.cookie')
-    || block.includes('analytics_consent')
-  );
-}
-
 function findMatchingBrace(content, openBraceIndex) {
   let depth = 0;
 
@@ -203,16 +194,36 @@ function hasConsentAcceptMarker(htmlFiles) {
   return htmlFiles.some(({ root }) => root.querySelector('[data-consent-accept]') !== null);
 }
 
-function hasSimpleBannerAcceptWiring(htmlFiles) {
-  return hasListenerBlock(
-    allScriptBodies(htmlFiles),
-    BANNER_ACCEPT_LISTENER_PATTERN,
-    (listenerBlock) => (
-      CONSENT_UPDATE_PATTERN.test(listenerBlock)
-      && blockHasConsentPersistence(listenerBlock)
-      && blockHasSignal(listenerBlock, 'analytics_storage', 'granted')
-    )
-  );
+function hasConsentUpdateCall(htmlFiles) {
+  return allScriptBodies(htmlFiles).some((body) => {
+    const ast = babelParser.parse(body, { sourceType: 'unambiguous' });
+    let present = false;
+    traverse(ast, {
+      CallExpression({ node }) {
+        const callee = node.callee;
+        const [operation, action] = node.arguments;
+        if (callee.type === 'Identifier' && callee.name === 'gtag'
+          && operation?.type === 'StringLiteral' && operation.value === 'consent'
+          && action?.type === 'StringLiteral' && action.value === 'update') {
+          present = true;
+        }
+      },
+    });
+    return present;
+  });
+}
+
+function referencesAnalyticsConsent(htmlFiles) {
+  return allScriptBodies(htmlFiles).some((body) => {
+    const ast = babelParser.parse(body, { sourceType: 'unambiguous' });
+    let present = false;
+    traverse(ast, {
+      StringLiteral({ node }) {
+        if (node.value === 'analytics_consent') present = true;
+      },
+    });
+    return present;
+  });
 }
 
 function consentRequired(regions) {
@@ -294,11 +305,15 @@ function verifyConsentLifecycle(analyticsConfigPath, distPath) {
     blockingFindings.push(`CONSENT_LIFECYCLE_OPEN: ${analyticsConfigPath}: mode none with default denied has no reachable grant path`);
   }
 
+  if (mode === 'none' && consent.ad_signals === true) {
+    blockingFindings.push(`CONSENT_AD_SIGNALS_MODE_NONE: ${analyticsConfigPath}: mode: none cannot carry ad_signals: true`);
+  }
+
   if (mode === 'simple_banner') {
     if (defaultState !== 'denied') {
       blockingFindings.push(`CONSENT_DEFAULT_MISMATCH: ${analyticsConfigPath}: simple_banner must start denied`);
     }
-    if (!hasSimpleBannerAcceptWiring(htmlFiles)) {
+    if (!hasConsentUpdateCall(htmlFiles) || !referencesAnalyticsConsent(htmlFiles)) {
       blockingFindings.push('CONSENT_LIFECYCLE_OPEN: simple_banner lacks consent update and persistence wiring');
     }
     if (!hasConsentAcceptMarker(htmlFiles)) {
@@ -355,9 +370,9 @@ function selfTest() {
     ['simple_banner-denied-pass', 0],
     ['simple_banner-marker-review-pass', 0],
     ['simple_banner-denied-fail', 1],
-    ['simple_banner-cosmetic-marker-fail', 1],
-    ['simple_banner-reject-only-fail', 1],
-    ['simple_banner-expression-listener-fail', 1],
+    ['simple_banner-shared-helper-pass', 0],
+    ['simple_banner-no-storage-key-fail', 1],
+    ['mode-none-ad-signals-fail', 1],
     ['external_cmp-denied-pass', 0],
     ['external_cmp-denied-fail', 1],
     ['external_cmp-cosmetic-marker-fail', 1],

@@ -77,14 +77,5 @@
     "functionality_storage_default": "denied",
     "personalization_storage_default": "denied",
     "regions": ""
-  },
-
-  "$us_defaults": {
-    "$comment": "US configuration - granted by default (no GDPR requirement)",
-    "ad_storage_default": "granted",
-    "analytics_storage_default": "granted",
-    "functionality_storage_default": "granted",
-    "personalization_storage_default": "granted",
-    "regions": ""
   }
 }

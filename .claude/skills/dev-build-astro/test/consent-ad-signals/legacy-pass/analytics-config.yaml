@@ -1,0 +1,12 @@
+$schema: analytics-config-v1
+container:
+  type: ga4-direct
+  public_id_sink:
+    path: src/data/analytics.public.json
+    key: ga4_measurement_id
+privacy:
+  consent:
+    mode: simple_banner
+    default: denied
+    regions: [eu]
+    ad_signals: true

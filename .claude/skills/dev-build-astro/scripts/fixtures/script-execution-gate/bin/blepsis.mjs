@@ -8,7 +8,10 @@
 // injects), and a consent_update listener in the HTML models the CMP bridge
 // (data-bridge-loader marks the loader the bridge injects on dispatch).
 // Every op appends a line to SCRIPT_EXECUTION_STUB_OPS so the self-test can
-// assert grant-before-polls order.
+// assert grant-before-polls order. Post-click the stub models the ads-off
+// consent cases: the fold eval answers the stored-choice shape
+// {choice, merged} (analytics granted, ad signals denied after accept) and
+// the banner eval answers 'visible' until a choice lands, 'hidden' after.
 
 import { appendFileSync, existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,6 +33,7 @@ function readState() {
       resources: [],
       origin: null,
       accept: false,
+      choice: null,
       bannerLoader: null,
       bridge: false,
       bridgeLoader: null
@@ -90,6 +94,7 @@ async function navigate(url) {
     resources: [],
     origin: new URL(url).origin,
     accept: false,
+    choice: null,
     bannerLoader: null,
     bridge: false,
     bridgeLoader: null
@@ -135,6 +140,30 @@ async function evaluate(expression) {
     console.log(state.gtagReady ? 'true' : 'false');
     return;
   }
+  // Consent-state fold: the gate's dataLayer eval. The stub keeps no
+  // dataLayer, so the accepted choice maps to the ads-off grant shape and
+  // every other state folds to all-denied, matching a fresh navigation.
+  if (expression.includes('window.dataLayer') && expression.includes('analytics_consent')) {
+    logOp('consent_eval');
+    const denied = { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
+    const merged = state.choice === 'accept' ? { ...denied, analytics_storage: 'granted' } : denied;
+    console.log(JSON.stringify({ choice: state.choice, merged }));
+    return;
+  }
+  // Banner visibility: the gate's getClientRects probe. The stub models
+  // the contract: the banner shows until a stored choice exists.
+  if (expression.includes('getClientRects')) {
+    logOp('banner_eval');
+    console.log(state.choice === null ? 'visible' : 'hidden');
+    return;
+  }
+  if (expression.includes('[data-consent-reject]')) {
+    logOp('reject_click');
+    state.choice = 'reject';
+    writeState(state);
+    console.log('clicked');
+    return;
+  }
   if (expression.includes('[data-consent-accept]')) {
     logOp('grant_click');
     if (!state.accept) {
@@ -142,6 +171,7 @@ async function evaluate(expression) {
       return;
     }
     if (state.bannerLoader) await injectLoader(state, state.bannerLoader);
+    state.choice = 'accept';
     writeState(state);
     console.log('clicked');
     return;

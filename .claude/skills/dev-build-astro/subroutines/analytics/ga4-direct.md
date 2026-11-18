@@ -282,8 +282,6 @@ Files created/modified:
 - [ ] No hardcoded GA4 measurement IDs in component
 - [ ] When `analytics.spa_mode` is true, uses `astro:page-load` event with `{ once: false }` for SPA page views; when false, emits standard `gtag('config')` on load plus `pageshow`-persisted restore measurement
 - [ ] Consent Mode v2 initialized through `analytics/consent-lifecycle`
-- [ ] `default: granted` grants `analytics_storage` only
-- [ ] Deny-first modes include reachable grant wiring when consent is required
 - [ ] Custom event handlers use event delegation
 - [ ] Layout imports and renders Analytics component in `<head>`
 
@@ -320,18 +318,9 @@ The `{ once: false }` parameter is critical - it ensures the handler fires on ev
 
 ### Consent Mode v2
 
-Consent defaults and opener wiring come from `analytics/consent-lifecycle`. To
-grant analytics consent:
-
-```javascript
-// Call this when user accepts cookies
-gtag('consent', 'update', {
-  'analytics_storage': 'granted',
-  'ad_storage': 'denied',
-  'ad_user_data': 'denied',
-  'ad_personalization': 'denied'
-});
-```
+`analytics/consent-lifecycle` owns the consent contract — defaults, offered
+scope, banner storage/restore rules, and CMP forwarding; this entry only
+embeds its output after the gtag.js loader.
 
 ### Debug Mode
 

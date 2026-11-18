@@ -1,0 +1,12 @@
+{
+  "site": "https://example.com",
+  "base": "/",
+  "format": "file",
+  "trailing_slash": "never",
+  "built_root": "dist",
+  "build_id": "fixture-simple_banner-shared-helper-pass",
+  "built_at": "2026-01-01T00:00:00.000Z",
+  "routes": [
+    "/"
+  ]
+}

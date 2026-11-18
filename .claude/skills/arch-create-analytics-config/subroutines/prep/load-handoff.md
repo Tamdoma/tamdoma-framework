@@ -137,6 +137,10 @@ FOR key in [territories.operating, territories.targeted, consent_scope.regions,
 
 IF privacy_context.clarity not in ["on", "off"]:
   HALT: MISSING_INPUT: [privacy_context_path] — record clarity must be "on" or "off", got "{privacy_context.clarity}"
+
+IF privacy_context.advertising is present AND privacy_context.advertising not in ["on", "off"]:
+  HALT: MISSING_INPUT: [privacy_context_path] — record advertising must be "on" or "off", got "{privacy_context.advertising}"
+  # absent advertising is valid (means off); only a present value is validated
 ```
 
 The record shape (see `kit/contracts.md`):
@@ -150,6 +154,7 @@ consent_scope:
   regions: [us|us_ca|eu|uk|br, ...]  # confirmed consent regions; [] = global/unknown, deny-first
 governing_law: "..."
 clarity: on | off
+advertising: on | off   # optional; absent means off
 source: "..."
 confirmed_by: "..."
 confirmed_at: "YYYY-MM-DD"
@@ -268,6 +273,7 @@ Returns extracted handoff data for use by subsequent subroutines:
 - [ ] `project_slug` present
 - [ ] `privacy_context_path` present; record file parses and carries all required keys
 - [ ] `privacy_context.clarity` is `on` or `off`
+- [ ] `privacy_context.advertising`, when present, is `on` or `off` (absent is valid)
 - [ ] `analytics_requirements` present OR null (will derive)
 - [ ] `log_path` present
 - [ ] `deliverable_dir` present

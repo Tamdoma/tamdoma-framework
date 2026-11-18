@@ -5,7 +5,8 @@
     "regions": [
       "us"
     ],
-    "required": true
+    "required": true,
+    "ad_signals": false
   },
   "clarity": true,
   "conflicts": [],

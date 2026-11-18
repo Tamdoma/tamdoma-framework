@@ -1,0 +1,3 @@
+// Local stub loader: installs gtag the same way the gate's eval checks it.
+window.dataLayer = window.dataLayer || [];
+window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };

@@ -386,8 +386,6 @@ Files created/modified:
 - [ ] No hardcoded GTM IDs in component
 - [ ] dataLayer initialized BEFORE GTM script loads
 - [ ] Consent Mode v2 initialized through `analytics/consent-lifecycle`
-- [ ] `default: granted` grants `analytics_storage` only
-- [ ] Deny-first modes include reachable grant wiring when consent is required
 - [ ] When `analytics.spa_mode` is true, SPA page view handler uses `astro:page-load` with `{ once: false }`; when false, GTM trigger covers loads plus `pageshow`-persisted restore push
 - [ ] Custom event handlers use event delegation
 - [ ] Layout imports and renders Analytics component in `<head>`
@@ -413,23 +411,9 @@ This implementation uses GTM as the container. GA4 is configured inside GTM, not
 
 ### Consent Mode v2
 
-Required for EU compliance. Consent defaults and opener wiring
-come from `analytics/consent-lifecycle`. When the config allows immediate
-tracking, only analytics storage is granted:
-- `analytics_storage`: GA4 cookies
-- `ad_storage`: Advertising cookies, denied unless a future schema field opts in
-- `ad_user_data`: User data for ads, denied unless a future schema field opts in
-- `ad_personalization`: Personalized ads, denied unless a future schema field opts in
-
-Grant consent when user accepts:
-```javascript
-gtag('consent', 'update', {
-  'analytics_storage': 'granted',
-  'ad_storage': 'denied',
-  'ad_user_data': 'denied',
-  'ad_personalization': 'denied'
-});
-```
+Required for EU compliance. `analytics/consent-lifecycle` owns the consent
+contract — defaults, offered scope, banner storage/restore rules, and CMP
+forwarding; this entry only embeds its output before the GTM loader.
 
 ### SPA Page View Tracking
 

@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+<head>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent', 'default', {
+  'analytics_storage': 'denied',
+  'ad_storage': 'denied',
+  'ad_user_data': 'denied',
+  'ad_personalization': 'denied'
+});
+function grantConsent() {
+  gtag('consent', 'update', {
+    'analytics_storage': 'granted',
+    'ad_storage': 'denied',
+    'ad_user_data': 'denied',
+    'ad_personalization': 'denied'
+  });
+}
+var KEY = 'analytics_consent';
+document.addEventListener('click', function (event) {
+  var target = event.target;
+  if (!(target instanceof Element)) return;
+  if (!target.closest('[data-consent-accept]')) return;
+  grantConsent();
+  localStorage.setItem(KEY, 'granted');
+});
+</script>
+</head>
+<body><button data-consent-accept>Accept</button></body>
+</html>

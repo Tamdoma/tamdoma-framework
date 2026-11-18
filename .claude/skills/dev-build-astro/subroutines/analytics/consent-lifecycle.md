@@ -111,6 +111,7 @@ tracking, public ID sink imports, layout injection, and GTM noscript behavior.
 - `privacy.consent.mode`: `none`, `external_cmp`, or `simple_banner`
 - `privacy.consent.default`: `granted` or `denied`
 - `privacy.consent.regions`: zero or more of `eu`, `uk`, `br`, `us_ca`, `us`
+- `privacy.consent.ad_signals`: optional boolean; `true` extends the offered scope to the three ad signals
 
 ## Process
 
@@ -135,7 +136,13 @@ opener. Do not emit `mode: none, default: granted`.
 
 ### 2. Map Consent Defaults
 
-`default: granted` grants analytics only:
+Read `privacy.consent.ad_signals` from the config. The offered scope is
+`["analytics_storage"]` when it is absent or false, and
+`["analytics_storage","ad_storage","ad_user_data","ad_personalization"]`
+when `ad_signals: true`.
+
+The default command always denies the three ad signals. `default: granted`
+grants analytics only:
 
 ```javascript
 gtag('consent', 'default', {
@@ -157,17 +164,17 @@ gtag('consent', 'default', {
 });
 ```
 
-Ad-signal opt-in is a follow-up schema expansion. Do not invent an ad-signal
-field, and do not grant `ad_storage`, `ad_user_data`, or `ad_personalization`
-from `default: granted`.
+Even with `ad_signals: true`, a `granted` default grants `analytics_storage`
+only; ad signals are granted solely through the `simple_banner` accept or
+`external_cmp` forwarding below.
 
 ### 3. Dispatch Mode Closure
 
 | Mode | Required closure |
 |---|---|
 | `none` | Emits only the configured default. Valid with `default: granted` only when consent is not required. `default: denied` with no opener is not a closed lifecycle. |
-| `simple_banner` | Emits deny-first default, visible accept/reject controls, consent persistence, and `gtag('consent', 'update', ...)` when the user accepts. The accept control carries `data-consent-accept`. |
-| `external_cmp` | Emits deny-first default and a bridge that listens on `window` for the CMP's `consent_update` CustomEvent, reads the Consent Mode keys from `event.detail`, and forwards them to `gtag('consent', 'update', ...)`. |
+| `simple_banner` | Emits deny-first default, visible accept/reject controls (`data-consent-accept` and `data-consent-reject`), consent persistence, and `gtag('consent', 'update', ...)` on choice. Accept queues an update granting every offered signal (all four when `ad_signals: true`, `analytics_storage` only otherwise); reject queues all denied. |
+| `external_cmp` | Emits deny-first default and a bridge that listens on `window` for the CMP's `consent_update` CustomEvent and forwards `event.detail` to `gtag('consent', 'update', ...)` as given — the CMP's decision applies whole, including ad signals when the CMP offers them. |
 
 The `script-execution` runtime gate depends on both closures on deny-first
 sites: it grants consent right after page load by clicking
@@ -175,6 +182,26 @@ sites: it grants consent right after page load by clicking
 `window.dispatchEvent(new CustomEvent('consent_update', {detail: {...}}))`
 with the Consent Mode keys on `external_cmp` sites, so a bridge attached to
 a different target or a missing accept marker fails the gate.
+
+#### simple_banner storage contract
+
+Store the choice in `localStorage` under the fixed key `analytics_consent` as
+JSON `{"scope":[<offered signal names>],"choice":"accept"|"reject"}` where
+`scope` is the offered scope at decision time. A legacy bare `'granted'` or
+`'denied'` value under the same key reads as an analytics-only-scope accept or
+reject.
+
+Restore on load:
+
+- Stored scope equals the offered scope → apply the stored choice, banner hidden.
+- Stored scope differs → stored reject keeps all-denied and shows the banner;
+  stored accept keeps only previously granted purposes still offered
+  (`analytics_storage` granted, ad purposes denied) and shows the banner.
+  Nothing is promoted to ad consent.
+- No stored value → show the banner.
+- Any stored or fresh choice hides the banner.
+
+"Banner showing" reads as the `[data-consent-accept]` element visible.
 
 The consent reopen control is a footer-rendered `<button type="button" data-consent-open>` (the footer `action` entry in `libraries/typed-nav-rendering.md`). `simple_banner` wiring reopens the banner on it; `external_cmp` wiring opens the CMP on it.
 
@@ -187,8 +214,8 @@ The provider route entries embed this contract in their `Analytics.astro` output
 - Keep provider-specific loading, SPA page views, custom event handling, public
   ID sink imports, layout injection, and GTM noscript fallback in the provider
   subroutine.
-- Use analytics-only grants in examples and banner/CMP updates unless a future
-  config field explicitly opts into ad signals.
+- Banner updates grant exactly the offered scope; the default command never
+  grants ad signals.
 
 ### 5. Verifier detection shape
 
@@ -209,9 +236,12 @@ Consent lifecycle instructions for the provider entries to embed in
 
 - [ ] Region requirement is resolved before default mapping
 - [ ] `regions: []` is treated as consent-required
-- [ ] `default: granted` grants `analytics_storage` only
+- [ ] `default: granted` grants `analytics_storage` only; the default command
+  always denies the three ad signals
 - [ ] `default: denied` denies all four Consent Mode v2 signals
-- [ ] `simple_banner` has reachable `gtag('consent', 'update', ...)` wiring
+- [ ] `simple_banner` has reachable `gtag('consent', 'update', ...)` wiring,
+  accept grants the offered scope, reject denies all, and the choice persists
+  under `analytics_consent` as `{"scope":[<offered>],"choice":...}`
 - [ ] `external_cmp` has a `consent_update` listener bridge
 - [ ] `mode: none, default: denied` is not emitted as a closed lifecycle
 
@@ -221,11 +251,10 @@ Consent lifecycle instructions for the provider entries to embed in
   reachable grant path
 - `HALT: CONSENT_DEFAULT_OVERGRANT` - Consent is required, but default is
   `granted`
-- `HALT: CONSENT_AD_SIGNAL_UNSUPPORTED` - A requested ad-signal grant has no
-  schema-backed opt-in field
 
 ## Notes
 
 `simple_banner` stays minimal: accept, reject, persistence, privacy-policy link,
-and update wiring. A polished banner component or theming system is outside this
-subroutine.
+and update wiring. `external_cmp` forwards the CMP decision as given; scope
+filtering is the CMP's job. A polished banner component or theming system is
+outside this subroutine.

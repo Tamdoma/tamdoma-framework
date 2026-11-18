@@ -41,6 +41,7 @@ interface ConsentOutcome {
   default: ConsentDefault;
   regions: string[];
   required: boolean;
+  ad_signals: boolean;
 }
 
 type Expected = { halt: string } | {
@@ -67,6 +68,7 @@ interface PrivacyContextRecord {
   consent_scope: { regions: string[] };
   governing_law: unknown;
   clarity: 'on' | 'off';
+  advertising?: 'on' | 'off';
   source: unknown;
   confirmed_by: unknown;
   confirmed_at: unknown;
@@ -76,15 +78,17 @@ const testDir: string = import.meta.dir;
 const fixtureRoot: string = join(testDir, 'fixtures', 'consent-jurisdiction');
 const analyzeRequirementsPath: string = join(testDir, '..', 'subroutines', 'prep', 'analyze-requirements.md');
 const clarityDecisionPath: string = join(testDir, '..', 'subroutines', 'decisions', 'clarity-decision.md');
+const analyticsConfigTemplatePath: string = join(testDir, '..', 'kit', 'templates', 'analytics-config.yaml.j2');
 
 const OPT_IN_REGIONS: string[] = ['eu', 'uk', 'br'];
 
 // analyze-requirements Step 0c recognized overlay keys (record-owned keys flagged).
 const RECOGNIZED_KEYS: string[] = [
   'providers.ga4', 'providers.gtm', 'providers.clarity', 'clarity.project_id',
-  'consent.required', 'consent.regions', 'consent.mode', 'container.type', 'events'
+  'consent.required', 'consent.regions', 'consent.mode', 'consent.ad_signals',
+  'container.type', 'events'
 ];
-const RECORD_OWNED_KEYS: string[] = ['consent.regions', 'providers.clarity'];
+const RECORD_OWNED_KEYS: string[] = ['consent.regions', 'providers.clarity', 'consent.ad_signals'];
 
 // load-handoff Step 5 required record keys.
 const RECORD_REQUIRED_KEYS: string[] = [
@@ -155,6 +159,7 @@ function loadRecord(caseDir: string): PrivacyContextRecord | { halt: 'MISSING_IN
   const regions: unknown = getPath(record, 'consent_scope.regions');
   if (!Array.isArray(regions)) return { halt: 'MISSING_INPUT' };
   if (record.clarity !== 'on' && record.clarity !== 'off') return { halt: 'MISSING_INPUT' };
+  if (record.advertising !== undefined && record.advertising !== 'on' && record.advertising !== 'off') return { halt: 'MISSING_INPUT' };
   return record as unknown as PrivacyContextRecord;
 }
 
@@ -170,7 +175,8 @@ function buildEffectiveRequirements(
       clarity: record.clarity === 'on'
     },
     consent: {
-      regions: record.consent_scope.regions
+      regions: record.consent_scope.regions,
+      ad_signals: record.advertising === 'on'
     },
     spa_mode: false
   };
@@ -222,10 +228,11 @@ function runMirror(caseDir: string): Actual {
   const hasOptInRegion: boolean = regions.some((region) => OPT_IN_REGIONS.includes(region));
   const regionsApplyToAll: boolean = regions.length === 0;
   const clarityRisk: boolean = providers.clarity === true;
+  const adSignalsRisk: boolean = consent.ad_signals === true;
   const adTagRisk: boolean = Boolean(requirements.ad_tags)
     || Object.entries(providers).some(([key, value]) => !['ga4', 'gtm', 'clarity'].includes(key) && Boolean(value));
   const required: boolean = Boolean(consent.required)
-    || regionsApplyToAll || hasOptInRegion || clarityRisk || adTagRisk;
+    || regionsApplyToAll || hasOptInRegion || clarityRisk || adSignalsRisk || adTagRisk;
 
   const explicitMode: unknown = consent.mode;
   let mode: ConsentMode;
@@ -244,7 +251,7 @@ function runMirror(caseDir: string): Actual {
   if (providers.ga4 === false) return { halt: 'INVALID_CONFIG' };
 
   return {
-    consent: { mode, default: consentDefault, regions, required },
+    consent: { mode, default: consentDefault, regions, required, ad_signals: consent.ad_signals === true },
     clarity: clarityEnabled,
     conflicts,
     providers: { ga4: providers.ga4, gtm: providers.gtm, clarity: providers.clarity },
@@ -264,9 +271,42 @@ function runCase(caseName: string): boolean {
   return false;
 }
 
+// Template render guard: a config rendered from analytics-config.yaml.j2 must
+// carry privacy.consent.ad_signals as a boolean. Placeholders are substituted
+// with plain scalars; the rendered document must stay parseable YAML.
+function checkTemplateRender(): boolean {
+  let template: string = readFileSync(analyticsConfigTemplatePath, 'utf8');
+  template = template.replace(/\{consent_ad_signals\}/g, 'true');
+  // Block placeholders own their own line; substitute indented values so the
+  // rendered document stays parseable.
+  template = template.replace(/\{goals_yaml\}/g, '  - goal_type: x');
+  template = template.replace(/\{csp_contributions_yaml\}/g, '    - x');
+  template = template.replace(/\{custom_events_yaml\}/g, '[]');
+  template = template.replace(/\{[a-z0-9_]+\}/g, 'x');
+  let rendered: unknown;
+  try {
+    rendered = yaml.load(template);
+  } catch (error) {
+    console.error('template-render: analytics-config.yaml.j2 renders unparseable YAML: ' + String(error));
+    return false;
+  }
+  const consent: unknown = (rendered as Record<string, unknown> | null)?.privacy
+    ? (rendered as Record<string, unknown>).privacy
+    : undefined;
+  const adSignals: unknown = (consent as Record<string, unknown> | undefined)?.consent !== undefined
+    ? (consent as Record<string, Record<string, unknown>>).consent.ad_signals
+    : undefined;
+  if (adSignals !== true) {
+    console.error('template-render: analytics-config.yaml.j2 does not render privacy.consent.ad_signals as a boolean');
+    return false;
+  }
+  console.log('[PASS] template-render (privacy.consent.ad_signals emitted as boolean)');
+  return true;
+}
+
 // Doc-marker guard: the record-based contract is documented and the prompt-era
 // machinery is gone.
-const REQUIRED_ANALYZE_MARKERS: string[] = ['privacy-context', 'consent_scope', 'HANDOFF_CONFLICT', 'RETIRED_INPUT'];
+const REQUIRED_ANALYZE_MARKERS: string[] = ['privacy-context', 'consent_scope', 'HANDOFF_CONFLICT', 'RETIRED_INPUT', 'ad_signals'];
 const FORBIDDEN_ANALYZE_MARKERS: string[] = [
   'AskUserQuestion',
   'info.md', 'audience.md', 'segments.md' // signals-inference sources removed with the prompt path
@@ -307,7 +347,13 @@ const CASES: string[] = [
   'missing-consent-scope',
   'goals-input-retired',
   'overlay-conflict-record-wins',
-  'overlay-false-kept'
+  'overlay-false-kept',
+  'record-advertising-on',
+  'record-advertising-off',
+  'record-advertising-absent',
+  'record-advertising-invalid',
+  'overlay-ad-signals-conflict',
+  'advertising-on-mode-none-invalid'
 ];
 
 let failures = 0;
@@ -315,6 +361,7 @@ for (const caseName of CASES) {
   if (!runCase(caseName)) failures += 1;
 }
 if (!checkDocMarkers()) failures += 1;
+if (!checkTemplateRender()) failures += 1;
 if (failures > 0) {
   console.error('consent-jurisdiction fixtures: ' + failures + ' failure(s)');
   process.exit(1);

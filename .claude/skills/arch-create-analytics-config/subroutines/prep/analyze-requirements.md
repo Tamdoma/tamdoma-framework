@@ -40,6 +40,9 @@ outputs:
   - key: consent.regions
     type: array
     description: "Regions requiring consent (record-confirmed)"
+  - key: consent.ad_signals
+    type: boolean
+    description: "Record-owned flag derived from the record's advertising (on → true); true makes consent required"
   - key: tracking.spa_mode
     type: boolean
     description: "Framework default (false); written by analytics/apply-config to the sink"
@@ -147,7 +150,7 @@ SET goals = derived_goals  # both paths: goals always derive from conversion.md
 The privacy-context record is the base. A supplied `analytics_requirements` is a
 presence-based overlay on recognized keys only; key presence wins, so explicit
 `false` and `[]` values survive. Record-owned keys (`consent.regions`,
-`providers.clarity`) cannot be overridden: a differing supplied value is logged
+`providers.clarity`, `consent.ad_signals`) cannot be overridden: a differing supplied value is logged
 as `HANDOFF_CONFLICT` and the record value wins — an intentional change amends
 the record, not the handoff.
 
@@ -160,7 +163,8 @@ SET analytics_requirements = {
     clarity: (privacy_context.clarity == "on")   # record authority, always boolean
   },
   consent: {
-    regions: privacy_context.consent_scope.regions  # record authority; explicit [] stays fail-closed
+    regions: privacy_context.consent_scope.regions,  # record authority; explicit [] stays fail-closed
+    ad_signals: (privacy_context.advertising == "on")  # record authority; absent advertising means off
   },
   spa_mode: false  # Framework default (MPA); analytics/apply-config writes the sink value
 }
@@ -170,12 +174,13 @@ SET conflicts = []
 IF an analytics_requirements overlay was supplied:
   overlay = supplied analytics_requirements
   SET recognized = [providers.ga4, providers.gtm, providers.clarity, clarity.project_id,
-                    consent.required, consent.regions, consent.mode, container.type, events]
+                    consent.required, consent.regions, consent.mode, consent.ad_signals,
+                    container.type, events]
   FOR each key present in overlay:
     IF key not in recognized:
       Log: "Unrecognized analytics_requirements key dropped: {key}"
       CONTINUE
-    IF key in [consent.regions, providers.clarity] AND overlay.{key} != analytics_requirements.{key}:
+    IF key in [consent.regions, providers.clarity, consent.ad_signals] AND overlay.{key} != analytics_requirements.{key}:
       Log: "HANDOFF_CONFLICT: {key}: handoff={overlay.{key}} record={analytics_requirements.{key}} (record wins)"
       ADD "HANDOFF_CONFLICT: {key}: handoff={overlay.{key}} record={analytics_requirements.{key}} (record wins)" to conflicts
       CONTINUE   # record value wins; do not apply
@@ -248,14 +253,17 @@ opt_in_regions = ["eu", "uk", "br"]
 has_opt_in_region = consent_regions contains any opt_in_regions
 regions_apply_to_all = consent_regions.length == 0
 clarity_risk = providers.clarity == true
+ad_signals_risk = analytics_requirements.consent?.ad_signals == true
 ad_tag_risk = analytics_requirements.ad_tags is truthy
             OR any providers key outside {ga4, gtm, clarity} is truthy
 consent_required = (analytics_requirements.consent?.required OR false)
                  OR regions_apply_to_all OR has_opt_in_region
-                 OR clarity_risk OR ad_tag_risk
+                 OR clarity_risk OR ad_signals_risk OR ad_tag_risk
 
 # Determine consent mode
 explicit_consent_mode = analytics_requirements.consent?.mode
+# ad_signals: true makes consent required, so mode "none" never carries
+# ad_signals: true — that combination reaches the INVALID_CONFIG halt below.
 IF consent_required AND explicit_consent_mode == "none":
   HALT: INVALID_CONFIG: consent mode "none" is not valid when opt-in or unknown/empty regions apply. Choose "simple_banner" or "external_cmp".
 ELSE IF consent_required AND explicit_consent_mode == "external_cmp":
@@ -369,6 +377,7 @@ consent:
   mode: {consent_mode}
   default: {consent_default}
   regions: {consent_regions}
+  ad_signals: {consent_ad_signals}
 
 tracking:
   spa_mode: {spa_mode}
@@ -396,6 +405,7 @@ Returns normalized configuration object:
 | `consent.mode` | enum | none/external_cmp/simple_banner |
 | `consent.default` | enum | "denied" when consent is required, "granted" only for confirmed opt-out-only/no-consent-required analytics |
 | `consent.regions` | array | Regions requiring consent (record-confirmed) |
+| `consent.ad_signals` | boolean | Record-owned flag from the record's `advertising` (on → true); true makes consent required |
 | `tracking.spa_mode` | boolean | Framework default false; written by analytics/apply-config |
 | `tracking.spa_event` | string | Event name for SPA nav |
 | `tracking.custom_events` | array | Custom events to track |
@@ -422,7 +432,7 @@ Returns normalized configuration object:
 - [ ] Explicit `regions: []` stays consent-required and deny-first
 - [ ] Opt-out-only no-banner analytics uses `default: granted`
 - [ ] Overlay applied by key presence (explicit `false`/`[]` kept; unrecognized keys dropped)
-- [ ] Record-owned keys (`consent.regions`, `providers.clarity`) emit `HANDOFF_CONFLICT` on differing supplied values and keep the record value
+- [ ] Record-owned keys (`consent.regions`, `providers.clarity`, `consent.ad_signals`) emit `HANDOFF_CONFLICT` on differing supplied values and keep the record value
 - [ ] `inputs-derived.json` written on both supplied and derived paths with `privacy_context_path` and `conflicts[]`
 - [ ] Clarity + GTM compatibility checked
 - [ ] E-commerce detection complete

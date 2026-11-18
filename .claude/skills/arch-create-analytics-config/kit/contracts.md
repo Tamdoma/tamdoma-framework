@@ -104,8 +104,24 @@ Goals always derive from `/.spec/shared/business/goals/conversion.md`. The priva
 
 1. Skill must read goals from `/.spec/shared/business/goals/conversion.md`
 2. Skill must map plain-English goals to structured `goals[]` (see Goal Parsing Contract)
-3. Skill must load the privacy-context record (missing/unparseable/incomplete `HALT: MISSING_INPUT: [privacy_context_path]`)
-4. The effective `analytics_requirements` is the record-derived base (`consent.regions` ← `consent_scope.regions`, `providers.clarity` ← `clarity`) overlaid by any supplied requirements on recognized keys only
+3. Skill must load the privacy-context record (missing/unparseable/incomplete `HALT: MISSING_INPUT: [privacy_context_path]`). Record shape:
+
+   ```yaml
+   territories:
+     operating: [...]
+     targeted: [...]
+   legal_jurisdiction: "..."   # optional
+   consent_scope:
+     regions: [us|us_ca|eu|uk|br, ...]
+   governing_law: "..."
+   clarity: on | off
+   advertising: on | off   # optional; absent means off. A present value outside on/off halts MISSING_INPUT.
+   source: "..."
+   confirmed_by: "..."
+   confirmed_at: "YYYY-MM-DD"
+   ```
+
+4. The effective `analytics_requirements` is the record-derived base (`consent.regions` ← `consent_scope.regions`, `providers.clarity` ← `clarity`, `consent.ad_signals` ← `advertising == "on"`) overlaid by any supplied requirements on recognized keys only
 5. Skill must write `inputs-derived.json` for audit on every path (supplied and derived)
 6. A supplied value differing from a record-owned key is logged `HANDOFF_CONFLICT` and the record value wins
 
@@ -166,6 +182,7 @@ analytics_requirements:
   consent:
     required: true|false
     regions: [eu, us_ca]  # record-owned; a differing value is a HANDOFF_CONFLICT, record wins
+    ad_signals: true|false  # record-owned (from the record's advertising); a differing value is a HANDOFF_CONFLICT, record wins
     mode: none|external_cmp|simple_banner
   container:
     type: gtm|ga4-direct

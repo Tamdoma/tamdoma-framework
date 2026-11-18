@@ -180,9 +180,7 @@ After the provider and consent route entries have run, verify:
 - [ ] Sink contains `gtm_container_id` xor `ga4_measurement_id`, plus `spa_mode` (`false` default)
 - [ ] Component imported in layout(s)
 - [ ] dataLayer initialized BEFORE tracking scripts
-- [ ] Consent Mode v2 default follows `privacy.consent.default`
-- [ ] `default: granted` grants `analytics_storage` only; ad signals remain `denied`
-- [ ] `default: denied` has a reachable grant path for `simple_banner` or `external_cmp`
+- [ ] Consent Mode v2 lifecycle emitted per `analytics/consent-lifecycle`
 - [ ] When `spa_mode` is true, SPA page view handler present using `astro:page-load` (`true` path only)
 - [ ] When `spa_mode` is true, handler uses `{ once: false }` for repeated navigation
 - [ ] Custom event handlers use event delegation
@@ -293,24 +291,9 @@ Want flexibility to add marketing pixels later?
 
 ### Consent Mode v2 Requirements
 
-Consent Mode v2 is required for EU users. Consent lifecycle is
-owned by `analytics/consent-lifecycle` and driven by
-`privacy.consent.mode`, `privacy.consent.default`, and
-`privacy.consent.regions`.
-
-```javascript
-gtag('consent', 'default', {
-  'analytics_storage': 'granted',
-  'ad_storage': 'denied',
-  'ad_user_data': 'denied',
-  'ad_personalization': 'denied'
-});
-```
-
-The config's `privacy.consent.mode` determines how consent is managed:
-- `none` - No consent banner; valid only when the region gate says consent is not required
-- `external_cmp` - External CMP (Cookiebot, OneTrust) handles consent through a listener bridge
-- `simple_banner` - Basic consent banner with accept/reject, persistence, and update wiring
+Consent Mode v2 is required for EU users. `analytics/consent-lifecycle` owns
+the consent contract — mode dispatch, defaults, offered scope, banner
+storage/restore rules, and CMP forwarding — driven by `privacy.consent.*`.
 
 ## References
 

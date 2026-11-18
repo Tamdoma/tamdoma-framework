@@ -121,6 +121,14 @@ privacy:
         enum: [eu, us_ca, uk, br, us]  # Supported regulatory regions
       required: true
       description: "Regions where the consent rule applies; sourced from the privacy-context record consent_scope.regions (empty = apply to all, treated as consent-required); [us] is valid only as a record-confirmed US-only audience"
+    ad_signals:
+      type: boolean
+      default: false
+      description: |
+        Advertising data signals flag; record-owned, derived from the privacy-context
+        record's advertising (on → true, absent/off → false). true means the analytics
+        setup uses advertising signals and requires deny-first consent, so it never
+        combines with mode: none.
 
 # Tracking configuration
 tracking:
@@ -244,6 +252,7 @@ example:
       mode: none
       default: granted
       regions: [us]
+      ad_signals: false  # mode: none never carries ad_signals: true
 
   tracking:
     page_views:
