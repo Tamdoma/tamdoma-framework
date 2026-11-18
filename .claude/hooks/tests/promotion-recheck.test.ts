@@ -1234,7 +1234,7 @@ test('B-F1 acceptance and its command stay bound to the original dispatch attemp
   const repeated: ReturnType<typeof runAccept> = runAccept(f, ['--report', 'old-report.json', '--answers', 'answers.txt']);
   expect(repeated.status, repeated.stderr).toBe(0);
   const repeatedSummary: { recheck_command: string } = JSON.parse(repeated.stdout);
-  expect(repeatedSummary.recheck_command).toBe(first.recheck_command);
+  expect(first.recheck_command).toBe(repeatedSummary.recheck_command);
   const oldReplay: ReturnType<typeof spawnSync> = runPrintedCommand(f, repeatedSummary.recheck_command);
   expect(oldReplay.status).toBe(1);
   expect(f.phase()).toBe('promote');
