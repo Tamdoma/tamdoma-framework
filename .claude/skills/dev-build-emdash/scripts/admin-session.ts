@@ -20,6 +20,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { FRAMEWORK_DEFAULT_SECRET_NAMES } from "../../_shared/libraries/secret-env";
 
 type Page = import("@playwright/test").Page;
 type BrowserContext = import("@playwright/test").BrowserContext;
@@ -342,9 +343,9 @@ export async function openAdminSession(
   opts?: { clientEnvPath?: string },
 ): Promise<BrowserContext> {
   const envPath: string = opts?.clientEnvPath ?? defaultClientEnvPath();
-  const savedRaw: string | null = readEnvValue(envPath, "EMDASH_ADMIN_PASSKEY");
+  const savedRaw: string | null = readEnvValue(envPath, FRAMEWORK_DEFAULT_SECRET_NAMES.emdashAdminPasskey);
   if (savedRaw === null || savedRaw === "") {
-    throw new CodedError("LAUNCH_CLAIM_REFUSED", "openAdminSession: missing EMDASH_ADMIN_PASSKEY");
+    throw new CodedError("LAUNCH_CLAIM_REFUSED", `openAdminSession: missing ${FRAMEWORK_DEFAULT_SECRET_NAMES.emdashAdminPasskey}`);
   }
   const saved: SavedCredential = parseSavedCredential(savedRaw);
   const base: string = siteUrl.replace(/\/+$/, "");
@@ -406,7 +407,7 @@ export async function openAdminSession(
       throw new CodedError("LAUNCH_CLAIM_REFUSED", "openAdminSession: passkey-export found no credentials");
     }
     const fresh = exported.credentials[0] as SavedCredential;
-    await upsertEnvValues(envPath, { EMDASH_ADMIN_PASSKEY: JSON.stringify(fresh) });
+    await upsertEnvValues(envPath, { [FRAMEWORK_DEFAULT_SECRET_NAMES.emdashAdminPasskey]: JSON.stringify(fresh) });
     return ctx;
   } catch (error: unknown) {
     await browser.close();

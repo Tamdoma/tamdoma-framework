@@ -15,6 +15,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { FRAMEWORK_DEFAULT_SECRET_NAMES } from "../../_shared/libraries/secret-env";
 import { ceremonyCreate, ceremonyGet } from "./admin-session";
 
 type Page = import("@playwright/test").Page;
@@ -285,7 +286,7 @@ export async function claimSetup(
 
     await upsertEnvValues(opts.clientEnvPath, {
       EMDASH_TOKEN: token,
-      EMDASH_ADMIN_PASSKEY: JSON.stringify(savedCredential),
+      [FRAMEWORK_DEFAULT_SECRET_NAMES.emdashAdminPasskey]: JSON.stringify(savedCredential),
     });
     return { token, adminId };
   } finally {
