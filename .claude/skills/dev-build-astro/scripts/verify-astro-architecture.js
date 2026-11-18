@@ -1183,17 +1183,26 @@ function main() {
   const offerSlug = offerIdx >= 0 ? args[offerIdx + 1] : null;
   const strict = args.includes('--strict');
   const skipRenderReportCheck = args.includes('--skip-render-report-check');
+  // Built-output evidence is required only under --strict. Without a
+  // --dist-root flag at all (pre-page mode), the dist assertion and the two
+  // dist-dependent checks (21, 29) skip with counted [SKIP] lines.
+  let distRoot = null;
+  let skips = 0;
   const distRootArg = parseDistRoot(args);
-  if (distRootArg.error) {
+  if (!strict && distRootArg.error && distRootArg.error.code === 'DIST_ROOT_MISSING' && !args.includes('--dist-root')) {
+    console.log('[SKIP] no --dist-root supplied — dist assertion not run');
+    skips++;
+  } else if (distRootArg.error) {
     console.error(distRootArg.error.code + ': ' + distRootArg.error.message);
     return 1;
+  } else {
+    const distRootAssert = assertDistRoot(projectPath, distRootArg.distRoot);
+    if (distRootAssert.error) {
+      console.error(distRootAssert.error.code + ': ' + distRootAssert.error.message);
+      return 1;
+    }
+    distRoot = distRootAssert.distRoot;
   }
-  const distRootAssert = assertDistRoot(projectPath, distRootArg.distRoot);
-  if (distRootAssert.error) {
-    console.error(distRootAssert.error.code + ': ' + distRootAssert.error.message);
-    return 1;
-  }
-  const distRoot = distRootAssert.distRoot;
 
   console.log('================================================================');
   console.log('       ASTRO ARCHITECTURE COMPLIANCE VERIFICATION');
@@ -1487,8 +1496,11 @@ function main() {
 
   // Check 21: Font delivery evidence in built output (BLOCKING)
   console.log('--- Check 21: Font Delivery Evidence in Built Output ---');
-  const fontDeliveryCheck = checkFontDeliveryEvidence(projectPath, distRoot, { offerSlug });
-  if (!fontDeliveryCheck.ok) {
+  const fontDeliveryCheck = distRoot === null ? null : checkFontDeliveryEvidence(projectPath, distRoot, { offerSlug });
+  if (fontDeliveryCheck === null) {
+    console.log('[SKIP] no --dist-root supplied — built-output font evidence not checked');
+    skips++;
+  } else if (!fontDeliveryCheck.ok) {
     console.log(`[FAIL] ${fontDeliveryCheck.message}`);
     failures++;
   } else {
@@ -1558,8 +1570,11 @@ function main() {
 
   // Check 29: Same-site raster URLs in built HTML (BLOCKING)
   console.log('--- Check 29: Same-Site Raster URLs in Built HTML ---');
-  const rasterCheck = checkRasterImages(projectPath, distRoot, { offerSlug });
-  if (!rasterCheck.ok) {
+  const rasterCheck = distRoot === null ? null : checkRasterImages(projectPath, distRoot, { offerSlug });
+  if (rasterCheck === null) {
+    console.log('[SKIP] no --dist-root supplied — built-output raster evidence not checked');
+    skips++;
+  } else if (!rasterCheck.ok) {
     console.log(`[FAIL] ${rasterCheck.message}`);
     for (const v of rasterCheck.files) {
       console.log(`   - ${v.file}:${v.line} - ${v.detail}`);
@@ -1602,6 +1617,9 @@ function main() {
     console.log(`\n[PASSED] Architecture verification passed`);
     if (warnings > 0) {
       console.log(`   ${warnings} warning(s) (non-blocking)`);
+    }
+    if (skips > 0) {
+      console.log(`   ${skips} check(s) skipped (no --dist-root)`);
     }
     console.log('   Component-first architecture compliant.');
     return 0;
