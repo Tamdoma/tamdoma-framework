@@ -579,7 +579,8 @@ describe("service-page-coverage inventory rule", () => {
     expect(pack.page_inventory?.pages.length).toBe(425);
     const packRel = relative(root, packDir).replaceAll("\\", "/");
     const { runRoot, manifestPath } = makeRun({
-      site: ROBERT_SITE,
+      // The script's provenance.target_host is the manifest host.
+      site: "page-inventory.ref.test",
       root,
       taxonomy: cluster_taxonomy,
       serviceTokens: service_tokens,

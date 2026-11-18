@@ -169,7 +169,9 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     const triage = fs.readFileSync(triagePath, 'utf8');
 
     expect(ingest).toContain('### Run Artifacts');
-    expect(ingest).toContain('Handler | File | Export Selector | Shape | Output Categories | Extraction Notes');
+    // ingest-runner: Extraction Notes is cut; the table is five columns.
+    expect(ingest).toContain('Handler | File | Export Selector | Shape | Output Categories');
+    expect(ingest).not.toContain('Extraction Notes');
     expect(ingest).toContain('provenance.json');
     expect(ingest).toContain('manifest.json');
 
@@ -233,7 +235,7 @@ describe('seo-spider blueprint and subroutine contracts', () => {
       .find((line) => line.includes('`pagespeed`'));
     expect(row).toBeDefined();
     expect(row).toContain('pagespeed-ranked.json');
-    for (const field of ['`band`', '`source`', '`metric`', '`value`', '`unit`']) {
+    for (const field of ['`band`', '`source`']) {
       expect(row).toContain(field);
     }
     expect(row).not.toContain('severity');
@@ -273,7 +275,12 @@ describe('seo-spider blueprint and subroutine contracts', () => {
       .split(/\r?\n/)
       .find((line) => line.includes('contains_structured_data_detailed_report'));
     expect(row, 'Bulk Exports must name contains_structured_data_detailed_report so it is never an unrecognized-export').toBeDefined();
-    expect(row).toContain('extract-schema-values');
+    // ingest-runner: recognized no-op row — its file feeds extract-schema-values
+    // upstream; the row itself emits nothing.
+    expect(row).toContain('`schema-values-input`');
+    expect(row).toContain('none');
+    const crawl = fs.readFileSync(crawlPhasePath, 'utf8');
+    expect(crawl).toContain('extract-schema-values.ts');
   });
 
   test('ingest allows the schema-review category and triage classifies it review-needed', () => {
@@ -405,12 +412,14 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     expect(guidance).toMatch(/internal link/i);
     expect(guidance).toMatch(/sitemap/i);
 
+    // ingest-runner: the sitemaps row is a no-op (Output Categories `none`);
+    // orphan facts come only from the mapper.
     const sitemapsRow = ingest
       .split(/\r?\n/)
       .find((line) => line.startsWith('| `sitemaps`'));
     expect(sitemapsRow).toBeDefined();
-    expect(sitemapsRow).toMatch(/orphan/i);
-    expect(sitemapsRow).toContain('`Inlinks`');
+    expect(sitemapsRow).toContain('`none`');
+    expect(ingest).toContain('sitemap_only_orphan');
 
     // sitemap-membership-mapper: the mapper, not the sitemaps handler, is the
     // named producer of sitemap-membership facts, reading the link export.

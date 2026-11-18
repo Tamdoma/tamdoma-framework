@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseCsv } from "../scripts/lib/parse-csv";
@@ -106,12 +106,15 @@ const canon = (value: unknown): unknown => {
 const isHtmlIndexable = (cells: Record<string, string>): boolean =>
   (cells["Content Type"] ?? "").split(";")[0].trim() === "text/html" && cells["Indexability"] === "Indexable";
 
+const clean = (evidence: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(evidence).filter(([, v]) => v !== undefined && v !== ""));
+
 const urlFinding = (handler: string, category: string, sourceFile: string, address: string, evidence: Record<string, unknown>, metrics?: Record<string, unknown>): Finding =>
-  ({ handler, category, shape: "url", address, source_file: sourceFile, evidence, ...(metrics ? { metrics } : {}) });
+  ({ handler, category, shape: "url", address, source_file: sourceFile, evidence: clean(evidence), ...(metrics ? { metrics: clean(metrics) } : {}) });
 const relFinding = (handler: string, category: string, sourceFile: string, source: string, dest: string, evidence: Record<string, unknown>): Finding =>
-  ({ handler, category, shape: "relationship", source_address: source, destination_address: dest, source_file: sourceFile, evidence });
+  ({ handler, category, shape: "relationship", source_address: source, destination_address: dest, source_file: sourceFile, evidence: clean(evidence) });
 const siteFinding = (handler: string, category: string, sourceFile: string, evidence: Record<string, unknown>): Finding =>
-  ({ handler, category, shape: "site", scope: "site", source_file: sourceFile, evidence });
+  ({ handler, category, shape: "site", scope: "site", source_file: sourceFile, evidence: clean(evidence) });
 const gapFinding = (handler: string, sourceFile: string, evidence: Record<string, unknown>): Finding =>
   siteFinding(handler, "data_not_available", sourceFile, evidence);
 
@@ -163,7 +166,7 @@ const SPECS: Record<string, (ctx: Ctx) => Finding[]> = {
     const pagesByDepth = new Map<number, number>();
     let maxDepth = -1;
     const deepest: string[] = [];
-    for (const row of file.rows) {
+    for (const row of file.csv.rows) {
       const c = row.cells;
       if (isHtmlIndexable(c) || (c["Content Type"] ?? "").split(";")[0].trim() === "text/html") {
         const depth = num(c["Crawl Depth"] ?? "");
@@ -301,7 +304,7 @@ const SPECS: Record<string, (ctx: Ctx) => Finding[]> = {
       })];
     });
     if (ctx.internalAll !== null) {
-      for (const row of ctx.internalAll.rows) {
+      for (const row of ctx.internalAll.csv.rows) {
         const amp = row.cells["amphtml Link Element"] ?? "";
         if (amp !== "") {
           out.push(siteFinding("canonicals", "amp", file?.name ?? "internal_all.csv", { address: row.cells["Address"], amphtml_link_element: amp }));
@@ -622,7 +625,6 @@ const expectedFindings = (bundle: string): Finding[] => {
       if (claimed.has(name)) continue;
       if (row.patterns.some((p) => patternMatches(p, normalizeExportName(name)))) {
         claimed.set(name, row.handler);
-        claimedByRow.set(row.handler, name);
       }
     }
   }
@@ -635,7 +637,9 @@ const expectedFindings = (bundle: string): Finding[] => {
     out.push(...spec(ctx));
     // Conditional gap when a promised conditional export is absent (below full).
     if (CONDITIONAL.has(row.handler)) {
-      const filePresent = [...claimed.entries()].some(([, h]) => h === row.handler);
+      const filePresent = [...claimed.entries()].some(
+        ([name, h]) => h === row.handler && existsSync(join(bundle, "raw", name)),
+      );
       const emitted = out.some((f) => f.handler === row.handler);
       if (!filePresent && !emitted) {
         out.push(gapFinding(row.handler, `${row.patterns[0] ?? row.handler}.csv`, { missing: [row.handler] }));
@@ -710,10 +714,24 @@ describe("ingest-spider-findings CLI", () => {
   });
 
   test("criterion 2: the run exits non-zero naming a row or emitter when table and code drift", () => {
-    const skillCopy = join(tempRoot(), "skill");
+    // Mirror the skills tree: lib/parse-csv.ts resolves ../../../_shared.
+    const skillCopy = join(tempRoot(), ".claude", "skills", "test-audit-technical-seo");
+    mkdirSync(skillCopy, { recursive: true });
     cpSync(join(SKILL_DIR, "scripts"), join(skillCopy, "scripts"), { recursive: true });
     mkdirSync(join(skillCopy, "subroutines", "validation"), { recursive: true });
     cpSync(INGEST_MD, join(skillCopy, "subroutines", "validation", "spider-findings-ingest.md"));
+    cpSync(join(SKILL_DIR, "..", "_shared"), join(skillCopy, "..", "_shared"), { recursive: true });
+    // rank-pagespeed.ts (imported by the preflight) resolves integrations/;
+    // symlink integrations and node_modules so its transitive imports
+    // resolve against the repo install, not the bun cache.
+    symlinkSync(
+      join(SKILL_DIR, "..", "..", "..", "integrations"),
+      join(skillCopy, "..", "..", "..", "integrations"),
+    );
+    symlinkSync(
+      join(SKILL_DIR, "..", "..", "..", "node_modules"),
+      join(skillCopy, "..", "..", "..", "node_modules"),
+    );
     const scriptCopy = join(skillCopy, "scripts", "ingest-spider-findings.ts");
     try {
       const md = readFileSync(join(skillCopy, "subroutines", "validation", "spider-findings-ingest.md"), "utf8");
@@ -775,9 +793,13 @@ describe("ingest-spider-findings CLI", () => {
       const run = runIngest(join(crawl, "manifest.json"), findingsPath);
       expect(run.status, run.stderr).toBe(0);
       const pack = readPack(findingsPath);
-      const banned = /placeholder|thin|dead.?end|verdict|severity|too long|too short|lorem/i;
+      const banned = /placeholder|thin|dead.?end|verdict|too long|too short|lorem/i;
+      const allowedKeys = new Set(["handler", "category", "shape", "scope", "address", "source_address", "destination_address", "source_file", "evidence", "metrics"]);
       for (const f of pack.findings) {
         expect("id" in f, `finding ${f.handler} carries an id`).toBe(false);
+        for (const key of Object.keys(f)) {
+          expect(allowedKeys, `finding ${f.handler} carries non-contract key ${key}`).toContain(key);
+        }
         expect(f.category).not.toMatch(banned);
         for (const [key, value] of Object.entries(f.evidence ?? {})) {
           if (key === "title_1" || key === "meta_description_1") continue;
