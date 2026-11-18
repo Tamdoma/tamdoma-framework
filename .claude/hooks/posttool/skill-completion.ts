@@ -325,28 +325,17 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
           ? { code: 'LOG_RESIDUE', field: 'coverage', evidence: 'residue coverage in log: ' + logPath, detail: 'residue coverage in log: ' + logPath + ': ' + facts.coverage.obligations.join(', ') }
           : null;
       try {
-        recordLeftoverProblems(logPath, facts, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', { dispatchKey: dispatch?.window_key ?? null, handoff, handoffPath: argsPath });
-      } catch (error) {
-        emit('WARN', 'triage-record', `Leftover triage record failed: ${(error as Error).message}`, { skill: skillName });
-      }
-      if (logFailure?.code === 'LOG_RESIDUE' && facts.coverage.kind === 'residue' && facts.coverage.obligations.length > 0) {
-        // Leftover problems for this attempt are already recorded above; the
-        // residue is excused only while every obligation the log named is
-        // covered by a live accepted-current problem attributed to it.
-        const residueProblems = readTriageProblems();
-        const residueState = readHookState(true);
-        const residueFresh = readResidueFreshness();
-        residueExcused = facts.coverage.obligations.every((obligation) =>
-          residueProblems.some((problem) => {
-            if (problem.kind !== 'leftover' || problem.retired_at !== undefined
-              || problem.obligation !== obligation
-              || normalizeRepoRelative(problem.location) !== normalizeRepoRelative(logPath)
-              || (problem.dispatch ?? null) !== (dispatch?.window_key ?? null)) {
-              return false;
-            }
+        const residueProblems: TriageProblem[] = recordLeftoverProblems(logPath, facts, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', { dispatchKey: dispatch?.window_key ?? null, handoff, handoffPath: argsPath });
+        if (logFailure?.code === 'LOG_RESIDUE') {
+          const residueState = readHookState(true);
+          const residueFresh = readResidueFreshness();
+          residueExcused = residueProblems.length > 0 && residueProblems.every((problem) => {
             const disposition = residueDisposition(residueState, problem.problem_id, residueFresh);
             return disposition.status === 'accepted' && disposition.current;
-          }));
+          });
+        }
+      } catch (error) {
+        emit('WARN', 'triage-record', `Leftover triage record failed: ${(error as Error).message}`, { skill: skillName });
       }
     } catch (e) {
       if (!(e instanceof UnresolvedLogFacts)) {
@@ -568,7 +557,7 @@ function recordUnattributedFailureProblem(dispatch: SkillDispatch | null, eviden
  * evidence, so the log bytes are the evidence revision. Never claims
  * harmlessness: worker prose is the problem statement, not proof.
  */
-export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: string, extra?: { dispatchKey: string | null; handoff: ParsedHandoff | null; handoffPath: string | null }): void {
+export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: string, extra?: { dispatchKey: string | null; handoff: ParsedHandoff | null; handoffPath: string | null }): TriageProblem[] {
   let evidenceRevision: string;
   try {
     evidenceRevision = crypto.createHash('sha256').update(fs.readFileSync(resolveRepoPathField(logPath))).digest('hex');
@@ -595,7 +584,7 @@ export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: 
   ];
   if (leftovers.length === 0) {
     clearLogLeftovers(logPath);
-    return;
+    return [];
   }
   const ctx = extra === undefined ? null : problemRecordContext(extra.handoff, extra.handoffPath, extra.dispatchKey);
   const problems = buildTriageProblems({ leftovers, gateFindings: [], unrunChecks: [], hardBreaks: [] }, { phase });
@@ -608,6 +597,7 @@ export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: 
     }
   }
   saveTriageProblems(problems);
+  return problems;
 }
 
 const SKIP_REASON_MAX = 300;
