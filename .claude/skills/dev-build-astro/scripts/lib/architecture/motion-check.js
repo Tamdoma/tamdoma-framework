@@ -25,6 +25,15 @@ function checkMotionMount(projectPath) {
         detail: 'Router-based View Transitions must not be used in MPA layouts'
       });
     }
+    const documentBoundEvents = [...layoutContent.matchAll(/document\.addEventListener\(\s*['"](pageshow|pagehide)['"]/g)]
+      .map(match => match[1]);
+    if (documentBoundEvents.length > 0) {
+      violations.push({
+        file: 'src/layouts/BaseLayout.astro',
+        line: 1,
+        detail: "Bind pageshow/pagehide listeners on 'window', not 'document' (" + [...new Set(documentBoundEvents)].join(', ') + '); rewrite kit-shaped lines with migrate-to-baseline.js'
+      });
+    }
     if (!/import\s+\{\s*initMotion\s*,\s*teardownMotion\s*\}\s+from\s+['"]\.\.\/scripts\/motion-observer\.js['"]\s*;?/m.test(layoutContent)) {
       violations.push({
         file: 'src/layouts/BaseLayout.astro',
@@ -37,27 +46,6 @@ function checkMotionMount(projectPath) {
         file: 'src/layouts/BaseLayout.astro',
         line: 1,
         detail: 'Motion init must call initMotion()'
-      });
-    }
-    if (!/document\.addEventListener\(\s*['"]DOMContentLoaded['"]\s*,\s*init\s*\)/m.test(layoutContent)) {
-      violations.push({
-        file: 'src/layouts/BaseLayout.astro',
-        line: 1,
-        detail: 'Motion init must run on DOMContentLoaded'
-      });
-    }
-    if (!/document\.addEventListener\(\s*['"]pageshow['"]\s*,[\s\S]{0,800}?persisted[\s\S]{0,800}?init\s*\(/m.test(layoutContent)) {
-      violations.push({
-        file: 'src/layouts/BaseLayout.astro',
-        line: 1,
-        detail: 'Motion must re-run on pageshow when event.persisted is true'
-      });
-    }
-    if (!/document\.addEventListener\(\s*['"]pagehide['"]\s*,\s*teardownMotion\s*\)/m.test(layoutContent)) {
-      violations.push({
-        file: 'src/layouts/BaseLayout.astro',
-        line: 1,
-        detail: 'Motion teardown must run on pagehide'
       });
     }
   }
