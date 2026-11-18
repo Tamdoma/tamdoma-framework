@@ -11,7 +11,8 @@
  *   origins, no csp_hints, no headers key). Absent recording ->
  *   MISSING_PREREQ failure.
  * - stages 2+3 run the real write-policy.ts CLI over fixtures/csp-spine/inputs
- *   (analytics on and analytics off) and assert the compiled policy surface.
+ *   (analytics on and analytics off) and assert the compiled policy surface
+ *   plus the owned region shape (markers, /* block, /_assets/* rule).
  * - stage 4 runs 'bun run build' in the fresh-root fixture site (deps
  *   installed once per run by createFixtureRoot) after writing public/_headers +
  *   csp-policy.json via write-policy.ts; .build-origin.json must record the
@@ -442,7 +443,13 @@ describe('stages 2-3: contributions compile to a production policy', () => {
       ]) {
         expect(csp).toContain(origin);
       }
-      expect(run.headersText.startsWith('/*\n')).toBe(true);
+      // Region property (headers-cache-region lock 4a): the writer's rules
+      // live inside the marked region, so the file opens with the begin
+      // marker before the /* block and ends the region with the end marker
+      // after the /_assets/* immutable rule.
+      expect(run.headersText.startsWith('# tamdoma:headers:begin\n/*\n')).toBe(true);
+      expect(run.headersText).toContain('/_assets/*\n  Cache-Control: public, max-age=31536000, immutable');
+      expect(run.headersText).toContain('# tamdoma:headers:end');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -519,8 +526,9 @@ function runFreshnessScenario(freshForms: string): { embedDir: string } {
 }
 
 // ---------------------------------------------------------------------------
-// Stage 4 (real build): policy written pre-build lands in dist/_headers and
-// the .build-origin.json csp block; a changed contribution changes the sha.
+// Stage 4 (real build): the policy region written pre-build lands in
+// dist/_headers and the .build-origin.json csp block; a changed contribution
+// changes the sha.
 // ---------------------------------------------------------------------------
 describe('stage 4: fixture astro build ships the written policy', () => {
   test('dist/_headers is byte-equal to the written file and build identity records the csp block', () => {

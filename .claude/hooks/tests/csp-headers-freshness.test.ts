@@ -1,16 +1,15 @@
 /**
- * csp-headers-freshness test (headers-single-writer criterion 3)
+ * csp-headers-freshness test (headers-cache-region criterion 4)
  *
- * The post-build gate compares the whole shipped _headers, not only the CSP
- * record: verify-csp-freshness.ts renders the expected _headers from the
- * current inputs with the writer's own render and compares it with
- * <dist_root>/_headers.
+ * The post-build gate compares the marked region of the shipped _headers,
+ * not the whole file: verify-csp-freshness.ts renders the expected region
+ * from the current inputs with the writer's own render and compares it with
+ * the region in <dist_root>/_headers.
  *
- * - a dist whose _headers equals the writer's current render passes
+ * - a dist whose _headers region equals the writer's current render passes
  * - a missing <dist_root>/_headers exits 1 with HEADERS_STALE reason=missing
- * - a drifted _headers exits 1 with HEADERS_STALE reason=drift, including a
- *   drift only in a non-CSP line (security.headers override recorded
- *   post-build)
+ * - a changed line inside the region exits 1 with HEADERS_STALE
+ * - a noncolliding change to a kept foreign rule (an /images/* value) passes
  * - a site with no CSP inputs and no recorded csp block still fails
  *   HEADERS_STALE when the shipped file is missing, and passes when present
  *
@@ -80,7 +79,7 @@ function runVerify(args: string[]): { status: number; stderr: string } {
   return { status: run.status ?? -1, stderr: run.stderr };
 }
 
-describe('verify-csp-freshness whole-file compare', () => {
+describe('verify-csp-freshness region compare', () => {
   test('passes on the shipped render, fails HEADERS_STALE reason=missing when dist/_headers is absent', () => {
     const { project, header, sha, verifyArgs } = writeProject(true);
     shipRendered(project, header, sha);
@@ -95,38 +94,41 @@ describe('verify-csp-freshness whole-file compare', () => {
     expect(missing.stderr).toContain('owner=build-owner');
   });
 
-  // hsts-baseline criterion 4: a site built before the fourth baseline
-  // header shipped carries a _headers without the Strict-Transport-Security
-  // line; the gate re-renders with it and reports drift.
-  test('fails HEADERS_STALE reason=drift on a pre-HSTS shipped _headers', () => {
+  // headers-cache-region criterion 4: a changed line inside the region fails
+  // freshness while a noncolliding foreign rule change passes.
+  test('fails HEADERS_STALE on a drifted line inside the region', () => {
     const { project, header, sha, verifyArgs } = writeProject(true);
     shipRendered(project, header, sha);
     const headersPath = path.join(project, 'dist', '_headers');
     const built = fs.readFileSync(headersPath, 'utf8');
-    const preHsts = built
+    const drifted = built
       .split('\n')
       .filter((line) => !/^\s*Strict-Transport-Security:/i.test(line))
       .join('\n');
-    expect(preHsts).not.toBe(built);
-    fs.writeFileSync(headersPath, preHsts);
-    const stale = runVerify(verifyArgs);
-    expect(stale.status, stale.stderr).toBe(1);
-    expect(stale.stderr).toContain('HEADERS_STALE');
-    expect(stale.stderr).toContain('drift');
-  });
-
-  test('fails HEADERS_STALE reason=drift when a non-CSP line differs from the render', () => {
-    const { project, header, sha, verifyArgs } = writeProject(true);
-    shipRendered(project, header, sha);
-    const headersPath = path.join(project, 'dist', '_headers');
-    const built = fs.readFileSync(headersPath, 'utf8');
-    const drifted = built + '  Cache-Control: no-store\n';
     expect(drifted).not.toBe(built);
     fs.writeFileSync(headersPath, drifted);
     const stale = runVerify(verifyArgs);
     expect(stale.status, stale.stderr).toBe(1);
     expect(stale.stderr).toContain('HEADERS_STALE');
-    expect(stale.stderr).toContain('drift');
+    expect(stale.stderr).toContain('Strict-Transport-Security');
+  });
+
+  test('passes when a kept foreign /images/* rule value changes and fails when a region value changes', () => {
+    const { project, header, sha, verifyArgs } = writeProject(true);
+    shipRendered(project, header, sha);
+    const headersPath = path.join(project, 'dist', '_headers');
+    const built = fs.readFileSync(headersPath, 'utf8');
+    const foreignChanged = built + '/images/*\n  Cache-Control: public, max-age=604800\n';
+    fs.writeFileSync(headersPath, foreignChanged);
+    const fresh = runVerify(verifyArgs);
+    expect(fresh.status, fresh.stderr).toBe(0);
+
+    const regionChanged = built.replace('max-age=31536000, immutable', 'max-age=600');
+    expect(regionChanged).not.toBe(built);
+    fs.writeFileSync(headersPath, regionChanged);
+    const stale = runVerify(verifyArgs);
+    expect(stale.status, stale.stderr).toBe(1);
+    expect(stale.stderr).toContain('HEADERS_STALE');
   });
 
   test('a site with no CSP inputs and no recorded csp block still requires the shipped _headers', () => {
