@@ -10,10 +10,12 @@ import {
   runSeoSpiderCrawl,
 } from "../../test-audit-technical-seo/scripts/build-redirect-inventory";
 import { parseCsv } from "../../test-audit-technical-seo/scripts/lib/parse-csv";
+import * as emitMapModule from "../../dev-build-redirects/scripts/emit-map";
 import { renderRedirects } from "../../dev-build-redirects/scripts/emit-map";
 import { buildProposedMap, materializeMappingDecisions } from "../../dev-build-redirects/scripts/propose-map";
 import { buildReviewDecisionList, freezeRedirectMap } from "../../dev-build-redirects/scripts/review-and-freeze";
 import type { RedirectEntry, RedirectMap } from "../../dev-build-redirects/scripts/redirect-contract";
+import * as continuityModule from "./verify-redirect-continuity";
 import { validateCoverageReport, verifyRedirectContinuity, type VerifyInputs } from "./verify-redirect-continuity";
 
 const DEPLOYED_VERIFY_SCRIPT = path.resolve(import.meta.dir, "verify-deployed-redirects.ts");
@@ -145,6 +147,11 @@ interface Fixture {
   approved: RedirectMap;
 }
 
+const REGION_BEGIN = "# tamdoma:redirects:begin";
+const REGION_END = "# tamdoma:redirects:end";
+
+const regionBlock = (lines: string): string => `${REGION_BEGIN}\n${lines}${REGION_END}\n`;
+
 const createFixture = (): Fixture => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-continuity-"));
   const approved = baseMap();
@@ -161,8 +168,8 @@ const createFixture = (): Fixture => {
   fs.writeFileSync(path.join(distRoot, "new.html"), "new", "utf8");
   const rendered = renderRedirects(approved);
   fs.mkdirSync(path.dirname(publicRedirectsPath), { recursive: true });
-  fs.writeFileSync(publicRedirectsPath, rendered.content, "utf8");
-  fs.writeFileSync(path.join(distRoot, "_redirects"), rendered.content, "utf8");
+  fs.writeFileSync(publicRedirectsPath, regionBlock(rendered.content), "utf8");
+  fs.writeFileSync(path.join(distRoot, "_redirects"), regionBlock(rendered.content), "utf8");
   writeJson(wranglerConfigPath, { name: "fixture", compatibility_date: "2026-01-01", assets: { directory: "dist", not_found_handling: "404-page" } });
   return { root, inputs: { inventoryPath, approvedMapPath, publicRedirectsPath, distRoot, wranglerConfigPath }, approved };
 };
@@ -274,13 +281,13 @@ test("chains and loops fail independently", () => {
   ];
   writeJson(fixture.inputs.inventoryPath, inventoryForMap(fixture.approved));
   writeJson(fixture.inputs.approvedMapPath, fixture.approved);
-  const chainRules = renderRedirects(fixture.approved).content;
+  const chainRules = regionBlock(renderRedirects(fixture.approved).content);
   fs.writeFileSync(fixture.inputs.publicRedirectsPath, chainRules, "utf8");
   fs.writeFileSync(path.join(fixture.inputs.distRoot, "_redirects"), chainRules, "utf8");
   assert(verifyRedirectContinuity(fixture.inputs).errors.some((error) => error.includes("chain")), "expected chain error");
   fixture.approved.entries[2].target = "/a";
   writeJson(fixture.inputs.approvedMapPath, fixture.approved);
-  const loopRules = renderRedirects(fixture.approved).content;
+  const loopRules = regionBlock(renderRedirects(fixture.approved).content);
   fs.writeFileSync(fixture.inputs.publicRedirectsPath, loopRules, "utf8");
   fs.writeFileSync(path.join(fixture.inputs.distRoot, "_redirects"), loopRules, "utf8");
   assert(verifyRedirectContinuity(fixture.inputs).errors.some((error) => error.includes("loop")), "expected loop error");
@@ -302,7 +309,7 @@ test("non-301 rules and slash omissions fail", () => {
 
 test("rules outside the approved map fail", () => {
   const fixture = createFixture();
-  const content = `${fs.readFileSync(fixture.inputs.publicRedirectsPath, "utf8")}/orphan /new 301\n`;
+  const content = `${fs.readFileSync(fixture.inputs.publicRedirectsPath, "utf8")}`.replace(REGION_END, `/orphan /new 301\n${REGION_END}`);
   fs.writeFileSync(fixture.inputs.publicRedirectsPath, content, "utf8");
   fs.writeFileSync(path.join(fixture.inputs.distRoot, "_redirects"), content, "utf8");
   assert(verifyRedirectContinuity(fixture.inputs).errors.some((error) => error.includes("Unexpected emitted rule source: /orphan")), "expected unexpected source error");
@@ -375,8 +382,9 @@ const scratchContinuity = (site: ScratchSite, entries: RedirectEntry[], rules: s
   writeJson(inventoryPath, inventoryForMap(approved));
   writeJson(approvedMapPath, approved);
   fs.mkdirSync(path.dirname(publicRedirectsPath), { recursive: true });
-  fs.writeFileSync(publicRedirectsPath, rules, "utf8");
-  fs.writeFileSync(path.join(site.distRoot, "_redirects"), rules, "utf8");
+  const content = rules.includes(REGION_BEGIN) || rules.includes(REGION_END) ? rules : regionBlock(rules);
+  fs.writeFileSync(publicRedirectsPath, content, "utf8");
+  fs.writeFileSync(path.join(site.distRoot, "_redirects"), content, "utf8");
   return { inventoryPath, approvedMapPath, publicRedirectsPath, distRoot: site.distRoot };
 };
 
@@ -395,7 +403,6 @@ const runEmit = (site: ScratchSite, entries: RedirectEntry[]): string => {
   return fs.readFileSync(outputPath, "utf8");
 };
 
-const sortedLines = (content: string): string[] => content.trim().split("\n").sort();
 
 test("live-route sources must be exact final URLs derived from dist", () => {
   const site = scratchSite({ distFiles: { "index.html": "home", "about.html": "about" } });
@@ -445,7 +452,7 @@ test("emitted rule sources never shadow built pages; twin forms that are routes 
   const site = scratchSite({ distFiles: { "index.html": "home", "news.html": "news", "blog.html": "blog" }, pagesFiles: ["index.astro", "news.astro", "blog.astro", "[slug].astro"] });
   const entries: RedirectEntry[] = [{ source: "/blog/", disposition: "redirect", target: "/news", reason: "Prior content moved to the declared target" }];
   const emitted = runEmit(site, entries);
-  assert(emitted === "/blog/ /news 301\n", `emit should write only /blog/ since the twin /blog is a static route, got ${JSON.stringify(emitted)}`);
+  assert(emitted === regionBlock("/blog/ /news 301\n"), `emit should write only /blog/ since the twin /blog is a static route, got ${JSON.stringify(emitted)}`);
   const passing = verifyReport(site, entries, emitted);
   assert(passing.verdict === "PASS", `verify should expect only /blog/ and pass, got ${JSON.stringify(passing.errors)}`);
   const dirSite = scratchSite({ distFiles: { "index.html": "home", "news/index.html": "news", "about/index.html": "about", "post-1/index.html": "post" }, pagesFiles: ["index.astro", "news.astro", "about.astro", "[slug].astro"] });
@@ -453,7 +460,7 @@ test("emitted rule sources never shadow built pages; twin forms that are routes 
   assert(shadowed.some((error) => error.includes("/about/") && error.includes("shadows a built page")), `emitted /about/ on the built page should be refused, got ${JSON.stringify(shadowed)}`);
   const dynamicEntries: RedirectEntry[] = [{ source: "/post-1/", disposition: "redirect", target: "/news/", reason: "Prior content moved to the declared target" }];
   const dynamicEmission = runEmit(dirSite, dynamicEntries);
-  assert(dynamicEmission === "/post-1 /news/ 301\n/post-1/ /news/ 301\n", `emit must not skip a twin matching only a route pattern, got ${JSON.stringify(dynamicEmission)}`);
+  assert(dynamicEmission === regionBlock("/post-1 /news/ 301\n/post-1/ /news/ 301\n"), `emit must not skip a twin matching only a route pattern, got ${JSON.stringify(dynamicEmission)}`);
   const dynamicErrors = verifyErrors(dirSite, dynamicEntries, dynamicEmission);
   assert(dynamicErrors.some((error) => error.includes("/post-1/") && error.includes("shadows a built page")), `verify should refuse the emitted form shadowing the built dynamic page, got ${JSON.stringify(dynamicErrors)}`);
   cleanupSite(site);
@@ -468,13 +475,13 @@ test("emit and verify agree on hand-written _redirects lines", () => {
     { source: "/about.html", disposition: "redirect", target: "/about", reason: "Prior content moved to the declared target" },
   ];
   const emitted = runEmit(site, entries);
-  assert(sortedLines(emitted).join("\n") === ["/about.html /about 301", "/about/ /about 301", "/old /new 301", "/old/ /new 301"].sort().join("\n"), `same-site rows should emit the hand-written forms, got ${JSON.stringify(emitted)}`);
+  assert(emitted === regionBlock("/about.html /about 301\n/about/ /about 301\n/old /new 301\n/old/ /new 301\n"), `same-site rows should emit the hand-written forms inside the region, got ${JSON.stringify(emitted)}`);
   const report = verifyReport(site, entries, emitted);
   assert(report.verdict === "PASS", `verify should pass the emitted same-site rules, got ${JSON.stringify(report.errors)}`);
   const externalSite = scratchSite({ distFiles: { "index.html": "home", "contact.html": "contact" }, pagesFiles: ["index.astro", "contact.astro"] });
   const externalEntries: RedirectEntry[] = [{ source: "/about", disposition: "external", target: "https://other.example/about", reason: "Prior content moved to the declared target" }];
   const externalEmitted = runEmit(externalSite, externalEntries);
-  assert(sortedLines(externalEmitted).join("\n") === ["/about https://other.example/about 301", "/about/ https://other.example/about 301"].sort().join("\n"), `external rows should keep both slash forms, got ${JSON.stringify(externalEmitted)}`);
+  assert(externalEmitted === regionBlock("/about https://other.example/about 301\n/about/ https://other.example/about 301\n"), `external rows should keep both slash forms, got ${JSON.stringify(externalEmitted)}`);
   const externalReport = verifyReport(externalSite, externalEntries, externalEmitted);
   assert(externalReport.verdict === "PASS", `verify should pass the external row's two forms, got ${JSON.stringify(externalReport.errors)}`);
   cleanupSite(site);
@@ -489,7 +496,7 @@ test("external rows retain both forms when the twin is a static route", () => {
     const emitted: string = runEmit(site, entries);
     const missing: string[] = verifyErrors(site, entries, "/about/ https://other.example/about 301\n");
     const complete: string[] = verifyErrors(site, entries, expected);
-    assert(emitted === expected, `external emission must retain the static-route twin, got ${JSON.stringify(emitted)}`);
+    assert(emitted === regionBlock(expected), `external emission must retain the static-route twin, got ${JSON.stringify(emitted)}`);
     assert(missing.includes("Missing emitted rule for /about"), `verify must require the external twin, got ${JSON.stringify(missing)}`);
     assert(complete.length === 1 && complete[0] === "Emitted rule source shadows a built page: /about", `complete external forms must fail only for page shadowing, got ${JSON.stringify(complete)}`);
   } finally {
@@ -1864,6 +1871,306 @@ testAsync("verify-deployed-redirects CLI returns verdicts over local HTTP and TL
     tlsServer.close();
     httpServer.close();
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// --- redirect-region criterion tests -----------------------------------------
+
+const writeApproved = (root: string, name: string, map: RedirectMap): string => {
+  const filePath = path.join(root, name);
+  writeJson(filePath, map);
+  return filePath;
+};
+
+const emitTo = (approvedPath: string, outputPath: string, pagesRoot: string): { status: number | null; stdout: string; stderr: string } => {
+  const run = spawnSync(process.execPath, [EMIT_SCRIPT, "--approved", approvedPath, "--output", outputPath, "--pages-root", pagesRoot], { encoding: "utf8", timeout: 60_000 });
+  return { status: run.status, stdout: run.stdout ?? "", stderr: run.stderr ?? "" };
+};
+
+const regionMapEntries = (): RedirectEntry[] => [
+  { source: "/", disposition: "live-route" },
+  { source: "/old", disposition: "redirect", target: "/new", reason: "Old page moved to /new" },
+];
+
+const REGION_LINES = "/old /new 301\n/old/ /new 301\n";
+
+const FOREIGN = "# hand-maintained redirects\n\n/rewrite /page 200\n/blog/* /news 301\n/promo /sale 302\n/de /de/home 301 Language=de\nnot-a-rule\n";
+
+test("region emission keeps foreign lines byte-exact above the first rule", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  const outputPath = path.join(site.root, "public", "_redirects");
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+  fs.writeFileSync(outputPath, FOREIGN, "utf8");
+  const approved = writeApproved(site.root, "approved.json", scratchMap(regionMapEntries()));
+  const run = emitTo(approved, outputPath, site.pagesRoot);
+  assert(run.status === 0, `emit should exit 0, got ${String(run.status)} stderr ${run.stderr}`);
+  const content = fs.readFileSync(outputPath, "utf8");
+  const expected = "# hand-maintained redirects\n\n" + regionBlock(REGION_LINES) + FOREIGN.slice("# hand-maintained redirects\n\n".length);
+  assert(content === expected, `region should sit above the first rule and foreign bytes should be identical, got ${JSON.stringify(content)}`);
+  const ruleFirst = "rule-first-redirects";
+  fs.writeFileSync(outputPath, FOREIGN.slice("# hand-maintained redirects\n\n".length), "utf8");
+  assert(emitTo(approved, outputPath, site.pagesRoot).status === 0, "emit on a rule-first file should exit 0");
+  const head = regionBlock(REGION_LINES) + FOREIGN.slice("# hand-maintained redirects\n\n".length);
+  assert(fs.readFileSync(outputPath, "utf8") === head, `a rule-first file should take the region at the top, got ${ruleFirst}`);
+  fs.writeFileSync(outputPath, "# only comments\n# more comments\n", "utf8");
+  assert(emitTo(approved, outputPath, site.pagesRoot).status === 0, "emit on a comments-only file should exit 0");
+  assert(fs.readFileSync(outputPath, "utf8") === "# only comments\n# more comments\n" + regionBlock(REGION_LINES), "a comments-only file should end with the region");
+  cleanupSite(site);
+});
+
+test("a second emission of the same map changes no byte", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  const outputPath = path.join(site.root, "public", "_redirects");
+  const approved = writeApproved(site.root, "approved.json", scratchMap(regionMapEntries()));
+  const first = emitTo(approved, outputPath, site.pagesRoot);
+  assert(first.status === 0, `first emit should exit 0, got ${String(first.status)} stderr ${first.stderr}`);
+  const once = fs.readFileSync(outputPath, "utf8");
+  assert(once.includes(REGION_BEGIN), `emitted file should carry the region begin marker, got ${JSON.stringify(once)}`);
+  const second = emitTo(approved, outputPath, site.pagesRoot);
+  assert(second.status === 0, `second emit should exit 0, got ${String(second.status)} stderr ${second.stderr}`);
+  assert(fs.readFileSync(outputPath, "utf8") === once, "second emission must not change a byte");
+  cleanupSite(site);
+});
+
+test("a missing or empty _redirects ends up holding the region only", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  const approved = writeApproved(site.root, "approved.json", scratchMap(regionMapEntries()));
+  const missingPath = path.join(site.root, "public", "_redirects");
+  const run = emitTo(approved, missingPath, site.pagesRoot);
+  assert(run.status === 0, `emit into a missing file should exit 0, got ${String(run.status)} stderr ${run.stderr}`);
+  assert(fs.readFileSync(missingPath, "utf8") === regionBlock(REGION_LINES), `missing file should hold the region only, got ${JSON.stringify(fs.readFileSync(missingPath, "utf8"))}`);
+  const emptyPath = path.join(site.root, "empty", "_redirects");
+  fs.mkdirSync(path.dirname(emptyPath), { recursive: true });
+  fs.writeFileSync(emptyPath, "", "utf8");
+  assert(emitTo(approved, emptyPath, site.pagesRoot).status === 0, "emit into an empty file should exit 0");
+  assert(fs.readFileSync(emptyPath, "utf8") === regionBlock(REGION_LINES), "empty file should hold the region only");
+  cleanupSite(site);
+});
+
+test("a foreign line identical to a region rule stands and is no duplicate", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  const outputPath = path.join(site.root, "public", "_redirects");
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+  fs.writeFileSync(outputPath, "/old /new 301\n", "utf8");
+  const approved = writeApproved(site.root, "approved.json", scratchMap(regionMapEntries()));
+  const run = emitTo(approved, outputPath, site.pagesRoot);
+  assert(run.status === 0, `emit should exit 0, got ${String(run.status)} stderr ${run.stderr}`);
+  const emitted = fs.readFileSync(outputPath, "utf8");
+  assert(emitted === regionBlock(REGION_LINES) + "/old /new 301\n", `the identical foreign line should stand, got ${JSON.stringify(emitted)}`);
+  const report = verifyReport(site, regionMapEntries(), emitted);
+  assert(report.verdict === "PASS", `an identical foreign rule should pass, got ${JSON.stringify(report.errors)}`);
+  assert(!report.errors.some((error) => error.toLowerCase().includes("duplicate")), `no duplicate may be reported, got ${JSON.stringify(report.errors)}`);
+  cleanupSite(site);
+});
+
+test("a same-source foreign rule with different content refuses emission before writing", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  const outputPath = path.join(site.root, "public", "_redirects");
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+  const approved = writeApproved(site.root, "approved.json", scratchMap(regionMapEntries()));
+  for (const foreign of ["/old /elsewhere 301\n", "/old /new 302\n"]) {
+    fs.writeFileSync(outputPath, foreign, "utf8");
+    const run = emitTo(approved, outputPath, site.pagesRoot);
+    assert(run.status !== 0, `emit must refuse ${foreign.trim()}, got exit 0`);
+    assert(run.stderr.includes("/old /new 301"), `refusal should name the region line, got ${run.stderr}`);
+    assert(run.stderr.includes(foreign.trim()), `refusal should name the foreign line, got ${run.stderr}`);
+    assert(run.stderr.includes("redirect-map-review"), `refusal should point at redirect-map-review, got ${run.stderr}`);
+    assert(fs.readFileSync(outputPath, "utf8") === foreign, "refused emission must leave the file unchanged");
+  }
+  const report = verifyReport(site, regionMapEntries(), regionBlock(REGION_LINES) + "/old /elsewhere 301\n");
+  assert(report.errors.some((error) => error.toLowerCase().includes("duplicate")), `a same-source differing foreign rule should read as a duplicate, got ${JSON.stringify(report.errors)}`);
+  cleanupSite(site);
+});
+
+test("foreign lines join no checks", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  const foreign = [
+    "/promo /sale 302",
+    "/rewrite /page 200",
+    "/de /de/home 301 Language=de",
+    "old /y 301",
+    "not-a-rule",
+    "/fc1 /fc2 301",
+    "/fc2 /fc3 301",
+    "/dup /m 301",
+    "/dup /m 301",
+    "/blog/* /news 301",
+  ].join("\n") + "\n";
+  const report = verifyReport(site, regionMapEntries(), regionBlock(REGION_LINES) + foreign);
+  assert(report.errors.length === 0, `foreign-only defects must not be judged, got ${JSON.stringify(report.errors)}`);
+  assert(report.verdict === "PASS", "foreign-only file should pass");
+  cleanupSite(site);
+});
+
+test("chains and loops through a region line are reported", () => {
+  const entries: RedirectEntry[] = [
+    { source: "/", disposition: "live-route" },
+    { source: "/old", disposition: "redirect", target: "/new", reason: "Moved to /new" },
+    { source: "/moved", disposition: "redirect", target: "/news/feature/", reason: "Moved to /news/feature" },
+    { source: "/legacy", disposition: "redirect", target: "/docs/x/", reason: "Moved to /docs/x" },
+    { source: "/vid", disposition: "redirect", target: "/media/9", reason: "Moved to /media/9" },
+    { source: "/promo", disposition: "redirect", target: "/news/today/", reason: "Moved to /news/today" },
+  ];
+  const site = scratchSite({
+    distFiles: { "index.html": "home", "new.html": "new", "news/feature/index.html": "f", "docs/x/index.html": "x", "media/9": "v", "news/today/index.html": "t" },
+    pagesFiles: ["index.astro"],
+  });
+  const foreign = [
+    "/into-region /old 301",
+    "/news/feature/ /moved 301",
+    "/docs/* /hub 301",
+    "/media/:id /cdn 301",
+    "/news/today/ /page 200",
+  ].join("\n") + "\n";
+  const errors = verifyErrors(site, entries, regionBlock(renderRedirects(scratchMap(entries)).content) + foreign);
+  assert(errors.some((error) => error.includes("chain") && error.includes("/into-region")), `foreign-to-region chain should be reported, got ${JSON.stringify(errors)}`);
+  assert(errors.some((error) => error.includes("loop") && error.includes("/moved")), `region-to-foreign loop should be reported, got ${JSON.stringify(errors)}`);
+  assert(errors.some((error) => error.includes("chain") && error.includes("/legacy") && error.includes("/docs/x/")), `splat-matched region target should chain, got ${JSON.stringify(errors)}`);
+  assert(errors.some((error) => error.includes("chain") && error.includes("/vid")), `placeholder-matched region target should chain, got ${JSON.stringify(errors)}`);
+  assert(!errors.some((error) => error.includes("chain") && error.includes("/news/today/") && error.includes("/page")), `a foreign 200 rewrite must not be a hop, got ${JSON.stringify(errors)}`);
+  cleanupSite(site);
+});
+
+test("the budget counts the whole file", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  const statics = (count: number): string => Array.from({ length: count }, (_, index) => `/f${index} /new 301`).join("\n") + "\n";
+  const overflow = verifyErrors(site, regionMapEntries(), regionBlock(REGION_LINES) + statics(1999));
+  assert(overflow.some((error) => error.includes("2001 static")), `2001 whole-file static rules should fail the budget, got ${JSON.stringify(overflow.slice(0, 5))}`);
+  const boundary = verifyReport(site, regionMapEntries(), regionBlock(REGION_LINES) + statics(1998));
+  assert(boundary.verdict === "PASS", `2000 whole-file static rules should pass, got ${JSON.stringify(boundary.errors)}`);
+  const dynamics = Array.from({ length: 101 }, (_, index) => `/d/:id/${index} /new 301`).join("\n") + "\n";
+  const dynamicOverflow = verifyErrors(site, regionMapEntries(), regionBlock(REGION_LINES) + dynamics);
+  assert(dynamicOverflow.some((error) => error.includes("101 dynamic")), `101 whole-file dynamic rules should fail the budget, got ${JSON.stringify(dynamicOverflow)}`);
+  cleanupSite(site);
+});
+
+test("unclosed and repeated region markers refuse emission and fail verification naming the line", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  const outputPath = path.join(site.root, "public", "_redirects");
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+  const approved = writeApproved(site.root, "approved.json", scratchMap(regionMapEntries()));
+  const cases: Array<{ name: string; content: string; line: string }> = [
+    { name: "unclosed", content: `${REGION_BEGIN}\n/old /new 301\n`, line: "line 1" },
+    { name: "repeated begin", content: `${regionBlock(REGION_LINES)}${REGION_BEGIN}\n/x /y 301\n${REGION_END}\n`, line: "line 5" },
+    { name: "stray end", content: `${REGION_END}\n${regionBlock(REGION_LINES)}`, line: "line 1" },
+  ];
+  for (const { name, content, line } of cases) {
+    fs.writeFileSync(outputPath, content, "utf8");
+    const run = emitTo(approved, outputPath, site.pagesRoot);
+    assert(run.status !== 0, `${name}: emit should refuse, got exit 0`);
+    assert(run.stderr.includes(line), `${name}: emit refusal should name ${line}, got ${run.stderr}`);
+    assert(fs.readFileSync(outputPath, "utf8") === content, `${name}: refused emission must leave the file unchanged`);
+    const errors = verifyErrors(site, regionMapEntries(), content);
+    assert(errors.some((error) => error.includes(line)), `${name}: verifier should name ${line}, got ${JSON.stringify(errors)}`);
+  }
+  cleanupSite(site);
+});
+
+test("emitter and verifier region markers stay identical", () => {
+  const emitMarkers = emitMapModule as unknown as { REGION_BEGIN?: string; REGION_END?: string };
+  const verifyMarkers = continuityModule as unknown as { REGION_BEGIN?: string; REGION_END?: string };
+  assert(emitMarkers.REGION_BEGIN === "# tamdoma:redirects:begin" && emitMarkers.REGION_END === "# tamdoma:redirects:end", `emitter markers drifted: ${JSON.stringify({ begin: emitMarkers.REGION_BEGIN, end: emitMarkers.REGION_END })}`);
+  assert(verifyMarkers.REGION_BEGIN === emitMarkers.REGION_BEGIN && verifyMarkers.REGION_END === emitMarkers.REGION_END, "verifier markers must equal the emitter's kept copy");
+});
+
+test("equivalent foreign rule fields preserve whitespace through emission and verification", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  try {
+    const outputPath: string = path.join(site.root, "public", "_redirects");
+    fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+    const foreign: string = "/old\t /new  301\r\n";
+    fs.writeFileSync(outputPath, foreign, "utf8");
+    const approvedPath: string = writeApproved(site.root, "approved.json", scratchMap(regionMapEntries()));
+    const run: ReturnType<typeof emitTo> = emitTo(approvedPath, outputPath, site.pagesRoot);
+    assert(run.status === 0, `equivalent fields must emit successfully: ${run.stderr}`);
+    const emitted: string = fs.readFileSync(outputPath, "utf8");
+    assert(emitted === regionBlock(REGION_LINES) + foreign, "foreign whitespace must stay byte-exact");
+    const report: ReturnType<typeof verifyReport> = verifyReport(site, regionMapEntries(), emitted);
+    assert(report.verdict === "PASS", `equivalent fields must verify: ${JSON.stringify(report.errors)}`);
+  } finally {
+    cleanupSite(site);
+  }
+});
+
+test("foreign splats match literal suffixes without collapsing placeholder path segments", () => {
+  const cases: Array<{ pattern: string; target: string; file: string; chain: boolean }> = [
+    { pattern: "/services/fillers/dermal*", target: "/services/fillers/dermal-filler/", file: "services/fillers/dermal-filler/index.html", chain: true },
+    { pattern: "/docs/*", target: "/docs/", file: "docs/index.html", chain: true },
+    { pattern: "/media/:id", target: "/media/", file: "media/index.html", chain: false },
+    { pattern: "/media/:id", target: "/media/9/", file: "media/9/index.html", chain: false },
+  ];
+  for (const entry of cases) {
+    const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home", [entry.file]: "target" }, pagesFiles: ["index.astro"] });
+    try {
+      const entries: RedirectEntry[] = [{ source: "/old", disposition: "redirect", target: entry.target, reason: "Moved" }];
+      const report: ReturnType<typeof verifyReport> = verifyReport(site, entries, regionBlock(renderRedirects(scratchMap(entries)).content) + `${entry.pattern} /terminal 301\n`);
+      const chained: boolean = report.errors.some((error: string): boolean => error.includes("chain") && error.includes("/old"));
+      assert(chained === entry.chain, `${entry.pattern} against ${entry.target}: ${JSON.stringify(report.errors)}`);
+      if (!entry.chain) assert(report.verdict === "PASS", `unmatched rule must pass: ${JSON.stringify(report.errors)}`);
+    } finally {
+      cleanupSite(site);
+    }
+  }
+});
+
+test("foreign fragment destinations stay valid and their path still participates in loops", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  try {
+    const passing: ReturnType<typeof verifyReport> = verifyReport(site, regionMapEntries(), regionBlock(REGION_LINES) + "/page/ /page2/#fragment 301\n");
+    assert(passing.verdict === "PASS", `foreign fragment must pass: ${JSON.stringify(passing.errors)}`);
+    const loop: ReturnType<typeof verifyReport> = verifyReport(site, regionMapEntries(), regionBlock(REGION_LINES) + "/new /old#details 301\n");
+    assert(loop.errors.some((error: string): boolean => error.includes("loop") && error.includes("/old")), `fragment-free path must reveal the region loop: ${JSON.stringify(loop.errors)}`);
+  } finally {
+    cleanupSite(site);
+  }
+});
+
+test("a foreign redirect into an external region rule counts the terminal redirect hop", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home" }, pagesFiles: ["index.astro"] });
+  try {
+    const entries: RedirectEntry[] = [{ source: "/legacy.pdf", disposition: "external", target: "https://archive.example.com/legacy.pdf", reason: "Archived externally" }];
+    const region: string = regionBlock(renderRedirects(scratchMap(entries)).content);
+    const direct: ReturnType<typeof verifyReport> = verifyReport(site, entries, region);
+    assert(direct.verdict === "PASS", `one external hop must pass: ${JSON.stringify(direct.errors)}`);
+    const report: ReturnType<typeof verifyReport> = verifyReport(site, entries, region + "/incoming /legacy.pdf 302\n");
+    assert(report.errors.some((error: string): boolean => error.includes("chain") && error.includes("/incoming") && error.includes("https://archive.example.com/legacy.pdf")), `terminal external hop must reveal the chain: ${JSON.stringify(report.errors)}`);
+  } finally {
+    cleanupSite(site);
+  }
+});
+
+test("the full static and dynamic redirect allowances can coexist", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  try {
+    const statics: string = Array.from({ length: 1998 }, (_, index: number): string => `/f${index} /new 301`).join("\n") + "\n";
+    const dynamics: string = Array.from({ length: 100 }, (_, index: number): string => `/d${index}/:id /new 301`).join("\n") + "\n";
+    const report: ReturnType<typeof verifyReport> = verifyReport(site, regionMapEntries(), regionBlock(REGION_LINES) + statics + dynamics);
+    assert(report.verdict === "PASS", `2000 static plus 100 dynamic rules must pass: ${JSON.stringify(report.errors)}`);
+  } finally {
+    cleanupSite(site);
+  }
+});
+
+test("foreign dynamic rules can start region chains with first-match precedence", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  try {
+    const cases: Array<{ foreign: string; chain: boolean }> = [
+      { foreign: "/legacy/* /old 301\n", chain: true },
+      { foreign: "/legacy/:id /old 302\n", chain: true },
+      { foreign: "/legacy/* /terminal 301\n/legacy/* /old 301\n", chain: false },
+      { foreign: "/legacy/* /terminal 301\n/legacy/:id /old 301\n", chain: false },
+      { foreign: "/legacy/keep /terminal 301\n/legacy/* /old 301\n", chain: true },
+      { foreign: "/legacy/* /old 200\n", chain: false },
+      { foreign: "/legacy/* /new 301\n", chain: false },
+    ];
+    for (const entry of cases) {
+      const report: ReturnType<typeof verifyReport> = verifyReport(site, regionMapEntries(), regionBlock(REGION_LINES) + entry.foreign);
+      const chained: boolean = report.errors.some((error: string): boolean => error.includes("chain") && error.includes("/legacy/") && error.includes("/old"));
+      assert(chained === entry.chain, `${JSON.stringify(entry.foreign)}: ${JSON.stringify(report.errors)}`);
+      if (!entry.chain) assert(report.verdict === "PASS", `non-region, dead or rewrite paths must pass: ${JSON.stringify(report.errors)}`);
+    }
+  } finally {
+    cleanupSite(site);
   }
 });
 

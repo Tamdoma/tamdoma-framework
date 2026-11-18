@@ -33,6 +33,13 @@ interface Rule {
   status: string;
 }
 
+interface ParsedRule extends Rule {
+  region: boolean;
+}
+
+export const REGION_BEGIN = "# tamdoma:redirects:begin";
+export const REGION_END = "# tamdoma:redirects:end";
+
 export interface CoverageReport {
   version: "1.0.0";
   verdict: "PASS" | "FAIL";
@@ -113,23 +120,63 @@ const exactSuggestion = (candidate: string, exactUrls: Set<string>): string | un
   candidate.replace(/\/index\.html$/, "/"),
 ].find((form) => exactUrls.has(form));
 
-const parseRules = (content: string, errors: string[]): Rule[] => content.split(/\r?\n/)
-  .map((line) => line.trim())
-  .filter((line) => line.length > 0 && !line.startsWith("#"))
-  .flatMap((line): Rule[] => {
+interface ParsedRedirects {
+  rules: ParsedRule[];
+  regionRules: ParsedRule[];
+  dynamicRules: ParsedRule[];
+  staticLineCount: number;
+}
+
+const parseRedirects = (content: string, errors: string[]): ParsedRedirects => {
+  const rules: ParsedRule[] = [];
+  const regionRules: ParsedRule[] = [];
+  const dynamicRules: ParsedRule[] = [];
+  let inRegion = false;
+  let regionSeen = false;
+  let regionBeginLine = 0;
+  let foreignTextLines = 0;
+  content.split(/\r?\n/).forEach((raw, index) => {
+    const line = raw.trim();
+    const lineNumber = index + 1;
+    if (line === REGION_BEGIN) {
+      if (inRegion || regionSeen) errors.push(`Repeated redirect region begin marker: line ${lineNumber}`);
+      else { inRegion = true; regionSeen = true; regionBeginLine = lineNumber; }
+      return;
+    }
+    if (line === REGION_END) {
+      if (!inRegion) errors.push(`Stray redirect region end marker: line ${lineNumber}`);
+      else inRegion = false;
+      return;
+    }
+    if (line.length === 0 || line.startsWith("#")) return;
     const fields = line.split(/\s+/);
+    if (!inRegion) {
+      if (fields.length !== 3) {
+        foreignTextLines += 1;
+        return;
+      }
+      const rule: ParsedRule = { source: fields[0], target: fields[1], status: fields[2], region: false };
+      rules.push(rule);
+      if (rule.source.includes("*") || rule.source.includes(":")) dynamicRules.push(rule);
+      return;
+    }
     if (fields.length !== 3) {
       errors.push(`Malformed redirect rule: ${line}`);
-      return [];
+      return;
     }
     const canonicalSourcePattern = new RegExp('^/[^?#\\u0000-\\u001f\\u007f\\\\]*$');
     const canonicalSource = canonicalSourcePattern.test(fields[0]) && !fields[0].includes("//");
     if (!canonicalSource) {
       errors.push(`Redirect rule source is not canonical path-only syntax: ${fields[0]}`);
-      return [];
+      return;
     }
-    return [{ source: normalizePath(fields[0]), target: fields[1], status: fields[2] }];
+    const rule: ParsedRule = { source: normalizePath(fields[0]), target: fields[1], status: fields[2], region: true };
+    rules.push(rule);
+    regionRules.push(rule);
   });
+  if (inRegion) errors.push(`Unclosed redirect region begin marker: line ${regionBeginLine}`);
+  return { rules, regionRules, dynamicRules, staticLineCount: rules.length - dynamicRules.length + foreignTextLines };
+};
 
 const walkFiles = (root: string): string[] => fs.readdirSync(root, { withFileTypes: true })
   .flatMap((entry) => {
@@ -183,26 +230,49 @@ const validateWrangler = (configPath: string, distRoot: string, errors: string[]
   if (config.assets?.run_worker_first === true) errors.push(`Wrangler assets.run_worker_first must not route covered paths through Worker code: ${configPath}`);
 };
 
-const detectChains = (rules: Rule[], errors: string[]): void => {
-  const internal = new Map(rules.filter((rule) => !/^https:/i.test(rule.target)).map((rule) => [rule.source, normalizePath(rule.target)]));
-  for (const source of internal.keys()) {
-    const visited = new Set([source]);
-    let cursor = source;
-    let depth = 0;
+const HOP_STATUSES = new Set(["301", "302", "303", "307", "308"]);
+
+const dynamicMatches = (pattern: string, candidate: string): boolean => {
+  const expression: string = pattern.split(/(\*|:[A-Za-z]\w*)/).map((part: string): string =>
+    part === "*" ? ".*" : /^:[A-Za-z]\w*$/.test(part) ? "[^/]+" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  ).join("");
+  return new RegExp(`^${expression}$`).test(candidate);
+};
+
+const detectChains = (rules: ParsedRule[], dynamicRules: ParsedRule[], errors: string[]): void => {
+  const staticBySource = new Map<string, ParsedRule>();
+  const dynamicSet = new Set<ParsedRule>(dynamicRules);
+  for (const rule of rules) if (!dynamicSet.has(rule) && !staticBySource.has(rule.source)) staticBySource.set(rule.source, rule);
+  const lookup = (candidate: string): ParsedRule | undefined =>
+    staticBySource.get(candidate) ?? dynamicRules.find((rule) => dynamicMatches(rule.source, candidate));
+  for (const start of new Set(rules.map((rule: ParsedRule): string => rule.source))) {
+    const visited = [start];
+    let cursor = start;
+    let hops = 0;
+    let regionInvolved = false;
     let loopDetected = false;
-    while (internal.has(cursor)) {
-      const target = internal.get(cursor)!;
-      depth += 1;
-      if (visited.has(target)) {
-        errors.push(`Redirect loop detected from ${source}`);
-        loopDetected = true;
+    for (;;) {
+      const rule = lookup(cursor);
+      if (rule === undefined) break;
+      if (!HOP_STATUSES.has(rule.status)) break;
+      hops += 1;
+      regionInvolved = regionInvolved || rule.region;
+      if (/^https?:/i.test(rule.target)) {
+        visited.push(rule.target);
         break;
       }
-      visited.add(target);
+      const target = normalizePath(rule.target.split("#", 1)[0]);
+      const revisit = visited.indexOf(target);
+      if (revisit !== -1) {
+        loopDetected = true;
+        if (regionInvolved) errors.push(`Redirect loop detected: ${[...visited.slice(revisit), target].join(" -> ")}`);
+        break;
+      }
+      visited.push(target);
       cursor = target;
     }
-    if (!loopDetected && depth > 1) {
-      errors.push(`Redirect chain detected from ${source}`);
+    if (!loopDetected && hops >= 2 && regionInvolved) {
+      errors.push(`Redirect chain detected: ${visited.join(" -> ")}`);
     }
   }
 };
@@ -219,15 +289,21 @@ const validateRedirectArtifacts = (inputs: VerifyInputs, errors: string[]): Buff
   return publicBytes;
 };
 
-const validateRules = (rules: Rule[], errors: string[]): Map<string, Rule> => {
-  if (rules.length > 2_000) errors.push(`Redirect rule budget exceeded: ${rules.length} > 2000`);
+const validateRules = (parsed: ParsedRedirects, errors: string[]): Map<string, Rule> => {
+  if (parsed.staticLineCount > 2_000) errors.push(`Static redirect rule budget exceeded: ${parsed.staticLineCount} static > 2000`);
+  if (parsed.dynamicRules.length > 100) errors.push(`Dynamic redirect rule budget exceeded: ${parsed.dynamicRules.length} dynamic > 100`);
   const ruleBySource = new Map<string, Rule>();
-  for (const rule of rules) {
-    if (rule.status !== "301") errors.push(`Redirect rule is not 301: ${rule.source} ${rule.status}`);
-    if (ruleBySource.has(rule.source)) errors.push(`Duplicate redirect rule source: ${rule.source}`);
-    ruleBySource.set(rule.source, rule);
+  const seenBySource = new Map<string, ParsedRule>();
+  for (const rule of parsed.rules) {
+    if (rule.region && rule.status !== "301") errors.push(`Redirect rule is not 301: ${rule.source} ${rule.status}`);
+    const seen = seenBySource.get(rule.source);
+    if (seen !== undefined && ((seen.region && rule.region) || (seen.region !== rule.region && (seen.target !== rule.target || seen.status !== rule.status)))) {
+      errors.push(`Duplicate redirect rule source: ${rule.source}`);
+    }
+    if (seen === undefined) seenBySource.set(rule.source, rule);
+    if (rule.region && !ruleBySource.has(rule.source)) ruleBySource.set(rule.source, rule);
   }
-  detectChains(rules, errors);
+  detectChains(parsed.rules, parsed.dynamicRules, errors);
   return ruleBySource;
 };
 
@@ -358,12 +434,12 @@ export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport =
   const errors: string[] = [];
   if (inventory.origin !== approved.origin) errors.push(`Inventory and approved-map origins do not match: ${inventory.origin} !== ${approved.origin}`);
   const publicBytes = validateRedirectArtifacts(inputs, errors);
-  const rules = parseRules(publicBytes.toString("utf8"), errors);
-  const ruleBySource = validateRules(rules, errors);
+  const parsed = parseRedirects(publicBytes.toString("utf8"), errors);
+  const ruleBySource = validateRules(parsed, errors);
   const { exactUrls, terminalFiles } = builtTargets(inputs.distRoot);
   const context = buildApprovedContext(approved, exactUrls, errors);
-  validateEmittedSources(rules, context.expectedRuleSources, errors);
-  for (const rule of rules) {
+  validateEmittedSources(parsed.regionRules, context.expectedRuleSources, errors);
+  for (const rule of parsed.regionRules) {
     if (exactUrls.has(rule.source)) errors.push(`Emitted rule source shadows a built page: ${rule.source}`);
   }
   const coverage = validateInventoryCoverage({ inventory, approved: context, ruleBySource, exactUrls, terminalFiles, errors });
@@ -378,7 +454,7 @@ export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport =
       renditions: ["public/_redirects", "dist/_redirects", "rebuilt dist file tree"],
     },
     classified_200_count: coverage.classified,
-    emitted_rule_count: rules.length,
+    emitted_rule_count: parsed.regionRules.length,
     excluded_200: coverage.excluded.sort(),
     errors,
   };
