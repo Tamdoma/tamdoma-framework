@@ -64,6 +64,7 @@ consent_scope:
   regions: [us|us_ca|eu|uk|br, ...]  # confirmed consent regions; [] = global/unknown, deny-first
 governing_law: "..."  # governing law for terms
 clarity: on | off     # client's explicit Clarity choice
+advertising: on | off  # optional; client's advertising-signals choice, absent means off
 source: "..."
 confirmed_by: "..."
 confirmed_at: "YYYY-MM-DD"

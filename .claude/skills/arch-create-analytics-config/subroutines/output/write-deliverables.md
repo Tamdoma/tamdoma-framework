@@ -269,6 +269,7 @@ Files: {file_count}
 | `{goals_yaml}` | Mapped goals array |
 | `{consent_mode}` | From config |
 | `{consent_default}` | "denied" when consent is required or unknown; "granted" only for confirmed opt-out-only/no-consent-required analytics |
+| `{consent_ad_signals}` | From config; record-owned boolean (record `advertising` on → true) |
 | `{spa_mode}` | From config |
 | `{csp_contributions_yaml}` | From security-hints `security.csp_contributions` |
 | `{csp_posture_script_src_inline}` | From security-hints `csp_posture.script_src_inline` |

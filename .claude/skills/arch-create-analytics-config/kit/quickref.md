@@ -49,6 +49,10 @@ When in doubt, use `denied`.
 | `external_cmp` | Third-party consent platform | Enterprise, complex requirements |
 | `simple_banner` | Built-in cookie banner | Small sites, basic compliance |
 
+`privacy.consent.ad_signals` is record-owned, derived from the privacy-context
+record's `advertising` (on → true, absent/off → false). `ad_signals: true`
+requires deny-first consent, so it never combines with `mode: none`.
+
 ## SPA Tracking
 
 For sites with client-side navigation (Astro View Transitions, SPA frameworks):
@@ -161,6 +165,7 @@ Before completing config:
 - [ ] Public ID sink path/key is present and matches the container type
 - [ ] Consent default is `denied` for opt-in or unknown regions
 - [ ] Consent default is `granted` only for confirmed opt-out-only/no-consent-required analytics (`[us]` is valid only as a record-confirmed US-only audience; `regions` come from the privacy-context record `consent_scope.regions`, explicit `regions: []` is fail-closed consent-required)
+- [ ] `ad_signals` carries the record-derived boolean; `mode: none` never pairs with `ad_signals: true`
 - [ ] SPA mode matches project requirements
 - [ ] CSP contributions cover all required directives for each analytics provider
 - [ ] Custom events use data-attribute selectors
