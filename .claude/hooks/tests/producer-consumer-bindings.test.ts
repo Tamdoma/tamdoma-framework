@@ -303,9 +303,9 @@ test('live blueprints bind declared producer deliverables to consumer inputs', (
   removeSyntheticFixture();
   const result = scanLiveProducerConsumerBindings();
   // Walk findings report known mid-chain producer gaps (landing composition
-  // ia_path/content_path; technical-seo-fix redirect-rebuild inputs). They
-  // are census data with full naming, asserted in the walk reporting test
-  // below; this test keeps the hard contract violations at zero.
+  // ia_path/content_path). They are census data with full naming, asserted
+  // in the walk reporting test below; this test keeps the hard contract
+  // violations at zero.
   expect(result.violations.length === 0, `Expected live producer-consumer scan to pass, got ${JSON.stringify(result.violations, null, 2)}`).toBeTruthy();
   expect(result.compositionFailures.length === 0, `Expected live all-selectable composition to pass, got ${JSON.stringify(result.compositionFailures, null, 2)}`).toBeTruthy();
 });
@@ -584,9 +584,7 @@ test('live: every shipped blueprint resolves and the walk scan reports its class
   expect(result.blockedFindings, JSON.stringify(result.blockedFindings, null, 2)).toEqual([]);
   expect(result.operatorFindings.map((finding) => [finding.blueprint, finding.phase, finding.key].join(' | ')).sort()).toEqual([
     'landing-pages/advertising-landing-page | design-components | content_path',
-    'landing-pages/advertising-landing-page | mockups-refine | content_path',
-    'website/technical-seo-fix | redirect-rebuild | component_library_path',
-    'website/technical-seo-fix | redirect-rebuild | composition_maps_path'
+    'landing-pages/advertising-landing-page | mockups-refine | content_path'
   ]);
   // Emit the census through the check surface: names, count and excluded
   // operator findings must appear in the check's own output on success.
@@ -596,6 +594,39 @@ test('live: every shipped blueprint resolves and the walk scan reports its class
     operatorFindings: result.operatorFindings,
     blockedFindings: result.blockedFindings
   }));
+});
+
+test('live: redirect-rebuild resolves to the rebuild route and reports no producer gap', () => {
+  removeSyntheticFixture();
+  // #676: redirect-continuity's redirect-rebuild phase dispatches
+  // dev-build-astro route rebuild carrying only project_path; the same
+  // extension phase is inserted for the three website blueprints, whose
+  // development-build-verify phases keep route build-verify with their
+  // required inputs bound. The rebuild route's receiving manifest is the
+  // single-entry phases/rebuild.md, so the walk sees project_path alone.
+  const result = scanLiveProducerConsumerBindings();
+  expect(result.walkFindings.filter((finding) => finding.phase === 'redirect-rebuild'),
+    `redirect-rebuild walk findings: ${JSON.stringify(result.walkFindings.filter((finding) => finding.phase === 'redirect-rebuild'))}`).toEqual([]);
+  const rebuildClasses = result.classes.filter((entry) => entry.phase === 'redirect-rebuild');
+  expect(rebuildClasses.map((entry) => `${entry.blueprint} | ${entry.route} | ${entry.key} | ${entry.class}`).sort()).toEqual([
+    'website/ecommerce-website | rebuild | project_path | phase-bound',
+    'website/local-business-website | rebuild | project_path | phase-bound',
+    'website/national-brand-website | rebuild | project_path | phase-bound',
+    'website/technical-seo-fix | rebuild | project_path | phase-bound'
+  ]);
+  const receiving = resolveReceivingManifest('dev-build-astro', 'rebuild');
+  const required = receiving.kind === 'manifest' ? (receiving.manifest.required ?? []) : [];
+  const optional = receiving.kind === 'manifest' ? (receiving.manifest.optional ?? []) : [];
+  expect(receiving.kind === 'manifest'
+    && required.length === 1
+    && required[0].key === 'project_path'
+    && required[0].type === 'path'
+    && optional.length === 0,
+    `rebuild receiving manifest must require project_path alone, got ${JSON.stringify(receiving)}`).toBeTruthy();
+  for (const entry of result.classes.filter((row) => row.phase === 'development-build-verify')) {
+    expect(entry.route === 'build-verify',
+      `development-build-verify must keep route build-verify, got ${JSON.stringify(entry)}`).toBeTruthy();
+  }
 });
 
 afterAll(() => {
