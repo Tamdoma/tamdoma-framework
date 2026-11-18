@@ -112,6 +112,38 @@ async function main() {
   const gateOutputs = [];
   console.log('mpa-navigation: fixture ' + here);
 
+  // Kit drift checks, before any build. Fixture files must stay byte-equal to
+  // their kit sources or the suite fails at once. The kit resolves relative
+  // to scriptsDir (MPA_SCRIPTS_DIR points at the real skill scripts dir when
+  // run.js is copied to a scratch root); when the kit does not resolve, each
+  // check silently skips. kit-config.mjs is read once here and still written
+  // to the red fixture inside the red phase.
+  const kitDir = path.join(scriptsDir, '..', 'kit');
+  const templateConfig = fs.readFileSync(path.join(sourceDir, 'kit-config.mjs'), 'utf8');
+  const liveTemplate = path.join(kitDir, 'pattern-astro-config-template.mjs');
+  if (fs.existsSync(liveTemplate)
+    && fs.readFileSync(liveTemplate, 'utf8') !== templateConfig) {
+    console.error('KIT_CONFIG_DRIFT: kit-config.mjs differs from kit/pattern-astro-config-template.mjs');
+    failed = true;
+  }
+  const kitObserver = path.join(kitDir, 'pattern-motion-observer.js');
+  if (fs.existsSync(kitObserver)
+    && fs.readFileSync(kitObserver, 'utf8')
+      !== fs.readFileSync(path.join(sourceDir, 'src', 'scripts', 'motion-observer.js'), 'utf8')) {
+    console.error('KIT_OBSERVER_DRIFT: src/scripts/motion-observer.js differs from kit/pattern-motion-observer.js');
+    failed = true;
+  }
+  const kitLayout = path.join(kitDir, 'pattern-layout-template.astro');
+  if (fs.existsSync(kitLayout)) {
+    const lifecycleScript = (text) => (/<script>[\s\S]*?initMotion[\s\S]*?<\/script>/.exec(text) ?? [null])[0];
+    if (lifecycleScript(fs.readFileSync(path.join(sourceDir, 'src', 'layouts', 'BaseLayout.astro'), 'utf8'))
+      !== lifecycleScript(fs.readFileSync(kitLayout, 'utf8'))) {
+      console.error('KIT_LIFECYCLE_DRIFT: lifecycle script in src/layouts/BaseLayout.astro differs from kit/pattern-layout-template.astro');
+      failed = true;
+    }
+  }
+  if (failed) process.exit(1);
+
   // red build: unset-SITE halt must surface SITE_URL_MISSING, never
   // `require is not defined`.
   const envFiles = (dir) => {
@@ -134,17 +166,10 @@ async function main() {
 
     // The build fixture carries the real kit config: kit-config.mjs is the
     // byte copy of kit/pattern-astro-config-template.mjs shipped with the
-    // fixture so this runner works from a copied scratch root too. When the
-    // live template resolves beside this checkout it must still be identical;
-    // page-map-writer.cjs and .page-bindings.json ship in the fixture so the
-    // template's integrations all resolve and run.
-    const templateConfig = fs.readFileSync(path.join(sourceDir, 'kit-config.mjs'), 'utf8');
-    const liveTemplate = path.join(skillDir, 'kit', 'pattern-astro-config-template.mjs');
-    if (fs.existsSync(liveTemplate)
-      && fs.readFileSync(liveTemplate, 'utf8') !== templateConfig) {
-      console.error('KIT_CONFIG_DRIFT: kit-config.mjs differs from kit/pattern-astro-config-template.mjs');
-      failed = true;
-    }
+    // fixture so this runner works from a copied scratch root too. The drift
+    // check above already compared it when the kit resolves; page-map-writer.cjs
+    // and .page-bindings.json ship in the fixture so the template's
+    // integrations all resolve and run.
     fs.writeFileSync(path.join(redDir, 'astro.config.mjs'), templateConfig);
 
     console.log('mpa-navigation: kit-template astro build...');

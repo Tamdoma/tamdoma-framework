@@ -29,7 +29,7 @@ const { formName = "fixture-contact" } = Astro.props;
     });
   }
   document.addEventListener("DOMContentLoaded", initContactForm);
-  document.addEventListener("pageshow", (event) => {
+  window.addEventListener("pageshow", (event) => {
     if ((event as PageTransitionEvent).persisted) {
       initContactForm();
     }

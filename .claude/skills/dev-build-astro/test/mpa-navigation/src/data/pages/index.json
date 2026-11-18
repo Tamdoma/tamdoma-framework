@@ -8,13 +8,35 @@
     "title": "Home page for MPA proof",
     "lead": "Three routes demonstrate native document loads with analytics."
   },
-  "block": {
-    "heading": "How this fixture works",
-    "body": "Each route renders from its own JSON file through shared components only."
-  },
-  "cta": {
-    "href": "/contact",
-    "label": "Contact the fixture",
-    "location": "index"
-  }
+  "blocks": [
+    {
+      "heading": "How this fixture works",
+      "body": "Each route renders from its own JSON file through shared components only.",
+      "cta": {
+        "href": "/contact",
+        "label": "Contact the fixture",
+        "location": "index"
+      }
+    },
+    {
+      "heading": "Native document loads",
+      "body": "Every navigation is a full HTML response; nothing hydrates or intercepts clicks."
+    },
+    {
+      "heading": "Back-forward cache",
+      "body": "Chromium freezes a cached page on pagehide and resumes it on a persisted pageshow."
+    },
+    {
+      "heading": "Lifecycle listeners",
+      "body": "Pageshow and pagehide on window drive motion teardown and re-init across restores."
+    },
+    {
+      "heading": "Duplicate-handler guards",
+      "body": "Menus and forms mark their ready state so re-init never binds listeners twice."
+    },
+    {
+      "heading": "Scroll depth for motion",
+      "body": "These blocks keep animated sections out of the viewport so re-arming is observable."
+    }
+  ]
 }

@@ -28,7 +28,7 @@ const { label = "Fixture menu" } = Astro.props;
     });
   }
   document.addEventListener("DOMContentLoaded", initNavMenu);
-  document.addEventListener("pageshow", (event) => {
+  window.addEventListener("pageshow", (event) => {
     if ((event as PageTransitionEvent).persisted) {
       initNavMenu();
     }
