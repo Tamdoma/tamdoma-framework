@@ -700,6 +700,52 @@ test('a dropped base script is excused only when every file it runs is deleted',
   expect(runsOnlyDeletedFiles('node ./t/deleted-runner.js && bun ./t/kept-runner.ts', tree)).toBe(false);
 });
 
+test('a removed tsc -p step is excused only while a surviving tsc -p step covers its files', () => {
+  // hooks:typecheck:state-fixtures retirement: removing a base tsc -p step is
+  // not dropped coverage when a surviving framework:verify tsc -p step's
+  // program holds every file the retired project covered that still exists.
+  const covered = new Set(['ts/retired/a.ts', 'ts/retired/b.ts', 'ts/other/x.ts']);
+  const survivorsCovering = new Set(['ts/retired/a.ts', 'ts/retired/b.ts', 'ts/other/x.ts', 'ts/extra.ts']);
+  const survivorsNarrowed = new Set(['ts/retired/a.ts', 'ts/other/x.ts']);
+  const stillThere = (file: string): boolean => file !== 'ts/deleted.ts';
+
+  expect(retiredCoveredBySurvivor(new Set(['ts/retired/a.ts', 'ts/retired/b.ts']), survivorsCovering, stillThere))
+    .toBe(true);
+  // A surviving program missing one covered file keeps the retired step named.
+  expect(retiredCoveredBySurvivor(new Set(['ts/retired/a.ts', 'ts/retired/b.ts']), survivorsNarrowed, stillThere))
+    .toBe(false);
+  // Files deleted with the step need no coverage; all deleted files is not a
+  // coverage retirement (the deleted-files rule owns that case).
+  expect(retiredCoveredBySurvivor(new Set(['ts/retired/a.ts', 'ts/deleted.ts']), survivorsCovering, stillThere))
+    .toBe(true);
+  expect(retiredCoveredBySurvivor(new Set(['ts/deleted.ts']), survivorsCovering, stillThere))
+    .toBe(false);
+});
+
+test('tsc -p project file expansion honours include globs and exclude', () => {
+  const config = {
+    include: ['.claude/hooks/**/*.ts', '.claude/workflow/**/*.ts'],
+    exclude: ['.claude/hooks/tests/fixtures/data/**'],
+  };
+  const files = [
+    '.claude/hooks/index.ts',
+    '.claude/hooks/tests/sample.test.ts',
+    '.claude/hooks/tests/fixtures/data/site.ts',
+    '.claude/workflow/scripts/run.ts',
+    '.claude/skills/skill-file.ts',
+  ];
+  expect([...tscProgramFiles(config, files)].sort())
+    .toEqual(['.claude/hooks/index.ts', '.claude/hooks/tests/sample.test.ts', '.claude/workflow/scripts/run.ts']);
+  expect(tscProjectConfigArg('tsc --noEmit -p tsconfig.hooks.json'))
+    .toBe('tsconfig.hooks.json');
+  expect(tscProjectConfigArg('tsc -p tsconfig.hooks.json'))
+    .toBe('tsconfig.hooks.json');
+  expect(tscProjectConfigArg('tsc --noEmit src/a.ts'))
+    .toBe(undefined);
+  expect(tscProjectConfigArg('bun test ./t.ts'))
+    .toBe(undefined);
+});
+
 test('sequential no-exit-on-error run names every failing step and exits non-zero', () => {
   const root = fixtureRoot('verify-aliases-reporting-', {
     'framework:verify': 'bun run --sequential --no-exit-on-error ok-one bad-two ok-three bad-four',
