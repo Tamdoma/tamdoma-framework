@@ -2657,23 +2657,30 @@ describe("capturePage loads the page at the capture viewport", () => {
             complete: img.complete,
             naturalWidth: img.naturalWidth,
           })))`,
-        ),
+        ).then(async (items) => {
+          // Request-order mark: capturePage's own JavaScript-off reload
+          // re-navigates after this hook and Chrome drops lazy loading with
+          // scripting disabled, so the delayed-capture window ends here.
+          await pageMeasure.evalOnPage(browser, target, `(async () => { await fetch('/_capture-hook-mark').catch(() => {}); return JSON.stringify('marked'); })()`);
+          return items;
+        }),
       });
       const measured = (await pageMeasure.capturePage(browser, origin + "/product", 360, null, {
         afterScreenshot: hook,
       })) as { delayed_capture_images?: { src: string; current_src: string; complete: boolean; naturalWidth: number }[] } & Record<string, unknown>;
       const items = measured.delayed_capture_images ?? [];
-      console.log(JSON.stringify({ event: "delayed_capture", requests, items }));
+      const duringCapture = requests.slice(0, requests.indexOf("/_capture-hook-mark") + 1);
+      console.log(JSON.stringify({ event: "delayed_capture", duringCapture, requests, items }));
       const gallery = items.find((i) => (i.src ?? "").includes("gallery-320w"));
       expect(gallery, "gallery image not recorded").toBeTruthy();
       expect(gallery!.current_src).toMatch(/gallery-640w\.png$/);
       expect(gallery!.complete).toBe(true);
       expect(gallery!.naturalWidth).toBeGreaterThan(0);
-      expect(requests.filter((p) => p === "/assets/gallery-320w.png")).toEqual([]);
+      expect(duringCapture.filter((p) => p === "/assets/gallery-320w.png")).toEqual([]);
       const lazy = items.find((i) => (i.src ?? "").includes("lazy-below"));
       expect(lazy, "lazy image not recorded").toBeTruthy();
       expect(lazy!.complete).toBe(false);
-      expect(requests.filter((p) => p === "/assets/lazy-below.png")).toEqual([]);
+      expect(duringCapture.filter((p) => p === "/assets/lazy-below.png")).toEqual([]);
     } finally {
       await pageMeasure.closeBrowser(browser);
       server.close();
