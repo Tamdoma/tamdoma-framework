@@ -39,8 +39,6 @@ Update the target skill's SKILL.md file to add or update an entry in the Subrout
 | `purpose` | string | One-line purpose for the table |
 | `use_when` | string | Concrete trigger for choosing this subroutine |
 | `multi_fit` | string | One of `yes`, `no`, or `ordered-only` |
-| `key_inputs` | string/null | Optional routing inputs column |
-| `key_outputs` | string/null | Optional routing outputs column |
 | `overwrite_policy` | string | One of: `halt`, `version`, `overwrite` |
 
 ## Procedure
@@ -83,9 +81,9 @@ Pattern to match:
 
 [optional description text]
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|----|---------|----------|-----------|------------|-------------|
-| `existing/sub` | Purpose | Concrete trigger | yes | Optional inputs | Optional outputs |
+| id | purpose | use when | multi-fit |
+|----|---------|----------|-----------|
+| `existing/sub` | Purpose | Concrete trigger | yes |
 ```
 
 If section not found:
@@ -114,10 +112,10 @@ If entry EXISTS:
 Create the new table row:
 
 ```markdown
-| `[subroutine_id]` | [purpose] | [use_when] | [multi_fit] | [key_inputs] | [key_outputs] |
+| `[subroutine_id]` | [purpose] | [use_when] | [multi_fit] |
 ```
 
-The four required columns are `id`, `purpose`, `use when`, and `multi-fit`. Include `key inputs` and `key outputs` when those columns already exist in the target table or the spec provides either value. Reject specs missing `use_when` or `multi_fit`.
+The four required columns are `id`, `purpose`, `use when`, and `multi-fit`. Reject specs missing `use_when` or `multi_fit`.
 
 ### Step 6: Update Table with Stable Ordering
 

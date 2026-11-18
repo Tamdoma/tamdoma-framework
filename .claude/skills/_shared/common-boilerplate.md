@@ -109,10 +109,6 @@ Required columns:
 - `use when`: concrete trigger for choosing the subroutine.
 - `multi-fit`: `yes`, `no`, or `ordered-only`.
 
-Optional columns:
-- `key inputs`
-- `key outputs`
-
 Catalog rows are sorted lexicographically by `id`. Whole-skill skills with no `subroutines/` folder MUST NOT carry the catalog.
 
 The catalog lists advertised options for local planning. Blueprint phase frontmatter `route:` names the route whose entries are the exact selected-and-mandatory targets, never the available-target list.

@@ -174,9 +174,9 @@ This skill has no subroutines; it always executes the whole-skill path documente
 
 <!-- Partitioned shape: use this catalog only when the skill has subroutines. -->
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|----|---------|----------|-----------|------------|-------------|
-| `[partition]/[name]` | [One-line purpose] | [Concrete trigger] | [yes/no/ordered-only] | [Optional inputs] | [Optional outputs] |
+| id | purpose | use when | multi-fit |
+|----|---------|----------|-----------|
+| `[partition]/[name]` | [One-line purpose] | [Concrete trigger] | [yes/no/ordered-only] |
 
 When the resolved route carries no entries, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 

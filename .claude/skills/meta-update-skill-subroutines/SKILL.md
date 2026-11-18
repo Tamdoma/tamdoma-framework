@@ -105,12 +105,12 @@ Deterministically add or update subroutines in existing skills. This skill enfor
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `migration/legacy-structure` | Migrate old subroutine patterns (nested folder structures like `subroutines/forms/formspark/SUBROUTINE.md`) to the new flat structure (`subroutines/forms/formspark.md`). Updates the SKILL.md table accordingly. |  | yes | target_skill_path, migration_policy, preserve, rename, delete |  |
-| `spec/validate-schema` | Validate a subroutine spec YAML against the required schema, enforcing hard gates for ID format, target path validity, and content completeness. Returns a validation report with pass/fail status and specific errors. |  | yes | spec_content, analytics/ga4, forms/contact/formspark, analytics, /.claude/skills/dev-build-astro |  |
-| `updater/skill-table` | Update the target skill's SKILL.md file to add or update an entry in the Subroutines table. Enforces stable ordering (lexicographic by ID) and respects the overwrite policy. |  | yes | target_skill_path, subroutine_id, purpose, use_when, multi_fit |  |
-| `writer/subroutine-file` | Generate a subroutine markdown file from a validated spec by selecting the appropriate template, substituting all placeholders with spec values, and writing to the dispatcher-compatible path. |  | yes | validated_spec, target_skill_path, partition, name, feature |  |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `migration/legacy-structure` | Migrate old subroutine patterns (nested folder structures like `subroutines/forms/formspark/SUBROUTINE.md`) to the new flat structure (`subroutines/forms/formspark.md`). Updates the SKILL.md table accordingly. |  | yes |
+| `spec/validate-schema` | Validate a subroutine spec YAML against the required schema, enforcing hard gates for ID format, target path validity, and content completeness. Returns a validation report with pass/fail status and specific errors. |  | yes |
+| `updater/skill-table` | Update the target skill's SKILL.md file to add or update an entry in the Subroutines table. Enforces stable ordering (lexicographic by ID) and respects the overwrite policy. |  | yes |
+| `writer/subroutine-file` | Generate a subroutine markdown file from a validated spec by selecting the appropriate template, substituting all placeholders with spec values, and writing to the dispatcher-compatible path. |  | yes |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
@@ -188,7 +188,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 | `halt_conditions` | array | List of HALT conditions including MISSING_INPUT |
 | `verification` | array | Non-empty array of binary verification checks |
 | `direct_mode_or_whole_skill_impact` | string | Behavior impact summary, or `none` |
-| `skill_table_update` | object | Exact `id`, `purpose`, `use_when`, `multi_fit`, optional `key_inputs`, optional `key_outputs` |
+| `skill_table_update` | object | Exact `id`, `purpose`, `use_when`, `multi_fit` |
 
 ### Optional Spec Fields
 
@@ -400,8 +400,6 @@ skill_table_update:
   purpose: Add GA4 tracking to Astro projects
   use_when: The target Astro project needs GA4 analytics wired into the build
   multi_fit: ordered-only
-  key_inputs: project_path
-  key_outputs: Analytics component
 ```
 
 ### Bad: Vague Spec (Will HALT)

@@ -356,8 +356,6 @@ skill_table_update:
   purpose: Add GA4 tracking to Astro projects with CSP configuration
   use_when: The target Astro project needs GA4 analytics wired into the build
   multi_fit: ordered-only
-  key_inputs: project_path, measurement_id
-  key_outputs: Analytics component, CSP config
 overwrite_policy: halt
 ```
 
@@ -397,8 +395,6 @@ skill_table_update:
   purpose: Parse IA deliverables into unit specs for parallel execution
   use_when: Content pages need deterministic unit specs before writing
   multi_fit: ordered-only
-  key_inputs: ia_deliverable_path, project_name
-  key_outputs: unit specs, manifest
 overwrite_policy: overwrite
 ```
 
@@ -436,8 +432,6 @@ skill_table_update:
   purpose: Write a service page from a unit spec
   use_when: A unit spec selects the service-page content writer
   multi_fit: yes
-  key_inputs: unit_spec_path, manifest_path
-  key_outputs: service page markdown, manifest update
 overwrite_policy: overwrite
 ```
 
