@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: tsc reports hook-test type errors under strict options
+    command: npx tsc --noEmit -p <scratch tsconfig extending tsconfig.hooks.json with types [bun] over .claude/hooks/**>
+    identity: door A local shell (t1xr)
+    target: framework repo at 9ed11cb185 (A) and 08e322db25 (D)
+    version: typescript from node_modules at those heads
+    date: '2026-11-18'
+    result: 695 errors in 128 files including gates.test.ts(13,8) TS2459 and orchestrator-wrapper.test.ts TS2353
+    cleanup: scratch tsconfig deleted with the scratchpad
+    limits: counts include fixture data trees the leaf excludes; does not size the option-change effect
+    record: issues/chart/test-proof-integrity/forks/test-typecheck.md
+  - operation: hooks:typecheck fails on a self-referencing @types entry without a types pin
+    command: bun run hooks:typecheck (main checkout)
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 08e322db25
+    date: '2026-11-18'
+    result: TS2688 Cannot find type definition file for '@types'; passes with --types bun (slots C, D, E)
+    cleanup: none
+    limits: the stray entry is local to this checkout
+    record: issues/chart/test-proof-integrity/forks/test-typecheck.md
+  - operation: verify coverage check has no retirement rule for a removed tsc -p step
+    command: reading of .claude/hooks/tests/verify-aliases.test.ts lines 275-319 and 434-454 (slots B, C)
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: d5f0d61912
+    date: '2026-11-18'
+    result: retirement covers bun, node and python3 entry files and tsconfig.skills.json takeovers only; removing hooks:typecheck:state-fixtures would report a missing base name
+    cleanup: none, read only
+    limits: reading only; not run with AKROGON_BASE at charting
+    record: issues/chart/test-proof-integrity/forks/test-typecheck.md
+  - operation: second pin on hooks:typecheck:state-fixtures
+    command: sed -n 43,58p .claude/hooks/tests/hooks-verify-chain.test.ts
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: d5f0d61912
+    date: '2026-11-18'
+    result: hooks:verify:core member list at line 50 includes hooks:typecheck:state-fixtures
+    cleanup: none, read only
+    limits: reading only
+    record: issues/chart/test-proof-integrity/forks/test-typecheck.md

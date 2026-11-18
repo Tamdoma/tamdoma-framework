@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of the pagespeed suite, which serves the recorded PSI body through collect
+    command: "bun test --isolate ./integrations/tests/pagespeed.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f00123a1a3
+    date: '2026-11-18'
+    result: "24 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head"
+    record: issues/chart/site-output-signal/forks/pagespeed-lcp-diagnosis.md
+  - operation: the recorded Lighthouse 13.5.0 response holds lcp-breakdown-insight with a table and a node item
+    command: "jq '.lighthouseResult.audits[\"lcp-breakdown-insight\"].details.items[].type' integrations/tests/fixtures/pagespeed/recorded-psi-200.json"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f00123a1a3
+    date: '2026-11-18'
+    result: "table, node (subparts timeToFirstByte 5.117 ms, elementRenderDelay 1326.571 ms; node selector section.relative > div.relative > div.max-w-3xl > h1.font-display)"
+    cleanup: none, read-only run
+    limits: "one recorded response; other Lighthouse versions and image LCPs are not observed"
+    record: issues/chart/site-output-signal/forks/pagespeed-lcp-diagnosis.md

@@ -1,0 +1,37 @@
+slug: satellite-command-set
+phase: merge
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#664"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2448e8a00bb41317219d0b1e6877c3
+worktree: /home/ivan/.akrogon/worktrees/framework/satellite-command-set
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t28j
+  B:
+    session: infra
+    address: t28k
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T13:20:27.191Z
+frozen: {}
+frozen_cited: []

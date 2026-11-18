@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the validator rejects subroutines in handoff and inputs
+    command: grep -n "subroutines-removed" .claude/hooks/validation/validate-handoff-schema.ts
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: handoff-subroutines-removed and inputs-subroutines-removed
+    cleanup: none
+    limits: inspection
+    record: issues/chart/single-source-contracts/forks/dead-variant-conditions.md
+  - operation: the binding scan is callable and gives a baseline
+    command: bun -e "import {scanLiveProducerConsumerBindings} from './.claude/hooks/validation/validate-producer-consumer-bindings.ts'; ..."
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: 987 classes; 182 on phases whose skill is one of the four (slot C, via parseAllSelectablePhases), 40 with one of them as producer; 6 walkFindings and 2 operatorFindings on those phases; 0 violations, 0 blockedFindings
+    cleanup: none
+    limits: classes and findings omit the consumer skill; key by phase.skill plus producer
+    record: issues/chart/single-source-contracts/forks/dead-variant-conditions.md
+  - operation: the bindings test passes at head
+    command: bun test --isolate ./.claude/hooks/tests/producer-consumer-bindings.test.ts
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: 23 pass 0 fail
+    cleanup: none
+    limits: head only
+    record: issues/chart/single-source-contracts/forks/dead-variant-conditions.md
+  - operation: the four manifests pass structure validation at head
+    command: "bun -e: validateManifestStructure(getSkillRegistry() entry .inputs, name) for write-content, dev-build-astro, design-create-design-system, dev-lens-connector"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 9797fd04e6
+    date: '2026-11-18'
+    result: "[] (no errors) for all four"
+    cleanup: none
+    limits: "head only; validateManifestStructure has no CLI, so the leaf calls it the same way"
+    record: issues/chart/single-source-contracts/forks/dead-variant-conditions.md

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: bun test with a bare dot-directory path in a mixed command skips it and exits 0
+    command: bun test .hidden/a.test.ts vis/v.test.ts (scratch tree)
+    identity: door A local shell (t1xr)
+    target: scratch directory
+    version: bun 1.4.4
+    date: '2026-11-18'
+    result: 1 file ran, exit 0; alone, bun test .claude/x.test.ts exits 1 with the ./ hint
+    cleanup: scratch tree deleted
+    limits: Bun 1.4.4 only
+    record: issues/chart/test-proof-integrity/forks/test-path-args.md

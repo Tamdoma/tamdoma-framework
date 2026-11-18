@@ -1,0 +1,48 @@
+slug: declared-argv-refusal
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#672"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akffcba06071505eceb4b036e7022e4c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t27x
+  B:
+    session: infra
+    address: t281
+prompted:
+  B:
+    turn: 2
+    address: t281
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T12:10:43.049Z
+broadcast:
+  kind: issue
+  name: declared-argv-refusal
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/declared-argv-refusal
+  pushed: 880ef39beb11a3e85687142148f1463143291efc
+  sources:
+    - "Tamdoma/tamdoma-framework#672"
+frozen:
+  .claude/skills/_shared/scripts/recording-replay.test.ts: e57ccb435336f3efdebf0ab09daf21b741df66f0
+  .claude/skills/dev-cf-workers-deploy/test/wrangler-replay.test.ts: 701c7e14f7d42e8d95c120aac47bbc4fbe564d75
+frozen_cited: []

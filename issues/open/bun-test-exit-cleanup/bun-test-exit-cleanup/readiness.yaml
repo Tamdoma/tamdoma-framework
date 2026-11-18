@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: bun test never fires process.on('exit') or beforeExit
+    command: bun test <scratch probe registering exit and beforeExit writers>
+    identity: door A local shell (t1xr)
+    target: scratch directory
+    version: bun 1.4.4
+    date: '2026-11-18'
+    result: neither handler wrote its marker; plain bun run of the same file did
+    cleanup: scratch probe deleted
+    limits: Bun 1.4.4 only
+    record: issues/chart/test-proof-integrity/forks/exit-cleanup.md
+  - operation: afterAll runs under bun test
+    command: existing afterAll teardown in validate-handoff-schema.test.ts and context-embed.test.ts observed by slots B, C, D
+    identity: door A local shell (t1xr)
+    target: framework repo at 9ed11cb185
+    version: bun 1.4.4
+    date: '2026-11-18'
+    result: afterAll roots removed; leaking files without afterAll left roots (B saw 20 after one run)
+    cleanup: leaked roots removed by hand
+    limits: does not time the largest root's removal
+    record: issues/chart/test-proof-integrity/forks/exit-cleanup.md

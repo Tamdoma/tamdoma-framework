@@ -1,0 +1,40 @@
+slug: env-example-sources
+phase: merge
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#636"
+  - "Tamdoma/tamdoma-framework#637"
+  - "Tamdoma/tamdoma-framework#638"
+  - "Tamdoma/tamdoma-framework#639"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akff6c535c16d96fb793e4b537724d76
+worktree: /home/ivan/.akrogon/worktrees/framework/env-example-sources
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t284
+  B:
+    session: infra
+    address: t28g
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T13:00:24.238Z
+frozen: {}
+frozen_cited: []

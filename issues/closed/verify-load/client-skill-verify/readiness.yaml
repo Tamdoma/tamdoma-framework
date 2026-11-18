@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: merge verify still runs framework:verify on every framework change
+    command: cat issues/config.yaml (framework repo)
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 08e322db25
+    date: '2026-11-18'
+    result: merge_checks verify is bun run framework:verify
+    cleanup: none, read only
+    limits: does not show the suite passes; only that it runs at merge
+    record: issues/chart/test-proof-integrity/forks/verify-relief.md
+  - operation: the full set of test and verify commands in skill text at head
+    command: grep -rnE "bun run test:|bun test |hooks:typecheck|framework:verify|skills:scan|hooks:verify" .claude/skills/*/SKILL.md .claude/skills/*/kit/*.md .claude/skills/*/references/*.md
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: d5f0d61912
+    date: '2026-11-18'
+    result: 21 lines in 11 files; the brief's removal list plus two framework-scoped lines and three validation-subroutine lines
+    cleanup: none, read only
+    limits: head only; files added later are the leaf plan's base grep
+    record: issues/chart/test-proof-integrity/forks/verify-relief.md

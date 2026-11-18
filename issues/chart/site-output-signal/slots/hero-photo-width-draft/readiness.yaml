@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of existing renderer suites the leaf keeps green
+    command: "bun test --timeout=60000 ./.claude/skills/dev-render-satellite/test/site-dist-photos.test.ts ./.claude/skills/dev-render-satellite/test/package-freeze.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f00123a1a3
+    date: '2026-11-18'
+    result: "17 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suites pass at head; does not prove the new bound"
+    record: issues/chart/site-output-signal/forks/hero-photo-width.md

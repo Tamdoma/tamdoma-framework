@@ -1,0 +1,49 @@
+slug: verify-lane-limit
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#633"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akeacb2c9929dc48ef7d8b4ff64df7f6
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t26v
+  B:
+    session: infra
+    address: t274
+prompted:
+  B:
+    turn: 2
+    address: t274
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T10:43:46.245Z
+broadcast:
+  kind: issue
+  name: verify-load
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/verify-load
+  pushed: 1533d719d7e2254d2cd61caca4cbff29057b46ae
+  sources:
+    - "Tamdoma/tamdoma-framework#633"
+frozen:
+  .claude/hooks/scripts/run-verify-stages.ts: 66c1530846ef23baf61c2083ef7e3ba4fe734a98
+  .claude/hooks/tests/run-with-root-state-guard.test.ts: 0d36eac3d9cffce1441578c18bc23054ed8ed8f2
+  .claude/hooks/tests/verify-aliases.test.ts: 2c9d33130a25fa44307c738ac3303564a5bbec13
+frozen_cited: []

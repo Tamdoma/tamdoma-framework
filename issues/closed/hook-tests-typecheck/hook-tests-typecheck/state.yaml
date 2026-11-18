@@ -1,0 +1,37 @@
+slug: hook-tests-typecheck
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#665"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak6c8c060246aa99584aaf4d1eec798c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t26w
+  B:
+    session: infra
+    address: t27z
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T11:57:44.611Z
+frozen:
+  .claude/hooks/tests/verify-aliases.test.ts: 0f5bc9c808f84bcd87d551916889314c159fc69d
+frozen_cited: []

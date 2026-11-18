@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: contract loads by require from a cwd outside the repo, with own-key membership
+    command: bun -e "const c=require('<root>/.claude/skills/_shared/schemas/section-shape-contract.ts'); ..." run from the scratchpad
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: d96cde15e4
+    date: '2026-11-18'
+    result: 13 roles ending hero; Object.hasOwn hero true, toString false; exit 0
+    cleanup: none, read only
+    limits: loads the module only; does not run the gate
+    record: issues/chart/single-source-contracts/forks/fidelity-role-source.md
+  - operation: section shape scanner passes at head
+    command: bun run sections:scan
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: exit 0, fixtures=6 violations=0 scanner_errors=0
+    cleanup: none
+    limits: head only
+    record: issues/chart/single-source-contracts/forks/fidelity-role-source.md
+  - operation: gate reproduces #642 on a hero fixture
+    command: bun .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js <site> --mockup-path <mockup.html> --component-library-path <lib> --strict
+    identity: slot C local shell (t270)
+    target: scratch fixture
+    version: d96cde15e4
+    date: '2026-11-18'
+    result: exit 1 COMPONENT_SHAPE_UNDECLARED unresolved consumes_shape "hero"
+    cleanup: scratch fixture removed
+    limits: one role
+    record: issues/chart/single-source-contracts/forks/fidelity-role-source.md
+  - operation: recorded fidelity gate replay and lint pass at head
+    command: "bun test --isolate ./.claude/hooks/tests/internal-gate-function.test.ts; bunx biome lint .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js .claude/hooks/scripts/scan-section-shape-alignment.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 9797fd04e6
+    date: '2026-11-18'
+    result: "21 pass 0 fail; lint exit 0 with 1 warning and 2 infos, no error"
+    cleanup: none
+    limits: "head only"
+    record: issues/chart/single-source-contracts/forks/fidelity-role-source.md

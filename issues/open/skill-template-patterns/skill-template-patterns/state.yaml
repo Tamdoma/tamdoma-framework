@@ -1,0 +1,52 @@
+slug: skill-template-patterns
+phase: merge
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#663"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak7c4c393835866798638ba6ed020970
+worktree: /home/ivan/.akrogon/worktrees/framework/skill-template-patterns
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t28c
+  B:
+    session: infra
+    address: t28d
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T12:51:53.848Z
+batch:
+  attempt: 3092ede7-0d7c-4f0e-a3bf-65d5e2776126
+  started: 2026-11-18T15:23:01.719Z
+  pressure_start:
+    cpu: 2937485336
+    memory: 31723378
+    io: 6560447494
+    boot_id: fa1f24fe-8695-46f7-905d-d5bc009ef03c
+  built_on: 56b27e4d374ad28092e91a10647b7547f9c791b1
+  holder:
+    base: 72abc1ff8d5b30cdae4d7e102cf7adc85553251a
+    head: bba32976599cf98c54086a780ffd102b08ea8492
+  applied: true
+  top: 2657d069cc7b52fb4671009c42ad670de279993b
+  owner: command
+frozen: {}
+frozen_cited: []

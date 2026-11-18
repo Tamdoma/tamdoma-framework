@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: a drifted declaration produces a false pass at replay
+    command: offline probe by slot B (phantom {prefix} added to one declaration, replay a never-recorded call, then the true recorded argv)
+    identity: door A local shell (t1xr)
+    target: scratch copy of one recording pair
+    version: 9ed11cb185
+    date: '2026-11-18'
+    result: never-recorded call replayed as success; true recorded argv failed recording-missing
+    cleanup: scratch copy removed
+    limits: one case; does not cover broadened literals
+    record: issues/chart/test-proof-integrity/forks/declared-argv.md
+  - operation: no committed declaration drifts today
+    command: all 53 declared argv checked against their recording with patternMatches (slots A-E)
+    identity: door A local shell (t1xr)
+    target: framework repo at 9ed11cb185
+    version: 9ed11cb185
+    date: '2026-11-18'
+    result: 0 drift
+    cleanup: none, read only
+    limits: head only
+    record: issues/chart/test-proof-integrity/forks/declared-argv.md

@@ -1,0 +1,47 @@
+slug: bun-test-path-args
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#669"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akfb49e9ed9709dc21732f5810b8d516
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t27m
+  B:
+    session: infra
+    address: t27p
+prompted:
+  B:
+    turn: 1
+    address: t27p
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T11:21:22.876Z
+broadcast:
+  kind: issue
+  name: bun-test-path-args
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/bun-test-path-args
+  pushed: 797448e0d4da27fa4d9833c942fe1d7f265a4d12
+  sources:
+    - "Tamdoma/tamdoma-framework#669"
+frozen:
+  .claude/hooks/tests/verify-aliases.test.ts: e21a8e56db505c75e55abc3ceddfd28ddb325238
+frozen_cited: []

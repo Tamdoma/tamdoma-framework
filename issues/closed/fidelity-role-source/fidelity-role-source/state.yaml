@@ -1,0 +1,37 @@
+slug: fidelity-role-source
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#642"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akdee786c56b79baa9570113bfd8d3fb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t27y
+  B:
+    session: infra
+    address: t280
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T11:56:31.636Z
+frozen:
+  .claude/hooks/tests/fidelity-role-source.test.ts: ddb8716e9d06c1388849973954721c9956f0a0bd
+frozen_cited: []

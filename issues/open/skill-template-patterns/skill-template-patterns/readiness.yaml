@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: pointer targets are checked by the existing lane test
+    command: bun test --isolate ./.claude/hooks/tests/unit-execution-lanes.test.ts; grep -n "_pattern" .claude/skills/{arch-create-wireframe,design-create-mockup}/SKILL.md
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: 7 pass 0 fail; arch-create-wireframe uses the workspace-context lane, design-create-mockup the [output_path] lane; both have expected roots in the test
+    cleanup: none
+    limits: does not read templates
+    record: issues/chart/single-source-contracts/forks/skill-template-patterns.md
+  - operation: the validator rejects outputs.deliverable_path
+    command: grep -n "deliverable_path" .claude/hooks/validation/validate-handoff-schema.ts
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: handoff-deliverable-path-removed, use outputs.deliverable_dir
+    cleanup: none
+    limits: inspection
+    record: issues/chart/single-source-contracts/forks/skill-template-patterns.md
+  - operation: skills:scan passes at head
+    command: bun run skills:scan
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: d96cde15e4
+    date: '2026-11-18'
+    result: exit 0, compliant=98 failures=0
+    cleanup: none
+    limits: head only
+    record: issues/chart/single-source-contracts/forks/catalog-columns.md

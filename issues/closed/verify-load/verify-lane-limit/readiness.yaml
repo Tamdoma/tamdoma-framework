@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: bun run offers no job limit for --parallel
+    command: bun run --help | grep -iE 'parallel|sequential|jobs'
+    identity: door A local shell (t1xr)
+    target: Bun on this host
+    version: bun 1.4.4
+    date: '2026-11-18'
+    result: only --parallel, --sequential and --no-exit-on-error listed; no concurrency limit
+    cleanup: none, read only
+    limits: does not show behaviour of future Bun versions
+    record: issues/chart/test-proof-integrity/forks/verify-relief.md
+  - operation: framework:update refuses or overwrites a consumer-changed package.json script
+    command: inspection of .claude/skills/admin-factory-update/scripts/root-files.ts and run-factory-update.ts (slots C, E)
+    identity: door A local shell (t1xr)
+    target: framework repo at 08e322db25
+    version: 08e322db25
+    date: '2026-11-18'
+    result: owned script name changed locally is refused on markerless updates and stops as both-sides-changed on tracked updates
+    cleanup: none, read only
+    limits: inspection, not a run of framework:update in a consumer
+    record: issues/chart/test-proof-integrity/forks/verify-relief.md
+  - operation: existing coverage checks that keep lane drops red
+    command: grep -nE "closure preserves fast steps|new since the base and run by no verify step" .claude/hooks/tests/verify-aliases.test.ts
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: d5f0d61912
+    date: '2026-11-18'
+    result: tests at verify-aliases.test.ts:409 and :506 exist; slot B and D read them as base-coverage checks
+    cleanup: none, read only
+    limits: presence and reading only; not run against a dropped lane at charting
+    record: issues/chart/test-proof-integrity/forks/verify-relief.md

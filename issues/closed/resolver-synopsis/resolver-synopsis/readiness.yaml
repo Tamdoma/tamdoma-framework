@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: resolver accepts an overlay file
+    command: bun .claude/hooks/infrastructure/handoff-resolver.ts draft test-audit-technical-seo --mode blueprint --blueprint technical-seo-audit --phase seo-spider-crawl --scope crawl --workspace seo --overlay <scratch json file>
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: d96cde15e4
+    date: '2026-11-18'
+    result: exit 0, draft carries inputs.target_url; inline JSON gives ENOENT (slots B,C,E)
+    cleanup: scratch file only
+    limits: one flag (--overlay)
+    record: issues/chart/single-source-contracts/forks/resolver-synopsis.md
+  - operation: the no-argument CLI check passes at head
+    command: bun test --isolate ./.claude/hooks/tests/handoff-resolver.test.ts -t "documented command surfaces"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: 1 pass 0 fail
+    cleanup: none
+    limits: runs the doc loop and the spawn half together
+    record: issues/chart/single-source-contracts/forks/resolver-synopsis.md

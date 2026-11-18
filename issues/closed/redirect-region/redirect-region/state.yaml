@@ -1,0 +1,47 @@
+slug: redirect-region
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#675"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd72940e45141b90709afbbdc554801
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t25p
+  B:
+    session: infra
+    address: t264
+prompted:
+  B:
+    turn: 2
+    address: t264
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T09:57:26.399Z
+broadcast:
+  kind: issue
+  name: redirect-region
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/redirect-region
+  pushed: 77f7d1c9b0c6591f6db916a5860e03c07ab436fc
+  sources:
+    - "Tamdoma/tamdoma-framework#675"
+frozen:
+  .claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts: 56f178201eed05a8debf2063811653c0b6cb1f14
+frozen_cited: []

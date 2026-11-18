@@ -1,0 +1,39 @@
+slug: walk-rewind
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#678"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak82a9dab55d471e981bc529e8347a06
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t25t
+  B:
+    session: infra
+    address: t269
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T09:59:27.228Z
+frozen:
+  .claude/hooks/tests/manual-phase-close.test.ts: d95328a1ef50a285c3dafd3ada6f6043d3cc3c78
+  .claude/hooks/tests/phase-advance-replays.test.ts: ac7de6ac45f7422abb2f67206ef18957dfe7c923
+  .claude/hooks/tests/validate-phase-sequence.test.ts: 88b9ec3b2450fc44f591fbbb266431bbdf902d99
+frozen_cited: []

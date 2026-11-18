@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: no code reads the columns; producers are prose and YAML only
+    command: grep -rli "key inputs\|key_inputs" .claude --include=*.md --include=*.yaml --include=*.ts --include=*.js --include=*.json; bun run skills:scan
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: 46 SKILL.md files plus 8 producer files, none .ts, .js or .json; scan exit 0 compliant=98 with four skills already lacking a key inputs column
+    cleanup: none
+    limits: head only
+    record: issues/chart/single-source-contracts/forks/catalog-columns.md

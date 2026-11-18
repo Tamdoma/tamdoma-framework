@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: secret-env index verifier passes at head and reads the shared constant and the shipped example registry
+    command: bun run validators:verify-secret-env-index; grep -n "FRAMEWORK_DEFAULT_SECRET_NAMES\|deploy-accounts" .claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: exit 0; imports FRAMEWORK_DEFAULT_SECRET_NAMES; reads deploy-accounts.example.yaml
+    cleanup: none, read only
+    limits: not run against a missing row; slot D read Object.values over the constant
+    record: issues/chart/single-source-contracts/forks/env-example-sources.md
+  - operation: emdash profile tests run in an existing suite
+    command: grep -o "emdash-profile.test.ts" package.json
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: listed in test:cf-workers-deploy
+    cleanup: none, read only
+    limits: presence only
+    record: issues/chart/single-source-contracts/forks/env-example-sources.md
+  - operation: existing suites the criteria name pass at head
+    command: bun run test:emdash-launch; bun test --isolate ./.claude/skills/dev-build-emdash/test/spine.test.ts; bun run test:cf-workers-deploy
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: 146, 2 and 623 pass, 0 fail
+    cleanup: none
+    limits: head only; the verifier takes its repo root from cwd, so the broken-row run needs a scratch tree
+    record: issues/chart/single-source-contracts/forks/env-example-sources.md

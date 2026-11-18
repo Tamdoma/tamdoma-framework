@@ -1,0 +1,48 @@
+slug: shared-pack-recovery
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#684"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aka8bf8cc60039ad59192ff239bb906c
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t265
+  B:
+    session: infra
+    address: t26q
+prompted:
+  B:
+    turn: 1
+    address: t26q
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T10:04:55.409Z
+broadcast:
+  kind: issue
+  name: shared-pack-recovery
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/shared-pack-recovery
+  pushed: 72abc1ff8d5b30cdae4d7e102cf7adc85553251a
+  sources:
+    - "Tamdoma/tamdoma-framework#684"
+frozen:
+  .claude/hooks/tests/promotion-recheck.test.ts: 625bfe87e06a1577eafc38bf8b052e82c5faf8ed
+  .claude/hooks/tests/shared-promotion.test.ts: ea07fcafecdefb4aaca781c21f3b17d09af40901
+frozen_cited: []

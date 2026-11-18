@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: git archive pathspec exclusion removes the judge trees
+    command: git archive HEAD -- . ':(exclude)issues' ':(exclude)learnings' ':(exclude).claude/hooks/tests' ':(exclude,glob)**/*.test.*' | tar -t
+    identity: door A local shell (t1xr)
+    target: framework repo at 9ed11cb185
+    version: git on this host
+    date: '2026-11-18'
+    result: 17072 files kept, 0 under the excluded trees; the full archive holds 55730, 38641 under them
+    cleanup: none, stream only
+    limits: probe excluded all of .claude/hooks/tests, wider than the pick (harness kept); does not prove any driver still runs
+    record: issues/chart/test-proof-integrity/forks/blind-consumer.md
+  - operation: tar extraction over a non-empty createReplayConsumer destination keeps stale files
+    command: offline probe by slot B (stale judge in temp destination, extract archive excluding it)
+    identity: door A local shell (t1xr)
+    target: temp directory
+    version: 08e322db25
+    date: '2026-11-18'
+    result: staged file present and old excluded judge still present
+    cleanup: temp directory removed
+    limits: shows the retry hazard only
+    record: issues/chart/test-proof-integrity/forks/blind-consumer.md
+  - operation: createAcceptanceConsumer deletes its fixed root under its lane lock before extracting
+    command: sed -n '/function createAcceptanceConsumer/,/^}/p' .claude/workflow/scripts/lib/context-acceptance-consumer.ts
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: d5f0d61912
+    date: '2026-11-18'
+    result: acquireLaneLock then fs.rmSync(consumerRoot, recursive, force) then git archive HEAD ':!issues'; createReplayConsumer mkdirs and extracts with no emptiness check
+    cleanup: none, read only
+    limits: reading only; lock-test behaviour is the leaf's own run
+    record: issues/chart/test-proof-integrity/forks/blind-consumer.md

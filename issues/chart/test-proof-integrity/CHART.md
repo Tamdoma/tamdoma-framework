@@ -50,3 +50,9 @@ none
 - consultant: restarted 2026-11-18 on chart entry with the same recipes as B t25y fw-slot-b, C t25z fw-slot-c, D t260 fw-slot-d, E t261 fw-slot-e
 - recorded only: main moved from 9ed11cb185 to 08e322db25 during charting; final checks ran at 08e322db25
 - recorded only: #668's named site was fixed by 56d3da3276; the chart takes its live sibling `capture-shared.ts:49` into blind-capture-consumer
+- handed off: verify-load/client-skill-verify (#633), verify-load/verify-lane-limit (#633), hook-tests-typecheck/hook-tests-typecheck (#665), blind-capture-consumer/blind-capture-consumer (#670, #668; blocked by client-skill-verify), bun-test-exit-cleanup/bun-test-exit-cleanup (#671), bun-test-path-args/bun-test-path-args (#669), declared-argv-refusal/declared-argv-refusal (#672); akrogon status shows all seven at plan.synthesis
+- consultant: all four leaf reviews returned on first ask; none dropped
+- recorded only: main moved to d5f0d61912 during leaf review; the reviews ran at that head
+- recorded only: held dissents carried into designs: B (acceptance builder refusal, replay every declared pair, planted excess-key rejection)
+
+Handed off 2026-11-18

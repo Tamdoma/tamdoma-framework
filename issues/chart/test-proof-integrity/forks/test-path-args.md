@@ -23,3 +23,9 @@ A's pick under full autopilot, not operator words: 1a. Decided by signpost 2a (r
 Binding decisions: the coverage check in `verify-aliases.test.ts` refuses a bun-test arg under a dot-directory without `./`, naming script and arg; proof uses a fixture manifest for the broken case, since `package.json` has none today (D). Live instruction lines under `.claude/` with the bare form are corrected; recording text stays; `dev-cf-pages-deploy/kit/quickref.md` belongs to `client-skill-verify` (B); the `built-link-orphans` plan is that leaf's (recorded only).
 
 Rejected: 1b close.
+
+Correction 2026-11-18 (A under autopilot, leaf review): the criterion names `dev-cf-pages-deploy/kit/quickref.md` as exempt instead of adding a blocked-by (B, E). Recording means files in `recording/` folders and recording `meta.json` fields (D).
+
+## Charting observations
+
+- bun test with a bare dot-directory path in a mixed command skips it and exits 0 (leaf bun-test-path-args): command `bun test .hidden/a.test.ts vis/v.test.ts (scratch tree)`; identity door A local shell (t1xr); target scratch directory; version bun 1.4.4; date 2026-11-18; result 1 file ran, exit 0; alone, bun test .claude/x.test.ts exits 1 with the ./ hint; cleanup scratch tree deleted; limits Bun 1.4.4 only.

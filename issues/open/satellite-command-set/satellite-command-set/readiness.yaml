@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the blueprint test passes at head and the public set is 12
+    command: 'bun run test:satellite-network-blueprint; grep -l "^user-invocable: true" .claude/skills/admin-satellite-*/SKILL.md'
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: exit 0; 12 skills with user-invocable true including admin-satellite-republish, excluding admin-satellite-network-decommission
+    cleanup: none
+    limits: head only
+    record: issues/chart/single-source-contracts/forks/satellite-command-set.md
+  - operation: the header renderer is exported and renders republish
+    command: "call renderNetworkHeader with synthetic network state (slot B leaf review)"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 7923277b28
+    date: '2026-11-18'
+    result: "HTML contains /satellite-republish; operatorCommands is not exported"
+    cleanup: none
+    limits: "slot B's run; synthetic state only"
+    record: issues/chart/single-source-contracts/forks/satellite-command-set.md
