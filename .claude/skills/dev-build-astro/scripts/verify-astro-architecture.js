@@ -781,9 +781,10 @@ function runSourceChecksSelfTest() {
     fs.writeFileSync(abs, content);
   };
 
-  const runCli = (projectPath, extra) => {
+  const runCli = (projectPath, extra, opts = {}) => {
+    const distArgs = opts.noDistRoot ? [] : ['--dist-root', path.join(projectPath, 'dist')];
     const result = spawnSync(process.execPath, [
-      __filename, projectPath, '--dist-root', path.join(projectPath, 'dist'), ...extra,
+      __filename, projectPath, ...distArgs, ...extra,
     ], { encoding: 'utf8' });
     const output = `${result.stdout || ''}${result.stderr || ''}`;
     const blockOf = (header) => {
@@ -794,6 +795,27 @@ function runSourceChecksSelfTest() {
       return end < 0 ? tail : tail.slice(0, end);
     };
     return { status: result.status, output, blockOf };
+  };
+
+  // Pre-page mode: same fixture minus its built output. The pre-page gate runs
+  // before any dist exists, so the documented command carries no --dist-root.
+  const materializePrePage = (name) => {
+    const projectPath = materialize('pre-page-' + name);
+    fs.rmSync(path.join(projectPath, 'dist'), { recursive: true, force: true });
+    fs.rmSync(path.join(projectPath, '.build-published.json'), { force: true });
+    return projectPath;
+  };
+
+  const withComponentLib = (projectPath) => {
+    const lib = path.join(projectPath, 'component-library');
+    write(lib, '_component-map.json', '{"$schema":"component-map-v1","components":{}}');
+    return lib;
+  };
+
+  const mockupDir = (projectPath) => {
+    const mockups = path.join(projectPath, 'mockups');
+    write(mockups, 'one.html', '<html><body><section>a</section></body></html>');
+    return mockups;
   };
 
   const componentLib = JSON.stringify({
@@ -966,6 +988,90 @@ function runSourceChecksSelfTest() {
       && run.blockOf('Check 2').includes('[FAIL]')
       && run.blockOf('Check 3').includes('[FAIL]'),
       `exit ${run.status}; check2: ${run.blockOf('Check 2').slice(0, 120)} | check3: ${run.blockOf('Check 3').slice(0, 120)}`);
+  }
+
+  // Pre-page mode (#647): the pre-page-gate documented command carries no
+  // --dist-root and no --strict. Source checks must run; the dist assertion and
+  // Checks 21/29 must print skip lines counted in the summary.
+  {
+    const project = materializePrePage('skip-mode');
+    const lib = withComponentLib(project);
+    const run = runCli(project, ['--mockup-path', mockupDir(project), '--component-library-path', lib], { noDistRoot: true });
+    const skipLines = (run.output.match(/\[SKIP\]/g) || []).length;
+    const summaryLine = (run.output.match(/skipped/i) || [''])[0];
+    report('pre-page-skip-mode', run.status === 0
+      && run.blockOf('Check 21').includes('[SKIP]')
+      && run.blockOf('Check 29').includes('[SKIP]')
+      && skipLines >= 3
+      && /skipped/.test(summaryLine),
+      `exit ${run.status}; skips=${skipLines}; check21: ${run.blockOf('Check 21').slice(0, 160)}; check29: ${run.blockOf('Check 29').slice(0, 160)}`);
+  }
+
+  // Skip mode must not gate the source checks: a planted pages.json still fails.
+  {
+    const project = materializePrePage('source-still-run');
+    const lib = withComponentLib(project);
+    write(project, 'src/data/pages.json', '[]');
+    const run = runCli(project, ['--mockup-path', mockupDir(project), '--component-library-path', lib], { noDistRoot: true });
+    report('pre-page-source-checks-still-run', run.status === 1
+      && run.blockOf('Check 1').includes('[FAIL]'),
+      `exit ${run.status}; check1: ${run.blockOf('Check 1').slice(0, 160)}`);
+  }
+
+  // A bare --dist-root flag (no value) is malformed, not absent: hard error in
+  // every mode, never a silent skip.
+  {
+    const project = materializePrePage('bare-flag');
+    const run = runCli(project, ['--dist-root'], { noDistRoot: true });
+    report('pre-page-bare-flag-fails', run.status === 1 && run.output.includes('DIST_ROOT_MISSING'),
+      `exit ${run.status}; out: ${run.output.slice(0, 160)}`);
+  }
+
+  // --strict without --dist-root stays a named failure.
+  {
+    const project = materializePrePage('strict-no-dist');
+    const run = runCli(project, ['--strict'], { noDistRoot: true });
+    report('strict-still-requires-dist-root', run.status === 1 && run.output.includes('DIST_ROOT_MISSING'),
+      `exit ${run.status}; out: ${run.output.slice(0, 160)}`);
+  }
+
+  // Legacy --dist-dir keeps its named rejection with and without --strict.
+  {
+    const project = materializePrePage('legacy-flag');
+    for (const [mode, extra] of [['normal', []], ['strict', ['--strict']]]) {
+      const run = runCli(project, ['--dist-dir', path.join(project, 'dist'), ...extra], { noDistRoot: true });
+      report(`legacy-dist-dir-${mode}`, run.status === 1 && run.output.includes('DIST_ROOT_LEGACY_FLAG'),
+        `exit ${run.status}; out: ${run.output.slice(0, 160)}`);
+    }
+  }
+
+  // Criterion 4: the documented post-build command in whole-skill-default.md
+  // carries --dist-root and reaches the checks on a built fixture.
+  {
+    const docText = fs.readFileSync(
+      path.join(__dirname, '..', 'subroutines', 'phases', 'whole-skill-default.md'), 'utf-8'
+    );
+    const strictLine = (docText.split('\n').find(
+      (l) => l.includes('verify-astro-architecture.js') && l.includes('--strict')
+    ) || '');
+    const hasDistRoot = strictLine.includes('--dist-root');
+    const project = materialize('postbuild-doc');
+    const lib = withComponentLib(project);
+    const run = runCli(project, ['--strict', '--mockup-path', mockupDir(project), '--component-library-path', lib]);
+    report('doc-postbuild-command-carries-dist-root', hasDistRoot && run.status === 0,
+      `doc has --dist-root: ${hasDistRoot}; replay exit ${run.status}`);
+  }
+
+  // Criterion 4 (prohibitions.md): the enforcement lines direct the non-strict
+  // command before page assembly and the strict --dist-root command after build.
+  {
+    const prohibitions = fs.readFileSync(
+      path.join(__dirname, '..', 'libraries', 'prohibitions.md'), 'utf-8'
+    );
+    const enforcement = prohibitions.slice(prohibitions.indexOf('Auto-enforcement'));
+    report('doc-prohibitions-directs-modes',
+      enforcement.includes('dist-root') && /before Phase 10/.test(enforcement) && /after Phase 15/.test(enforcement),
+      `enforcement region must name --dist-root and both phase gates`);
   }
 
   // The generated default 404 satisfies the page contract the verifier
