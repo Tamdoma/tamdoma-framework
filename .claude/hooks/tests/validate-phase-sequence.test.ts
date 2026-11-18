@@ -713,6 +713,75 @@ current_phase_index: 3
     });
     expect(result.allowed, 'status: partial with Coverage: complete should count as DONE').toBe(true);
   });
+
+  // walk-rewind criterion 3: after a rewind stamps a fresh phase_entered_at,
+  // a DONE handoff/log pair left from the previous entry must not admit the
+  // next slot. Evidence postdates phase_entered_at or it does not count.
+
+  const PHASE_ENTERED_AT = 1750000000000;
+  const STALE_MTIME = new Date(PHASE_ENTERED_AT - 60_000);
+  const FRESH_MTIME = new Date(PHASE_ENTERED_AT + 60_000);
+
+  function writeStateAtPhaseWithEntry(phase: string): void {
+    writeWorkspaceStateMd(`---
+mode: blueprint
+blueprint: website/local-business-website
+phase: ${phase}
+phase_entered_at: ${PHASE_ENTERED_AT}
+---
+`);
+  }
+
+  function handoffPath(): string {
+    return path.join(HANDOFFS_DIR, 'handoff-done.json');
+  }
+
+  test('15. Next slot blocked when the DONE handoff predates phase_entered_at', () => {
+    const phaseSeq = loadPhaseSequence();
+    writeStateAtPhaseWithEntry('development-data-extraction');
+    writeDoneHandoff('development-data-extraction');
+    writeLog('success');
+    fs.utimesSync(handoffPath(), STALE_MTIME, STALE_MTIME);
+    fs.utimesSync(LOG_PATH, FRESH_MTIME, FRESH_MTIME);
+
+    const result = phaseSeq.validatePhaseSequence({
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize'
+    });
+    expect(result.allowed, 'a stale handoff must not count as fresh DONE evidence').toBe(false);
+    expect(result.message).toContain('Skipped');
+  });
+
+  test('16. Next slot blocked when the DONE log predates phase_entered_at', () => {
+    const phaseSeq = loadPhaseSequence();
+    writeStateAtPhaseWithEntry('development-data-extraction');
+    writeDoneHandoff('development-data-extraction');
+    writeLog('success');
+    fs.utimesSync(handoffPath(), FRESH_MTIME, FRESH_MTIME);
+    fs.utimesSync(LOG_PATH, STALE_MTIME, STALE_MTIME);
+
+    const result = phaseSeq.validatePhaseSequence({
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize'
+    });
+    expect(result.allowed, 'a stale log must not count as fresh DONE evidence').toBe(false);
+    expect(result.message).toContain('Skipped');
+  });
+
+  test('17. Next slot allowed when handoff and log postdate phase_entered_at', () => {
+    const phaseSeq = loadPhaseSequence();
+    writeStateAtPhaseWithEntry('development-data-extraction');
+    writeDoneHandoff('development-data-extraction');
+    writeLog('success');
+    fs.utimesSync(handoffPath(), FRESH_MTIME, FRESH_MTIME);
+    fs.utimesSync(LOG_PATH, FRESH_MTIME, FRESH_MTIME);
+
+    const result = phaseSeq.validatePhaseSequence({
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize'
+    });
+    expect(result.allowed, 'fresh DONE evidence admits the next slot').toBe(true);
+  });
 });
 
 afterAll(() => {

@@ -284,6 +284,47 @@ beforeAll(() => {
       { recursive: true }
     );
   }
+  // walk-rewind fixture blueprint: two manual checkpoint phases wrapped in
+  // worker phases plus a parallel_with cohort slot. Rewind tests drive the
+  // composed sequence in-process.
+  writeFile(path.join(tempRoot, '.claude', 'workspaces', 'global', 'blueprints', 'test-rewind.md'), `---
+workspace_package: global
+workspace_scope: global
+phases:
+  - name: p1
+    skill: manual
+    checkpoint: true
+  - name: w1
+    skill: test-verify
+    parallel-with: w1b
+  - name: w1b
+    skill: test-verify
+  - name: p2
+    skill: manual
+    checkpoint: true
+  - name: w2
+    skill: test-verify
+  - name: p3
+    skill: manual
+    checkpoint: true
+  - name: w3
+    skill: test-verify
+    parallel-with: w3b
+  - name: w3b
+    skill: test-verify
+  - name: p4
+    skill: manual
+    checkpoint: true
+  - name: w4
+    skill: test-verify
+    checkpoint: true
+  - name: p5
+    skill: manual
+    checkpoint: true
+---
+# test-rewind
+`);
+
   const nodeModulesRoot = path.dirname(path.dirname(require.resolve('js-yaml/package.json')));
   fs.symlinkSync(nodeModulesRoot, path.join(tempRoot, 'node_modules'), 'junction');
 
@@ -707,4 +748,407 @@ blueprint_call: null`);
   expect(gate?.phase).toBe('journey-strategy-audit-call');
   expect(gate?.skill).toBe('manual');
   expect(gate?.status).toBe('awaiting_user');
+});
+
+// ---------------------------------------------------------------------------
+// walk-rewind: rewindChecked moves the tuple back, prunes records at and
+// after the target, re-arms a manual target's gate, and refuses under the
+// three refusals the brief names. The phase-sequence validator checks the
+// target is admitted as the current phase right after the rewind.
+// ---------------------------------------------------------------------------
+
+const REWIND_BP = 'global/test-rewind';
+const REWIND_INDEX: Record<string, number> = {
+  p1: 0, w1: 1, w1b: 2, p2: 3, w2: 4, p3: 5, w3: 6, w3b: 7, p4: 8, w4: 9, p5: 10
+};
+
+function rewindTo(phase: string): any {
+  const { rewindChecked } = require('../infrastructure/hook-state');
+  return withProgression((state, snapshot, content) =>
+    rewindChecked(state, snapshot, content, phase));
+}
+
+function validatePhaseSeq(request: { skillName: string; phaseName: string }): { allowed: boolean; message: string } {
+  const { validatePhaseSequence } = require('../validation/validate-phase-sequence');
+  return validatePhaseSequence(request);
+}
+
+interface RewindSeedResult {
+  dispatchKey: string;
+  handoffPath: string;
+}
+
+/** One completed blueprint dispatch record at `phase` with its on-disk handoff. */
+function seedDispatchAt(phase: string, tag: string): RewindSeedResult {
+  const handoffRel = `.spec/workspaces/global/orchestrator/handoffs/rw-${tag}-${phase}.json`;
+  writeFile(path.join(tempRoot, handoffRel), JSON.stringify({
+    $schema: 'handoff-v1',
+    id: `rw-${tag}-${phase}`,
+    mode: 'blueprint',
+    skill: 'test-verify',
+    blueprint: REWIND_BP,
+    phase,
+    inputs: {},
+    outputs: { log_path: `.spec/workspaces/global/logs/test-verify/${tag}-${phase}.md` }
+  }));
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches = state.skill_dispatches ?? {};
+    state.skill_dispatches[handoffRel] = {
+      session_id: SESSION,
+      skill: 'test-verify',
+      handoff_path: handoffRel,
+      log_path: `.spec/workspaces/global/logs/test-verify/${tag}-${phase}.md`,
+      window_key: handoffRel,
+      opened_at: 1,
+      completed_at: 2
+    } as unknown as SkillDispatch;
+  });
+  return { dispatchKey: handoffRel, handoffPath: handoffRel };
+}
+
+function seedRecordsForPhase(phase: string, tag: string): void {
+  const { handoffPath } = seedDispatchAt(phase, tag);
+  mutateHookStateStrict((state) => {
+    state.attempt_records = state.attempt_records ?? {};
+    state.attempt_records[`${handoffPath}:1`] = {
+      dispatch_id: `${SESSION}:${handoffPath}`,
+      handoff_path: handoffPath,
+      units: [],
+      opened_at: 1,
+      completed_at: 2,
+      termination: null,
+      preserved_at: 3
+    } as any;
+    state.attempt_records[`${handoffPath}:2`] = {
+      dispatch_id: `${SESSION}:${handoffPath}`,
+      handoff_path: handoffPath,
+      units: [],
+      opened_at: 4,
+      completed_at: 5,
+      failure_evidence: 'attempt failed',
+      termination: null,
+      preserved_at: 6
+    } as any;
+    state.deferred_progressions = state.deferred_progressions ?? {};
+    state.deferred_progressions[`${SESSION}:${handoffPath}`] = {
+      skillName: 'test-verify',
+      logPath: `.spec/workspaces/global/logs/test-verify/${tag}-${phase}.md`,
+      handoff_path: handoffPath,
+      opened_at: 7
+    } as any;
+    state.triage_problems = state.triage_problems ?? {};
+    state.triage_problems[`prob-${tag}`] = {
+      problem_id: `prob-${tag}`,
+      kind: 'leftover',
+      location: 'x',
+      obligation: 'x',
+      phase,
+      effect: 'x',
+      recommendation: 'fix',
+      evidence: 'x',
+      uncertainty: 'x',
+      evidence_revision: 'x',
+      scope: { obligations: [], artifact_revision: 'x' },
+      acceptable: false
+    } as any;
+    state.residue_acceptances = state.residue_acceptances ?? {};
+    state.residue_acceptances[`acc-${tag}`] = {
+      problem_id: `prob-${tag}`,
+      phase
+    } as any;
+    state.hard_breaks = state.hard_breaks ?? {};
+    state.hard_breaks[`hb-${tag}`] = {
+      boundary: { kind: 'test' },
+      category: 'c',
+      detail: 'd',
+      phase,
+      dispatch: null,
+      recorded_at: 1
+    } as any;
+    state.effort_failures = state.effort_failures ?? {};
+    state.effort_failures[`ef-${tag}`] = {
+      skill: 'test-verify',
+      phase,
+      handoff_path: handoffPath,
+      status: 'mismatch',
+      record_id: `ef-${tag}`
+    } as any;
+    state.pending_verification_gates = state.pending_verification_gates ?? {};
+    state.pending_verification_gates[`g-${tag}::default`] = {
+      skill: 'test-verify',
+      gateId: `g-${tag}`,
+      finding_id: 'default',
+      script: 'x',
+      phase,
+      output: 'x',
+      set_at: 1
+    } as any;
+    state.gate_runs = state.gate_runs ?? {};
+    state.gate_runs[`gr-${tag}`] = {
+      skill: 'test-verify',
+      gateId: `g-${tag}`,
+      phase,
+      at: 1,
+      artifacts: {}
+    } as any;
+    state.checkpoint_outcomes = state.checkpoint_outcomes ?? {};
+    state.checkpoint_outcomes[`${REWIND_BP}:${REWIND_INDEX[phase]}:${phase}:1`] = {
+      blueprint: REWIND_BP,
+      phase,
+      phaseIndex: REWIND_INDEX[phase],
+      outcome: 'approved',
+      origin: 'user-command',
+      resolvedAt: 1
+    } as any;
+  });
+}
+
+function seedRewindWalk(phase: string): void {
+  writeSentinel('workspace: global');
+  seedWorkspaceAt('global', REWIND_BP, phase, REWIND_INDEX[phase]);
+}
+
+function seedRewindHandoff(phase: string): void {
+  const handoffRel = `.spec/workspaces/global/orchestrator/handoffs/done-${phase}.json`;
+  const logRel = `logs/test-verify/done-${phase}.md`;
+  writeFile(path.join(tempRoot, handoffRel), JSON.stringify({
+    $schema: 'handoff-v1',
+    id: `done-${phase}`,
+    mode: 'blueprint',
+    skill: 'test-verify',
+    blueprint: REWIND_BP,
+    phase,
+    inputs: {},
+    outputs: { log_path: `.spec/workspaces/global/${logRel}` }
+  }));
+  writeFile(path.join(specRoot(), 'workspaces', 'global', logRel),
+    `---\nskill: test-verify\nstatus: success\n---\n\n# Log\n\nCoverage: complete\n`);
+}
+
+test('RW1: rewind to an earlier phase freshens entered_at, re-arms the manual gate, and admits the target as current', () => {
+  seedRewindWalk('p5');
+  const before = readWorkspaceFrontmatter('global');
+  const oldEnteredAt = Number(before.phase_entered_at);
+
+  const result = rewindTo('p2');
+  expect(result.status).toBe('rewound');
+
+  const after = readWorkspaceFrontmatter('global');
+  expect(after.phase).toBe('p2');
+  expect(after.current_phase_index).toBe(String(REWIND_INDEX.p2));
+  expect(Number(after.phase_entered_at), 'fresh phase_entered_at').toBeGreaterThan(oldEnteredAt);
+  expect(after.blueprint).toBe(REWIND_BP);
+
+  const gate = getCheckpointGate();
+  expect(gate, 'manual target re-armed').not.toBeNull();
+  expect(gate?.phase).toBe('p2');
+  expect(gate?.skill).toBe('manual');
+  expect(gate?.phaseIndex).toBe(REWIND_INDEX.p2);
+  expect(gate?.phase_entered_at).toBe(Number(after.phase_entered_at));
+
+  const admission = validatePhaseSeq({ skillName: 'manual', phaseName: 'p2' });
+  expect(admission.allowed, `target phase admitted as current: ${admission.message}`).toBe(true);
+});
+
+test('RW2: rewind preserves bindings and selected_extension_ids', () => {
+  writeSentinel('workspace: global');
+  writeWorkspaceState('global', [
+    'mode: blueprint',
+    `blueprint: ${REWIND_BP}`,
+    'workflow_state: ready',
+    'phase: p5',
+    `current_phase_index: ${REWIND_INDEX.p5}`,
+    'phase_entered_at: 1750000000000',
+    'blueprint_bindings:',
+    '  offer_slug: "kept-binding"',
+    'selected_extension_ids: [fixture-extension-proof]'
+  ].join('\n'));
+
+  const result = rewindTo('p2');
+  expect(result.status).toBe('rewound');
+  const after = readWorkspaceFrontmatter('global');
+  expect(after.selected_extension_ids).toBe('[fixture-extension-proof]');
+  const state = fs.readFileSync(wsStatePath('global'), 'utf8');
+  expect(state).toContain('offer_slug');
+  expect(state).toContain('kept-binding');
+});
+
+test('RW3: rewind prunes records at and after the target, keeps earlier ones, clears the stale gate, drops the target-slot cohort tracker, and stages deleted dispatch files', () => {
+  seedRewindWalk('w4');
+  seedRecordsForPhase('p1', 'early');
+  seedRecordsForPhase('p5', 'late');
+  mutateHookStateStrict((state) => {
+    state.cohort_tracker = {
+      slotIndex: 3,
+      phases: ['w3', 'w3b'],
+      completed: ['w3'],
+      blueprint: REWIND_BP,
+      set_at: 1
+    };
+    state.checkpoint_gate = {
+      blueprint: REWIND_BP,
+      phase: 'w4',
+      phaseIndex: REWIND_INDEX.w4,
+      skill: 'test-verify',
+      scope: null,
+      status: 'awaiting_user',
+      createdAt: 1,
+      resolvedAt: null
+    } as any;
+  });
+
+  const result = rewindTo('p2');
+  expect(result.status).toBe('rewound');
+
+  const state = readHookState(true);
+  const dispatches = Object.values(state.skill_dispatches ?? {}) as SkillDispatch[];
+  const phases = dispatches.map((d) => d.handoff_path);
+  expect(phases.some((p) => p.includes('early-p1')), 'early dispatch kept').toBe(true);
+  expect(phases.some((p) => p.includes('late-p5')), 'late dispatch pruned').toBe(false);
+  const attempts = Object.keys(state.attempt_records ?? {});
+  expect(attempts.some((k) => k.includes('early-p1')), 'early attempts kept').toBe(true);
+  expect(attempts.some((k) => k.includes('late-p5')), 'late attempts pruned, failed included').toBe(false);
+  expect(Object.keys(state.deferred_progressions ?? {}).some((k) => k.includes('early-p1')), 'early deferred kept').toBe(true);
+  expect(Object.keys(state.deferred_progressions ?? {}).some((k) => k.includes('late-p5')), 'late deferred pruned').toBe(false);
+  for (const [key, names] of Object.entries({
+    triage_problems: 'prob', residue_acceptances: 'acc', hard_breaks: 'hb',
+    effort_failures: 'ef', pending_verification_gates: 'g-', gate_runs: 'gr'
+  })) {
+    const entries = Object.keys((state as any)[key] ?? {});
+    expect(entries.filter((e) => e.startsWith(`${names}-early`)), `${key}: early kept`).toHaveLength(1);
+    expect(entries.filter((e) => e.startsWith(`${names}-late`)), `${key}: late pruned`).toHaveLength(0);
+  }
+  const outcomes = Object.values(state.checkpoint_outcomes ?? {}) as { phase: string }[];
+  expect(outcomes.some((o) => o.phase === 'p1'), 'early outcome kept').toBe(true);
+  expect(outcomes.some((o) => o.phase === 'p5'), 'late outcome pruned').toBe(false);
+  expect(state.cohort_tracker, 'target-slot cohort tracker dropped').toBeUndefined();
+
+  const gate = getCheckpointGate();
+  expect(gate, 'stale gate replaced by the re-armed target gate').not.toBeNull();
+  expect(gate?.phase).toBe('p2');
+
+  const fm = readWorkspaceFrontmatter('global');
+  expect(fm.phase).toBe('p2');
+  const md = fs.readFileSync(wsStatePath('global'), 'utf8');
+  expect(md).toContain('pending_checkpoint');
+
+  const held = state.held_files ?? {};
+  const heldRoots = Object.values(held).filter((h) => h.kind === 'root');
+  expect(heldRoots.length, 'late dispatch commit evidence staged in held_files').toBeGreaterThan(0);
+});
+
+test('RW4: rewind keeps a cohort tracker whose slot stays before the target', () => {
+  seedRewindWalk('p5');
+  mutateHookStateStrict((state) => {
+    state.cohort_tracker = {
+      slotIndex: 1,
+      phases: ['w1', 'w1b'],
+      completed: ['w1'],
+      blueprint: REWIND_BP,
+      set_at: 1
+    };
+  });
+  const result = rewindTo('p2');
+  expect(result.status).toBe('rewound');
+  const state = readHookState(true);
+  expect(state.cohort_tracker?.phases, 'earlier cohort tracker kept').toEqual(['w1', 'w1b']);
+});
+
+test('RW5: dispatch of the phase after the target is refused until the target completes again', () => {
+  seedRewindWalk('p5');
+  seedRewindHandoff('p2');
+  const enteredAt = Number(readWorkspaceFrontmatter('global').phase_entered_at);
+  const handoffAbs = path.join(tempRoot, '.spec/workspaces/global/orchestrator/handoffs/done-p2.json');
+  const logAbs = path.join(specRoot(), 'workspaces/global/logs/test-verify/done-p2.md');
+  const stale = new Date(enteredAt - 60_000);
+  fs.utimesSync(handoffAbs, stale, stale);
+  fs.utimesSync(logAbs, stale, stale);
+
+  expect(rewindTo('p2').status).toBe('rewound');
+  const refused = validatePhaseSeq({ skillName: 'test-verify', phaseName: 'w2' });
+  expect(refused.allowed, `stale DONE evidence must not admit w2: ${refused.message}`).toBe(false);
+});
+
+test('RW6: rewind refuses, changing nothing, on an unfinished dispatch', () => {
+  seedRewindWalk('p5');
+  const handoffRel = `.spec/workspaces/global/orchestrator/handoffs/rw-open-w4.json`;
+  writeFile(path.join(tempRoot, handoffRel), JSON.stringify({
+    $schema: 'handoff-v1', id: 'rw-open-w4', mode: 'blueprint', skill: 'test-verify',
+    blueprint: REWIND_BP, phase: 'w4', inputs: {},
+    outputs: { log_path: '.spec/workspaces/global/logs/test-verify/open-w4.md' }
+  }));
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches = state.skill_dispatches ?? {};
+    state.skill_dispatches[handoffRel] = {
+      session_id: SESSION, skill: 'test-verify', handoff_path: handoffRel,
+      log_path: 'x', window_key: handoffRel, opened_at: 1
+    } as unknown as SkillDispatch;
+  });
+  const mdBefore = fs.readFileSync(wsStatePath('global'), 'utf8');
+
+  const result = rewindTo('p2');
+  expect(result.status).toBe('refused');
+  expect(result.message).toContain('unfinished');
+  expect(fs.readFileSync(wsStatePath('global'), 'utf8')).toBe(mdBefore);
+  expect(readHookState(true).skill_dispatches?.[handoffRel], 'unfinished record kept').toBeDefined();
+});
+
+test('RW7: rewind refuses, changing nothing, on a target that is not an earlier phase', () => {
+  seedRewindWalk('p3');
+  const mdBefore = fs.readFileSync(wsStatePath('global'), 'utf8');
+
+  const equal = rewindTo('p3');
+  expect(equal.status).toBe('refused');
+  const later = rewindTo('w4');
+  expect(later.status).toBe('refused');
+  const absent = rewindTo('no-such-phase');
+  expect(absent.status).toBe('refused');
+  expect(fs.readFileSync(wsStatePath('global'), 'utf8')).toBe(mdBefore);
+});
+
+test('RW8: rewind refuses, changing nothing, across an open blueprint_call frame this walk called', () => {
+  writeSentinel(`workspace: global
+blueprint_call:
+  caller_workspace: global
+  caller_blueprint: test-rewind
+  caller_phase: p3
+  caller_phase_index: ${REWIND_INDEX.p3}
+  callee_workspace: seo
+  callee_blueprint: technical-seo-audit
+  opened_at: "2026-11-18T00:00:00.000Z"`);
+  seedWorkspaceAt('global', REWIND_BP, 'p5', REWIND_INDEX.p5);
+  const mdBefore = fs.readFileSync(wsStatePath('global'), 'utf8');
+
+  const result = rewindTo('p2');
+  expect(result.status).toBe('refused');
+  expect(fs.readFileSync(wsStatePath('global'), 'utf8')).toBe(mdBefore);
+
+  // A frame this walk did not open does not refuse the rewind.
+  writeSentinel(`workspace: global
+blueprint_call:
+  caller_workspace: website
+  caller_blueprint: local-business-website
+  caller_phase: seo-audit-call
+  caller_phase_index: 3
+  callee_workspace: seo
+  callee_blueprint: technical-seo-audit
+  opened_at: "2026-11-18T00:00:00.000Z"`);
+  seedWorkspaceAt('global', REWIND_BP, 'p5', REWIND_INDEX.p5);
+  expect(rewindTo('p2').status).toBe('rewound');
+});
+
+test('RW9: rewind to a worker checkpoint target re-arms nothing and re-armed entry state has no gate', () => {
+  seedRewindWalk('p5');
+  mutateHookStateStrict((state) => {
+    state.checkpoint_gate = {
+      blueprint: REWIND_BP, phase: 'p5', phaseIndex: REWIND_INDEX.p5,
+      skill: 'manual', scope: null, status: 'awaiting_user',
+      createdAt: 1, resolvedAt: null
+    } as any;
+  });
+  const result = rewindTo('w4');
+  expect(result.status).toBe('rewound');
+  expect(getCheckpointGate(), 'worker checkpoint phase arms on re-completion, not on rewind').toBeNull();
+  const fm = readWorkspaceFrontmatter('global');
+  expect(fm.phase).toBe('w4');
 });
