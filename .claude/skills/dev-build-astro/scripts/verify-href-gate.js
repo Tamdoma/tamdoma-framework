@@ -591,6 +591,8 @@ const SELF_TEST_CASES = [
   { name: 'grouped-summary', status: 1, missing: ['HREF_TARGET_MISSING:/a:/about/:variant-of:/about', 'HREF_TARGET_MISSING:/b:/about/:variant-of:/about', 'HREF_TARGET_MISSING:/c:/about/:variant-of:/about', 'HREF_TARGET_MISSING:/d/e:/about/:variant-of:/about', 'HREF_TARGET_MISSING:/:widget-b:no-built-file:/widget-b', 'HREF_TARGET_MISSING:/d/e:widget-b:no-built-file:/d/widget-b'], grouped: ['HREF_TARGET_GROUPED:/about/:https://fixture-href-gate.test/about:4', 'HREF_TARGET_GROUPED:widget-b:https://fixture-href-gate.test/widget-b:1', 'HREF_TARGET_GROUPED:widget-b:https://fixture-href-gate.test/d/widget-b:1'] },
   { name: 'redirect-loop', status: 1, missing: ['HREF_TARGET_MISSING:/:/a:redirect-loop'], grouped: ['HREF_TARGET_GROUPED:/a:-:1'] },
   { name: 'ssr-pattern', status: 0, unproven: ['HREF_TARGET_UNPROVEN:/locations/[slug]@2'] },
+  { name: 'fence-string', status: 1, missing: ['HREF_TARGET_MISSING:/:/gone:no-built-file:/gone'], grouped: ['HREF_TARGET_GROUPED:/gone:https://fixture-href-gate.test/gone:1'], unproven: ['HREF_TARGET_UNPROVEN:/locations/[slug]@2'] },
+  { name: 'fence-eof', status: 0, unproven: ['HREF_TARGET_UNPROVEN:/locations/[slug]@1'] },
   { name: 'ssr-missing', status: 1, missing: ['HREF_TARGET_MISSING:/:/gone:no-built-file:/gone'], grouped: ['HREF_TARGET_GROUPED:/gone:https://fixture-href-gate.test/gone:1'], unproven: ['HREF_TARGET_UNPROVEN:/locations/[slug]@1'] },
   { name: 'commented-prerender', status: 0, unproven: ['HREF_TARGET_UNPROVEN:/products/[slug]@1'] },
   { name: 'static-family', status: 1, missing: ['HREF_TARGET_MISSING:/:/products/zz:no-built-file:/products/zz'], grouped: ['HREF_TARGET_GROUPED:/products/zz:https://fixture-href-gate.test/products/zz:1'] },
