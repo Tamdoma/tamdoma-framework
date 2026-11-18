@@ -522,7 +522,7 @@ const SPECS: Record<string, (ctx: Ctx) => Finding[]> = {
     for (let n = 1; n <= 5; n += 1) {
       if ((c[`Status Code ${n}`] ?? "") === "") continue;
       hops.push({
-        content: c[`Content ${n}`] ?? "",
+        address: c[`Content ${n}`] ?? "",
         status_code: num(c[`Status Code ${n}`] ?? "") ?? c[`Status Code ${n}`],
         status: c[`Status ${n}`] ?? "", redirect_type: c[`Redirect Type ${n}`] ?? "", redirect_url: c[`Redirect URL ${n}`] ?? "",
       });
@@ -801,6 +801,42 @@ describe("ingest-spider-findings CLI", () => {
     } finally {
       cleanup();
     }
+  });
+
+  test("redirect-chains hops carry the contract's address key", () => {
+    const crawl = copyBundle(EDGES);
+    const csvPath = join(crawl, "raw", "redirect_chains.csv");
+    const header = parseCsv(readFileSync(csvPath, "utf8"))[0]!;
+    const row = header.map((name) => {
+      if (name === "Chain Type") return "Internal Redirect Chain";
+      if (name === "Number of Redirects") return "1";
+      if (name === "Source") return "https://triage-edges.ref.test/old/";
+      if (name === "Address") return "https://triage-edges.ref.test/old/";
+      if (name === "Final Address") return "https://triage-edges.ref.test/new/";
+      if (name === "Final Status Code") return "200";
+      if (name === "Final Indexability") return "Indexable";
+      if (name === "Content 1") return "https://triage-edges.ref.test/new/";
+      if (name === "Status Code 1") return "301";
+      if (name === "Status 1") return "Moved Permanently";
+      if (name === "Redirect Type 1") return "HTTP Redirect";
+      if (name === "Redirect URL 1") return "https://triage-edges.ref.test/new/";
+      return "";
+    });
+    writeFileSync(csvPath, `${header.map((c) => `"${c}"`).join(",")}\n${row.map((c) => `"${c}"`).join(",")}\n`);
+    const findingsPath = join(tempRoot(), "findings.json");
+    const run = runIngest(join(crawl, "manifest.json"), findingsPath);
+    expect(run.status, run.stderr).toBe(0);
+    const chain = readPack(findingsPath).findings.find((f) => f.category === "redirect-chain");
+    expect(chain, "one redirect-chain finding").toBeDefined();
+    const hops = chain!.evidence.hops as Record<string, unknown>[];
+    expect(hops).toHaveLength(1);
+    expect(hops[0]).toEqual({
+      address: "https://triage-edges.ref.test/new/",
+      status_code: 301,
+      status: "Moved Permanently",
+      redirect_type: "HTTP Redirect",
+      redirect_url: "https://triage-edges.ref.test/new/",
+    });
   });
 
   test("criterion 3: full-tier incompleteness stops the run; core tier emits a named gap", () => {

@@ -482,7 +482,7 @@ const EMITTERS: Record<string, (ctx: Ctx) => Finding[]> = {
     for (let n = 1; n <= 5; n += 1) {
       if ((c[`Status Code ${n}`] ?? "") === "") continue;
       hops.push({
-        content: c[`Content ${n}`] ?? "",
+        address: c[`Content ${n}`] ?? "",
         status_code: num(c[`Status Code ${n}`]) ?? c[`Status Code ${n}`],
         status: c[`Status ${n}`] ?? "", redirect_type: c[`Redirect Type ${n}`] ?? "", redirect_url: c[`Redirect URL ${n}`] ?? "",
       });
