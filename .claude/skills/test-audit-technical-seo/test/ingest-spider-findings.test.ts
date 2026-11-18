@@ -713,6 +713,40 @@ describe("ingest-spider-findings CLI", () => {
     }
   });
 
+  test("internal-all and AMP findings cite the discovered export basename", () => {
+    const observed: { file: string; internal_sources: string[]; amp_sources: string[] }[] = [];
+    const filenames: string[] = ["internal_all.csv", "Internal-All.csv"];
+    try {
+      for (const filename of filenames) {
+        const crawl: string = copyBundle(G2B);
+        const raw: string = join(crawl, "raw");
+        const rows: string[][] = parseCsv(readFileSync(join(raw, "internal_all.csv"), "utf8"));
+        const address: string = rows[1]![rows[0]!.indexOf("Address")]!;
+        rows[1]![rows[0]!.indexOf("amphtml Link Element")] = "https://modernmedicalfl.com/amp/";
+        writeFileSync(join(raw, filename), rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")).join("\n") + "\n");
+        if (filename !== "internal_all.csv") rmSync(join(raw, "internal_all.csv"));
+        const manifestPath: string = join(crawl, "manifest.json");
+        const manifest: { files: { name: string }[] } = JSON.parse(readFileSync(manifestPath, "utf8"));
+        writeFileSync(manifestPath, JSON.stringify({
+          ...manifest,
+          files: manifest.files.map((file) => file.name === "internal_all.csv" ? { ...file, name: filename } : file),
+        }));
+        const findingsPath: string = join(tempRoot(), "findings.json");
+        const result: CliResult = runIngest(manifestPath, findingsPath);
+        expect(result.status, result.stderr).toBe(0);
+        const findings: Finding[] = readPack(findingsPath).findings;
+        observed.push({
+          file: filename,
+          internal_sources: [...new Set(findings.filter((finding) => finding.handler === "internal-all").map((finding) => finding.source_file))],
+          amp_sources: findings.filter((finding) => finding.category === "amp" && finding.evidence.address === address).map((finding) => finding.source_file),
+        });
+      }
+      expect(observed).toEqual(filenames.map((file) => ({ file, internal_sources: [file], amp_sources: [file] })));
+    } finally {
+      cleanup();
+    }
+  });
+
   test("criterion 2: the run exits non-zero naming a row or emitter when table and code drift", () => {
     // Mirror the skills tree: lib/parse-csv.ts resolves ../../../_shared.
     const skillCopy = join(tempRoot(), ".claude", "skills", "test-audit-technical-seo");
