@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { seedTechPack } from './fixtures/backlink-audit-spine/scripts/capture-audit';
-import type { ReplayConsumer } from '../workflow/scripts/lib/satellite-replay-consumer';
+import type { ReplayConsumer } from '../../workflow/scripts/lib/satellite-replay-consumer';
 
 const scratch: string = fs.mkdtempSync(path.join(os.tmpdir(), 'backlink-capture-seeds-'));
 afterAll((): void => {
