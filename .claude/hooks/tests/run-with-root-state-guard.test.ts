@@ -535,7 +535,7 @@ test('a stage child killed alone prints its signal line and exits non-zero', asy
       const child: ChildProcess = spawn(
         'bun',
         [stageRunner, '--', 'bun', '-e', 'process.kill(process.pid,\'SIGTERM\')', '--', 'bun', 'run', 'second'],
-        { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] }
+        { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TAMDOMA_VERIFY_JOBS: '2' } }
       );
       let output = '';
       const append = (chunk: Buffer): void => { output += chunk.toString(); };
