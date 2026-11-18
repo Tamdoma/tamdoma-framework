@@ -82,7 +82,7 @@ const readCsv = (path: string): Csv => {
   return {
     headers,
     rows: parsed.slice(1).map((raw) => ({
-      cells: Object.fromEntries(headers.map((h, i) => [h, (raw[i] ?? "").trim()])),
+      cells: Object.fromEntries(headers.map((h, i) => [h, raw[i] ?? ""])),
       raw,
     })),
   };
@@ -507,7 +507,7 @@ const SPECS: Record<string, (ctx: Ctx) => Finding[]> = {
   "crawl-overview": (ctx) => {
     const file = csvAt(ctx.bundle, "crawl_overview.csv");
     if (file === null) return [];
-    const rows = file.csv.rows.map((r) => ({ key: r.raw[0]?.trim() ?? "", value: r.raw[1]?.trim() ?? "" }));
+    const rows = file.csv.rows.map((r) => ({ key: r.raw[0] ?? "", value: r.raw[1] ?? "" }));
     const counts = new Map<string, number>();
     for (const r of rows) counts.set(r.key, (counts.get(r.key) ?? 0) + 1);
     return [siteFinding("crawl-overview", "site-overview", file.name, {
