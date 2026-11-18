@@ -53,7 +53,7 @@ function read() {
     apply(stored.choice === 'accept' ? signals(OFFERED) : denied());
     banner(false);
   } else if (stored && stored.choice === 'reject') {
-    apply(denied());
+    apply(signals(OFFERED));
     banner(false);
   } else if (stored && stored.choice === 'accept') {
     var kept = stored.scope.filter(offered);
