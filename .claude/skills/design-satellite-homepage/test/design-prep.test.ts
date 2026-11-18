@@ -2198,6 +2198,47 @@ describe("design-phase close survives pruned handoffs", () => {
 		}
 	});
 
+	test("a later design entry closes after an unrelated site restores its prior package", () => {
+		const fx: CloseFixture = closeFixture({
+			"site-1": {},
+			"site-2": { hasPackage: true, built: true, bindingRepair: { evidence: "headline binding drift" } },
+		});
+		try {
+			const packagePath: string = join(fx.artifact, "site-2", "05-design-system", "site-design", "manifest.json");
+			const baseline: string = readFileSync(packagePath, "utf8");
+			prep(fx);
+			const previous: { inventory_generation: number } = loadYaml(manifestText(fx)) as { inventory_generation: number };
+			completeSiteDesign(fx, "site-1", 1, 1, 0);
+			completeSiteDesign(fx, "site-2", 1, 2, 1);
+			const first: { status: number; out: string } = close(fx);
+			expect(first.status, first.out).toBe(0);
+
+			// Discard restores the prior package and removes the later repair request.
+			writeFileSync(packagePath, baseline);
+			rmSync(join(fx.artifact, "site-2", "05-design-system", "site-design", "binding-repair.json"));
+			const entry = spawnSync("bun", [
+				join(REPO_ROOT, ".claude", "workflow", "scripts", "enter-blueprint.ts"),
+				"satellite-network-v2", "--bind", "network_id=" + CLOSE_NETWORK, "--at", PHASE,
+			], { cwd: fx.sandbox, encoding: "utf8", env: { ...process.env, ...fx.env } });
+			expect(entry.status, entry.stdout + entry.stderr).toBe(0);
+			writeFileSync(join(fx.artifact, "00-network", "homepage-design-request.json"), JSON.stringify({ operator_named_sites: ["site-1"] }));
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual(["site-1.json"]);
+			const frozen: string = manifestText(fx);
+			completeSiteDesign(fx, "site-1", 2, 2, 0);
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual([]);
+			expect(manifestText(fx)).toBe(frozen);
+			const result: { status: number; out: string } = close(fx);
+			expect(result.status, result.out).toBe(0);
+			const manifest: { inventory_generation: number; units: { unit_id: string }[] } = loadYaml(frozen) as { inventory_generation: number; units: { unit_id: string }[] };
+			expect(manifest.units.map((unit) => unit.unit_id)).toEqual(["site-1"]);
+			expect(manifest.inventory_generation).toBe(previous.inventory_generation + 1);
+		} finally {
+			rmSync(fx.sandbox, { recursive: true, force: true });
+		}
+	});
+
 	test("legacy recovery without stored identity executes with the active network binding", () => {
 		const fx: CloseFixture = closeFixture({ "site-1": {} });
 		try {
