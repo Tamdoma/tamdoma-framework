@@ -225,13 +225,15 @@ export function parseBodyBlocks(body: string): BodyBlock[] {
 export function photoImg(photo: PlacedPhoto, extraClass: string): string {
   const cls = extraClass === '' ? '' : ' class="' + extraClass + '"';
   const candidates = photo.srcset ?? [];
+  const bound =
+    '(min-width: ' + String(photo.width) + 'px) ' + String(photo.width) + 'px, 100vw';
   const srcset =
     candidates.length === 0
       ? ''
       : ' srcset="' +
         candidates.map((candidate) => escAttr(candidate.href) + ' ' + String(candidate.width) + 'w').join(', ') +
         '" sizes="' +
-        (photo.loading === 'eager' ? '100vw' : 'auto, 100vw') +
+        (photo.loading === 'eager' ? bound : 'auto, ' + bound) +
         '"';
   return (
     '<img' +
@@ -243,6 +245,11 @@ export function photoImg(photo: PlacedPhoto, extraClass: string): string {
     '" height="' +
     String(photo.height) +
     '"' +
+    ' style="max-width: min(100%, ' +
+    String(photo.width) +
+    'px); max-height: ' +
+    String(photo.height) +
+    'px"' +
     srcset +
     ' loading="' +
     photo.loading +
