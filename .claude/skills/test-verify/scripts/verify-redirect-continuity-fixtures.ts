@@ -519,6 +519,38 @@ test("proposal marks live-route only on exact routes and lists slash twins", () 
   cleanupSite(site);
 });
 
+test("propose-map materializes an absent authoring file as zero decisions and keeps an existing file's decisions", () => {
+  const site = scratchSite({ distFiles: { "index.html": "home" }, pagesFiles: ["index.astro", "about.astro"] });
+  const inventoryPath = path.join(site.root, "inventory.json");
+  const decisionsAuthoringPath = path.join(site.root, "mapping-decisions.yaml");
+  const decisionsPath = path.join(site.root, "mapping-decisions.json");
+  const proposalPath = path.join(site.root, "proposed.json");
+  writeJson(inventoryPath, inventoryForMap(scratchMap([
+    { source: "/about", disposition: "unresolved" },
+    { source: "/gone", disposition: "unresolved" },
+  ])));
+  const run = spawnSync(process.execPath, [PROPOSE_SCRIPT, "--inventory", inventoryPath, "--decisions-authoring", decisionsAuthoringPath, "--decisions-json", decisionsPath, "--pages-root", site.pagesRoot, "--output", proposalPath], { encoding: "utf8", timeout: 60_000 });
+  assert(run.status === 0, `propose should exit 0 with no authoring file, got ${String(run.status)} stderr ${run.stderr}`);
+  const canonical = JSON.parse(fs.readFileSync(decisionsPath, "utf8")) as { decisions: unknown[] };
+  assert(canonical.decisions.length === 0, "absent authoring file should materialize zero canonical decisions");
+  const proposal = JSON.parse(fs.readFileSync(proposalPath, "utf8")) as { entries: Array<{ source: string; disposition: string }> };
+  const bySource = new Map(proposal.entries.map((entry) => [entry.source, entry.disposition]));
+  assert(bySource.get("/about") === "live-route", `static route /about should be live-route, got ${JSON.stringify(proposal.entries)}`);
+  assert(bySource.get("/gone") === "unresolved", `route-less /gone should stay unresolved, got ${JSON.stringify(proposal.entries)}`);
+  fs.writeFileSync(decisionsAuthoringPath, "version: 1.0.0\ndecisions:\n  - source: /gone\n    disposition: redirect\n    target: /new\n    reason: Moved to /new\n", "utf8");
+  const authored = materializeMappingDecisions(decisionsAuthoringPath, path.join(site.root, "decisions-authored.json"));
+  assert(authored.decisions[0]?.source === "/gone" && authored.decisions[0]?.disposition === "redirect", "existing authoring file keeps its decisions");
+  fs.writeFileSync(decisionsAuthoringPath, "version: 1.0.0\ndecisions:\n  - source: /gone\n", "utf8");
+  let refused: string | null = null;
+  try {
+    materializeMappingDecisions(decisionsAuthoringPath, path.join(site.root, "decisions-invalid.json"));
+  } catch (error) {
+    refused = error instanceof Error ? error.message : String(error);
+  }
+  assert(refused !== null && refused.length > 0, "a present but invalid authoring file is refused, not treated as absent");
+  cleanupSite(site);
+});
+
 test("dynamic Astro routes remain explicit proposal patterns", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-proposal-"));
   const pagesRoot = path.join(root, "src", "pages");

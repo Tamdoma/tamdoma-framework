@@ -81,6 +81,15 @@ inputs:
 `
 );
 writeFile(
+  path.join(TEMP_ROOT, '.claude', 'skills', 'test-inline-writer', 'SKILL.md'),
+  `---
+name: test-inline-writer
+argument-kind: handoff
+---
+# Fixture
+`
+);
+writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', 'test-business-research', 'SKILL.md'),
   `---
 name: test-business-research
@@ -480,6 +489,40 @@ test('caller identity gates window admission with caller= in the block message',
   expect(workerOutside.allowed, 'worker outside blocked').toBe(false);
   expect(workerOutside.message?.includes('caller=worker-1'), 'worker outside caller').toBe(true);
   expect(validateOrchestratorWork('Write', { file_path: '.spec/orchestrator/state.md' }).allowed, 'orchestrator-owned allowed').toBe(true);
+});
+
+test('main caller is admitted only inside a live window whose dispatch skill is inline', () => {
+  clearStateArtifacts();
+  const inside = '/.spec/testing/deliverables/inline-window.md';
+  const forked = '/.spec/testing/deliverables/forked-window.md';
+  const unrecorded = '/.spec/testing/deliverables/unrecorded-window.md';
+  const authorityFor = (label: string): { handoff_path: string; exact_paths: string[]; directory_roots: string[] } => ({
+    handoff_path: `${HANDOFF_PATH}.${label}`,
+    exact_paths: [`.spec/testing/deliverables/${label}-window.md`],
+    directory_roots: []
+  });
+  const dispatchFor = (skill: string): { session_id: string; skill: string; log_path: string } => ({
+    session_id: 'session-main-window',
+    skill,
+    log_path: `/.spec/testing/logs/${skill}/run.md`
+  });
+  openDeclaredOutputWindow(normalizePath(`${HANDOFF_PATH}.inline`), authorityFor('inline'), Date.now(), dispatchFor('test-inline-writer'));
+  openDeclaredOutputWindow(normalizePath(`${HANDOFF_PATH}.forked`), authorityFor('forked'), Date.now(), dispatchFor('test-audit-journey-strategy'));
+  openDeclaredOutputWindow(normalizePath(`${HANDOFF_PATH}.unrecorded`), authorityFor('unrecorded'));
+  expect(validateOrchestratorWork('Write', { file_path: inside }).allowed, 'main inside inline-skill window admitted').toBe(true);
+  expect(validateOrchestratorWork('Write', { file_path: inside }, { agentId: 'worker-1' }).allowed, 'worker inside inline-skill window admitted').toBe(true);
+  for (const [label, filePath] of [['forked', forked], ['unrecorded', unrecorded]] as const) {
+    const denied = validateOrchestratorWork('Write', { file_path: filePath });
+    expect(denied.allowed, `main inside ${label} window refused`).toBe(false);
+    expect(denied.message?.includes('caller=main'), `${label} window names main caller`).toBe(true);
+    expect(validateOrchestratorWork('Write', { file_path: filePath }, { agentId: 'worker-1' }).allowed, `worker inside ${label} window still admitted`).toBe(true);
+  }
+  openDeclaredOutputWindow(normalizePath(`${HANDOFF_PATH}.covering`), {
+    handoff_path: `${HANDOFF_PATH}.covering`,
+    exact_paths: ['.spec/testing/deliverables/inline-window.md'],
+    directory_roots: []
+  }, Date.now(), dispatchFor('test-audit-journey-strategy'));
+  expect(validateOrchestratorWork('Write', { file_path: inside }).allowed, 'main refused when a covering window is forked').toBe(false);
 });
 
 test('hook stdin parses agent_id and agent_type with main degrading to null', () => {

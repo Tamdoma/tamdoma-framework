@@ -212,6 +212,45 @@ test('checkpoint audit accounts for every blueprint source including non-product
   }
 });
 
+const technicalSeoFixSection = (file: string, heading: string): string => {
+  const marker = `### ${heading}`;
+  const start = file.indexOf(marker);
+  if (start === -1) throw new Error(`### ${heading} missing from technical-seo-fix.md`);
+  const rest = file.slice(start + marker.length);
+  const next = rest.search(/\n#{2,3} /);
+  return rest.slice(0, next === -1 ? rest.length : next);
+};
+
+const readTechnicalSeoFix = (): string => fs.readFileSync(
+  path.join(process.cwd(), '.claude', 'workspaces', 'website', 'blueprints', 'technical-seo-fix.md'),
+  'utf8'
+);
+
+test('website/technical-seo-fix names the user execution plan in review-and-plan and its handoff', () => {
+  const file = readTechnicalSeoFix();
+  const planPath = '.spec/workspaces/website/user/technical-seo-fix/<site-slug>/execution-plan.md';
+  const reviewAndPlan = technicalSeoFixSection(file, 'review-and-plan');
+  expect(reviewAndPlan, 'review-and-plan writes the user execution plan').toContain(planPath);
+  expect(reviewAndPlan, 'review-and-plan no longer targets a deliverables plan').not.toContain('deliverables/seo/technical-seo-fix');
+  expect(technicalSeoFixSection(file, 'Review and Plan -> Apply Approved Fixes'), 'handoff names the user execution plan').toContain(planPath);
+});
+
+test('website/technical-seo-fix discovery reads the root promotion record and lists site packs', () => {
+  const file = readTechnicalSeoFix();
+  const discovery = technicalSeoFixSection(file, 'deliverable-discovery');
+  expect(discovery, 'discovery reads the single pack-root promotion record').toMatch(/root[^\n]*`promotion\.yaml`/);
+  expect(discovery, 'discovery lists the site packs under the pack root').toContain('.spec/shared/deliverables/seo/technical-seo-audit/');
+  expect(discovery, 'discovery still requires the remediation plan').toContain('remediation-plan.md');
+});
+
+test('website/technical-seo-fix consumption-finalize appends no consumer record and writes nothing shared', () => {
+  const file = readTechnicalSeoFix();
+  const finalize = technicalSeoFixSection(file, 'consumption-finalize');
+  expect(finalize, 'consumption-finalize appends no consumer record').not.toContain('consumers:');
+  expect(finalize, 'consumption-finalize writes nothing under .spec/shared/').not.toContain('.spec/shared/');
+  expect(finalize, 'consumption-finalize drops the promotion-record append').not.toContain('promotion.yaml');
+});
+
 const researchBlueprints: readonly string[] = [
   'website/local-business-website',
   'website/national-brand-website',
