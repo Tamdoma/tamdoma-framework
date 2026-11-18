@@ -2139,6 +2139,18 @@ test("a foreign redirect into an external region rule counts the terminal redire
   }
 });
 
+test("the full static and dynamic redirect allowances can coexist", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  try {
+    const statics: string = Array.from({ length: 1998 }, (_, index: number): string => `/f${index} /new 301`).join("\n") + "\n";
+    const dynamics: string = Array.from({ length: 100 }, (_, index: number): string => `/d${index}/:id /new 301`).join("\n") + "\n";
+    const report: ReturnType<typeof verifyReport> = verifyReport(site, regionMapEntries(), regionBlock(REGION_LINES) + statics + dynamics);
+    assert(report.verdict === "PASS", `2000 static plus 100 dynamic rules must pass: ${JSON.stringify(report.errors)}`);
+  } finally {
+    cleanupSite(site);
+  }
+});
+
 for (const asyncTest of asyncTests) {
   try {
     await asyncTest.run();
