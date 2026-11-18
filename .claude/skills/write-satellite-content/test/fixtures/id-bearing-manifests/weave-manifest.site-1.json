@@ -1,0 +1,881 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-1",
+  "placed_dilutor_urls": [
+    {
+      "site_id": "site-1",
+      "page_slug": "home",
+      "url": "https://fx-23.example/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "home",
+      "url": "https://fx-12.example/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "home",
+      "url": "https://fx-36.example/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "home",
+      "url": "https://fx-12.example/publication/understanding-your-household-septic-system",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "water-heater-services",
+      "url": "https://fx-11.example/watersense/products/bathroom_sink_faucets.html",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "water-heater-services",
+      "url": "https://fx-50.example/Departments/Planning-Development-Services",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "water-heater-services",
+      "url": "https://fx-36.example/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "appliance-installation",
+      "url": "https://fx-10.example/wiki/Plumbing",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "appliance-installation",
+      "url": "https://fx-18.example/_g/G533/index.html",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "appliance-installation",
+      "url": "https://fx-10.example/wiki/IAPMO",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "plumbing-installation-services",
+      "url": "https://fx-36.example/lead/lead-drinking-water",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "plumbing-installation-services",
+      "url": "https://fx-28.example/planning/building-safety-division/inspections-commercial",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "iron-horse",
+      "url": "https://fx-04.example/septicsmart",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "iron-horse",
+      "url": "https://fx-21.example/about-rwrd",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "poets-square",
+      "url": "https://fx-35.example/septic/approved-products/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "poets-square",
+      "url": "https://fx-05.example/ansi/uniform-plumbing-code-iapmo-ansi-upc-1-2021/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "awards-and-recognition",
+      "url": "https://fx-39.example/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "awards-and-recognition",
+      "url": "https://fx-50.example/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "awards-and-recognition",
+      "url": "https://fx-44.example/1944/Water-Reclamation-Facilities-WRF",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "awards-and-recognition",
+      "url": "https://fx-43.example/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "contact",
+      "url": "https://fx-02.example/pipeline/watersense-revises-tank-type-toilet-specification/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "contact",
+      "url": "https://fx-20.example/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "contact",
+      "url": "https://fx-49.example/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "why-you-should-consider-plumbing-as-a-career",
+      "url": "https://fx-33.example/articles/doe-proposes-new-energy-efficiency-standards-water-heaters-save-americans-more-11-billion",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "why-you-should-consider-plumbing-as-a-career",
+      "url": "https://fx-36.example/watersense/how-we-use-water",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "why-you-should-consider-plumbing-as-a-career",
+      "url": "https://fx-25.example/conservation-rebates-rebates/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "why-you-should-consider-plumbing-as-a-career",
+      "url": "https://fx-25.example/your-drinking-water-faqs/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "roto-rooter-jingle-turns-67",
+      "url": "https://fx-18.example/_circulars/CR667.pdf",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "roto-rooter-jingle-turns-67",
+      "url": "https://fx-48.example/420/Building-Permit-Information",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "roto-rooter-jingle-turns-67",
+      "url": "https://fx-28.example/planning/building-safety-division/building-safety-forms-reports-permit-searches",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "thank-you",
+      "url": "https://fx-26.example/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "thank-you",
+      "url": "https://fx-36.example/indoor-air-quality-iaq/legionella-indoor-environment",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "thank-you",
+      "url": "https://fx-36.example/ground-water-and-drinking-water/revised-lead-and-copper-rule",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    }
+  ],
+  "pages": [
+    {
+      "slug": "home",
+      "kind": "home",
+      "generation": {
+        "source": "session",
+        "session_id": "write-satellite-batch-b1",
+        "tool_use_id": "home",
+        "body_sha256": "d936d53f90c1462f23875c1cfcbf04111f11f1926fc1c854e8e60b3a7572f1a7"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "plumbing",
+          "anchor_type": "partial_match",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61 standard for drinking water system components",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-23.example/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "rules, forms and other aids for onsite wastewater designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-12.example/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "EPA researchers approach identifying lead service lines",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "a guide to understanding your household septic system",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-12.example/publication/understanding-your-household-septic-system",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "d936d53f90c1462f23875c1cfcbf04111f11f1926fc1c854e8e60b3a7572f1a7",
+      "anchor_judgments": [
+        {
+          "anchor_text": "plumbing",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "The sentence is about calling a local plumbing company when pipes or fixtures need more than a quick fix, so the anchor fits the topic.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "home"
+        },
+        {
+          "anchor_text": "NSF/ANSI 61 standard for drinking water system components",
+          "target_url": "https://fx-23.example/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "The linked page is the NSF/ANSI 61 standard on drinking water system components, which is what the anchor names.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "home"
+        },
+        {
+          "anchor_text": "EPA researchers approach identifying lead service lines",
+          "target_url": "https://fx-36.example/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verdict": "YES",
+          "rationale": "The linked EPA page is about approaches to identify lead service lines, matching the older-service-line context.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "home"
+        },
+        {
+          "anchor_text": "a guide to understanding your household septic system",
+          "target_url": "https://fx-12.example/publication/understanding-your-household-septic-system",
+          "verdict": "YES",
+          "rationale": "The linked publication is titled Understanding Your Household Septic System, matching the anchor and the septic sentence.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "home"
+        },
+        {
+          "anchor_text": "rules, forms and other aids for onsite wastewater designers",
+          "target_url": "https://fx-12.example/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "The linked page is titled Rules, Forms, & Other Aides for Designers in the onsite wastewater program, matching the anchor.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "home"
+        }
+      ]
+    },
+    {
+      "slug": "water-heater-services",
+      "kind": "service",
+      "generation": {
+        "source": "session",
+        "session_id": "write-satellite-batch-b1",
+        "tool_use_id": "water-heater-services",
+        "body_sha256": "d38df65f553ca88a6292be7cfd4800fc509eabb3b59659c6f5d8e457eb6a3fc0"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "WaterSense page on bathroom faucets",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-11.example/watersense/products/bathroom_sink_faucets.html",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "City of Tucson Planning and Development Services department",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-50.example/Departments/Planning-Development-Services",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "factsheet on WaterSense labeled bathroom sink faucets and accessories",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "d38df65f553ca88a6292be7cfd4800fc509eabb3b59659c6f5d8e457eb6a3fc0",
+      "anchor_judgments": [
+        {
+          "anchor_text": "City of Tucson Planning and Development Services department",
+          "target_url": "https://fx-50.example/Departments/Planning-Development-Services",
+          "verdict": "YES",
+          "rationale": "The City of Tucson planning department is where permit questions go, matching the permit sentence.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "water-heater-services"
+        },
+        {
+          "anchor_text": "WaterSense page on bathroom faucets",
+          "target_url": "https://fx-11.example/watersense/products/bathroom_sink_faucets.html",
+          "verdict": "YES",
+          "rationale": "The EPA WaterSense page on bathroom faucets matches the fixtures-the-new-unit-feeds context.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "water-heater-services"
+        },
+        {
+          "anchor_text": "factsheet on WaterSense labeled bathroom sink faucets and accessories",
+          "target_url": "https://fx-36.example/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+          "verdict": "YES",
+          "rationale": "The linked factsheet covers WaterSense labeled bathroom sink faucets and accessories, matching the anchor.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "water-heater-services"
+        }
+      ]
+    },
+    {
+      "slug": "appliance-installation",
+      "kind": "service",
+      "generation": {
+        "source": "session",
+        "session_id": "write-satellite-batch-b1",
+        "tool_use_id": "appliance-installation",
+        "body_sha256": "c4e4a2224a40c97e138e4881a19971d9172f72f5c9c41ccb7ec4d0b646d1eb54"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Plumbing overview",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-10.example/wiki/Plumbing",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "tips to save water and money",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-18.example/_g/G533/index.html",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "IAPMO entry",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-10.example/wiki/IAPMO",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "c4e4a2224a40c97e138e4881a19971d9172f72f5c9c41ccb7ec4d0b646d1eb54",
+      "anchor_judgments": [
+        {
+          "anchor_text": "IAPMO entry",
+          "target_url": "https://fx-10.example/wiki/IAPMO",
+          "verdict": "YES",
+          "rationale": "The IAPMO entry matches the sentence about checking an organization behind plumbing codes.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "appliance-installation"
+        },
+        {
+          "anchor_text": "Plumbing overview",
+          "target_url": "https://fx-10.example/wiki/Plumbing",
+          "verdict": "YES",
+          "rationale": "The Plumbing overview matches the sentence about terms an installer may use.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "appliance-installation"
+        },
+        {
+          "anchor_text": "tips to save water and money",
+          "target_url": "https://fx-18.example/_g/G533/index.html",
+          "verdict": "YES",
+          "rationale": "The NMSU page is titled tips to save water and money, matching the anchor.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "appliance-installation"
+        }
+      ]
+    },
+    {
+      "slug": "plumbing-installation-services",
+      "kind": "service",
+      "generation": {
+        "source": "session",
+        "session_id": "write-satellite-batch-b1",
+        "tool_use_id": "plumbing-installation-services",
+        "body_sha256": "400c9ac68bccc346686618c0167a02d15dc52f60cb8bf2d0a6840c383843f995"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "lead in drinking water",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/lead/lead-drinking-water",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "commercial inspections page",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-28.example/planning/building-safety-division/inspections-commercial",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "400c9ac68bccc346686618c0167a02d15dc52f60cb8bf2d0a6840c383843f995",
+      "anchor_judgments": [
+        {
+          "anchor_text": "lead in drinking water",
+          "target_url": "https://fx-36.example/lead/lead-drinking-water",
+          "verdict": "YES",
+          "rationale": "The EPA lead in drinking water page matches the older-lines and old-materials sentence.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "plumbing-installation-services"
+        },
+        {
+          "anchor_text": "commercial inspections page",
+          "target_url": "https://fx-28.example/planning/building-safety-division/inspections-commercial",
+          "verdict": "YES",
+          "rationale": "The Albuquerque commercial inspections page is presented as an example of an inspection page and flagged as another city, so the anchor matches the page.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "plumbing-installation-services"
+        }
+      ]
+    },
+    {
+      "slug": "iron-horse",
+      "kind": "service_city",
+      "generation": {
+        "source": "session",
+        "session_id": "write-satellite-batch-b1",
+        "tool_use_id": "iron-horse",
+        "body_sha256": "1865a496a446fd6537df981de6c967423e4d74645e05c34424c93f361b025f12"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Be Septic Smart page",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-04.example/septicsmart",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Wastewater Reclamation customer portal page",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-21.example/about-rwrd",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "1865a496a446fd6537df981de6c967423e4d74645e05c34424c93f361b025f12",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Be Septic Smart page",
+          "target_url": "https://fx-04.example/septicsmart",
+          "verdict": "YES",
+          "rationale": "The ADEQ Be Septic Smart page matches the septic question in the sentence.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "iron-horse"
+        },
+        {
+          "anchor_text": "Wastewater Reclamation customer portal page",
+          "target_url": "https://fx-21.example/about-rwrd",
+          "verdict": "YES",
+          "rationale": "The Pima County wastewater reclamation portal page matches the county service sentence.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "iron-horse"
+        }
+      ]
+    },
+    {
+      "slug": "poets-square",
+      "kind": "service_city",
+      "generation": {
+        "source": "session",
+        "session_id": "write-satellite-batch-b1",
+        "tool_use_id": "poets-square",
+        "body_sha256": "c9272847ce38b8d2e2ea0fce496660fd2c948353e47c517c1a3db5629957997e"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "approved septic products",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-35.example/septic/approved-products/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Uniform Plumbing Code, IAPMO/ANSI UPC 1-2021",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-05.example/ansi/uniform-plumbing-code-iapmo-ansi-upc-1-2021/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "c9272847ce38b8d2e2ea0fce496660fd2c948353e47c517c1a3db5629957997e",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Uniform Plumbing Code, IAPMO/ANSI UPC 1-2021",
+          "target_url": "https://fx-05.example/ansi/uniform-plumbing-code-iapmo-ansi-upc-1-2021/",
+          "verdict": "YES",
+          "rationale": "The ANSI blog article covers the Uniform Plumbing Code IAPMO/ANSI UPC 1-2021, matching the anchor.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "poets-square"
+        },
+        {
+          "anchor_text": "approved septic products",
+          "target_url": "https://fx-35.example/septic/approved-products/",
+          "verdict": "YES",
+          "rationale": "The NMED page lists approved septic products, matching the anchor, and the sentence flags it as a New Mexico page.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "poets-square"
+        }
+      ]
+    },
+    {
+      "slug": "awards-and-recognition",
+      "kind": "about",
+      "generation": {
+        "source": "session",
+        "session_id": "write-satellite-batch-b1",
+        "tool_use_id": "awards-and-recognition",
+        "body_sha256": "05b128332bb78714df08a70b871f28b3315f91a7f17da339dcb311aed9b09e88"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Albuquerque Water Authority tells customers to prevent frozen pipes",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-39.example/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Tucson Water-approved backflow certified testers",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-50.example/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "water reclamation facilities",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-44.example/1944/Water-Reclamation-Facilities-WRF",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "PHCC home page",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-43.example/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "05b128332bb78714df08a70b871f28b3315f91a7f17da339dcb311aed9b09e88",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Albuquerque Water Authority tells customers to prevent frozen pipes",
+          "target_url": "https://fx-39.example/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/",
+          "verdict": "YES",
+          "rationale": "The KRQE story is about the Albuquerque Water Authority and frozen pipes, matching the anchor.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "awards-and-recognition"
+        },
+        {
+          "anchor_text": "Tucson Water-approved backflow certified testers",
+          "target_url": "https://fx-50.example/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers",
+          "verdict": "YES",
+          "rationale": "The City of Tucson page lists Tucson Water-approved backflow certified testers, matching the anchor.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "awards-and-recognition"
+        },
+        {
+          "anchor_text": "water reclamation facilities",
+          "target_url": "https://fx-44.example/1944/Water-Reclamation-Facilities-WRF",
+          "verdict": "YES",
+          "rationale": "The Pima County page is about water reclamation facilities, matching the anchor.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "awards-and-recognition"
+        },
+        {
+          "anchor_text": "PHCC home page",
+          "target_url": "https://fx-43.example/",
+          "verdict": "YES",
+          "rationale": "The PHCC home page is the trade association site named in the sentence.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "awards-and-recognition"
+        }
+      ]
+    },
+    {
+      "slug": "contact",
+      "kind": "contact",
+      "generation": {
+        "source": "session",
+        "session_id": "write-satellite-batch-b1",
+        "tool_use_id": "helpful-resources",
+        "body_sha256": "81ce691e241a154b212bdb7bbb29b9f36c249ced16093a47215905776768e617"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "WaterSense revises its tank-type toilet specification",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-02.example/pipeline/watersense-revises-tank-type-toilet-specification/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Arizona Registrar of Contractors",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-20.example/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "how to fix a leaking toilet",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-49.example/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "81ce691e241a154b212bdb7bbb29b9f36c249ced16093a47215905776768e617",
+      "anchor_judgments": [
+        {
+          "anchor_text": "how to fix a leaking toilet",
+          "target_url": "https://fx-49.example/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+          "verdict": "YES",
+          "rationale": "The This Old House guide is about fixing a leaking toilet, matching the anchor.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "helpful-resources"
+        },
+        {
+          "anchor_text": "WaterSense revises its tank-type toilet specification",
+          "target_url": "https://fx-02.example/pipeline/watersense-revises-tank-type-toilet-specification/",
+          "verdict": "YES",
+          "rationale": "The ASPE Pipeline article is about WaterSense revising its tank-type toilet specification, matching the anchor.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "helpful-resources"
+        },
+        {
+          "anchor_text": "Arizona Registrar of Contractors",
+          "target_url": "https://fx-20.example/",
+          "verdict": "YES",
+          "rationale": "The Arizona Registrar of Contractors home page matches the contractor-check sentence.",
+          "session_id": "write-satellite-batch-b1",
+          "tool_use_id": "helpful-resources"
+        }
+      ]
+    },
+    {
+      "slug": "why-you-should-consider-plumbing-as-a-career",
+      "kind": "blog_post",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b2",
+        "tool_use_id": "write-satellite-batch:why-you-should-consider-plumbing-as-a-career",
+        "body_sha256": "1c3e6db7c3089f508f6e8aa7aa87ed0b72f3ce48e4e39db58cd469e62b628bb9"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "proposed energy efficiency standards for water heaters",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-33.example/articles/doe-proposes-new-energy-efficiency-standards-water-heaters-save-americans-more-11-billion",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "how we use water",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/watersense/how-we-use-water",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "conservation and rebates page",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-25.example/conservation-rebates-rebates/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "drinking water FAQ",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-25.example/your-drinking-water-faqs/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "1c3e6db7c3089f508f6e8aa7aa87ed0b72f3ce48e4e39db58cd469e62b628bb9",
+      "anchor_judgments": [
+        {
+          "anchor_text": "how we use water",
+          "target_url": "https://fx-36.example/watersense/how-we-use-water",
+          "verdict": "YES",
+          "rationale": "The EPA page is titled How We Use Water and the sentence asks the reader to read it for household water uses.",
+          "session_id": "content-fixture-network-2026-q1-r1-b2",
+          "tool_use_id": "write-satellite-batch:why-you-should-consider-plumbing-as-a-career"
+        },
+        {
+          "anchor_text": "proposed energy efficiency standards for water heaters",
+          "target_url": "https://fx-33.example/articles/doe-proposes-new-energy-efficiency-standards-water-heaters-save-americans-more-11-billion",
+          "verdict": "YES",
+          "rationale": "The Department of Energy article is titled as proposed energy efficiency standards for water heaters, matching the anchor.",
+          "session_id": "content-fixture-network-2026-q1-r1-b2",
+          "tool_use_id": "write-satellite-batch:why-you-should-consider-plumbing-as-a-career"
+        },
+        {
+          "anchor_text": "conservation and rebates page",
+          "target_url": "https://fx-25.example/conservation-rebates-rebates/",
+          "verdict": "YES",
+          "rationale": "The Albuquerque utility page is titled conservation and rebates, matching the anchor.",
+          "session_id": "content-fixture-network-2026-q1-r1-b2",
+          "tool_use_id": "write-satellite-batch:why-you-should-consider-plumbing-as-a-career"
+        },
+        {
+          "anchor_text": "drinking water FAQ",
+          "target_url": "https://fx-25.example/your-drinking-water-faqs/",
+          "verdict": "YES",
+          "rationale": "The Albuquerque utility page is a drinking water FAQ, matching the anchor.",
+          "session_id": "content-fixture-network-2026-q1-r1-b2",
+          "tool_use_id": "write-satellite-batch:why-you-should-consider-plumbing-as-a-career"
+        }
+      ]
+    },
+    {
+      "slug": "roto-rooter-jingle-turns-67",
+      "kind": "blog_post",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b2",
+        "tool_use_id": "write-satellite-batch:roto-rooter-jingle-turns-67",
+        "body_sha256": "d1f3c0d5476f8a201556a421e0f42bcf66e2a81d96bf50bc7a9d8ec1eb54587f"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "a New Mexico State University manual on onsite wastewater management",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-18.example/_circulars/CR667.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "building permit information from Taos County",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-48.example/420/Building-Permit-Information",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "building safety resource page",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-28.example/planning/building-safety-division/building-safety-forms-reports-permit-searches",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "d1f3c0d5476f8a201556a421e0f42bcf66e2a81d96bf50bc7a9d8ec1eb54587f",
+      "anchor_judgments": [
+        {
+          "anchor_text": "building permit information from Taos County",
+          "target_url": "https://fx-48.example/420/Building-Permit-Information",
+          "verdict": "YES",
+          "rationale": "The Taos County page is titled Building Permit Information, matching the anchor.",
+          "session_id": "content-fixture-network-2026-q1-r1-b2",
+          "tool_use_id": "write-satellite-batch:roto-rooter-jingle-turns-67"
+        },
+        {
+          "anchor_text": "building safety resource page",
+          "target_url": "https://fx-28.example/planning/building-safety-division/building-safety-forms-reports-permit-searches",
+          "verdict": "YES",
+          "rationale": "The Albuquerque page is titled as a building safety resource page, matching the anchor.",
+          "session_id": "content-fixture-network-2026-q1-r1-b2",
+          "tool_use_id": "write-satellite-batch:roto-rooter-jingle-turns-67"
+        },
+        {
+          "anchor_text": "a New Mexico State University manual on onsite wastewater management",
+          "target_url": "https://fx-18.example/_circulars/CR667.pdf",
+          "verdict": "YES",
+          "rationale": "The New Mexico State University circular is titled Onsite Wastewater Management: A Manual for Tribes, matching the anchor.",
+          "session_id": "content-fixture-network-2026-q1-r1-b2",
+          "tool_use_id": "write-satellite-batch:roto-rooter-jingle-turns-67"
+        }
+      ]
+    },
+    {
+      "slug": "thank-you",
+      "kind": "thank_you",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b2",
+        "tool_use_id": "write-satellite-batch:thank-you",
+        "body_sha256": "654d63cc6e63c89a6ae93fb45a05aba144fa46c8cec958b5725bd3bc1322e4e9"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "how to prevent frozen pipes",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-26.example/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Legionella in the indoor environment",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/indoor-air-quality-iaq/legionella-indoor-environment",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "revised Lead and Copper Rule",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/ground-water-and-drinking-water/revised-lead-and-copper-rule",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "654d63cc6e63c89a6ae93fb45a05aba144fa46c8cec958b5725bd3bc1322e4e9",
+      "anchor_judgments": [
+        {
+          "anchor_text": "how to prevent frozen pipes",
+          "target_url": "https://fx-26.example/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
+          "verdict": "YES",
+          "rationale": "The AccuWeather article is titled How to prevent frozen pipes during a winter storm, matching the anchor.",
+          "session_id": "content-fixture-network-2026-q1-r1-b2",
+          "tool_use_id": "write-satellite-batch:thank-you"
+        },
+        {
+          "anchor_text": "Legionella in the indoor environment",
+          "target_url": "https://fx-36.example/indoor-air-quality-iaq/legionella-indoor-environment",
+          "verdict": "YES",
+          "rationale": "The EPA page is titled Legionella in the Indoor Environment, matching the anchor.",
+          "session_id": "content-fixture-network-2026-q1-r1-b2",
+          "tool_use_id": "write-satellite-batch:thank-you"
+        },
+        {
+          "anchor_text": "revised Lead and Copper Rule",
+          "target_url": "https://fx-36.example/ground-water-and-drinking-water/revised-lead-and-copper-rule",
+          "verdict": "YES",
+          "rationale": "The EPA page is titled Revised Lead and Copper Rule, matching the anchor.",
+          "session_id": "content-fixture-network-2026-q1-r1-b2",
+          "tool_use_id": "write-satellite-batch:thank-you"
+        }
+      ]
+    }
+  ]
+}

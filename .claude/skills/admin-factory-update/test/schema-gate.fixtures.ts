@@ -74,7 +74,33 @@ const writeSchema = (dir: string, rel: string, content: string): void => {
 };
 
 type GateFailure = { error: string; context: { unbumped_paths?: string[] } };
-type GateReport = { unbumped_paths: string[]; baseline?: { base_input: string; base_source: string; base_ref: string; head_ref: string; merge_base: string }; evidence: { kind: string; path?: string; postPath?: string; version?: string }[] };
+type GateReport = { unbumped_paths: string[]; skipped?: boolean; reason?: string; baseline?: { base_input: string; base_source: string; base_ref: string; head_ref: string; merge_base: string }; evidence: { kind: string; path?: string; postPath?: string; version?: string }[] };
+
+const MARKER_PATH: string = ".claude/installed-release";
+
+const writeMarker = (dir: string): void => {
+  writeFileSync(path.join(dir, MARKER_PATH), "0".repeat(40) + NL);
+};
+
+// Consumer-installed skip: the gate exits 0 with the skip record naming the
+// marker path, before any base resolution is attempted.
+const expectSkipped = (label: string, dir: string, opts?: { args?: readonly string[]; env?: Record<string, string> }): void => {
+  const run: GateResult = runGate(dir, opts);
+  if (run.exitCode !== 0) {
+    throw new Error(label + ": expected exit 0 skip, got " + String(run.exitCode) + " err=" + run.stderr.slice(0, 500));
+  }
+  const parsed: GateReport = JSON.parse(run.stdout) as GateReport;
+  if (parsed.skipped !== true) {
+    throw new Error(label + ": expected skipped true, got " + run.stdout.slice(0, 400));
+  }
+  if (parsed.reason === undefined || !parsed.reason.includes(MARKER_PATH)) {
+    throw new Error(label + ": reason must name " + MARKER_PATH + ", got " + JSON.stringify(parsed.reason));
+  }
+  if (parsed.unbumped_paths === undefined || parsed.unbumped_paths.length !== 0) {
+    throw new Error(label + ": unbumped_paths must be [], got " + JSON.stringify(parsed.unbumped_paths));
+  }
+  process.stdout.write(label + "-ok" + NL);
+};
 
 const expectFlagged = (label: string, dir: string, named: string, opts?: { args?: readonly string[]; env?: Record<string, string> }): void => {
   const run: GateResult = runGate(dir, opts);
@@ -350,6 +376,94 @@ const expectClean = (label: string, dir: string, opts?: { args?: readonly string
   rmSync(dir, { recursive: true, force: true });
 }
 
+
+// With the installed-release marker present and no base source at all (no
+// --base, no AKROGON_BASE, no origin/HEAD), the gate skips instead of the
+// UsageError a markerless repo gets.
+{
+  const dir: string = repo();
+  writeMarker(dir);
+  expectSkipped("schema-gate-marker-skip-no-base", dir, { args: [] });
+  rmSync(dir, { recursive: true, force: true });
+}
+
+// The skip fires before origin/HEAD is looked up, so a consumer clone (its
+// own site history as origin/HEAD) still skips; the marker content is never
+// read, so a bogus sha cannot matter.
+{
+  const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
+  writeMarker(clone);
+  expectSkipped("schema-gate-marker-skip-origin-head", clone, { args: [] });
+  rmSync(clone, { recursive: true, force: true });
+  rmSync(origin, { recursive: true, force: true });
+}
+
+// A blank AKROGON_BASE counts as not supplied: the marker still skips.
+{
+  const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
+  writeMarker(clone);
+  expectSkipped("schema-gate-marker-skip-blank-env", clone, { args: [], env: { AKROGON_BASE: "   " } });
+  rmSync(clone, { recursive: true, force: true });
+  rmSync(origin, { recursive: true, force: true });
+}
+
+// Malformed arguments stay a UsageError ahead of the marker skip.
+{
+  const dir: string = repo();
+  writeMarker(dir);
+  const run: GateResult = runGate(dir, { args: ["--bogus"] });
+  if (run.exitCode !== 1) {
+    throw new Error("schema-gate-marker-malformed: expected exit 1, got " + String(run.exitCode));
+  }
+  const parsed: GateFailure = JSON.parse(run.stderr) as GateFailure;
+  if (parsed.error !== "UsageError") {
+    throw new Error("schema-gate-marker-malformed: expected UsageError, got " + run.stderr.slice(0, 300));
+  }
+  process.stdout.write("schema-gate-marker-malformed-ok" + NL);
+  rmSync(dir, { recursive: true, force: true });
+}
+
+// A marker that is not a regular file is not a marker: with no base supplied
+// and no origin/HEAD the gate resolves as today (UsageError).
+{
+  const dir: string = repo();
+  mkdirSync(path.join(dir, MARKER_PATH), { recursive: true });
+  const run: GateResult = runGate(dir, { args: [] });
+  if (run.exitCode !== 1) {
+    throw new Error("schema-gate-marker-directory: expected exit 1, got " + String(run.exitCode));
+  }
+  const parsed: GateFailure = JSON.parse(run.stderr) as GateFailure;
+  if (parsed.error !== "UsageError") {
+    throw new Error("schema-gate-marker-directory: expected UsageError, got " + run.stderr.slice(0, 300));
+  }
+  process.stdout.write("schema-gate-marker-directory-ok" + NL);
+  rmSync(dir, { recursive: true, force: true });
+}
+
+// --base beats the marker: an unbumped committed change is still flagged.
+{
+  const dir: string = repo();
+  writeMarker(dir);
+  git(dir, ["checkout", "-b", "work"]);
+  writeSchema(dir, SCHEMA, V1_EDITED);
+  git(dir, ["add", "-A"]);
+  git(dir, ["commit", "-m", "schema edit"]);
+  expectFlagged("schema-gate-marker-flag-base", dir, SCHEMA, { args: ["--base", "main"] });
+  rmSync(dir, { recursive: true, force: true });
+}
+
+// AKROGON_BASE beats the marker: an unbumped committed change is still
+// flagged.
+{
+  const dir: string = repo();
+  writeMarker(dir);
+  git(dir, ["checkout", "-b", "work"]);
+  writeSchema(dir, SCHEMA, V1_EDITED);
+  git(dir, ["add", "-A"]);
+  git(dir, ["commit", "-m", "schema edit"]);
+  expectFlagged("schema-gate-marker-env-base", dir, SCHEMA, { args: [], env: { AKROGON_BASE: "main" } });
+  rmSync(dir, { recursive: true, force: true });
+}
 
 // A clean run reports baseline.base_input, base_source, base_ref, head_ref
 // and merge_base in stdout.

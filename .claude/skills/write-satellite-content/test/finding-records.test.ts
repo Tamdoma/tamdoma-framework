@@ -73,29 +73,6 @@ const batchHandoff = (name: string, items: Record<string, unknown>[]): string =>
     work: { items },
   });
 
-// The base's kind table read at test time, never a hand-copied copy: the
-// AKROGON_BASE revision's ITEM_KIND parsed back into a code->kind map.
-// verify-network.ts owns the table on bases before this leaf; on bases
-// carrying the moved owner (a post-merge base, or this leaf's own commits)
-// it reads finding-records.ts instead. The check still compares live
-// ITEM_KIND against whatever table the chosen base names.
-const baseKinds = (): Record<string, string> => {
-  const rev = process.env.AKROGON_BASE
-    ?? execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
-  const entries = (source: string): Record<string, string> => {
-    const block = /const ITEM_KIND: Record<string, string> = \{([\s\S]*?)\};/.exec(source);
-    if (block !== null) return Object.fromEntries([...block[1].matchAll(/(\w+):\s*'(\w+)'/g)].map((m) => [m[1], m[2]]));
-    return Object.fromEntries([...source.matchAll(/^ {2}(\w+): \{ kind: '(\w+)'/gm)].map((m) => [m[1], m[2]]));
-  };
-  const verifySource = execFileSync('git', ['show', rev + ':' + VERIFY_REL], { cwd: REPO_ROOT, encoding: 'utf8' });
-  const kinds = entries(verifySource);
-  if (Object.keys(kinds).length > 0) return kinds;
-  const recordsSource = execFileSync('git', ['show', rev + ':' + RECORDS_REL], { cwd: REPO_ROOT, encoding: 'utf8' });
-  const moved = entries(recordsSource);
-  expect(Object.keys(moved).length, 'a kind table found at ' + rev).toBeGreaterThan(0);
-  return moved;
-};
-
 describe('finding records', () => {
   test('records carry the repair kind consumed by dispatch', () => {
     for (const [code, record] of Object.entries(FINDING_RECORDS)) {
@@ -110,24 +87,15 @@ describe('finding records', () => {
     }
   });
 
-  test('every retained code keeps the kind the base table named it, retired codes stay gone', () => {
-    // satellite-writer-contract retires three codes under brief criteria
-    // 1–3 and the design. Whatever the base, retained codes must keep
-    // their base kind and none may drop or re-kind silently; the retired
-    // codes may never be emitted. A base that already contains the
-    // retirements simply has no retired keys to exempt.
-    const RETIRED = new Set(['methodology_note_missing', 'raw_url_in_text', 'rank_item_link_forbidden']);
-    const base = baseKinds();
-    const leaf = ITEM_KIND as unknown as Record<string, string>;
-    for (const [code, kind] of Object.entries(base)) {
-      if (RETIRED.has(code)) continue;
-      expect(leaf[code], code + ' kept its base kind ' + kind).toBe(kind);
-    }
+  test('retired codes stay gone from ITEM_KIND and FINDING_RECORDS', () => {
+    // satellite-writer-contract retired three codes under brief criteria
+    // 1–3 and the design; none may be emitted or hold a record again. This
+    // check reads no history: a consumer repo has no framework objects.
+    const RETIRED = ['methodology_note_missing', 'raw_url_in_text', 'rank_item_link_forbidden'];
     for (const code of RETIRED) {
-      expect(leaf[code], 'retired code ' + code + ' still emitted').toBeUndefined();
+      expect(ITEM_KIND[code as keyof typeof ITEM_KIND], 'retired code ' + code + ' still emitted').toBeUndefined();
+      expect(FINDING_RECORDS[code as keyof typeof FINDING_RECORDS], 'retired code ' + code + ' still recorded').toBeUndefined();
     }
-    const retained = Object.keys(base).filter((code) => !RETIRED.has(code)).length;
-    expect(Object.keys(leaf).length).toBeGreaterThanOrEqual(retained);
   });
 
   test('remediesFor returns distinct remedies in first-seen item order', () => {

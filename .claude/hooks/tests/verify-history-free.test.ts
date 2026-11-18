@@ -1,0 +1,139 @@
+// verify-history-free criterion 1: a consumer repo holds no framework
+// objects — origin/main is the consumer's own site history and framework
+// files arrive as snapshot commits. A scratch repo built exactly that way
+// (site commit as origin/main, this checkout's tree committed on top, the
+// installed-release marker present) must still run test:satellite-content
+// and the schema producer gate. Before this leaf the satellite suite read
+// base tables and recorded manifests through git objects the scratch cannot
+// have, and the gate resolved its base from the consumer's own origin.
+//
+// The file lives under hooks/tests because the satellite respawn guard
+// (no-test-respawn.test.ts) forbids a scanned test file spawning bun test;
+// hooks/tests is outside that guard's scanned dirs, matching the nested
+// bun test precedent in context-acceptance-consumer-lock.test.ts.
+
+import { describe, expect, test } from 'bun:test';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const WORKTREE = resolve(import.meta.dir, '..', '..', '..');
+const GATE = resolve(WORKTREE, '.claude/skills/admin-factory-update/scripts/schema-producer-gate.ts');
+const MARKER_REL = '.claude/installed-release';
+const SUITE_TIMEOUT_MS = 300000;
+const TEST_TIMEOUT = 300000;
+
+const git = (cwd: string, args: readonly string[]): string =>
+  execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+
+type Run = { exitCode: number; stdout: string; stderr: string };
+
+const spawn = (args: readonly string[], cwd: string, env: NodeJS.ProcessEnv): Run => {
+  const result = spawnSync('bun', args, { cwd, env, encoding: 'utf8', timeout: SUITE_TIMEOUT_MS });
+  if (result.error !== undefined) {
+    throw new Error('spawn failed for ' + args.join(' ') + ': ' + result.error.message);
+  }
+  return {
+    exitCode: result.status === null ? 1 : result.status,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  };
+};
+
+// Env for child runs: the seat's AKROGON_BASE and context vars never leak
+// into a consumer-shaped repo.
+const consumerEnv = (): NodeJS.ProcessEnv => {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env['AKROGON_BASE'];
+  delete env['CLAUDE_PROJECT_DIR'];
+  delete env['TAMDOMA_TEST_SPEC_ROOT'];
+  delete env['CLAUDE_PATH'];
+  return env;
+};
+
+// Symlink this checkout into the scratch root: top-level dirs as dir links,
+// .claude as a real dir of per-child links so the marker can be a real
+// committed file, node_modules as a dir link. Secret .env names never land.
+const materializeFramework = (root: string): void => {
+  for (const entry of readdirSync(WORKTREE, { withFileTypes: true })) {
+    const name = entry.name;
+    if (name === '.git' || name === '.pi-command-logs' || name === '.temp') continue;
+    if (name === '.env' || (name.startsWith('.env.') && name !== '.env.example')) continue;
+    if (name === 'node_modules') continue;
+    const src = join(WORKTREE, name);
+    const dst = join(root, name);
+    if (name === '.claude') {
+      mkdirSync(dst);
+      for (const child of readdirSync(src, { withFileTypes: true })) {
+        symlinkSync(join(src, child.name), join(dst, child.name), child.isDirectory() ? 'dir' : 'file');
+      }
+      continue;
+    }
+    symlinkSync(src, dst, entry.isDirectory() ? 'dir' : 'file');
+  }
+  symlinkSync(join(WORKTREE, 'node_modules'), join(root, 'node_modules'), 'dir');
+};
+
+// The criterion's scratch: a site-only commit as origin/main, the framework
+// tree committed on top, the marker a regular file. No framework objects
+// exist below the snapshot commit; merge-base HEAD origin/main is the site
+// commit and git show of any framework rev fails.
+const buildConsumerScratch = (): string => {
+  const root = mkdtempSync(join(tmpdir(), 'verify-history-free-'));
+  git(root, ['init', '-q', '-b', 'main']);
+  git(root, ['config', 'user.email', 'fixtures@example.com']);
+  git(root, ['config', 'user.name', 'Fixture Runner']);
+  git(root, ['config', 'core.autocrlf', 'false']);
+  git(root, ['config', 'commit.gpgsign', 'false']);
+  writeFileSync(join(root, 'index.html'), '<html><body>consumer site</body></html>\n');
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-qm', 'site content']);
+  git(root, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  git(root, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main']);
+  materializeFramework(root);
+  writeFileSync(join(root, MARKER_REL), '0'.repeat(40) + '\n');
+  git(root, ['add', '-f', '-A']);
+  git(root, ['commit', '-qm', 'framework snapshot']);
+  return root;
+};
+
+type SkipReport = { skipped?: boolean; reason?: string; unbumped_paths?: string[] };
+
+const expectSkip = (label: string, run: Run): void => {
+  expect(run.exitCode, label + ' exits 0: ' + run.stderr.slice(0, 800)).toBe(0);
+  const parsed = JSON.parse(run.stdout) as SkipReport;
+  expect(parsed.skipped, label + ' skipped').toBe(true);
+  expect(parsed.reason, label + ' reason names the marker').toContain(MARKER_REL);
+  expect(parsed.unbumped_paths, label + ' unbumped_paths').toEqual([]);
+};
+
+describe('a consumer repo with no framework objects', () => {
+  test('test:satellite-content exits 0', () => {
+    const root = buildConsumerScratch();
+    try {
+      const run = spawn(['run', 'test:satellite-content'], root, consumerEnv());
+      const tail = (run.stdout + run.stderr).split('\n').slice(-30).join('\n');
+      expect(run.exitCode, 'nested suite output tail:\n' + tail).toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, TEST_TIMEOUT);
+
+  test('the schema gate skips with origin/HEAD set, without it, and with a blank AKROGON_BASE', () => {
+    const root = buildConsumerScratch();
+    try {
+      const base = consumerEnv();
+      expectSkip('with origin/HEAD', spawn([GATE], root, base));
+      expect(existsSync(join(root, MARKER_REL))).toBe(true);
+      git(root, ['symbolic-ref', '-d', 'refs/remotes/origin/HEAD']);
+      expectSkip('without origin/HEAD', spawn([GATE], root, base));
+      const blankEnv = { ...base, AKROGON_BASE: '   ' };
+      expectSkip('blank AKROGON_BASE', spawn([GATE], root, blankEnv));
+      git(root, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main']);
+      expectSkip('blank AKROGON_BASE with origin/HEAD', spawn([GATE], root, blankEnv));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, TEST_TIMEOUT);
+});

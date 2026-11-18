@@ -1,0 +1,1280 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-2",
+  "placed_dilutor_urls": [
+    {
+      "site_id": "site-2",
+      "page_slug": "home",
+      "url": "https://fx-02.example/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "home",
+      "url": "https://fx-33.example/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "home",
+      "url": "https://fx-36.example/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "home",
+      "url": "https://fx-36.example/lead/lead-drinking-water",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "leak-detection-services",
+      "url": "https://fx-44.example/1038/Building-Permits-Resources",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "leak-detection-services",
+      "url": "https://fx-34.example/products/heat_pump_water_heaters",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "tank-water-heater-sizing",
+      "url": "https://fx-50.example/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "tank-water-heater-sizing",
+      "url": "https://fx-36.example/watersense/program-materials-and-fact-sheets",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "tank-water-heater-sizing",
+      "url": "https://fx-37.example/article/how-to-unclog-drains-without-chemicals/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "tank-water-heater-sizing",
+      "url": "https://fx-06.example/yavapai/anr/hort/byg/archive/graywater2006.html",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "water-heater-installers",
+      "url": "https://fx-50.example/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "water-heater-installers",
+      "url": "https://fx-50.example/Departments/Water/Conservation/Commercial-Multifamily-Customer-Rebates/Multifamily-Toilet-Rebate",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "water-heater-installers",
+      "url": "https://fx-36.example/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "drain-specialists",
+      "url": "https://fx-50.example/Departments/Water/Conservation/Commercial-Multifamily-Customer-Rebates/Commercial-Toilet-Rebate",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "drain-specialists",
+      "url": "https://fx-31.example/youtest/what-type-of-water-heater-is-right-for-you",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "cottonwood-plumbing-drain",
+      "url": "https://fx-20.example/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "cottonwood-plumbing-drain",
+      "url": "https://fx-48.example/420/Building-Permit-Information",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "cottonwood-plumbing-drain",
+      "url": "https://fx-37.example/project/how-to-unclog-a-drain-with-drain-auger/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "copper-state-rooter",
+      "url": "https://fx-36.example/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "copper-state-rooter",
+      "url": "https://fx-51.example/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "sonoran-flow-works",
+      "url": "https://fx-30.example/control-legionella/php/toolkit/wmp-toolkit.html",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "sonoran-flow-works",
+      "url": "https://fx-32.example/publications/2019/solar-water-heating-assessment-project-understanding-and-improving-effectiveness",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "desert-line-plumbing",
+      "url": "https://fx-50.example/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/tucson_water_rebate_program_policy_updates_05-2022.pdf",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "desert-line-plumbing",
+      "url": "https://fx-04.example/wqd-onsite-wastewater-notice-transfer-and-inspection",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "catalina-pipe-services",
+      "url": "https://fx-15.example/conservation/conservation-rebates/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "catalina-pipe-services",
+      "url": "https://fx-36.example/ground-water-and-drinking-water/basic-information-about-lead-drinking-water",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "catalina-pipe-services",
+      "url": "https://fx-17.example/sustainability/water-quality/208-plan/wastewater-management/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "old-pueblo-drain-co",
+      "url": "https://fx-16.example/documents/waterhome.pdf",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "old-pueblo-drain-co",
+      "url": "https://fx-36.example/watersense/showerheads",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "old-pueblo-drain-co",
+      "url": "https://fx-25.example/conservation-rebates-cpr/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "old-pueblo-drain-co",
+      "url": "https://fx-31.example/appliances/water-heaters/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "saguaro-mechanical",
+      "url": "https://fx-31.example/appliances/water-heaters/c201059/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "saguaro-mechanical",
+      "url": "https://fx-04.example/onsitewastewater",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "saguaro-mechanical",
+      "url": "https://fx-30.example/control-legionella/php/guidance/monitor-water-guidance.html",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "mission-district-plumbing",
+      "url": "https://fx-20.example/news/contracting-arizona-heres-what-you-need-know",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "mission-district-plumbing",
+      "url": "https://fx-05.example/ansi/uniform-plumbing-code-iapmo-ansi-upc-1-2021/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "standard-vs-high-efficiency-heaters",
+      "url": "https://fx-25.example/conservation-rebates-workshops/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "standard-vs-high-efficiency-heaters",
+      "url": "https://fx-40.example/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "standard-vs-high-efficiency-heaters",
+      "url": "https://fx-10.example/wiki/Plumbing",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "acoustic-vs-infrared-leak-detection",
+      "url": "https://fx-13.example/codes-standards-development",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "acoustic-vs-infrared-leak-detection",
+      "url": "https://fx-01.example/county/mora/water-conserve.html",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "licensed-bonded-and-insured",
+      "url": "https://fx-40.example/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "licensed-bonded-and-insured",
+      "url": "https://fx-44.example/1766/Wastewater-Reclamation",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "contact",
+      "url": "https://fx-02.example/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "contact",
+      "url": "https://fx-35.example/septic/approved-products/",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "thank-you",
+      "url": "https://fx-14.example/Product-Search-Results-Toilets.html",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "thank-you",
+      "url": "https://fx-50.example/Departments/Planning-Development-Services/Development-Tools-Resources/Permitting-FAQ",
+      "iso_timestamp": "2026-10-18T13:56:48.918Z"
+    }
+  ],
+  "pages": [
+    {
+      "slug": "home",
+      "kind": "home",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b3",
+        "tool_use_id": "write-satellite-batch:home",
+        "body_sha256": "0747b17c900cba52d924e99ce3d17174df8d5bd96d2cf67138081abf359bd82d"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "EPA is revising its specification for WaterSense-labeled faucets",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-02.example/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "tankless or demand-type water heaters",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-33.example/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "WaterSense labeled bathroom sink faucets and accessories",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "lead in drinking water",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/lead/lead-drinking-water",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "0747b17c900cba52d924e99ce3d17174df8d5bd96d2cf67138081abf359bd82d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "tankless or demand-type water heaters",
+          "target_url": "https://fx-33.example/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+          "verdict": "YES",
+          "rationale": "Anchor names the target's subject, tankless or demand-type water heaters, matching its title.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:home"
+        },
+        {
+          "anchor_text": "WaterSense labeled bathroom sink faucets and accessories",
+          "target_url": "https://fx-36.example/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+          "verdict": "YES",
+          "rationale": "Anchor restates the fact sheet's title on WaterSense labeled bathroom sink faucets and accessories.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:home"
+        },
+        {
+          "anchor_text": "EPA is revising its specification for WaterSense-labeled faucets",
+          "target_url": "https://fx-02.example/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+          "verdict": "YES",
+          "rationale": "Anchor restates the target article's title about the EPA revising its WaterSense faucet specification.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:home"
+        },
+        {
+          "anchor_text": "lead in drinking water",
+          "target_url": "https://fx-36.example/lead/lead-drinking-water",
+          "verdict": "YES",
+          "rationale": "Anchor names the target's subject, lead in drinking water, matching its title.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:home"
+        }
+      ]
+    },
+    {
+      "slug": "leak-detection-services",
+      "kind": "topn_list",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b3",
+        "tool_use_id": "write-satellite-batch:leak-detection-services",
+        "body_sha256": "d5a8ef575e29c2c9259c0e063d7e0636926eb56fad059a9f947dfec3729a1b71"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Pima County's building permits resources",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-44.example/1038/Building-Permits-Resources",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "ENERGY STAR's page on heat pump water heaters",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-34.example/products/heat_pump_water_heaters",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "d5a8ef575e29c2c9259c0e063d7e0636926eb56fad059a9f947dfec3729a1b71",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Pima County's building permits resources",
+          "target_url": "https://fx-44.example/1038/Building-Permits-Resources",
+          "verdict": "YES",
+          "rationale": "Anchor names the county and the page's subject, matching its title.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:leak-detection-services"
+        },
+        {
+          "anchor_text": "ENERGY STAR's page on heat pump water heaters",
+          "target_url": "https://fx-34.example/products/heat_pump_water_heaters",
+          "verdict": "YES",
+          "rationale": "Anchor names the program and the page's subject, matching its title.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:leak-detection-services"
+        }
+      ]
+    },
+    {
+      "slug": "tank-water-heater-sizing",
+      "kind": "topn_list",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b3",
+        "tool_use_id": "write-satellite-batch:tank-water-heater-sizing",
+        "body_sha256": "3957a83f92002b8b4af612ceed2f5f207ed729aaad0754c485459cb552400e06"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Tucson's water quality parameter explanation",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-50.example/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "WaterSense program materials and fact sheets",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/watersense/program-materials-and-fact-sheets",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "how to unclog a drain without harsh chemicals",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-37.example/article/how-to-unclog-drains-without-chemicals/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Using Gray Water for Irrigation",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-06.example/yavapai/anr/hort/byg/archive/graywater2006.html",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "3957a83f92002b8b4af612ceed2f5f207ed729aaad0754c485459cb552400e06",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Tucson's water quality parameter explanation",
+          "target_url": "https://fx-50.example/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+          "verdict": "YES",
+          "rationale": "Anchor restates the document's title, a water quality parameter explanation from a Tucson domain.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:tank-water-heater-sizing"
+        },
+        {
+          "anchor_text": "WaterSense program materials and fact sheets",
+          "target_url": "https://fx-36.example/watersense/program-materials-and-fact-sheets",
+          "verdict": "YES",
+          "rationale": "Anchor restates the target's title on WaterSense program materials and fact sheets.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:tank-water-heater-sizing"
+        },
+        {
+          "anchor_text": "how to unclog a drain without harsh chemicals",
+          "target_url": "https://fx-37.example/article/how-to-unclog-drains-without-chemicals/",
+          "verdict": "YES",
+          "rationale": "Anchor restates the article's title on unclogging drains without harsh chemicals.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:tank-water-heater-sizing"
+        },
+        {
+          "anchor_text": "Using Gray Water for Irrigation",
+          "target_url": "https://fx-06.example/yavapai/anr/hort/byg/archive/graywater2006.html",
+          "verdict": "YES",
+          "rationale": "Anchor is the page's own title, Using Gray Water for Irrigation.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:tank-water-heater-sizing"
+        }
+      ]
+    },
+    {
+      "slug": "water-heater-installers",
+      "kind": "topn_list",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b3",
+        "tool_use_id": "write-satellite-batch:water-heater-installers",
+        "body_sha256": "d2ad87155966e97ef1058c81a02166d5e92f876621a95860c1e4982a0054e03c"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "hard water",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-50.example/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "multifamily high-efficiency toilet rebate",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-50.example/Departments/Water/Conservation/Commercial-Multifamily-Customer-Rebates/Multifamily-Toilet-Rebate",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "WaterSense and Fix a Leak Week",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "d2ad87155966e97ef1058c81a02166d5e92f876621a95860c1e4982a0054e03c",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Branded anchor names the client, matching the target site.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:water-heater-installers"
+        },
+        {
+          "anchor_text": "hard water",
+          "target_url": "https://fx-50.example/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+          "verdict": "YES",
+          "rationale": "Anchor names the page's subject, hard water, and the sentence attributes it to Tucson.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:water-heater-installers"
+        },
+        {
+          "anchor_text": "multifamily high-efficiency toilet rebate",
+          "target_url": "https://fx-50.example/Departments/Water/Conservation/Commercial-Multifamily-Customer-Rebates/Multifamily-Toilet-Rebate",
+          "verdict": "YES",
+          "rationale": "Anchor restates the page's title, the multifamily high-efficiency toilet rebate.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:water-heater-installers"
+        },
+        {
+          "anchor_text": "WaterSense and Fix a Leak Week",
+          "target_url": "https://fx-36.example/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+          "verdict": "YES",
+          "rationale": "Anchor names the WaterSense program and Fix a Leak Week, the subject of the release.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:water-heater-installers"
+        }
+      ]
+    },
+    {
+      "slug": "drain-specialists",
+      "kind": "topn_list",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b3",
+        "tool_use_id": "write-satellite-batch:drain-specialists",
+        "body_sha256": "e756e37f2666fd02a938747e25ad0a8ee7449ce161bfaf635b65faaf2e0e6b8f"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "commercial high-efficiency toilet rebate",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-50.example/Departments/Water/Conservation/Commercial-Multifamily-Customer-Rebates/Commercial-Toilet-Rebate",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "which type of water heater is right for you",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-31.example/youtest/what-type-of-water-heater-is-right-for-you",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "e756e37f2666fd02a938747e25ad0a8ee7449ce161bfaf635b65faaf2e0e6b8f",
+      "anchor_judgments": [
+        {
+          "anchor_text": "commercial high-efficiency toilet rebate",
+          "target_url": "https://fx-50.example/Departments/Water/Conservation/Commercial-Multifamily-Customer-Rebates/Commercial-Toilet-Rebate",
+          "verdict": "YES",
+          "rationale": "Anchor restates the page's title, the commercial high-efficiency toilet rebate.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:drain-specialists"
+        },
+        {
+          "anchor_text": "which type of water heater is right for you",
+          "target_url": "https://fx-31.example/youtest/what-type-of-water-heater-is-right-for-you",
+          "verdict": "YES",
+          "rationale": "Anchor restates the article's title about which type of water heater is right for you.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:drain-specialists"
+        }
+      ]
+    },
+    {
+      "slug": "cottonwood-plumbing-drain",
+      "kind": "provider_review",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b3",
+        "tool_use_id": "write-satellite-batch:cottonwood-plumbing-drain",
+        "body_sha256": "148b8c9aeb20a0115c80a3f1fee784715c35ae275a5e2098f127f873f9ebf984"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Arizona Registrar of Contractors",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-20.example/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Taos County's building permit information",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-48.example/420/Building-Permit-Information",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "how to unclog pipes using a drain auger",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-37.example/project/how-to-unclog-a-drain-with-drain-auger/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "148b8c9aeb20a0115c80a3f1fee784715c35ae275a5e2098f127f873f9ebf984",
+      "anchor_judgments": [
+        {
+          "anchor_text": "how to unclog pipes using a drain auger",
+          "target_url": "https://fx-37.example/project/how-to-unclog-a-drain-with-drain-auger/",
+          "verdict": "YES",
+          "rationale": "Anchor restates the article's title about unclogging pipes with a drain auger.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:cottonwood-plumbing-drain"
+        },
+        {
+          "anchor_text": "Arizona Registrar of Contractors",
+          "target_url": "https://fx-20.example/",
+          "verdict": "YES",
+          "rationale": "Anchor names the target organization, the Arizona Registrar of Contractors.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:cottonwood-plumbing-drain"
+        },
+        {
+          "anchor_text": "Taos County's building permit information",
+          "target_url": "https://fx-48.example/420/Building-Permit-Information",
+          "verdict": "YES",
+          "rationale": "Anchor names the county and the page's subject, building permit information.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:cottonwood-plumbing-drain"
+        }
+      ]
+    },
+    {
+      "slug": "copper-state-rooter",
+      "kind": "provider_review",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b3",
+        "tool_use_id": "write-satellite-batch:copper-state-rooter",
+        "body_sha256": "ae95253342c5e78517dd99ceb8de69a1fcea771e04990db1ed4c9d8ef31efb6d"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "EPA researchers share approaches to identify lead service lines",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "how to unclog a drain",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-51.example/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "ae95253342c5e78517dd99ceb8de69a1fcea771e04990db1ed4c9d8ef31efb6d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "EPA researchers share approaches to identify lead service lines",
+          "target_url": "https://fx-36.example/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verdict": "YES",
+          "rationale": "Anchor restates the article's title on EPA researchers identifying lead service lines.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:copper-state-rooter"
+        },
+        {
+          "anchor_text": "how to unclog a drain",
+          "target_url": "https://fx-51.example/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
+          "verdict": "YES",
+          "rationale": "Anchor names the article's subject, how to unclog a drain.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:copper-state-rooter"
+        }
+      ]
+    },
+    {
+      "slug": "sonoran-flow-works",
+      "kind": "provider_review",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b3",
+        "tool_use_id": "write-satellite-batch:sonoran-flow-works",
+        "body_sha256": "938896d3f1b0a5b94c0448f46b2b9234be37ef953eaaecb22e4be1bd04658ee5"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "toolkit for developing a Legionella water management program",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-30.example/control-legionella/php/toolkit/wmp-toolkit.html",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Solar Water Heating Assessment Project",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-32.example/publications/2019/solar-water-heating-assessment-project-understanding-and-improving-effectiveness",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "938896d3f1b0a5b94c0448f46b2b9234be37ef953eaaecb22e4be1bd04658ee5",
+      "anchor_judgments": [
+        {
+          "anchor_text": "toolkit for developing a Legionella water management program",
+          "target_url": "https://fx-30.example/control-legionella/php/toolkit/wmp-toolkit.html",
+          "verdict": "YES",
+          "rationale": "Anchor restates the toolkit's title on developing a Legionella water management program.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:sonoran-flow-works"
+        },
+        {
+          "anchor_text": "Solar Water Heating Assessment Project",
+          "target_url": "https://fx-32.example/publications/2019/solar-water-heating-assessment-project-understanding-and-improving-effectiveness",
+          "verdict": "YES",
+          "rationale": "Anchor is the report's own project name, Solar Water Heating Assessment Project.",
+          "session_id": "content-fixture-network-2026-q1-r1-b3",
+          "tool_use_id": "write-satellite-batch:sonoran-flow-works"
+        }
+      ]
+    },
+    {
+      "slug": "desert-line-plumbing",
+      "kind": "provider_review",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b4",
+        "tool_use_id": "write-satellite-batch:desert-line-plumbing",
+        "body_sha256": "88eb4fee142f8f7f0409c45338bb13b7e7399d6b3116a4ac9644207e4b7cfd9c"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Tucson Water rebate program policy updates",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-50.example/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/tucson_water_rebate_program_policy_updates_05-2022.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "ADEQ notice of transfer and inspection page",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-04.example/wqd-onsite-wastewater-notice-transfer-and-inspection",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "88eb4fee142f8f7f0409c45338bb13b7e7399d6b3116a4ac9644207e4b7cfd9c",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Tucson Water rebate program policy updates",
+          "target_url": "https://fx-50.example/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/tucson_water_rebate_program_policy_updates_05-2022.pdf",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Tucson Water Rebate Program'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:desert-line-plumbing"
+        },
+        {
+          "anchor_text": "ADEQ notice of transfer and inspection page",
+          "target_url": "https://fx-04.example/wqd-onsite-wastewater-notice-transfer-and-inspection",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'WQD | Onsite Wastewater | Notice of Transfer and Inspection | ADEQ'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:desert-line-plumbing"
+        }
+      ]
+    },
+    {
+      "slug": "catalina-pipe-services",
+      "kind": "provider_review",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b4",
+        "tool_use_id": "write-satellite-batch:catalina-pipe-services",
+        "body_sha256": "2562b28e6c895f323ba9197c177ced74763cbc24823ac8c0fd1284f7ae91d771"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Metro Water's conservation rebates page",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-15.example/conservation/conservation-rebates/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "basic information about lead in drinking water from the EPA",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/ground-water-and-drinking-water/basic-information-about-lead-drinking-water",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "wastewater management from the Pima Association of Governments",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-17.example/sustainability/water-quality/208-plan/wastewater-management/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "2562b28e6c895f323ba9197c177ced74763cbc24823ac8c0fd1284f7ae91d771",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Metro Water's conservation rebates page",
+          "target_url": "https://fx-15.example/conservation/conservation-rebates/",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Conservation Rebates - Metro Water'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:catalina-pipe-services"
+        },
+        {
+          "anchor_text": "basic information about lead in drinking water from the EPA",
+          "target_url": "https://fx-36.example/ground-water-and-drinking-water/basic-information-about-lead-drinking-water",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Basic Information about Lead in Drinking Water | US EPA'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:catalina-pipe-services"
+        },
+        {
+          "anchor_text": "wastewater management from the Pima Association of Governments",
+          "target_url": "https://fx-17.example/sustainability/water-quality/208-plan/wastewater-management/",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Wastewater Management - Pima Association of Governments'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:catalina-pipe-services"
+        }
+      ]
+    },
+    {
+      "slug": "old-pueblo-drain-co",
+      "kind": "provider_review",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b4",
+        "tool_use_id": "write-satellite-batch:old-pueblo-drain-co",
+        "body_sha256": "a4d3ec8d6f892e138e40f9633e7cf6bc065e5dd4a5394cd3b2f4425e8da67cbb"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Water Conservation Series: Home, Yard, Farm & Ranch",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-16.example/documents/waterhome.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "EPA WaterSense showerheads",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-36.example/watersense/showerheads",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Albuquerque conservation rebates",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-25.example/conservation-rebates-cpr/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Consumer Reports water heater reviews",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-31.example/appliances/water-heaters/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "a4d3ec8d6f892e138e40f9633e7cf6bc065e5dd4a5394cd3b2f4425e8da67cbb",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Water Conservation Series: Home, Yard, Farm & Ranch",
+          "target_url": "https://fx-16.example/documents/waterhome.pdf",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Water Conservation Series: Home, Yard, Farm & Ranch'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:old-pueblo-drain-co"
+        },
+        {
+          "anchor_text": "EPA WaterSense showerheads",
+          "target_url": "https://fx-36.example/watersense/showerheads",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Showerheads | US EPA'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:old-pueblo-drain-co"
+        },
+        {
+          "anchor_text": "Albuquerque conservation rebates",
+          "target_url": "https://fx-25.example/conservation-rebates-cpr/",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Conservation-Rebates - CPR - Albuquerque Bernalillo County Water Utility Authority'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:old-pueblo-drain-co"
+        },
+        {
+          "anchor_text": "Consumer Reports water heater reviews",
+          "target_url": "https://fx-31.example/appliances/water-heaters/",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Best Water Heater Reviews \u2013 Consumer Reports'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:old-pueblo-drain-co"
+        }
+      ]
+    },
+    {
+      "slug": "saguaro-mechanical",
+      "kind": "provider_review",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b4",
+        "tool_use_id": "write-satellite-batch:saguaro-mechanical",
+        "body_sha256": "06cbd9b0ce40e8f67817366d399ce10be1f053eed84c0090c695ce2d1a53efb1"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Consumer Reports water heater ratings and reviews",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-31.example/appliances/water-heaters/c201059/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "ADEQ onsite wastewater treatment facility page",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-04.example/onsitewastewater",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "monitoring building water",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-30.example/control-legionella/php/guidance/monitor-water-guidance.html",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "06cbd9b0ce40e8f67817366d399ce10be1f053eed84c0090c695ce2d1a53efb1",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Consumer Reports water heater ratings and reviews",
+          "target_url": "https://fx-31.example/appliances/water-heaters/c201059/",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Water Heater Ratings & Reviews - Consumer Reports'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:saguaro-mechanical"
+        },
+        {
+          "anchor_text": "ADEQ onsite wastewater treatment facility page",
+          "target_url": "https://fx-04.example/onsitewastewater",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Onsite Wastewater Treatment Facility | ADEQ'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:saguaro-mechanical"
+        },
+        {
+          "anchor_text": "monitoring building water",
+          "target_url": "https://fx-30.example/control-legionella/php/guidance/monitor-water-guidance.html",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Monitoring Building Water | Control Legionella | CDC'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:saguaro-mechanical"
+        }
+      ]
+    },
+    {
+      "slug": "mission-district-plumbing",
+      "kind": "provider_review",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b4",
+        "tool_use_id": "write-satellite-batch:mission-district-plumbing",
+        "body_sha256": "62229ae1c3d2f11056c23b1110afe639b1fe52a0ab730f80256dd57d9139be80"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Arizona Registrar of Contractors on what you need to know about contracting in Arizona",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-20.example/news/contracting-arizona-heres-what-you-need-know",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "the ANSI blog on the Uniform Plumbing Code, IAPMO/ANSI UPC 1-2021",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-05.example/ansi/uniform-plumbing-code-iapmo-ansi-upc-1-2021/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "62229ae1c3d2f11056c23b1110afe639b1fe52a0ab730f80256dd57d9139be80",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Arizona Registrar of Contractors on what you need to know about contracting in Arizona",
+          "target_url": "https://fx-20.example/news/contracting-arizona-heres-what-you-need-know",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Contracting in Arizona? Here\u2019s What You Need to Know! | Arizona Registrar of Contractors'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:mission-district-plumbing"
+        },
+        {
+          "anchor_text": "the ANSI blog on the Uniform Plumbing Code, IAPMO/ANSI UPC 1-2021",
+          "target_url": "https://fx-05.example/ansi/uniform-plumbing-code-iapmo-ansi-upc-1-2021/",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Uniform Plumbing Code (IAPMO/ANSI UPC 1-2021) - The ANSI Blog'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:mission-district-plumbing"
+        }
+      ]
+    },
+    {
+      "slug": "standard-vs-high-efficiency-heaters",
+      "kind": "comparison",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b4",
+        "tool_use_id": "write-satellite-batch:standard-vs-high-efficiency-heaters",
+        "body_sha256": "77ccea7f962d570d3bbc4986c6ae5b51e617155b39b47adbf3f7d5c1bb66a6b1"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Albuquerque WaterSmart workshops and events",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-25.example/conservation-rebates-workshops/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI/CAN 61 certification for drinking water components",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-40.example/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "plumbing on Wikipedia",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-10.example/wiki/Plumbing",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "77ccea7f962d570d3bbc4986c6ae5b51e617155b39b47adbf3f7d5c1bb66a6b1",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Albuquerque WaterSmart workshops and events",
+          "target_url": "https://fx-25.example/conservation-rebates-workshops/",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'CONSERVATION & REBATES-WaterSmart WORKSHOPS AND EVENTS - Albuquerque Bernalillo County Water Utility Authority'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:standard-vs-high-efficiency-heaters"
+        },
+        {
+          "anchor_text": "NSF/ANSI/CAN 61 certification for drinking water components",
+          "target_url": "https://fx-40.example/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'NSF/ANSI/CAN 61 Certification for Your Drinking Water Components | NSF'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:standard-vs-high-efficiency-heaters"
+        },
+        {
+          "anchor_text": "plumbing on Wikipedia",
+          "target_url": "https://fx-10.example/wiki/Plumbing",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Plumbing'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:standard-vs-high-efficiency-heaters"
+        }
+      ]
+    },
+    {
+      "slug": "acoustic-vs-infrared-leak-detection",
+      "kind": "comparison",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b4",
+        "tool_use_id": "write-satellite-batch:acoustic-vs-infrared-leak-detection",
+        "body_sha256": "555e1a2c3d3f22cff61e9cc1227a4fe323e88eadb6386ba1d260364ce871aa21"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "IAPMO codes and standards development",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-13.example/codes-standards-development",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "NMSU water conservation",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-01.example/county/mora/water-conserve.html",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "555e1a2c3d3f22cff61e9cc1227a4fe323e88eadb6386ba1d260364ce871aa21",
+      "anchor_judgments": [
+        {
+          "anchor_text": "IAPMO codes and standards development",
+          "target_url": "https://fx-13.example/codes-standards-development",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Codes & Standards | IAPMO'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:acoustic-vs-infrared-leak-detection"
+        },
+        {
+          "anchor_text": "NMSU water conservation",
+          "target_url": "https://fx-01.example/county/mora/water-conserve.html",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'NMSU: Water Conservation'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:acoustic-vs-infrared-leak-detection"
+        }
+      ]
+    },
+    {
+      "slug": "licensed-bonded-and-insured",
+      "kind": "about",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b4",
+        "tool_use_id": "write-satellite-batch:licensed-bonded-and-insured",
+        "body_sha256": "90c73880ff45fec2daa81b83f7cc7059c75f8c969e3f3c55b0fb6f5c3f97f86d"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61 on drinking water system components and health effects",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-40.example/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Pima County's wastewater reclamation page",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-44.example/1766/Wastewater-Reclamation",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "90c73880ff45fec2daa81b83f7cc7059c75f8c969e3f3c55b0fb6f5c3f97f86d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Pima County's wastewater reclamation page",
+          "target_url": "https://fx-44.example/1766/Wastewater-Reclamation",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'Wastewater Reclamation | Pima County, AZ'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:licensed-bonded-and-insured"
+        },
+        {
+          "anchor_text": "NSF/ANSI 61 on drinking water system components and health effects",
+          "target_url": "https://fx-40.example/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects",
+          "verdict": "YES",
+          "rationale": "Anchor restates the subject of the target titled 'NSF/ANSI 61: Drinking Water System Components \u2013 Health Effects | NSF'.",
+          "session_id": "content-fixture-network-2026-q1-r1-b4",
+          "tool_use_id": "write-satellite-batch:licensed-bonded-and-insured"
+        }
+      ]
+    },
+    {
+      "slug": "contact",
+      "kind": "contact",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b5",
+        "tool_use_id": "write-satellite-batch:24-7-services",
+        "body_sha256": "add057fc3eff569aac551bcf5cc7420d06f92416deb020f603ee29c056165067"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "American Society of Plumbing Engineers",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-02.example/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "New Mexico Environment Department's approved septic products list",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-35.example/septic/approved-products/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "add057fc3eff569aac551bcf5cc7420d06f92416deb020f603ee29c056165067",
+      "anchor_judgments": [
+        {
+          "anchor_text": "American Society of Plumbing Engineers",
+          "target_url": "https://fx-02.example/",
+          "verdict": "YES",
+          "rationale": "Anchor names the target organization, matching its title.",
+          "session_id": "content-fixture-network-2026-q1-r1-b5",
+          "tool_use_id": "write-satellite-batch:24-7-services"
+        },
+        {
+          "anchor_text": "New Mexico Environment Department's approved septic products list",
+          "target_url": "https://fx-35.example/septic/approved-products/",
+          "verdict": "YES",
+          "rationale": "Anchor restates the target's title and describes what the page lists.",
+          "session_id": "content-fixture-network-2026-q1-r1-b5",
+          "tool_use_id": "write-satellite-batch:24-7-services"
+        }
+      ]
+    },
+    {
+      "slug": "thank-you",
+      "kind": "thank_you",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b5",
+        "tool_use_id": "write-satellite-batch:thank-you",
+        "body_sha256": "4bd0d8b42839b586e278f710f49cff644f911eff9152285a11355abb93043b8b"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "EPA WaterSense toilet product search",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-14.example/Product-Search-Results-Toilets.html",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "City of Tucson permitting FAQ",
+          "anchor_type": "dilutor",
+          "target_url": "https://fx-50.example/Departments/Planning-Development-Services/Development-Tools-Resources/Permitting-FAQ",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "4bd0d8b42839b586e278f710f49cff644f911eff9152285a11355abb93043b8b",
+      "anchor_judgments": [
+        {
+          "anchor_text": "EPA WaterSense toilet product search",
+          "target_url": "https://fx-14.example/Product-Search-Results-Toilets.html",
+          "verdict": "YES",
+          "rationale": "Anchor restates the target's title.",
+          "session_id": "content-fixture-network-2026-q1-r1-b5",
+          "tool_use_id": "write-satellite-batch:thank-you"
+        },
+        {
+          "anchor_text": "City of Tucson permitting FAQ",
+          "target_url": "https://fx-50.example/Departments/Planning-Development-Services/Development-Tools-Resources/Permitting-FAQ",
+          "verdict": "YES",
+          "rationale": "Anchor restates the target's title.",
+          "session_id": "content-fixture-network-2026-q1-r1-b5",
+          "tool_use_id": "write-satellite-batch:thank-you"
+        }
+      ]
+    }
+  ]
+}
