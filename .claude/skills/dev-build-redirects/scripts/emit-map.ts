@@ -19,6 +19,66 @@ export interface RenderedRedirects {
   lineCount: number;
 }
 
+export const REGION_BEGIN = "# tamdoma:redirects:begin";
+export const REGION_END = "# tamdoma:redirects:end";
+
+interface RegionSpan {
+  begin: number;
+  end: number;
+}
+
+const findRegionSpan = (lines: string[]): RegionSpan | null => {
+  let span: RegionSpan | null = null;
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    const current = span;
+    if (trimmed === REGION_BEGIN) {
+      if (current !== null) throw new Error(`Repeated region marker ${JSON.stringify(REGION_BEGIN)} at line ${index + 1}`);
+      span = { begin: index, end: -1 };
+    } else if (trimmed === REGION_END) {
+      if (current === null) throw new Error(`Stray region marker ${JSON.stringify(REGION_END)} at line ${index + 1}`);
+      if (current.end !== -1) throw new Error(`Repeated region marker ${JSON.stringify(REGION_END)} at line ${index + 1}`);
+      current.end = index;
+    }
+  });
+  if (span !== null && span.end === -1) {
+    throw new Error(`Unclosed region marker ${JSON.stringify(REGION_BEGIN)} at line ${span.begin + 1}`);
+  }
+  return span;
+};
+
+const assertNoForeignConflicts = (lines: string[], span: RegionSpan | null, content: string): void => {
+  const emittedBySource = new Map<string, string>();
+  for (const rule of content.split("\n")) {
+    if (rule !== "") emittedBySource.set(rule.split(/\s+/, 1)[0], rule);
+  }
+  lines.forEach((line, index) => {
+    if (span !== null && index >= span.begin && index <= span.end) return;
+    const trimmed = line.trim();
+    const fields = trimmed === "" ? [] : trimmed.split(/\s+/);
+    if (fields.length !== 3) return;
+    const emitted = emittedBySource.get(fields[0]);
+    if (emitted !== undefined && emitted !== trimmed) {
+      throw new Error(`Foreign rule shares a source with an emitted rule at line ${index + 1}: ${JSON.stringify({ foreign: trimmed, emitted })} — reconcile in redirect-map-review`);
+    }
+  });
+};
+
+const mergeRegion = (existing: string, content: string): string => {
+  const lines = existing.split("\n");
+  const span = findRegionSpan(lines);
+  assertNoForeignConflicts(lines, span, content);
+  const block = `${REGION_BEGIN}\n${content}${REGION_END}\n`;
+  if (span !== null) {
+    return [...lines.slice(0, span.begin), block.slice(0, -1), ...lines.slice(span.end + 1)].join("\n");
+  }
+  if (existing === "") return block;
+  const insertion = lines.findIndex((line) => line.trim() !== "" && !line.trim().startsWith("#"));
+  if (insertion === -1) return existing.endsWith("\n") ? existing + block : `${existing}\n${block}`;
+  const head = `${lines.slice(0, insertion).join("\n")}${insertion === 0 ? "" : "\n"}`;
+  return `${head}${block}${lines.slice(insertion).join("\n")}`;
+};
+
 const isPathLike = (source: string): boolean => {
   const segment = source.split("/").filter(Boolean).at(-1) ?? "";
   return source !== "/" && !segment.includes(".");
@@ -62,8 +122,12 @@ export const emitRedirects = (approvedPath: string, outputPath: string, pagesRoo
   const map = readSchemaValidated<RedirectMap>(approvedPath, approvedSchema);
   const { routes } = collectAstroRoutes(pagesRoot);
   const rendered = renderRedirects(map, routes);
+  const existing = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, "utf8") : "";
+  const merged = mergeRegion(existing, rendered.content);
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, rendered.content, "utf8");
+  const tempPath = `${outputPath}.tmp`;
+  fs.writeFileSync(tempPath, merged, "utf8");
+  fs.renameSync(tempPath, outputPath);
   return rendered;
 };
 
