@@ -153,6 +153,20 @@ describe("consent-ad-signals", () => {
     }, SLOW);
   }
 
+  // Saved-choice closure: a restored accept leaves the banner visible when
+  // the page keeps prompting after a stored choice.
+  test("accept-pass: saved accept keeps the banner visible", () => {
+    const run: GateRun = runGate("accept-pass", (html: string): string =>
+      html.replace(
+        "    apply(stored.choice === 'accept' ? signals(OFFERED) : denied());\n    banner(false);",
+        "    apply(stored.choice === 'accept' ? signals(OFFERED) : denied());\n    banner(true);",
+      ),
+    );
+    expect(run.exitCode, run.stderr).toBe(1);
+    expect(run.report?.verdict).toBe("fail");
+    expect(run.report?.reason).toBe("SCRIPT_EXECUTION_CONSENT_CASE_FAIL: accept_saved");
+  }, SLOW);
+
   for (const gateCase of CASES) {
     test(`${gateCase.fixture}: ${gateCase.verdict}`, () => {
       const run = runGate(gateCase.fixture);

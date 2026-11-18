@@ -47,7 +47,7 @@ function read() {
   if (v === 'denied') return {scope: LEGACY_SCOPE, choice: 'reject'};
   try { return JSON.parse(v); } catch (e) { return null; }
 }
-(function () {
+document.addEventListener('DOMContentLoaded', function () {
   var stored = read();
   if (stored && sameScope(stored.scope)) {
     apply(stored.choice === 'accept' ? signals(OFFERED) : denied());
@@ -61,7 +61,7 @@ function read() {
   } else {
     banner(true);
   }
-})();
+});
 document.addEventListener('click', function (event) {
   var target = event.target;
   if (!(target instanceof Element)) return;

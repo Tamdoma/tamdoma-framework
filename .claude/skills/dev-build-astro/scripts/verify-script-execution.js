@@ -662,10 +662,11 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       const acceptCase = await assertConsentCase('accept', { merged: GRANTED_MERGED, banner: 'hidden' });
       if (acceptCase !== null) return acceptCase;
 
-      // accept_saved: a fresh navigation must restore the stored accept.
+      // accept_saved: a fresh navigation must restore the stored accept and
+      // keep the banner hidden — a restored choice is not a fresh prompt.
       const acceptSavedReload = await navigateWithRetry();
       if (acceptSavedReload !== null) return acceptSavedReload;
-      const acceptSavedCase = await assertConsentCase('accept_saved', { merged: GRANTED_MERGED, choice: 'accept' });
+      const acceptSavedCase = await assertConsentCase('accept_saved', { merged: GRANTED_MERGED, choice: 'accept', banner: 'hidden' });
       if (acceptSavedCase !== null) return acceptSavedCase;
     }
 
@@ -703,7 +704,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       if (rejectCase !== null) return rejectCase;
       const rejectSavedReload = await navigateWithRetry();
       if (rejectSavedReload !== null) return rejectSavedReload;
-      const rejectSavedCase = await assertConsentCase('reject_saved', { merged: DENIED_MERGED, choice: 'reject' });
+      const rejectSavedCase = await assertConsentCase('reject_saved', { merged: DENIED_MERGED, choice: 'reject', banner: 'hidden' });
       if (rejectSavedCase !== null) return rejectSavedCase;
 
       // Seeded stored choices assert the contract's restore rules on a
