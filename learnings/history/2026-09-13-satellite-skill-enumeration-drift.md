@@ -11,3 +11,5 @@
 ## Learning
 
 Adding a satellite admin skill means updating every hardcoded enumeration of the command set: runbook table, `admin-satellite-help` list, `render-network-header.ts` `operatorCommands`, the README intent vocabulary + `operator_intent_record` enum, and the blueprint test's `satelliteSkillNames`/`satelliteAliases`. A grep for the previous skill's name across `.claude/` finds all of them in one pass.
+
+Applied 2026-11-18 by f5a4b1e1e5: the blueprint test derives satellite commands from skill front matter

@@ -10,6 +10,8 @@ import { hashCanonicalContent, hashCanonicalPath } from '../../hooks/infrastruct
 import { extractFrontmatter, isFrontmatterError } from '../../hooks/infrastructure/frontmatter-utils';
 import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
 import { getCheckpointGate, setCheckpointGate } from '../../hooks/infrastructure/hook-state';
+import { renderNetworkHeader } from '../../skills/cast-satellite-status-report/scripts/render-network-header';
+import type { NetworkState } from '../../skills/cast-satellite-status-report/scripts/lib/state-types';
 import { approveSatelliteGate } from '../../skills/admin-satellite-approve/scripts/resolve-gate';
 import { rejectSatelliteGate } from '../../skills/admin-satellite-reject/scripts/resolve-gate';
 import { buildFixtureSite } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-astro-builder';
@@ -116,33 +118,43 @@ const V2_ABSENT_TOKENS = [
   'site-phase-handoffs'
 ];
 
-const satelliteSkillNames = [
-  'admin-satellite-status',
-  'admin-satellite-resume',
-  'admin-satellite-approve',
-  'admin-satellite-reject',
-  'admin-satellite-publish-cadence',
-  'admin-satellite-decommission',
-  'admin-satellite-decommission-stage2',
-  'admin-satellite-decommission-abort',
-  'admin-satellite-mark-handoff',
-  'admin-satellite-help',
-  'admin-satellite-discard'
-];
+// The public operator-command set is derived, never enumerated here: a skill
+// folder admin-satellite-* joins the set by carrying `user-invocable: true`
+// front matter and leaves it by losing the flag. Internal workers such as
+// admin-satellite-network-decommission carry no flag and stay private.
+interface AdminSatelliteSkill {
+  folder: string;
+  name: string | null;
+  valid: boolean;
+  invocable: boolean;
+  aliases: string[];
+}
 
-const satelliteAliases = [
-  'satellite-status',
-  'satellite-resume',
-  'satellite-approve',
-  'satellite-reject',
-  'satellite-publish-cadence',
-  'satellite-decommission',
-  'satellite-decommission-stage2',
-  'satellite-decommission-abort',
-  'satellite-mark-handoff',
-  'satellite-help',
-  'satellite-discard'
-];
+function satelliteSkills(): AdminSatelliteSkill[] {
+  return readdirSync(join('.claude', 'skills'))
+    .filter((entry) => entry.startsWith('admin-satellite-'))
+    .sort()
+    .map((folder) => {
+      const skillPath = join('.claude', 'skills', folder, 'SKILL.md');
+      if (!existsSync(skillPath)) return { folder, name: null, valid: false, invocable: false, aliases: [] };
+      const frontmatter = extractFrontmatter(readText(skillPath));
+      if (!frontmatter || isFrontmatterError(frontmatter)) return { folder, name: null, valid: false, invocable: false, aliases: [] };
+      const name = typeof frontmatter.name === 'string' ? frontmatter.name : null;
+      const aliases = Array.isArray(frontmatter.aliases)
+        ? (frontmatter.aliases as unknown[]).filter((alias): alias is string => typeof alias === 'string')
+        : [];
+      return { folder, name, valid: true, invocable: frontmatter['user-invocable'] === true, aliases };
+    });
+}
+
+// A skill advertises exactly one satellite-* alias as its operator command;
+// the first such entry in front-matter order is its primary alias.
+function primaryAliases(skills: AdminSatelliteSkill[]): Map<AdminSatelliteSkill, string | null> {
+  return new Map(skills.map((skill) => {
+    const satellite = skill.aliases.filter((alias) => alias.startsWith('satellite-'));
+    return [skill, satellite.length === 1 ? satellite[0] : null];
+  }));
+}
 
 function assertResult(name: string, pass: boolean, detail: string): Result {
   return { name, pass, detail };
@@ -264,9 +276,40 @@ function validateImageBootstrapContracts(): Result {
   return assertResult('image-bootstrap-page-kind-parity', valid, `kinds=${producerKinds.length}`);
 }
 
-function validateStatusHeaderBehavior(): boolean {
-  const headerSource = readText(join('.claude', 'skills', 'cast-satellite-status-report', 'scripts', 'render-network-header.ts'));
-  return satelliteAliases.every((alias) => headerSource.includes(`/${alias}`));
+const headerState: NetworkState = {
+  _state_model_version: '1.0.0',
+  network_id: 'fixture-network-2026-q2',
+  network_state: 'live',
+  teardown: null,
+  generated_at: '2026-05-10T00:00:00.000Z',
+  config: { industry: 'fixture', city: 'Fixture City', region: 'FC', package_size: 5, package_tier: 'standard', cross_link_mode: 'auto' },
+  sites: [],
+  risks: [],
+  partial_render: { sites: [] }
+};
+
+// operatorCommands stays private in render-network-header.ts; the parity is
+// judged on the rendered nav, never on source text.
+function validateStatusHeaderBehavior(skills: AdminSatelliteSkill[]): Result {
+  const nav = renderNetworkHeader(headerState).match(/<nav[^>]*>([\s\S]*?)<\/nav>/);
+  const headerCommands = nav === null
+    ? []
+    : [...new Set([...nav[1].matchAll(/>\s*\/([a-z0-9][a-z0-9-]*)</g)].map((match) => match[1]))];
+  const primaries = primaryAliases(skills);
+  const advertised = skills.flatMap((skill) => {
+    const primary = primaries.get(skill);
+    return primary === null || primary === undefined ? [] : [primary];
+  });
+  const missing = advertised.filter((alias) => !headerCommands.includes(alias));
+  const extra = headerCommands.filter((command) => !advertised.includes(command));
+  const unresolved = skills.filter((skill) => skill.aliases.every((alias) => !alias.startsWith('satellite-'))).map((skill) => skill.folder);
+  const ambiguous = skills.filter((skill) => skill.aliases.filter((alias) => alias.startsWith('satellite-')).length > 1).map((skill) => skill.folder);
+  const valid = missing.length === 0 && extra.length === 0 && unresolved.length === 0 && ambiguous.length === 0;
+  return assertResult(
+    'operator-header-parity',
+    valid,
+    `public=${advertised.join(',')} missing=${missing.join(',')} extra=${extra.join(',')} unresolved=${unresolved.join(',')} ambiguous=${ambiguous.join(',')}`
+  );
 }
 
 // Field order must match expectedPhasesV2 exactly: the blueprint validator
@@ -435,18 +478,10 @@ function validateV2SkillPins(): Result {
   return assertResult('v2-skill-pins', drifted.length === 0, 'drifted=' + drifted.join(','));
 }
 
-function validateSkills(): Result {
-  const missing = satelliteSkillNames.filter((name) => !getSkillByName(name));
-  const missingAliases = satelliteAliases.filter((alias) => !getSkillByName(alias));
-  const badFrontmatter = satelliteSkillNames.filter((name) => {
-    const path = join('.claude', 'skills', name, 'SKILL.md');
-    const frontmatter = extractFrontmatter(readText(path));
-    return !frontmatter
-      || isFrontmatterError(frontmatter)
-      || frontmatter.name !== name
-      || frontmatter['user-invocable'] !== true;
-  });
-  return assertResult('admin-satellite-skills', missing.length === 0 && missingAliases.length === 0 && badFrontmatter.length === 0, `missing=${missing.join(',')} aliases=${missingAliases.join(',')} frontmatter=${badFrontmatter.join(',')}`);
+function validateSkills(skills: AdminSatelliteSkill[]): Result {
+  const badFrontmatter = skills.filter((skill) => !skill.valid || skill.name !== skill.folder).map((skill) => skill.folder);
+  const publicSet = skills.filter((skill) => skill.invocable).map((skill) => skill.folder);
+  return assertResult('admin-satellite-skills', badFrontmatter.length === 0, `public=${publicSet.join(',')} frontmatter=${badFrontmatter.join(',')}`);
 }
 
 const REGISTRY_HEADER_LINE = '| # | source_leaf | target_leaf | target_artifact | asked_change | verification_probe |';
@@ -544,7 +579,7 @@ async function validateCheckpointBehavior(): Promise<boolean> {
     && siteTwo?.current_state === 'audited';
 }
 
-async function validateCoordinationRegistry(): Promise<Result> {
+async function validateCoordinationRegistry(headerParity: Result): Promise<Result> {
   const rows = parseRegistryRows();
   const auditCore = readText(join('.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
   const runbook = readText(join('.claude', 'workspaces', 'seo', 'satellite-network', 'runbook.md'));
@@ -554,7 +589,7 @@ async function validateCoordinationRegistry(): Promise<Result> {
     if (row.row === 1) return !validateLedgerStateBehavior();
     if (row.row === 2) return !validateConfigFieldBehavior();
     if (row.row === 3) return !includesAll(auditCore, ['network_audit_completed_at', 'validateNetworkReadiness', 'frozen_time_iso']);
-    if (row.row === 4) return !validateStatusHeaderBehavior();
+    if (row.row === 4) return !headerParity.pass;
     if (row.row === 5) return !getSkillByName('satellite-publish-cadence') || !includesAll(dripSkill, ['phases/per-network', 'drip-proposal.json']);
     if (row.row === 6) {
       return !['admin-satellite-decommission', 'admin-satellite-decommission-stage2', 'admin-satellite-decommission-abort'].every((name) => {
@@ -699,8 +734,13 @@ function validateLifecycleIsolation(): Result {
   return assertResult('lifecycle-isolation', !phaseSkills.includes('admin-satellite-publish-cadence') && !phaseSkills.includes('admin-satellite-decommission'), 'lifecycle commands absent from build phases');
 }
 
-function validateDiscoverability(): Result {
-  return assertResult('discoverability', satelliteAliases.every((alias) => getSkillByName(alias)) && readText(join('.claude', 'skills', 'admin-satellite-help', 'SKILL.md')).includes('satellite-help'), 'aliases resolve through skill registry');
+function validateDiscoverability(skills: AdminSatelliteSkill[]): Result {
+  const primaries = primaryAliases(skills);
+  const unresolved = skills.filter((skill) => {
+    const primary = primaries.get(skill);
+    return primary === null || primary === undefined || getSkillByName(primary)?.name !== skill.name;
+  }).map((skill) => skill.folder);
+  return assertResult('discoverability', unresolved.length === 0, `aliases resolve through skill registry; unresolved=${unresolved.join(',')}`);
 }
 
 async function validateFixtureBehavior(): Promise<Result[]> {
@@ -714,8 +754,7 @@ async function validateFixtureBehavior(): Promise<Result[]> {
     validateGateStaleness(run.networkConfig),
     validateApprovalModeIndependence(run),
     validatePartialDeployRecovery(deploys),
-    validateLifecycleIsolation(),
-    validateDiscoverability()
+    validateLifecycleIsolation()
   ];
 
   rmSync(run.controlRoot, { recursive: true, force: true });
@@ -741,15 +780,19 @@ async function validateCanonicalHash(): Promise<Result> {
 }
 
 async function run(): Promise<void> {
+  const publicSkills = satelliteSkills().filter((skill) => skill.invocable);
+  const headerParity = validateStatusHeaderBehavior(publicSkills);
   const results = [
     validateBlueprintV2(),
     validateEntryPhases(),
     validateV2SkillPins(),
-    validateSkills(),
+    validateSkills(satelliteSkills()),
+    headerParity,
     validateImageBootstrapContracts(),
     validateNoParallelArtifacts(),
-    await validateCoordinationRegistry(),
+    await validateCoordinationRegistry(headerParity),
     validateFixture(),
+    validateDiscoverability(publicSkills),
     ...(await validateFixtureBehavior()),
     await validateCanonicalHash()
   ];
