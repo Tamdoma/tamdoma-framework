@@ -2,7 +2,9 @@
 // finalize-network.ts <network_id>
 //
 // Deterministic content-phase finalize for one satellite network. Order:
-// resolve roots, batch-lane sync on the prep manifest, then per affected
+// resolve roots, the unstamped-evidence preflight (one EVIDENCE_UNSTAMPED
+// halt before any write when a keep-set page's evidence file lacks a
+// generation stamp), batch-lane sync on the prep manifest, then per affected
 // site the three evidence-built outputs (weave-manifest.json, refusals.json,
 // refusals-explained.md), the dilutor choice loop (the single sequential
 // writer of link-plan.json and dilutors.json, temp files plus renames), and
@@ -23,6 +25,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import * as yaml from 'js-yaml';
 import {
   networkArtifactRoot,
+  networkControlRoot,
   networkLedgerPath,
 } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import {
@@ -55,9 +58,9 @@ import {
   type AnchorJudgment,
   type Refusal,
 } from './content-weaver-contract';
+import { rootSpecDir } from '../../../hooks/infrastructure/paths';
 import { ideaSlug, resolveDilutorEntry } from './update-units';
 import { keepSetSlugs } from './prepare-briefs';
-import { main as assembleMain } from './assemble-page';
 
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -381,14 +384,19 @@ export async function main(args: string[]): Promise<number> {
   const isoTimestamp: string = new Date().toISOString();
 
   // A batch unit logged done without its assembly run leaves a hand-written
-  // evidence file: no generation stamp, and no repair gate sits between
-  // writing and this phase. The contract draft (brief plus body file) is
-  // still on disk, so assemble it now instead of crashing the manifest build.
-  // A unit without the draft cannot be closed here and fails named. Evidence
-  // outside the keep-set is skipped entirely — never assembled and never
-  // collected into refusals.
+  // evidence file: no generation stamp. Finalize never repairs that itself —
+  // an assemble here writes page bytes the unit's completion record did not
+  // hash, and this run's own sync would flip the unit back to pending while
+  // still exiting 0 (#634). Instead this read-only pass collects every
+  // unstamped keep-set page and halts once, before loadSite, sync or any
+  // write, naming the recovery per group. An unstamped draft is found by its
+  // file name, never by the slug inside it; evidence outside the keep-set is
+  // skipped entirely, as before.
   const keepSets = new Map<string, ReadonlySet<string>>();
   const sitemapSlugSets = new Map<string, ReadonlySet<string>>();
+  const rewriteUnits: string[] = [];
+  const assembleCommands: { slug: string; command: string }[] = [];
+  const missingDrafts: { slug: string; missing: string[] }[] = [];
   for (const siteId of affected) {
     const siteRootAbs = join(artifactRoot, siteId);
     const sitemap = loadSitemap(join(siteRootAbs, '03-ia', 'sitemap.json'));
@@ -398,25 +406,74 @@ export async function main(args: string[]): Promise<number> {
     const contentDir = join(siteRootAbs, '04-content');
     const evidenceDir = join(contentDir, 'evidence');
     if (!existsSync(evidenceDir)) continue;
+    const selected = new Set(selectedPageSlugs(manifestPath, siteId));
     for (const file of readdirSync(evidenceDir).filter((name) => name.endsWith('.json')).sort()) {
       const doc = readJsonFile<EvidenceDoc>(join(evidenceDir, file));
-      // An unstamped draft is found by its file name: the script owns the
-      // slug and assembly overwrites whatever the draft carried.
       const slug = file.slice(0, -'.json'.length);
       if (!keepSets.get(siteId)!.has(slug)) continue;
       if (doc.generation !== undefined) continue;
       const specPath = join(contentDir, 'briefs', slug + '.json');
       const bodyPath = join(contentDir, 'bodies', slug + '.body.md');
-      if (!existsSync(specPath) || !existsSync(bodyPath)) {
-        fail('EVIDENCE_UNCOMMITTED: ' + siteId + '/' + slug + ': evidence has no generation stamp and no body draft at ' + bodyPath);
-      }
-      const assembled = captureStdio(() => assembleMain([specPath, bodyPath]));
-      process.stdout.write(assembled.stdout);
-      process.stderr.write(assembled.stderr);
-      if (assembled.code !== 0) {
-        fail('ASSEMBLY_FINDINGS: ' + siteId + '/' + slug);
+      if (selected.has(slug)) {
+        rewriteUnits.push(siteId + '/' + slug);
+      } else if (existsSync(specPath) && existsSync(bodyPath)) {
+        assembleCommands.push({
+          slug: siteId + '/' + slug,
+          command: 'bun .claude/skills/write-satellite-content/scripts/assemble-page.ts ' + specPath + ' ' + bodyPath,
+        });
+      } else {
+        missingDrafts.push({
+          slug: siteId + '/' + slug,
+          missing: [specPath, bodyPath].filter((file) => !existsSync(file)),
+        });
       }
     }
+  }
+  if (rewriteUnits.length > 0 || assembleCommands.length > 0 || missingDrafts.length > 0) {
+    const handoffsRoot = join(networkControlRoot(networkId), 'content-handoffs');
+    const rounds = existsSync(handoffsRoot)
+      ? readdirSync(handoffsRoot)
+          .map((name) => /^round-(\d+)$/.exec(name))
+          .filter((m): m is RegExpExecArray => m !== null)
+          .map((m) => Number(m[1]))
+      : [];
+    const round = rounds.length === 0 ? 1 : Math.max(...rounds) + 1;
+    const handoffDir = join(handoffsRoot, 'round-' + round);
+    const detail = ['EVIDENCE_UNSTAMPED:'];
+    if (rewriteUnits.length > 0) {
+      detail.push(
+        '  content-manifest units: re-enter at content-writing and re-dispatch these units with the printed rewrite command:',
+        '    ' + rewriteUnits.join(', '),
+        '    bun .claude/skills/_shared/scripts/batch-lane.ts rewrite ' +
+          [
+            manifestPath,
+            join(artifactRoot, '_batch-assignments.yaml'),
+            handoffDir,
+            'content-' + networkId,
+            String(round),
+            join(handoffDir, 'objective.md'),
+            join(rootSpecDir(), 'writing', 'logs', 'write-satellite-batch'),
+            'content-writing',
+            'write-satellite-batch',
+            '--units ' + rewriteUnits.join(','),
+          ].join(' ')
+      );
+    }
+    if (assembleCommands.length > 0) {
+      detail.push(
+        '  retained keep-set pages with their drafts on disk: run the printed assemble command for each, then rerun finalize:',
+        ...assembleCommands.map((entry) => '    ' + entry.slug + ': ' + entry.command)
+      );
+    }
+    if (missingDrafts.length > 0) {
+      detail.push(
+        '  retained keep-set pages missing a draft: restore the missing files, or select the page in a new cycle and run content-prep and content-writing before finalizing:',
+        ...missingDrafts.map(
+          (entry) => '    ' + entry.slug + ': missing ' + entry.missing.join(', ')
+        )
+      );
+    }
+    fail(detail.join('\n'));
   }
 
   // Every site input is read and checked before the first write (sync included).

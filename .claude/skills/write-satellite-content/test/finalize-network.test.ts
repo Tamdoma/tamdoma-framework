@@ -16,6 +16,9 @@ import {
 } from '../scripts/content-weaver-contract';
 import { main as finalizeMain } from '../scripts/finalize-network';
 import { main as prepareBriefsMain } from '../scripts/prepare-briefs';
+import { main as assembleMain } from '../scripts/assemble-page';
+import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
+import { evaluateAttempt, unitStatus } from '../../_shared/scripts/unit-outcomes';
 import { runMain } from './run-in-process';
 import { writeDirectionForSite } from './direction-fixture';
 
@@ -407,6 +410,67 @@ interface RunResult {
   stderr: string;
 }
 
+// Byte snapshot of one tree: every file's bytes by repo-relative path. The
+// halt-before-any-write criterion compares it across a stopped finalize run.
+function snapshotTree(root: string): Map<string, Buffer> {
+  const files = new Map<string, Buffer>();
+  const walk = (dir: string): void => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) files.set(full, fs.readFileSync(full));
+    }
+  };
+  walk(root);
+  return files;
+}
+
+function expectUnchanged(before: Map<string, Buffer>, after: Map<string, Buffer>): void {
+  expect([...after.keys()].sort(), 'created or removed files').toEqual([...before.keys()].sort());
+  for (const [file, bytes] of before) {
+    expect(after.get(file)?.equals(bytes), file + ' changed').toBe(true);
+  }
+}
+
+function specRoot(repo: RepoFixture): string {
+  return path.join(repo.root, '.spec');
+}
+
+// The brief assemble-page needs on a unit whose writer left an unstamped draft:
+// schema-complete with the site client URL and one dilutor.
+function writeAssemblyBrief(repo: RepoFixture, siteId: string, slug: string): void {
+  writeJson(path.join(contentDir(repo, siteId), 'briefs', slug + '.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    slug,
+    page_kind: 'article',
+    url_path: '/' + slug,
+    title: slug,
+    schema_payload_path: '02-schema/schema.json',
+    client_url: 'https://client.example/',
+    dilutors: [FIXTURE_DILUTOR],
+    proper_noun_allowlist: [],
+    provider_context: null,
+    editorial_identity: IDENTITY,
+    ...BRIEF_DIRECTION
+  });
+}
+
+function writeUnstampedEvidence(repo: RepoFixture, siteId: string, slug: string, body: string, slugField: Record<string, unknown>): void {
+  writeJson(path.join(contentDir(repo, siteId), 'evidence', slug + '.json'), {
+    _schema_version: '1.0.0',
+    ...slugField,
+    meta_description: 'Description for ' + slug,
+    anchor_judgments_body_sha256: sha256(body),
+    anchor_judgments: judgmentsFor(body),
+    claim_bindings: [],
+    applied_ideas: [],
+    session_id: 'meta-batch-slot-1',
+    tool_use_id: 'batch-1:' + slug
+  });
+}
+
 // Prep needs the network pools for the smell gate plus the slot pool for the
 // batch-lane create it shells to.
 function writePools(repo: RepoFixture): void {
@@ -572,17 +636,13 @@ describe('finalize-network', () => {
     expect(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals-explained.md'), 'utf8')).toBe(renderRefusals([]));
   });
 
-  // A batch unit logged done without running assemble-page leaves a draft
-  // evidence file (no generation stamp); the draft contract on disk (brief
-  // plus bodies/<slug>.body.md) is enough for finalize to assemble it.
-  // satellite-writer-contract: the script owns the slug — a draft carrying no
-  // slug key and a draft carrying another page's slug both assemble and the
-  // written evidence takes the unit's slug.
-  test.each([
-    ['a draft slug matching the unit', { slug: 'page-01' }],
-    ['no slug key on the draft', {}],
-    ['a draft slug naming another page', { slug: 'other-page' }]
-  ])('a unit closed without its assembly stamp is assembled during finalize (%s)', async (_label, slugField: Record<string, unknown>) => {
+  // Criterion 1 + 3: a manifest unit whose writer logged done without running
+  // assemble-page leaves an unstamped draft; finalize halts EVIDENCE_UNSTAMPED
+  // before touching a byte and names the slug by file name (the draft's slug
+  // field claims another page and is never trusted). The printed rewrite line
+  // resolves every positional; running it end to end (re-dispatch, worker
+  // assembly, evaluateAttempt) completes the unit and the rerun finalizes.
+  test('an unstamped manifest unit halts EVIDENCE_UNSTAMPED and the printed rewrite recovery completes it', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -590,83 +650,163 @@ describe('finalize-network', () => {
     writeSitemap(repo, 'site-1', pages);
     writeLinkPlan(repo, 'site-1', pages);
     writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
-    // Brief without client_link: assemble still needs the site client URL.
-    writeJson(path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json'), {
-      _schema_version: '1.0.0',
-      site_id: 'site-1',
-      slug: 'page-01',
-      page_kind: 'article',
-      url_path: '/page-01',
-      title: 'page-01',
-      schema_payload_path: '02-schema/schema.json',
-      client_url: 'https://client.example/',
-      dilutors: [FIXTURE_DILUTOR],
-      proper_noun_allowlist: [],
-      provider_context: null,
-      editorial_identity: IDENTITY,
-      ...BRIEF_DIRECTION
-    });
-
-    // The worker's draft: body file plus draft evidence, neither stamped.
+    writeAssemblyBrief(repo, 'site-1', 'page-01');
     const draftBody = BODY + '\nSee [the fixture resource](https://d.example/fixture) before filing.\n';
-    const finalBody = '\n' + draftBody.trimStart();
-    writeFile(path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md'), draftBody);
-    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
-      _schema_version: '1.0.0',
-      ...slugField,
-      meta_description: 'Description for page-01',
-      anchor_judgments_body_sha256: sha256(finalBody),
-      anchor_judgments: judgmentsFor(finalBody),
-      claim_bindings: [],
-      applied_ideas: [],
-      session_id: 'meta-batch-slot-1',
-      tool_use_id: 'batch-1:page-01'
-    });
-    writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
+    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md');
+    writeFile(bodyPath, draftBody);
+    writeUnstampedEvidence(repo, 'site-1', 'page-01', '\n' + draftBody.trimStart(), { slug: 'other-page' });
+    const manifestPath = writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
+    writePools(repo);
 
-    const r = await runFinalize(repo);
-    expectOk(r);
-    const stamped = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), 'utf8')) as {
-      slug?: string;
-      generation?: { body_sha256: string };
-    };
-    expect(stamped.slug).toBe('page-01');
-    expect(stamped.generation?.body_sha256).toBe(sha256(finalBody));
-    expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'pages', 'page-01.md'))).toBe(true);
-    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
-      pages: { slug: string; generation: { body_sha256: string }; links: { kind: string; target_url: string }[] }[];
-    };
-    expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
-    expect(manifest.pages[0].generation.body_sha256).toBe(sha256(finalBody));
-    expect(manifest.pages[0].links.some((l) => l.kind === 'dilutor' && l.target_url === 'https://d.example/fixture')).toBe(true);
-  });
-
-  test('an unstamped evidence file with no body draft fails EVIDENCE_UNCOMMITTED', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    const pages = [{ slug: 'page-01', page_kind: 'article' }];
-    writeSitemap(repo, 'site-1', pages);
-    writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
-    writeBrief(repo, 'site-1', 'page-01', 'article', null, null);
-    // No body draft exists, so the unstamped evidence cannot be assembled.
-    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
-      _schema_version: '1.0.0',
-      slug: 'page-01',
-      meta_description: 'Description for page-01',
-      anchor_judgments_body_sha256: hash('body'),
-      anchor_judgments: [],
-      claim_bindings: [],
-      applied_ideas: [],
-      session_id: 'meta-batch-slot-1',
-      tool_use_id: 'batch-1:page-01'
-    });
-    writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
+    const before = snapshotTree(contentDir(repo, 'site-1'));
+    const manifestBefore = fs.readFileSync(manifestPath);
 
     const r = await runFinalize(repo);
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain('EVIDENCE_UNCOMMITTED: site-1/page-01');
+    expect(r.stderr).toContain('EVIDENCE_UNSTAMPED');
+    expect(r.stderr).toContain('site-1/page-01');
+    // The draft's slug field is never read: 'other-page' cannot appear.
+    expect(r.stderr).not.toContain('other-page');
+    expectUnchanged(before, snapshotTree(contentDir(repo, 'site-1')));
+    expect(fs.readFileSync(manifestPath)).toEqual(manifestBefore);
+
+    const rewrite = r.stderr.split('\n').find((line) => line.includes('batch-lane.ts rewrite '));
+    expect(rewrite, 'halt prints the resolved rewrite command').toBeDefined();
+    const argv = rewrite!.slice(rewrite!.indexOf('rewrite ') + 'rewrite '.length).trim().split(/\s+/);
+    // Nine resolved positionals plus --units.
+    expect(argv.length).toBe(11);
+    expect(argv[0]).toBe(manifestPath);
+    const assignmentsPath = argv[1];
+    const handoffDir = argv[2];
+    expect(argv[3]).toBe('content-' + NETWORK_ID);
+    const objectivePath = argv[5];
+    expect(objectivePath).toBe(path.join(handoffDir, 'objective.md'));
+    expect(argv[7]).toBe('content-writing');
+    expect(argv[8]).toBe('write-satellite-batch');
+    expect(argv[9]).toBe('--units');
+    expect(argv[10].split(',')).toEqual(['site-1/page-01']);
+
+    // The recovery run: the published assignments and the new round's
+    // objective exist, the printed command emits the rewrite handoffs.
+    writeFile(assignmentsPath, yaml.dump({ batches: [{ batch_id: 1, unit_ids: ['site-1/page-01'] }] }));
+    writeFile(objectivePath, 'Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n');
+    const dispatch = await runMain(batchLaneMain, ['rewrite', ...argv], {
+      repoRoot: repo.root,
+      specRoot: specRoot(repo)
+    });
+    expectOk(dispatch);
+    const handoffFile = fs.readdirSync(handoffDir).find((name) => name.endsWith('.json'));
+    expect(handoffFile, 'rewrite emits one handoff').toBeDefined();
+    const handoffPath = path.join(handoffDir, handoffFile!);
+    const handoff = JSON.parse(fs.readFileSync(handoffPath, 'utf8')) as {
+      work: { items: { unit_id: string }[] };
+      outputs: { log_path: string };
+    };
+    expect(handoff.work.items.map((item) => item.unit_id)).toEqual(['site-1/page-01']);
+
+    // The worker's side: body + draft exist, so it runs assemble-page, then
+    // logs done; the completion hook records the attempt on the rewrite
+    // handoff and the unit reads complete.
+    const specPath = path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json');
+    const assembled = await runMain(assembleMain, [specPath, bodyPath], {
+      repoRoot: repo.root,
+      specRoot: specRoot(repo)
+    });
+    expectOk(assembled);
+    expect(assembled.stdout).toContain('ASSEMBLY_OK');
+    const logPath = path.join(repo.root, handoff.outputs.log_path.replace(/^\/+/, ''));
+    const pagePath = path.join(contentDir(repo, 'site-1'), 'pages', 'page-01.md');
+    writeFile(logPath, [
+      '---',
+      'skill: write-satellite-batch',
+      'result: DONE',
+      'coverage: complete',
+      'units:',
+      '  - unit_id: site-1/page-01',
+      '    result: done',
+      '    outputs: [' + JSON.stringify(pagePath) + ']',
+      '    findings: []',
+      '---',
+      '',
+      '# worker log',
+      ''
+    ].join('\n'));
+    const evaluation = await runMain(() => {
+      evaluateAttempt(handoffPath, logPath);
+      return 0;
+    }, [], { repoRoot: repo.root, specRoot: specRoot(repo) });
+    expectOk(evaluation);
+    const status = await runMain(() => {
+      const result = unitStatus(path.dirname(manifestPath), { unit_id: 'site-1/page-01' });
+      process.stderr.write('UNIT_STATUS:' + result + '\n');
+      return 0;
+    }, [], { repoRoot: repo.root, specRoot: specRoot(repo) });
+    expect(status.stderr).toContain('UNIT_STATUS:complete');
+
+    const second = await runFinalize(repo);
+    expectOk(second);
+    const units = readManifest(repo).units as { unit_id: string; status: string }[];
+    expect(units.find((unit) => unit.unit_id === 'site-1/page-01')?.status).toBe('complete');
+    const evidence = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), 'utf8')) as {
+      generation?: { body_sha256: string };
+    };
+    expect(evidence.generation).toBeDefined();
+  });
+
+  // Criterion 2: a keep-set slug outside the manifest with unstamped evidence
+  // is never a rewrite unit. Both drafts on disk: the halt prints the
+  // assemble-page command whose run unblocks finalize. A missing draft: the
+  // halt names the missing file and the restore/update-cycle route.
+  test('a retained keep-set slug outside the manifest halts with assemble-page or the missing-draft route', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
+    writeAssemblyBrief(repo, 'site-1', 'page-01');
+    const draftBody = BODY + '\nSee [the fixture resource](https://d.example/fixture) before filing.\n';
+    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md');
+    writeFile(bodyPath, draftBody);
+    writeUnstampedEvidence(repo, 'site-1', 'page-01', '\n' + draftBody.trimStart(), { slug: 'page-01' });
+    writeContentManifest(repo, []);
+
+    const before = snapshotTree(contentDir(repo, 'site-1'));
+    const halted = await runFinalize(repo);
+    expect(halted.code).toBe(1);
+    expect(halted.stderr).toContain('EVIDENCE_UNSTAMPED');
+    expect(halted.stderr).toContain('site-1/page-01');
+    expect(halted.stderr).toContain('assemble-page.ts');
+    expect(halted.stderr).toContain('briefs' + path.sep + 'page-01.json');
+    expect(halted.stderr).toContain('bodies' + path.sep + 'page-01.body.md');
+    expect(halted.stderr).not.toContain('batch-lane.ts rewrite');
+    expectUnchanged(before, snapshotTree(contentDir(repo, 'site-1')));
+
+    // The printed command's own arguments feed the recovery run: the halt
+    // resolves spec and body, never the test.
+    const assembleLine = halted.stderr.split('\n').find((line) => line.includes('assemble-page.ts '));
+    expect(assembleLine, 'halt prints the resolved assemble command').toBeDefined();
+    const assembleArgs = assembleLine!.trim().split(/\s+/);
+    const assembled = await runMain(assembleMain, assembleArgs.slice(-2), {
+      repoRoot: repo.root,
+      specRoot: specRoot(repo)
+    });
+    expectOk(assembled);
+    const completed = await runFinalize(repo);
+    expectOk(completed);
+
+    // Missing-draft case: the body file is removed and evidence stays
+    // unstamped, so no assemble command can close it here.
+    fs.rmSync(bodyPath);
+    writeUnstampedEvidence(repo, 'site-1', 'page-01', '\n' + draftBody.trimStart(), { slug: 'page-01' });
+    const missing = await runFinalize(repo);
+    expect(missing.code).toBe(1);
+    expect(missing.stderr).toContain('EVIDENCE_UNSTAMPED');
+    expect(missing.stderr).toContain('bodies' + path.sep + 'page-01.body.md');
+    expect(missing.stderr).toContain('site-1/page-01');
+    expect(missing.stderr).not.toContain('assemble-page.ts');
+    expect(missing.stderr).not.toContain('batch-lane.ts rewrite');
   });
 
   test('AC6.1 a refusal recorded in evidence lands in refusals.json', async () => {

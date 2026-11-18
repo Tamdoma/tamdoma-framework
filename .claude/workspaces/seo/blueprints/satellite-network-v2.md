@@ -8,7 +8,7 @@ workspace_scope: named
 artifact_root: seo/
 planning_root: .spec/workspaces/seo/
 bindings: [network_id]
-entry_phases: [network-plan, content-review, network-photo-gate, network-homepage-design, network-build, review-prep]
+entry_phases: [network-plan, content-writing, content-review, network-photo-gate, network-homepage-design, network-build, review-prep]
 phases:
   - name: foundation-init
     skill: arch-plan-satellite-network
@@ -96,7 +96,7 @@ End-to-end workflow for taking a **client satellite network** from config to dep
 
 ## Entry
 
-Operators start with `/admin-activate-workspace seo`, then `/admin-select-blueprint satellite-network-v2`. The blueprint declares one binding: `network_id`. New networks enter at `foundation-init` (index 0); returning operators may re-enter at any declared `entry_phases` entry (`network-plan`, `content-review`, `network-photo-gate`, `network-homepage-design`, `network-build`, `review-prep`) through the `--at <phase>` flag on `enter-blueprint.ts` or `/admin-select-blueprint`, keeping the `network_id` binding.
+Operators start with `/admin-activate-workspace seo`, then `/admin-select-blueprint satellite-network-v2`. The blueprint declares one binding: `network_id`. New networks enter at `foundation-init` (index 0); returning operators may re-enter at any declared `entry_phases` entry (`network-plan`, `content-writing`, `content-review`, `network-photo-gate`, `network-homepage-design`, `network-build`, `review-prep`) through the `--at <phase>` flag on `enter-blueprint.ts` or `/admin-select-blueprint`, keeping the `network_id` binding.
 
 Every v2 handoff carries `network_id` from `blueprint_bindings`; each phase derives `network_config_path`, `ledger_path`, and `network_root` from it through `lib/network-paths.ts`.
 
