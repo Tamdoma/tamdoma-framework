@@ -173,7 +173,7 @@ Before a skill overwrites an existing deliverable:
 2. If it does, copy it to a timestamped sibling version.
 3. Keep the last 5 versions and delete older ones.
 
-Phase resets still archive deliverables before invocation via [state-and-modes.md](./state-and-modes.md). Skills should still version anything they find on disk.
+Skills should still version anything they find on disk.
 
 ### Step 8: Advance State
 
