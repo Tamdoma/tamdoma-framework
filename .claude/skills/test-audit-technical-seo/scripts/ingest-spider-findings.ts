@@ -497,6 +497,7 @@ const EMITTERS: Record<string, (ctx: Ctx) => Finding[]> = {
     if (ctx.extraction === "not_captured") {
       return file === null ? [] : [gapFinding("structured-data-detail", file.name, { reason: "structured-data extraction not captured" })];
     }
+    if (file === null) return [];
     return perRow(ctx, "structured-data-detail", (c) => [
       urlFinding("structured-data-detail", "structured-data-detail", file.name, c["Address"]!, {
         issue_severity: c["Issue Severity"], issue_message: c["Issue Message"],
@@ -573,20 +574,21 @@ const main = (): void => {
     }
     args.set(key.slice(2), value);
   }
-  const manifestPath = args.get("manifest-path");
-  const findingsPath = args.get("findings-path");
-  if (manifestPath === undefined || findingsPath === undefined) {
-    fail(2, "usage: ingest-spider-findings.ts --manifest-path <path> --findings-path <path>");
-  }
+  const manifestPath = args.get("manifest-path") ?? fail(2, "usage: ingest-spider-findings.ts --manifest-path <path> --findings-path <path>");
+  const findingsPath = args.get("findings-path") ?? fail(2, "usage: ingest-spider-findings.ts --manifest-path <path> --findings-path <path>");
   if (!existsSync(manifestPath)) fail(2, `manifest not found: ${manifestPath}`);
-  let manifest: Record<string, unknown>;
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not a JSON object");
-    manifest = parsed as Record<string, unknown>;
-  } catch (error) {
-    fail(2, `manifest is not a JSON object: ${(error as Error).message}`);
-  }
+  const manifest = ((path: string): Record<string, unknown> => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(readFileSync(path, "utf8"));
+    } catch (error) {
+      return fail(2, `manifest is not a JSON object: ${(error as Error).message}`);
+    }
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return fail(2, "manifest is not a JSON object: not a JSON object");
+    }
+    return parsed as Record<string, unknown>;
+  })(manifestPath);
   if (manifest.status !== "complete") fail(1, `manifest.status is ${JSON.stringify(manifest.status)}, expected "complete"`);
   const extraction = manifest.structured_data_extraction === "enabled" ? "enabled" : "not_captured";
 
