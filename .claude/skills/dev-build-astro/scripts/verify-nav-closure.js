@@ -109,15 +109,6 @@ function normalizedIntentEntries(manifest) {
   }));
 }
 
-// Graph node key: the sitemap-normalized pathname, lowercased — the same
-// key lowerRouteSet produces for expected routes and intent entries, so
-// reachability and orphan checks share one identity. Redirect chains resolve
-// to their terminal before an edge is counted; the terminal must land on a
-// built page node different from the linking page.
-function nodeKey(pathname) {
-  return normalizePathname(pathname).toLowerCase();
-}
-
 function verifyProject(projectPath, compositionMapsPath, intentRelativePath, distPath) {
   const findings = [];
   const specPath = path.join(compositionMapsPath, '_navigation-spec.json');
@@ -158,26 +149,24 @@ function verifyProject(projectPath, compositionMapsPath, intentRelativePath, dis
   const noindex = lowerRouteSet(routeSets.noindex);
   const intentEntries = normalizedIntentEntries(manifest);
 
-  // Nodes: one per built HTML page, keyed by the normalized pathname; each
+  // Nodes: one per built HTML page, keyed by the exact served pathname; each
   // record's route gives the expected-set identity for the same key.
   const base = basePathname(policy);
   const pageRecords = htmlFiles.map((htmlFile) => {
     const rel = path.relative(distPath, htmlFile).split(path.sep).join('/');
     const route = normalizePathname(fileRoute(rel));
-    // Relative hrefs resolve against the directory-shaped route
-    // ('/grid/'), not the normalized route ('/grid').
-    const pageUrl = new URL((base === '/' ? '' : base) + fileRoute(rel), policy.site).href;
+    const pageUrl = fileUrl(rel, policy);
     return {
       htmlFile,
       pageUrl,
       route,
-      pathname: new URL(fileUrl(rel, policy)).pathname
+      pathname: new URL(pageUrl).pathname
     };
   });
   const nodes = new Map();
   const keyByRoute = new Map();
   for (const record of pageRecords) {
-    const key = nodeKey(record.pathname);
+    const key = record.pathname;
     if (!nodes.has(key)) nodes.set(key, []);
     if (!keyByRoute.has(record.route.toLowerCase())) keyByRoute.set(record.route.toLowerCase(), key);
   }
@@ -194,21 +183,21 @@ function verifyProject(projectPath, compositionMapsPath, intentRelativePath, dis
   // Edges: a page's anchors walk the redirect chain; only terminals landing
   // on another built page node count.
   for (const record of pageRecords) {
-    const sourceKey = nodeKey(record.pathname);
+    const sourceKey = record.pathname;
     const edges = nodes.get(sourceKey);
     for (const href of pageAnchors(record.htmlFile)) {
       const target = hrefTarget(href, record.pageUrl, policy.site);
       if (target.status !== 'target') continue;
       const resolved = walkChain(target.pathname, context);
       if (resolved.kind !== 'terminal') continue;
-      const targetKey = nodeKey(resolved.pathname);
+      const targetKey = resolved.pathname;
       if (targetKey === sourceKey || !nodes.has(targetKey)) continue;
       edges.push(targetKey);
     }
   }
 
   const reachableFromRoot = new Set();
-  const rootKey = nodeKey(new URL(fileUrl('index.html', policy)).pathname);
+  const rootKey = new URL(fileUrl('index.html', policy)).pathname;
   if (nodes.has(rootKey)) reachableFromRoot.add(rootKey);
   const queue = Array.from(reachableFromRoot);
   for (let index = 0; index < queue.length; index++) {
@@ -225,8 +214,8 @@ function verifyProject(projectPath, compositionMapsPath, intentRelativePath, dis
   const intentFindings = [];
   const seeded = new Set(reachableFromRoot);
   for (const entry of intentEntries) {
-    const landingKey = nodeKey(base === '/' ? entry.route : base + entry.route);
-    if (!nodes.has(landingKey)) {
+    const landingKey = keyByRoute.get(entry.route);
+    if (landingKey === undefined) {
       intentFindings.push(`NAV_CLOSURE_INTENT_STALE:${entry.originalRoute}:not-built`);
     } else if (noindex.has(entry.route)) {
       intentFindings.push(`NAV_CLOSURE_INTENT_STALE:${entry.originalRoute}:noindex`);
