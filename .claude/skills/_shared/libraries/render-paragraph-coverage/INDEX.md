@@ -1,6 +1,6 @@
 # Render Paragraph Coverage
 
-This shared verifier censuses every paragraph extracted from per-page `src/data/**/*.json` files against that page's built HTML under `dist/`.
+This shared verifier censuses every paragraph extracted from the data files `.page-map.json` `data_file` claims name, against each claim's route's built HTML under `dist/`.
 
 ## Contract
 
@@ -16,7 +16,7 @@ The handoff path is the `test-verify` handoff, not the producer handoff. The run
 
 1. Resolve `project_path`, `dist_path` and `composition_maps_path`. Missing dist is a halt, not a rebuild; there is no build fallback.
 2. Enumerate every `.html` file under `dist_path` and derive its route.
-3. When `src/data/_approved/` exists, walk only its saved page data. Projects without an approved revision use `src/data/`. Skip `shared/`, `_*` files, `.ts` data modules, and the analytics public-ID sink `src/data/analytics.public.json` (exact project-relative path) into `skipped_files`.
+3. Read `.page-map.json` and resolve each non-null `data_file` claim: a path under `src/data/` lacking the `_approved/` segment resolves through `src/data/_approved/` when that directory exists, with no fallback; every other claim resolves verbatim. Claims spelled `.ts`, `_*`, or `shared/` go to `skipped_files` without an existence check; `data_file: null` claims contribute nothing. Each remaining claim's resolved file is extracted; a resolved file that does not exist halts `PAIRING_UNMATCHED_FILE`. Files no claim names are never read.
 4. Classify data leaves using the section vocabulary's `field_roles`, composition bindings and secondary-page prose keys (see Copy Projection). Collect copy-role `content` as prose and other copy leaves as typed payloads. Keep unclassified paths as findings.
 5. Strip HTML comments and inline markdown (`[t](u)` to `t`, `![alt](u)` to `alt`, `**`/`__`/`~~`, paired `*`/`_` emphasis, backticks), split on blank-line paragraph boundaries, and normalize. Typed values are matched atomically (no paragraph splitting).
 6. Pair each data file to one built route (see Pairing).
@@ -34,11 +34,11 @@ Copy strings and finite numbers outside the `content` prose path become typed pa
 
 ## Pairing
 
-Pairing is map-only. `pairDataFilesToRoutes` reads `.page-map.json` at the project root through the shared `page-map` library and pairs each data file with the map entry whose `data_file` equals the file's repo-relative POSIX path. Each paired data file verifies against the built HTML page at its entry's `route`.
+Pairing is map-only. `pairDataFilesToRoutes` reads `.page-map.json` at the project root through the shared `page-map` library and pairs each claim's resolved file with the route of its claiming entry. Each paired data file verifies against the built HTML page at that `route`.
 
 - Absent or unreadable `.page-map.json` halts `MISSING_PAGE_MAP`; a malformed map halts `MANIFEST_SHAPE_MISMATCH`.
-- A data file no map entry claims halts `PAIRING_UNMATCHED_FILE`; a map entry route with no built HTML page also halts `PAIRING_UNMATCHED_FILE`.
-- Two map entries claiming the same data file halt `PAIRING_AMBIGUOUS_ROUTE`.
+- A resolved claim file that does not exist halts `PAIRING_UNMATCHED_FILE` (the missing-file halt of step 3); a claim whose route has no built HTML page also halts `PAIRING_UNMATCHED_FILE`.
+- Two claims resolving to the same file halt `PAIRING_AMBIGUOUS_ROUTE`.
 
 ## Exit Codes
 
