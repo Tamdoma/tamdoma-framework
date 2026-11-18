@@ -214,7 +214,7 @@ describe('write-policy unmarked adoption (criterion 2)', () => {
       expect(text).toContain('# hand-edited rules below');
       expect(text).toContain('/images/*\n  Cache-Control: public, max-age=604800');
       expect(text.split('\n').filter((line) => line === '/images/*')).toHaveLength(1);
-      expect(text.split('/*\n').length - 1).toBe(1);
+      expect(text.split('\n').filter((line) => line === '/*')).toHaveLength(1);
     } finally {
       fs.rmSync(project, { recursive: true, force: true });
     }
