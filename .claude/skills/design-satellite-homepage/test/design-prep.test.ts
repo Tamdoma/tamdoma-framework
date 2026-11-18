@@ -2249,14 +2249,16 @@ describe("design-phase close survives pruned handoffs", () => {
 					phase_entered_at: enteredAt - 100,
 				},
 			};
+			// skill_dispatches is strict-owned state: only a mutation inside the
+			// strict lock persists; writeHookState would restore the on-disk map.
 			const code =
 				"const m=require(" + JSON.stringify(HOOK_STATE) + ");" +
-				"const s=m.readHookState(true);" +
+				"m.mutateHookStateStrict((s)=>{" +
 				"s.skill_dispatches=s.skill_dispatches||{};" +
 				"s.skill_dispatches['.spec/handoffs/gone-ghost.json']=" + JSON.stringify(ghost) + ";" +
 				"s.skill_dispatches['.spec/handoffs/gone-noid.json']=" + JSON.stringify(noid) + ";" +
 				"s.skill_dispatches['.spec/handoffs/gone-untied.json']=" + JSON.stringify(untied) + ";" +
-				"m.writeHookState(s);";
+				"});"
 			const seed = spawnSync("bun", ["-e", code], {
 				cwd: fx.sandbox, encoding: "utf8", env: { ...process.env, ...fx.env },
 			});
