@@ -4,43 +4,68 @@
   "gates": [
     {
       "id": "satellite-tokens-schema",
-      "routes": ["satellite"],
+      "routes": [
+        "satellite"
+      ],
       "blocking": true,
       "type": "script",
       "script": "scripts/verify-satellite-tokens.mjs",
-      "args": ["--tokens-path", "${deliverable_dir}/tokens.yaml", "--canonical-path", "${output_path}/05-design-system/tokens.yaml"],
+      "args": [
+        "--tokens-path",
+        "${deliverable_dir}/tokens.yaml",
+        "--canonical-path",
+        "${output_path}/05-design-system/tokens.yaml"
+      ],
       "description": "Validates the satellite token projection required by image bootstrap. Prevents image bootstrap from reading brand colors from a tokens.yaml other than the canonical 05-design-system file, or from one that fails the satellite token schema. Accepts a tokens path that is a symlink resolving to the canonical file.",
       "timeout_ms": 15000
     },
     {
       "id": "token-contrast",
-      "routes": ["default"],
+      "routes": [
+        "default"
+      ],
       "blocking": true,
       "type": "script",
       "script": "scripts/verify-token-contrast.ts",
-      "args": ["--verify", "${output_path}/tokens.yaml"],
+      "args": [
+        "--verify",
+        "${output_path}/tokens.yaml"
+      ],
       "description": "Verifies surface_foreground contrast contract and the contrast_verified sha256 stamp on the default route's tokens file at output_path/tokens.yaml. Prevents tokens.yaml from shipping a palette edited after its contrast stamp, or a declared background without a full set of body, heading, muted, link and inverse text colors. Fails naming the file when it is missing. Accepts a light-only or dark-only theme, which checks just that one scheme.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "token-contrast",
-      "routes": ["satellite"],
+      "routes": [
+        "satellite"
+      ],
       "blocking": true,
       "type": "script",
       "script": "scripts/verify-token-contrast.ts",
-      "args": ["--verify", "${output_path}/05-design-system/tokens.yaml"],
+      "args": [
+        "--verify",
+        "${output_path}/05-design-system/tokens.yaml"
+      ],
       "description": "Verifies surface_foreground contrast contract and the contrast_verified sha256 stamp on the satellite route's canonical tokens file at output_path/05-design-system/tokens.yaml. Prevents tokens.yaml from shipping a palette edited after its contrast stamp, or a declared background without a full set of body, heading, muted, link and inverse text colors. Fails naming the file when it is missing. Accepts a light-only or dark-only theme, which checks just that one scheme.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "token-contrast",
-      "routes": ["targeted"],
+      "routes": [
+        "targeted"
+      ],
       "blocking": true,
       "type": "script",
       "script": "scripts/verify-token-contrast.ts",
-      "args": ["--verify", "${design_system_path}"],
+      "args": [
+        "--verify",
+        "${design_system_path}"
+      ],
       "description": "Verifies surface_foreground contrast contract and the contrast_verified sha256 stamp on the targeted route's bound design_system_path tokens file. Prevents tokens.yaml from shipping a palette edited after its contrast stamp, or a declared background without a full set of body, heading, muted, link and inverse text colors. Fails naming the file when it is missing. Accepts a light-only or dark-only theme, which checks just that one scheme.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     }
   ]
 }

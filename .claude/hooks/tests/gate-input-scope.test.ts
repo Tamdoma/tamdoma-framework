@@ -225,7 +225,7 @@ describe('criterion 2: an edited bound artifact still blocks, naming gate and pa
     const notice = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff }) ?? '';
     expect(notice, 'the notice names the gate').toContain('home-display-complete');
     expect(notice, 'the notice names the bound path that changed').toContain('04-content/home-display.json');
-    expect(notice, 'the stale report names the rerun command').toContain('run-verification-gates.ts');
+    expect(notice, 'the stale report names the rerun command').toContain('recheck-completion.ts');
   });
 });
 
@@ -271,7 +271,7 @@ describe('criterion 5: a declared directory artifact is a config refusal naming 
       skill: DIR_SKILL,
       mode: 'direct',
       inputs: { dir_path: path.join(netRoot, 'artifact-dir') },
-      outputs: {},
+      outputs: { log_path: 'dir-artifact-log.md' },
     } as ParsedHandoff;
     return { handoff, attempt: { session: SESSION, window_key: '.spec/dir-artifact.json', opened_at: 1 } };
   }

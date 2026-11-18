@@ -212,7 +212,9 @@ export function buildTriageProblems(input: TriageBuildInput, context: { phase: s
       location: item.location,
       obligation: item.obligation,
       effect: `check ${item.gateId} did not run; its outcome is unknown and it must run before close`,
-      evidence: `gate ${item.gateId} has no run record${item.detail !== undefined ? `: ${item.detail}` : ''}`,
+      evidence: item.detail !== undefined && item.detail.startsWith('stale:')
+        ? `gate ${item.gateId} run is stale: ${item.detail.slice('stale:'.length).trim()}`
+        : `gate ${item.gateId} has no run record${item.detail !== undefined ? `: ${item.detail}` : ''}`,
       uncertainty: 'unrun check',
       evidence_revision: item.evidence_revision
     }, context.phase, false, { recommendation: 'fix' }));
@@ -455,27 +457,61 @@ export function runArtifactsCurrent(artifacts: Record<string, string>): boolean 
   return true;
 }
 
-export function gateInputRevision(input: Pick<GateInput, 'path' | 'excludes'>): string | null {
-  const root: string = resolveRepoPathField(input.path);
+// File revisions only: a bound input is always a file — gate inputs skip
+// directories at run time — so a stored directory path reports stale (its
+// tree hash no longer recomputes) rather than hashing again.
+export function gateInputRevision(inputPath: string): string | null {
+  const root: string = resolveRepoPathField(inputPath);
   if (!fs.existsSync(root)) return null;
-  if (fs.statSync(root).isFile()) return createHash('sha256').update(fs.readFileSync(root)).digest('hex');
-  const walk = (directory: string): string[] => fs.readdirSync(directory, { withFileTypes: true })
-    .sort((left, right): number => left.name.localeCompare(right.name))
-    .flatMap((entry): string[] => {
-      const absolute: string = path.join(directory, entry.name);
-      const relative: string = path.relative(root, absolute);
-      if (entry.name === '.git' || entry.name === 'node_modules'
-        || entry.name === '.env' || entry.name.startsWith('.env.')
-        || input.excludes.some((excluded: string): boolean => absolute === excluded || absolute.startsWith(excluded + path.sep))) return [];
-      return entry.isDirectory() ? [relative + '/', ...walk(absolute)]
-        : entry.isFile() ? [relative + '\0' + createHash('sha256').update(fs.readFileSync(absolute)).digest('hex')]
-        : [];
-    });
-  return createHash('sha256').update(walk(root).join('\n')).digest('hex');
+  if (!fs.statSync(root).isFile()) return null;
+  return createHash('sha256').update(fs.readFileSync(root)).digest('hex');
 }
 
 export function gateInputsCurrent(run: GateRun): boolean {
-  return (run.inputs ?? []).every((input: GateInput): boolean => gateInputRevision(input) === input.revision);
+  return (run.inputs ?? []).every((input: GateInput): boolean => gateInputRevision(input.path) === input.revision);
+}
+
+// Which bound inputs drifted since the run: changed file bytes, missing
+// files, and stored directory paths (unhashable since the walk was removed).
+export function gateInputDrift(run: GateRun): string[] {
+  const drift: string[] = [];
+  for (const input of run.inputs ?? []) {
+    const resolved = resolveRepoPathField(input.path);
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
+      drift.push(input.path + ' (was directory)');
+      continue;
+    }
+    if (!fs.existsSync(resolved)) {
+      drift.push(input.path + ' (missing)');
+      continue;
+    }
+    if (gateInputRevision(input.path) !== input.revision) drift.push(input.path);
+  }
+  return drift;
+}
+
+export function runArtifactsDrift(run: GateRun): string[] {
+  const drift: string[] = [];
+  for (const [declared, sha] of Object.entries(run.artifacts ?? {})) {
+    try {
+      const abs = resolveDeclaredArtifact(declared);
+      if (abs === '' || !fs.existsSync(abs) || !fs.statSync(abs).isFile()
+        || fileSha(abs) !== sha) drift.push(declared);
+    } catch {
+      drift.push(declared);
+    }
+  }
+  return drift;
+}
+
+export function buildDrift(run: GateRun): string[] {
+  return run.build !== undefined && !buildCurrent(run.build) ? ['build ' + run.build.root] : [];
+}
+
+// The one stale report: every bound path that changed, artifacts first, then
+// inputs, then the build, matching gateRunCurrent's own read order.
+export function gateRunDrift(run: GateRun): string[] {
+  return [...runArtifactsDrift(run), ...gateInputDrift(run), ...buildDrift(run)];
 }
 
 /**

@@ -66,7 +66,7 @@ import {
   buildInlineEvidence
 } from '../infrastructure/effort-evidence';
 import { checkContextDelivery } from '../infrastructure/context-delivery';
-import { buildTriageProblems, checkerProblemId, clearLogLeftovers, gateFindingId, readTriageProblems, readResidueFreshness, recordHardBreak, residueDisposition, saveTriageProblems } from '../infrastructure/residue-triage';
+import { buildTriageProblems, checkerProblemId, clearLogLeftovers, gateFindingId, gateRunDrift, readTriageProblems, readResidueFreshness, recordHardBreak, residueDisposition, saveTriageProblems } from '../infrastructure/residue-triage';
 import type { TriageBindings, TriageProblem } from '../infrastructure/residue-triage';
 import type { FindingGate, GateAttempt, RecoveredChildProof, TriageBuildBinding } from '../infrastructure/hook-state-core';
 import type { LogFacts } from '../infrastructure/log-facts';
@@ -172,13 +172,13 @@ function blockedResult(skill: string, code: CompletionFailureCode, file: string 
   return { outcome: 'blocked', skill, code, file, field, detail, log };
 }
 
-// A blocked line never says complete or passed, so detail drops those words.
+// Detail prints verbatim: a blocked line is marked by its outcome word, so
+// the formatter changes nothing inside it (K3b).
 export function formatCompletionNotice(result: CompletionResult): string {
   if (result.outcome === 'passed') {
     return `Skill ${result.skill} passed \u2014 log: ${result.log}`;
   }
-  const detail = result.detail.replace(/\s*\b(?:complete|passed)\b/gi, '');
-  return `Skill ${result.skill} blocked: ${result.code} \u2014 file: ${result.file ?? 'none'}, field: ${result.field ?? 'none'} \u2014 ${detail}. Log: ${result.log ?? 'none'}`;
+  return `Skill ${result.skill} blocked: ${result.code} \u2014 file: ${result.file ?? 'none'}, field: ${result.field ?? 'none'} \u2014 ${result.detail}. Log: ${result.log ?? 'none'}`;
 }
 
 interface LogFailure {
@@ -1034,18 +1034,29 @@ export function consumeVerificationGates(
     if (!gateBindingMatches(gate, phase, applicability.dispatchRoute)) continue;
     if (typeof gate.id !== 'string') continue;
     const gateId = gate.id;
-    const run = Object.values(readHookState(true).gate_runs ?? {}).find((candidate) =>
+    const runs = Object.values(readHookState(true).gate_runs ?? {}).filter((candidate) =>
       candidate.skill.toLowerCase() === skillName.toLowerCase()
-      && candidate.gateId === gateId && candidate.phase === phase
-      && gateRunCurrent(candidate, attempt));
+      && candidate.gateId === gateId && candidate.phase === phase);
+    const run = runs.find((candidate) => gateRunCurrent(candidate, attempt));
     if (run === undefined) {
-      unrun.push({ gateId, detail: recordCtx.recoveryCommand });
+      // A same-attempt run that went stale names which bound path changed;
+      // missing and failed runs report unrun as before.
+      const stale = runs.find((candidate) =>
+        attempt !== null
+        && candidate.session === attempt.session
+        && candidate.window_key === attempt.window_key
+        && candidate.opened_at === attempt.opened_at
+        && candidate.outcome?.kind !== 'failed');
+      const detail = stale !== undefined
+        ? `stale: changed ${gateRunDrift(stale).join(', ')}; unrun: ${recordCtx.recoveryCommand}`
+        : `unrun: ${recordCtx.recoveryCommand}`;
+      unrun.push({ gateId, detail });
       unrunChecks.push({
         gateId,
         location: `unknown:${skillName}:${gateId}:${phase}`,
         obligation: phase,
         evidence_revision: `unrun:${skillName}:${gateId}:${phase}`,
-        detail: `unrun: ${recordCtx.recoveryCommand}`
+        detail
       });
       continue;
     }

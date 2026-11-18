@@ -413,7 +413,7 @@ export function gateBindingMatches(gate: Record<string, unknown>, currentPhase: 
 }
 
 export type GateApplicability =
-  | { ok: true; gates: Record<string, unknown>[]; dispatchRoute: { route: string } | null; generatedArtifacts: string[] }
+  | { ok: true; gates: Record<string, unknown>[]; dispatchRoute: { route: string } | null }
   | { ok: false; gateId: string; detail: string };
 
 /**
@@ -432,7 +432,7 @@ export function resolveGateApplicability(
   const skillDir = path.dirname(skill.path);
   const gatesFile = path.join(skillDir, 'verification-gates.json');
   if (!fs.existsSync(gatesFile)) {
-    return { ok: true, gates: [], dispatchRoute: null, generatedArtifacts: [] };
+    return { ok: true, gates: [], dispatchRoute: null };
   }
 
   let gatesConfig: unknown;
@@ -487,11 +487,37 @@ export function resolveGateApplicability(
     }
     dispatchRoute = resolved;
   }
-  const generated: string[] | undefined = (gatesConfig as { generated_artifacts?: string[] }).generated_artifacts;
-  return { ok: true, gates, dispatchRoute, generatedArtifacts: generated ?? [] };
+  // A declared artifact names a file; one resolving to an existing directory
+  // is a config error. Entries a placeholder leaves unresolvable (a consume
+  // binding has no opened_at, so ${dist_root} and scalar args can fail) are
+  // skipped here and bind or error at run time as before.
+  const artifactBinding: GateArgBinding = { handoff, openedAt: null, types: loadDeclaredArgTypes(skillDir) };
+  for (const gate of gates) {
+    if (gate.enabled === false || gate.blocking !== true) continue;
+    const artifactTemplates: string[] = Array.isArray(gate.artifacts)
+      ? (gate.artifacts as unknown[]).filter((entry): entry is string => typeof entry === 'string')
+      : [];
+    for (const template of artifactTemplates) {
+      const resolved = resolveGateArg(template, artifactBinding);
+      if (!resolved.ok) continue;
+      const absolute = resolveRepoPathField(resolved.value);
+      if (fs.existsSync(absolute) && fs.statSync(absolute).isDirectory()) {
+        return {
+          ok: false,
+          gateId: typeof gate.id === 'string' ? gate.id : 'unknown',
+          detail: 'GATE_ARTIFACT_NOT_FILE: gate "' + String(gate.id) + '" declares artifact "' + template + '" that resolves to a directory'
+        };
+      }
+    }
+  }
+  return { ok: true, gates, dispatchRoute };
 }
 
-function gateInputs(gate: Record<string, unknown>, skillDir: string, binding: GateArgBinding, generated: string[], window: string): GateInput[] {
+// Bind the run's inputs: file paths only. A resolved arg landing on a
+// directory carries no claim worth hashing — completion and sibling writes
+// under it would void the run — so directories are skipped (D). Declared
+// artifacts are already refused as config errors when they resolve to one.
+function gateInputs(gate: Record<string, unknown>, skillDir: string, binding: GateArgBinding, window: string): GateInput[] {
   const rawArgs: string[] = Array.isArray(gate.args) ? gate.args as string[] : [];
   const evidence: { path?: string } | undefined = gate.evidence as { path?: string } | undefined;
   const explicit: string[] = Array.isArray(gate.artifacts) ? gate.artifacts as string[] : [];
@@ -503,15 +529,12 @@ function gateInputs(gate: Record<string, unknown>, skillDir: string, binding: Ga
     const result: GateArgResolution = resolveGateArg(template, binding);
     return result.ok ? [resolveRepoPathField(result.value)] : [];
   });
-  const excludes: string[] = resolvePaths(generated);
-  const explicitPaths: string[] = resolvePaths(explicit);
   const paths: string[] = [...resolvePaths(templates), path.join(skillDir, 'verification-gates.json'),
     ...(typeof gate.script === 'string' ? [path.join(skillDir, gate.script)] : []),
     ...(window !== '' ? [resolveRepoPathField(window)] : [])];
-  return [...new Set(paths)].map((inputPath: string): GateInput => {
-    const input: Pick<GateInput, 'path' | 'excludes'> = { path: inputPath, excludes: explicitPaths.includes(inputPath) ? [] : excludes };
-    return { ...input, revision: gateInputRevision(input) };
-  });
+  return [...new Set(paths)]
+    .filter((inputPath: string): boolean => !(fs.existsSync(inputPath) && fs.statSync(inputPath).isDirectory()))
+    .map((inputPath: string): GateInput => ({ path: inputPath, excludes: [], revision: gateInputRevision(inputPath) }));
 }
 
 /**
@@ -586,7 +609,7 @@ export function executeVerificationGates(input: {
       }
       if (gateId !== null) ran.push(gateId);
 
-      const inputs: GateInput[] = gateInputs(gate, skillDir, gateArgBinding, applicability.generatedArtifacts, input.attempt.window_key);
+      const inputs: GateInput[] = gateInputs(gate, skillDir, gateArgBinding, input.attempt.window_key);
       const recordRun = (id: string, outcome: { kind: 'passed' } | { kind: 'failed'; output: string }, build?: TriageBuildBinding): void => {
         recordGateRun(input.skillName, id, input.phase, Date.now(), problemCtx.artifacts, build, { ...runWork(outcome), inputs }, input.attempt);
       };

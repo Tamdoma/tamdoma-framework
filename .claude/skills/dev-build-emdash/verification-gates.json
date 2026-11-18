@@ -15,7 +15,8 @@
         "${dist_root}"
       ],
       "description": "Verifies the EmDash crawl emits a real dist-emdash/404.html and rejects meta-refresh redirect stubs. Requires the head robots meta to carry the noindex token and zero canonical, og:url, or twitter:url head tags. Prevents the EmDash site from answering bad URLs with a redirect stub, or with a 404 page that search engines index or that claims a canonical URL. Accepts robots tokens in any case and order, such as `NOINDEX, follow`.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "markdown-leak-dist",
@@ -30,7 +31,8 @@
         "${dist_root}"
       ],
       "description": "Verifies no markdown emphasis tokens, HTML comment markers, or authoring lexemes leak into rendered dist-emdash HTML outside script, style, pre, and code blocks. Prevents visitors from seeing raw markdown such as `**bold**`, stray comment markers or authoring notes like TODO in published EmDash page text. Accepts the same tokens inside script, style, pre and code blocks, such as a code sample.",
-      "timeout_ms": 30000
+      "timeout_ms": 30000,
+      "artifacts": []
     },
     {
       "id": "h1-meta-content",
@@ -45,7 +47,8 @@
         "${dist_root}"
       ],
       "description": "Verifies every indexable route in dist-emdash carries exactly one non-empty h1. Prevents an indexable EmDash page from shipping with no visible H1 or with several, so search engines get no single page heading. Accepts noindex routes with no H1, such as a thank-you page.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "page-map",
@@ -60,7 +63,8 @@
         "${dist_root}"
       ],
       "description": "Verifies page-map against dist-emdash: the map exists with the entry shape, every crawl route has an entry, every entry has a crawl route, and declared data route fields equal their entry route. Prevents a page map that misses or invents routes, which makes the crawl compare skip a page or compare the wrong one. Accepts entries whose `data_file` or `template` is null.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "archetype-intent",
@@ -77,7 +81,8 @@
         "${dist_root}"
       ],
       "description": "Verifies routes stamped through the nonindexable archetype intent manifest are crawled and carry robots noindex in dist-emdash output. Prevents a thank-you or form-error page from being indexed by search engines, or from vanishing from the crawl while the manifest still lists it. Accepts any robots content that contains noindex, such as `noindex, nofollow`.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "nav-closure",
@@ -96,7 +101,8 @@
         "${dist_root}"
       ],
       "description": "Verifies every indexable crawled route is reachable from `/` over built `<a href>` links or declared in the closure intent; a missing `_navigation-spec.json` no longer vacuously passes, spec presence only runs shape validation. Prevents an indexable page that no navigation reaches. Accepts an orphan page listed with a reason in the closure intent.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "href-gate",
@@ -111,7 +117,8 @@
         "${dist_root}"
       ],
       "description": "Verifies every internal href in the EmDash crawl names a final URL: a same-site href passes only when its pathname is an exact fileUrl pathname of a crawled page, an exact path of a non-HTML file in the crawl output, or the literal source of a _redirects 200 rule whose target resolves to a crawled page or file. Emits HREF_TARGET_MISSING:<page>:<href>:<reason>:<resolved> once per occurrence for slash, .html, and case variants of a crawled page, an href matching a non-200 _redirects source (naming the chain's final URL), a redirect source shadowing a crawled page or file, a redirect chain with a missing or 404/410 terminal or a loop, a target nothing crawled, an absolute self-link whose scheme or host differs from policy.site (the www/apex twin host counts as same-site), and invalid URL or pathname forms; then one HREF_TARGET_GROUPED:<href>:<final>:<count> per unique failing href. Splat * and : placeholder _redirects sources are a stated limit and are never matched. Links matched only by a prerender = false route pattern and integration-injected routes such as /_emdash/api/media/file/ report HREF_TARGET_UNPROVEN:<pattern>:<count>:<examples> and never fail. Prevents a link that reaches its target only through a redirect or not at all from shipping as the page's href. Accepts relative and absolute same-site hrefs whose pathname equals a final URL.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "schema-conformance",
@@ -126,7 +133,8 @@
         "${dist_root}"
       ],
       "description": "Verifies bound schema builds emit one Schema.org graph JSON-LD block per indexable route. Runs with no binding when the handoff carries no recommendations path.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "consent-lifecycle",
@@ -143,7 +151,8 @@
         "${dist_root}"
       ],
       "description": "Verifies analytics Consent Mode v2 has a closed lifecycle in shipped dist-emdash HTML. Analytics detection is operation-shaped (loader <script src>, dynamic loader ?id= assignment, or gtag('consent', 'default'|'update') in script bodies); a missing data-consent-accept marker on the simple_banner accept control is a review finding, not a blocker. Prevents a site from granting analytics or ad storage before consent in consent-required regions, or from starting denied with no control that ever grants, so analytics records nothing. Accepts a build with no analytics output and no config.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "analytics-id-presence",
@@ -160,7 +169,8 @@
         "${dist_root}"
       ],
       "description": "Verifies shipped dist-emdash HTML contains provider-appropriate public analytics IDs from loader query params. Prevents a site going live with a placeholder ID, a malformed ID or the wrong provider's loader, so the configured analytics account receives no traffic. Accepts a build with no analytics config and no loader on any page.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "data-granularity",
@@ -177,7 +187,8 @@
         "${dist_root}"
       ],
       "description": "Verifies no dist-emdash JSON exceeds 200KB budget. Prevents the site from shipping a JSON file over 200KB to visitors, and a central bundle such as `src/data/pages.json` that holds every page's content in one file. Accepts index files under `src/data`, which only warn.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "sitemap-shape",
@@ -194,7 +205,8 @@
         "emdash"
       ],
       "description": "Verifies the EmDash flat urlset shape, per-collection counts against the page-entry map plus static routes, and that every collection sitemap route is 404. Requires every dist-emdash page except 404 to carry exactly one og:image and one twitter:image that are identical absolute URLs on the approved static origin (read from dist-static/.build-origin.json, not the crawl transport origin) resolving to a JPEG or PNG captured into dist-emdash of at least 1200x630 and at most 8MB (SOCIAL_TAG_MISSING, SOCIAL_TAG_DUPLICATE, SOCIAL_TAG_ABSOLUTE, SOCIAL_TAG_MISMATCH, SOCIAL_TAG_REMOTE, SOCIAL_IMAGE_MISSING, SOCIAL_IMAGE_FORMAT, SOCIAL_IMAGE_SMALL, SOCIAL_IMAGE_LARGE). An unnecessarily split sitemap (SITEMAP_UNNECESSARILY_SPLIT) or a flat file sharing the directory with index/chunk artifacts (SITEMAP_MULTIPLE_ARTIFACTS) is a review finding, not a blocker. Prevents EmDash from serving its own per-collection sitemaps beside the kit's one flat sitemap.xml, and a sitemap whose per-collection URL count differs from the page-entry map, so search engines get duplicate or missing URLs. Accepts a split sitemap or extra sitemap artifacts, which are review findings only.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "motion-coverage",
@@ -207,7 +219,8 @@
         "${project_path}"
       ],
       "description": "Verifies every reveal element hidden by shipped CSS has a connected runtime driver. Runs on src, not on the crawl. Prevents sections that shipped CSS hides for a reveal animation from staying invisible because no observer script ever adds the visible class. Accepts elements without `data-animate`, whose hidden states this check does not read.",
-      "timeout_ms": 30000
+      "timeout_ms": 30000,
+      "artifacts": []
     },
     {
       "id": "script-execution",
@@ -224,7 +237,8 @@
         "${dist_root}"
       ],
       "description": "Runtime gate: starts the local EmDash site and drives it through the browser adapter to prove the declared analytics container executes. Prevents a site whose HTML carries a valid analytics ID but whose container never runs in a browser, so no data is recorded. Accepts a project with no analytics config or no declared container, which returns noop without starting a server.",
-      "timeout_ms": 60000
+      "timeout_ms": 60000,
+      "artifacts": []
     },
     {
       "id": "emdash-seed",
@@ -254,7 +268,8 @@
         "${project_path}"
       ],
       "description": "Verifies EmDash cache and query rules over src files with the static checker. Prevents pages that keep serving stale menus or site settings after an editor publishes, because the route read them without tagging its cache, and unbounded listings or per-entry fetches inside loops. Accepts site settings read through `loadSiteSettings`, which returns its own cache hint.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "emdash-compare",
@@ -267,7 +282,8 @@
         "${project_path}"
       ],
       "description": "Reads dist-emdash compare report and fails on any route or aspect issue. Prevents the EmDash site from going live when any route differs from the approved static build in text, headings, images, links, forms, scripts or head tags, or shows prose the static build never had. Accepts differences the normalizer removes, such as origin hosts, JSON-LD key order and collapsible whitespace.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     }
   ]
 }
