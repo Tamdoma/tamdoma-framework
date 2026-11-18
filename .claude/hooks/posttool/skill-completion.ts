@@ -1050,7 +1050,7 @@ export function consumeVerificationGates(
       const detail = stale !== undefined
         ? `stale: changed ${gateRunDrift(stale).join(', ')}; unrun: ${recordCtx.recoveryCommand}`
         : `unrun: ${recordCtx.recoveryCommand}`;
-      unrun.push({ gateId, detail });
+      unrun.push({ gateId, detail: stale === undefined ? recordCtx.recoveryCommand : detail });
       unrunChecks.push({
         gateId,
         location: `unknown:${skillName}:${gateId}:${phase}`,
