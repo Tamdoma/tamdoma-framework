@@ -518,11 +518,11 @@ export function planSitePlacements(
 
 // anchor-allocation.md anchor mix: desired counts are largest-remainder shares
 // over the site total; peers' recorded anchor_summary already spent part of the
-// deficit through usedSoFar, which is the only peer charge — placements are
-// not charged again. Affected sites take what is left: rank needs branded,
-// partial_match needs home, footer needs branded|naked, ties by hashOrder;
-// any home site beyond the deficit cycles the placeable order like the old
-// allocator. Unplaceable mixes halt ANCHOR_MIX_UNPLACEABLE.
+// deficit, charged against their placement capacity in doc order (rank needs
+// branded, partial needs home, footer needs branded|naked, home takes the
+// remainder). Affected sites then take what is left in the same order, ties by
+// hashOrder; any home site beyond the deficit cycles the placeable order like
+// the old allocator. Unplaceable mixes halt ANCHOR_MIX_UNPLACEABLE.
 export function assignSiteAnchors(
   placements: Map<string, SitePlacementResult>,
   siteIds: string[],
@@ -550,10 +550,13 @@ export function assignSiteAnchors(
   const ranks = siteIds.filter((id) => placements.get(id)!.placement === 'rank');
   const footers = siteIds.filter((id) => placements.get(id)!.placement === 'footer');
   const homes = siteIds.filter((id) => placements.get(id)!.placement === 'home');
+  // Peers spent deficit in doc order: rank consumed branded first, then partial
+  // against their home sites, then branded|naked against their footers; peer
+  // homes beyond the partial share absorb the rest.
   const poolDeficit = deficit('branded') + deficit('naked');
-  const poolLeft = poolDeficit;
-  const partialLeft = deficit('partial_match');
-  const brandedLeft = Math.min(poolLeft, deficit('branded'));
+  const poolLeft = Math.max(0, poolDeficit - peerCapacity.rank - peerCapacity.footer);
+  const partialLeft = Math.max(0, deficit('partial_match') - peerCapacity.home);
+  const brandedLeft = Math.min(poolLeft, Math.max(0, deficit('branded') - peerCapacity.rank));
   const nakedLeft = Math.min(poolLeft - brandedLeft, deficit('naked'));
   const tokens: AnchorType[] = [
     ...Array<AnchorType>(brandedLeft).fill('branded'),
@@ -561,7 +564,7 @@ export function assignSiteAnchors(
     ...Array<AnchorType>(partialLeft).fill('partial_match')
   ];
   const brandedTokens = tokens.filter((type) => type === 'branded').length;
-  if (brandedTokens < ranks.length) unplaceable('rank sites need branded; change anchor_distribution or the affected set');
+  if (brandedTokens < ranks.length) unplaceable('rank sites need branded');
   for (const id of hashOrder(ranks, '|anchor-rank', seed)) assignments.set(id, 'branded');
   const pool = tokens.filter((type) => type === 'branded' || type === 'naked').slice(ranks.length);
   const partials = tokens.filter((type) => type === 'partial_match').length;
@@ -569,7 +572,7 @@ export function assignSiteAnchors(
   const homeQueue = hashOrder(homes, '|anchor-home', seed);
   const restHomes = homeQueue.slice(partials);
   for (const id of homeQueue.slice(0, partials)) assignments.set(id, 'partial_match');
-  if (pool.length < footers.length) unplaceable('footer sites need branded or naked; change anchor_distribution or the affected set');
+  if (pool.length < footers.length) unplaceable('footer sites need branded or naked');
   for (const [index, id] of hashOrder(footers, '|anchor-footer', seed).entries()) assignments.set(id, pool[index]);
   const leftovers = pool.slice(footers.length);
   // Leftover homes past the deficit cycle placeable types only: exact_match
