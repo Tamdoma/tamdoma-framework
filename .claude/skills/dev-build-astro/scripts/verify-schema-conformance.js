@@ -5,9 +5,9 @@ const path = require('path');
 const { parse } = require('node-html-parser');
 const {
   walkHtmlFiles,
-  routeFromFile,
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
+const { readUrlPolicy, fileUrl, fileRoute } = require('../../_shared/libraries/file-route');
 const { parseSchemaPlan, TOKEN_PATTERN, canonicalToken } = require('../../_shared/libraries/schema-plan');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
@@ -61,7 +61,47 @@ function resolveTokens(pattern, routeTokens) {
   });
 }
 
-// '*' in an @id pattern is a wildcard; every other character is literal.
+// Token names still bracketed after resolution; each is an unproven skip,
+// never a SCHEMA_MISSING_ID/SCHEMA_PLANNED_CONTENT_MISSING against a literal.
+function unresolvedTokens(value) {
+  return Array.from(new Set(
+    (String(value).match(TOKEN_PATTERN) || []).map((token) => canonicalToken(token.slice(1, -1)))
+  ));
+}
+
+// Injector order ({...globals, ...routeFacts, ...binding.tokens}) mirrored
+// here: only site-url and home-url get verifier defaults, as the emitted
+// origin under the record's site; per-route plan bindings win.
+function routeTokensFor(binding, site) {
+  const siteUrl = new URL('/', site).href;
+  const tokens = { 'site-url': siteUrl, 'home-url': siteUrl };
+  for (const [name, value] of Object.entries(binding.tokens)) {
+    tokens[canonicalToken(name)] = value;
+  }
+  return tokens;
+}
+
+// Plan keys are authored in route form ('/x/'); built files only carry
+// shape. Both project through the build record's URL policy: emitted side is
+// fileUrl's pathname, plan side is the authored key slash-normalized to the
+// record's trailing_slash rule.
+function canonicalRouteKey(pathname, policy) {
+  const parsed = new URL(pathname, policy.site);
+  let route = parsed.pathname;
+  if (route.length > 1) {
+    if (policy.trailing_slash === 'always' && !route.endsWith('/')) route += '/';
+    if (policy.trailing_slash === 'never' && route.endsWith('/')) route = route.slice(0, -1);
+  }
+  return route;
+}
+
+function emittedRouteKey(distPath, htmlFile, policy) {
+  return new URL(fileUrl(path.relative(distPath, htmlFile), policy)).pathname;
+}
+
+// '*' in an @id pattern is a wildcard and runs first; literal ids compare
+// as WHATWG URLs when both sides parse as absolute URLs ('https://h' and
+// 'https://h/' are the same href), otherwise as exact strings.
 function idMatcher(pattern) {
   if (pattern.includes('*')) {
     const expression = new RegExp('^' + pattern.split('*').map(
@@ -69,7 +109,13 @@ function idMatcher(pattern) {
     ).join('.*') + '$');
     return (id) => expression.test(id);
   }
-  return (id) => id === pattern;
+  return (id) => {
+    try {
+      return new URL(id).href === new URL(pattern).href;
+    } catch {
+      return id === pattern;
+    }
+  };
 }
 
 function robotsContent(root) {
@@ -169,7 +215,7 @@ function residualTokens(value) {
   return Array.from(new Set(matches));
 }
 
-function verifyPlannedContent(route, template, routeTokens, content) {
+function verifyPlannedContent(route, template, routeTokens, content, skips) {
   const findings = [];
   const objects = collectObjects(content, []);
   const types = graphTypes(content);
@@ -196,6 +242,14 @@ function verifyPlannedContent(route, template, routeTokens, content) {
   for (const [logicalId, pattern] of Object.entries(template.ids)) {
     const resolved = resolveTokens(pattern, routeTokens);
     resolvedIds[logicalId] = resolved;
+    const unbound = unresolvedTokens(resolved);
+    if (unbound.length > 0) {
+      for (const name of unbound) {
+        if (!skips.has(name)) skips.set(name, new Set());
+        skips.get(name).add(route);
+      }
+      continue;
+    }
     if (!idNodes.some((node) => idMatcher(resolved)(node['@id']))) {
       findings.push(`SCHEMA_MISSING_ID:${route}:${resolved}`);
     }
@@ -204,6 +258,14 @@ function verifyPlannedContent(route, template, routeTokens, content) {
   for (const relationship of template.required_relationships) {
     const from = resolveTokens(relationship.from, routeTokens);
     const to = resolveTokens(relationship.to, routeTokens);
+    const unbound = new Set(unresolvedTokens(from).concat(unresolvedTokens(to)));
+    if (unbound.size > 0) {
+      for (const name of unbound) {
+        if (!skips.has(name)) skips.set(name, new Set());
+        skips.get(name).add(route);
+      }
+      continue;
+    }
     const fromMatches = idMatcher(from);
     const toMatches = idMatcher(to);
     const satisfied = idNodes
@@ -246,22 +308,31 @@ function verifyPlannedContent(route, template, routeTokens, content) {
   return findings;
 }
 
-function readRouteRecords(distPath) {
+function readRouteRecords(distPath, policy) {
   return walkHtmlFiles(distPath).sort().map((htmlFile) => ({
     filePath: htmlFile,
-    route: routeFromFile(distPath, htmlFile),
+    route: policy
+      ? emittedRouteKey(distPath, htmlFile, policy)
+      : fileRoute(path.relative(distPath, htmlFile)),
     root: parse(fs.readFileSync(htmlFile, 'utf8'))
   }));
 }
 
 // plan === null is unbound mode: noindex skip and generic checks only.
-function inspectRoutes(records, plan) {
+function inspectRoutes(records, plan, policy) {
   const findings = [];
   const review = [];
+  const skips = new Map();
   const seenRoutes = new Set();
+  const bindingsByKey = {};
+  if (plan) {
+    for (const [key, binding] of Object.entries(plan.routes)) {
+      bindingsByKey[canonicalRouteKey(key, policy)] = binding;
+    }
+  }
 
   for (const record of records) {
-    const binding = plan ? plan.routes[record.route] : null;
+    const binding = plan ? bindingsByKey[record.route] || null : null;
     if (!binding && robotsContent(record.root).includes('noindex')) continue;
     seenRoutes.add(record.route);
 
@@ -298,21 +369,26 @@ function inspectRoutes(records, plan) {
       findings.push(...verifyPlannedContent(
         record.route,
         plan.templates[binding.template],
-        binding.tokens,
-        parsedBlocks
+        routeTokensFor(binding, policy.site),
+        parsedBlocks,
+        skips
       ));
     }
   }
 
   if (plan) {
     for (const route of Object.keys(plan.routes)) {
-      if (!seenRoutes.has(route)) {
+      if (!seenRoutes.has(canonicalRouteKey(route, policy))) {
         findings.push(`SCHEMA_PLANNED_ROUTE_MISSING:${route}`);
       }
     }
   }
 
-  return { findings, review };
+  const skipped = Array.from(skips.entries()).map(
+    ([name, routes]) => `SCHEMA_UNPROVEN_SKIP:${name}:${routes.size}`
+  );
+
+  return { findings, review, skipped };
 }
 
 function reportResult(result) {
@@ -321,6 +397,9 @@ function reportResult(result) {
   }
   for (const finding of result.review) {
     console.error(finding);
+  }
+  for (const line of result.skipped || []) {
+    console.error(line);
   }
 
   if (result.message) {
@@ -331,9 +410,24 @@ function reportResult(result) {
 }
 
 function verifyRoutesResult(plan, distPath) {
+  let policy = null;
+  if (plan) {
+    const policyResult = readUrlPolicy(distPath);
+    if (policyResult.error) {
+      return {
+        status: 1,
+        findings: [`${policyResult.error.code}: ${policyResult.error.detail}`],
+        review: [],
+        skipped: [],
+        message: ''
+      };
+    }
+    policy = policyResult.policy;
+  }
+
   let records;
   try {
-    records = readRouteRecords(distPath);
+    records = readRouteRecords(distPath, policy);
   } catch (error) {
     if (error instanceof MetaSliceDistError) {
       return {
@@ -347,17 +441,18 @@ function verifyRoutesResult(plan, distPath) {
     throw error;
   }
 
-  const { findings, review } = inspectRoutes(records, plan);
+  const { findings, review, skipped } = inspectRoutes(records, plan, policy);
   return {
     status: findings.length > 0 ? 1 : 0,
     findings,
     review,
-    skipped: [],
+    skipped,
     message: [
       findings.length > 0
         ? `schema-conformance: ${findings.length} findings`
         : 'schema-conformance: ok',
-      `schema-conformance: ${review.length} review findings`
+      `schema-conformance: ${review.length} review findings`,
+      `schema-conformance: ${skipped.length} unproven skips`
     ].join('\n')
   };
 }
