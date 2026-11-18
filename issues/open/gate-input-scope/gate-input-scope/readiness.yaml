@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: a write under a folder argument voids a passed gate run's currency
+    command: bun /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/0acc0699-0d3c-4d10-8ed9-ad6b833576fc/scratchpad/c1/gate-tree.ts
+    identity: door A local shell (t1xr)
+    target: framework main checkout, temp network folder
+    version: framework fbc38bcc00, bun 1.4.4
+    date: '2026-11-18'
+    result: current true right after the run; false after one write to 00-network/unit-outcomes.json
+    cleanup: temp folder removed by the probe
+    limits: calls gateInputsCurrent directly; the full completion order (evaluateAttempt before consumeVerificationGates) was reproduced by slots B and C at e5f8edf389 (slots/map-B.md F3, slots/map-C.md)
+    record: issues/chart/completion-false-stops/forks/repair-shape.md

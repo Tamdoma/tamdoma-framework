@@ -17,3 +17,7 @@
 - Red run 7a0e9268 (sha 07c71ab3a1, 2026-11-18T13:13:58Z): `test:satellite-update-discard` `(fail) reject 0.4.0 branch (criteria 3-5) > whole-network reject on 0.4.0 ... (L1) [5119.65ms]` `this test timed out after 5000ms`, and `> all-open reject returns reenter null [4283.51ms]`; `framework:verify:core wall_time=635.0s exit_code=1` (`~/.akrogon/verify-passes/7a0e9268-8ee5-4926-8e5e-1754960039a3/out`).
 - Red run 39b716f2 (same sha, 2026-11-18T13:26:02Z): `test:meta-content-coverage` `(fail) image evidence records size, srcset choice, lazy state, bytes and remote flags [0.59ms]` and `(fail) scroll-0 evidence is identical with and without card measurement [18646.71ms]`; `wall_time=640.4s exit_code=1`.
 - `akrogon flaky` 2026-11-18: `scroll-0 evidence is identical with and without card measurement` 9 times, `image evidence records size, srcset choice, lazy state, bytes and remote flags` 5 times (latest 2026-11-17T21:07:55Z), `(script) hooks:selftest` and others once.
+
+## Source: operator t1xr 2026-11-18T16:59:23Z
+
+go autopilot full even signposts

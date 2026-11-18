@@ -1,7 +1,39 @@
 slug: pagespeed-lcp-diagnosis
-phase: plan.synthesis
-created: '2026-11-18'
+phase: merge
+created: 2026-11-18
 repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#679"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb2db7a41838d2c51b8fb8a3499cf36
+worktree: /home/ivan/.akrogon/worktrees/framework/pagespeed-lcp-diagnosis
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t29s
+  B:
+    session: infra
+    address: t29t
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T18:17:17.564Z
+frozen:
+  .claude/skills/test-audit-technical-seo/test/rank-pagespeed.test.ts: ceda9fb0dd8e6f4f53f3f51ae542058261bb6cf4
+  integrations/tests/pagespeed.test.ts: 5c0273161fd07a62b25716af85af94b6c050e28f
+frozen_cited: []

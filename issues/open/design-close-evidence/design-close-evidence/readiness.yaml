@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: advance-phase --manifest refuses when every phase record's handoff file is gone
+    command: bun /tmp/completion-false-stops-e/repro702.ts
+    identity: door A local shell (t1xr)
+    target: framework main checkout, scratch hook state
+    version: framework fbc38bcc00, bun 1.4.4
+    date: '2026-11-18'
+    result: refused "matches no admitted record's inputs.manifest_path for phase network-homepage-design"
+    cleanup: none needed (scratch under /tmp/completion-false-stops-e)
+    limits: the zero-record state is built by the probe; the vacuous allow with a plan record and units [] was shown by slot B (slots/map-B.md F4)
+    record: issues/chart/completion-false-stops/forks/repair-shape.md

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: a <synthetic> entry turns correct effort evidence into mismatch; real entries alone verify
+    command: bun /tmp/completion-false-stops-d/synth.ts (calls classifyEvidence on observed records built like collectObserved)
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: framework fbc38bcc00, bun 1.4.4
+    date: '2026-11-18'
+    result: all-real verified; one-synthetic mismatch
+    cleanup: none needed
+    limits: classifier only, not the dispatch veto; the entry shape comes from 10 real entries on this host (model "<synthetic>", no effort, zero usage)
+    record: issues/chart/completion-false-stops/forks/repair-shape.md

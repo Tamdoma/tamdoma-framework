@@ -1,0 +1,37 @@
+slug: dead-variant-conditions
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#666"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: aka92d8c0feb6e527c47ce09f57972e5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t28n
+  B:
+    session: infra
+    address: t28q
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T16:54:44.433Z
+frozen:
+  .claude/hooks/tests/producer-consumer-bindings.test.ts: ed0d5cd4d4f8945f8e072357f5e6be03148ff749
+frozen_cited: []

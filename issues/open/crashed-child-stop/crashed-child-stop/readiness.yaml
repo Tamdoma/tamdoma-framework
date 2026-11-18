@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: recheck's absent-child proof accepts a harness-ended child and refuses an open Agent launch
+    command: bun test --isolate -t 'ended-c1|shell-c3' ./.claude/hooks/tests/pruned-child-replay.test.ts
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: framework fbc38bcc00, bun 1.4.4
+    date: '2026-11-18'
+    result: 2 pass, 0 fail
+    cleanup: none needed
+    limits: exercises recheck's proof only, not the live stop path or the notice
+    record: issues/chart/completion-false-stops/forks/repair-shape.md

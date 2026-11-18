@@ -1,12 +1,11 @@
 slug: consent-ad-signals
-phase: implement
+phase: merge
 created: 2026-11-18
 repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#648"
-busy_since:
-  A: 2026-11-18T16:48:43.788Z
+busy_since: {}
 busy_notified: {}
 blocked_notified: {}
 attempts:
@@ -16,7 +15,7 @@ lost:
   A: 0
   B: 0
 done: []
-fix_rounds: 0
+fix_rounds: 1
 verdict: {}
 tab: ak12530e782fe5e3d6c3dcdd6334d0c8
 worktree: /home/ivan/.akrogon/worktrees/framework/consent-ad-signals
@@ -27,12 +26,28 @@ seat:
   A:
     session: infra
     address: t293
-prompted:
-  A:
-    turn: 1
-    address: t293
+  B:
+    session: infra
+    address: t298
+prompted: {}
 prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-11-18T17:49:34.635Z
+batch:
+  attempt: d3aa67a9-e8df-40bb-ba23-b5d24c308f2d
+  started: 2026-11-18T18:39:31.971Z
+  pressure_start:
+    cpu: 3294606913
+    memory: 45655672
+    io: 7337200278
+    boot_id: fa1f24fe-8695-46f7-905d-d5bc009ef03c
+  built_on: 47712a18d437733d99fb2caf78622875512dc68f
+  holder:
+    base: e092b7f3a5a28d6c0228eac6a676b3bf8b297a0e
+    head: 42a855bc812edef8161ccba9d9d609d3f078a0c6
+  applied: true
+  top: e60b1f074a44be45502d0356f29240d76ec5fc03
+  owner: command
 frozen:
   .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/advertising-on-mode-none-invalid/expected.json: 3960587b2983c0dd353fe2de2302aaeae14e4a5f
   .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/advertising-on-mode-none-invalid/record.yaml: a2ed939935f6e77a19e2432dc9b8f91a93cbabd6

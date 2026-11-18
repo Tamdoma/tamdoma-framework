@@ -40,3 +40,4 @@ seats:
     session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-11-18T14-09-34-454Z_6622d18b-06c6-4945-864f-058ea0c0fab4.jsonl
 spans:
   - from: '2026-11-18T14:08:08Z'
+    to: '2026-11-18T17:00:07Z'

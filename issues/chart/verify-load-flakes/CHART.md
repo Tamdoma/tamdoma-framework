@@ -15,7 +15,7 @@ One leaf in framework so the storefront evidence and reject-branch tests pass un
 
 ## Off route
 
-- `createTempProjectRoot` cleanup out of order after a timeout resets process-wide env under the next case (B traced, C reproduced). Seed (repair-shape 2a).
+- `createTempProjectRoot` cleanup out of order after a timeout resets process-wide env under the next case (B traced, C reproduced). Filed as Tamdoma/tamdoma-framework#705 (repair-shape 2a).
 
 - Alias check (`verify-aliases.test.ts`) in cheap instead of core: 10 merge runs in 7 days spent about 11 min to learn of an unwired test (C). Separate seed (A,B,C,D,E).
 - `toLocal('')` records the page path as `current_src` (`site-capture.ts:373-382`). Record only (B,C,D,E).
@@ -28,5 +28,15 @@ One leaf in framework so the storefront evidence and reject-branch tests pass un
 
 ## Mode record
 
+- mode 2026-11-18T16:59:23Z t1xr /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/0acc0699-0d3c-4d10-8ed9-ad6b833576fc.jsonl: full autopilot on, operator words "go autopilot full even signposts" (INTAKE.md); handed list verify-load-flakes; consultants B t28s, C t28t, D t28v, E t28w; handoff review approved by the same words ("go")
+
 - mode 2026-11-18T14:08:08Z t1xr /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/0acc0699-0d3c-4d10-8ed9-ad6b833576fc.jsonl: attended; chart added by operator request (INTAKE.md); signposts issues/chart/state-field-bugs/forks/signposts.md; consultants B t27r fw-slot-b pi openai/gpt-6.2-astra high, C t27s fw-slot-c agy gemini-4-carbon-high high, D t27t fw-slot-d claude claude-fable-5-2 medium, E t27v fw-slot-e pi meta/muse-wonder-full-1.0-contributor high, restarted on chart entry; instructions message 2 (nudge t1xw after handoff) and message 4 (systems pass in every map) of operator door session 2026-11-17 t1xr still in force
 - consultant: restarted 2026-11-18 on chart entry with the same recipes as B t28s fw-slot-b, C t28t fw-slot-c, D t28v fw-slot-d, E t28w fw-slot-e
+
+## Autopilot
+
+- signposts: A (session signposts forks/signposts.md unchanged; no new signposts question arose)
+- handoff review: approved by operator "go"; seats: repo defaults, no model-sensitive work
+- route: lifecycle
+
+Handed off 2026-11-18

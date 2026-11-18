@@ -1,0 +1,49 @@
+slug: blind-capture-consumer
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by:
+  - client-skill-verify
+sources:
+  - "Tamdoma/tamdoma-framework#670"
+  - "Tamdoma/tamdoma-framework#668"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: ak0cf8c194ad80797340a38c0fca5701
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t27n
+  B:
+    session: infra
+    address: t27w
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T14:23:21.191Z
+frozen:
+  .claude/hooks/tests/backlink-capture-seeds.test.ts: 4948967af3175d1ca62e1645d225547d88ff72e1
+  .claude/hooks/tests/context-acceptance-consumer-lock.test.ts: 8768eba165d34602170a15fd05a508d4770e0f29
+  .claude/hooks/tests/fixtures/client-voice-spine/landing-inputs/README.md: d61bfc54eb89af6c01a6a1a8d2f7fd684c77c82b
+  .claude/hooks/tests/fixtures/client-voice-spine/landing-inputs/business/brand/approved-copy.md: dd7eb7764f10bdc17a878d4c574d4823fc12f990
+  .claude/hooks/tests/fixtures/client-voice-spine/landing-inputs/business/business/info.md: 85ed540f09ed3f2c78f5e6026d358d47318f914a
+  .claude/hooks/tests/fixtures/client-voice-spine/landing-inputs/business/customers/testimonials.md: 76cee383403aedb9954b2b3db9d8e209420b5eb5
+  .claude/hooks/tests/fixtures/client-voice-spine/landing-inputs/business/goals/audience.md: 50e8d92649d5f7cc9c1a096d9096d4e5021e286a
+  .claude/hooks/tests/fixtures/client-voice-spine/landing-inputs/campaign.md: f96efa775948b995be6532f5827ff9b2e48cba21
+  .claude/hooks/tests/recording-driver-inputs.test.ts: 34984882e3273d0e78ed09872ca60d0e9accc0a4
+  .claude/hooks/tests/satellite-replay-consumer.test.ts: 88ebd4d79961b2d021a4d16b8186f2d5c14331b0
+  .claude/workflow/scripts/run-satellite-cadence-capture.test.ts: 767eb3ff26ab7b7bd332ceea845ffc025f712840
+frozen_cited: []

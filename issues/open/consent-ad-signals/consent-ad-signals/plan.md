@@ -83,3 +83,8 @@ Each broken fixture is shown red by construction: the *-fail fixtures' broken be
 ## Proof-command corrections
 
 - C5 grep: old `grep -rn "CONSENT_AD_SIGNAL_UNSUPPORTED\|us_defaults" .claude` → new same command with `--exclude-dir=fixtures`. Reason: the literal remains twice inside `.claude/hooks/tests/fixtures/internal-gate-function/recordings/pre-page/child-transcript.jsonl`, a committed child-transcript recording whose content is frozen evidence; rewriting it would corrupt the internal-gate-function replay fixture. Equivalence guard: the criterion's own scope reads "outside fixtures and tests" — the recording sits under `tests/fixtures/`, so the corrected command observes the same result (no live surface carries the markers); every non-fixture tree still greps, and a new copy of the literal in any live doc still fails the grep.
+
+## Implementation notes
+
+- 2026-11-18 (B, F2): In both simple_banner branches, observe the update commands appended by the accept click and their grant payload, in addition to the effective-state fold. Brief criteria 2/3 and design Q2 require the click itself to queue an update; D8's fold alone does not prove that operation.
+- 2026-11-18 (A, F1): `accept_saved` and `reject_saved` must assert `banner: 'hidden'` — brief criterion 2's restored-choice rule and D5/D8 require the banner to stay hidden after a stored choice. The ads-on fixtures' restore must run after the banner DOM exists (DOMContentLoaded) for that assertion to be observable.

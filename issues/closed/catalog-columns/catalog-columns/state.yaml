@@ -1,0 +1,46 @@
+slug: catalog-columns
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#667"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akda11c620ba457e85be660137a65677
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t291
+  B:
+    session: infra
+    address: t292
+prompted:
+  B:
+    turn: 3
+    address: t292
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T17:42:27.643Z
+broadcast:
+  kind: issue
+  name: catalog-columns
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/catalog-columns
+  pushed: 82c1f45eb96adec73a52523114df2b6bd350be82
+  sources:
+    - "Tamdoma/tamdoma-framework#667"
+frozen: {}
+frozen_cited: []

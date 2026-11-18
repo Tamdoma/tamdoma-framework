@@ -1,0 +1,37 @@
+slug: verify-load-flakes
+phase: merge
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak1d6d0b284289b968d0243ec3aeefef
+worktree: /home/ivan/.akrogon/worktrees/framework/verify-load-flakes
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t295
+  B:
+    session: infra
+    address: t29p
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T17:54:11.511Z
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: 9e3d82d550a673bbc5d0a152e05794fbe13c54cf
+frozen_cited: []

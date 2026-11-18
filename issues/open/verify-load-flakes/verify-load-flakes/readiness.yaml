@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: blepsis set_viewport on a blank tab holds across navigate, so the page loads the srcset candidate for that width
+    command: bun /tmp/verify-load-flakes-d/probe-reorder.mjs 2000 (openBlankTab, setViewport 360, navigateTab over the storefront fixture dist served by Bun.serve with gallery-640w.png delayed 2000 ms)
+    identity: door A local shell (t1xr)
+    target: framework main checkout, storefront-capture fixture
+    version: framework 3b790a7d9c, bun 1.4.4, blepsis from PATH
+    date: '2026-11-18'
+    result: requests /product, hero-1600.png, gallery-640w.png, lazy-below.png; no gallery-320w.png; after load currentSrc gallery-640w.png, complete true, naturalWidth 360, innerWidth 360, unchanged 3.5 s later
+    cleanup: browser closed, runtime dir removed, server stopped
+    limits: lazy-below.png also loaded, so the fixture change is required; probe covers measureOnce's open path, not the other five functions' outputs
+    record: issues/chart/verify-load-flakes/forks/repair-shape.md
+  - operation: bun test --timeout=30000 sets the per-test limit for the discard suite under CPU starvation
+    command: systemd-run --user --scope -q -p CPUQuota=15% bun test --isolate [--timeout=30000] ./.claude/skills/admin-satellite-discard/test/reject-branch.test.ts
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: framework 3b790a7d9c, bun 1.4.4
+    date: '2026-11-18'
+    result: without the flag 9 pass 5 fail, 3 timed out after 5000ms, 62.0 s; with the flag 14 pass 0 fail, 64.8 s
+    cleanup: none, scope exited
+    limits: flag on the command line, not through the package script; reject-branch file only (slots D and E ran the whole discard folder the same way, 52 pass)
+    record: issues/chart/verify-load-flakes/forks/repair-shape.md

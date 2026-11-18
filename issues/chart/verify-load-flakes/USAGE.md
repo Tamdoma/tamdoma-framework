@@ -1,6 +1,6 @@
-chart verify-load-flakes - operator wait 56.1 min, operator turns 5; A=73755, B=15950, D=64686, E=32561, C=unmeasured output
+chart verify-load-flakes - operator wait 57.7 min, operator turns 9; A=82140, B=15950, D=64686, E=32561, C=unmeasured output
 
-window 2026-11-18T14:08:08.000Z to 2026-11-18T16:41:08.979Z (open)
+window 2026-11-18T14:08:08.000Z to 2026-11-18T17:00:07.000Z
 
 - window tokens and minutes show that usage and elapsed time changed; they do not show that dollar cost fell.
 - a whole-session dollar figure covers the whole session and can include other charts' work; it is not this chart's cost.
@@ -10,15 +10,15 @@ window 2026-11-18T14:08:08.000Z to 2026-11-18T16:41:08.979Z (open)
 seat A (harness claude, sessions /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/0acc0699-0d3c-4d10-8ed9-ad6b833576fc.jsonl):
   models claude-opus-5-5
   effort high
-  turns 5
-  calls 104
-  average context per call 189003
-  working minutes 56.1
+  turns 9
+  calls 116
+  average context per call 194821
+  working minutes 57.7
   first turn in window 2026-11-18T14:06:57.847Z 27.7 min (opening reply was split across turns; not the whole map cost)
-  input_tokens 230
-  output_tokens 73755
-  cache_read_input_tokens 19397610
-  cache_creation_input_tokens 258467
+  input_tokens 264
+  output_tokens 82140
+  cache_read_input_tokens 22324506
+  cache_creation_input_tokens 274409
 
 seat B (harness pi, sessions /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-11-18T14-09-28-815Z_6d968563-f6bd-43f3-9a85-9c2f6a655d22.jsonl):
   models gpt-6.2-astra
@@ -68,5 +68,9 @@ operator turns
   2026-11-18T14:38:37.423Z 0.1 min, output A=602 B=0 D=0 E=0
   2026-11-18T14:43:18.027Z 10.3 min, output A=18658 B=2270 D=5602 E=5930
   2026-11-18T15:33:43.797Z 0.1 min, output A=558 B=0 D=0 E=0
-  2026-11-18T16:23:11.460Z 17.9 min, output A=24006 B=3871 D=14837 E=8518
-  total operator wait 56.1 min
+  2026-11-18T16:23:11.460Z 18.2 min, output A=25820 B=3871 D=14837 E=8518
+  2026-11-18T16:42:02.594Z 0.1 min, output A=384 B=0 D=0 E=0
+  2026-11-18T16:42:23.499Z 0.1 min, output A=718 B=0 D=0 E=0
+  2026-11-18T16:54:44.782Z 0.2 min, output A=946 B=0 D=0 E=0
+  2026-11-18T16:59:10.266Z 0.8 min, output A=4523 B=0 D=0 E=0
+  total operator wait 57.7 min
