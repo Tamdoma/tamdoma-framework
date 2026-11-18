@@ -1,10 +1,10 @@
 {
   "capture_command": "bun run chain-evidence:capture",
-  "captured_at": "2026-11-17T23:18:11.268Z",
+  "captured_at": "2026-11-18T17:45:31.865Z",
   "states": {
     "site-1": {
-      "captured_at": "2026-11-17T23:18:11.268Z",
-      "evidence_key": "8171828667614c1b64c4bf4cc87482ae796407a0fe9c2faa44f9ea2d5e2f4379",
+      "captured_at": "2026-11-18T17:45:31.865Z",
+      "evidence_key": "975bb370892f7f5ba86dbf3520fa4f415b6616b93872abadab8f28c07d1667d0",
       "inputs": {
         "build_input_hashes.chrome": "6ae82537938cd548ec7fd109a892c3ff0779e139794b8b21a61d457206ae329f",
         "build_input_hashes.chrome_plan": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -24,7 +24,7 @@
         "chain.frozen_time_iso": "2026-05-10T12:00:00.000Z",
         "chain.ledger_fields": "9f09a7c522b55f086a9b4b9f5534ac41b74fb3a542d8fb4924e97a8f35b0a6c6",
         "chain.network_config": "fa18e5636acc9b98d198929e2a6d176f4561ccc102fa656ac1a8d3dcaa17be80",
-        "chain.renderer_upgrade": "70c774738cbcd1cbc79c207b17afcab679a767f4d654c21d1d8c173024312a42",
+        "chain.renderer_upgrade": "96767addc13a4ed6a69b4b4e7fc7b930a7fa40a6ccafc6da2f3e776f16bd7c7b",
         "content.bodies": "cc21904f2706c46e101eb0c2f956aceb803f9d424349a1065bef9fa4e289a153",
         "content.briefs": "f43bfa7ea0aedbe4bb26a775a8773f462eacebba33ed352af5cfa169de9cb36a",
         "content.chrome_json": "6ae82537938cd548ec7fd109a892c3ff0779e139794b8b21a61d457206ae329f",
@@ -32,7 +32,7 @@
         "design_system.chosen_ds": "0ac6bde679c5d28c329c34a4471c227214924d9a3e1f935573aa615524c828aa",
         "versions.chromium_revision": "1243",
         "versions.lighthouse_version": "12.8.2",
-        "versions.renderer_version": "1.18.0"
+        "versions.renderer_version": "1.18.1"
       },
       "passes": [
         "v1",
@@ -44,8 +44,8 @@
       "site_id": "site-1"
     },
     "site-2": {
-      "captured_at": "2026-11-17T22:23:15.938Z",
-      "evidence_key": "fcabfb401b5d386d7c92a41b06bf1656dba445d222bfd76f8452ecddbc57851c",
+      "captured_at": "2026-11-18T17:45:31.865Z",
+      "evidence_key": "3ff25b68ff48d6c2f1812d87cccebbfc1bae1996f745dc5b6a8a3087085c539e",
       "inputs": {
         "build_input_hashes.chrome": "5e415106ac5ee73ff62cc00f18c2f5f0f627f58f2b79675db6b8e20c52c19fb6",
         "build_input_hashes.chrome_plan": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -65,7 +65,7 @@
         "chain.frozen_time_iso": "2026-05-10T12:00:00.000Z",
         "chain.ledger_fields": "9f09a7c522b55f086a9b4b9f5534ac41b74fb3a542d8fb4924e97a8f35b0a6c6",
         "chain.network_config": "fa18e5636acc9b98d198929e2a6d176f4561ccc102fa656ac1a8d3dcaa17be80",
-        "chain.renderer_upgrade": "70c774738cbcd1cbc79c207b17afcab679a767f4d654c21d1d8c173024312a42",
+        "chain.renderer_upgrade": "96767addc13a4ed6a69b4b4e7fc7b930a7fa40a6ccafc6da2f3e776f16bd7c7b",
         "content.bodies": "08ebca10b3aa6b863cadb730ba957a65a2ef4642876ce0f2303f40558affbe66",
         "content.briefs": "80345e098e0d7a3fdccd7dc3e69d8978a70cb6e19e7eaa150bdd03322752a137",
         "content.chrome_json": "5e415106ac5ee73ff62cc00f18c2f5f0f627f58f2b79675db6b8e20c52c19fb6",
@@ -73,7 +73,7 @@
         "design_system.chosen_ds": "0dd900a53364fb6772e32b76fb0ceb96b75b0786e17204f305eb3d089fcc9b59",
         "versions.chromium_revision": "1243",
         "versions.lighthouse_version": "12.8.2",
-        "versions.renderer_version": "1.18.0"
+        "versions.renderer_version": "1.18.1"
       },
       "passes": [
         "v1"
@@ -81,8 +81,8 @@
       "site_id": "site-2"
     },
     "site-2-repair": {
-      "captured_at": "2026-11-17T22:23:15.938Z",
-      "evidence_key": "0f58c3ee482ccc3a926e12c1b46a14b3a723edd3b5130578352f55bf78a7f172",
+      "captured_at": "2026-11-18T17:45:31.865Z",
+      "evidence_key": "ebbdaf2327b2e3a0cfcb9325e7d8dbc2e394f25208c187ffbfdf915aa5501ef8",
       "inputs": {
         "build_input_hashes.chrome": "5e415106ac5ee73ff62cc00f18c2f5f0f627f58f2b79675db6b8e20c52c19fb6",
         "build_input_hashes.chrome_plan": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -102,7 +102,7 @@
         "chain.frozen_time_iso": "2026-05-10T12:00:00.000Z",
         "chain.ledger_fields": "9f09a7c522b55f086a9b4b9f5534ac41b74fb3a542d8fb4924e97a8f35b0a6c6",
         "chain.network_config": "fa18e5636acc9b98d198929e2a6d176f4561ccc102fa656ac1a8d3dcaa17be80",
-        "chain.renderer_upgrade": "70c774738cbcd1cbc79c207b17afcab679a767f4d654c21d1d8c173024312a42",
+        "chain.renderer_upgrade": "96767addc13a4ed6a69b4b4e7fc7b930a7fa40a6ccafc6da2f3e776f16bd7c7b",
         "content.bodies": "08ebca10b3aa6b863cadb730ba957a65a2ef4642876ce0f2303f40558affbe66",
         "content.briefs": "80345e098e0d7a3fdccd7dc3e69d8978a70cb6e19e7eaa150bdd03322752a137",
         "content.chrome_json": "5e415106ac5ee73ff62cc00f18c2f5f0f627f58f2b79675db6b8e20c52c19fb6",
@@ -110,7 +110,7 @@
         "design_system.chosen_ds": "f132a57e2eea199b2cba6c6a07cb5407c88aa7a32620d96f05dad36ec00a328a",
         "versions.chromium_revision": "1243",
         "versions.lighthouse_version": "12.8.2",
-        "versions.renderer_version": "1.18.0"
+        "versions.renderer_version": "1.18.1"
       },
       "passes": [
         "v2"
@@ -123,6 +123,6 @@
     "chrome": "153.0.8010.12",
     "chromium": "1243",
     "lighthouse": "12.8.2",
-    "renderer": "1.18.0"
+    "renderer": "1.18.1"
   }
 }
