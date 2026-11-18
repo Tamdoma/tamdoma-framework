@@ -1790,10 +1790,17 @@ test("the named install command installs the real 4.54.0 pin from another direct
   const fixture = await createFixture("wrangler-real-install", { wrangler: { kind: "none" } });
   const toolDir = pagesWranglerToolDir(fixture.root);
   await mkdir(toolDir, { recursive: true });
-  const shippedToolDir = path.resolve(import.meta.dir, "..", "..", "..", "tools", "pages-wrangler");
-  for (const file of ["package.json", "bun.lock"]) {
-    await writeFile(path.join(toolDir, file), await readFile(path.join(shippedToolDir, file), "utf8"));
-  }
+  // Manifest and lockfile generate in the fixture root so the case holds in
+  // a checkout without .claude/tools (criterion 6's absent-folder condition);
+  // the shipped files' frozen install is proven by criterion 4's consumer.
+  await writeFile(path.join(toolDir, "package.json"), '{"private": true, "devDependencies": {"wrangler": "4.54.0"}}\n');
+  const lock = Bun.spawnSync({
+    cmd: ["bun", "install", "--lockfile-only", "--cwd", toolDir],
+    cwd: fixture.root,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  expect(lock.exitCode).toBe(0);
   const install = Bun.spawnSync({
     cmd: ["bun", "install", "--frozen-lockfile", "--cwd", toolDir],
     cwd: fixture.root,
