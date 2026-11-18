@@ -239,11 +239,14 @@ function selfTest() {
     ['closed-graph', 0],
     ['noindex-auto-exempt', 0],
     ['trailing-slash', 0],
-    ['stale-exclusion', 1, 'NAV_CLOSURE_INTENT_STALE:/old:nav-resident'],
+    ['stale-exclusion', 1, 'NAV_CLOSURE_INTENT_STALE:/old:reachable'],
     ['malformed-manifest', 1, 'NAV_CLOSURE_INTENT_MALFORMED'],
     ['malformed-spec', 1, 'NAV_CLOSURE_SPEC_INVALID'],
     ['root-route', 0],
-    ['spec-absent', 0, null, 'closure not asserted'],
+    ['spec-absent', 1, 'NAV_CLOSURE_ORPHAN_PAGE:/unlinked'],
+    ['spec-absent-linked', 0, null, 'nav-closure: ok'],
+    ['self-link', 1, 'NAV_CLOSURE_ORPHAN_PAGE:/island'],
+    ['base-relative', 0, null, 'nav-closure: ok'],
     ['consent-open', 0],
     ['footer-action-unknown', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
     ['footer-action-blank', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
@@ -263,6 +266,21 @@ function selfTest() {
       expectedFindingContains
     );
     if (status !== 0) failures += 1;
+  }
+
+  // mutual-island names both unreachable routes.
+  {
+    const result = captureRun(
+      path.join(fixtureRoot, 'mutual-island', 'project'),
+      path.join(fixtureRoot, 'mutual-island', 'composition-maps'),
+      '.navigation-closure-intent.json'
+    );
+    const named = result.errors.filter((line) => line.startsWith('NAV_CLOSURE_ORPHAN_PAGE:')).sort();
+    if (result.status !== 1
+      || JSON.stringify(named) !== JSON.stringify(['NAV_CLOSURE_ORPHAN_PAGE:/a', 'NAV_CLOSURE_ORPHAN_PAGE:/b'])) {
+      console.error(`mutual-island expected exit 1 with orphans /a and /b, got ${result.status} ${JSON.stringify(named)}`);
+      failures += 1;
+    }
   }
 
   const parentActionMapsPath = fs.mkdtempSync(path.join(os.tmpdir(), 'nav-closure-parent-action-'));
