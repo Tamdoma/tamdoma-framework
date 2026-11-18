@@ -2024,6 +2024,20 @@ export function recordSuspendedStop(windowKey: string, suspended: SuspendedStop,
   });
 }
 
+// Queues a suspension notice line on the open dispatch without completing
+// it: the completion publisher still owns completed_at. The key dedups
+// requeues of an unchanged condition set; a completed or missing record is
+// left untouched.
+export function queueSuspensionNotice(windowKey: string, line: string, key: string): void {
+  mutateHookStateStrict((state) => {
+    const dispatch = state.skill_dispatches?.[windowKey];
+    if (!dispatch || dispatch.completed_at !== undefined || dispatch.suspension_notice_key === key) return;
+    dispatch.notice_pending = true;
+    dispatch.notice_line = line;
+    dispatch.suspension_notice_key = key;
+  });
+}
+
 export function holdPendingStop(
   sessionId: string,
   agentId: string,

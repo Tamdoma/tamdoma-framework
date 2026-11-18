@@ -19,7 +19,8 @@
 import { exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
-import { holdPendingStop, recordAgentStop, recordSuspendedStop, resolveDispatchByAgent } from '../infrastructure/hook-state';
+import { holdPendingStop, queueSuspensionNotice, readHookState, recordAgentStop, recordSuspendedStop, replayCommand, resolveDispatchByAgent } from '../infrastructure/hook-state';
+import { rejudgeSuspendedWorkerStop } from '../infrastructure/absent-child-proof';
 import type { StopCondition, SuspendedStop } from '../infrastructure/hook-state';
 import { waitForForkComplete, resolveHandbackOffer } from '../infrastructure/effort-evidence';
 import { completeDispatch } from './skill-completion';
@@ -114,7 +115,29 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
     return 'held';
   }
 
-  if (recorded.outcome === 'suspended') {
+  // Suspension judged on the ledger alone is re-judged at the recorded
+  // instant only when every failed condition names an absent child and no
+  // condition names a child the stop's own task snapshot lists live; any
+  // other obligation suspends without transcript reads. A proven-terminal
+  // re-judge falls into the shared completion path carrying the child
+  // proofs; a still-suspended one records the proof's refusal details and
+  // queues one deduped notice (unresolved Agent launches stay silent).
+  const rejudge = recorded.outcome === 'suspended'
+    && recorded.conditions.length > 0
+    && recorded.conditions.every((condition) => condition.kind === 'child-not-terminal')
+    && !recorded.conditions.some((condition) =>
+      (backgroundTasks ?? []).some((task) => task.id !== undefined && task.id === condition.id))
+    ? rejudgeSuspendedWorkerStop(readHookState(true), sessionId, agentId, {
+      offer,
+      background_tasks: backgroundTasks,
+      at: recorded.at
+    }, agentTranscriptPath)
+    : null;
+
+  const effective = rejudge ?? recorded;
+  const recovered = rejudge !== null && rejudge.outcome === 'terminal' ? rejudge.recovered_children ?? [] : [];
+
+  if (effective.outcome === 'suspended') {
     try {
       recordSuspendedStop(dispatch.window_key, {
         at: recorded.at,
@@ -123,10 +146,23 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
         background_tasks: backgroundTasks,
         permission_mode: permissionMode ?? undefined,
         effort_level: effortLevel ?? undefined,
-        conditions: recorded.conditions
+        conditions: effective.conditions
       });
     } catch (error) {
       console.log(`[subagentstop-skill] Suspension warning: ${(error as Error).message}`);
+    }
+    if (rejudge !== null
+      && effective.conditions.every((condition) => condition.kind === 'child-not-terminal')
+      && !effective.conditions.some((condition) => condition.detail.includes('Agent child'))) {
+      try {
+        const line = `Skill ${dispatch.skill} suspended on background children: `
+          + effective.conditions.map((condition) => `child ${condition.id ?? 'unknown'}: ${condition.detail}`).join('; ')
+          + `. Replay: ${replayCommand(dispatch)}`;
+        queueSuspensionNotice(dispatch.window_key, line,
+          JSON.stringify(effective.conditions.map((condition) => [condition.kind, condition.id ?? '', condition.detail])));
+      } catch (error) {
+        console.log(`[subagentstop-skill] Notice warning: ${(error as Error).message}`);
+      }
     }
     return 'suspended';
   }
@@ -155,7 +191,8 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
         sessionId,
         hookEffortLevel: effortLevel,
         lastAssistantMessage
-      }
+      },
+      ...(recovered.length > 0 ? { recovered_children: recovered } : {})
     });
   } catch (error) {
     console.log(`[subagentstop-skill] Completion warning: ${(error as Error).message}`);
