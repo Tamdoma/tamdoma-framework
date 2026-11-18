@@ -1816,13 +1816,42 @@ test('snapshot-page-reuse: an owned local_qa pair plans the first site with no P
 
 // snapshot-page-reuse criterion 3a: a fresh earlier affected site must draw
 // none of a later covered site's record ids, whatever config order; the
-// covered site keeps all of its own. site-3's recorded sitemap is doctored to
-// carry site-2's identities, so at head site-2's redraw strips its own record
-// ids and the keeps-all half fails deterministically.
+// covered site keeps all of its own. Shrinking the record pool to the drawn
+// ids makes site-2's covered ids the only unheld stock, so the fresh site's
+// unreserved pool is its own plus the covered ids and a missing or delayed
+// covered reservation makes the draw collide.
 test('snapshot-page-reuse: a fresh site draws none of a later covered site\'s record ids', async () => {
   const configPath = await setupNetwork(threeSiteRecords());
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  writeFileSync(join(artifactRoot, 'site-3', '03-ia', 'sitemap.json'), readFileSync(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json')));
+  const drawnIds = new Set(
+    ['site-1', 'site-2', 'site-3'].flatMap((id) =>
+      loadSitemap(join(artifactRoot, id, '03-ia', 'sitemap.json')).pages
+        .map((page) => page.record_id)
+        .filter((value): value is string => value !== undefined)
+    )
+  );
+  const recordPoolPath = join(poolsDir, 'page-records.json');
+  const recordPool = JSON.parse(readFileSync(recordPoolPath, 'utf8')) as { records: Array<{ record_id: string }> };
+  const site2Ids = new Set(
+    loadSitemap(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json')).pages
+      .map((page) => page.record_id)
+      .filter((id): id is string => id !== undefined)
+  );
+  const drawnRecords = recordPool.records.filter((record) => drawnIds.has(record.record_id));
+  // Covered records interleave with the fresh site's own so every fixed
+  // draw position lands on a covered record unless the reservation strips
+  // them first.
+  const coveredRecords = drawnRecords.filter((record) => site2Ids.has(record.record_id));
+  const otherRecords = drawnRecords.filter((record) => !site2Ids.has(record.record_id));
+  const interleaved: typeof drawnRecords = [];
+  for (let at = 0; at < Math.max(coveredRecords.length, otherRecords.length); at += 1) {
+    if (at < otherRecords.length) interleaved.push(otherRecords[at]);
+    if (at < coveredRecords.length) interleaved.push(coveredRecords[at]);
+  }
+  writeJson(recordPoolPath, { records: interleaved });
+  // Ownership binds every record id to a site on live update draws, which
+  // would mask the covered reservation the same way a doctored peer does.
+  rmSync(join(poolsDir, 'topic-ownership.json'));
   await publishSnapshot(networkId, 'site-2', join(artifactRoot, 'site-2'), {
     revision: 'rev-1-site-2',
     dist_tree_hash: 'd'.repeat(64),
@@ -1857,9 +1886,8 @@ test('snapshot-page-reuse: a fresh site draws none of a later covered site\'s re
 
 // snapshot-page-reuse criterion 3b: same shape over QA identities — question,
 // topic and geo-scope slugs — with all local_qa sites sharing one city so
-// every QA pool file is shared. site-3's recorded sitemap is doctored to
-// carry site-2's identities, so at head site-2's redraw strips its own QA
-// slugs and the keeps-all half fails deterministically.
+// every QA pool file is shared. The QA pool files are shrunk to the drawn
+// identities for the same sole-holder reason as criterion 3a.
 test('snapshot-page-reuse: a fresh site draws none of a later covered site\'s QA identities', async () => {
   const qaTriple = testConfig([
     testSite('site-1', 'local_qa', 'Chicago'),
@@ -1868,7 +1896,22 @@ test('snapshot-page-reuse: a fresh site draws none of a later covered site\'s QA
   ]);
   const configPath = await setupNetwork(qaTriple);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  writeFileSync(join(artifactRoot, 'site-3', '03-ia', 'sitemap.json'), readFileSync(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json')));
+  const drawnQa = ['site-1', 'site-2', 'site-3'].reduce((acc, id) => {
+    const identities = qaIdentities(id);
+    for (const kind of ['questions', 'topics', 'scopes'] as const) {
+      for (const value of identities[kind]) acc[kind].add(value);
+    }
+    return acc;
+  }, { questions: new Set<string>(), topics: new Set<string>(), scopes: new Set<string>() });
+  const questionPoolPath = join(poolsDir, 'qa-questions.json');
+  const questions = JSON.parse(readFileSync(questionPoolPath, 'utf8')) as { questions: Array<{ slug: string }> };
+  writeJson(questionPoolPath, { questions: questions.questions.filter((record) => drawnQa.questions.has(record.slug)) });
+  const topicPoolPath = join(poolsDir, 'qa-topics.json');
+  const topics = JSON.parse(readFileSync(topicPoolPath, 'utf8')) as { topics: string[] };
+  writeJson(topicPoolPath, { topics: topics.topics.filter((topic) => drawnQa.topics.has(slugify(topic))) });
+  const scopePoolPath = join(poolsDir, 'qa-geo-scopes', geoKey(geography(qaTriple, (qaTriple.sites as TestSite[])[0])) + '.json');
+  const scopes = JSON.parse(readFileSync(scopePoolPath, 'utf8')) as { scopes: string[] };
+  writeJson(scopePoolPath, { scopes: scopes.scopes.filter((scope) => drawnQa.scopes.has(slugify(scope))) });
   rmSync(join(poolsDir, 'topic-ownership.json'));
   await publishSnapshot(networkId, 'site-2', join(artifactRoot, 'site-2'), {
     revision: 'rev-1-site-2',
