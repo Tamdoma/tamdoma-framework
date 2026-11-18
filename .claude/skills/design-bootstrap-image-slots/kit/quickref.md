@@ -40,19 +40,6 @@ Default-loaded context for deterministic `06-images/` bootstrapping.
 
 All dispatch paths use the same five runtime inputs listed above.
 
-## Verification
-
-Run:
-
-```bash
-bun run test:sb-bootstrap-image-slots
-bun run skills:scan
-bun run hooks:typecheck
-bun run framework:verify
-```
-
-The full end-to-end fixture run is covered by `pipeline-contract.test.js` against the live persona, page-schema, and satellite-token producer contracts.
-
 ## EXIF Reference
 
 Canonical:

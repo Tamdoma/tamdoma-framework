@@ -48,13 +48,7 @@ If preflight halts with `THRESHOLDS_NOT_CALIBRATED`, update every pending thresh
 | `sitemap_lastmod_band_days_min` | `30` |
 | `sitemap_lastmod_band_days_max` | `90` |
 
-## Test Harness
-
-```bash
-bun run test:audit-satellite-network
-```
-
-Default tests use fixture sites and recorded Lighthouse JSON when a fixture needs Lighthouse evidence. The optional integration command exercises real Lighthouse when the local `lighthouse` CLI is installed; otherwise it exits with an explicit skip message.
+## Fixture Coverage
 
 | halt code | fixture coverage |
 |---|---|

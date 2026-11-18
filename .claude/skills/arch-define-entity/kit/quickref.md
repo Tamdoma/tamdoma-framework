@@ -26,12 +26,6 @@ The core seed is `sha256(niche|geography|site_type|seed|canonical_blacklist)`. T
 
 ## Verification
 
-Run the deterministic test suite with:
-
-```bash
-bun test ./.claude/skills/arch-define-entity/test
-```
-
 Run the Leaf 9 dependency check on demand with:
 
 ```bash

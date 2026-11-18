@@ -114,4 +114,3 @@ Multiple sources use comma-separated paths inside one `[source:...]` token.
 - [ ] Every completed run stamps its proof mode and evidence tier into the execution log; no tier text lands in the client deliverable.
 - [ ] Cited links are well-formed, canonical-domain scoped, and mapped to changed page files.
 - [ ] Write mode emits only after validation succeeds.
-- [ ] `bun run test:cast-draft-changelog` passes.
