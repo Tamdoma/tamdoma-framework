@@ -17,6 +17,7 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { afterEach, expect, test } from 'bun:test';
+import type { ParsedHandoff } from '../types';
 
 const SOURCE_ROOT = process.cwd();
 const RECHECK_SCRIPT = path.join('.claude', 'hooks', 'scripts', 'recheck-completion.ts');
@@ -1160,4 +1161,25 @@ test('a gate failing during the recheck still blocks the close', () => {
   expect(out, 'the failing gate blocks despite the accepted residue').toContain('verification gate failed');
   expect(f.phase(), 'phase unchanged on a failing gate').toBe('promote');
   expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('A-F1 recheck blocks an unaccepted unit finding beside accepted coverage residue', () => {
+  const f: Fixture = buildFixture();
+  writeGate(f);
+  const handoff: ParsedHandoff = JSON.parse(fs.readFileSync(path.join(f.root, HANDOFF), 'utf8'));
+  writeIn(f.root, HANDOFF, JSON.stringify({ ...handoff, work: { items: [{ unit_id: 'unit-a' }] } }));
+  const log: string = residueLog(['coverage-a']).replace('units: []', [
+    'units:',
+    '  - unit_id: unit-a',
+    '    result: done',
+    '    findings: [missing accessible label]'
+  ].join('\n'));
+  writeIn(f.root, LOG_PATH, log);
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => problem.kind === 'leftover' && problem.obligation === 'coverage-a');
+  const result: ReturnType<typeof spawnSync> = f.runRecheck('promote');
+  expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(1);
+  expect(f.phase()).toBe('promote');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT))).toBe(false);
 });
