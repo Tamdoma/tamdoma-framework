@@ -138,6 +138,9 @@ export interface SatelliteNetworkConfig {
     site_type: string;
     target_city: string;
     region?: string;
+    working_title?: string;
+    persona_angle?: string;
+    target_keywords?: string[];
     domain: SiteDomainConfig;
     client_target_url?: string;
   }>;

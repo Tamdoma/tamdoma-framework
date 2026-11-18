@@ -88,9 +88,13 @@ function captureThrownMessage(run: () => unknown): string {
 
 test('image bootstrap handoff inputs compose, dispatch, and deliver the exact five fields', async () => {
   const config: SatelliteNetworkConfig = {
+    _schema_version: '0.6.0',
     network_id: networkId,
+    client: { industry: 'fixture' },
+    geography: { region: 'Southwest', country: 'US' },
     strategy: { audit_evidence_ttl_days: 30 },
-    sites: [{ site_id: 'site-1', target_city: 'Phoenix, AZ' }]
+    sites: [{ site_id: 'site-1', site_type: 'info_or_blog', target_city: 'Phoenix, AZ', domain: { mode: 'new', preferred_name: 'site-1.example' } }],
+    per_site_overrides: []
   };
   const siteRoot = siteArtifactRoot(networkId, 'site-1');
   const imageInputs = buildImageBootstrapHandoffInputs(config, 'site-1', siteRoot);
