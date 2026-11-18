@@ -278,6 +278,21 @@ function cspLine(headersText: string): string {
   return match[1].trim();
 }
 
+const REGION_BEGIN = '# tamdoma:headers:begin';
+const REGION_END = '# tamdoma:headers:end';
+const ASSETS_CACHE = 'Cache-Control: public, max-age=31536000, immutable';
+
+// The writer owns only the marked region of _headers. Slices out the region
+// body between the begin/end markers so headerBlocks sees only owned rules.
+function regionSlice(fileText: string): string {
+  const begin = fileText.indexOf(REGION_BEGIN);
+  const end = fileText.indexOf(REGION_END);
+  if (begin === -1 || end === -1 || end <= begin) {
+    throw new Error('missing region markers in _headers:\n' + fileText);
+  }
+  return fileText.slice(begin + REGION_BEGIN.length + 1, end);
+}
+
 // _headers blocks keyed by their unindented rule line; each block holds its
 // indented "Header: value" lines as written.
 function headerBlocks(headersText: string): Map<string, string[]> {
@@ -314,7 +329,7 @@ describe('write-policy CLI', () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'self'");
-    expect(result.headersText.startsWith('/*\n')).toBe(true);
+    expect(result.headersText.startsWith(REGION_BEGIN + '\n')).toBe(true);
     expect(result.policy.header).toBe(csp);
     expect(result.policy.contributions_sha256).toMatch(/^[0-9a-f]{64}$/);
     const botpoison = result.policy.contributions.filter(
@@ -523,11 +538,11 @@ describe('write-policy CLI', () => {
     );
   });
 
-  // headers-single-writer criterion 1: the writer is the only _headers
-  // author — the /* block carries the compiled CSP (unchanged) plus the
-  // four baseline security headers, and workers.dev version URLs get
-  // their own noindex rule.
-  test('writes the whole _headers: baseline headers under /* and a workers.dev noindex rule', () => {
+  // headers-cache-region criterion 1: the writer owns the marked region —
+  // between the begin/end markers the /* block carries the compiled CSP
+  // (unchanged) plus the four baseline security headers, workers.dev version
+  // URLs get their own noindex rule, and /_assets/* pins immutable caching.
+  test('writes the marked _headers region: baseline headers under /*, a workers.dev noindex rule and immutable /_assets caching', () => {
     const dir = tmpdir();
     const result = runWritePolicy(
       dir,
@@ -535,7 +550,9 @@ describe('write-policy CLI', () => {
       { 'analytics.yaml': ANALYTICS_YAML, 'forms.yaml': FORMS_YAML },
     );
     expect(result.status).toBe(0);
-    const blocks = headerBlocks(result.headersText);
+    expect(result.headersText.startsWith(REGION_BEGIN + '\n')).toBe(true);
+    expect(result.headersText.trimEnd().endsWith(REGION_END)).toBe(true);
+    const blocks = headerBlocks(regionSlice(result.headersText));
     const rule = blocks.get('/*');
     expect(rule).toEqual([
       'Content-Security-Policy: ' + result.policy.header,
@@ -548,14 +565,21 @@ describe('write-policy CLI', () => {
     expect(blocks.get('https://:version.:subdomain.workers.dev/*')).toEqual([
       'X-Robots-Tag: noindex',
     ]);
-    expect([...blocks.keys()]).toEqual(['/*', 'https://:version.:subdomain.workers.dev/*']);
+    expect(blocks.get('/_assets/*')).toEqual([ASSETS_CACHE]);
+    expect([...blocks.keys()]).toEqual([
+      '/*',
+      'https://:version.:subdomain.workers.dev/*',
+      '/_assets/*',
+    ]);
   });
 
-  test('a run with no contribution inputs writes the same shape with the baseline CSP', () => {
+  test('a run with no contribution inputs writes the same region with the baseline CSP', () => {
     const dir = tmpdir();
     const result = runWritePolicy(dir, {}, {});
     expect(result.status).toBe(0);
-    const blocks = headerBlocks(result.headersText);
+    expect(result.headersText.startsWith(REGION_BEGIN + '\n')).toBe(true);
+    expect(result.headersText.trimEnd().endsWith(REGION_END)).toBe(true);
+    const blocks = headerBlocks(regionSlice(result.headersText));
     expect(blocks.get('/*')).toEqual([
       'Content-Security-Policy: ' + result.policy.header,
       'X-Content-Type-Options: nosniff',
@@ -566,7 +590,12 @@ describe('write-policy CLI', () => {
     expect(blocks.get('https://:version.:subdomain.workers.dev/*')).toEqual([
       'X-Robots-Tag: noindex',
     ]);
-    expect([...blocks.keys()]).toEqual(['/*', 'https://:version.:subdomain.workers.dev/*']);
+    expect(blocks.get('/_assets/*')).toEqual([ASSETS_CACHE]);
+    expect([...blocks.keys()]).toEqual([
+      '/*',
+      'https://:version.:subdomain.workers.dev/*',
+      '/_assets/*',
+    ]);
   });
 
   // headers-single-writer criterion 2: security.headers overrides a baseline
