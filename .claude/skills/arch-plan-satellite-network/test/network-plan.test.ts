@@ -1724,6 +1724,48 @@ test('a PLAN_DRIFT on the second affected site leaves every final path untouched
   expect(entry.status === 'failed' && entry.site_id === 'site-2', 'the failed entry should name site-2').toBe(true);
 });
 
+test('an update replan halts PLAN_DRIFT on a snapshot-covered link-plan whose recorded anchor differs', async () => {
+  // anchor-peer-charge design question: a live network replanned after the
+  // peer-charge fix trips PLAN_DRIFT for affected sites whose recorded plan
+  // predates it. checkDrift compares snapshot link-plan page entries
+  // canonical-equal, so a recorded anchor the corrected allocator would not
+  // re-derive drifts. The fixture stands in for the pre-change plan by
+  // rewriting the snapshot's client_link anchor to exact_match — a type the
+  // allocator never emits — and restamping the tree hash.
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(twoCityConfig, 'rev-1');
+  const revision = 'rev-1-site-1';
+  const snapshotSiteRoot = join(deployedSnapshotRoot(networkId, 'site-1'), 'revisions', revision, 'tree');
+  const snapshotLinkPlanPath = join(snapshotSiteRoot, '04-content', 'link-plan.json');
+  const plan = JSON.parse(readFileSync(snapshotLinkPlanPath, 'utf8')) as {
+    anchor_summary: Record<string, number>;
+    pages: Array<{ slug: string; client_link?: { anchor_type: string; anchor_text: string; body_link_planning?: { suggested_anchor: string; suggested_anchor_type: string } } }>
+  };
+  const linked = plan.pages.find((page) => page.client_link !== undefined)!;
+  linked.client_link!.anchor_type = 'exact_match';
+  linked.client_link!.anchor_text = 'recorded drifted anchor';
+  if (linked.client_link!.body_link_planning !== undefined) {
+    linked.client_link!.body_link_planning.suggested_anchor = 'recorded drifted anchor';
+    linked.client_link!.body_link_planning.suggested_anchor_type = 'exact_match';
+  }
+  plan.anchor_summary = { branded: 0, partial_match: 0, naked: 0, exact_match: 1 };
+  writeJson(snapshotLinkPlanPath, plan);
+  const snapshotRoot = deployedSnapshotRoot(networkId, 'site-1');
+  writeJson(join(snapshotRoot, 'revisions', revision, 'snapshot.json'), {
+    revision,
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW,
+    tree_hash: snapshotTreeHash(join(snapshotRoot, 'revisions', revision, 'tree'))
+  });
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  const error = await planError(configPath, NOW_RERUN);
+  expect(error.message.includes('PLAN_DRIFT') && error.message.includes('04-content/link-plan.json') && error.message.includes(linked.slug),
+    'a recorded anchor differing from the re-derived one should halt PLAN_DRIFT on the link-plan page entry, got: ' + error.message).toBe(true);
+  expect(lastPlanEntry().status === 'failed', 'the replan should record a failed entry, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
+});
+
 test('a divergent --control-root halts INIT_CONTROL_ROOT_MISMATCH', async () => {
   resetRoots();
   const configPath = join(project.root, 'config.json');
@@ -2326,12 +2368,94 @@ test('anchor mix: rank takes branded, footer takes branded|naked, partial lands 
   expect([...rerun.entries()]).toEqual([...anchors.entries()]);
 });
 
-test('anchor fallback beyond the deficit cycles placeable types, never exact_match', () => {
-  // review-B F1 peer skew: 8 sites, 4 spent peers (2 footer + 2 home, all
-  // branded), 4 affected home sites. The recorded used total plus the peer
-  // capacity charge empty every deficit token, so all four homes fall to the
-  // leftover cycle, which must draw only from branded/partial_match/naked.
+test('the #631 shape: drawn peers leave one branded, and an affected rank site takes it', () => {
+  // Issue #631: an update cycle halted "rank sites need branded" while one
+  // branded anchor was still free — peer anchors were charged once through
+  // usedSoFar and again through peerCapacity. Fixture: 6 sites, 5 spent
+  // peers whose recorded anchor_summary sums supply one anchor each (three
+  // footer peers drew branded, the other footer and the home peer drew
+  // partial_match); desired {branded:4, partial_match:1, naked:1} leaves a
+  // branded deficit of exactly 1 for the affected rank site.
   const placements = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
+    ['site-r', { placement: 'rank' }],
+    ['site-p1', { placement: 'footer' }],
+    ['site-p2', { placement: 'footer' }],
+    ['site-p3', { placement: 'footer' }],
+    ['site-p4', { placement: 'footer' }],
+    ['site-p5', { placement: 'home' }]
+  ]);
+  const used = { branded: 3, partial_match: 2, naked: 0, exact_match: 0 };
+  const anchors = assignSiteAnchors(placements, ['site-r'], { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 6, used, 'pick-seed');
+  expect(anchors.get('site-r')).toBe('branded');
+  expect(anchors.size).toBe(1);
+});
+
+test('peers holding every desired branded halt the affected rank naming anchor_distribution', () => {
+  // Criterion 2: the halt stays when peers already spent the whole branded
+  // share, and its message names the recovery — change anchor_distribution
+  // or the affected set.
+  const placements = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
+    ['site-r', { placement: 'rank' }],
+    ['site-p1', { placement: 'footer' }],
+    ['site-p2', { placement: 'footer' }],
+    ['site-p3', { placement: 'footer' }],
+    ['site-p4', { placement: 'footer' }],
+    ['site-p5', { placement: 'footer' }]
+  ]);
+  const used = { branded: 5, partial_match: 0, naked: 0, exact_match: 0 };
+  let message = '';
+  try {
+    assignSiteAnchors(placements, ['site-r'], { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 6, used, 'pick-seed');
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message.includes('ANCHOR_MIX_UNPLACEABLE') && message.includes('rank sites need branded'), 'the rank halt should fire, got: ' + message).toBe(true);
+  expect(message.includes('anchor_distribution') && message.includes('affected'), 'the halt should name the recovery, got: ' + message).toBe(true);
+});
+
+test('a partial_match deficit with a peer home but no affected home plans; with no home anywhere it halts', () => {
+  // Criterion 3: peerCapacity.home === 0 stays in the halt — a peer home
+  // satisfies the network's home need (its recorded draw already covered the
+  // placement), so a partial deficit plans; a network with no home at all
+  // still halts. The peer home here drew branded, leaving the partial
+  // deficit open for the affected sites.
+  const mix = { branded: 0.5, partial_match: 0.25, naked: 0.25, exact_match: 0 };
+  const withHomePeer = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
+    ['site-r', { placement: 'rank' }],
+    ['site-f', { placement: 'footer' }],
+    ['site-h', { placement: 'home' }],
+    ['site-p1', { placement: 'footer' }],
+    ['site-p2', { placement: 'footer' }]
+  ]);
+  const anchors = assignSiteAnchors(withHomePeer, ['site-r', 'site-f'], mix, 5, { branded: 1, partial_match: 0, naked: 0, exact_match: 0 }, 'pick-seed');
+  expect(anchors.get('site-r')).toBe('branded');
+  expect(['branded', 'naked'].includes(anchors.get('site-f') as string)).toBe(true);
+  const noHome = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
+    ['site-r', { placement: 'rank' }],
+    ['site-f', { placement: 'footer' }],
+    ['site-p1', { placement: 'footer' }],
+    ['site-p2', { placement: 'footer' }],
+    ['site-p3', { placement: 'footer' }]
+  ]);
+  let message = '';
+  try {
+    assignSiteAnchors(noHome, ['site-r', 'site-f'], mix, 5, { branded: 1, partial_match: 0, naked: 0, exact_match: 0 }, 'pick-seed');
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message.includes('ANCHOR_MIX_UNPLACEABLE') && message.includes('partial_match needs a home site'), 'the no-home halt should fire, got: ' + message).toBe(true);
+});
+
+test('spent peers leave the deficit for affected sites: counts reach desired and home leftovers stay placeable', () => {
+  // Was 'anchor fallback beyond the deficit cycles placeable types': its
+  // expected map pinned the double charge (peerCapacity subtracted on top of
+  // usedSoFar), so the deficit tokens never reached the affected homes.
+  // Rewritten to assert the corrected assignments and totals (signpost 4a).
+  // Fixture A — review-B F1 peer skew kept: 8 sites, 4 spent peers
+  // (2 footer + 2 home, all branded), 4 affected home sites. desired is
+  // {branded:5, partial_match:2, naked:1}; the used branded:4 leaves
+  // {branded:1, partial_match:2, naked:1} for the four homes.
+  const placementsA = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
     ['site-1', { placement: 'footer' }],
     ['site-2', { placement: 'footer' }],
     ['site-3', { placement: 'home' }],
@@ -2341,14 +2465,40 @@ test('anchor fallback beyond the deficit cycles placeable types, never exact_mat
     ['site-7', { placement: 'home' }],
     ['site-8', { placement: 'home' }]
   ]);
-  const siteIds = ['site-5', 'site-6', 'site-7', 'site-8'];
-  const mix = { branded: 0.6316, partial_match: 0.2632, naked: 0.1052, exact_match: 0 };
-  const used = { branded: 4, partial_match: 0, naked: 0, exact_match: 0 };
-  const anchors = assignSiteAnchors(placements, siteIds, mix, 8, used, 'pick-seed');
-  expect([...anchors.values()].includes('exact_match')).toBe(false);
-  const homeOrder = hashOrder(siteIds, '|anchor-home', 'pick-seed');
-  const fallbackTypes = ['branded', 'partial_match', 'naked'];
-  expect([...anchors.entries()]).toEqual(homeOrder.map((id, index) => [id, fallbackTypes[index % 3]]));
+  const affectedA = ['site-5', 'site-6', 'site-7', 'site-8'];
+  const mixA = { branded: 0.6316, partial_match: 0.2632, naked: 0.1052, exact_match: 0 };
+  const usedA = { branded: 4, partial_match: 0, naked: 0, exact_match: 0 };
+  const anchorsA = assignSiteAnchors(placementsA, affectedA, mixA, 8, usedA, 'pick-seed');
+  const homeOrderA = hashOrder(affectedA, '|anchor-home', 'pick-seed');
+  expect([...anchorsA.entries()]).toEqual(homeOrderA.map((id, index) => [id, ['partial_match', 'partial_match', 'branded', 'naked'][index]]));
+  const totalsA: Record<string, number> = { ...usedA };
+  for (const type of anchorsA.values()) totalsA[type] += 1;
+  expect(totalsA).toEqual({ branded: 5, partial_match: 2, naked: 1, exact_match: 0 });
+  // Fixture B — 11 sites, 6 spent home peers ({branded:5, partial_match:1}),
+  // 5 affected homes: the {branded:2, partial_match:2, naked:1} deficit
+  // covers every home and the extra branded lands on a home leftover. Every
+  // leftover home still takes only a placeable type, never exact_match.
+  const placementsB = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
+    ['site-1', { placement: 'home' }],
+    ['site-2', { placement: 'home' }],
+    ['site-3', { placement: 'home' }],
+    ['site-4', { placement: 'home' }],
+    ['site-5', { placement: 'home' }],
+    ['site-6', { placement: 'home' }],
+    ['site-7', { placement: 'home' }],
+    ['site-8', { placement: 'home' }],
+    ['site-9', { placement: 'home' }],
+    ['site-10', { placement: 'home' }],
+    ['site-11', { placement: 'home' }]
+  ]);
+  const affectedB = ['site-7', 'site-8', 'site-9', 'site-10', 'site-11'];
+  const usedB = { branded: 5, partial_match: 1, naked: 0, exact_match: 0 };
+  const anchorsB = assignSiteAnchors(placementsB, affectedB, mixA, 11, usedB, 'pick-seed');
+  const homeOrderB = hashOrder(affectedB, '|anchor-home', 'pick-seed');
+  expect([...anchorsB.entries()]).toEqual(homeOrderB.map((id, index) => [id, ['partial_match', 'partial_match', 'branded', 'branded', 'naked'][index]]));
+  for (const type of anchorsB.values()) {
+    expect(['branded', 'partial_match', 'naked'].includes(type), 'a home leftover must stay placeable, never exact_match, got: ' + type).toBe(true);
+  }
 });
 
 test('anchor mix halts ANCHOR_MIX_UNPLACEABLE when a desired type cannot be placed', () => {
