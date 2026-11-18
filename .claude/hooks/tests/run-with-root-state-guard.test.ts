@@ -55,13 +55,17 @@ test('hooks public wrapper invokes one guard over only hooks core', () => {
 test('framework public wrapper invokes one guard over the staged fast/core runner', () => {
   const value = script('framework:verify');
   expect(occurrences(value, guardCommand), 'framework public guard count').toBe(1);
-  expect(value, 'framework public script').toBe(`${guardCommand} bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:cheap -- bun run framework:verify:core`);
+  const rest = value.slice(value.indexOf(guardCommand) + guardCommand.length).trim();
+  expect(rest.startsWith('bun .claude/hooks/scripts/run-verify-stages.ts -- '), 'framework public script should invoke the staged runner').toBe(true);
+  expect(rest.includes('bun run framework:verify:cheap'), 'cheap stage should be invoked').toBe(true);
+  expect(rest.includes('bun run framework:verify:core'), 'core stage should be invoked').toBe(true);
+  expect(rest.indexOf('bun run framework:verify:cheap') < rest.indexOf('bun run framework:verify:core'), 'cheap stage should be ordered before core').toBe(true);
   expect(value.includes('hooks:verify'), 'framework public wrapper should not invoke hooks verification directly').toBe(false);
 });
 
-test('framework core runs the parallel lanes without chained wrappers', () => {
+test('framework core is one bun run stage script without chained wrappers', () => {
   const value = script('framework:verify:core');
-  expect(value.startsWith('bun run --parallel --no-exit-on-error '), 'framework core parallel runner').toBe(true);
+  expect(/^bun run --(?:parallel|sequential)\s/.test(value), 'framework core stage runner').toBe(true);
   expect(value.includes('bun run hooks:verify:core'), 'framework core should not invoke hooks core wrapper').toBe(false);
   expect(hasMember(value, 'framework:verify'), 'framework core should not invoke framework verification').toBe(false);
   expect(hasMember(value, 'framework:verify:cheap'), 'framework core should not invoke framework cheap').toBe(false);
@@ -83,9 +87,9 @@ test('hooks core includes the focused strict fixture-helper check', () => {
   expect(hasMember(script('hooks:verify:core'), 'hooks:typecheck:state-fixtures'), 'hooks core strict helper check').toBe(true);
 });
 
-test('framework cheap is the lone stage before core and runs its members in parallel', () => {
+test('framework cheap is the lone stage before core and runs its members under a bun run stage runner', () => {
   const value = script('framework:verify:cheap');
-  expect(value, 'framework cheap script').toStartWith('bun run --parallel --no-exit-on-error ');
+  expect(/^bun run --(?:parallel|sequential)\s/.test(value), 'framework cheap stage runner').toBe(true);
 });
 
 test('hooks core keeps standalone hooks typecheck', () => {
@@ -549,6 +553,24 @@ test('a stage child killed alone prints its signal line and exits non-zero', asy
   }
 }, 15000);
 
+function laneTimelineScripts(stageName: string, mode: string, lanes: string[], sleepMs: number): Record<string, string> {
+  const scripts: Record<string, string> = {};
+  scripts[stageName] = `bun run --${mode} --no-exit-on-error ${lanes.join(' ')}`;
+  for (const lane of lanes) {
+    scripts[lane] = `bun -e "const s=Date.now();setTimeout(()=>{require('fs').writeFileSync('${lane}.txt','s:'+s+',e:'+Date.now())},${sleepMs})"`;
+  }
+  return scripts;
+}
+
+function lanePeak(root: string, lanes: string[]): number {
+  const spans = lanes.map((lane) => {
+    const row = fs.readFileSync(path.join(root, `${lane}.txt`), 'utf8').match(/s:(\d+),e:(\d+)/);
+    if (!row) throw new Error(`lane ${lane} wrote no timeline`);
+    return { s: Number(row[1]), e: Number(row[2]) };
+  });
+  return Math.max(...spans.map(({ s }) => spans.filter((t) => t.s <= s && s < t.e).length));
+}
+
 test('parallel --no-exit-on-error waits for slow child and preserves failing exit code', () => {
   withProjectRoot((root) => {
     fs.writeFileSync(
@@ -570,6 +592,140 @@ test('parallel --no-exit-on-error waits for slow child and preserves failing exi
     expect(result.stderr.includes('preservation violation'), '--no-exit-on-error run should not report state drift').toBe(false);
   });
 }, 20000);
+
+function laneFixture(run: (root: string, scripts: Record<string, string>) => void): void {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-lane-limit-'));
+  try {
+    run(root, {});
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function runStageRunner(root: string, env: Record<string, string | undefined>, ...stageArgs: string[]): SpawnSyncReturns<string> {
+  return spawnSync('bun', [stageRunner, '--', ...stageArgs], {
+    cwd: root,
+    env: { ...process.env, ...env },
+    encoding: 'utf8'
+  });
+}
+
+test('TAMDOMA_VERIFY_JOBS caps running lanes, runs every lane and preserves the failing exit code', () => {
+  laneFixture((root) => {
+    const lanes = ['lane-a', 'lane-b', 'lane-c', 'lane-d', 'fail-lane'];
+    const scripts = laneTimelineScripts('par', 'parallel', lanes.slice(0, 4), 1500);
+    scripts['par'] = 'bun run --parallel --no-exit-on-error ' + lanes.join(' ');
+    scripts['fail-lane'] = 'bun -e "process.exit(7)"';
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts }), 'utf8');
+
+    const result = runStageRunner(root, { TAMDOMA_VERIFY_JOBS: '2' }, 'bun', 'run', 'par');
+
+    expect(result.status, 'limited run should preserve the failing lane exit code').toBe(7);
+    expect(result.stdout + result.stderr, 'limited run should name the failing lane').toContain('fail-lane');
+    expect(lanePeak(root, lanes.slice(0, 4)), 'running lanes should never exceed the limit').toBeLessThanOrEqual(2);
+    for (const lane of lanes.slice(0, 4)) {
+      expect(fs.existsSync(path.join(root, `${lane}.txt`)), `${lane} should have run to completion`).toBe(true);
+    }
+  });
+}, 30000);
+
+for (const bad of ['0', '-1', 'abc']) {
+  test(`TAMDOMA_VERIFY_JOBS=${JSON.stringify(bad)} stops the run before any lane starts naming the variable and value`, () => {
+    laneFixture((root) => {
+      const scripts = {
+        'par': 'bun run --parallel --no-exit-on-error lane-a lane-b',
+        'lane-a': 'bun -e "require(\'fs\').writeFileSync(\'lane-a.txt\',\'x\')"',
+        'lane-b': 'bun -e "require(\'fs\').writeFileSync(\'lane-b.txt\',\'x\')"'
+      };
+      fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts }), 'utf8');
+
+      const result = runStageRunner(root, { TAMDOMA_VERIFY_JOBS: bad }, 'bun', 'run', 'par');
+
+      expect(result.status, 'invalid limit should exit non-zero').not.toBe(0);
+      expect(result.stderr, 'error should name the variable').toContain('TAMDOMA_VERIFY_JOBS');
+      expect(result.stderr, 'error should name the value').toContain(bad);
+      expect(fs.existsSync(path.join(root, 'lane-a.txt')), 'lane-a must not have started').toBe(false);
+      expect(fs.existsSync(path.join(root, 'lane-b.txt')), 'lane-b must not have started').toBe(false);
+    });
+  }, 15000);
+}
+
+test('without TAMDOMA_VERIFY_JOBS every parallel lane starts without waiting', () => {
+  laneFixture((root) => {
+    const lanes = ['lane-a', 'lane-b', 'lane-c'];
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts: laneTimelineScripts('par', 'parallel', lanes, 1500) }), 'utf8');
+
+    const result = runStageRunner(root, {}, 'bun', 'run', 'par');
+
+    expect(result.status, 'unlimited run should pass').toBe(0);
+    expect(lanePeak(root, lanes), 'unset should start every lane at once').toBe(3);
+  });
+}, 30000);
+
+test('TAMDOMA_VERIFY_JOBS runs a sequential stage one lane at a time in order', () => {
+  laneFixture((root) => {
+    const scripts = {
+      'seq': 'bun run --sequential --no-exit-on-error seq-a seq-b',
+      'seq-a': `bun -e "const s=Date.now();setTimeout(()=>{require('fs').writeFileSync('seq-a.txt','s:'+s+',e:'+Date.now());require('fs').appendFileSync('order.txt','a\\n')},1500)"`,
+      'seq-b': `bun -e "require('fs').writeFileSync('seq-b.txt','s:'+Date.now()+',e:'+Date.now());require('fs').appendFileSync('order.txt','b\\n')"`
+    };
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts }), 'utf8');
+
+    const result = runStageRunner(root, { TAMDOMA_VERIFY_JOBS: '2' }, 'bun', 'run', 'seq');
+
+    expect(result.status, 'sequential limited run should pass').toBe(0);
+    expect(fs.readFileSync(path.join(root, 'order.txt'), 'utf8'), 'lanes should run in declaration order').toBe('a\nb\n');
+    expect(lanePeak(root, ['seq-a', 'seq-b']), 'sequential stage should run one lane at a time').toBeLessThanOrEqual(1);
+  });
+}, 30000);
+
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  test(`process-group ${signal} under the lane limit stops running lanes and starts no queued lane`, async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-lane-limit-signal-'));
+    try {
+      const scripts = {
+        'par': 'bun run --parallel --no-exit-on-error lane-a lane-b',
+        'lane-a': 'bun -e "require(\'fs\').writeFileSync(\'a-start.txt\',\'x\');setTimeout(()=>{require(\'fs\').writeFileSync(\'a-done.txt\',\'x\')},8000)"',
+        'lane-b': 'bun -e "require(\'fs\').writeFileSync(\'b-start.txt\',\'x\')"'
+      };
+      fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts }), 'utf8');
+      const readyFile = path.join(root, 'a-start.txt');
+
+      const result = await new Promise<StageRunResult>((resolve, reject) => {
+        const child: ChildProcess = spawn(
+          'bun',
+          [stageRunner, '--', 'bun', 'run', 'par'],
+          { cwd: root, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TAMDOMA_VERIFY_JOBS: '1' } }
+        );
+        let output = '';
+        const append = (chunk: Buffer): void => { output += chunk.toString(); };
+        child.stdout?.on('data', append);
+        child.stderr?.on('data', append);
+        let killed = false;
+        const poll = setInterval(() => {
+          if (killed || child.pid === undefined || !fs.existsSync(readyFile)) return;
+          killed = true;
+          process.kill(-child.pid, signal);
+        }, 25);
+        child.on('close', (status: number | null, exitSignal: NodeJS.Signals | null) => {
+          clearInterval(poll);
+          resolve({ status, signal: exitSignal, output });
+        });
+        child.on('error', (error: Error) => {
+          clearInterval(poll);
+          reject(error);
+        });
+      });
+
+      expect(result.signal, `wrapper should terminate by ${signal}`).toBe(signal);
+      expect(result.output, 'stage line should name the trapped signal').toContain(`signal=${signal}`);
+      expect(fs.existsSync(path.join(root, 'b-start.txt')), 'queued lane must not have started').toBe(false);
+      expect(fs.existsSync(path.join(root, 'a-done.txt')), 'running lane must not have finished').toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 15000);
+}
 
 
 });

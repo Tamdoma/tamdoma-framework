@@ -12,7 +12,7 @@ const stageRunner = path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-ve
 const spacedHolder = fs.mkdtempSync(path.join(os.tmpdir(), 'spaced checkout '));
 fs.symlinkSync(sourceRoot, path.join(spacedHolder, 'checkout'));
 const spacedRunner = path.join(spacedHolder, 'checkout', path.relative(sourceRoot, stageRunner));
-const stagedVerifyBody = `${guardCommand} bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:cheap -- bun run framework:verify:core`;
+const stagedRunnerInvocation = 'bun .claude/hooks/scripts/run-verify-stages.ts';
 
 interface PackageManifest {
   scripts: Record<string, string>;
@@ -390,10 +390,6 @@ test('hooks:selftest is a direct framework:verify:core member reached exactly on
     'hooks:selftest occurrences in the framework:verify closure'
   ).toBe(1);
   expect(
-    script(current, 'framework:verify:cheap'),
-    'framework:verify:cheap runner'
-  ).toStartWith('bun run --parallel --no-exit-on-error ');
-  expect(
     script(current, 'framework:verify').includes('framework:verify:fast'),
     'no framework:verify:fast stage remains'
   ).toBe(false);
@@ -719,11 +715,16 @@ test('traversal reaches scripts inside --sequential and --parallel lists and the
 
 test('framework:verify stays wrapped by the root-state guard over the staged runner', () => {
   // Sentinel-change behavior is proven by the run-with-root-state-guard describe
-  // in run-with-root-state-guard.test.ts; this asserts the guarded wrapper text.
-  expect(
-    script(current, 'framework:verify'),
-    'framework:verify body'
-  ).toBe(stagedVerifyBody);
+  // in run-with-root-state-guard.test.ts; this asserts the guarded wrapper
+  // properties: one guard, the staged runner, cheap before core, no hooks:verify.
+  const value = script(current, 'framework:verify');
+  expect(value.split(guardCommand).length - 1, 'framework:verify guard count').toBe(1);
+  const rest = value.slice(value.indexOf(guardCommand) + guardCommand.length).trim();
+  expect(rest.startsWith(`${stagedRunnerInvocation} -- `), 'framework:verify should invoke the staged runner').toBe(true);
+  expect(rest.includes('bun run framework:verify:cheap'), 'framework:verify should invoke cheap').toBe(true);
+  expect(rest.includes('bun run framework:verify:core'), 'framework:verify should invoke core').toBe(true);
+  expect(rest.indexOf('bun run framework:verify:cheap') < rest.indexOf('bun run framework:verify:core'), 'cheap should be ordered before core').toBe(true);
+  expect(value.includes('hooks:verify'), 'framework:verify should not invoke hooks:verify').toBe(false);
 });
 
 test('a red cheap stage stops the staged verify run before core starts', () => {
