@@ -139,6 +139,17 @@ for (const route of sourceRoutes) {
   });
 }
 
+test('real gate list runs no verification gates on the rebuild route', (): void => {
+  // #676: the rebuild route runs the project build with no dev-build-astro
+  // verification gate bound. The production file stays the contract: a gate
+  // adding 'rebuild' to its routes list fails both assertions below.
+  const bound = gates.filter((gate: Gate): boolean => gate.enabled !== false && gate.blocking
+    && Array.isArray(gate.routes) && gate.routes.includes('rebuild'));
+  expect(bound.map((gate: Gate): string => gate.id), `gates bound to rebuild: ${JSON.stringify(bound.map((gate: Gate): string => gate.id))}`).toEqual([]);
+  runCompletion('rebuild-route', 'direct', 'rebuild');
+  expect(runOrder()).toEqual([]);
+});
+
 test('split phase and resumed redispatch run the same full enabled set', (): void => {
   writeBlueprintState('page-assembly-finalize');
   runCompletion('split-build', 'blueprint', 'page-assembly-finalize');

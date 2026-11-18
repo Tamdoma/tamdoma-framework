@@ -235,10 +235,9 @@ context_loading:
       phases/page-assembly: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md, libraries/prohibitions.md, ../_shared/libraries/html-artifact-fidelity.md] }
       phases/plugin-dependency-setup: { libraries: [libraries/tailwind-integration.md] }
       phases/post-build-gate: { libraries: [libraries/content-separation-patterns.md, libraries/csp-security-guide.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/performance-checklist.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md] }
-      phases/pre-page-gate:
-        libraries: []
-      phases/setup:
-        libraries: []
+      phases/pre-page-gate: { libraries: [] }
+      phases/rebuild: { libraries: [] }
+      phases/setup: { libraries: [] }
       phases/site-media-map:
         libraries: []
       phases/site-media-publish:
@@ -340,6 +339,7 @@ routes:
   site-annotations:
     - targeted/apply-site-annotations
   analytics: [analytics/consent-lifecycle, analytics/gtm, analytics/ga4-direct, analytics/apply-config]
+  rebuild: [phases/rebuild]
   build-verify: [phases/build-verify, phases/post-build-gate]
 ---
 
@@ -399,6 +399,7 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 | `phases/plugin-dependency-setup` | Install and register catalogued Tailwind plugins required by component-map class prefixes before page assembly. | The local plan needs plugin-dependent utility classes resolved before page assembly. | yes | output_path, project_name, component_map, matched_template_classes | affected_files |
 | `phases/post-build-gate` | Post-execution verification gate. Runs architecture, data-granularity, content-safety, composition-compliance, and completeness checks before the skill reports completion; also carries hook-enforced gate docs and the gate failure-recovery table. | The local plan needs the phases/post-build-gate phase. | yes | output_path, project_name, mockup_path, chosen_variant_path, component_library_path, composition_maps_path, media_manifest_path, team_data_path, analytics_config_path | see subroutine outputs |
 | `phases/pre-page-gate` | Pre-page assembly checkpoint gate. Blocks page assembly until data files, section components, and composition consumption checks pass. | The local plan needs the phases/pre-page-gate phase. | yes | mockup_path, chosen_variant_path, composition_maps_path, output_path | see subroutine outputs |
+| `phases/rebuild` | Run the production build of an existing Astro project and record the result; carries no verification gates. | A redirect-only rebuild or another dispatch needs the project rebuilt with project_path alone. | yes | project_path | build_report, dist_root |
 | `phases/setup` | Create the Astro project structure manually (no interactive wizards): src/ folders, config, package.json from the pinned template, env files, and kit pattern files copied byte-unchanged. | The local plan needs the phases/setup phase. | yes | output_path, project_name, site_url, offer_slug | see subroutine outputs |
 | `phases/site-media-map` | Compute site-media-map.json: the planned /media/ destination for every media source identity, before component conversion consumes URLs. | The local plan needs the phases/site-media-map phase. | yes | output_path, bundle_path, composition_maps_path, design_system_path, offer_slug, site_media_map_path | site_media_map_path |
 | `phases/site-media-publish` | Publish planned media: hash-verify sources, copy owned destinations under public/media/, rewrite data-file identities to mapped urls, sweep owned destinations. | The local plan needs the phases/site-media-publish phase. | yes | output_path, bundle_path, composition_maps_path, design_system_path, offer_slug, site_media_map_path, data_files_path | published_files, rewritten |

@@ -466,6 +466,18 @@ test('production extension registry and blueprint attach points verify cleanly',
   expect(findings.length === 0, `production extension verify findings:${findings.map((finding) => `\n  - ${renderFinding(finding)}`).join('')}`).toBe(true);
 });
 
+test('production redirect-continuity dispatches redirect-rebuild to the rebuild route with project_path only', () => {
+  // #676: the extension phase every attaching blueprint inserts resolves to
+  // dev-build-astro route rebuild carrying project_path as its only input.
+  const extension = readExtensionRegistry(process.cwd()).extensions.find((candidate) => candidate.id === 'redirect-continuity');
+  expect(extension, 'expected redirect-continuity in the registry').toBeDefined();
+  const phase = extension!.manifest.phases.find((candidate) => candidate.name === 'redirect-rebuild');
+  expect(phase, 'expected redirect-rebuild in the manifest').toBeDefined();
+  expect(phase!.skill).toBe('dev-build-astro');
+  expect(phase!.route).toBe('rebuild');
+  expect(Object.keys(phase!.inputs ?? {})).toEqual(['project_path']);
+});
+
 function validManifestYaml(id: string): string {
   return [
     `id: ${id}`,
