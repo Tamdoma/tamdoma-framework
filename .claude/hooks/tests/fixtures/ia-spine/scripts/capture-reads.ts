@@ -90,10 +90,6 @@ const RUN_FILES: readonly string[] = ['reads-plan.yaml', 'reads', 'report.yaml']
 const READ_TIMEOUT_MS = 7_200_000;
 const SCRIPT_REL = '.claude/hooks/tests/fixtures/ia-spine/scripts/capture-reads.ts';
 
-// The consumer's fixture tree and replay test are removed so the session
-// never reads the recordings it is producing (lesson 206).
-const STRIP_RELS: readonly string[] = ['.claude/hooks/tests/fixtures/ia-spine', '.claude/hooks/tests/ia-spine.test.ts'];
-
 type ToolUse = { type: string; id?: string; name?: string; input?: { actions?: { name: string }[] } };
 type ChildLine = { message?: { content?: ToolUse[] | string } };
 
@@ -275,7 +271,6 @@ function writeRecording(consumer: ReplayConsumer, runDir: string, name: CaseName
 
 /** Runs one session into `runDir`; returns true when the run folder still holds stop.yaml (CAPTCHA). */
 async function capture(consumer: ReplayConsumer, runDir: string, name: CaseName, resume: string | null, deps: CaptureStageDeps): Promise<boolean> {
-  for (const rel of STRIP_RELS) fs.rmSync(path.join(consumer.root, rel), { recursive: true, force: true });
   fs.rmSync(runDir, { recursive: true, force: true });
   const target: CaptureTarget = { workspace: WORKSPACE, blueprint: CASES[name].blueprint };
   const spec = stageSpec(name, resume);

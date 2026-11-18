@@ -114,6 +114,10 @@ function sandboxGuard(root: string, sharedParent: string): string {
   const consumer: string = fs.readFileSync(path.join(sourceRoot, '.claude/workflow/scripts/lib/context-acceptance-consumer.ts'), 'utf8')
     .replace(/export const CONSUMER_ROOT = .*;/, 'export const CONSUMER_ROOT = ' + JSON.stringify(path.join(sharedParent, 'consumer')) + ';');
   fs.writeFileSync(path.join(dir, 'consumer.ts'), consumer);
+  fs.copyFileSync(
+    path.join(sourceRoot, '.claude/workflow/scripts/lib/consumer-exclusions.ts'),
+    path.join(dir, 'consumer-exclusions.ts')
+  );
   const guard: string = fs.readFileSync(guardScript, 'utf8')
     .replace("'../infrastructure/paths'", JSON.stringify(path.join(sourceRoot, '.claude/hooks/infrastructure/paths')))
     .replace("'../../workflow/scripts/lib/context-acceptance-consumer'", "'./consumer'")
@@ -391,6 +395,10 @@ test('destructive child fails both guarded public package entry points', () => {
     fs.copyFileSync(
       path.join(sourceRoot, '.claude', 'workflow', 'scripts', 'lib', 'context-acceptance-consumer.ts'),
       path.join(consumerLibDir, 'context-acceptance-consumer.ts')
+    );
+    fs.copyFileSync(
+      path.join(sourceRoot, '.claude', 'workflow', 'scripts', 'lib', 'consumer-exclusions.ts'),
+      path.join(consumerLibDir, 'consumer-exclusions.ts')
     );
     const copiedConsumer: string = path.join(consumerLibDir, 'context-acceptance-consumer.ts');
     fs.writeFileSync(copiedConsumer, fs.readFileSync(copiedConsumer, 'utf8')

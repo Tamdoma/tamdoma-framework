@@ -25,7 +25,7 @@ afterAll((): void => fs.rmSync(scratch, { recursive: true, force: true }));
 
 function driverFunction(file: string, name: string): string {
   const source: string = fs.readFileSync(path.join(root, file), 'utf8');
-  const match: RegExpMatchArray | null = source.match(new RegExp('^(?:async )?function ' + name + '\\([\\s\\S]*?^}', 'm'));
+  const match: RegExpMatchArray | null = source.match(new RegExp('^(?:export )?(?:async )?function ' + name + '\\([\\s\\S]*?^}', 'm'));
   if (match === null) throw new SyntaxError('Missing driver function ' + name + ' in ' + file);
   return match[0];
 }
@@ -83,7 +83,7 @@ test('successful composition capture reports evidence that survives disposal', (
     'const spawnSync = () => ({ stdout: "fixture-version" }), execFileSync = () => "fixture-revision";',
     'async function buildConsumer() { return { dispose() { fs.rmSync(CONSUMER, { recursive: true }); } }; }',
     'async function runSession() { const file = path.join(CONSUMER, SPINE_TMP, "out-composer/templates/service.json"); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify({ template: "service" })); }',
-    ...['fail', 'writeJson', 'copyFile', 'copyDir', 'stage2'].map((name: string): string => driverFunction(source, name)),
+    ...['fail', 'writeJson', 'copyFile', 'copyDir', 'seedFamilyConsumer', 'stage2'].map((name: string): string => driverFunction(source, name)),
     'await stage2();',
   ].join('\n'));
   const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([process.execPath, runner], { stdout: 'pipe', stderr: 'pipe' });

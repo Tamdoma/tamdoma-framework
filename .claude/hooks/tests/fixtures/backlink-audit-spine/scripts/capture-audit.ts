@@ -189,13 +189,14 @@ interface TechPackSeed {
 // Materialize the slice-host technical pack inside the consumer via the
 // one-shot writer committed under this fixture dir (plan D9 second note):
 // the recorded Robert export host-rewritten to fixture-heating.test and run
-// through the real build-page-inventory.ts mapper. Runs the consumer's own
-// copy so the pack proves the committed scripts.
-function seedTechPack(consumer: ReplayConsumer): TechPackSeed {
+// through the real build-page-inventory.ts mapper. The consumer's fixture
+// tree is excluded, so the driver-side copy runs; it is the same committed
+// file, so the pack still proves the same committed bytes.
+export function seedTechPack(consumer: ReplayConsumer): TechPackSeed {
   const build = spawnSync(
     "bun",
     [
-      path.join(consumer.root, ".claude", "hooks", "tests", "fixtures", "backlink-audit-spine", "scripts", "build-slice-technical-pack.ts"),
+      path.join(ROOT, ".claude", "hooks", "tests", "fixtures", "backlink-audit-spine", "scripts", "build-slice-technical-pack.ts"),
       consumer.root,
     ],
     { cwd: consumer.root, env: scriptEnv(consumer), encoding: "utf8" },
@@ -761,4 +762,4 @@ async function main(): Promise<void> {
   }
 }
 
-await main();
+if (import.meta.main) await main();

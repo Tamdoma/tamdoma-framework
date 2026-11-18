@@ -81,7 +81,6 @@ import {
   readTranscript,
   record,
   recordSession,
-  REPLAY_TEST_RELS,
   restore,
   ROOT,
   runBun,
@@ -278,7 +277,6 @@ function seedEcommerce(consumer: string, options: EcomOptions): void {
 }
 
 function seedConsumer(consumer: string, caseName: CaseName, options: EcomOptions = NO_ECOM_OPTIONS): void {
-  for (const rel of REPLAY_TEST_RELS) fs.rmSync(path.join(consumer, rel), { recursive: true, force: true });
   if (caseName === 'ecommerce') {
     if (options.pageVariant !== null && !fs.existsSync(path.join(ECOMMERCE_ROOT, 'pages', options.pageVariant))) {
       fail('no page variant at ' + path.relative(ROOT, path.join(ECOMMERCE_ROOT, 'pages', options.pageVariant)));

@@ -138,17 +138,6 @@ const WIREFRAME_REL = WS_REL + '/user/' + PROJECT + '/wireframe.md';
 const CONVERSION_MD = `# Conversion goal\n\n- cta_goal: form submit (name, restaurant, POS system, email).\n- commitment: Low. The review is free and the form is the only ask.\n- friction: the owner hands over one month of books to a stranger; the page must make the free review feel safe before the form.\n`;
 const RESEARCH_REL = BUSINESS_REL + '/voc/research.md';
 const RESEARCH_SKILL = 'write-research-voc';
-const REPLAY_TEST_RELS: readonly string[] = [
-  '.claude/hooks/tests/client-voice-spine.test.ts',
-  '.claude/hooks/tests/website-writer-voice.test.ts',
-  '.claude/hooks/tests/website-writer-context.test.ts',
-  '.claude/hooks/tests/research-voc-context.test.ts',
-  '.claude/hooks/tests/voc-research-check.test.ts',
-  '.claude/hooks/tests/landing-writer-voice.test.ts',
-  '.claude/hooks/tests/landing-writer-context.test.ts',
-  '.claude/hooks/tests/fixtures/client-voice-spine',
-];
-
 interface SessionStageOutcome {
   kind: 'session';
   label: string;
@@ -264,7 +253,6 @@ function stageSpecs(caseName: CaseName): StageSpec[] {
 // ---------------------------------------------------------------------------
 
 function seedConsumer(consumer: string): void {
-  for (const rel of REPLAY_TEST_RELS) fs.rmSync(path.join(consumer, rel), { recursive: true, force: true });
   writeSpecRoots(consumer, TARGET);
 }
 

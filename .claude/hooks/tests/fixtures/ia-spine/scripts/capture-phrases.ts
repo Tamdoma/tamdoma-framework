@@ -84,10 +84,6 @@ const RUN_FILES: readonly string[] = ['plan.yaml', 'candidates.yaml', 'groups.ya
 const ANSWER_FILE = /^(keyword-ideas|search-volume|manifest)-.*\.json$/;
 const CREDENTIAL_ENV: readonly string[] = ['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'];
 
-// The consumer's fixture tree and replay test are removed so the session
-// never reads the recorded answers it is producing.
-const STRIP_RELS: readonly string[] = ['.claude/hooks/tests/fixtures/ia-spine', '.claude/hooks/tests/ia-spine.test.ts'];
-
 interface ManifestTotals {
   totals: { spent: number };
   tasks: { attempts: unknown[] }[];
@@ -161,7 +157,6 @@ async function saveLists(consumer: string): Promise<void> {
 }
 
 async function seedConsumer(consumer: string, name: CaseName): Promise<void> {
-  for (const rel of STRIP_RELS) fs.rmSync(path.join(consumer, rel), { recursive: true, force: true });
   await saveLists(consumer);
   const answers = path.join(consumer, ANSWERS_REL);
   fs.mkdirSync(answers, { recursive: true });

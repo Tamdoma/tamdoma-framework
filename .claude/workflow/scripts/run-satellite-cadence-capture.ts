@@ -118,30 +118,6 @@ export const LOCAL_BOUNDARY = 'network-human-gate';
 export const SESSION_ROLES = ['setup', 'cadence', 'update'] as const;
 export type SessionRole = (typeof SESSION_ROLES)[number];
 
-// Trial machinery the sessions must not see (live-replay's list) plus the
-// two replay drivers and this capture itself. Deleted inside the consumer;
-// the snapshot fixture is restored from the driver's own checkout, not the
-// consumer's copy.
-export const CAPTURE_MACHINERY: readonly string[] = [
-  '.claude/workflow/scripts/lib/satellite-trial.ts',
-  '.claude/workflow/scripts/lib/satellite-trial-ledger.ts',
-  '.claude/workflow/scripts/lib/satellite-trial-cases.ts',
-  '.claude/workflow/scripts/trial-segment-guard.ts',
-  '.claude/workflow/scripts/fixtures/pilot-trials',
-  '.claude/workflow/scripts/fixtures/satellite-update-replay',
-  '.claude/workflow/scripts/run-satellite-live-replay.ts',
-  '.claude/workflow/scripts/check-satellite-live-replay.ts',
-  '.claude/workflow/scripts/run-satellite-update-replay.ts',
-  '.claude/workflow/scripts/run-satellite-update-replay.test.ts',
-  '.claude/workflow/scripts/run-satellite-cadence-capture.ts',
-  '.claude/workflow/scripts/run-satellite-cadence-capture.test.ts',
-  '.claude/hooks/tests/satellite-trial.test.ts',
-  '.claude/hooks/tests/satellite-trial-ledger.test.ts',
-  '.claude/hooks/tests/satellite-trial-cases.test.ts',
-  '.claude/hooks/tests/satellite-live-replay-batch-phase.test.ts',
-  '.claude/hooks/tests/check-satellite-live-replay.test.ts',
-];
-
 // ---------------------------------------------------------------------------
 // Pure/testable pieces
 // ---------------------------------------------------------------------------
@@ -615,9 +591,6 @@ function networkIdFromSnapshot(consumerRoot: string): string {
 }
 
 function stageMaterialize(ctx: CaptureCtx, plant: 'canned' | 'alias' | 'pool' | null): void {
-  for (const rel of CAPTURE_MACHINERY) {
-    fs.rmSync(path.join(ctx.consumer.root, rel), { recursive: true, force: true });
-  }
   for (const rel of (fs.readdirSync(ctx.consumer.root, { recursive: true }) as string[])
     .filter((entry) => path.basename(entry).startsWith('.env'))) {
     fs.rmSync(path.join(ctx.consumer.root, rel));

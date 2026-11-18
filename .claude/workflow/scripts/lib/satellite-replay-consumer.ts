@@ -2,8 +2,9 @@
  * satellite-replay-consumer — live-replay consumer builder (plan D1/D2/D3).
  *
  * createReplayConsumer refuses a dirty tree, materializes the named revision
- * (default HEAD) into <evidenceDir>/consumer via git archive, rewrites .claude SKILL.md
- * injectors to the consumer path (same rewrite as run-batch-lane-trace),
+ * (default HEAD) into <evidenceDir>/consumer via git archive minus
+ * CONSUMER_ARCHIVE_PATHSPECS (refusing a non-empty consumer/), rewrites
+ * .claude SKILL.md injectors to the consumer path (same rewrite as run-batch-lane-trace),
  * copies the fetch-trap preload in, and runs 'bun install --frozen-lockfile'.
  * The returned env carries no ANTHROPIC_API_KEY and no launcher-affecting
  * vars. BUN_OPTIONS is deliberately NOT part of env: the claude CLI is a
@@ -22,6 +23,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
+import { CONSUMER_ARCHIVE_PATHSPECS } from './consumer-exclusions';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
@@ -187,9 +189,14 @@ export async function createReplayConsumer(
   const revision = runGit(['rev-parse', '--verify', (options.revision ?? 'HEAD') + '^{commit}'], sourceRoot);
 
   const consumerRoot = path.join(evidenceDir, 'consumer');
+  // A non-empty destination is a stale or foreign tree: never extract over
+  // it — leftover bytes would silently blend into the fresh consumer.
+  if (fs.existsSync(consumerRoot) && fs.readdirSync(consumerRoot).length > 0) {
+    throw new Error('satellite-replay-consumer: refusing to build over non-empty ' + consumerRoot);
+  }
   fs.mkdirSync(consumerRoot, { recursive: true });
   const archivePath = path.join(evidenceDir, 'head.tar');
-  runGit(['archive', '-o', archivePath, revision], sourceRoot);
+  runGit(['archive', '-o', archivePath, revision, ...CONSUMER_ARCHIVE_PATHSPECS], sourceRoot);
   execFileSync('tar', ['-xf', archivePath, '-C', consumerRoot]);
   fs.rmSync(archivePath);
   runGit(['init', '-q'], consumerRoot);

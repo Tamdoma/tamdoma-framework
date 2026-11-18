@@ -106,14 +106,6 @@ const CASES: Record<CaseName, CaseInputs> = {
   },
 };
 
-// The consumer never holds the recordings or the tests replaying them (lesson 206); schema-spine records the same skill.
-const STRIP_RELS: readonly string[] = [
-  '.claude/hooks/tests/fixtures/ia-spine',
-  '.claude/hooks/tests/ia-spine.test.ts',
-  '.claude/hooks/tests/fixtures/schema-spine',
-  '.claude/hooks/tests/schema-spine.test.ts',
-];
-
 const wireframesRel = (name: CaseName): string => WS_REL + '/deliverables/architecture/wireframes/' + name;
 const deliverableRel = (name: CaseName): string => WS_REL + '/deliverables/testing/seo-planning/' + name;
 const logRel = (name: CaseName): string => WS_REL + '/logs/testing/' + SKILL + '/' + today() + '-' + name + '-seo-planning.md';
@@ -155,7 +147,6 @@ function stageSpec(name: CaseName): StageSpec {
 
 async function capture(consumer: ReplayConsumer, name: CaseName, deps: CaptureStageDeps): Promise<{ spec: StageSpec; session: StageSession; steps: Step[] }> {
   const root = consumer.root;
-  for (const rel of STRIP_RELS) fs.rmSync(path.join(root, rel), { recursive: true, force: true });
   fs.mkdirSync(path.join(root, deliverableRel(name)), { recursive: true });
   const spec = stageSpec(name);
   const target: CaptureTarget = { workspace: WORKSPACE, blueprint: CASES[name].blueprint, parent: PARENT };

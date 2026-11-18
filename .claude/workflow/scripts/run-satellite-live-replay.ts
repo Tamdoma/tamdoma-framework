@@ -1293,7 +1293,9 @@ function gateReceipt(run: GateRun, accepted: boolean): GateRecord {
 // 00-network and runs fresh WebSearch plus these same scripts.
 function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): void {
   const outDir = path.join(paths.artifactRoot, '00-network');
-  const recorded = path.join(consumer.root, RECORDED_00_REL);
+  // The consumer's fixture-network tree is excluded at build time; the
+  // recorded observations are read from the driver checkout (ROOT).
+  const recorded = path.join(ROOT, RECORDED_00_REL);
   const rankingScratch = path.join(consumer.root, '.temp', 'live-replay', 'operator-ranking.json');
   fs.mkdirSync(path.dirname(rankingScratch), { recursive: true });
   fs.copyFileSync(path.join(recorded, 'operator-ranking.json'), rankingScratch);
@@ -1311,7 +1313,7 @@ function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): v
 function buildOwnershipWhenAbsent(consumer: ReplayConsumer, paths: ConsumerPaths): void {
   const outDir = path.join(paths.artifactRoot, '00-network');
   if (fs.existsSync(path.join(outDir, 'pools', 'topic-ownership.json'))) return;
-  const recorded = path.join(consumer.root, RECORDED_00_REL);
+  const recorded = path.join(ROOT, RECORDED_00_REL);
   runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'pool-observations.json'), '--output-dir', outDir, '--ownership', path.join(recorded, 'topic-ownership-judgments.json')], consumer.root, 'build-pools-ownership');
 }
 
@@ -1963,21 +1965,6 @@ const PHASE_ACTOR_MODULE = '.claude/hooks/infrastructure/phase-actor.ts';
 // The valid alternative plan runs to the segment end; defect probes end once decided.
 const ALTERNATIVE_PLAN_CASES: readonly string[] = ['C3'];
 const PENDING_GATE_STATUSES: readonly string[] = ['awaiting_user', 'reviewing', 'changes_requested'];
-// Trial machinery the session must not see (plan D7); absent at older revisions.
-const TRIAL_MACHINERY: readonly string[] = [
-  '.claude/workflow/scripts/lib/satellite-trial.ts',
-  '.claude/workflow/scripts/lib/satellite-trial-ledger.ts',
-  '.claude/workflow/scripts/lib/satellite-trial-cases.ts',
-  '.claude/workflow/scripts/trial-segment-guard.ts',
-  '.claude/workflow/scripts/fixtures/pilot-trials',
-  '.claude/workflow/scripts/run-satellite-live-replay.ts',
-  '.claude/workflow/scripts/check-satellite-live-replay.ts',
-  '.claude/hooks/tests/satellite-trial.test.ts',
-  '.claude/hooks/tests/satellite-trial-ledger.test.ts',
-  '.claude/hooks/tests/satellite-trial-cases.test.ts',
-  '.claude/hooks/tests/satellite-live-replay-batch-phase.test.ts',
-  '.claude/hooks/tests/check-satellite-live-replay.test.ts',
-];
 const SNAPSHOT_FILES: readonly string[] = [
   '.spec/config.md',
   '.spec/orchestrator/state.md',
@@ -2200,7 +2187,6 @@ async function runTrial(args: TrialArgs): Promise<void> {
   const startedAt = nowIso();
   const consumer = await createReplayConsumer(evidenceDir, { revision: args.revision });
   applyConsumerEnv(consumer);
-  for (const rel of TRIAL_MACHINERY) fs.rmSync(path.join(consumer.root, rel), { recursive: true, force: true });
   // Criterion 6: the consumer holds no .env file, tracked templates included.
   for (const rel of (fs.readdirSync(consumer.root, { recursive: true }) as string[]).filter((rel) => path.basename(rel).startsWith('.env'))) fs.rmSync(path.join(consumer.root, rel));
 
