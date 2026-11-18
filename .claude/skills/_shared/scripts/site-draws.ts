@@ -19,9 +19,13 @@
 //
 // Update mode (an open update cycle in the ledger): non-affected sites are
 // peers whose recorded persona cell, sitemap record ids and contact pair
-// feed the same blacklists. A missing peer file returns status 'uncertified'
-// naming the missing input and computes nothing. A fresh network is always
-// certified.
+// feed the same blacklists. An affected site whose current snapshot holds
+// 03-ia/sitemap.json is covered: its drawn pages are the snapshot's pages
+// minus the slugs its emitted cycle ideas re-append, its record ids and QA
+// identities are reserved before any fresh draw, and generateSitemap never
+// runs for it. Every other affected site draws fresh. A missing peer file
+// returns status 'uncertified' naming the missing input and computes
+// nothing. A fresh network is always certified.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -892,6 +896,10 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     }
   }
   const recordedSitemapPaths: Map<string, string> = new Map<string, string>();
+  // snapshot-page-reuse: a snapshot-covered affected site (snapshot sitemap
+  // present) reuses its recorded drawn pages, so its record ids and QA
+  // identities are reserved before any draw, whatever its config position.
+  const coveredSiteIds = new Set<string>();
   if (updateMode) {
     for (const siteId of affected) {
       const current = snapshotBySiteId.get(siteId) ?? null;
@@ -902,9 +910,18 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         : existsSync(artifactPath) ? artifactPath : null;
       if (recordedPath === null) continue;
       recordedSitemapPaths.set(siteId, recordedPath);
-      const recordedGeo = loadSitemap(recordedPath).geography;
-      for (const page of loadSitemap(recordedPath).pages) {
-        if (URL_SLUG_POOL_KINDS.has(page.page_kind) || page.page_kind === 'service_city') holdSlug(holdKey(page, recordedGeo), page.slug);
+      const recorded = loadSitemap(recordedPath);
+      for (const page of recorded.pages) {
+        if (URL_SLUG_POOL_KINDS.has(page.page_kind) || page.page_kind === 'service_city') holdSlug(holdKey(page, recorded.geography), page.slug);
+      }
+      if (recordedPath === snapshotPath) {
+        coveredSiteIds.add(siteId);
+        for (const page of recorded.pages) {
+          if (page.record_id !== undefined) excludedRecordIds.add(page.record_id);
+          if (page.page_kind === 'question_detail') excludedQaQuestionSlugs.add(page.slug);
+          if (page.page_kind === 'topic_cluster' && page.topic_slug !== undefined) excludedQaTopicSlugs.add(page.topic_slug);
+          if (page.page_kind === 'geo_cluster' && page.geo_scope !== undefined) excludedQaGeoScopeSlugs.add(slugify(page.geo_scope));
+        }
       }
     }
   }
@@ -1113,12 +1130,27 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       nameReason = titleRefusal.code + ': ' + titleRefusal.detail;
       reservedNames.push({ name: allocation.name, site_id: siteId });
     }
+    // A covered site reuses its snapshot's drawn pages minus the ones its
+    // emitted cycle ideas re-append; the pool draw below never runs for it.
+    const covered = coveredSiteIds.has(siteId);
     // A site missing a pool path fails its draw on that path, never on ownership.
-    const ownedStock = independentFailures.length > 0 ? undefined : siteOwnership(siteId);
+    const ownedStock = covered || independentFailures.length > 0 ? undefined : siteOwnership(siteId);
     let drawnSitemap: Sitemap;
     try {
-      const contactSlug = recordedSitemap?.pages.find((page) => page.page_kind === 'contact')?.slug ?? 'contact';
-      drawnSitemap = generateSitemap({
+      if (covered && recordedSitemap !== null) {
+        // The emitted set is taken before this site's open-cycle decisions:
+        // every slug a decision can add (a replayed or newly planned slug)
+        // either is already emitted or never names a recorded page, so the
+        // pre-decision filter drops the same pages the post-decision one
+        // would.
+        const preEmittedSlugs = new Set(
+          emittedIdeas(simLedger as NetworkLedger, siteId)
+            .map((entry) => entry.planned_slug as string)
+        );
+        drawnSitemap = { ...recordedSitemap, pages: recordedSitemap.pages.filter((page) => !preEmittedSlugs.has(page.slug)) };
+      } else {
+        const contactSlug = recordedSitemap?.pages.find((page) => page.page_kind === 'contact')?.slug ?? 'contact';
+        drawnSitemap = generateSitemap({
         site_type: site.site_type,
         niche: config.client.industry,
         geography: geo,
@@ -1162,6 +1194,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         contact_slug: contactSlug,
         contact_pair: contactPair
       });
+      }
     } catch (error) {
       const err = error as Error;
       const details = (error as Partial<SitemapGenerationError>).details as Record<string, unknown> | undefined;
