@@ -148,16 +148,17 @@ let trappedSignal: NodeJS.Signals | null = null;
 
 function onTerm(): void {
   trappedSignal = 'SIGTERM';
+  for (const child of runningChildren) child.kill('SIGTERM');
 }
 function onInt(): void {
   trappedSignal = 'SIGINT';
+  for (const child of runningChildren) child.kill('SIGINT');
 }
 
 process.on('SIGTERM', onTerm);
 process.on('SIGINT', onInt);
 
-// Runs one stage's lanes under the limit. Signals reach the lane children
-// through the shared process group, so the runner only stops launching.
+// Runs one stage's lanes under the limit, stopping queued launches on signals.
 async function runStageLanes(plan: LanePlan): Promise<StageOutcome> {
   const outcomes = new Map<string, StageOutcome>();
   const pending: Promise<StageOutcome>[] = [];
