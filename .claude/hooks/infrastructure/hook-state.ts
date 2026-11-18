@@ -75,6 +75,7 @@ export {
   matchCreateOnlyBusinessOutput,
   claimCreateOnlyBusinessOutput,
   businessReadDecision,
+  declaredOutputWindowKeysForPath,
   listDeclaredOutputWindowHandoffPaths,
   bindDispatchAgent,
   bindDispatchAgentInState,
