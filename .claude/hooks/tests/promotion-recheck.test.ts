@@ -107,19 +107,23 @@ function seedDispatchRecord(root: string, overrides: Record<string, unknown> = {
   seedLease(root, 'recheck-session');
 }
 
-function buildFixture(options: { rel?: string; tokenFile?: string } = {}): Fixture {
-  const rel = options.rel ?? '';
-  const tokenFile = options.tokenFile ?? 'tokens.yaml';
-  const deliverableDir = rel === '' ? LOCAL_ROOT : `${LOCAL_ROOT}/${rel}`;
-  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'promotion-recheck-'));
-  created.push(root);
-  const env = {
+function fixtureEnv(root: string): NodeJS.ProcessEnv {
+  return {
     ...process.env,
     CLAUDE_PROJECT_DIR: root,
     TAMDOMA_TEST_MODE: 'true',
     // The test preload binds a throwaway .spec; children must see this root's.
     TAMDOMA_TEST_SPEC_ROOT: path.join(root, '.spec')
   };
+}
+
+function buildFixture(options: { rel?: string; tokenFile?: string } = {}): Fixture {
+  const rel = options.rel ?? '';
+  const tokenFile = options.tokenFile ?? 'tokens.yaml';
+  const deliverableDir = rel === '' ? LOCAL_ROOT : `${LOCAL_ROOT}/${rel}`;
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'promotion-recheck-'));
+  created.push(root);
+  const env = fixtureEnv(root);
 
   spawnSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root, stdio: 'ignore' });
@@ -934,4 +938,226 @@ test('a promotion refusal over a present record file names no archive command', 
     expect(output, `${entry.name}: refusal names no archive command`).not.toContain('archive-unrecorded-shared-root');
     expect(f.phase(), `${entry.name}: phase unchanged`).toBe('promote');
   }
+});
+
+// ── accepted-residue-close: an accepted coverage residue closes through recheck ──
+//
+// A PARTIAL log whose coverage residue the operator accepted is excused by the
+// completer, so the recheck script runs the skipped gates, promotes the shared
+// output, commits the step and advances the walk; the PARTIAL log is evidence,
+// never rewritten. Unaccepted or stale residue, a failed result, a missing
+// required artifact and a gate failing during the recheck all keep blocking.
+
+const ACCEPT_SCRIPT = path.join('.claude', 'workflow', 'scripts', 'record-residue-acceptance.ts');
+const GATE_FAIL_SCRIPT = ['process.exit(1);', ''].join('\n');
+const GATE_PASS_SCRIPT = ['process.exit(0);', ''].join('\n');
+
+function residueLog(obligations: string[]): string {
+  const lines = [
+    '---',
+    `skill: ${SKILL}`,
+    'result: PARTIAL',
+    'coverage:',
+    '  residue:',
+    ...obligations.map((obligation) => `    - ${obligation}`),
+    'units: []',
+    'inventory: []',
+    'local_plans: []',
+    'status: partial',
+    '---',
+    ''
+  ];
+  return lines.join('\n');
+}
+
+function failedLog(): string {
+  return [
+    '---',
+    `skill: ${SKILL}`,
+    'result: FAILED',
+    'coverage: complete',
+    'units: []',
+    'inventory: []',
+    'local_plans: []',
+    'status: failed',
+    '---',
+    ''
+  ].join('\n');
+}
+
+function writeGate(f: Fixture, content: string = GATE_PASS_SCRIPT): void {
+  writeIn(f.root, `.claude/skills/${SKILL}/scripts/route-gate.ts`, content);
+  writeIn(f.root, `.claude/skills/${SKILL}/verification-gates.json`,
+    JSON.stringify({ gates: [{ id: 'route-gate', type: 'script', script: 'scripts/route-gate.ts', blocking: true }] }));
+}
+
+function runAccept(f: Fixture, args: string[]): { status: number; stdout: string; stderr: string } {
+  const run = spawnSync('bun', [path.join(SOURCE_ROOT, ACCEPT_SCRIPT), ...args], {
+    cwd: f.root, encoding: 'utf8', timeout: 15000, env: fixtureEnv(f.root)
+  });
+  return { status: run.status ?? -1, stdout: run.stdout ?? '', stderr: run.stderr ?? '' };
+}
+
+interface ReportProblem { problem_id: string; kind: string; obligation: string }
+
+function blockingProblems(f: Fixture): ReportProblem[] {
+  const report = runAccept(f, ['--print-report']);
+  expect(report.status, `--print-report exited ${report.status}: ${report.stderr}`).toBe(0);
+  return JSON.parse(report.stdout) as ReportProblem[];
+}
+
+// Records 'good enough' for the problems the keep predicate selects and
+// returns the parsed acceptance summary; the printed report itself is the
+// --report input, so every answer lands.
+function acceptProblems(f: Fixture, keep: (problem: ReportProblem) => boolean): Record<string, unknown> {
+  const problems = blockingProblems(f);
+  const accepted = problems.filter(keep);
+  const reportPath = path.join(f.root, 'report.json');
+  const answersPath = path.join(f.root, 'answers.txt');
+  fs.writeFileSync(reportPath, JSON.stringify(problems));
+  fs.writeFileSync(answersPath, accepted.map((problem) => `${problem.problem_id}: good enough`).join('\n') + '\n');
+  const accept = runAccept(f, ['--report', 'report.json', '--answers', 'answers.txt', '--operator', 'ivan']);
+  expect(accept.status, `acceptance exited ${accept.status}: ${accept.stderr}`).toBe(0);
+  return JSON.parse(accept.stdout) as Record<string, unknown>;
+}
+
+// Replays the command the acceptance printed: its relative script path is
+// rewritten to the source checkout, the flags pass through untouched.
+function runPrintedCommand(f: Fixture, command: string): ReturnType<typeof spawnSync> {
+  const tokens = command.trim().split(/\s+/);
+  expect(tokens[0], `printed command ${command}`).toBe('bun');
+  const script = tokens[1];
+  return spawnSync('bun', [path.join(SOURCE_ROOT, script), ...tokens.slice(2)], {
+    cwd: f.root, encoding: 'utf8', timeout: 15000, env: fixtureEnv(f.root)
+  });
+}
+
+function stateProblems(f: Fixture): Array<Record<string, unknown>> {
+  const state = JSON.parse(fs.readFileSync(stateFile(f.root), 'utf8')) as Record<string, any>;
+  return Object.values(state.triage_problems ?? {}) as Array<Record<string, unknown>>;
+}
+
+function bumpEnteredAt(f: Fixture, enteredAt: number): void {
+  const statePath = path.join(f.root, '.spec', 'workspaces', WORKSPACE, 'orchestrator', 'state.md');
+  const content = fs.readFileSync(statePath, 'utf8').replace(/phase_entered_at: \d+/, `phase_entered_at: ${enteredAt}`);
+  fs.writeFileSync(statePath, content, 'utf8');
+}
+
+test('the printed recheck command closes an accepted residue: gates run, the shared root is promoted, the phase advances and the PARTIAL log is unchanged', () => {
+  const f = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, residueLog(['C3 page speed collection (PAGESPEED_API_KEY missing)']));
+
+  const first = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const firstOut = `${first.stdout}\n${first.stderr}`;
+  expect(firstOut, 'first completion blocked on the residue log').toContain('LOG_RESIDUE');
+  expect(f.dispatchRecord()?.completion_outcome, 'blocked record targets the recheck').toBe('blocked');
+  expect(f.phase()).toBe('promote');
+  const skippedProblem = stateProblems(f).find((problem) => problem.kind === 'unknown');
+  expect(skippedProblem, 'the skipped gate was recorded as an unrun check').toBeDefined();
+  const logBefore = fs.readFileSync(path.join(f.root, LOG_PATH), 'utf8');
+
+  const summary = acceptProblems(f, (problem) => problem.kind === 'leftover');
+  const command = summary.recheck_command;
+  expect(command, 'acceptance prints the recheck command for this attempt').toBe(
+    `bun .claude/hooks/scripts/recheck-completion.ts --step promote --session recheck-session --window ${HANDOFF} --opened_at 2000`);
+
+  const filesBefore = f.gitLsFiles();
+  const statusBefore = f.gitStatus();
+  const result = runPrintedCommand(f, command as string);
+  expect(result.status, `printed recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  const out = `${result.stdout}\n${result.stderr}`;
+  expect(out).toContain("step 'promote' completed");
+
+  expect(f.phase(), 'phase advanced by the excused residue close').toBe('finish');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml')), 'shared deliverable promoted').toBe(true);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml')), 'promotion record written').toBe(true);
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'forwarding marker written').toBe(true);
+  expect(fs.readFileSync(path.join(f.root, LOG_PATH), 'utf8'), 'PARTIAL log unchanged').toBe(logBefore);
+  expect(f.gitStatus(), 'git status unchanged by the close').toBe(statusBefore);
+  expect(f.gitLsFiles(), 'git index unchanged by the close').toBe(filesBefore);
+  const skippedAfter = stateProblems(f).find((problem) => problem.kind === 'unknown'
+    && problem.location === `unknown:${SKILL}:route-gate:promote`);
+  expect(skippedAfter, 'the gate run cleared the unrun-check problem').toBeUndefined();
+});
+
+test('recheck keeps blocking while any residue obligation is unaccepted', () => {
+  const f = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, residueLog(['obligation-a', 'obligation-b']));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => problem.kind === 'leftover' && problem.obligation === 'obligation-a');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  expect(f.phase(), 'phase unchanged while an obligation stays open').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('recheck keeps blocking on a stale acceptance', () => {
+  const f = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, residueLog(['obligation-a']));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => problem.kind === 'leftover');
+  // The phase re-entered after the acceptance: the stamp no longer binds this
+  // entry, but the dispatch still opened strictly after the new entry time.
+  bumpEnteredAt(f, 1500);
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  expect(f.phase(), 'phase unchanged on a voided acceptance').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('recheck keeps blocking a failed result', () => {
+  const f = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, failedLog());
+
+  const first = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const firstOut = `${first.stdout}\n${first.stderr}`;
+  expect(firstOut, 'first completion blocked on the failed log').toContain('LOG_RESULT_FAILED');
+  acceptProblems(f, () => false);
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  const out = `${result.stdout}\n${result.stderr}`;
+  expect(out).toContain('LOG_RESULT_FAILED');
+  expect(f.phase(), 'phase unchanged on a failed result').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('recheck keeps blocking when a required artifact is missing', () => {
+  const f = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, residueLog(['obligation-a']));
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => problem.kind === 'leftover');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  const out = `${result.stdout}\n${result.stderr}`;
+  expect(out, 'the missing artifact blocks the excused close').toContain('tokens.yaml');
+  expect(f.phase(), 'phase unchanged on a missing required artifact').toBe('promote');
+});
+
+test('a gate failing during the recheck still blocks the close', () => {
+  const f = buildFixture();
+  writeGate(f, GATE_FAIL_SCRIPT);
+  writeIn(f.root, LOG_PATH, residueLog(['obligation-a']));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => problem.kind === 'leftover');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  const out = `${result.stdout}\n${result.stderr}`;
+  expect(out, 'the failing gate blocks despite the accepted residue').toContain('verification gate failed');
+  expect(f.phase(), 'phase unchanged on a failing gate').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
 });

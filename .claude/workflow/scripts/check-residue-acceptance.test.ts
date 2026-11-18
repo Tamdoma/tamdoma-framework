@@ -226,3 +226,56 @@ test('B-F3: re-entry blocks admission after the CLI removes an accepted finding'
   expect(JSON.parse(String(run.stdout))).toHaveLength(1);
   fs.unlinkSync(path.join(SPEC_ROOT, 'orchestrator', 'state.md'));
 });
+
+// ── accepted-residue-close: the printed recheck command (design D2) ──
+
+const RESIDUE_SKILL_DISPATCH = {
+  'h-residue.json': {
+    session_id: 'sess-residue',
+    skill: 'res-skill',
+    handoff_path: 'h-residue.json',
+    log_path: 'w/a.md',
+    window_key: 'h-residue.json',
+    opened_at: 42,
+    claimed_at: 43,
+    completed_at: 44
+  }
+};
+
+function seedResidueAttempt(): { problems: ReturnType<typeof buildTriageProblems> } {
+  const problems = buildTriageProblems({
+    leftovers: [
+      { location: 'w/a.md', obligation: 'pagespeed skipped', effect: 'e', evidence: 'log line', uncertainty: 'u', evidence_revision: 'rev-a' }
+    ],
+    gateFindings: [],
+    unrunChecks: [],
+    hardBreaks: []
+  }, { phase: 'build' });
+  problems[0].dispatch = 'h-residue.json';
+  seedState({ triage_problems: { [problems[0].problem_id]: problems[0] }, skill_dispatches: RESIDUE_SKILL_DISPATCH });
+  return { problems };
+}
+
+test('stdout stays one JSON document carrying recheck_command for the accepted attempt', () => {
+  const { problems } = seedResidueAttempt();
+  const report = writeFile('report.json', JSON.stringify(problems));
+  const answers = writeFile('answers.txt', `${problems[0].problem_id}: good enough\n`);
+  const run = runCli(['--report', report, '--answers', answers, '--operator', 'ivan', '--entered-at', '100']);
+  expect(run.status).toBe(0);
+  const summary = JSON.parse(run.stdout) as Record<string, unknown>;
+  expect(summary.recorded).toEqual([problems[0].problem_id]);
+  expect(summary.recheck_command).toBe(
+    'bun .claude/hooks/scripts/recheck-completion.ts --step build'
+    + ' --session sess-residue --window h-residue.json --opened_at 42');
+});
+
+test('recheck_command is null when no acceptance was recorded', () => {
+  const { problems, hard } = seedProblems();
+  const report = writeFile('report.json', JSON.stringify([...problems, hard]));
+  const answers = writeFile('answers.txt', `${hard.problem_id}: good enough\n`);
+  const run = runCli(['--report', report, '--answers', answers]);
+  expect(run.status).toBe(0);
+  const summary = JSON.parse(run.stdout) as Record<string, unknown>;
+  expect(summary.recorded).toEqual([]);
+  expect(summary.recheck_command).toBeNull();
+});
