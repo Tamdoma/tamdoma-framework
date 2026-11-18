@@ -21,6 +21,11 @@ export interface LabOpportunity {
   savings_ms: number;
 }
 
+export interface LcpDiagnosis {
+  element: null | { selector: string | null; snippet: string | null; node_label: string | null };
+  subparts: null | { subpart: string; duration_ms: number }[];
+}
+
 export interface LabSlotMeasured {
   status: 'measured';
   score: number;
@@ -29,6 +34,7 @@ export interface LabSlotMeasured {
   run_warnings: string[];
   lighthouse_version: string;
   fetch_time?: string;
+  lcp_diagnosis?: LcpDiagnosis | null;
 }
 
 export interface LabSlotOther {

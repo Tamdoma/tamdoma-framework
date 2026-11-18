@@ -8,6 +8,7 @@ import {
   type LabMetricValue,
   type LabOpportunity,
   type LabSlot,
+  type LcpDiagnosis,
   type PagespeedFile,
   RETRIED_STATUSES,
   STRATEGIES,
@@ -158,6 +159,39 @@ async function callApi(
   return { kind: 'failed', status_code: 0, reason: 'retry loop exited unexpectedly' };
 }
 
+function parseLcpDiagnosis(audits: Record<string, unknown>): LcpDiagnosis | null {
+  const audit = audits['lcp-breakdown-insight'];
+  if (
+    !isRecord(audit) ||
+    audit.scoreDisplayMode === 'notApplicable' ||
+    !isRecord(audit.details) ||
+    !Array.isArray(audit.details.items)
+  ) {
+    return null;
+  }
+  const items = audit.details.items;
+  const nodeItem = items.find((item) => isRecord(item) && item.type === 'node');
+  const element =
+    nodeItem !== undefined && isRecord(nodeItem)
+      ? {
+          selector: typeof nodeItem.selector === 'string' ? nodeItem.selector : null,
+          snippet: typeof nodeItem.snippet === 'string' ? nodeItem.snippet : null,
+          node_label: typeof nodeItem.nodeLabel === 'string' ? nodeItem.nodeLabel : null
+        }
+      : null;
+  const tableItem = items.find((item) => isRecord(item) && item.type === 'table');
+  const subparts =
+    tableItem !== undefined && isRecord(tableItem) && Array.isArray(tableItem.items)
+      ? tableItem.items
+          .filter((row) => isRecord(row) && typeof row.subpart === 'string' && typeof row.duration === 'number')
+          .map((row) => ({
+            subpart: (row as { subpart: string }).subpart,
+            duration_ms: (row as { duration: number }).duration
+          }))
+      : null;
+  return { element, subparts };
+}
+
 function parsePsiMeasured(body: string, apiKey: string): LabSlot {
   let parsed: unknown;
   try {
@@ -209,6 +243,7 @@ function parsePsiMeasured(body: string, apiKey: string): LabSlot {
     opportunities,
     run_warnings: runWarnings,
     lighthouse_version: root.lighthouseVersion,
+    lcp_diagnosis: parseLcpDiagnosis(audits),
     ...(typeof root.fetchTime === 'string' ? { fetch_time: root.fetchTime } : {})
   };
 }
