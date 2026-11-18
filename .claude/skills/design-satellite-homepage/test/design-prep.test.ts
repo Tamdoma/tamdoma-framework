@@ -1893,3 +1893,454 @@ describe("walk c6: a saved package is not admitted when its recorded plan inputs
 		expect(handoffs(root)).toContain("site-1.json");
 	});
 });
+
+// design-close-evidence: the phase close must hold once the last prep has
+// pruned the handoff files its records were admitted on. Records admit
+// through the real pretool-skill hook; the close runs the real
+// advance-phase.ts over the sandbox repo layout chain-design-close uses
+// (artifact root under <sandbox>/seo/satellite-network/<id>).
+describe("design-phase close survives pruned handoffs", () => {
+	const CLOSE_NETWORK = NETWORK;
+	const ADVANCE = join(REPO_ROOT, ".claude", "workflow", "scripts", "advance-phase.ts");
+	const OUTCOMES = join(REPO_ROOT, ".claude", "skills", "_shared", "scripts", "unit-outcomes.ts");
+	const HOOK_STATE = join(REPO_ROOT, ".claude", "hooks", "infrastructure", "hook-state.ts");
+	const PHASE = "network-homepage-design";
+	const MANIFEST_REL = "seo/satellite-network/" + CLOSE_NETWORK + "/00-network/homepage-design-manifest.yaml";
+
+	interface CloseFixture {
+		sandbox: string;
+		artifact: string;
+		specRoot: string;
+		env: Record<string, string>;
+	}
+
+	function closeFixture(sites: Record<string, FixtureSite>, opts: { directions?: boolean | unknown[] } = {}): CloseFixture {
+		const stage = fixtureNetwork(sites, opts);
+		const sandbox = mkdtempSync(join(tmpdir(), "design-close-"));
+		const artifact = join(sandbox, "seo", "satellite-network", CLOSE_NETWORK);
+		mkdirSync(dirname(artifact), { recursive: true });
+		renameSync(stage, artifact);
+		const specRoot = join(sandbox, ".spec");
+		seatPretoolFixture(sandbox);
+		seatWorkspaceState(specRoot);
+		return {
+			sandbox,
+			artifact,
+			specRoot,
+			env: {
+				CLAUDE_PROJECT_DIR: sandbox,
+				TAMDOMA_TEST_SPEC_ROOT: specRoot,
+				TAMDOMA_TEST_MODE: "true",
+			},
+		};
+	}
+
+	function prep(fx: CloseFixture): number {
+		const result = spawnSync("bun", [SCRIPT, CLOSE_NETWORK, "--root", fx.artifact], {
+			cwd: fx.sandbox,
+			encoding: "utf8",
+			env: { ...process.env, ...fx.env },
+		});
+		expect(result.status, result.stdout + result.stderr).toBe(0);
+		return result.status ?? 1;
+	}
+
+	function emittedHandoff(fx: CloseFixture, name: string): string {
+		return join(fx.artifact, "00-network", "homepage-design-handoffs", name);
+	}
+
+	// Admit one emitted handoff through the real pretool admission and return
+	// the .spec path the dispatch record names.
+	function admit(fx: CloseFixture, handoffAbs: string, skill = "design-satellite-homepage"): string {
+		const admission = admitPretool(fx.sandbox, fx.specRoot, handoffAbs, skill);
+		expect(admission.status, admission.out).toBe(0);
+		return join("handoffs", handoffAbs.replace(/\//g, "-"));
+	}
+
+	function recordKey(specRel: string): string {
+		return ".spec/" + specRel;
+	}
+
+	function writeDesignPackage(fx: CloseFixture, siteId: string, cycle: number, revision: number, repairsUsed: number): void {
+		const dir = join(fx.artifact, siteId, "05-design-system", "site-design");
+		mkdirSync(join(dir, "templates"), { recursive: true });
+		writeFileSync(join(dir, "manifest.json"), JSON.stringify({
+			manifest_version: 2, cycle, revision, repairs_used: repairsUsed,
+			templates: { home: "templates/home.html" },
+		}));
+		writeFileSync(join(dir, "plan-inputs.json"), JSON.stringify({
+			_schema_version: "1.0.0",
+			site_name: null,
+			page_paths: SITEMAP_PAGES.map((page) => page.url_path).sort(),
+		}));
+		writeFileSync(join(dir, "templates", "home.html"), "<main>{{{display.lines}}}</main>\n");
+	}
+
+	function writeDoneLog(fx: CloseFixture, handoffId: string, unitId: string, outputs: string[], skill = "design-satellite-homepage"): string {
+		const rel = designLogRel(CLOSE_NETWORK, handoffId);
+		const abs = join(fx.specRoot, rel);
+		mkdirSync(dirname(abs), { recursive: true });
+		writeFileSync(abs, [
+			"---",
+			"skill: " + skill,
+			"result: DONE",
+			"coverage: complete",
+			"units:",
+			"  - unit_id: " + unitId,
+			"    result: done",
+			"    outputs:",
+			...outputs.map((output) => "      - " + output),
+			"    findings: []",
+			"---",
+			"",
+			"# log",
+		].join("\n"));
+		return abs;
+	}
+
+	// Outcome evaluation must resolve declared paths against the sandbox, so
+	// it runs in a subprocess rooted there (record-homepage-chain pattern).
+	function evalAttempt(fx: CloseFixture, handoffAbs: string, logAbs: string): void {
+		const code = "const m=require(" + JSON.stringify(OUTCOMES) + ");" +
+			"m.evaluateAttempt(" + JSON.stringify(handoffAbs) + "," + JSON.stringify(logAbs) + ");";
+		const result = spawnSync("bun", ["-e", code], {
+			cwd: fx.sandbox,
+			encoding: "utf8",
+			env: { ...process.env, ...fx.env },
+		});
+		expect(result.status, result.stdout + result.stderr).toBe(0);
+	}
+
+	// The completion hook evaluates only unit dispatches; this mirrors its
+	// isUnitDispatch gate so a copy completion writes nothing post-change.
+	function evalIfUnitDispatch(fx: CloseFixture, handoffAbs: string, logAbs: string): boolean {
+		const code = "const m=require(" + JSON.stringify(OUTCOMES) + ");" +
+			"const h=JSON.parse(require('fs').readFileSync(" + JSON.stringify(handoffAbs) + ",'utf8'));" +
+			"process.stdout.write(String(m.isUnitDispatch(h)));";
+		const probe = spawnSync("bun", ["-e", code], {
+			cwd: fx.sandbox,
+			encoding: "utf8",
+			env: { ...process.env, ...fx.env },
+		});
+		expect(probe.status, probe.stdout + probe.stderr).toBe(0);
+		if (probe.stdout.trim() !== "true") return false;
+		evalAttempt(fx, handoffAbs, logAbs);
+		return true;
+	}
+
+	// The worker's return is outside the proof; the admitted record is stamped
+	// completed the way a clean return leaves it.
+	function stampComplete(fx: CloseFixture, windowKey: string): void {
+		const code =
+			"const m=require(" + JSON.stringify(HOOK_STATE) + ");" +
+			"m.mutateHookStateStrict((s)=>{const r=s.skill_dispatches[" + JSON.stringify(windowKey) + "];" +
+			"if(!r)throw new Error('no record for '+JSON.stringify(s.skill_dispatches));" +
+			"r.completed_at=Date.now();r.completion_outcome='passed';});";
+		const result = spawnSync("bun", ["-e", code], {
+			cwd: fx.sandbox,
+			encoding: "utf8",
+			env: { ...process.env, ...fx.env },
+		});
+		expect(result.status, result.stdout + result.stderr).toBe(0);
+	}
+
+	function close(fx: CloseFixture): { status: number; out: string } {
+		const result = spawnSync("bun", [ADVANCE, "--from", PHASE, "--manifest", MANIFEST_REL], {
+			cwd: fx.sandbox,
+			encoding: "utf8",
+			env: { ...process.env, ...fx.env },
+			timeout: 30000,
+		});
+		return { status: result.status ?? 1, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+	}
+
+	function manifestText(fx: CloseFixture): string {
+		return readFileSync(join(fx.artifact, "00-network", "homepage-design-manifest.yaml"), "utf8");
+	}
+
+	function deleteRecordHandoffs(fx: CloseFixture): void {
+		for (const name of readdirSync(join(fx.specRoot, "handoffs"))) {
+			rmSync(join(fx.specRoot, "handoffs", name));
+		}
+	}
+
+	// Admit + complete one site design handoff (real admission, fixture
+	// package bytes, DONE log, outcome evaluation).
+	function completeSiteDesign(fx: CloseFixture, siteId: string, cycle: number, revision: number, repairsUsed: number): void {
+		const emitted = emittedHandoff(fx, siteId + ".json");
+		const handoff = JSON.parse(readFileSync(emitted, "utf8")) as { id: string };
+		const specRel = admit(fx, emitted);
+		writeDesignPackage(fx, siteId, cycle, revision, repairsUsed);
+		const logAbs = writeDoneLog(fx, handoff.id, siteId, [
+			"/" + join("seo", "satellite-network", CLOSE_NETWORK, siteId, "05-design-system", "site-design", "manifest.json").replace(/\\/g, "/"),
+		]);
+		evalAttempt(fx, join(fx.specRoot, specRel), logAbs);
+		stampComplete(fx, recordKey(specRel));
+	}
+
+	test("criterion 1: plan, site designs, a repair round and a zero-unit prep close on the frozen manifest", () => {
+		const fx = closeFixture({ "site-1": {}, "site-2": {} }, { directions: false });
+		try {
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual(["network-plan.json"]);
+			const planEmitted = emittedHandoff(fx, "network-plan.json");
+			const planHandoff = JSON.parse(readFileSync(planEmitted, "utf8")) as { id: string };
+			const planSpec = admit(fx, planEmitted);
+			writeDirections(fx.artifact, { "site-1": {}, "site-2": {} });
+			const planLog = writeDoneLog(fx, planHandoff.id, "network-plan", [
+				"/" + join("seo", "satellite-network", CLOSE_NETWORK, "00-network", "homepage-directions.json").replace(/\\/g, "/"),
+			]);
+			evalAttempt(fx, join(fx.specRoot, planSpec), planLog);
+			stampComplete(fx, recordKey(planSpec));
+
+			prep(fx);
+			expect(handoffs(fx.artifact).sort()).toEqual(["site-1.json", "site-2.json"]);
+			const frozen = manifestText(fx);
+			completeSiteDesign(fx, "site-1", 1, 1, 0);
+			completeSiteDesign(fx, "site-2", 1, 1, 0);
+
+			writeFileSync(
+				join(fx.artifact, "site-1", "05-design-system", "design-review-request.json"),
+				JSON.stringify({ reasons: ["same hero as site-2"] })
+			);
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual(["site-1.json"]);
+			expect(manifestText(fx)).toBe(frozen);
+			completeSiteDesign(fx, "site-1", 1, 2, 1);
+
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual([]);
+			expect(manifestText(fx)).toBe(frozen);
+
+			// #702's terminal state: the record's handoff files are gone.
+			deleteRecordHandoffs(fx);
+			const result = close(fx);
+			expect(result.status, result.out).toBe(0);
+			expect(result.out).toContain(PHASE + " -> network-build");
+		} finally {
+			rmSync(fx.sandbox, { recursive: true, force: true });
+		}
+	});
+
+	test("criterion 2: a site-only entry on existing directions closes the same way", () => {
+		const fx = closeFixture({ "site-1": {} });
+		try {
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual(["site-1.json"]);
+			const frozen = manifestText(fx);
+			completeSiteDesign(fx, "site-1", 1, 1, 0);
+
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual([]);
+			expect(manifestText(fx)).toBe(frozen);
+
+			deleteRecordHandoffs(fx);
+			const result = close(fx);
+			expect(result.status, result.out).toBe(0);
+			expect(result.out).toContain(PHASE + " -> network-build");
+		} finally {
+			rmSync(fx.sandbox, { recursive: true, force: true });
+		}
+	});
+
+	test("criterion 3: an unfinished site design refuses the close naming the site, display copy completed or not", () => {
+		const fx = closeFixture({ "site-1": { homeDisplay: false }, "site-2": {} });
+		try {
+			prep(fx);
+			// site-1 owes a design but is deferred behind display copy; the
+			// frozen manifest still names it, so the close refuses on coverage.
+			expect(handoffs(fx.artifact)).toEqual(["site-2.json"]);
+			const frozen = manifestText(fx);
+			const frozenUnits = (loadYaml(frozen) as { units: { unit_id: string }[] }).units
+				.map((unit) => unit.unit_id).sort();
+			expect(frozenUnits).toEqual(["site-1", "site-2"]);
+			completeSiteDesign(fx, "site-2", 1, 1, 0);
+
+			const copyEmitted = join(fx.artifact, "00-network", "display-copy-handoffs", "site-1.json");
+			expect(existsSync(copyEmitted)).toBe(true);
+			const copyHandoff = JSON.parse(readFileSync(copyEmitted, "utf8")) as { id: string };
+			const copySpec = admit(fx, copyEmitted, "write-satellite-content");
+			writeFileSync(
+				join(fx.artifact, "site-1", "04-content", "home-display.json"),
+				JSON.stringify({ schema_version: 1, headline: { text: "h", claims: [] }, lines: [] })
+			);
+			const copyLog = writeDoneLog(
+				fx, copyHandoff.id, "site-1",
+				["/" + join("seo", "satellite-network", CLOSE_NETWORK, "site-1", "04-content", "home-display.json").replace(/\\/g, "/")],
+				"write-satellite-content"
+			);
+			evalIfUnitDispatch(fx, join(fx.specRoot, copySpec), copyLog);
+			stampComplete(fx, recordKey(copySpec));
+
+			// The copy completion wrote no design outcome for site-1.
+			const storePath = join(fx.artifact, "00-network", "unit-outcomes.json");
+			if (existsSync(storePath)) {
+				const store = JSON.parse(readFileSync(storePath, "utf8")) as {
+					requests: Record<string, { units: Record<string, { disposition: string }> }>;
+				};
+				for (const request of Object.values(store.requests)) {
+					expect(request.units["site-1"]?.disposition ?? "absent").not.toBe("complete");
+				}
+			}
+
+			// Close before the design-emitting re-prep: site-1 owes a design, so
+			// the frozen manifest refuses coverage naming it. Pre-change the
+			// manifest held only site-2 and the close passed silently.
+			const result = close(fx);
+			expect(result.status, result.out).toBe(1);
+			expect(result.out).toContain("site-1");
+
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual(["site-1.json"]);
+			expect(manifestText(fx)).toBe(frozen);
+		} finally {
+			rmSync(fx.sandbox, { recursive: true, force: true });
+		}
+	});
+
+	test("a later design entry closes after an unrelated site restores its prior package", () => {
+		const fx: CloseFixture = closeFixture({
+			"site-1": {},
+			"site-2": { hasPackage: true, built: true, bindingRepair: { evidence: "headline binding drift" } },
+		});
+		try {
+			const packagePath: string = join(fx.artifact, "site-2", "05-design-system", "site-design", "manifest.json");
+			const baseline: string = readFileSync(packagePath, "utf8");
+			prep(fx);
+			const previous: { inventory_generation: number } = loadYaml(manifestText(fx)) as { inventory_generation: number };
+			completeSiteDesign(fx, "site-1", 1, 1, 0);
+			completeSiteDesign(fx, "site-2", 1, 2, 1);
+			const first: { status: number; out: string } = close(fx);
+			expect(first.status, first.out).toBe(0);
+
+			// Discard restores the prior package and removes the later repair request.
+			writeFileSync(packagePath, baseline);
+			rmSync(join(fx.artifact, "site-2", "05-design-system", "site-design", "binding-repair.json"));
+			const entry = spawnSync("bun", [
+				join(REPO_ROOT, ".claude", "workflow", "scripts", "enter-blueprint.ts"),
+				"satellite-network-v2", "--bind", "network_id=" + CLOSE_NETWORK, "--at", PHASE,
+			], { cwd: fx.sandbox, encoding: "utf8", env: { ...process.env, ...fx.env } });
+			expect(entry.status, entry.stdout + entry.stderr).toBe(0);
+			writeFileSync(join(fx.artifact, "00-network", "homepage-design-request.json"), JSON.stringify({ operator_named_sites: ["site-1"] }));
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual(["site-1.json"]);
+			const frozen: string = manifestText(fx);
+			completeSiteDesign(fx, "site-1", 2, 2, 0);
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual([]);
+			expect(manifestText(fx)).toBe(frozen);
+			const result: { status: number; out: string } = close(fx);
+			expect(result.status, result.out).toBe(0);
+			const manifest: { inventory_generation: number; units: { unit_id: string }[] } = loadYaml(frozen) as { inventory_generation: number; units: { unit_id: string }[] };
+			expect(manifest.units.map((unit) => unit.unit_id)).toEqual(["site-1"]);
+			expect(manifest.inventory_generation).toBe(previous.inventory_generation + 1);
+		} finally {
+			rmSync(fx.sandbox, { recursive: true, force: true });
+		}
+	});
+
+	test("legacy recovery without stored identity executes with the active network binding", () => {
+		const fx: CloseFixture = closeFixture({ "site-1": {} });
+		try {
+			prep(fx);
+			completeSiteDesign(fx, "site-1", 1, 1, 0);
+			const code: string = "const m=require(" + JSON.stringify(HOOK_STATE) + ");" +
+				"m.mutateHookStateStrict(s=>{for(const r of Object.values(s.skill_dispatches))delete r.work_identity;});";
+			const legacy = spawnSync("bun", ["-e", code], {
+				cwd: fx.sandbox, encoding: "utf8", env: { ...process.env, ...fx.env },
+			});
+			expect(legacy.status, legacy.stdout + legacy.stderr).toBe(0);
+			deleteRecordHandoffs(fx);
+
+			const result: { status: number; out: string } = close(fx);
+			expect(result.status, result.out).toBe(1);
+			expect(result.out).toContain("enter-blueprint.ts");
+			const args: string[] = result.out.slice(result.out.indexOf("enter-blueprint.ts") + "enter-blueprint.ts".length).trim().split(/\s+/);
+			const recovery = spawnSync("bun", [join(REPO_ROOT, ".claude", "workflow", "scripts", "enter-blueprint.ts"), ...args], {
+				cwd: fx.sandbox, encoding: "utf8", env: { ...process.env, ...fx.env },
+			});
+			expect(recovery.status, recovery.stdout + recovery.stderr).toBe(0);
+		} finally {
+			rmSync(fx.sandbox, { recursive: true, force: true });
+		}
+	});
+
+	test("criterion 4: a pre-change record with a gone handoff file gets the named step-7 refusal; untied records do not block", () => {
+		const fx = closeFixture({ "site-1": {} });
+		try {
+			prep(fx);
+			completeSiteDesign(fx, "site-1", 1, 1, 0);
+
+			// A record admitted before the change (old-shape work identity),
+			// opened after this entry, whose handoff file never existed. The
+			// untied record predates the entry and must not block.
+			const stateMd = readFileSync(join(fx.specRoot, "workspaces", "seo", "orchestrator", "state.md"), "utf8");
+			const enteredAt = Number((stateMd.match(/phase_entered_at:\s*(\d+)/) ?? [])[1]);
+			expect(Number.isFinite(enteredAt), stateMd).toBe(true);
+			const ghostIdentity = (key: string) => ({
+				skill: "design-satellite-homepage",
+				handoff_path: key,
+				blueprint: "satellite-network-v2",
+				bindings: { network_id: CLOSE_NETWORK },
+				phase: PHASE,
+				phase_entered_at: enteredAt,
+				units: ["site-9"],
+			});
+			const ghost = {
+				session_id: "s-ghost",
+				skill: "design-satellite-homepage",
+				handoff_path: ".spec/handoffs/gone-ghost.json",
+				log_path: ".spec/workspaces/seo/satellite-network/" + CLOSE_NETWORK + "/design-logs/gone-ghost.md",
+				window_key: ".spec/handoffs/gone-ghost.json",
+				opened_at: enteredAt + 1,
+				work_identity: ghostIdentity(".spec/handoffs/gone-ghost.json"),
+			};
+			// No stored fields at all: tied by skill + opened_at per the same rule.
+			const noid = {
+				session_id: "s-noid",
+				skill: "design-satellite-homepage",
+				handoff_path: ".spec/handoffs/gone-noid.json",
+				log_path: ".spec/workspaces/seo/satellite-network/" + CLOSE_NETWORK + "/design-logs/gone-noid.md",
+				window_key: ".spec/handoffs/gone-noid.json",
+				opened_at: enteredAt + 1,
+			};
+			const untied = {
+				session_id: "s-untied",
+				skill: "design-satellite-homepage",
+				handoff_path: ".spec/handoffs/gone-untied.json",
+				log_path: ".spec/workspaces/seo/satellite-network/" + CLOSE_NETWORK + "/design-logs/gone-untied.md",
+				window_key: ".spec/handoffs/gone-untied.json",
+				opened_at: enteredAt - 100,
+				work_identity: {
+					...ghostIdentity(".spec/handoffs/gone-untied.json"),
+					phase_entered_at: enteredAt - 100,
+				},
+			};
+			// skill_dispatches is strict-owned state: only a mutation inside the
+			// strict lock persists; writeHookState would restore the on-disk map.
+			const code =
+				"const m=require(" + JSON.stringify(HOOK_STATE) + ");" +
+				"m.mutateHookStateStrict((s)=>{" +
+				"s.skill_dispatches=s.skill_dispatches||{};" +
+				"s.skill_dispatches['.spec/handoffs/gone-ghost.json']=" + JSON.stringify(ghost) + ";" +
+				"s.skill_dispatches['.spec/handoffs/gone-noid.json']=" + JSON.stringify(noid) + ";" +
+				"s.skill_dispatches['.spec/handoffs/gone-untied.json']=" + JSON.stringify(untied) + ";" +
+				"});"
+			const seed = spawnSync("bun", ["-e", code], {
+				cwd: fx.sandbox, encoding: "utf8", env: { ...process.env, ...fx.env },
+			});
+			expect(seed.status, seed.stdout + seed.stderr).toBe(0);
+
+			const result = close(fx);
+			expect(result.status, result.out).toBe(1);
+			expect(result.out).toContain("gone-ghost");
+			expect(result.out).toContain("gone-noid");
+			expect(result.out).toContain("enter-blueprint.ts satellite-network-v2");
+			expect(result.out).toContain("network-build");
+			expect(result.out).not.toContain("matches no admitted record");
+			expect(result.out).not.toContain("gone-untied");
+		} finally {
+			rmSync(fx.sandbox, { recursive: true, force: true });
+		}
+	});
+});

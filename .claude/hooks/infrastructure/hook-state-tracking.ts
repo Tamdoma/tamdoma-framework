@@ -772,6 +772,9 @@ export function bindDispatchAgentInState(
       if (pin !== undefined) {
         replacement.expected_pin = pin;
       }
+      if (target.work_identity !== undefined) {
+        replacement.work_identity = target.work_identity;
+      }
       preserveAttemptRecord(state, windowKey, target);
       state.skill_dispatches[windowKey] = replacement;
       return { status: 'bound', record: replacement };

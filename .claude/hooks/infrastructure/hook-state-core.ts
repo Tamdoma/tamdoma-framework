@@ -427,9 +427,13 @@ export interface FrozenStepFile {
 }
 
 // Work identity fixed at admission: a retry transfers predecessor pages only
-// when every field is equal, so a reused handoff path under another skill,
-// phase entry or workspace walk claims nothing. units is the sorted unit-id
-// set of the handoff's work.items at admission.
+// when the seven ownership fields (skill, handoff_path, blueprint, bindings,
+// phase, phase_entered_at, units) are all equal, so a reused handoff path
+// under another skill, phase entry or workspace walk claims nothing. units is
+// the sorted unit-id set of the handoff's work.items at admission. The
+// optional fields after it are handoff facts stored for close-time record
+// resolution (mode is the new-shape marker); they sit outside equality so a
+// pre-change attempt record still matches a post-change retry.
 export interface WorkIdentity {
   skill: string;
   handoff_path: string;
@@ -438,6 +442,13 @@ export interface WorkIdentity {
   phase: string | null;
   phase_entered_at: number | null;
   units: string[];
+  handoff_id?: string;
+  worker_skill?: string;
+  mode?: 'blueprint' | 'direct';
+  route?: string;
+  manifest_path?: string;
+  unit_dispatch?: boolean;
+  step_outputs?: string[];
 }
 
 // Output bytes under the declared roots at the terminal stop that ended the
