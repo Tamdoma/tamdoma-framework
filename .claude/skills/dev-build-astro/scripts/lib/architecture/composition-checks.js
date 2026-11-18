@@ -3,6 +3,7 @@ const path = require('path');
 const { walkFilesCached: walkFiles } = require('../walk-files.js');
 const { loadComponentMap } = require('../component-map.js');
 const resolver = require('./composition-page-map-resolver.js');
+const { splitFrontmatter } = require('./scan-helpers.js');
 
 const WRAPPER_NAMES = new Set(['Header', 'Footer', 'Navigation', 'Nav', 'Breadcrumb', 'Breadcrumbs']);
 
@@ -202,8 +203,7 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
  * Parses the template body (after ---) for <ComponentName tags.
  */
 function extractRenderOrder(pageContent) {
-  const parts = pageContent.split('---');
-  const templateBody = parts.length >= 3 ? parts.slice(2).join('---') : pageContent;
+  const templateBody = splitFrontmatter(pageContent).body;
 
   const tagPattern = /<([A-Z][A-Za-z0-9]+)/g;
   const renderOrder = [];
