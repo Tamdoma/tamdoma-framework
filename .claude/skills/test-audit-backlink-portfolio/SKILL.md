@@ -382,6 +382,8 @@ DONE
 Log: resolved handoff output path
 ```
 
+The `analysis/toxicity-tiering` output contract names `ToxicLinkRow[]` and `ToxicLinkSummary`, written as `raw/toxic-links.csv` and `raw/toxic-links-summary.json`.
+
 ## Validation Checklist
 
 Before completing, verify:
