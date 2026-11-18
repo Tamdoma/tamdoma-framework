@@ -14,7 +14,7 @@
   img.hero { width: 100%; height: auto; display: block; }
   .gallery { width: 100%; max-width: 320px; height: auto; display: block; }
   button.buy { display: block; margin-top: 12px; padding: 14px 20px; font-size: 16px; }
-  .below-fold { margin-top: 1600px; }
+  .below-fold { margin-top: 3300px; }
 </style>
 </head>
 <body>
@@ -26,7 +26,7 @@
   <img class="hero" src="/assets/hero-1600.png" alt="Acme Wrench hero" width="1600" height="900">
   <picture>
     <source media="(min-width:2000px)" srcset="https://images.example-cdn.test/acme-wrench.png">
-    <img class="gallery" src="/assets/gallery-320w.png" srcset="/assets/gallery-320w.png 320w, /assets/gallery-640w.png 640w, /assets/gallery-960w.png 960w" sizes="(max-width: 400px) 100vw, 320px" alt="Wrench gallery">
+    <img class="gallery" src="/assets/gallery-320w.png" srcset="/assets/gallery-320w.png 320w, /assets/gallery-640w.png 640w, /assets/gallery-960w.png 960w" sizes="(max-width: 400px) 100vw, 320px" alt="Wrench gallery" width="320" height="320">
   </picture>
   <div class="below-fold">
     <img src="/assets/lazy-below.png" alt="Lazy below-fold image" loading="lazy" width="400" height="400">
