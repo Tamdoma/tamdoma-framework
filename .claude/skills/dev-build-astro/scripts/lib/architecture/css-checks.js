@@ -7,6 +7,8 @@ const { splitFrontmatter } = require('./scan-helpers.js');
  * Check 19: CSS Cascade Layer Discipline (Tailwind v4)
  * Detects unlayered first-party global selectors in stylesheets that would
  * silently override Tailwind utility classes due to CSS Cascade Layer priority.
+ * A stylesheet reached from the Tailwind entry only through `layer(...)` imports
+ * is layered and skipped; a sheet also reached by an unlayered import still fails.
  *
  * Context tracking via stack:
  *   'layer'       — inside @layer { }; selectors here are compliant
@@ -49,16 +51,66 @@ function checkCascadeLayerDiscipline(projectPath) {
     return { ok: true, files: [], message: 'No Tailwind v4 stylesheets detected (skipped)' };
   }
 
+  // Strip block comments preserving line positions (replace non-newline chars with spaces)
+  // Note: CSS has no single-line // comments — do NOT strip //, it corrupts URLs like https://
+  const stripComments = (raw) => raw
+    .replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, ' '));
+
+  // Import graph: each @import yields an edge importer -> specifier, marked
+  // layered when its clause carries `layer(...)` or bare `layer`. Only specifiers
+  // resolving to walked .css files are edges; packages and URLs are not.
+  const importPattern = /@import\s+(?:url\(\s*["']?([^"')\s;]+)["']?\s*\)|["']([^"']+)["'])([^;]*);/g;
+  const edgesByFile = new Map();
+  const entries = new Set();
+  for (const file of cssFiles) {
+    const stripped = stripComments(fs.readFileSync(file, 'utf-8'));
+    if (/^\s*@import\s+["']tailwindcss["']/m.test(stripped)) entries.add(file);
+    const edges = [];
+    let match;
+    while ((match = importPattern.exec(stripped))) {
+      const spec = match[1] || match[2];
+      const clause = match[3];
+      if (!/\.css$/.test(spec)) continue;
+      const target = path.resolve(path.dirname(file), spec);
+      if (!cssFiles.includes(target)) continue;
+      edges.push({ to: target, layered: /\blayer\b/.test(clause) });
+    }
+    edgesByFile.set(file, edges);
+  }
+
+  // BFS from each entry: a layered edge makes its target layered; a plain edge
+  // inside a layered parent keeps the child layered; a plain edge inside an
+  // unlayered parent upgrades the child to unlayered and the upgrade propagates
+  // through the child's whole reachable subtree, including across cycles.
+  // Files never reached from an entry stay unlayered and are scanned as before.
+  const layered = new Set();
+  const unlayered = new Set(entries);
+  const queue = [...entries];
+  while (queue.length) {
+    const file = queue.shift();
+    const state = unlayered.has(file) ? 'unlayered' : 'layered';
+    for (const edge of edgesByFile.get(file) || []) {
+      if (edge.layered || state === 'layered') {
+        if (!unlayered.has(edge.to) && !layered.has(edge.to)) {
+          layered.add(edge.to);
+          queue.push(edge.to);
+        }
+      } else if (!unlayered.has(edge.to)) {
+        layered.delete(edge.to);
+        unlayered.add(edge.to);
+        queue.push(edge.to);
+      }
+    }
+  }
+
   const violations = [];
 
   for (const file of cssFiles) {
+    if (layered.has(file)) continue;
     const raw = fs.readFileSync(file, 'utf-8');
     const relPath = path.relative(projectPath, file);
 
-    // Strip block comments preserving line positions (replace non-newline chars with spaces)
-    // Note: CSS has no single-line // comments — do NOT strip //, it corrupts URLs like https://
-    const content = raw
-      .replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, ' '));
+    const content = stripComments(raw);
 
     const lines = content.split('\n');
 
