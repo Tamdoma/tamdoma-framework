@@ -10,8 +10,9 @@
  * answer, `#` comments, blank lines skipped). A last duplicate wins. Lines
  * that do not parse, name no reported problem, or answer a problem whose
  * current revision differs from the report stay open. Hard-break acceptances
- * are refused. Exit 0 prints {recorded[], routed[], open[], refused[]} to
- * stdout; exit 1 on usage, bad report schema, or state-write failure.
+ * are refused. Exit 0 prints {recorded[], routed[], open[], refused[],
+ * recheck_command} to stdout; exit 1 on usage, bad report schema, or
+ * state-write failure.
  */
 
 import * as fs from 'fs';
@@ -72,6 +73,31 @@ function resolveEnteredAt(flag: string | null): number | null {
   return snapshot.kind === 'snapshot' && typeof snapshot.snapshot.phaseEnteredAt === 'number'
     ? snapshot.snapshot.phaseEnteredAt
     : null;
+}
+
+// The recheck command closing the step the acceptances belong to: the
+// exact-attempt selector when every recorded problem names the same live
+// dispatch, else the bare step when the problems share one non-direct-mode
+// phase, else null. --step names the phase, or the record's skill for
+// direct-mode dispatches (stepOf in recheck-completion.ts).
+function recheckCommand(recorded: string[]): string | null {
+  if (recorded.length === 0) return null;
+  const state: HookStateData = readHookState();
+  const problems: Array<TriageProblem | undefined> = recorded.map((id) => state.triage_problems?.[id]);
+  const phase: string | undefined = problems[0]?.phase;
+  if (phase === undefined || problems.some((problem) => problem?.phase !== phase)) return null;
+  const dispatches = new Set(problems.map((problem) => problem?.dispatch));
+  const key = dispatches.size === 1 ? [...dispatches][0] : null;
+  const record = typeof key === 'string' ? state.skill_dispatches?.[key] : undefined;
+  if (record !== undefined) {
+    const step = phase === 'direct-mode' ? record.skill : phase;
+    return 'bun .claude/hooks/scripts/recheck-completion.ts --step ' + step
+      + ' --session ' + record.session_id + ' --window ' + record.window_key
+      + ' --opened_at ' + record.opened_at;
+  }
+  return phase === 'direct-mode'
+    ? null
+    : 'bun .claude/hooks/scripts/recheck-completion.ts --step ' + phase;
 }
 
 function findingKeyFor(problem: TriageProblem): string | null {
@@ -159,7 +185,7 @@ function main(): void {
     process.stderr.write(`state write failed: ${(error as Error).message}\n`);
     process.exit(1);
   }
-  process.stdout.write(JSON.stringify({ recorded, routed, open, refused }, null, 2) + '\n');
+  process.stdout.write(JSON.stringify({ recorded, routed, open, refused, recheck_command: recheckCommand(recorded) }, null, 2) + '\n');
 }
 
 if (import.meta.main) {
