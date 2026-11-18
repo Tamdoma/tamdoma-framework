@@ -1293,7 +1293,9 @@ function gateReceipt(run: GateRun, accepted: boolean): GateRecord {
 // 00-network and runs fresh WebSearch plus these same scripts.
 function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): void {
   const outDir = path.join(paths.artifactRoot, '00-network');
-  const recorded = path.join(consumer.root, RECORDED_00_REL);
+  // The consumer's fixture-network tree is excluded at build time; the
+  // recorded observations are read from the driver checkout (ROOT).
+  const recorded = path.join(ROOT, RECORDED_00_REL);
   const rankingScratch = path.join(consumer.root, '.temp', 'live-replay', 'operator-ranking.json');
   fs.mkdirSync(path.dirname(rankingScratch), { recursive: true });
   fs.copyFileSync(path.join(recorded, 'operator-ranking.json'), rankingScratch);
@@ -1311,7 +1313,7 @@ function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): v
 function buildOwnershipWhenAbsent(consumer: ReplayConsumer, paths: ConsumerPaths): void {
   const outDir = path.join(paths.artifactRoot, '00-network');
   if (fs.existsSync(path.join(outDir, 'pools', 'topic-ownership.json'))) return;
-  const recorded = path.join(consumer.root, RECORDED_00_REL);
+  const recorded = path.join(ROOT, RECORDED_00_REL);
   runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'pool-observations.json'), '--output-dir', outDir, '--ownership', path.join(recorded, 'topic-ownership-judgments.json')], consumer.root, 'build-pools-ownership');
 }
 
