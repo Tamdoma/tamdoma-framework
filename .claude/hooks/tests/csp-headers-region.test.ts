@@ -406,6 +406,83 @@ describe('write-policy refusals (criterion 3)', () => {
   });
 });
 
+describe('marked-file foreign-rule collisions (criterion 3)', () => {
+  // Seeds the writer's own marked file plus one foreign block appended after
+  // the end marker, then runs both CLIs on it.
+  function seedMarked(project: string, foreign: string): { seed: string; policyBefore: string } {
+    const region = renderRegion(project);
+    const seed = region + foreign;
+    fs.writeFileSync(path.join(project, 'public', '_headers'), seed);
+    ship(project, seed);
+    return { seed, policyBefore: fs.readFileSync(path.join(project, 'csp-policy.json'), 'utf8') };
+  }
+
+  function expectRefuse(run: { status: number; stderr: string }, needle: string): void {
+    expect(run.status, run.stderr).toBe(1);
+    expect(run.stderr).toContain(needle);
+  }
+
+  test('a foreign /* rule setting a region header is refused by both CLIs, outputs preserved', () => {
+    const project = mkProject();
+    try {
+      const { seed, policyBefore } = seedMarked(project, '/*\n  X-Frame-Options: SAMEORIGIN\n');
+      const writer = runWritePolicy(project);
+      const verifier = runVerify(project);
+      expectRefuse(writer, 'X-Frame-Options');
+      expectRefuse(verifier, 'X-Frame-Options');
+      expect(fs.readFileSync(path.join(project, 'public', '_headers'), 'utf8')).toBe(seed);
+      expect(fs.readFileSync(path.join(project, 'csp-policy.json'), 'utf8')).toBe(policyBefore);
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  });
+
+  test('a foreign /* rule detaching a region header is refused by both CLIs, outputs preserved', () => {
+    const project = mkProject();
+    try {
+      const { seed, policyBefore } = seedMarked(project, '/*\n  ! X-Frame-Options\n');
+      const writer = runWritePolicy(project);
+      const verifier = runVerify(project);
+      expectRefuse(writer, 'X-Frame-Options');
+      expectRefuse(verifier, 'X-Frame-Options');
+      expect(fs.readFileSync(path.join(project, 'public', '_headers'), 'utf8')).toBe(seed);
+      expect(fs.readFileSync(path.join(project, 'csp-policy.json'), 'utf8')).toBe(policyBefore);
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  });
+
+  test('a detached Cache-Control on a path colliding with /_assets/ is refused by both CLIs, outputs preserved', () => {
+    const project = mkProject();
+    try {
+      const { seed, policyBefore } = seedMarked(project, '/_assets/*\n  ! Cache-Control\n');
+      const writer = runWritePolicy(project);
+      const verifier = runVerify(project);
+      expectRefuse(writer, 'Cache-Control');
+      expectRefuse(verifier, 'Cache-Control');
+      expect(fs.readFileSync(path.join(project, 'public', '_headers'), 'utf8')).toBe(seed);
+      expect(fs.readFileSync(path.join(project, 'csp-policy.json'), 'utf8')).toBe(policyBefore);
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  });
+
+  test('noncolliding foreign rules in a marked file are kept and verified', () => {
+    const project = mkProject();
+    try {
+      const foreign = '/*\n  X-Permitted-Cross-Origin-Policies: require-corp\n\n/\n  Cache-Control: no-store\n';
+      const { seed } = seedMarked(project, foreign);
+      const writer = runWritePolicy(project);
+      expect(writer.status, writer.stderr).toBe(0);
+      expect(fs.readFileSync(path.join(project, 'public', '_headers'), 'utf8')).toBe(seed);
+      const verifier = runVerify(project);
+      expect(verifier.status, verifier.stderr).toBe(0);
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('verify-csp-freshness region checks (criteria 3-4)', () => {
   test('a foreign cache header after the region keeps its asset-rule context in both CLIs', () => {
     const project: string = mkProject();
