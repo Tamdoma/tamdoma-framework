@@ -131,8 +131,7 @@ This step runs before any other work.
 4. Extract `handoff.inputs.*` for all input paths
 5. Extract output paths:
    - `handoff.outputs.log_path` (required)
-   - `handoff.outputs.deliverable_path` (single-file output) OR
-   - `handoff.outputs.deliverable_dir` (batch/multi-file output with `work.items`)
+   - `handoff.outputs.deliverable_dir` (required; also used for single-file output)
 6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
 
 ### Step 0.5: Semantic Discovery (when path-based inputs present)
@@ -177,7 +176,7 @@ If ANY required input is missing:
 
 ### Deliverable Location (artifact-type skills)
 
-Write to a path under `handoff.outputs.deliverable_path` or `handoff.outputs.deliverable_dir` as provided by orchestrator.
+Write to a path under `handoff.outputs.deliverable_dir` as provided by orchestrator.
 
 ### Structure
 

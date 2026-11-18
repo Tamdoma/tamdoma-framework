@@ -33,18 +33,13 @@ context_loading:
     subroutines:
       prep/compute-batch-assignments:
         libraries: []
-unit_execution:
-  spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
-  manifest_path_pattern: "/.spec/[workspace]/context/[project]/manifest.yaml"
-  batch_assignments_pattern: "/.spec/[workspace]/context/[project]/_batch-assignments.yaml"
-  subroutine_path: "<prefix>-batch"   # Forked batch skill workers spawn
-  batching:
-    units_per_agent_per_round: 8
-  allowed_prep:
-    - "prep/compute-batch-assignments"
+# Do not copy unit_execution patterns from this template. Copy a live example whose
+# patterns unit-execution-lanes.test.ts checks, matching your lane:
+#   - workspace-context lane:  arch-create-wireframe  (/.spec/workspaces/[workspace]/context/...)
+#   - [output_path] lane:      design-create-mockup   ([output_path]/manifest.yaml)
 # NOTE: One control plane only.
 # If using parallel_mode: internal instead of orchestrator-driven batching,
-# remove the entire unit_execution block above and add:
+# omit unit_execution entirely and add:
 #   parallel_mode: internal
 
 # PE2: Parallel Execution Flags
@@ -168,8 +163,7 @@ This step runs before any other work.
 4. Extract `handoff.inputs.*` for all input paths
 5. Extract output paths:
    - `handoff.outputs.log_path` (required)
-   - `handoff.outputs.deliverable_path` (single-file output) OR
-   - `handoff.outputs.deliverable_dir` (batch/multi-file output with `work.items`)
+   - `handoff.outputs.deliverable_dir` (required; also used for single-file output)
 6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
 
 ### Step 0.5: Semantic Discovery (when path-based inputs present)
