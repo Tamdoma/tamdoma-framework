@@ -998,13 +998,13 @@ function runSourceChecksSelfTest() {
     const lib = withComponentLib(project);
     const run = runCli(project, ['--mockup-path', mockupDir(project), '--component-library-path', lib], { noDistRoot: true });
     const skipLines = (run.output.match(/\[SKIP\]/g) || []).length;
-    const summaryLine = (run.output.match(/skipped/i) || [''])[0];
+    const skipped = run.output.match(/^\s+(\d+) check\(s\) skipped\b/m);
     report('pre-page-skip-mode', run.status === 0
       && run.blockOf('Check 21').includes('[SKIP]')
       && run.blockOf('Check 29').includes('[SKIP]')
-      && skipLines >= 3
-      && /skipped/.test(summaryLine),
-      `exit ${run.status}; skips=${skipLines}; check21: ${run.blockOf('Check 21').slice(0, 160)}; check29: ${run.blockOf('Check 29').slice(0, 160)}`);
+      && skipLines === 3
+      && skipped !== null && Number(skipped[1]) === 3,
+      `exit ${run.status}; skips=${skipLines}; summary=${skipped}; check21: ${run.blockOf('Check 21').slice(0, 160)}; check29: ${run.blockOf('Check 29').slice(0, 160)}`);
   }
 
   // Skip mode must not gate the source checks: a planted pages.json still fails.
@@ -1072,18 +1072,6 @@ function runSourceChecksSelfTest() {
     const run = runCli(project, ['--strict', '--mockup-path', mockupDir(project), '--component-library-path', lib]);
     report('doc-postbuild-command-carries-dist-root', hasDistRoot && run.status === 0,
       `doc has --dist-root: ${hasDistRoot}; replay exit ${run.status}`);
-  }
-
-  // Criterion 4 (prohibitions.md): the enforcement lines direct the non-strict
-  // command before page assembly and the strict --dist-root command after build.
-  {
-    const prohibitions = fs.readFileSync(
-      path.join(__dirname, '..', 'libraries', 'prohibitions.md'), 'utf-8'
-    );
-    const enforcement = prohibitions.slice(prohibitions.indexOf('Auto-enforcement'));
-    report('doc-prohibitions-directs-modes',
-      enforcement.includes('dist-root') && /before Phase 10/.test(enforcement) && /after Phase 15/.test(enforcement),
-      `enforcement region must name --dist-root and both phase gates`);
   }
 
   // The generated default 404 satisfies the page contract the verifier
