@@ -4,7 +4,7 @@
 // schema 1.0.0 and 1.1.0 respectively, with the 1.1.0 peer ordered after
 // affected site-3 in config so its identity must be pre-reserved.
 //
-//   bun test .claude/skills/arch-define-entity/test/editorial-identity-e2e.test.ts
+//   bun test ./.claude/skills/arch-define-entity/test/editorial-identity-e2e.test.ts
 import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, readdirSync } from 'node:fs';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';

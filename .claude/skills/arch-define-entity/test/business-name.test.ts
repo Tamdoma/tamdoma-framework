@@ -7,7 +7,7 @@
 // pool too small for the reserved set fails BUSINESS_NAME_EXHAUSTED with
 // need 1/have 0, the failing site named and no name reused.
 //
-//   bun test .claude/skills/arch-define-entity/test/business-name.test.ts
+//   bun test ./.claude/skills/arch-define-entity/test/business-name.test.ts
 import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -19,7 +19,7 @@
  *   4. replays checkChildTier on the transcript copy against the worker's
  *      slot pin, and verifies log_sha256.
  *
- * Run: bun test .claude/workflow/scripts/check-unit-outcome-proof.test.ts
+ * Run: bun test ./.claude/workflow/scripts/check-unit-outcome-proof.test.ts
  *      UNIT_OUTCOME_PROOF_DIR=<dir> bun test ./.claude/workflow/scripts/check-unit-outcome-proof.test.ts
  *
  * Each kind has its own test that FAILS while its fixture dir is absent —

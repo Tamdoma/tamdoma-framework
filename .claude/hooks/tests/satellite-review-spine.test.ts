@@ -20,7 +20,7 @@
  * the site's design-review-request.json), then site_package_hash drift
  * halts SITE_REVIEW_STALE.
  *
- * Run: bun test --timeout=60000 .claude/hooks/tests/satellite-review-spine.test.ts
+ * Run: bun test --timeout=60000 ./.claude/hooks/tests/satellite-review-spine.test.ts
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
