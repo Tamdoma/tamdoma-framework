@@ -23,9 +23,11 @@ const {
   checkProducerConsumerBindings,
   scanLiveProducerConsumerBindings
 } = require('../validation/validate-producer-consumer-bindings') as typeof import('../validation/validate-producer-consumer-bindings');
-const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const { parseBlueprintPhases, parseAllSelectablePhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 const { getSkillByName, getSkillContract, invalidateCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 const { listAvailableBlueprints } = require('../infrastructure/blueprint-resolution') as typeof import('../infrastructure/blueprint-resolution');
+const { resolveInRepo } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils') as typeof import('../infrastructure/frontmatter-utils');
 const { ReceivingContractError, resolveReceivingManifest, resolveSubroutinePath } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const { loadSkillDependencies } = require('../infrastructure/handoff-resolver') as typeof import('../infrastructure/handoff-resolver');
 
@@ -733,5 +735,67 @@ test('bindings: website assembly keeps its blueprint-variant-required schema bin
     ...input,
     routingInputs: { 'dev-assemble-batch': [{ ...routing, blueprint: 'landing-pages/advertising-landing-page', inputs: {} }] }
   }).violations).toEqual([]);
+});
+
+// dead-variant-conditions leaf: the four skills' manifests must not carry a
+// `when` keyed on `subroutines` or `target` (never matchable), the deletions
+// must not keep emptied keys, and the live walk must lose exactly the
+// undetermined branches those variants produced.
+const DEAD_VARIANT_SKILLS = ['write-content', 'dev-build-astro', 'design-create-design-system', 'dev-lens-connector'];
+
+test('live: the four skills carry no variant keyed on subroutines or target', () => {
+  removeSyntheticFixture();
+  for (const skillName of DEAD_VARIANT_SKILLS) {
+    const skill = getSkillByName(skillName);
+    expect(skill, `expected registry entry for ${skillName}`).toBeTruthy();
+    const variants = skill!.inputs?.variants ?? [];
+    for (const variant of variants) {
+      const deadKeys = Object.keys(variant.when).filter((key) => key === 'subroutines' || key === 'target');
+      expect(deadKeys, `${skillName} variant must not key on ${deadKeys.join(', ')}`).toEqual([]);
+    }
+    // Variants on other fields stay: dev-build-astro keeps its blueprint variant.
+    if (skillName === 'dev-build-astro') {
+      expect(variants.length, 'dev-build-astro keeps its blueprint variant').toBe(1);
+      expect(Object.keys(variants[0]?.when ?? {}), 'surviving dev-build-astro variant keys on blueprint').toEqual(['blueprint']);
+    }
+  }
+  // Emptied keys are removed, not left as shells (registry normalizes both
+  // absent and empty inputs to null, so check the raw front matter).
+  const rawInputsOf = (skillName: string): Record<string, unknown> | undefined => {
+    const fm = extractFrontmatter(fs.readFileSync(resolveInRepo(`.claude/skills/${skillName}/SKILL.md`), 'utf8'));
+    expect(fm !== null && !isFrontmatterError(fm), `${skillName} front matter must parse`).toBe(true);
+    return (fm as Record<string, unknown>).inputs as Record<string, unknown> | undefined;
+  };
+  for (const skillName of ['write-content', 'design-create-design-system']) {
+    const raw = rawInputsOf(skillName);
+    expect(raw !== undefined && typeof raw === 'object' && !Object.hasOwn(raw, 'variants'), `${skillName} drops its emptied variants key`).toBeTruthy();
+  }
+  expect(rawInputsOf('dev-lens-connector') === undefined, 'dev-lens-connector drops its emptied inputs block').toBe(true);
+});
+
+test('live: no undetermined walk finding remains on the four skills phases', () => {
+  removeSyntheticFixture();
+  const relevant = new Set(DEAD_VARIANT_SKILLS);
+  const phaseSkill = new Map<string, string>();
+  for (const blueprint of listAvailableBlueprints()) {
+    const resolution = parseAllSelectablePhases(blueprint.qualified_name);
+    if (resolution.status !== 'resolved') continue;
+    for (const phase of resolution.phases) {
+      phaseSkill.set(`${blueprint.qualified_name}::${phase.name}`, phase.skill);
+    }
+  }
+  const onRelevantPhase = (entry: { blueprint: string; phase: string; producer?: string }): boolean =>
+    relevant.has(phaseSkill.get(`${entry.blueprint}::${entry.phase}`) ?? '') ||
+    (entry.producer !== undefined && relevant.has(entry.producer));
+
+  const result = scanLiveProducerConsumerBindings();
+  expect(result.walkFindings.filter((entry) => entry.lane === 'undetermined' && onRelevantPhase(entry)),
+    'undetermined walk findings the deleted variants produced must be gone').toEqual([]);
+  expect(result.blockedFindings.filter(onRelevantPhase),
+    'blocked findings on the four skills phases').toEqual([]);
+  expect(result.classes.filter((entry) => onRelevantPhase(entry)
+    && phaseSkill.get(`${entry.blueprint}::${entry.phase}`) === 'design-create-design-system'
+    && entry.key === 'design_system_path'),
+    'design_system_path classes the deleted design-system variant produced must be gone').toEqual([]);
 });
 
