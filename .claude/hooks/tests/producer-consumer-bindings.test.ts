@@ -124,7 +124,7 @@ The development phase prose mentions schema-recommendations.md and meta-mapping.
 function parsedRoutingInputs(inputsBlock: string): Record<string, ConsumerRoutingInputs[]> {
   activateSyntheticWorkspace();
   writeSyntheticWorkspaceBlueprint(inputsBlock);
-  const phases = parseBlueprintPhases(SYNTHETIC_BLUEPRINT);
+  const phases = parseBlueprintPhases(SYNTHETIC_BLUEPRINT)!;
   expect(phases !== null, 'Expected synthetic blueprint to parse').toBeTruthy();
   const routes = phases
     .filter((phase) => phase.skill === 'dev-build-astro')
@@ -362,7 +362,7 @@ test('walk: producer in a later phase only fails as PRODUCER_PHASE_AFTER with fu
     { 'test-consumer#default': REQUIRED_SINGLETON('audit_pack') },
     { audit_pack: { producer_skill: 'test-producer' } }
   );
-  const finding = result.walkFindings.find((entry) => entry.code === 'PRODUCER_PHASE_AFTER');
+  const finding = result.walkFindings.find((entry) => entry.code === 'PRODUCER_PHASE_AFTER')!;
   expect(finding, `expected PRODUCER_PHASE_AFTER, got ${JSON.stringify(result, null, 2)}`).toBeTruthy();
   expect(finding).toEqual(expect.objectContaining({
     blueprint: 'fixture-blueprint',
@@ -384,7 +384,7 @@ test('walk: producer absent from the walk fails as PRODUCER_PHASE_MISSING with f
     { 'test-consumer#check': REQUIRED_SINGLETON('ghost_path') },
     { ghost_path: { producer_skill: 'test-ghost-producer' } }
   );
-  const finding = result.walkFindings.find((entry) => entry.code === 'PRODUCER_PHASE_MISSING');
+  const finding = result.walkFindings.find((entry) => entry.code === 'PRODUCER_PHASE_MISSING')!;
   expect(finding, `expected PRODUCER_PHASE_MISSING, got ${JSON.stringify(result, null, 2)}`).toBeTruthy();
   expect(finding).toEqual(expect.objectContaining({
     blueprint: 'fixture-blueprint',

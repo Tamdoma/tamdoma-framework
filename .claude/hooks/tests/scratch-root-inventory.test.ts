@@ -212,7 +212,7 @@ const scanScopes = (lines: string[]): ScopeScan => {
   let word = '';
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const lineEvents: Array<{ col: number; push: boolean }> = [];
+    const lineEvents: ScopeScan['events'][number] = [];
     let lineComment = false;
     for (let j = 0; j < line.length; j++) {
       const ch = line[j];

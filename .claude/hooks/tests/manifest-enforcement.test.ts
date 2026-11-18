@@ -12,6 +12,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { tryCreateEscapeLinks } from './harness/prereq';
+import type { EnforcementContext, NormalizedInvocation } from '../types';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 
 let project: TempProjectRoot;
@@ -374,27 +375,31 @@ function clearRootState(): void {
 }
 
 // Build a minimal NormalizedInvocation for a unit subroutine
-function makeUnitInvocation(skillName: string, subroutine: string, inputs: Record<string, unknown>) {
+function makeUnitInvocation(skillName: string, subroutine: string, inputs: Record<string, string>): NormalizedInvocation {
   return {
     tool: 'Agent',
     skillName,
+    skillNameFromText: null,
     subagentType: 'general-purpose',
     taskPrompt: `Execute ${subroutine}`,
     handoffPath: null,
     handoff: {
       '$schema': 'handoff-v1',
+      id: 'test-handoff',
       skill: skillName,
-      inputs: { ...inputs }
+      inputs: { ...inputs },
+      outputs: { log_path: 'test.log' }
     },
     skillPath: `.claude/skills/${skillName}/SKILL.md`,
     filePath: null,
     content: null,
     model: null,
+    command: null,
     raw: {}
   };
 }
 
-const ctx = { phase: 'pre' as const };
+const ctx: EnforcementContext = { phase: 'pre', sessionId: null };
 
 console.log('\nManifest Enforcement Tests');
 console.log('==================================================\n');

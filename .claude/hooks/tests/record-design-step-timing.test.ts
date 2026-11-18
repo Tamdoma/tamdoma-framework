@@ -26,9 +26,9 @@ import {
   repoRel,
   type BatchChunkSeams,
   type PhaseEvent,
-  type ReplayConsumer,
-  type SessionRecord,
 } from '../../workflow/scripts/run-satellite-live-replay';
+import type { ReplayConsumer } from '../../workflow/scripts/lib/satellite-replay-consumer';
+import type { SessionRecord } from '../../workflow/scripts/lib/session-trace';
 
 const SOURCE_ROOT = process.cwd();
 const RECORD_STEP = path.join(SOURCE_ROOT, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'record-design-step.ts');
@@ -45,7 +45,7 @@ afterAll(() => {
   resetWorkspaceCache();
 });
 
-function writeJson(abs: string, doc: Record<string, unknown>): void {
+function writeJson(abs: string, doc: unknown): void {
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, JSON.stringify(doc, null, 2));
 }
@@ -148,7 +148,7 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
 
     const paths = consumerPaths(consumerRoot, 'net-test');
     bootstrapWorkspaceState(paths);
-    const phases = parseBlueprintPhases('satellite-network-v2');
+    const phases = parseBlueprintPhases('satellite-network-v2')!;
     const phaseIndex = phases.findIndex((phase) => phase.name === 'network-homepage-design');
     expect(phaseIndex, 'network-homepage-design declared').toBeGreaterThan(-1);
     const enteredAt = Date.now() - 60_000;
@@ -371,7 +371,7 @@ test('runDesignPhase writes design-step rows through its batch callback while th
 
     const paths = consumerPaths(consumerRoot, 'net-2026-10');
     bootstrapWorkspaceState(paths);
-    const phases = parseBlueprintPhases('satellite-network-v2');
+    const phases = parseBlueprintPhases('satellite-network-v2')!;
     const phaseIndex = phases.findIndex((phase) => phase.name === 'network-homepage-design');
     expect(phaseIndex, 'network-homepage-design declared').toBeGreaterThan(-1);
     const enteredAt = Date.now() - 60_000;

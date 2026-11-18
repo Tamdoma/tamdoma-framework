@@ -717,7 +717,7 @@ describe("backlink-audit-spine promotion stage", () => {
     const summary = JSON.parse(promote.stdout) as {
       site_slug: string; run_id: string; target_path: string; artifact_count: number; verified_at: string;
     };
-    const manifest = readJson(manifestPath);
+    const manifest: { site_slug: string; run_id: string } = JSON.parse(readFileSync(manifestPath, "utf8"));
     expect(summary.site_slug).toBe(manifest.site_slug);
     expect(summary.run_id).toBe(manifest.run_id);
     expect(summary.artifact_count).toBe(9);
@@ -771,7 +771,7 @@ describe("backlink-audit-spine promotion stage", () => {
     const repromote = runPromote(manifestPath);
     expect(repromote.status).toBe(1);
     expect(repromote.stderr).toContain("findings.json");
-    expect(readFileSync(join(target, "report-team.md"), "utf8")).toBe(priorBytes.get("report-team.md"));
+    expect(readFileSync(join(target, "report-team.md"), "utf8")).toBe(priorBytes.get("report-team.md")!);
     expect(Object.fromEntries(snapshotTree(target))).toEqual(Object.fromEntries(expected));
     expect(existsSync(join(target, ".staging"))).toBe(false);
     expect(existsSync(join(target, ".staging-prior"))).toBe(false);
@@ -1224,7 +1224,7 @@ describe("backlink-audit-spine competitor brand extraction", () => {
       readFileSync(join(RECORDING_ROOT, "site-input", "target-vocabulary.yaml"), "utf8"));
     const outputVocab = parse(
       readFileSync(join(RECORDING_ROOT, "site-output", "target-vocabulary.yaml"), "utf8"));
-    const operatorEntry = inputVocab.competitor_brands?.["fixture-rival-two.test"];
+    const operatorEntry = inputVocab.competitor_brands!["fixture-rival-two.test"];
     expect(operatorEntry, "seed vocabulary must carry an operator-authored competitor_brands entry").toBeDefined();
     // Full entry compare — brands list and source note — on both surfaces.
     expect(outputVocab.competitor_brands?.["fixture-rival-two.test"]).toEqual(operatorEntry);

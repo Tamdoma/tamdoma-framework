@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import type { NormalizedInvocation, ParsedHandoff } from '../types';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('skill-invocation-guard-');
@@ -35,7 +36,7 @@ function assertHasBlock(result: EnforcementResultLike, code: string): void {
   ).toBe(true);
 }
 
-function makeInvocation(overrides: Record<string, unknown>): Record<string, unknown> {
+function makeInvocation(overrides: Partial<NormalizedInvocation>): NormalizedInvocation {
   return {
     tool: 'Skill',
     skillName: 'test-verify',
@@ -48,12 +49,13 @@ function makeInvocation(overrides: Record<string, unknown>): Record<string, unkn
     filePath: null,
     content: null,
     model: null,
+    command: null,
     raw: { skill: 'test-verify' },
     ...overrides
   };
 }
 
-function writeValidHandoff(handoffPath: string): Record<string, unknown> {
+function writeValidHandoff(handoffPath: string): ParsedHandoff {
   const fullPath = path.join(tempRoot, handoffPath);
   fs.mkdirSync(path.dirname(fullPath), { recursive: true });
   const handoff = {

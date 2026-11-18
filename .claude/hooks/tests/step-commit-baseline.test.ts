@@ -184,7 +184,7 @@ function dispatchRecord(rel: string): SkillDispatch {
 }
 
 function logPathOf(handoff: ParsedHandoff): string {
-  return (handoff.outputs as Record<string, unknown>).log_path as string;
+  return handoff.outputs.log_path;
 }
 
 function writeLog(logPath: string): void {
@@ -324,6 +324,7 @@ test('C3a: checkpoint approval holds drift and ignores post-completion files', (
   write('out-c3a/late.txt', 'created after completion\n');
   const resolution = resolveCheckpointGate({ action: 'approve' });
   expect(resolution.status, 'gate resolves').toBe('resolved');
+  if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
 
   expect(String(heldFiles()['out-c3a/f.txt']?.reason), 'drift hold names the file').toContain('content drift');
@@ -395,6 +396,7 @@ test('C3c: SKIP at a checkpoint commits the frozen list through the same entry a
 
   const resolution = resolveCheckpointGate({ action: 'skip' });
   expect(resolution.status, 'gate resolves').toBe('resolved');
+  if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
 
   expect(String(heldFiles()['out-c3c/f.txt']?.reason), 'drift hold names the file').toContain('content drift');
@@ -423,6 +425,7 @@ test('C3d: SKIP at a checkpoint with no worker outputs commits nothing', () => {
   const lines = captureStderr(() => {
     const resolution = resolveCheckpointGate({ action: 'skip' });
     expect(resolution.status, 'gate resolves').toBe('resolved');
+    if (resolution.status !== 'resolved') throw new Error('gate refused');
     expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
   });
 
@@ -621,6 +624,7 @@ test('C2b: a checkpoint phase with two completed records lists both records\' ho
 
   const resolution = resolveCheckpointGate({ action: 'approve' });
   expect(resolution.status, 'gate resolves').toBe('resolved');
+  if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
 
   const held = heldFiles();

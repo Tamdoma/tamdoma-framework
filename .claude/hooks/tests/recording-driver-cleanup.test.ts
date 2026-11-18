@@ -64,7 +64,7 @@ for (const driver of ['record-mockup-bundle.ts', 'record-mockup-video.ts']) {
     ].join('\n'));
     const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([process.execPath, runner], { stdout: 'pipe', stderr: 'pipe' });
     expect(result.exitCode).toBe(1);
-    expect(result.stderr.toString()).toContain('ffmpeg seed failed');
+    expect(result.stderr!.toString()).toContain('ffmpeg seed failed');
     expect(fs.existsSync(lane)).toBe(false);
   });
 }
@@ -87,9 +87,9 @@ test('successful composition capture reports evidence that survives disposal', (
     'await stage2();',
   ].join('\n'));
   const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([process.execPath, runner], { stdout: 'pipe', stderr: 'pipe' });
-  expect(result.exitCode, result.stderr.toString()).toBe(0);
+  expect(result.exitCode, result.stderr!.toString()).toBe(0);
   expect(fs.existsSync(lane)).toBe(false);
-  const line: string = result.stdout.toString().trim();
+  const line: string = result.stdout!.toString().trim();
   const reported: string = line.slice(line.indexOf(': ') + 2);
   expect(fs.existsSync(reported), reported).toBe(true);
   expect(fs.readFileSync(reported, 'utf8')).toBe('{"template":"service"}');

@@ -81,11 +81,11 @@ function skillInvocation(phase: string): NormalizedInvocation {
     taskPrompt: null,
     handoffPath: null,
     handoff: {
+      id: 'test-handoff',
       skill: 'dev-build-astro',
       mode: 'blueprint',
       blueprint: 'website/local-business-website',
       phase,
-      scope: null,
       inputs: {},
       outputs: { log_path: '/.spec/workspaces/website/logs/development/dev-build-astro/2026-11-12-run.md' }
     },
@@ -205,7 +205,7 @@ phase: development-data-extraction
 ---
 `);
 
-    const result = rule.run(skillInvocation('nonexistent-phase'), { phase: 'pre' } satisfies EnforcementContext);
+    const result = rule.run(skillInvocation('nonexistent-phase'), { phase: 'pre', sessionId: null } satisfies EnforcementContext);
 
     const hasBlock = result.blocks && result.blocks.length > 0;
     expect(hasBlock, 'Unknown handoff.phase in Blueprint mode should produce a block').toBe(true);
@@ -230,7 +230,7 @@ selected_extension_ids:
 ---
 `);
 
-    const result = rule.run(skillInvocation('development-data-extraction-prep'), { phase: 'pre' } satisfies EnforcementContext);
+    const result = rule.run(skillInvocation('development-data-extraction-prep'), { phase: 'pre', sessionId: null } satisfies EnforcementContext);
 
     expect(result.blocks.length, 'Invalid selection should produce one blocking result').toBe(1);
     expect(result.blocks[0].code, 'Invalid selection should use the phase-sequence block lane').toBe('phase-sequence');

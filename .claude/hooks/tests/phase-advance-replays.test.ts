@@ -9,6 +9,7 @@ import {
   mutateLedgerEntry,
   seedLedgerEntry
 } from './harness/ledger-harness';
+import type { AgentLifecycleEntry } from '../infrastructure/hook-state';
 
 /**
  * phase-advance-replays Test
@@ -682,7 +683,7 @@ test('race: two concurrent closes; one advances, the other is already-left, step
     let stderr = '';
     child.stdout.on('data', (d: Buffer) => { stdout += d.toString(); });
     child.stderr.on('data', (d: Buffer) => { stderr += d.toString(); });
-    child.on('close', (status) => resolve({ status, stdout, stderr }));
+    child.on('close', (status: number | null) => resolve({ status, stdout, stderr }));
   });
   const [r1, r2] = await Promise.all([run(), run()]);
   expect(r1.status).toBe(0);
@@ -1148,13 +1149,13 @@ function synthPinnedTranscript(agentId: string, sessionId: string, opts: { model
   return abs;
 }
 
-function seedSuspendedRecord(skill: string, phase: string, blueprintName: string, worker: { session_id: string; agent_id: string; transcript_path?: string }, stop: Record<string, unknown>, ledger?: (entry: Record<string, any>) => void) {
+function seedSuspendedRecord(skill: string, phase: string, blueprintName: string, worker: { session_id: string; agent_id: string; transcript_path?: string }, stop: Record<string, unknown>, ledger?: (entry: AgentLifecycleEntry) => void) {
   const h = phaseHandoff(skill, phase, blueprintName);
   writeHandoff(h.abs, h.handoff);
   materializeOutputs(h.handoff);
   const key = dispatchKey(h.abs);
   const opened = readState().phaseEnteredAt + 1;
-  const entry: Record<string, any> = {
+  const entry: AgentLifecycleEntry = {
     session_id: worker.session_id,
     agent_id: worker.agent_id,
     launched_agents: [],
@@ -1640,7 +1641,7 @@ test('replay: unreadable offer evidence keeps the record unresolved naming it ev
 }, 90000);
 
 test('replay: not-offered fork-completion and deferred records rebuild from the judged stop', () => {
-  const results: Array<{ leg: string; status: number; out: string; outcome?: string }> = [];
+  const results: Array<{ leg: string; status: number | null; out: string; outcome?: string }> = [];
   for (const kind of ['fork-completion', 'deferred'] as const) {
     for (const message of ['FORK-DONE', 'HALT: MISSING_INPUT: [scope]\nstatus: failed', 'status: failed'] as const) {
       resetAll();
@@ -1925,7 +1926,7 @@ test('replay: rerun on a declared DONE log is still refused by the collision gua
 
 // Synthetic state follows recorded worker resume/wait sequences (p11/p12).
 test('repair F1: deferred and killed replays require the latest worker stop to remain terminal', () => {
-  const results: number[][] = [];
+  const results: (number | null)[][] = [];
   {
   resetAll();
   blueprintState('test-adv-haiku', 'hp1', 0);
@@ -2001,7 +2002,7 @@ test('repair A-F2: a blocked attempt stays failed when another dispatch waits', 
 
 // Synthetic replay states use the recorded worker handback/context contracts.
 test('repair F2 retry: every fork replay keeps its worker checks after refusal', () => {
-  const observations: Array<{ kind: string; mode: string; statuses: number[]; checked: boolean[]; outcome: string }> = [];
+  const observations: Array<{ kind: string; mode: string; statuses: (number | null)[]; checked: boolean[]; outcome: string }> = [];
   for (const kind of ['deferred', 'killed', 'suspended']) {
     for (const mode of ['context', 'handback']) {
       resetAll();

@@ -105,7 +105,7 @@ describe('mockup bundle', () => {
     expect(logoFile.delivered_path.startsWith('assets/photos/logos/')).toBe(true);
     expect(logoFile.kind).toBe('logo');
     // AC4: staged logo bytes are the source bytes.
-    expect(fs.readFileSync(path.join(out, logoFile.delivered_path))).toEqual(logo);
+    expect(fs.readFileSync(path.join(out, logoFile.delivered_path)).equals(logo)).toBe(true);
     // Ignored sources are never staged.
     expect(fs.existsSync(path.join(out, 'assets', 'photos', 'README.md'))).toBe(false);
     expect(fs.existsSync(path.join(out, 'assets', 'photos', '.DS_Store'))).toBe(false);
@@ -252,14 +252,14 @@ describe('mockup bundle', () => {
 
     // AC5: the already-staged bundle is byte-identical.
     const after = resolveReviewedBundle(out);
-    for (const f of after.files) expect(sha256Hex(f.bytes)).toBe(snapshot.get(f.delivered_path));
+    for (const f of after.files) expect(sha256Hex(f.bytes)).toBe(snapshot.get(f.delivered_path)!);
 
     // AC6: pool outputs deleted entirely -> adapter still returns the same
     // bytes; it never re-resolves to the pool.
     fs.rmSync(path.join(root, MANAGED_PHOTOS_REL), { recursive: true, force: true });
     const detached = resolveReviewedBundle(out);
     expect(detached.files).toHaveLength(2);
-    for (const f of detached.files) expect(sha256Hex(f.bytes)).toBe(snapshot.get(f.delivered_path));
+    for (const f of detached.files) expect(sha256Hex(f.bytes)).toBe(snapshot.get(f.delivered_path)!);
     for (const f of detached.files) {
       expect(f.delivered_path.startsWith('assets/photos/')).toBe(true);
       expect(typeof f.derivative_hash).toBe('string');
@@ -491,7 +491,7 @@ describe('mockup bundle video groups', () => {
       expect(sha256Hex(fs.readFileSync(path.join(out, delivered)))).toBe(groupHash);
     }
     // Staged bytes equal the managed-pool bytes they were copied from.
-    expect(fs.readFileSync(path.join(out, tour.captions[0].delivered_path))).toEqual(vtt);
+    expect(fs.readFileSync(path.join(out, tour.captions[0].delivered_path)).equals(vtt)).toBe(true);
     // Use source hashes recorded from live source bytes.
     expect(map.uses[0].source_hash).toBe(sha256Hex(fs.readFileSync(path.join(root, map.uses[0].source_path))));
   }, { timeout: 120000 });

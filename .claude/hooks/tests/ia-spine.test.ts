@@ -989,7 +989,7 @@ describe('stage 2: phrases', () => {
     const planned = plan(business, 'local', await saveLists());
     expect(planned.run.status, planned.run.stderr).toBe(0);
     const written = readYaml<Plan>(path.join(planned.out, 'plan.yaml'));
-    const records = { ...BUFFALO_RECORDS, 'bed-bugs': 'bed bug exterminator buffalo' };
+    const records: Record<string, string> = { ...BUFFALO_RECORDS, 'bed-bugs': 'bed bug exterminator buffalo' };
     expect(written.offerings.map((offering: Offering) => offering.record_phrase)).toEqual(written.offerings.map((offering: Offering) => records[offering.service]!));
     for (const office of written.offices) {
       expect(office.city_phrases, office.office).toEqual(written.offerings.map((offering: Offering) => ({ service: offering.service, term: cityPhrase(records[offering.service]!, office.office) })));
@@ -4479,7 +4479,7 @@ describe('stage 6: wireframes', () => {
       const sidecar = readYaml<WfSidecar>(w.sidecar(brief.stem));
       for (const lock of brief.locks) {
         if (lock.dropped === undefined) {
-          expect(brief.required_sections.map((section) => section.section_id), `${page.route} ${lock.key}`).toContain(lock.section_id);
+          expect(brief.required_sections.map((section) => section.section_id), `${page.route} ${lock.key}`).toContain(lock.section_id!);
           expect(sidecar.sections.find((section) => section.id === lock.section_id)?.topics, `${page.route} ${lock.key}`).toContain(lock.key);
           continue;
         }
@@ -4487,7 +4487,7 @@ describe('stage 6: wireframes', () => {
         expect(waiver, `${page.route} ${lock.key} waiver`).toBeDefined();
         if (waiver!.source_tier === 'lock') {
           const row = counts.reads.find((entry) => entry.read === waiver!.read)?.topics.find((entry: TopicCounts) => entry.topic === lock.key);
-          expect(waiver!.counts).toEqual({ usable_page1: row?.usable_page1, usable_page2: row?.usable_page2, winners_with: row?.winners_with, page2_with: row?.page2_with });
+          expect(waiver!.counts).toEqual({ usable_page1: row!.usable_page1, usable_page2: row!.usable_page2, winners_with: row!.winners_with, page2_with: row!.page2_with });
         } else {
           expect(waiver!.source_tier).toBe('client_fact');
           expect(waiver!.ref, `${page.route} ${lock.key} record path`).toBeDefined();
@@ -4510,7 +4510,7 @@ describe('stage 6: wireframes', () => {
       const evidence = pageBrief(set, route).evidence;
       expect(evidence.kind, route).toBe('read');
       const call = evidence.kind === 'read' ? evidence.call : undefined;
-      expect(['sections', 'facts_only'], `${route} call`).toContain(call?.use);
+      expect(['sections', 'facts_only'], `${route} call`).toContain(call!.use);
       expect((call?.rationale ?? '').trim().length, `${route} rationale`).toBeGreaterThan(0);
     }
   });
@@ -4552,7 +4552,7 @@ describe('stage 6: wireframes', () => {
       expect(readId, `${entry.route} parent read`).toBeDefined();
       const saved = readYaml<{ query: string; place: string }>(path.join(readRun('buffalo'), 'reads', `${readId}.yaml`));
       const call = readYaml<WfCard>(cardFile(set, readId!)).call;
-      expect(pageBrief(set, entry.route).evidence).toEqual({ kind: 'read', read: { id: readId, query: saved.query, place: saved.place }, call, borrowed_from: parent!.route });
+      expect(pageBrief(set, entry.route).evidence).toEqual({ kind: 'read', read: { id: readId!, query: saved.query, place: saved.place }, call, borrowed_from: parent!.route });
     }
   });
 
