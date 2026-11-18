@@ -5,6 +5,7 @@ import { buildDeclaredOutputAuthority, openDeclaredOutputWindow, handoffUnitIds,
 import { stampAdmissionPosition, stampTranscriptPosition } from '../infrastructure/transcript-position';
 import { normalizeRepoRelative as normalizePath } from '../infrastructure/paths';
 import { captureStepBaseline } from '../infrastructure/step-commit';
+import { resolveStepOutputs } from '../infrastructure/step-baseline';
 import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
 import type { SkillDispatch, WorkIdentity } from '../infrastructure/hook-state-core';
 
@@ -18,15 +19,23 @@ export interface DispatchIdentityInput {
   callerTranscriptPath?: string | undefined;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 // The attempt's work identity, fixed at admission from the handoff bytes and
 // the live phase snapshot: skill, handoff path, blueprint phase, phase entry
-// time and the walk's bindings. A blueprint handoff admitted outside a
-// resolved walk carries nulls for the walk fields, so identity equality still
-// discriminates the same handoff path across walks.
+// time and the walk's bindings, plus the handoff facts (id, worker skill,
+// mode, route, manifest path, unit-dispatch flag, resolved step outputs) the
+// close reads when the handoff file is gone. A blueprint handoff admitted
+// outside a resolved walk carries nulls for the walk fields, so identity
+// equality still discriminates the same handoff path across walks.
 function workIdentityFor(normalizedHandoffPath: string, handoff: ParsedHandoff, skillName: string): WorkIdentity {
   const read = readEffectivePhaseSnapshot();
   const snapshot = read.kind === 'snapshot' ? read.snapshot : null;
   const blueprintMode = handoff.mode === 'blueprint';
+  const work = handoff.work;
+  const manifestPath = handoff.inputs?.manifest_path;
   return {
     skill: skillName,
     handoff_path: normalizedHandoffPath,
@@ -34,7 +43,14 @@ function workIdentityFor(normalizedHandoffPath: string, handoff: ParsedHandoff, 
     bindings: blueprintMode && snapshot !== null ? { ...snapshot.blueprintBindings } : {},
     phase: blueprintMode && typeof handoff.phase === 'string' ? handoff.phase : null,
     phase_entered_at: blueprintMode && snapshot !== null ? snapshot.phaseEnteredAt : null,
-    units: handoffUnitIds(handoff).sort()
+    units: handoffUnitIds(handoff).sort(),
+    handoff_id: typeof handoff.id === 'string' ? handoff.id : undefined,
+    worker_skill: handoff.skill,
+    mode: handoff.mode === 'blueprint' || handoff.mode === 'direct' ? handoff.mode : undefined,
+    route: typeof handoff.route === 'string' ? handoff.route : undefined,
+    manifest_path: typeof manifestPath === 'string' ? manifestPath : undefined,
+    unit_dispatch: isRecord(work) && Array.isArray(work.items) && work.items.length > 0 && typeof manifestPath === 'string',
+    step_outputs: resolveStepOutputs(handoff)
   };
 }
 

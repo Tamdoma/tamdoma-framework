@@ -58,8 +58,17 @@ function attemptDeclaredRoots(record: AttemptRecord): string[] {
   return resolveStepOutputs(handoff);
 }
 
+// Identity equality covers the seven ownership fields only; the stored
+// handoff facts stay outside it so a pre-change record still matches a retry.
 function sameIdentity(a: WorkIdentity | undefined, b: WorkIdentity | undefined): boolean {
-  return a !== undefined && b !== undefined && canonicalJson(a) === canonicalJson(b);
+  return a !== undefined && b !== undefined
+    && a.skill === b.skill
+    && a.handoff_path === b.handoff_path
+    && a.blueprint === b.blueprint
+    && canonicalJson(a.bindings) === canonicalJson(b.bindings)
+    && a.phase === b.phase
+    && a.phase_entered_at === b.phase_entered_at
+    && canonicalJson(a.units) === canonicalJson(b.units);
 }
 
 // output_path (or path fallback) -> unit_id from the record's own handoff
