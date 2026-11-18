@@ -89,45 +89,6 @@ inputs:
       description: "Path to the shared business lane (goals/conversion.md, campaigns/brief.md, business/info.md); read by prep/forms-provision for form purposes and recipients"
   variants:
     - when:
-        subroutines: ["prep/offer-reservation"]
-      required:
-        - key: offer_slug
-          type: string
-          description: "Offer namespace required only when reserving an offer"
-    - when:
-        subroutines: ["phases/mockup-analysis"]
-      required:
-        - key: mockup_path
-          type: path
-          description: "Path to mockup HTML/Tailwind file(s) to analyze"
-    - when:
-        subroutines: ["phases/content-extraction"]
-      required:
-        - key: component_map
-          type: object
-          description: "Component map object (from phases/mockup-analysis)"
-    - when:
-        subroutines: ["targeted/apply-site-annotations"]
-      required:
-        - key: annotations_path
-          type: path
-          description: "Byte-identical Lens annotation snapshot produced by connectors/pull."
-    - when:
-        subroutines: ["analytics/apply-config", "analytics/consent-lifecycle", "analytics/ga4-direct", "analytics/gtm", "phases/build-mockup"]
-      required:
-        - key: project_path
-          type: path
-          description: "Path to the built Astro project root; bound by post-build gates and dist_root resolution."
-    - when:
-        subroutines: ["targeted/apply-change"]
-      required: []
-    - when:
-        subroutines: ["phases/component-library-analysis"]
-      required:
-        - key: component_library_path
-          type: path
-          description: "Path to component library HTML (required for design->dev chain)"
-    - when:
         blueprint: ["local-business-website", "national-brand-website", "ecommerce-website"]
       required:
         - key: component_library_path

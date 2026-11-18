@@ -13,105 +13,6 @@ allowed-tools: [Read, Write, Glob, Grep, Bash]
 user-invocable: true
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
-inputs:
-  optional:
-  variants:
-    - when:
-        target: connectors/doctor
-      required: []
-    - when:
-        target: connectors/provision
-      required:
-        - key: project_name
-          type: string
-          description: "Lens project name for ensure-project (matched by name or client_slug)."
-        - key: mockup_host
-          type: string
-          description: "Mockup host for ensure-mockup-host --host; provisioning reports a CNAME, then refresh-mockup-host promotes it after DNS is in place."
-    - when:
-        target: connectors/register-site-host
-      required:
-        - key: site_host
-          type: string
-          description: "Exact workers.dev host to register for built-site review."
-    - when:
-        target: connectors/open-site-round
-      required:
-        - key: deliverable_dir
-          type: path
-          description: "Built-site review directory owning lens-site-review-state-v1 state."
-        - key: site_host
-          type: string
-          description: "Registered workers.dev host serving the review deployment."
-        - key: built_dist_path
-          type: path
-          description: "Known local built HTML page used as identity authority."
-        - key: deployment_evidence_path
-          type: path
-          description: "Successful review_deploy evidence for the served build."
-    - when:
-        target: connectors/publish
-      required:
-        - key: variants_dir
-          type: path
-          description: "Directory holding the audited variant HTML files (round 1) or the refined canon (loop rounds)."
-        - key: deliverable_dir
-          type: path
-          description: "Mockup deliverable folder owning `_lens-review/` state."
-        - key: gallery_presentation
-          type: object
-          description: "Complete presentation for the generated gallery: `brand_tokens` with all six values (accent, on_accent, background, surface, text, font_family); optional `font_delivery` note (`{assets_root, fonts[]}` with non-generic named families)."
-      optional:
-        - key: gallery_title
-          type: string
-          description: "Human title for the generated gallery index; defaults to the project name from review state."
-        - key: extra_pages
-          type: array
-          description: "Loop-round-only list of `{root, served_prefix, pages}` published beside `final.html`; `served_prefix` is a non-empty relative dir with no `..`, no leading `/` or `_`; pages are relative `.html` paths under `root`."
-    - when:
-        target: connectors/restyle
-      required:
-        - key: deliverable_dir
-          type: path
-          description: "Mockup deliverable folder owning `_lens-review/` state."
-        - key: gallery_presentation
-          type: object
-          description: "Complete presentation for the regenerated gallery: `brand_tokens` with all six values (accent, on_accent, background, surface, text, font_family); optional `font_delivery` note (`{assets_root, fonts[]}` with non-generic named families)."
-      optional:
-        - key: gallery_title
-          type: string
-          description: "Human title for the regenerated gallery index; defaults to the existing index's `<title>` text."
-    - when:
-        target: connectors/pull
-      required:
-        - key: deliverable_dir
-          type: path
-          description: "Mockup deliverable folder owning `_lens-review/` state."
-    - when:
-        target: connectors/resolve
-      required:
-        - key: deliverable_dir
-          type: path
-          description: "Mockup deliverable folder owning `_lens-review/` state."
-        - key: applied_annotations_path
-          type: path
-          description: "Leaf 03's `_applied-annotations.json` manifest; read-only input."
-      optional:
-        - key: resolve_confirmed
-          type: boolean
-          description: "Explicit operator confirmation covering the enumerated id set. Absent or false halts RESOLVE_CONFIRMATION_REQUIRED."
-        - key: confirmed_ids
-          type: array
-          description: "The id set the operator confirmed; must equal the manifest-enumerated set when present."
-    - when:
-        target: connectors/verify-closures
-      required:
-        - key: deliverable_dir
-          type: path
-          description: "Mockup deliverable folder supplying the audit context."
-        - key: applied_annotations_path
-          type: path
-          description: "Applied-annotations manifest whose proof coverage is being audited."
 kit: {}
 libraries:
   required: []
@@ -176,7 +77,7 @@ Run startup before dispatch. A resolved route with entries executes exact target
 1. Read handoff JSON from `$ARGUMENTS`. If `$ARGUMENTS` is empty: `HALT: INVALID_HANDOFF`.
 2. Require `$schema: handoff-v1` through canonical envelope validation; `data/lens-connector-handoff.schema.json` validates the skill-owned `inputs` only.
 3. Resolve `handoff.outputs.log_path` (required).
-4. Resolve the per-target required inputs listed in frontmatter for every target that will run. Never invent defaults for missing inputs.
+4. Resolve the per-target required inputs declared in each selected subroutine's own front matter `inputs` for every target that will run. Never invent defaults for missing inputs.
 5. Halt with `INVALID_HANDOFF` before any runner dispatch if any required field is missing.
 
 ## Halt Codes

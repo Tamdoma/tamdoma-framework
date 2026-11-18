@@ -88,6 +88,9 @@ beforeAll((): void => {
   for (const file of ['SKILL.md', 'verification-gates.json', 'scripts/lib/dist-dir.js']) {
     fs.copyFileSync(path.join(SOURCE_ROOT, SKILL_REL, file), path.join(skillDir, file));
   }
+  // The receiving contract lives in subroutine front matter, so the binder's
+  // declared-type map needs the real subroutine declarations.
+  fs.symlinkSync(path.join(SOURCE_ROOT, SKILL_REL, 'subroutines'), path.join(skillDir, 'subroutines'));
   orderPath = path.join(project.root, 'gate-order.log');
   for (const gate of gates) {
     const scriptPath: string = path.join(skillDir, gate.script);
