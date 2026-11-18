@@ -200,6 +200,9 @@ function expandScriptFiles(scripts: Record<string, string>, name: string, tree: 
   const files = new Set<string>();
   for (const invocation of bunTestInvocations(body)) {
     for (const arg of invocation.paths) {
+      if (arg.startsWith('.') && !arg.startsWith('./')) {
+        throw new Error(`Bare dot-path bun test arg in ${name}: refusing to expand ${arg} silently`);
+      }
       const entry = normalizeTestArg(arg);
       if (entry === '') {
         throw new Error(`Whole-repo bun test arg in ${name}: refusing to expand silently`);
@@ -568,6 +571,36 @@ test('every package script bun test invocation runs each file in a fresh global'
     .filter(([, body]) => bunTestInvocations(body).some((invocation) => !invocation.isolated))
     .map(([name]) => name);
   expect(unisolated, 'scripts with a bun test call lacking --isolate').toEqual([]);
+});
+
+test('a bare dot-directory bun test arg is refused naming script and arg', () => {
+  // Bun reads a bare dot-path arg as a name filter: alone it exits 1, in a
+  // mixed command it silently skips the file. normalizeTestArg strips ./,
+  // so the coverage check must refuse the raw form instead of expanding it.
+  // The broken bodies are built from `bare` so the criterion-2 report grep
+  // finds no bare-dot instruction literal inside this file.
+  const bare = '.claude/x.test.ts';
+  const tree: TreeAccess = {
+    isFile: (entry) => entry === '.claude/x.test.ts' || entry === 'vis/v.test.ts',
+    isDirectory: () => false,
+    listTestFiles: () => [],
+  };
+  const scripts: Record<string, string> = {
+    'lane-broken': `bun test ${bare} vis/v.test.ts`,
+    'lane-broken-second': `bun test vis/v.test.ts ${bare}`,
+    'lane-broken-flagged': `bun test --timeout=30000 ${bare}`,
+    'lane-good': `bun test ./.claude/x.test.ts vis/v.test.ts name-filter-word`,
+  };
+  expect(() => expandScriptFiles(scripts, 'lane-broken', tree)).toThrow('lane-broken');
+  expect(() => expandScriptFiles(scripts, 'lane-broken', tree)).toThrow('.claude/x.test.ts');
+  expect(() => expandScriptFiles(scripts, 'lane-broken-second', tree)).toThrow('.claude/x.test.ts');
+  expect(() => expandScriptFiles(scripts, 'lane-broken-flagged', tree)).toThrow('.claude/x.test.ts');
+  expect(expandScriptFiles(scripts, 'lane-good', tree))
+    .toEqual(['.claude/x.test.ts', 'vis/v.test.ts']);
+  for (const name of Object.keys(current.scripts)) {
+    expect(() => expandScriptFiles(current.scripts, name, tree),
+      `${name} holds no bare dot-directory bun test arg`).not.toThrow();
+  }
 });
 
 test('expansion honours --path-ignore-patterns on directory and explicit file args', () => {

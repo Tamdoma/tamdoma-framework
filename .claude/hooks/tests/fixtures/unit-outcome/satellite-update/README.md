@@ -35,6 +35,6 @@ overwritten by the driver.
 
 ## Replay
 
-`bun test .claude/workflow/scripts/check-unit-outcome-proof.test.ts`
+`bun test ./.claude/workflow/scripts/check-unit-outcome-proof.test.ts`
 materializes the snapshot under a temp root, re-derives log facts and
 evaluator dispositions, and asserts they match this evidence.
