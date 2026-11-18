@@ -1,0 +1,19 @@
+{
+  "consent": {
+    "mode": "simple_banner",
+    "default": "denied",
+    "regions": ["us"],
+    "required": true,
+    "ad_signals": true
+  },
+  "clarity": false,
+  "conflicts": [
+    "HANDOFF_CONFLICT: consent.ad_signals: handoff=false record=true (record wins)"
+  ],
+  "providers": {
+    "ga4": true,
+    "gtm": true,
+    "clarity": false
+  },
+  "events": []
+}

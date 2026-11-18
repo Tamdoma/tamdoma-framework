@@ -1,0 +1,7 @@
+$schema: analytics-config-v1
+privacy:
+  consent:
+    mode: none
+    default: granted
+    regions: [us]
+    ad_signals: true

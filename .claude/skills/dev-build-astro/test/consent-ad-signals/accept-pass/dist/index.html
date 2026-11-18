@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<title>accept-pass fixture</title>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent', 'default', {
+  'analytics_storage': 'denied',
+  'ad_storage': 'denied',
+  'ad_user_data': 'denied',
+  'ad_personalization': 'denied'
+});
+var KEY = 'analytics_consent';
+var OFFERED = ['analytics_storage', 'ad_storage', 'ad_user_data', 'ad_personalization'];
+var LEGACY_SCOPE = ['analytics_storage'];
+function denied() {
+  return {'analytics_storage': 'denied', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied'};
+}
+function signals(names) {
+  var s = denied();
+  for (var i = 0; i < names.length; i++) s[names[i]] = 'granted';
+  return s;
+}
+function load() {
+  var s = document.createElement('script');
+  s.src = '/gtag/js?id=G-LOCAL01';
+  document.head.appendChild(s);
+}
+function banner(visible) {
+  var b = document.getElementById('consent-banner');
+  if (b) b.style.display = visible ? '' : 'none';
+}
+function apply(sigs) {
+  gtag('consent', 'update', sigs);
+  if (sigs['analytics_storage'] === 'granted') load();
+}
+function sameScope(scope) {
+  return Array.isArray(scope) && scope.length === OFFERED.length
+    && OFFERED.every(function (n) { return scope.indexOf(n) !== -1; });
+}
+function offered(name) { return OFFERED.indexOf(name) !== -1; }
+function read() {
+  var v = localStorage.getItem(KEY);
+  if (v === null) return null;
+  if (v === 'granted') return {scope: LEGACY_SCOPE, choice: 'accept'};
+  if (v === 'denied') return {scope: LEGACY_SCOPE, choice: 'reject'};
+  try { return JSON.parse(v); } catch (e) { return null; }
+}
+(function () {
+  var stored = read();
+  if (stored && sameScope(stored.scope)) {
+    apply(stored.choice === 'accept' ? signals(OFFERED) : denied());
+    banner(false);
+  } else if (stored && stored.choice === 'reject') {
+    apply(denied());
+    banner(true);
+  } else if (stored && stored.choice === 'accept') {
+    var kept = stored.scope.filter(offered);
+    apply(signals(kept));
+    banner(true);
+  } else {
+    banner(true);
+  }
+})();
+document.addEventListener('click', function (event) {
+  var target = event.target;
+  if (!(target instanceof Element)) return;
+  if (target.closest('[data-consent-accept]')) {
+    localStorage.setItem(KEY, JSON.stringify({scope: OFFERED, choice: 'accept'}));
+    apply(signals(OFFERED));
+    banner(false);
+  }
+  if (target.closest('[data-consent-reject]')) {
+    localStorage.setItem(KEY, JSON.stringify({scope: OFFERED, choice: 'reject'}));
+    apply(denied());
+    banner(false);
+  }
+});
+</script>
+</head>
+<body>
+<div id="consent-banner">
+  <button type="button" data-consent-accept>Accept</button>
+  <button type="button" data-consent-reject>Reject</button>
+</div>
+</body>
+</html>

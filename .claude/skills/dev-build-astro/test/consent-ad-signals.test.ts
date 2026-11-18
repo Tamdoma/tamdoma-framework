@@ -1,0 +1,149 @@
+/**
+ * Consent ad-signals suite (consent-ad-signals, criteria 2 and 3).
+ *
+ * Runs verify-script-execution.js against built fixture pages with real
+ * blepsis, the browser runtime isolated through mintBrowserRuntime the same
+ * way dev-build-emdash/test/simple-banner.test.ts isolates it. Each fixture
+ * dir holds analytics-config.yaml, a static dist/ served by the verifier on
+ * loopback, and src/data/analytics.public.json; the only loader the page
+ * references is the local /gtag/js stub.
+ *
+ * Fixtures are copied to a mkdtemp scratch per run so the verifier's
+ * .script-execution-report.json never lands inside the checkout.
+ *
+ * ads-on fixtures set privacy.consent.ad_signals: true. The verifier walks
+ * the consent cases in a fixed order (accept, accept_saved, reject,
+ * reject_saved, reject_scope_expand, accept_scope_change, legacy_granted);
+ * a *-fail fixture breaks one case and the run must fail naming it.
+ *
+ * ads-off fixtures omit or false the key: accept must queue an update
+ * granting analytics_storage with all ad signals denied, and an
+ * installed-style banner without a reject marker or restore call passes.
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, readdirSync, statSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { mintBrowserRuntime, removeBrowserRuntime } from "../../_shared/libraries/browser-owner/index.mjs";
+
+const HERE: string = import.meta.dir;
+const VERIFY_SCRIPT: string = path.join(HERE, "..", "scripts", "verify-script-execution.js");
+const FIXTURE_ROOT: string = path.join(HERE, "consent-ad-signals");
+const REPORT_NAME = ".script-execution-report.json";
+const GOOGLE_HOST = /googletagmanager\.com|google-analytics\.com|googlesyndication|doubleclick/i;
+const SLOW = { timeout: 240_000 };
+
+const scratchRoots: string[] = [];
+
+// Isolated runtime pair so concurrent suites never share a browser profile;
+// same contract as dev-build-emdash simple-banner.test.ts.
+let browserRuntime: { link: string; dir: string };
+let priorBlepsisRuntime: string | undefined;
+let priorProfileDir: string | undefined;
+
+beforeAll(() => {
+  browserRuntime = mintBrowserRuntime("cas-");
+  priorBlepsisRuntime = process.env["BLEPSIS_RUNTIME_DIR"];
+  priorProfileDir = process.env["CDP_PROFILE_DIR"];
+  process.env["BLEPSIS_RUNTIME_DIR"] = browserRuntime.link;
+  process.env["CDP_PROFILE_DIR"] = path.join(browserRuntime.dir, "browser-profile");
+});
+
+afterAll(() => {
+  if (priorBlepsisRuntime === undefined) delete process.env["BLEPSIS_RUNTIME_DIR"];
+  else process.env["BLEPSIS_RUNTIME_DIR"] = priorBlepsisRuntime;
+  if (priorProfileDir === undefined) delete process.env["CDP_PROFILE_DIR"];
+  else process.env["CDP_PROFILE_DIR"] = priorProfileDir;
+  removeBrowserRuntime(browserRuntime);
+  while (scratchRoots.length > 0) {
+    rmSync(scratchRoots.pop() as string, { recursive: true, force: true });
+  }
+});
+
+interface Case {
+  fixture: string;
+  exit: 0 | 1;
+  verdict: "pass" | "fail";
+  /** Case token a fail run must name on stderr. */
+  token?: string;
+}
+
+const CASES: Case[] = [
+  // Criterion 3: ads-off (key absent / false)
+  { fixture: "adsoff-pass", exit: 0, verdict: "pass" },
+  { fixture: "adsoff-fail", exit: 1, verdict: "fail", token: "accept" },
+  // Criterion 2: ad_signals: true
+  { fixture: "accept-pass", exit: 0, verdict: "pass" },
+  { fixture: "accept-fail", exit: 1, verdict: "fail", token: "accept" },
+  { fixture: "reject-pass", exit: 0, verdict: "pass" },
+  { fixture: "reject-fail", exit: 1, verdict: "fail", token: "reject_saved" },
+  { fixture: "reject-expand-pass", exit: 0, verdict: "pass" },
+  { fixture: "reject-expand-fail", exit: 1, verdict: "fail", token: "reject_scope_expand" },
+  { fixture: "accept-scope-pass", exit: 0, verdict: "pass" },
+  { fixture: "accept-scope-fail", exit: 1, verdict: "fail", token: "accept_scope_change" },
+  { fixture: "legacy-pass", exit: 0, verdict: "pass" },
+  { fixture: "legacy-fail", exit: 1, verdict: "fail", token: "legacy_granted" },
+];
+
+function fixtureFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((entry: string): string[] => {
+    const entryPath = path.join(dir, entry);
+    return statSync(entryPath).isDirectory() ? fixtureFiles(entryPath) : [entryPath];
+  });
+}
+
+interface GateRun {
+  exitCode: number | null;
+  stderr: string;
+  report: { verdict?: string; gate?: string } | null;
+}
+
+function runGate(fixture: string): GateRun {
+  const src = path.join(FIXTURE_ROOT, fixture);
+  const scratch = mkdtempSync(path.join(os.tmpdir(), `cas-${fixture}-`));
+  scratchRoots.push(scratch);
+  const projectDir = path.join(scratch, fixture);
+  cpSync(src, projectDir, { recursive: true });
+  const proc = spawnSync(
+    process.execPath,
+    [
+      VERIFY_SCRIPT,
+      projectDir,
+      "--analytics-config-path",
+      path.join(projectDir, "analytics-config.yaml"),
+      "--dist-root",
+      path.join(projectDir, "dist"),
+    ],
+    { encoding: "utf8", env: { ...process.env }, timeout: 180_000 },
+  );
+  const reportPath = path.join(projectDir, REPORT_NAME);
+  const report = existsSync(reportPath)
+    ? (JSON.parse(readFileSync(reportPath, "utf8")) as { verdict?: string; gate?: string })
+    : null;
+  return { exitCode: proc.status, stderr: proc.stderr ?? "", report };
+}
+
+describe("consent-ad-signals", () => {
+  test("fixtures reference no Google host", () => {
+    for (const { fixture } of CASES) {
+      const dir = path.join(FIXTURE_ROOT, fixture);
+      for (const file of fixtureFiles(dir)) {
+        const text = readFileSync(file, "utf8");
+        expect(GOOGLE_HOST.test(text), `${path.relative(FIXTURE_ROOT, file)} references a Google host`).toBe(false);
+      }
+    }
+  });
+
+  for (const gateCase of CASES) {
+    test(`${gateCase.fixture}: ${gateCase.verdict}`, () => {
+      const run = runGate(gateCase.fixture);
+      expect(run.exitCode, `${gateCase.fixture} exit\n${run.stderr}`).toBe(gateCase.exit);
+      expect(run.report?.verdict, `${gateCase.fixture} report verdict`).toBe(gateCase.verdict);
+      if (gateCase.token !== undefined) {
+        expect(run.stderr, `${gateCase.fixture} names failing case`).toContain(gateCase.token);
+      }
+    }, SLOW);
+  }
+});

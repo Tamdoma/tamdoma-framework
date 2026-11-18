@@ -3,7 +3,8 @@
     "mode": "simple_banner",
     "default": "denied",
     "regions": [],
-    "required": true
+    "required": true,
+    "ad_signals": false
   },
   "clarity": false,
   "conflicts": [],
