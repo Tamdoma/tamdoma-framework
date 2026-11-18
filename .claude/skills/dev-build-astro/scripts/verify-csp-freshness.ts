@@ -8,15 +8,19 @@
  * contributions_sha256 and header against the `csp` block the build-origin
  * integration recorded in <dist-root>/.build-origin.json.
  *
- * It then renders the whole _headers with the writer's own render and compares
- * it byte-for-byte against <dist-root>/_headers, so drift outside the CSP line
- * is caught too.
+ * It then renders the writer's marked _headers region and compares it
+ * against the region between the '# tamdoma:headers:begin'/'# tamdoma:headers:end'
+ * markers in <dist-root>/_headers; lines outside the markers are foreign and
+ * run the writer's collision check against <project>/public. The shipped file
+ * is never adopted and never rewritten.
  *
  * A mismatch means a contribution changed after the build: the built evidence
  * is stale and the site returns to the build owner. Exit 1 prints CSP_STALE
  * with recorded/current fingerprints, or HEADERS_STALE when the shipped
- * _headers is missing (reason=missing) or differs from the render
- * (reason=drift). Exit 0 means the build still represents the current inputs.
+ * _headers is missing (reason=missing), carries no markers (reason=no_region),
+ * carries malformed markers (reason=malformed_markers) or its region differs
+ * from the render (reason=drift, naming the first differing header).
+ * Exit 0 means the build still represents the current inputs.
  * Exit 2 is usage error; unreadable inputs exit 1 with the file named.
  *
  * Usage:
@@ -31,11 +35,16 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { CspPolicyFile } from '../../_shared/libraries/csp/compile';
 import {
+  checkHeadersRegion,
   collectContributions,
   parseSecurityHeadersFromYaml,
+  readHeadersRegion,
+  REGION_BEGIN,
+  REGION_END,
   renderHeaders,
   toPolicyFile,
   type ContributionInputs,
+  type HeadersRegion,
 } from '../../_shared/libraries/csp/scripts/write-policy';
 
 interface Args {
@@ -132,6 +141,37 @@ function readShippedHeaders(headersPath: string): string | null {
   }
 }
 
+// The header name on a region line: an indented "name: value" or "! name"
+// detach line; path lines, comments and blanks carry no name.
+function regionHeaderName(line: string): string | null {
+  if (!/^\s/.test(line)) return null;
+  const trimmed = line.trim().replace(/^!\s*/, '');
+  const separator = trimmed.indexOf(':');
+  return (separator === -1 ? trimmed : trimmed.slice(0, separator)).trim() || null;
+}
+
+interface RegionDrift {
+  header: string | null;
+  line: number;
+}
+
+// First differing line between the render's region body and the shipped
+// region, naming its header when either side carries one; the 1-based region
+// line number is the fallback detail.
+function firstRegionDrift(expected: string, shipped: string): RegionDrift | null {
+  const expectedLines = expected.split('\n');
+  const shippedLines = shipped.split('\n');
+  const count = Math.max(expectedLines.length, shippedLines.length);
+  for (let index = 0; index < count; index++) {
+    if (expectedLines[index] === shippedLines[index]) continue;
+    return {
+      header: regionHeaderName(expectedLines[index] ?? '') ?? regionHeaderName(shippedLines[index] ?? ''),
+      line: index + 1,
+    };
+  }
+  return null;
+}
+
 function run(argv: string[]): number {
   let args: Args;
   try {
@@ -178,13 +218,13 @@ function run(argv: string[]): number {
 
   const headersPath = path.join(distRoot, '_headers');
   let policy: CspPolicyFile;
-  let expectedHeaders: string;
+  let expectedRegion: string;
   let shipped: string | null;
   try {
     policy = toPolicyFile(collectContributions(inputs));
     const analyticsPath = args.analytics !== null ? path.resolve(project, args.analytics) : null;
     const securityHeaders = analyticsPath !== null ? parseSecurityHeadersFromYaml(analyticsPath) : null;
-    expectedHeaders = renderHeaders(policy, securityHeaders, analyticsPath);
+    expectedRegion = renderHeaders(policy, securityHeaders, analyticsPath);
     shipped = readShippedHeaders(headersPath);
   } catch (error) {
     console.error('verify-csp-freshness: ' + (error as Error).message);
@@ -206,14 +246,48 @@ function run(argv: string[]): number {
     }
   }
 
+  // The shipped file is never adopted: no markers is stale (no_region),
+  // malformed markers are stale (malformed_markers), and only the text
+  // between the marker lines is compared with the render.
   if (shipped === null) {
     console.error('HEADERS_STALE reason=missing ship=' + headersPath +
       ' owner=build-owner action=return_to_build_owner');
     return 1;
   }
-  if (shipped !== expectedHeaders) {
-    console.error('HEADERS_STALE reason=drift ship=' + headersPath +
+  const marked: HeadersRegion | null | { malformed: string } = (() => {
+    try {
+      return readHeadersRegion(shipped, headersPath);
+    } catch (error) {
+      return { malformed: (error as Error).message };
+    }
+  })();
+  if (marked === null) {
+    console.error('HEADERS_STALE reason=no_region ship=' + headersPath +
       ' owner=build-owner action=return_to_build_owner');
+    return 1;
+  }
+  if ('malformed' in marked) {
+    console.error('HEADERS_STALE reason=malformed_markers detail=' + marked.malformed +
+      ' ship=' + headersPath + ' owner=build-owner action=return_to_build_owner');
+    return 1;
+  }
+  // renderHeaders wraps the region in the marker lines; the shipped region is
+  // the text between them.
+  const expectedInner = expectedRegion.slice(
+    REGION_BEGIN.length + 1,
+    expectedRegion.length - (REGION_END.length + 1),
+  );
+  const drift = firstRegionDrift(expectedInner, marked.region);
+  if (drift !== null) {
+    console.error('HEADERS_STALE reason=drift ' +
+      (drift.header !== null ? 'header=' + drift.header : 'line=' + drift.line) +
+      ' ship=' + headersPath + ' owner=build-owner action=return_to_build_owner');
+    return 1;
+  }
+  try {
+    checkHeadersRegion(marked.before + marked.after, expectedRegion, path.join(project, 'public'));
+  } catch (error) {
+    console.error('verify-csp-freshness: ' + (error as Error).message);
     return 1;
   }
   return 0;
