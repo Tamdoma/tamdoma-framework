@@ -1,3 +1,4 @@
+#!/usr/bin/env bun
 /**
  * advance-phase.ts - checked close for the phase categories the hook cannot
  * finish: parallelizable execution phases close on --manifest coverage, and

@@ -14,7 +14,7 @@ import { expect, test } from 'bun:test';
 const SOURCE_ROOT = process.cwd();
 
 const SURFACES: Array<{ name: string; path: string; section?: RegExp }> = [
-  { name: 'advance-phase.ts header', path: '.claude/workflow/scripts/advance-phase.ts', section: /^\/\*\*[\s\S]*?\*\// },
+  { name: 'advance-phase.ts header', path: '.claude/workflow/scripts/advance-phase.ts', section: /^(#!.*\n)?\/\*\*[\s\S]*?\*\// },
   { name: 'residue-triage.md', path: '.claude/workflow/orchestrator/residue-triage.md' },
   { name: 'invoke-contract.md', path: '.claude/workflow/orchestrator/invoke-contract.md' }
 ];
