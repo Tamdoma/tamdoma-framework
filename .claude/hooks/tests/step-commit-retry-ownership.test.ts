@@ -27,6 +27,7 @@ import { invalidateGitConfigCache } from '../infrastructure/git-config';
 import { openDeclaredOutputAuthority } from '../pretool/declared-output-window';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
+import type { AttemptRecord } from '../infrastructure/hook-state-core';
 
 const SESSION = 'sess-retry';
 const SKILL = 'test-retry-worker';
@@ -181,11 +182,12 @@ function dispatchRecord(rel: string): SkillDispatch {
   return record!;
 }
 
-function attemptRecord(rel: string): Record<string, unknown> {
+function attemptRecord(rel: string): AttemptRecord {
   const records = readHookState(true).attempt_records ?? {};
   const matches = Object.entries(records).filter(([key]) => key.startsWith(normalizeRepoRelative(rel) + ':'));
   expect(matches.length, 'one attempt record for ' + rel + ', got ' + JSON.stringify(Object.keys(records))).toBe(1);
-  return matches[0][1] as Record<string, unknown>;
+  if (matches.length !== 1) throw new Error('one attempt record for ' + rel + ', got ' + JSON.stringify(Object.keys(records)));
+  return matches[0][1];
 }
 
 function write(rel: string, content: string): void {
@@ -473,6 +475,7 @@ test('T4: a transferred page drifted after verification is held by the commit-ti
   write(pg('t4','p1.md'), 'drifted after verification\n');
   const resolution = resolveCheckpointGate({ action: 'approve' });
   expect(resolution.status, 'gate resolves').toBe('resolved');
+  if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
 
   expect(String(heldFiles()[pg('t4','p1.md')]?.reason), 'drift hold names the page').toContain('drift');

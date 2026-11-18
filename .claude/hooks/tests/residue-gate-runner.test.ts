@@ -293,7 +293,7 @@ describe('residue gate runner', () => {
       skillName: SKILL,
       argsPath: dispatch.handoff_path,
       handoff: directHandoff(dispatch.log_path),
-      effortEvidence: { kind: 'fork', transcriptPath: path.join(project.root, 'missing-transcript.jsonl') }
+      effortEvidence: { kind: 'fork', transcriptPath: path.join(project.root, 'missing-transcript.jsonl'), agentId: null, sessionId: SESSION, hookEffortLevel: null, lastAssistantMessage: null }
     });
 
     const facts = Object.values(readHookState(true).hard_breaks ?? {});
@@ -373,8 +373,8 @@ describe('residue gate runner', () => {
     writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
     const unlink: typeof fs.unlinkSync = fs.unlinkSync;
     let selected: boolean = false;
-    let selectionStatus: number | null = null;
-    let selectionError: string = '';
+    let selectionStatus: number | null | undefined;
+    let selectionError: string | undefined;
     const release = spyOn(fs, 'unlinkSync').mockImplementation((file: fs.PathLike): void => {
       unlink(file);
       if (String(file) !== hookState + '.lock' || selected) return;

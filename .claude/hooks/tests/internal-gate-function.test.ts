@@ -66,6 +66,7 @@ interface CompositionFixture {
   templateType?: string;
   expectStatus: string;
   expectIncludes?: string[];
+  expectExcludes?: string[];
   composition: unknown;
   data: unknown;
 }
@@ -387,6 +388,9 @@ for (const [position, entry] of entries.entries()) {
     const gatePath = path.join(REPO_ROOT, gateFile);
     expect(fs.existsSync(gatePath), `recording ${name} gate file missing at ${gateFile}`).toBe(true);
     const live = crypto.createHash('sha256').update(fs.readFileSync(gatePath)).digest('hex');
+    if (typeof meta.gate_text_sha256 !== 'string' || meta.gate_text_sha256 === '') {
+      throw new Error(`recording ${name} meta.gate_text_sha256`);
+    }
     expect(
       live,
       `gate text drift: ${gateFile} changed since recording ${name} was captured (recorded ${meta.gate_text_sha256}, live ${live}). Re-record: ${RE_RECORD}`

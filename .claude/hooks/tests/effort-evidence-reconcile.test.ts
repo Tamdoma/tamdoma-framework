@@ -315,7 +315,7 @@ test('cleared dispatch with latest unverified record stays untouched and gains n
   expect(result.status, 'reconcile exit: ' + result.stderr).toBe(0);
   const summary = reconcileSummary(result.stdout);
   expect(summary.reconciled, 'cleared dispatch is not a target').toBe(0);
-  expect(summary.results[dispatchId], 'cleared dispatch absent from results').toBe(undefined);
+  expect(summary.results[dispatchId], 'cleared dispatch absent from results').toBeUndefined();
   expect(evidenceRecords().length, 'no superseding record appended').toBe(1);
   expect(hookState().effort_failures ?? {}, 'cleared dispatch gains no failure').toEqual({});
   const stored = hookState().skill_dispatches?.[dispatch.window_key];
@@ -536,7 +536,7 @@ test('deferred dispatch retired by a verified re-run is not replayed', () => {
   const result = runReconcile();
   expect(result.status, 'reconcile exit: ' + result.stderr).toBe(0);
   const summary = reconcileSummary(result.stdout);
-  expect(summary.results[firstDispatchId], 'retired deferred entry is not a target').toBe(undefined);
+  expect(summary.results[firstDispatchId], 'retired deferred entry is not a target').toBeUndefined();
   expect(stepCommits(), 'retired progression not replayed').toEqual(commitsAfterRerun);
 });
 

@@ -326,7 +326,7 @@ test('T39 operator-basis entry not in the frozen list fires unknown-operator-bas
 test('T40 paired_check record path missing fires paired-check-record-missing', () => {
   const report = effortFixture(
     { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
-    { 'fix-skill': { effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
+    { 'fix-skill': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
     {}
   );
   expectSkillFinding(report, 'paired-check-record-missing');
@@ -335,7 +335,7 @@ test('T40 paired_check record path missing fires paired-check-record-missing', (
 test('T41 paired_check record file empty fires paired-check-record-empty', () => {
   const report = effortFixture(
     { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
-    { 'fix-skill': { effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
+    { 'fix-skill': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
     {},
     { '.spec/paired/fix-skill.md': '   \n' }
   );
@@ -363,7 +363,7 @@ test('T43 new skill not in the oracle pinned medium exits 0', () => {
 test('T44 paired_check entry with a non-empty record exits 0', () => {
   const report = effortFixture(
     { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
-    { 'fix-skill': { effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
+    { 'fix-skill': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
     {},
     { '.spec/paired/fix-skill.md': 'Paired check record: fix-skill low effort accepted.\n' }
   );

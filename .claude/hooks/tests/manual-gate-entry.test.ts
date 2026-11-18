@@ -209,7 +209,7 @@ async function writeRendererReviews(): Promise<void> {
       dist_tree_hash: await treeHash(join(roots[siteId], '07-build', 'dist'), []),
       capture_manifest_hash: manifestHash(siteId),
       review_session_id: 'renderer-' + siteId,
-      p1: [{ url_path: '/', width: 360, result: 'pass', evidence: [] }],
+      p1: [{ url_path: '/', width: 360, state: 'default', result: 'pass', evidence: [] }],
       result: 'pass',
       findings: []
     });
@@ -461,6 +461,7 @@ test('re-arming the same manual checkpoint entry returns null and keeps createdA
   const entry = withProgression<import('../infrastructure/hook-state').BlueprintEntryResult>((state, snapshot, content) =>
     enterBlueprintChecked(state, snapshot, content, { blueprint: 'test-manual-chain', bindings: {}, atPhase: null }));
   expect(entry.status).toBe('entered');
+  if (entry.status !== 'entered') throw new Error('entry refused');
   const first = getCheckpointGate();
   expect(first?.phase).toBe('gate-a');
 
