@@ -4,5 +4,9 @@
   "built_root": "dist",
   "build_id": "fixture-no-marker",
   "built_at": "2026-01-01T00:00:00.000Z",
-  "routes": ["/"]
+  "routes": [
+    "/"
+  ],
+  "format": "file",
+  "trailing_slash": "never"
 }

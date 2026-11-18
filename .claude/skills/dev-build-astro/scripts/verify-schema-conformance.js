@@ -340,6 +340,7 @@ function verifyRoutesResult(plan, distPath) {
         status: 1,
         findings: [error.message],
         review: [],
+        skipped: [],
         message: ''
       };
     }
@@ -351,6 +352,7 @@ function verifyRoutesResult(plan, distPath) {
     status: findings.length > 0 ? 1 : 0,
     findings,
     review,
+    skipped: [],
     message: [
       findings.length > 0
         ? `schema-conformance: ${findings.length} findings`
@@ -370,6 +372,7 @@ function verifySchemaConformanceResult(schemaRecommendationsPath, distPath) {
       status: 0,
       findings: [],
       review: [],
+      skipped: [],
       message: 'schema-conformance: ok (no schema recommendations binding)'
     };
   }
@@ -380,6 +383,7 @@ function verifySchemaConformanceResult(schemaRecommendationsPath, distPath) {
       status: 1,
       findings: [planResult.finding],
       review: [],
+      skipped: [],
       message: ''
     };
   }
@@ -401,7 +405,7 @@ function expectStatus(name, actual, expected) {
 
 function expectFinding(name, result, expectedFinding) {
   if (!expectedFinding) return 0;
-  const all = result.findings.concat(result.review);
+  const all = result.findings.concat(result.review, result.skipped || []);
   if (all.some((finding) => finding.startsWith(expectedFinding))) return 0;
   console.error(`fixture ${name} expected finding ${expectedFinding}`);
   return 1;
@@ -431,7 +435,7 @@ function selfTest() {
     ['local', 0, null],
     ['national', 0, null],
     ['ecommerce', 0, null],
-    ['missing-entity', 1, 'SCHEMA_MISSING_ENTITY:/products/widget/:Offer'],
+    ['missing-entity', 1, 'SCHEMA_MISSING_ENTITY:/products/widget:Offer'],
     ['wrong-scope', 1, 'SCHEMA_WRONG_SCOPE:/:Plumber'],
     ['dangling-id', 1, 'SCHEMA_DANGLING_ID:/:https://local.example/#organization'],
     ['residual-token', 1, 'SCHEMA_RESIDUAL_TOKEN:/:[Business Name]'],
@@ -439,8 +443,14 @@ function selfTest() {
     ['missing-id', 1, 'SCHEMA_MISSING_ID:/:https://national.example/#missing'],
     ['malformed-jsonld', 1, 'SCHEMA_JSONLD_PARSE:/'],
     ['planned-route-missing', 1, 'SCHEMA_PLANNED_ROUTE_MISSING:/contact/'],
-    ['planned-content-missing', 1, 'SCHEMA_PLANNED_CONTENT_MISSING:/products/widget/:'],
-    ['noindex-planned', 1, 'SCHEMA_MISSING_ENTITY:/cart/:WebPage'],
+    ['planned-content-missing', 1, 'SCHEMA_PLANNED_CONTENT_MISSING:/products/widget:'],
+    ['site-url-override', 0, null],
+    ['site-url-override-record', 1, 'SCHEMA_MISSING_ID:/:https://override.example/#organization'],
+    ['unbound-token', 0, 'SCHEMA_UNPROVEN_SKIP:current-url:1'],
+    ['wildcard-id', 0, null],
+    ['site-no-slash', 1, 'SCHEMA_MISSING_ID:/:https://shop.example/locations/austin/#location'],
+    ['origin-missing', 1, 'SITEMAP_ORIGIN_MISSING:'],
+    ['noindex-planned', 1, 'SCHEMA_MISSING_ENTITY:/cart:WebPage'],
     ['no-marker', 1, 'SCHEMA_PLAN_MISSING:'],
     ['malformed-marker', 1, 'SCHEMA_PLAN_PARSE:'],
     ['no-binding', 0, null],

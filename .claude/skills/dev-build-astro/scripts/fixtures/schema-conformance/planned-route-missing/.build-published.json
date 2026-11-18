@@ -1,5 +1,5 @@
 {
-  "site": "https://example.com",
+  "site": "https://local.example",
   "base": "/",
   "built_root": "dist",
   "build_id": "fixture-planned-route-missing",
@@ -8,5 +8,7 @@
     "/",
     "/locations/austin",
     "/services"
-  ]
+  ],
+  "format": "file",
+  "trailing_slash": "never"
 }

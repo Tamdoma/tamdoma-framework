@@ -1,5 +1,5 @@
 {
-  "site": "https://example.com",
+  "site": "https://shop.example",
   "base": "/",
   "format": "file",
   "trailing_slash": "never",
