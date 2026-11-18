@@ -221,6 +221,7 @@ export interface TriageEvaluatorScope {
 
 export interface TriageBindings {
   artifacts: Record<string, string>;
+  dispatch?: GateAttempt;
   manifest?: { path: string; sha: string };
   attempt?: { path: string | null; id: string; inputs_sha: string };
   evaluator?: TriageEvaluatorScope;

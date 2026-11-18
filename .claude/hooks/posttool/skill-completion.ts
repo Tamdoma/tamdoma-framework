@@ -312,6 +312,9 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   // Units the log's own facts mark done; stamped on the record only when the
   // completion passes, where a retry's page-transfer coverage reads them.
   let doneUnits: string[] = [];
+  // An accepted-and-current residue excuses this attempt's LOG_RESIDUE: the
+  // log stays the evidence, gates still run, and the close proceeds.
+  let residueExcused = false;
   if (logPath !== null) {
     try {
       const facts = readLogFacts(logPath, handoff ? contextFromHandoff(handoff, skillName) : null);
@@ -322,7 +325,15 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
           ? { code: 'LOG_RESIDUE', field: 'coverage', evidence: 'residue coverage in log: ' + logPath, detail: 'residue coverage in log: ' + logPath + ': ' + facts.coverage.obligations.join(', ') }
           : null;
       try {
-        recordLeftoverProblems(logPath, facts, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', { dispatchKey: dispatch?.window_key ?? null, handoff, handoffPath: argsPath });
+        const residueProblems: TriageProblem[] = recordLeftoverProblems(logPath, facts, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', { dispatchKey: dispatch?.window_key ?? null, attempt: gateAttempt, handoff, handoffPath: argsPath });
+        if (logFailure?.code === 'LOG_RESIDUE') {
+          const residueState = readHookState(true);
+          const residueFresh = readResidueFreshness();
+          residueExcused = residueProblems.length > 0 && residueProblems.every((problem) => {
+            const disposition = residueDisposition(residueState, problem.problem_id, residueFresh);
+            return disposition.status === 'accepted' && disposition.current;
+          });
+        }
       } catch (error) {
         emit('WARN', 'triage-record', `Leftover triage record failed: ${(error as Error).message}`, { skill: skillName });
       }
@@ -337,7 +348,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   const signal = typeof evidence === 'string' ? matchHaltSignal(evidence) : null;
   const gateSkipReason = deliveryEvidence !== null ? `failed context delivery: ${deliveryEvidence}`
     : ctx.skillFailure !== undefined ? `skill failure: ${ctx.skillFailure}`
-    : logFailureEvidence !== null ? logFailureEvidence
+    : logFailureEvidence !== null && !residueExcused ? logFailureEvidence
     : signal !== null ? `worker signal: ${signal.line}`
     : null;
   const gateConsume = gateSkipReason === null && skill
@@ -360,7 +371,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     ? 'verification gates unrun: ' + gateConsume.unrun.map((unrun) => unrun.gateId).join(', ')
       + '; run ' + gateConsume.unrun[0].detail
     : null;
-  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? logFailureEvidence ?? (signal !== null
+  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (residueExcused ? null : logFailureEvidence) ?? (signal !== null
     ? signal.line
     : failedGateId !== null
       ? 'verification gate failed: ' + failedGateId
@@ -403,7 +414,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
 
   const result: CompletionResult = deliveryEvidence !== null ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, logPath)
     : ctx.skillFailure !== undefined ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, logPath)
-    : logFailure !== null ? blockedResult(skillName, logFailure.code, logPath, logFailure.field, logFailure.detail, logPath)
+    : logFailure !== null && !(logFailure.code === 'LOG_RESIDUE' && residueExcused) ? blockedResult(skillName, logFailure.code, logPath, logFailure.field, logFailure.detail, logPath)
     : signal !== null && signal.kind === 'halt'
       ? blockedResult(skillName, 'HALT', haltMissingInputs === null || argsPath === '' ? null : argsPath, haltMissingInputs === null ? null : haltMissingInputs.join(', '), signal.line, logPath)
     : signal !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, signal.line, logPath)
@@ -546,7 +557,7 @@ function recordUnattributedFailureProblem(dispatch: SkillDispatch | null, eviden
  * evidence, so the log bytes are the evidence revision. Never claims
  * harmlessness: worker prose is the problem statement, not proof.
  */
-export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: string, extra?: { dispatchKey: string | null; handoff: ParsedHandoff | null; handoffPath: string | null }): void {
+export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: string, extra?: { dispatchKey: string | null; attempt?: GateAttempt | null; handoff: ParsedHandoff | null; handoffPath: string | null }): TriageProblem[] {
   let evidenceRevision: string;
   try {
     evidenceRevision = crypto.createHash('sha256').update(fs.readFileSync(resolveRepoPathField(logPath))).digest('hex');
@@ -573,19 +584,23 @@ export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: 
   ];
   if (leftovers.length === 0) {
     clearLogLeftovers(logPath);
-    return;
+    return [];
   }
   const ctx = extra === undefined ? null : problemRecordContext(extra.handoff, extra.handoffPath, extra.dispatchKey);
+  const attempt: GateAttempt | null = extra?.attempt ?? null;
   const problems = buildTriageProblems({ leftovers, gateFindings: [], unrunChecks: [], hardBreaks: [] }, { phase });
   if (ctx !== null) {
     for (const problem of problems) {
       problem.dispatch = ctx.dispatchKey;
+      problem.skill = facts.skill;
       const unitArtifacts = ctx.perUnitArtifacts.get(problem.obligation);
       const bindings = bindingsFor(ctx, unitArtifacts ?? {}, unitArtifacts === undefined ? undefined : { unitIds: [problem.obligation] });
-      if (bindings !== undefined) problem.bindings = bindings;
+      if (attempt !== null) problem.bindings = { ...(bindings ?? { artifacts: {} }), dispatch: attempt };
+      else if (bindings !== undefined) problem.bindings = bindings;
     }
   }
   saveTriageProblems(problems);
+  return problems;
 }
 
 const SKIP_REASON_MAX = 300;

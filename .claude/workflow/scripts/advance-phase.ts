@@ -10,6 +10,10 @@
  * refused reason; exit 2 on usage. Evidence is hook state, the handoff files
  * admitted records name, the passed manifest plus unit outputs, and the gate
  * run's repairs file: no directory scan, no log reparse, no session identity.
+ * A bare `advance-phase.ts --from` runs no route-bound verification gates
+ * and no shared promotion; after an accepted residue the close is the
+ * printed `recheck_command`: the `recheck-completion.ts` replay that runs
+ * those gates, promotion and the step commit.
  */
 
 import * as fs from 'fs';
