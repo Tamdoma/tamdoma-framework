@@ -6,7 +6,7 @@
  * imports is layered, a sheet also reached unlayered still fails, and an
  * unlayered global rule in the entry still fails.
  */
-import { expect, test } from 'bun:test';
+import { afterAll, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,7 +25,7 @@ function tmp(): string {
   roots.push(dir);
   return dir;
 }
-process.on('exit', () => {
+afterAll(() => {
   for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 

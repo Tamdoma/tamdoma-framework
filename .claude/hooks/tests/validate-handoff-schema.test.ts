@@ -1838,7 +1838,6 @@ describe('input-manifest-vocabulary', () => {
   beforeAll(() => {
     createFixture();
   });
-  process.on('exit', cleanupFixture);
 
   test('unknown manifest types name the key and complete vocabulary', () => {
     const errors = validateManifestStructure(
@@ -3356,12 +3355,10 @@ beforeAll(() => {
   TEST_DIR = rootSpecPath('_test-subroutine-contracts');
   SHARED_BUSINESS_DIR = rootSpecPath('shared', 'business');
   ROUTE_FIXTURE_DIR = path.join(repoRoot(), '.claude', 'skills', ROUTE_FIXTURE_SKILL);
+  try {
   setupTestDir();
   writeRouteFixtureSkill();
-  process.on('exit', cleanupRouteFixtureSkill);
   writeBlueprintState();
-
-  try {
   subroutineRequiredInputs = parseSubroutineRequiredInputs(SKILL_NAME, STRUCTURE_A_SUBROUTINE_ID);
   const defaultRouteManifest = loadSubroutineInputs(
     SKILL_NAME,
@@ -3385,6 +3382,7 @@ beforeAll(() => {
   sharedOutputsWrittenEntries = parseSubroutineOutputsWritten(SHARED_OUTPUTS_WRITTEN_SKILL, SHARED_OUTPUTS_WRITTEN_SUBROUTINE_ID);
   console.log(`Parsed ${sharedOutputsWrittenEntries.length} outputs_written entries from ${SHARED_OUTPUTS_WRITTEN_SKILL}/${SHARED_OUTPUTS_WRITTEN_SUBROUTINE_ID}`);
   } catch (e) {
+    cleanupRouteFixtureSkill();
     cleanupTestDir();
     cleanupFixture();
     throw new Error(`FATAL: Could not parse subroutine file: ${(e as Error).message}`);
