@@ -175,7 +175,7 @@ const parseRedirects = (content: string, errors: string[]): ParsedRedirects => {
     regionRules.push(rule);
   });
   if (inRegion) errors.push(`Unclosed redirect region begin marker: line ${regionBeginLine}`);
-  return { rules, regionRules, dynamicRules, staticLineCount: rules.length + foreignTextLines };
+  return { rules, regionRules, dynamicRules, staticLineCount: rules.length - dynamicRules.length + foreignTextLines };
 };
 
 const walkFiles = (root: string): string[] => fs.readdirSync(root, { withFileTypes: true })
