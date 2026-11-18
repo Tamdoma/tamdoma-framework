@@ -36,6 +36,7 @@ import * as yaml from 'js-yaml';
 import { Node as HtmlNode, NodeType, parse as parseHtml } from 'node-html-parser';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 import { repoRelativePath, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
+import { readEffectivePhaseSnapshot } from '../../../hooks/infrastructure/phase-actor';
 import {
 	networkArtifactRoot,
 	networkConfigPath,
@@ -165,13 +166,16 @@ interface ManifestUnit {
 	spec_path: string;
 }
 
-function renderManifest(units: ManifestUnit[], updated: string, generation?: number): string {
+function renderManifest(units: ManifestUnit[], updated: string, inventory?: { generation: number; phaseEnteredAt: number | null }): string {
 	const lines = [
 		'blueprint: ' + yamlScalar(BLUEPRINT),
 		'output_dir: ' + yamlScalar('/' + netRel),
 		'units_per_batch: 1',
 		'updated: ' + yamlScalar(updated),
-		...(generation !== undefined ? ['inventory_generation: ' + String(generation)] : []),
+		...(inventory !== undefined ? [
+			'inventory_generation: ' + String(inventory.generation),
+			'phase_entered_at: ' + String(inventory.phaseEnteredAt),
+		] : []),
 		units.length === 0 ? 'units: []' : 'units:',
 	];
 	for (const unit of units) {
@@ -849,14 +853,11 @@ for (const { site_id: siteId } of config.sites) {
 }
 
 pruneHandoffs(new Set(designUnits.map((unit) => unit.siteId + '.json')));
-// D5's frozen manifest: the first site round of a phase entry (no manifest,
-// or one without inventory_generation — the plan manifest counts as none)
-// writes the owed set at generation 1. Once a generation-bearing manifest
-// exists the set is frozen: a round whose owed ids all sit in it writes
-// nothing (byte-identical), and an owed id not yet in the set joins through
-// the batch-lane reconcile pattern — stage <manifest>.next with predecessor
-// rows verbatim plus canonical rows for the new ids at generation+1,
-// transferInventory, rename over.
+// Freeze inventory within one phase entry. A new entry replaces the owed
+// set; growth within the entry retains its prior rows. Both changes transfer
+// inventory before publishing the next generation at the same manifest path.
+const phaseRead: ReturnType<typeof readEffectivePhaseSnapshot> = readEffectivePhaseSnapshot();
+const phaseEnteredAt: number | null = phaseRead.kind === 'snapshot' ? phaseRead.snapshot.phaseEnteredAt : null;
 const manifestAbs = join(networkRel, 'homepage-design-manifest.yaml');
 const priorManifest: unknown = existsSync(manifestAbs) ? yaml.load(readFileSync(manifestAbs, 'utf8')) : null;
 const priorUnits: Record<string, unknown>[] =
@@ -870,21 +871,27 @@ const priorGeneration: unknown =
 		? (priorManifest as Record<string, unknown>).inventory_generation
 		: undefined;
 if (typeof priorGeneration !== 'number') {
-	writeFileSync(manifestAbs, renderManifest(owedUnits, now, 1));
+	writeFileSync(manifestAbs, renderManifest(owedUnits, now, { generation: 1, phaseEnteredAt }));
 } else {
+	const sameEntry: boolean = (priorManifest as Record<string, unknown>).phase_entered_at === phaseEnteredAt;
 	const priorIds = new Set(
 		priorUnits.map((unit) => unit.unit_id).filter((id): id is string => typeof id === 'string')
 	);
 	const newUnits = owedUnits.filter((unit) => !priorIds.has(unit.unit_id));
-	if (newUnits.length > 0) {
+	if (!sameEntry || newUnits.length > 0) {
+		const rewriteUnits: ManifestUnit[] = sameEntry ? newUnits : owedUnits;
+		const nextUnits: Record<string, unknown>[] = sameEntry
+			? [...priorUnits, ...newUnits.map((unit) => ({ ...unit, status: 'pending' }))]
+			: owedUnits.map((unit) => ({ ...unit, status: 'pending' }));
 		const stagedAbs = manifestAbs + '.next';
 		writeFileSync(stagedAbs, yaml.dump({
 			...(priorManifest as Record<string, unknown>),
 			inventory_generation: priorGeneration + 1,
+			phase_entered_at: phaseEnteredAt,
 			updated: now,
-			units: [...priorUnits, ...newUnits.map((unit) => ({ ...unit, status: 'pending' }))],
+			units: nextUnits,
 		}));
-		transferInventory(manifestAbs, stagedAbs, new Set(newUnits.map((unit) => unit.unit_id)));
+		transferInventory(manifestAbs, stagedAbs, new Set(rewriteUnits.map((unit) => unit.unit_id)));
 		renameSync(stagedAbs, manifestAbs);
 	}
 }
