@@ -794,7 +794,7 @@ function runSourceChecksSelfTest() {
       const end = tail.indexOf('\n--- ');
       return end < 0 ? tail : tail.slice(0, end);
     };
-    return { status: result.status, output, blockOf };
+    return { status: result.status, stderr: result.stderr, output, blockOf };
   };
 
   // Pre-page mode: same fixture minus its built output. The pre-page gate runs
@@ -1016,6 +1016,18 @@ function runSourceChecksSelfTest() {
     report('pre-page-source-checks-still-run', run.status === 1
       && run.blockOf('Check 1').includes('[FAIL]'),
       `exit ${run.status}; check1: ${run.blockOf('Check 1').slice(0, 160)}`);
+  }
+
+  {
+    const project = materializePrePage('failure-summary');
+    const lib = withComponentLib(project);
+    write(project, 'src/data/pages.json', '[]');
+    const run = runCli(project, ['--mockup-path', mockupDir(project), '--component-library-path', lib], { noDistRoot: true });
+    const skipped = run.output.match(/^\s+(\d+) check\(s\) skipped\b/m);
+    report('pre-page-source-failure-summary', run.status === 1
+      && run.stderr === ''
+      && skipped !== null && Number(skipped[1]) === 3,
+      `exit ${run.status}; summary=${skipped}; stderr: ${run.stderr.slice(0, 300)}`);
   }
 
   // A bare --dist-root flag (no value) is malformed, not absent: hard error in
