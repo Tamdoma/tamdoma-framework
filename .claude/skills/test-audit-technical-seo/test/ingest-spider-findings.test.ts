@@ -413,7 +413,7 @@ const SPECS: Record<string, (ctx: Ctx) => Finding[]> = {
     const facts: string[] = [];
     if (/[A-Z]/.test(address)) facts.push("uppercase");
     if (address.includes("_")) facts.push("underscores");
-    if (/[^\u0000-\u007F]/.test(address)) facts.push("non_ascii");
+    if ([...address].some((ch) => (ch.codePointAt(0) ?? 0) > 0x7f)) facts.push("non_ascii");
     if (address.includes("?")) facts.push("parameters");
     if ((num(c["Length"] ?? "") ?? address.length) > 100) facts.push("over_100_chars");
     if (facts.length === 0) return [];
@@ -656,7 +656,7 @@ const expectedFindings = (bundle: string): Finding[] => {
   }
   return out.sort((a, b) => {
     const order = new Map<string, number>();
-    rows.forEach((r, i) => order.set(r.handler, i));
+    rows.forEach((r, i) => { order.set(r.handler, i); });
     const ha = RUN_ARTIFACT_ROWS.has(a.handler) ? rows.findIndex((r) => r.handler === a.handler) : (order.get(a.handler) ?? Number.MAX_SAFE_INTEGER);
     const hb = RUN_ARTIFACT_ROWS.has(b.handler) ? rows.findIndex((r) => r.handler === b.handler) : (order.get(b.handler) ?? Number.MAX_SAFE_INTEGER);
     if (ha !== hb) return ha - hb;

@@ -370,7 +370,7 @@ const EMITTERS: Record<string, (ctx: Ctx) => Finding[]> = {
     const facts: string[] = [];
     if (/[A-Z]/.test(address)) facts.push("uppercase");
     if (address.includes("_")) facts.push("underscores");
-    if (/[^\u0000-\u007F]/.test(address)) facts.push("non_ascii");
+    if ([...address].some((ch) => (ch.codePointAt(0) ?? 0) > 0x7f)) facts.push("non_ascii");
     if (address.includes("?")) facts.push("parameters");
     if ((num(c["Length"]) ?? address.length) > 100) facts.push("over_100_chars");
     if (facts.length === 0) return [];
