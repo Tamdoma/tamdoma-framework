@@ -272,6 +272,7 @@ async function main(): Promise<void> {
               // own transcript owes an Agent launch (live work).
               if (verdict !== null
                 && verdict.conditions.every((condition) => condition.kind === 'child-not-terminal'
+                  && held.conditions?.some((original) => original.id === condition.id)
                   && !condition.detail.includes('Agent child'))) {
                 queueSuspensionNotice(
                   bind.record.window_key,
