@@ -945,6 +945,7 @@ function unresolvableTiedRecords(
   enteredAt: number,
   closingSkill: string,
   blueprint: string,
+  bindings: Record<string, string>,
   nextPhase: string
 ): string[] {
   const names: string[] = [];
@@ -954,8 +955,7 @@ function unresolvableTiedRecords(
     const tied = (identity !== undefined && identity.phase === from && identity.phase_entered_at === enteredAt)
       || (record.skill === closingSkill && record.opened_at > enteredAt);
     if (!tied) continue;
-    const bindings = Object.entries(identity?.bindings ?? {}).map(([k, v]) => `${k}=${v}`);
-    const bindArg = bindings.length > 0 ? ` --bind ${bindings.join(',')}` : '';
+    const bindArg = Object.entries(identity?.bindings ?? bindings).map(([k, v]) => ` --bind ${k}=${v}`).join('');
     const recordBlueprint = typeof identity?.blueprint === 'string' ? identity.blueprint : blueprint;
     names.push(`record ${key} cannot be resolved (handoff file gone and no stored fields); enter that record's dispatch through .claude/workflow/scripts/enter-blueprint.ts ${recordBlueprint}${bindArg} --at ${nextPhase}`);
   }
@@ -1044,7 +1044,7 @@ export function decide(
   }
 
   const records = handoffRecords(state, blueprint, args.from);
-  const unresolvable = unresolvableTiedRecords(state, args.from, enteredAt, fromPhase.skill, blueprint, advancement.to);
+  const unresolvable = unresolvableTiedRecords(state, args.from, enteredAt, fromPhase.skill, blueprint, snapshot.blueprintBindings, advancement.to);
   if (unresolvable.length > 0) {
     return refuse(unresolvable.join('; '));
   }
