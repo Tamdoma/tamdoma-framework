@@ -101,7 +101,7 @@ test("the recorded default multipart abort rule is never parsed as the expiry ru
   expect(parseLifecycleRules(configured.stdout)).toEqual([{ name: "expire-30d", prefix: "(all prefixes)", days: 30 }]);
 });
 
-test("a declared-argv refusal propagates through select.default instead of replaying the default", async () => {
+test.each(["extra", "ambiguous"])("a declared-argv refusal propagates through select.default instead of replaying the default (%s)", async (slot: string) => {
   const tmp = mkdtempSync(path.join(tmpdir(), "replay-decl-"));
   const recordingsRoot = path.join(tmp, "data", "recordings", "wrangler-1.0.0");
   for (const name of ["drifted", "default-ok"]) {
@@ -115,7 +115,7 @@ test("a declared-argv refusal propagates through select.default instead of repla
       version: "1.0.0",
       pin_file: "data/wrangler-version.txt",
       cases: [
-        { name: "drifted", argv: ["whoami", "--json", "{extra}"] },
+        { name: "drifted", argv: ["whoami", "--json", `{${slot}}`] },
         { name: "default-ok", argv: ["kv", "namespace", "create", "{ns}"] },
       ],
     }),
