@@ -22,7 +22,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
     try {
       fix.writeGate();
       const result = fix.runReject(['site-1'], 'frozen reason');
-      expect(result.code).toBe(0);
+      expect(result.code, result.stderr).toBe(0);
       expect(result.stdout).toBe('DONE\n');
       const ledger = fix.readLedger();
       expect('update_cycles' in ledger).toBe(false);
@@ -39,7 +39,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
         "import { rejectSatelliteGate } from " + JSON.stringify(join(fix.project.root, '.claude', 'skills', 'admin-satellite-reject', 'scripts', 'resolve-gate.ts')) + "; " +
         "rejectSatelliteGate(" + JSON.stringify(fix.networkId) + ", ['site-2'], 'again').then((r) => { process.stdout.write('RECEIPT=' + (r === undefined ? 'void' : JSON.stringify(r)) + '\\n'); });"
       );
-      expect(probe.code).toBe(0);
+      expect(probe.code, probe.stderr).toBe(0);
       expect(probe.stdout).toContain('RECEIPT=void');
     } finally {
       fix.project.cleanup();
@@ -51,7 +51,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
     try {
       fix.writeGate();
       const result = fix.runReject([], 'freeze it');
-      expect(result.code).toBe(0);
+      expect(result.code, result.stderr).toBe(0);
       expect(result.stdout).toBe('DONE\n');
       const ledger = fix.readLedger();
       expect('update_cycles' in ledger).toBe(false);
@@ -67,7 +67,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
     try {
       fix.writeGate();
       const result = fix.runReject(['site-1'], 'no cycle yet');
-      expect(result.code).toBe(0);
+      expect(result.code, result.stderr).toBe(0);
       expect(result.stdout).toBe('DONE\n');
       const ledger = fix.readLedger();
       expect(ledger.sites.find((site) => site.site_id === 'site-1')?.current_state).toBe('halted');
@@ -83,7 +83,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
     try {
       fix.writeGate();
       const result = fix.runReject([], 'freeze it');
-      expect(result.code).toBe(0);
+      expect(result.code, result.stderr).toBe(0);
       expect(result.stdout).toBe('DONE\n');
       expect(fix.readGate()?.status).toBe('stopped');
     } finally {
@@ -103,7 +103,7 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
       // already be on disk before any site byte changes.
       rmSync(join(fix.controlRoot, 'deployed', 'site-1', 'current.json'));
       const result = fix.runReject(['site-1'], 'copy regression');
-      expect(result.code).not.toBe(0);
+      expect(result.code, result.stderr).not.toBe(0);
       expect(result.stderr).toContain('UPDATE_BASELINE_MISSING');
       const intent = intentOf(fix);
       expect(intent).not.toBeNull();
@@ -133,7 +133,7 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
       fix.writeGate();
       const site2DigestBefore = treeDigest(fix.siteRoot('site-2'));
       const result = fix.runReject(['site-1'], 'copy regression');
-      expect(result.code).toBe(0);
+      expect(result.code, result.stderr).toBe(0);
       const receipt = receiptOf(result.stdout);
       expect(receipt.network_id).toBe(fix.networkId);
       expect(receipt.cycle_id).toBe('cycle-1');
@@ -156,7 +156,7 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
 
       const digest = treeDigest(fix.project.root);
       const rerun = fix.runReject(['site-1'], 'copy regression');
-      expect(rerun.code).toBe(0);
+      expect(rerun.code, rerun.stderr).toBe(0);
       expect(rerun.stdout).toBe(result.stdout);
       expect(treeDigest(fix.project.root)).toBe(digest);
     } finally {
@@ -174,7 +174,7 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
       fix.writeGate();
       const site1Digest = treeDigest(fix.siteRoot('site-1'));
       const result = fix.runReject(['site-1', 'site-2'], 'operator discard');
-      expect(result.code).toBe(0);
+      expect(result.code, result.stderr).toBe(0);
       const receipt = receiptOf(result.stdout);
       expect(receipt.discarded).toEqual(['site-1', 'site-2']);
       expect(receipt.halted).toEqual([]);
@@ -200,7 +200,7 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
       fix.writeGate();
       const digest = treeDigest(fix.project.root);
       const result = fix.runReject(['site-2'], 'other reason');
-      expect(result.code).not.toBe(0);
+      expect(result.code, result.stderr).not.toBe(0);
       expect(result.stderr).toContain('GATE_INTENT_MISMATCH');
       expect(result.stderr).toContain('network_id=' + fix.networkId);
       expect(treeDigest(fix.project.root)).toBe(digest);
@@ -215,7 +215,7 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
       fix.writeGate();
       const digest = treeDigest(fix.project.root);
       const result = fix.runReject(['site-9'], 'bogus');
-      expect(result.code).not.toBe(0);
+      expect(result.code, result.stderr).not.toBe(0);
       expect(result.stderr).toContain('HALT: SATELLITE_SITE_NOT_FOUND');
       expect(result.stderr).toContain('site_id=site-9');
       expect(result.stderr).toContain('siteIds=site-9');
@@ -234,7 +234,7 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
       writeFileSync(join(fix.siteRoot('site-2'), '07-build', 'dist', 'index.html'), '<html>tampered</html>');
       const digest = treeDigest(fix.project.root);
       const result = fix.runReject(['site-1'], 'copy regression');
-      expect(result.code).not.toBe(0);
+      expect(result.code, result.stderr).not.toBe(0);
       expect(result.stderr).toContain('SATELLITE_APPROVAL_DIST_STALE');
       expect(result.stderr).toContain('site=site-2');
       expect(treeDigest(fix.project.root)).toBe(digest);
@@ -251,7 +251,7 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
       await fix.rereview();
       fix.writeGate();
       const result = fix.runReject(['site-1', 'site-2'], 'bad batch');
-      expect(result.code).toBe(0);
+      expect(result.code, result.stderr).toBe(0);
       const receipt = receiptOf(result.stdout);
       expect(receipt.discarded).toEqual(['site-1']);
       expect(receipt.halted).toEqual(['site-2']);
@@ -281,7 +281,7 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
       await fix.rereview();
       fix.writeGate();
       const result = fix.runReject([], 'freeze it');
-      expect(result.code).toBe(0);
+      expect(result.code, result.stderr).toBe(0);
       const receipt = receiptOf(result.stdout);
       expect(receipt.discarded).toEqual([]);
       expect(receipt.halted).toEqual([]);
@@ -305,7 +305,7 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
     try {
       fix.writeGate();
       const result = fix.runReject(['site-1', 'site-2'], 'freeze everything');
-      expect(result.code).toBe(0);
+      expect(result.code, result.stderr).toBe(0);
       const receipt = receiptOf(result.stdout);
       expect(receipt.discarded).toEqual(['site-1', 'site-2']);
       expect(receipt.reenter).toBeNull();
