@@ -271,6 +271,9 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
         skill: skillName,
         logPath: params.logPath
       });
+      if (promotionResult.unrecordedRoot) {
+        emit('WARN', 'shared-promotion-archive', `Archive: bun .claude/hooks/scripts/archive-unrecorded-shared-root.ts --handoff ${params.handoffPath}`, { skill: skillName, logPath: params.logPath });
+      }
       return { disposition: 'blocked', blueprintPhases, phaseResolution, blockedReason: `shared-promotion-failed: ${promotionResult.error || 'Shared promotion failed'} Recheck: ${recheckCommand}` };
     }
 
