@@ -4,9 +4,13 @@
 // declared positional pattern in cases.json, and returns the recorded exit
 // code and streams byte-exact. File-writing cases write recorded bytes (or
 // caller-supplied fake-account content) where the argv names them.
-// Failures: recording-missing (no case for argv/scenario) and
-// recording-pin-stale (pin version differs from the recordings under it).
-// Also exports scanRecordingImports, the production data/recordings ban.
+// Failures: recording-missing (no case for argv/scenario),
+// recording-pin-stale (pin version differs from the recordings under it) and
+// recording-declaration-mismatch (the selected case's declared argv pattern
+// does not match its own recorded argv; names case and both argv lists, and
+// no caller retry turns it into another case's replay).
+// Also exports scanRecordingImports, the production data/recordings ban, and
+// patternMatches for the all-declarations drift check (one matcher).
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -50,7 +54,7 @@ export type DeclarationsFile = {
 
 const SLOT = /^\{[^}]+\}$/;
 
-const patternMatches = (pattern: string[], argv: string[]): boolean =>
+export const patternMatches = (pattern: string[], argv: string[]): boolean =>
   pattern.length === argv.length &&
   pattern.every((token, i) => SLOT.test(token) || token === argv[i]);
 
@@ -115,12 +119,25 @@ export const replayRecording = (input: ReplayInput): ReplayResult => {
     );
   };
 
+  // A selected case whose cases.json declaration does not match its own
+  // recorded argv is refused outright: declared patterns are a second
+  // contract that can drift, and replaying a never-recorded call off one is
+  // a false pass (learnings/history/2026-10-16-cases-json-argv-drift.md).
+  const refuseDrifted = (caseName: string, decl: CaseDeclaration | undefined, recordedArgv: string[]): void => {
+    if (decl !== undefined && !patternMatches(decl.argv, recordedArgv)) {
+      throw new Error(
+        `recording-declaration-mismatch: case ${caseName} declares argv=${JSON.stringify(decl.argv)} but its recording holds argv=${JSON.stringify(recordedArgv)}`,
+      );
+    }
+  };
+
   let selected: { dir: string; json: CaseFile; decl?: CaseDeclaration };
   if (input.case !== undefined) {
     const hit = byName.get(input.case);
     if (hit === undefined) missing(`no recorded case named ${input.case}`);
     const found = hit as { dir: string; json: CaseFile };
     const decl = declarations.get(input.case);
+    refuseDrifted(input.case, decl, found.json.argv);
     const pattern = decl?.argv ?? found.json.argv;
     if (!patternMatches(pattern, input.argv)) {
       missing(`case ${input.case} does not match argv against its declared pattern`);
@@ -132,12 +149,17 @@ export const replayRecording = (input: ReplayInput): ReplayResult => {
       const pattern = decl?.argv ?? c.json.argv;
       return patternMatches(pattern, input.argv);
     });
-    if (matching.length === 0) missing("no case matches");
+    if (matching.length === 0) {
+      const recordedHit = candidates.find((c) => patternMatches(c.json.argv, input.argv));
+      if (recordedHit !== undefined) refuseDrifted(recordedHit.json.case, declarations.get(recordedHit.json.case), recordedHit.json.argv);
+      missing("no case matches");
+    }
     if (matching.length > 1) {
       missing(`ambiguous: ${matching.map((c) => c.json.case).join(", ")} match; pass case`);
     }
     const found = matching[0] as { dir: string; json: CaseFile };
     selected = { dir: found.dir, json: found.json, decl: declarations.get(found.json.case) };
+    refuseDrifted(found.json.case, selected.decl, found.json.argv);
   }
 
   // File outputs: each recorded files_written entry maps to the argv element
