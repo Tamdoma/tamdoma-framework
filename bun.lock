@@ -15,6 +15,7 @@
         "ffprobe-static": "^3.1.0",
         "fontkitten": "1.0.3",
         "js-yaml": "^4.1.1",
+        "jsonc-parser": "3.3.1",
         "markdown-it": "^15.0.2",
         "node-html-parser": "^6.1.13",
         "parse5": "^7.2.1",
@@ -23,6 +24,7 @@
         "postcss-value-parser": "^4.2.0",
         "sentence-splitter": "^4.4.1",
         "sharp": "^0.35.4",
+        "smol-toml": "1.8.0",
         "yaml": "^2.9.1",
       },
       "devDependencies": {

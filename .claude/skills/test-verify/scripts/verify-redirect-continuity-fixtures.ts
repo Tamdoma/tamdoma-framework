@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { load as loadYaml } from "js-yaml";
 import {
   buildInventory,
   createRedirectInventory,
@@ -16,9 +17,11 @@ import { buildProposedMap, materializeMappingDecisions } from "../../dev-build-r
 import { buildReviewDecisionList, freezeRedirectMap } from "../../dev-build-redirects/scripts/review-and-freeze";
 import type { RedirectEntry, RedirectMap } from "../../dev-build-redirects/scripts/redirect-contract";
 import * as continuityModule from "./verify-redirect-continuity";
-import { validateCoverageReport, verifyRedirectContinuity, type VerifyInputs } from "./verify-redirect-continuity";
+import { validateCoverageReport, verifyRedirectContinuity, type CoverageReport, type VerifyInputs } from "./verify-redirect-continuity";
 
 const DEPLOYED_VERIFY_SCRIPT = path.resolve(import.meta.dir, "verify-deployed-redirects.ts");
+const VERIFY_CLI_SCRIPT = path.resolve(import.meta.dir, "verify-redirect-continuity.ts");
+const EXTENSION_MANIFEST = path.resolve(import.meta.dir, "../../../extensions/redirect-continuity/extension.yaml");
 
 interface DeployedRedirectModule {
   buildDeployedRedirectRequests(input: {
@@ -620,6 +623,174 @@ test("origin mismatch and missing declared Wrangler config fail closed", () => {
   const errors = verifyRedirectContinuity(fixture.inputs).errors;
   assert(errors.some((error) => error.includes("origins do not match")), "expected origin mismatch error");
   assert(errors.some((error) => error.includes("Declared Wrangler config is missing")), "expected missing Wrangler config error");
+  cleanup(fixture);
+});
+
+interface VerifyCliResult {
+  status: number | null;
+  stderr: string;
+  reportPath: string;
+}
+
+const runVerifyCli = (args: string[], reportPath: string): VerifyCliResult => {
+  const run = spawnSync(process.execPath, [VERIFY_CLI_SCRIPT, ...args, "--report", reportPath], { encoding: "utf8", timeout: 60_000 });
+  return { status: run.status, stderr: run.stderr, reportPath };
+};
+
+const runVerifyInputs = (inputs: VerifyInputs, reportPath: string): VerifyCliResult => {
+  const args = [
+    "--inventory", inputs.inventoryPath,
+    "--approved", inputs.approvedMapPath,
+    "--public-redirects", inputs.publicRedirectsPath,
+    "--dist-root", inputs.distRoot,
+  ];
+  if (inputs.wranglerConfigPath !== undefined) args.push("--wrangler-config", inputs.wranglerConfigPath);
+  return runVerifyCli(args, reportPath);
+};
+
+type WrittenReport = CoverageReport & {
+  wrangler_config?: { status: "checked" | "skipped"; path?: string; reason?: string };
+};
+
+const readReport = (result: VerifyCliResult): WrittenReport => {
+  assert(result.status !== null, `verifier should exit cleanly, stderr ${result.stderr}`);
+  assert(fs.existsSync(result.reportPath), `report must be written at ${result.reportPath}, stderr ${result.stderr}`);
+  return JSON.parse(fs.readFileSync(result.reportPath, "utf8")) as WrittenReport;
+};
+
+const createTomlFixture = (): Fixture => {
+  const fixture = createFixture();
+  fs.rmSync(fixture.inputs.wranglerConfigPath as string);
+  fixture.inputs.wranglerConfigPath = undefined;
+  const tomlPath = path.join(fixture.root, "wrangler.toml");
+  fs.writeFileSync(tomlPath, 'name = "fixture"\ncompatibility_date = "2026-01-01"\n\n[assets]\ndirectory = "dist"\nnot_found_handling = "404-page"\n', "utf8");
+  return fixture;
+};
+
+test("wrangler config parses TOML discovered beside dist and JSON/JSONC by explicit flag", () => {
+  const fixture = createTomlFixture();
+  const discovered = runVerifyInputs(fixture.inputs, path.join(fixture.root, "report-toml.json"));
+  const tomlReport = readReport(discovered);
+  assert(discovered.status === 0, `valid TOML should exit 0, stderr ${discovered.stderr}`);
+  assert(tomlReport.verdict === "PASS", `valid TOML should pass, got ${JSON.stringify(tomlReport.errors)}`);
+  assert(tomlReport.wrangler_config?.status === "checked", `TOML discovery should report checked, got ${JSON.stringify(tomlReport.wrangler_config)}`);
+  assert(tomlReport.wrangler_config?.path === path.join(fixture.root, "wrangler.toml"), "checked report should name the discovered TOML path");
+
+  fs.rmSync(path.join(fixture.root, "wrangler.toml"));
+  const jsonPath = path.join(fixture.root, "wrangler.json");
+  writeJson(jsonPath, { name: "fixture", assets: { directory: "dist" } });
+  const jsonRun = runVerifyInputs({ ...fixture.inputs, wranglerConfigPath: jsonPath }, path.join(fixture.root, "report-json.json"));
+  const jsonReport = readReport(jsonRun);
+  assert(jsonRun.status === 0 && jsonReport.verdict === "PASS", `valid JSON should pass, got ${JSON.stringify(jsonReport.errors)}`);
+  assert(jsonReport.wrangler_config?.status === "checked" && jsonReport.wrangler_config?.path === jsonPath, "JSON explicit flag should be checked at the flag path");
+
+  const jsoncPath = path.join(fixture.root, "wrangler.jsonc");
+  fs.writeFileSync(jsoncPath, '{\n  // deployment config\n  "name": "fixture",\n  "assets": {\n    "directory": "dist",\n    "not_found_handling": "404-page",\n  },\n}\n', "utf8");
+  const jsoncRun = runVerifyInputs({ ...fixture.inputs, wranglerConfigPath: jsoncPath }, path.join(fixture.root, "report-jsonc.json"));
+  const jsoncReport = readReport(jsoncRun);
+  assert(jsoncRun.status === 0 && jsoncReport.verdict === "PASS", `JSONC with comments and trailing commas should pass, got ${JSON.stringify(jsoncReport.errors)}`);
+  assert(jsoncReport.wrangler_config?.status === "checked" && jsoncReport.wrangler_config?.path === jsoncPath, "JSONC explicit flag should be checked at the flag path");
+  cleanup(fixture);
+});
+
+test("wrangler config failures are report errors naming the path", () => {
+  const cases: Array<{ name: string; file: string; content: string; extra?: string }> = [
+    { name: "broken TOML", file: "broken.toml", content: 'name = "fixture"\n\n[assets\ndirectory = "dist"\n' },
+    { name: "broken JSON", file: "broken.json", content: '{ "assets": { "directory": "dist" ' },
+    { name: "null JSON body", file: "null.jsonc", content: "null\n" },
+    { name: "array JSON body", file: "array.jsonc", content: "[]\n" },
+    { name: "unknown extension", file: "wrangler.yaml", content: "assets:\n  directory: dist\n" },
+    { name: "no assets table", file: "no-assets.jsonc", content: '{ "name": "fixture" }\n', extra: "[assets] directory" },
+  ];
+  for (const entry of cases) {
+    const fixture = createFixture();
+    const configPath = path.join(fixture.root, entry.file);
+    fs.writeFileSync(configPath, entry.content, "utf8");
+    fs.rmSync(fixture.inputs.wranglerConfigPath as string);
+    const result = runVerifyInputs({ ...fixture.inputs, wranglerConfigPath: configPath }, path.join(fixture.root, "report.json"));
+    const report = readReport(result);
+    assert(result.status === 1, `${entry.name} should exit 1 on a FAIL report, stderr ${result.stderr}`);
+    assert(report.verdict === "FAIL", `${entry.name} should FAIL, got ${JSON.stringify(report.errors)}`);
+    assert(report.errors.some((error) => error.includes(configPath)), `${entry.name} error should name the path ${configPath}, got ${JSON.stringify(report.errors)}`);
+    if (entry.extra !== undefined) {
+      assert(report.errors.some((error) => error.includes(entry.extra as string)), `${entry.name} error should name ${entry.extra}, got ${JSON.stringify(report.errors)}`);
+    }
+    assert(report.wrangler_config?.status === "checked", `${entry.name} should still record a checked selection, got ${JSON.stringify(report.wrangler_config)}`);
+    cleanup(fixture);
+  }
+});
+
+test("wrangler discovery skips, checks one and refuses many", () => {
+  const fixture = createFixture();
+  fs.rmSync(fixture.inputs.wranglerConfigPath as string);
+  fixture.inputs.wranglerConfigPath = undefined;
+  const skipped = runVerifyInputs(fixture.inputs, path.join(fixture.root, "report-skip.json"));
+  const skipReport = readReport(skipped);
+  assert(skipped.status === 0, `a recorded skip should exit 0, stderr ${skipped.stderr}`);
+  assert(skipReport.verdict === "PASS", `skip should keep the PASS verdict, got ${JSON.stringify(skipReport.errors)}`);
+  assert(skipReport.errors.length === 0, `a skip never enters errors, got ${JSON.stringify(skipReport.errors)}`);
+  assert(skipReport.wrangler_config?.status === "skipped" && typeof skipReport.wrangler_config?.reason === "string" && skipReport.wrangler_config.reason.length > 0, `skip should carry a reason, got ${JSON.stringify(skipReport.wrangler_config)}`);
+
+  fs.writeFileSync(path.join(fixture.root, "wrangler.toml"), 'name = "fixture"\n\n[assets]\ndirectory = "dist"\n', "utf8");
+  const jsoncPath = path.join(fixture.root, "wrangler.jsonc");
+  writeJson(jsoncPath, { name: "fixture", assets: { directory: "dist" } });
+  const ambiguous = runVerifyInputs(fixture.inputs, path.join(fixture.root, "report-two.json"));
+  const ambiguousReport = readReport(ambiguous);
+  assert(ambiguous.status === 1, `two configs should exit 1, stderr ${ambiguous.stderr}`);
+  assert(ambiguousReport.errors.some((error) => error.includes("wrangler.toml") && error.includes("wrangler.jsonc")), `ambiguous discovery should name both files, got ${JSON.stringify(ambiguousReport.errors)}`);
+  assert(ambiguousReport.wrangler_config === undefined, `ambiguous discovery leaves wrangler_config absent, got ${JSON.stringify(ambiguousReport.wrangler_config)}`);
+
+  const explicitPath = path.join(fixture.root, "explicit.jsonc");
+  writeJson(explicitPath, { name: "fixture", assets: { directory: "dist" } });
+  const explicit = runVerifyInputs({ ...fixture.inputs, wranglerConfigPath: explicitPath }, path.join(fixture.root, "report-explicit.json"));
+  const explicitReport = readReport(explicit);
+  assert(explicit.status === 0 && explicitReport.verdict === "PASS", `explicit flag should win over discovery, got ${JSON.stringify(explicitReport.errors)}`);
+  assert(explicitReport.wrangler_config?.status === "checked" && explicitReport.wrangler_config?.path === explicitPath, "checked report should name the explicit path");
+
+  const missingPath = path.join(fixture.root, "missing.jsonc");
+  const missing = runVerifyInputs({ ...fixture.inputs, wranglerConfigPath: missingPath }, path.join(fixture.root, "report-missing.json"));
+  const missingReport = readReport(missing);
+  assert(missing.status === 1, `missing explicit config should exit 1, stderr ${missing.stderr}`);
+  assert(missingReport.errors.some((error) => error.includes("Declared Wrangler config is missing")), `missing explicit config should be named, got ${JSON.stringify(missingReport.errors)}`);
+  assert(missingReport.wrangler_config === undefined, `selection failure leaves wrangler_config absent, got ${JSON.stringify(missingReport.wrangler_config)}`);
+  cleanup(fixture);
+});
+
+test("the redirect-continuity-verify step discovers wrangler.toml without a flag", () => {
+  const manifest = loadYaml(fs.readFileSync(EXTENSION_MANIFEST, "utf8")) as { phases: Array<{ name: string; inputs?: Record<string, string> }> };
+  const step = manifest.phases.find((phase) => phase.name === "redirect-continuity-verify");
+  assert(step !== undefined, "redirect-continuity-verify step should exist in the extension manifest");
+  const stepInputs = step.inputs ?? {};
+  assert(!("wrangler_config_path" in stepInputs), "extension.yaml must not declare wrangler_config_path; discovery replaces the hard-coded path");
+  const fixture = createTomlFixture();
+  const flagFor: Record<string, string> = {
+    existing_url_inventory_path: "--inventory",
+    approved_redirect_map_path: "--approved",
+    public_redirects_path: "--public-redirects",
+    dist_root: "--dist-root",
+    redirect_coverage_report_path: "--report",
+  };
+  const values: Record<string, string> = {
+    existing_url_inventory_path: fixture.inputs.inventoryPath,
+    approved_redirect_map_path: fixture.inputs.approvedMapPath,
+    public_redirects_path: fixture.inputs.publicRedirectsPath,
+    dist_root: fixture.inputs.distRoot,
+    redirect_coverage_report_path: path.join(fixture.root, "report-extension.json"),
+  };
+  const args: string[] = [];
+  for (const key of Object.keys(stepInputs)) {
+    if (key === "redirect_coverage_report_path") continue;
+    const flag = key === "wrangler_config_path" ? "--wrangler-config" : flagFor[key];
+    const value = key === "wrangler_config_path" ? stepInputs[key] : values[key];
+    if (flag === undefined || value === undefined) continue;
+    args.push(flag, value);
+  }
+  assert(!args.includes("--wrangler-config"), "the step inputs must not produce a --wrangler-config flag");
+  const result = runVerifyCli(args, values.redirect_coverage_report_path);
+  const report = readReport(result);
+  assert(result.status === 0, `extension-shaped invocation on a TOML-only site should exit 0, stderr ${result.stderr}`);
+  assert(report.verdict === "PASS", `extension-shaped invocation should pass, got ${JSON.stringify(report.errors)}`);
+  assert(report.wrangler_config?.status === "checked", `the step should report the discovered config as checked, got ${JSON.stringify(report.wrangler_config)}`);
   cleanup(fixture);
 });
 

@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
+import { parse as parseToml } from "smol-toml";
+import { parse as parseJsonc, printParseErrorCode, type ParseError } from "jsonc-parser";
 
 type Disposition = "live-route" | "redirect" | "merged" | "external" | "excluded";
 
@@ -51,6 +53,7 @@ export interface CoverageReport {
   classified_200_count: number;
   emitted_rule_count: number;
   excluded_200: string[];
+  wrangler_config?: { status: "checked" | "skipped"; path?: string; reason?: string };
   errors: string[];
 }
 
@@ -206,28 +209,84 @@ const builtTargets = (distRoot: string): BuiltTargets => {
   return { exactUrls, terminalFiles };
 };
 
-const stripJsonComments = (content: string): string => content
-  .replace(/\/\*[\s\S]*?\*\//g, "")
-  .replace(/^\s*\/\/.*$/gm, "");
+const WRANGLER_CONFIG_NAMES = ["wrangler.json", "wrangler.jsonc", "wrangler.toml"];
+
+interface WranglerSelection {
+  status: "checked" | "skipped";
+  path?: string;
+  reason?: string;
+}
+
+const selectWranglerConfig = (inputs: VerifyInputs, errors: string[]): WranglerSelection | undefined => {
+  if (inputs.wranglerConfigPath !== undefined) {
+    if (!fs.existsSync(inputs.wranglerConfigPath)) {
+      errors.push(`Declared Wrangler config is missing: ${inputs.wranglerConfigPath}`);
+      return undefined;
+    }
+    return { status: "checked", path: inputs.wranglerConfigPath };
+  }
+  const parent = path.dirname(inputs.distRoot);
+  const found = WRANGLER_CONFIG_NAMES.filter((name) => fs.existsSync(path.join(parent, name)));
+  if (found.length === 0) {
+    return { status: "skipped", reason: `No ${WRANGLER_CONFIG_NAMES.join(", ")} beside ${parent}; the static-assets shape was not checked` };
+  }
+  if (found.length > 1) {
+    errors.push(`Multiple Wrangler configs beside ${parent}: ${found.join(", ")}`);
+    return undefined;
+  }
+  return { status: "checked", path: path.join(parent, found[0]) };
+};
+
+const parseWranglerConfig = (configPath: string, errors: string[]): Record<string, unknown> | undefined => {
+  const extension = path.extname(configPath).toLowerCase();
+  if (extension !== ".toml" && extension !== ".json" && extension !== ".jsonc") {
+    errors.push(`Unsupported Wrangler config extension: ${configPath}`);
+    return undefined;
+  }
+  let content: string;
+  try {
+    content = fs.readFileSync(configPath, "utf8");
+  } catch (error) {
+    errors.push(`Wrangler config could not be read: ${configPath}: ${error instanceof Error ? error.message : String(error)}`);
+    return undefined;
+  }
+  let parsed: unknown;
+  if (extension === ".toml") {
+    try {
+      parsed = parseToml(content);
+    } catch (error) {
+      errors.push(`Wrangler config TOML parse failed: ${configPath}: ${error instanceof Error ? error.message : String(error)}`);
+      return undefined;
+    }
+  } else {
+    const parseErrors: ParseError[] = [];
+    parsed = parseJsonc(content, parseErrors, { allowTrailingComma: true });
+    if (parseErrors.length > 0) {
+      errors.push(`Wrangler config JSON parse failed: ${configPath}: ${parseErrors.map((entry) => printParseErrorCode(entry.error)).join("; ")}`);
+      return undefined;
+    }
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    errors.push(`Wrangler config is not a plain object: ${configPath}`);
+    return undefined;
+  }
+  return parsed as Record<string, unknown>;
+};
 
 const validateWrangler = (configPath: string, distRoot: string, errors: string[]): void => {
-  if (!fs.existsSync(configPath)) {
-    errors.push(`Declared Wrangler config is missing: ${configPath}`);
-    return;
-  }
-  const config = JSON.parse(stripJsonComments(fs.readFileSync(configPath, "utf8"))) as {
-    main?: string;
-    assets?: { directory?: string; run_worker_first?: boolean };
-  };
-  if (config.main !== undefined) errors.push(`Custom Worker entrypoint can serve covered paths: ${config.main}`);
-  const assetsDirectory = config.assets?.directory;
-  const resolvedAssetsDirectory = typeof assetsDirectory === "string"
-    ? path.resolve(path.dirname(configPath), assetsDirectory)
-    : "";
-  if (resolvedAssetsDirectory !== path.resolve(distRoot)) {
+  const config = parseWranglerConfig(configPath, errors);
+  if (config === undefined) return;
+  const typed = config as { main?: unknown; assets?: unknown };
+  if (typed.main !== undefined) errors.push(`Custom Worker entrypoint can serve covered paths: ${String(typed.main)}`);
+  const assets = typeof typed.assets === "object" && typed.assets !== null
+    ? typed.assets as { directory?: unknown; run_worker_first?: unknown }
+    : undefined;
+  if (typeof assets?.directory !== "string") {
+    errors.push(`Wrangler config is missing the required [assets] directory shape: ${configPath}`);
+  } else if (path.resolve(path.dirname(configPath), assets.directory) !== path.resolve(distRoot)) {
     errors.push(`Wrangler config is not the expected static-assets dist shape: ${configPath}`);
   }
-  if (config.assets?.run_worker_first === true) errors.push(`Wrangler assets.run_worker_first must not route covered paths through Worker code: ${configPath}`);
+  if (assets?.run_worker_first === true) errors.push(`Wrangler assets.run_worker_first must not route covered paths through Worker code: ${configPath}`);
 };
 
 const HOP_STATUSES = new Set(["301", "302", "303", "307", "308"]);
@@ -444,7 +503,8 @@ export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport =
   }
   const coverage = validateInventoryCoverage({ inventory, approved: context, ruleBySource, exactUrls, terminalFiles, errors });
   validateMapInventoryParity(context.mapBySource, coverage.inventorySources, errors);
-  if (inputs.wranglerConfigPath) validateWrangler(inputs.wranglerConfigPath, inputs.distRoot, errors);
+  const wranglerConfig = selectWranglerConfig(inputs, errors);
+  if (wranglerConfig?.status === "checked" && wranglerConfig.path !== undefined) validateWrangler(wranglerConfig.path, inputs.distRoot, errors);
   return {
     version: "1.0.0",
     verdict: errors.length === 0 ? "PASS" : "FAIL",
@@ -456,6 +516,7 @@ export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport =
     classified_200_count: coverage.classified,
     emitted_rule_count: parsed.regionRules.length,
     excluded_200: coverage.excluded.sort(),
+    ...(wranglerConfig !== undefined ? { wrangler_config: wranglerConfig } : {}),
     errors,
   };
 };
