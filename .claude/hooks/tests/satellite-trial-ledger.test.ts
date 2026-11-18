@@ -164,7 +164,7 @@ function attempt(id: string, over: Partial<Attempt> & { outcome: Attempt['outcom
   return {
     tool_use_id: id, session: SESSION, skill: 'write-satellite-content', phase: 'content-verify', handoff_path: 'h/' + id + '.json',
     at: '2026-10-16T00:00:00.000Z', admitted: over.outcome !== 'refused', rule: null, code: null, file: null, diagnostic: null,
-    links: { handoff_id: id, gate_handoff_id: null, repair_units: [], failed_units: [] },
+    links: { handoff_id: id, gate_handoff_id: null, repair_units: [], failed_units: [], findings: [] },
     ...over,
   };
 }
@@ -195,10 +195,10 @@ test('a network-review-verify gate receipt resolves inside the captured consumer
 });
 
 test('the parallel writers of one repair are one round; different work in the same phase is none', () => {
-  const gate = attempt('gate-1', { outcome: 'failed', links: { handoff_id: 'gate-1', gate_handoff_id: null, repair_units: [], failed_units: ['site-1/a', 'site-2/b', 'site-3/c'] } });
+  const gate = attempt('gate-1', { outcome: 'failed', links: { handoff_id: 'gate-1', gate_handoff_id: null, repair_units: [], failed_units: ['site-1/a', 'site-2/b', 'site-3/c'], findings: [] } });
   const writers = ['w1', 'w2', 'w3'].map((id, i) => attempt(id, {
     outcome: 'ok', skill: 'meta-batch-slot-' + (i + 1), phase: 'content-verify',
-    links: { handoff_id: id, gate_handoff_id: 'gate-1', repair_units: [['site-1/a', 'site-2/b', 'site-3/c'][i]], failed_units: [] },
+    links: { handoff_id: id, gate_handoff_id: 'gate-1', repair_units: [['site-1/a', 'site-2/b', 'site-3/c'][i]], failed_units: [], findings: [] },
   }));
   const other = attempt('other', { outcome: 'ok', phase: 'content-verify' });
   const gate2 = attempt('gate-2', { outcome: 'ok' });
@@ -211,9 +211,9 @@ test('the parallel writers of one repair are one round; different work in the sa
 });
 
 test('a fix and re-dispatch of a refused handoff answers it; retries count the chain across the session', () => {
-  const first = attempt('p1', { outcome: 'refused', phase: 'content-prep', links: { handoff_id: 'prep-1', gate_handoff_id: null, repair_units: [], failed_units: [] } });
-  const second = attempt('p2', { outcome: 'refused', phase: 'content-prep', links: { handoff_id: 'prep-1', gate_handoff_id: null, repair_units: [], failed_units: [] } });
-  const third = attempt('p3', { outcome: 'ok', phase: 'content-prep', links: { handoff_id: 'prep-1', gate_handoff_id: null, repair_units: [], failed_units: [] } });
+  const first = attempt('p1', { outcome: 'refused', phase: 'content-prep', links: { handoff_id: 'prep-1', gate_handoff_id: null, repair_units: [], failed_units: [], findings: [] } });
+  const second = attempt('p2', { outcome: 'refused', phase: 'content-prep', links: { handoff_id: 'prep-1', gate_handoff_id: null, repair_units: [], failed_units: [], findings: [] } });
+  const third = attempt('p3', { outcome: 'ok', phase: 'content-prep', links: { handoff_id: 'prep-1', gate_handoff_id: null, repair_units: [], failed_units: [], findings: [] } });
   const ledger = buildLedger([first, second, third], null);
   expect(ledger.map((l) => l.answers)).toEqual([null, 'p1', 'p2']);
   expect(ledger.map((l) => l.retries)).toEqual([0, 1, 2]);
@@ -221,8 +221,8 @@ test('a fix and re-dispatch of a refused handoff answers it; retries count the c
 });
 
 test('a loader stop is its own kind and its repair is a round', () => {
-  const stop = attempt('l1', { outcome: 'loader-stop', code: 'LOADER_FIELD_INVALID', file: 'seo/x/chrome.json', links: { handoff_id: 'v1', gate_handoff_id: null, repair_units: [], failed_units: ['site-1'] } });
-  const repair = attempt('r1', { outcome: 'ok', skill: 'meta-batch-slot-1', links: { handoff_id: 'r1', gate_handoff_id: 'v1', repair_units: ['site-1'], failed_units: [] } });
+  const stop = attempt('l1', { outcome: 'loader-stop', code: 'LOADER_FIELD_INVALID', file: 'seo/x/chrome.json', links: { handoff_id: 'v1', gate_handoff_id: null, repair_units: [], failed_units: ['site-1'], findings: [] } });
+  const repair = attempt('r1', { outcome: 'ok', skill: 'meta-batch-slot-1', links: { handoff_id: 'r1', gate_handoff_id: 'v1', repair_units: ['site-1'], failed_units: [], findings: [] } });
   const ledger = buildLedger([stop, repair], null);
   expect(ledger[0].kind).toBe('loader-stop');
   expect(ledger[1].answers).toBe('l1');

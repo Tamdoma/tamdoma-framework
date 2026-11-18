@@ -202,7 +202,8 @@ blocked: false`);
     fs.appendFileSync(WORKSPACE_STATE_PATH, '\n## Notes\n\nKeep this body.\n', 'utf8');
 
     const result = hookState.advancePhase();
-    expect(result, 'advancePhase should return result').not.toBeNull();
+    expect(result.status, 'advancePhase should advance').toBe('advanced');
+    if (result.status !== 'advanced') throw new Error('advancePhase should advance');
     expect(result.from, 'from phase').toBe('seo-planning');
     expect(result.to, 'to phase').toBe(blueprintPhaseAfter('local-business-website', 'seo-planning'));
 
@@ -224,7 +225,8 @@ blueprint_bindings: {}
 blocked: false`);
 
     const first = hookState.advancePhase();
-    expect(first, 'first advancePhase should return result').not.toBeNull();
+    expect(first.status, 'first advancePhase should advance').toBe('advanced');
+    if (first.status !== 'advanced') throw new Error('first advancePhase should advance');
     expect(first.to, 'first to phase').toBe(blueprintPhaseAfter('local-business-website', 'seo-planning'));
 
     let fm = readFrontmatter();
@@ -233,7 +235,8 @@ blocked: false`);
     expect(getStringField(fm, 'blueprint_bindings'), 'first advance: blueprint_bindings should be intact').toBe('{}');
 
     const second = hookState.advancePhase();
-    expect(second, 'second advancePhase should return result').not.toBeNull();
+    expect(second.status, 'second advancePhase should advance').toBe('advanced');
+    if (second.status !== 'advanced') throw new Error('second advancePhase should advance');
     expect(second.to, 'second to phase').toBe(blueprintPhaseAfter('local-business-website', blueprintPhaseAfter('local-business-website', 'seo-planning')));
 
     fm = readFrontmatter();
@@ -253,7 +256,8 @@ active_skill: test-audit-technical-seo
 blocked: false`);
 
     const result = hookState.advancePhase();
-    expect(result, 'advancePhase should return result').not.toBeNull();
+    expect(result.status, 'advancePhase should advance').toBe('advanced');
+    if (result.status !== 'advanced') throw new Error('advancePhase should advance');
     expect(result.from, 'workspace from phase').toBe('seo-planning');
     expect(result.to, 'workspace to phase').toBe(blueprintPhaseAfter('local-business-website', 'seo-planning'));
 
@@ -325,7 +329,8 @@ active_skill: dev-index-urls
 blocked: false`);
 
     const result = hookState.advancePhase();
-    expect(result, 'advancePhase should return result').not.toBeNull();
+    expect(result.status, 'advancePhase should advance').toBe('advanced');
+    if (result.status !== 'advanced') throw new Error('advancePhase should advance');
     expect(result.from, 'from phase').toBe('url-indexing');
     expect(result.to, 'to phase').toBe('completed');
 
@@ -826,6 +831,7 @@ test('Gate persists without TTL', () => {
 test('resolveCheckpointGate returns null when no gate', () => {
   const result = hookState.resolveCheckpointGate({ action: 'approve' });
   expect(result.status, 'Should resolve with no gate').toBe('resolved');
+  if (result.status !== 'resolved') throw new Error('Should resolve with no gate');
   expect(result.gate, 'Should return null gate').toBeNull();
 });
 

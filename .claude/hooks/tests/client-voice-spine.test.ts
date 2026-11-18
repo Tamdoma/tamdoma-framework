@@ -105,7 +105,7 @@ import {
 } from './fixtures/client-voice-spine/scripts/capture-local';
 import { parseLocalFacts, placesWithoutEntries, type AreaEntry, type LocalFacts } from '../../skills/write-research-voc/scripts/check-local-facts';
 import { findBodyH1s } from '../../shared/satellite-markdown/body-h1';
-import { checkWritingPages, readWritingPagesInput } from '../../skills/test-verify/scripts/check-writing-pages';
+import { checkWritingPages, readWritingPagesInput, type WritingPageFinding } from '../../skills/test-verify/scripts/check-writing-pages';
 import { readLandingCensus } from '../../skills/_shared/libraries/landing-census';
 import { joinRoute, readWireframes } from '../../skills/_shared/libraries/wireframe/wireframe';
 import { expectCarriedSpec, type CarriedSpec } from './harness/carried-spec';
@@ -592,7 +592,7 @@ interface ResearchFront {
   entries: { quote: string; source_tag: string; bucket: string }[];
 }
 interface ResearchToolUse { type: string; name: string; input: { file_path?: string; command?: string } }
-interface ResearchEntry extends TranscriptEntry { message?: { content?: string | ResearchToolUse[] } }
+interface ResearchEntry extends TranscriptEntry { message?: { model?: string; content?: string | ResearchToolUse[] } }
 interface ResearchHandoff { skill: string; outputs: { business_paths: string[] } }
 
 const researchSession = (name: ResearchCase): RecordedSession => recOf(path.join(RESEARCH_ROOT, name), '01-research');
@@ -1379,7 +1379,7 @@ describe('stage 4: write', () => {
   describe('website lane (replayed happy write-batch slot and content-writing-verify)', () => {
     interface WebEntry extends TranscriptEntry {
       attachment?: { type?: string; stderr?: string };
-      message?: { content?: string | ToolUseBlock[] };
+      message?: { model?: string; content?: string | ToolUseBlock[] };
     }
 
     interface ToolUseBlock { type?: string; name?: string; input?: { file_path?: string; path?: string; pattern?: string; command?: string } }
@@ -1952,7 +1952,7 @@ const LABEL_PREFIXES: string[] = readJson<{ authoring_label_prefixes: string[] }
 interface WritingFinding { page: string; check: string }
 interface VerifyMeta { pin: Pin; source_revision: string }
 interface VerifyBlock { type?: string; id?: string; name?: string; input?: { command?: string }; tool_use_id?: string; is_error?: boolean; content?: string | { text?: string }[] }
-interface VerifyEntry extends TranscriptEntry { message?: { content?: string | VerifyBlock[] } }
+interface VerifyEntry extends TranscriptEntry { message?: { model?: string; content?: string | VerifyBlock[] } }
 
 function verifyRecorded(...rel: string[]): string {
   const file: string = path.join(VERIFY_RECORDING_ROOT, ...rel);
@@ -2094,7 +2094,7 @@ const consumerToken = (text: string, root: string): string => text.split(root).j
 
 // A temp consumer carrying the recorded business artifacts and prep outputs,
 // then the real batch-lane create that consumed them in the live run.
-function ecomConsumer(caseName: string): { root: string; cleanup: () => void } {
+function ecomConsumer(caseName: string): { root: string; cleanup: () => void; created: RunResult; handoff: () => EcomHandoff & ParsedHandoff } {
   const project: TempProjectRoot = createTempProjectRoot('client-voice-spine-ecom-');
   const root: string = project.root;
   const copyInto = (src: string, rel: string): void => {
@@ -2728,7 +2728,7 @@ describe('landing chain proof (producer-walk-check)', () => {
     stageChain();
     const verifyMeta = JSON.parse(readText(caseDir('verify'), 'meta.json')) as { consumed_copy_recording: string };
     expect(verifyMeta.consumed_copy_recording).toBe('landing/happy');
-    const compMeta = JSON.parse(fs.readFileSync(path.join(COMP_RECORDING, 'meta.json'), 'utf8')) as { consumed_copy_recording: string };
+    const compMeta = JSON.parse(fs.readFileSync(path.join(COMP_RECORDING, 'meta.json'), 'utf8')) as { consumed_copy_recording: string; blueprint: string };
     expect(compMeta.consumed_copy_recording).toBe('client-voice-spine/landing/happy');
     expect(compMeta.blueprint).toBe(CHAIN_BP);
   });

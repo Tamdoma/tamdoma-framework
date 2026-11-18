@@ -550,7 +550,7 @@ test('brand-raster-webp: chrome, declared, non-raster and animated or multipage 
     await publishMedia(input);
     for (const [, [url, bytes]] of Object.entries(expected)) {
       const pub = fs.readFileSync(path.join(proj, 'public', url));
-      expect(pub).toEqual(typeof bytes === 'string' ? Buffer.from(bytes) : bytes);
+      expect(pub.equals(typeof bytes === 'string' ? Buffer.from(bytes) : bytes)).toBe(true);
     }
   } finally {
     cleanup(root);
@@ -573,7 +573,7 @@ test('brand-raster-webp: a declared bundle logo keeps its original bytes and ext
     expect(map.entries['assets/mark.png'].url).toBe('/media/brand/mark.png');
     writeJson(proj, 'public/site-media-map.json', map);
     await publishMedia(input);
-    expect(fs.readFileSync(path.join(proj, 'public/media/brand/mark.png'))).toEqual(mark);
+    expect(fs.readFileSync(path.join(proj, 'public/media/brand/mark.png')).equals(mark)).toBe(true);
     expect(fs.existsSync(path.join(proj, 'public/media/brand/mark.webp'))).toBe(false);
   } finally {
     cleanup(root);
@@ -746,7 +746,7 @@ test('a reviewed assignment written by image-slot-assign keeps its bundle file i
     expect(map.entries[mediaPath].candidates).toEqual(map.entries['assets/photos/home/hero.webp'].candidates);
     writeJson(proj, 'public/site-media-map.json', map);
     const pub = await publishMedia(input);
-    expect(fs.readFileSync(path.join(proj, 'public/media/photos/home/hero.webp'))).toEqual(WEBP_HERO);
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/home/hero.webp')).equals(WEBP_HERO)).toBe(true);
     expect(pub.rewritten).toEqual([{ file: 'hero.json', from: mediaPath, to: '/media/photos/home/hero.webp' }]);
     const hero = JSON.parse(fs.readFileSync(path.join(proj, 'src/data/hero.json'), 'utf8')) as { heroImage: string };
     expect(hero.heroImage).toBe('/media/photos/home/hero.webp');
@@ -814,8 +814,8 @@ test('two repo-relative reviewed paths sharing a basename each publish their exa
     expect(map.entries[pathB].url).toBe('/media/photos/b/hero.webp');
     writeJson(proj, 'public/site-media-map.json', map);
     await publishMedia(input);
-    expect(fs.readFileSync(path.join(proj, 'public/media/photos/a/hero.webp'))).toEqual(bytesA);
-    expect(fs.readFileSync(path.join(proj, 'public/media/photos/b/hero.webp'))).toEqual(bytesB);
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/a/hero.webp')).equals(bytesA)).toBe(true);
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/b/hero.webp')).equals(bytesB)).toBe(true);
   } finally {
     cleanup(root);
   }
@@ -884,7 +884,7 @@ test('reviewed WebP assignment joins the brand lane without publishing unreferen
     writeJson(proj, 'public/site-media-map.json', map);
     const published = await publishMedia(input);
     expect(published.copied).toEqual(['media/brand/06-nalazi.webp']);
-    expect(fs.readFileSync(path.join(proj, 'public/media/brand/06-nalazi.webp'))).toEqual(shot);
+    expect(fs.readFileSync(path.join(proj, 'public/media/brand/06-nalazi.webp')).equals(shot)).toBe(true);
   } finally {
     cleanup(root);
   }
@@ -942,7 +942,7 @@ test('bundle wins over brand lane for a verbatim identity resolving into the bun
     expect(map.entries[verbatim].url).toBe('/media/photos/screenshots/06-nalazi.png');
     writeJson(proj, 'public/site-media-map.json', map);
     await publishMedia(input);
-    expect(fs.readFileSync(path.join(proj, 'public/media/photos/screenshots/06-nalazi.png'))).toEqual(bundlePng);
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/screenshots/06-nalazi.png')).equals(bundlePng)).toBe(true);
     const bad = makeManifest(path.join(spec, '.spec/workspaces/ws/deliverables/design/compositions'), [
       { source_identity: verbatim, derivative_hash: sha256(brandPng), pool_revision: 'reviewed' },
     ]);
@@ -1083,7 +1083,7 @@ test('older pool revision still publishes the recorded bytes with a WARN', () =>
     const res = run(['publish', ...args]);
     expect(res.code).toBe(0);
     expect(res.stderr).toContain('WARN');
-    expect(fs.readFileSync(path.join(proj, 'public/media/photos/card-1111aaaa.webp'))).toEqual(WEBP_CARD);
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/card-1111aaaa.webp')).equals(WEBP_CARD)).toBe(true);
   } finally {
     cleanup(root);
   }

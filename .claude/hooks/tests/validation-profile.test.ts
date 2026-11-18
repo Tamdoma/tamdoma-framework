@@ -28,7 +28,7 @@ const CANONICAL_ORDER = [
   'log-size',
   'log-route'
 ];
-const EXPECTED = {
+const EXPECTED: Record<string, Record<string, string>> = {
   strict: {
     'spec-path': 'BLOCK',
     'state-transition': 'BLOCK',
@@ -69,14 +69,14 @@ const EXPECTED = {
     'log-route': 'BLOCK'
   }
 };
-const tempDirs = [];
+const tempDirs: string[] = [];
 afterAll(() => {
   for (const dir of tempDirs) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
-function trackTemp(prefix) {
+function trackTemp(prefix: string) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   tempDirs.push(dir);
   return dir;
@@ -105,8 +105,8 @@ test('CLI dump prints canonical order', () => {
       env: { ...process.env, TAMDOMA_VALIDATION_PROFILE: name }
     });
     expect(result.status).toBe(0);
-    const keys = [];
-    const sev = {};
+    const keys: string[] = [];
+    const sev: Record<string, string> = {};
     for (const line of (result.stdout || '').split('\n')) {
       const m = line.match(/^\s{2}([^:]+):\s+(\w+)\s/);
       if (m) {
@@ -133,14 +133,14 @@ test('fatal schema-load blocks in fast', () => {
   expect(result.status).toBe(2);
   expect(result.stderr || '').toContain('yaml-schema-load');
 });
-function makeLogContent(routeLine) {
+function makeLogContent(routeLine: string | null) {
   const filler = 'Log filler sentence with enough words to grow the file. '.repeat(30);
   const route = routeLine === null ? '' : routeLine + '\n\n';
   return '---\nskill: admin-activate-workspace\nstatus: success\n---\n\n# Execution Log: Test\n\n' + route + '## Summary\n\n' + filler + '\n\nCoverage: complete\n';
 }
 function balancedEnv() {
   const env = { ...process.env, CLAUDE_PROJECT_DIR: sourceRoot, TAMDOMA_TEST_MODE: 'true' };
-  delete env.TAMDOMA_VALIDATION_PROFILE;
+  Reflect.deleteProperty(env, 'TAMDOMA_VALIDATION_PROFILE');
   return env;
 }
 
