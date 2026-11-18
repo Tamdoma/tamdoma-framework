@@ -1,37 +1,53 @@
 #!/usr/bin/env bun
-// project-wrangler done-criterion 6: a consumer updated by the updater to a
-// release holding this leaf's head — with the real root package.json and
-// bun.lock — gains node_modules/.bin/wrangler, and it prints the pinned
-// 4.54.0 with a PATH holding no global wrangler.
+// pages-wrangler-home done-criteria 1, 4 and the scratch half of 6.
 //
-// Shape follows transition-single.fixtures.ts: clone the live tree, publish
-// a release with the real builder, seed a consumer at OLD_BASE, adopt via
-// the genesis entry (the updater's own runInstall lands node_modules), then
-// probe the binary under env -i.
+// C1: a markerless root site at OLD_BASE (an installed tree without
+// wrangler) carrying its own devDependencies.wrangler ^4.125.0 updates to
+// the leaf release — exit 0 with the site's own spec kept (before this
+// leaf: exit 1 on the dep.wrangler owned-name refusal, issue #692).
+//
+// C4: the same consumer's first pages preflight after the update halts
+// WRANGLER_NOT_INSTALLED naming `bun install --frozen-lockfile --cwd
+// <consumer>/.claude/tools/pages-wrangler`; the command run from another
+// directory installs the real 4.54.0 pin under a wrangler-free PATH; the
+// site's own node_modules/wrangler/bin/wrangler.js is byte-identical
+// across the update; a second `framework:update --check` exits 0.
+//
+// C6 scratch: a clone of the leaf head with the tool folder's
+// node_modules installed passes `skills:scan` and `lint`.
+//
+// Shape follows the prior project-wrangler fixture: clone the live tree,
+// publish a release with the real builder, seed a consumer at OLD_BASE,
+// adopt via the genesis entry, probe the tool binary under env -i.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { CANONICAL_URL, DUMMY_ORIGIN, WORKTREE_ROOT, cloneSharedFramework, git, publishFixtureRelease, requirePinned } from "./fixture-harness";
 
 const NL = String.fromCharCode(10);
 const GENESIS_RUNNER = path.join(WORKTREE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
+const RUNNER = path.join(WORKTREE_ROOT, ".claude/skills/admin-factory-update/scripts/run-factory-update.ts");
 const OLD_BASE = "5234db4668636cd438d31e14199d17a2cd65e601";
-const CANONICAL_SSH = "git@github.com:Tamdoma/tamdoma-framework.git";
+const TOOL_REL = path.join(".claude", "tools", "pages-wrangler");
+const SITE_WRANGLER_REL = path.join("node_modules", "wrangler", "bin", "wrangler.js");
+const SPAWN_TIMEOUT_MS = 600000;
 
-const tmpRoot = mkdtempSync(path.join(tmpdir(), "project-wrangler-"));
+const tmpRoot = mkdtempSync(path.join(tmpdir(), "pages-wrangler-home-"));
 const frameworkDir = path.join(tmpRoot, "framework");
 const consumerDir = path.join(tmpRoot, "consumer");
 
-const spawnBun = (script: string, cwd: string, args: readonly string[]): { exitCode: number; stdout: string; stderr: string } => {
-  const env: NodeJS.ProcessEnv = { ...process.env };
+const spawnBun = (argv: readonly string[], cwd: string, extraEnv: Record<string, string> = {}): { exitCode: number; stdout: string; stderr: string } => {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...extraEnv };
   delete env["CLAUDE_PROJECT_DIR"];
   delete env["TAMDOMA_TEST_SPEC_ROOT"];
   delete env["CLAUDE_PATH"];
-  const result = spawnSync("bun", [script].concat(args as string[]), { cwd, env, encoding: "utf8", timeout: 600000 });
+  delete env["TAMDOMA_WRANGLER_ROOT"];
+  const result = spawnSync(argv[0] as string, argv.slice(1), { cwd, env, encoding: "utf8", timeout: SPAWN_TIMEOUT_MS });
   if (result.error !== undefined) {
-    throw new Error("spawn failed: " + result.error.message);
+    throw new Error("spawn failed for " + argv.join(" ") + ": " + result.error.message);
   }
   return {
     exitCode: result.status === null ? 1 : result.status,
@@ -40,14 +56,21 @@ const spawnBun = (script: string, cwd: string, args: readonly string[]): { exitC
   };
 };
 
-// Framework clone at the leaf head; the release holds the real manifest and
-// lockfile, including the wrangler devDependency this leaf adds.
+// PATH holds bun and node but no wrangler anywhere: the binary under test
+// is the only resolution candidate.
+const wranglerlessPath = ["/usr/bin", path.dirname(process.execPath), path.dirname(Bun.which("node") ?? "/usr/bin/node")]
+  .filter((dir, index, dirs) => dirs.indexOf(dir) === index)
+  .join(path.delimiter);
+
+// Framework clone at the leaf head; the release holds the real manifest,
+// lockfile and the new .claude/tools/pages-wrangler package.
 cloneSharedFramework(frameworkDir, "HEAD");
 requirePinned(frameworkDir, [OLD_BASE]);
 const releaseSha = publishFixtureRelease(frameworkDir);
 
-// Consumer at the old base; no pre-install — the updater's own install step
-// materializes node_modules from the merged manifest and lockfile.
+// Consumer at the old base (no wrangler in the installed tree), then the
+// workaround state: the site declares its own wrangler range, installs it
+// (real registry) and commits. No marker: the genesis walk adopts it.
 git(tmpRoot, ["clone", "-q", "--shared", frameworkDir, consumerDir]);
 git(consumerDir, ["reset", "--hard", "-q", OLD_BASE]);
 git(consumerDir, ["config", "user.email", "fixtures@example.com"]);
@@ -57,31 +80,104 @@ git(consumerDir, ["remote", "remove", "origin"]);
 git(consumerDir, ["remote", "add", "tamdomasource", CANONICAL_URL]);
 git(consumerDir, ["config", "url." + frameworkDir + ".insteadOf", CANONICAL_URL]);
 git(consumerDir, ["remote", "add", "origin", DUMMY_ORIGIN]);
+
+const consumerPkgPath = path.join(consumerDir, "package.json");
+const consumerPkg = JSON.parse(readFileSync(consumerPkgPath, "utf8")) as { devDependencies: Record<string, string> };
+consumerPkg.devDependencies["wrangler"] = "^4.125.0";
+writeFileSync(consumerPkgPath, JSON.stringify(consumerPkg, null, 2) + NL);
+const seedInstall = spawnBun(["bun", "install"], consumerDir);
+if (seedInstall.exitCode !== 0) {
+  throw new Error("consumer seed install failed: " + seedInstall.stderr.slice(0, 1000));
+}
+const siteBinBefore = path.join(consumerDir, SITE_WRANGLER_REL);
+if (!existsSync(siteBinBefore)) {
+  throw new Error("fixture setup wrong: site wrangler not installed before the update");
+}
+const siteBinHashBefore = createHash("sha256").update(readFileSync(siteBinBefore)).digest("hex");
+git(consumerDir, ["add", "-A"]);
+git(consumerDir, ["commit", "-qm", "consumer declares its own wrangler range"]);
 git(consumerDir, ["fetch", "-q", "tamdomasource"]);
 
-const done = spawnBun(GENESIS_RUNNER, consumerDir, ["--genesis", OLD_BASE]);
+// Criterion 1: the update exits 0 and the site's own wrangler spec is kept.
+const done = spawnBun(["bun", GENESIS_RUNNER, "--genesis", OLD_BASE], consumerDir);
 if (done.exitCode !== 0) {
   throw new Error("update run failed: exit=" + String(done.exitCode) + " out=" + done.stdout.slice(0, 500) + " err=" + done.stderr.slice(0, 800));
 }
+const updatedPkg = JSON.parse(readFileSync(consumerPkgPath, "utf8")) as { devDependencies: Record<string, string> };
+if (updatedPkg.devDependencies["wrangler"] !== "^4.125.0") {
+  throw new Error("site wrangler spec changed by the update: " + JSON.stringify(updatedPkg.devDependencies["wrangler"]));
+}
 process.stdout.write("consumer-updated-ok release=" + releaseSha + NL);
 
-const wranglerBin = path.join(consumerDir, "node_modules", ".bin", "wrangler");
-if (!existsSync(wranglerBin)) {
-  throw new Error("updated consumer has no node_modules/.bin/wrangler");
+// Criterion 4a: the first pages preflight on the updated consumer halts
+// naming the tool-folder install command. The probe imports the consumer's
+// own updated libraries, bound by CLAUDE_PROJECT_DIR.
+const probeScript =
+  'const { assertWranglerVersion } = await import("./.claude/skills/dev-cf-pages-deploy/scripts/libraries/wrangler-runner.ts");\n' +
+  'await assertWranglerVersion("4.54.0");\n';
+const preflight = spawnBun(["bun", "-e", probeScript], consumerDir, { CLAUDE_PROJECT_DIR: consumerDir });
+if (preflight.exitCode === 0) {
+  throw new Error("preflight passed with no tool-folder binary installed");
+}
+if (!preflight.stdout.includes("WRANGLER_NOT_INSTALLED") && !preflight.stderr.includes("WRANGLER_NOT_INSTALLED")) {
+  throw new Error("preflight halt missing WRANGLER_NOT_INSTALLED: " + (preflight.stdout + preflight.stderr).slice(0, 800));
+}
+const toolDirAbs = path.join(consumerDir, TOOL_REL);
+const installCmd = "bun install --frozen-lockfile --cwd " + toolDirAbs;
+if (!preflight.stdout.includes(installCmd) && !preflight.stderr.includes(installCmd)) {
+  throw new Error("preflight halt missing the named command " + JSON.stringify(installCmd) + ": " + (preflight.stdout + preflight.stderr).slice(0, 800));
 }
 
-// PATH holds bun and node but no wrangler anywhere: the binary itself is the
-// only resolution candidate.
-const strippedPath = ["/usr/bin", path.dirname(process.execPath), path.dirname(Bun.which("node") ?? "/usr/bin/node")]
-  .filter((dir, index, dirs) => dirs.indexOf(dir) === index)
-  .join(path.delimiter);
-const probe = spawnSync("/usr/bin/env", ["-i", "PATH=" + strippedPath, wranglerBin, "--version"], { encoding: "utf8" });
-if ((probe.status === null ? 1 : probe.status) !== 0 || !(probe.stdout ?? "").includes("4.54.0")) {
+// Criterion 4b: the named command runs from another directory and delivers
+// the real 4.54.0 pin.
+const install = spawnBun(["bun", "install", "--frozen-lockfile", "--cwd", toolDirAbs], tmpRoot);
+if (install.exitCode !== 0) {
+  throw new Error("tool-folder install failed: " + install.stderr.slice(0, 1000));
+}
+const toolBin = path.join(toolDirAbs, "node_modules", ".bin", "wrangler");
+if (!existsSync(toolBin)) {
+  throw new Error("tool install produced no node_modules/.bin/wrangler");
+}
+const version = spawnSync("/usr/bin/env", ["-i", "PATH=" + wranglerlessPath, toolBin, "--version"], { encoding: "utf8", timeout: SPAWN_TIMEOUT_MS });
+if ((version.status === null ? 1 : version.status) !== 0 || !(version.stdout ?? "").includes("4.54.0")) {
   throw new Error(
-    "consumer wrangler probe failed: exit=" + String(probe.status) +
-      " stdout=" + String(probe.stdout).slice(0, 200) +
-      " stderr=" + String(probe.stderr).slice(0, 400),
+    "tool wrangler probe failed: exit=" + String(version.status) +
+      " stdout=" + String(version.stdout).slice(0, 200) +
+      " stderr=" + String(version.stderr).slice(0, 400),
   );
 }
+
+// Criterion 4c: the site's own wrangler is byte-identical across the update.
+const siteBinHashAfter = createHash("sha256").update(readFileSync(path.join(consumerDir, SITE_WRANGLER_REL))).digest("hex");
+if (siteBinHashAfter !== siteBinHashBefore) {
+  throw new Error("site wrangler binary changed across the update");
+}
+
+// Criterion 4d: a second --check exits 0 with the tool binary still present.
+const check = spawnBun(["bun", RUNNER, "--check"], consumerDir);
+if (check.exitCode !== 0) {
+  throw new Error("second framework:update --check failed: exit=" + String(check.exitCode) + " out=" + check.stdout.slice(0, 500) + " err=" + check.stderr.slice(0, 800));
+}
+if (!existsSync(toolBin)) {
+  throw new Error("tool binary missing after the second --check");
+}
+process.stdout.write("tool-preflight-recovery-ok version=4.54.0" + NL);
+
+// Criterion 6 scratch half: root install, tool install, scan and lint all
+// exit 0 on a clone carrying the tool folder's node_modules.
+const scratchInstall = spawnBun(["bun", "install", "--frozen-lockfile", "--backend=copyfile"], frameworkDir);
+if (scratchInstall.exitCode !== 0) {
+  throw new Error("scratch root install failed: " + scratchInstall.stderr.slice(0, 1000));
+}
+const scratchTool = spawnBun(["bun", "install", "--frozen-lockfile", "--cwd", path.join(frameworkDir, TOOL_REL)], frameworkDir);
+if (scratchTool.exitCode !== 0) {
+  throw new Error("scratch tool install failed: " + scratchTool.stderr.slice(0, 1000));
+}
+for (const script of ["skills:scan", "lint"]) {
+  const ran = spawnBun(["bun", "run", script], frameworkDir);
+  if (ran.exitCode !== 0) {
+    throw new Error("bun run " + script + " failed in the scratch copy: exit=" + String(ran.exitCode) + " out=" + ran.stdout.slice(0, 500) + " err=" + ran.stderr.slice(0, 800));
+  }
+}
 rmSync(tmpRoot, { recursive: true, force: true });
-process.stdout.write("project-wrangler-ok version=4.54.0" + NL);
+process.stdout.write("pages-wrangler-home-ok" + NL);

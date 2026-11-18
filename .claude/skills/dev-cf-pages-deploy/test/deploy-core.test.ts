@@ -17,12 +17,13 @@ import { logFactsContextForLogPath, readLogFacts } from "../../../hooks/infrastr
 import { openDeclaredOutputWindow } from "../../../hooks/infrastructure/hook-state";
 import { normalizeRepoRelative, rootSpecPath } from "../../../hooks/infrastructure/paths";
 import { requestCloudflareWorkersApi, renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
-import { createFixture, createRendererFixture, createShutdownFixture, withFixtureWranglerRoot, wranglerShimInvocation, type Fixture } from "./_helpers/site-fixture";
+import { createFixture, createRendererFixture, createShutdownFixture, pagesWranglerToolDir, pathWithoutWrangler, plantDecoy, withFixtureWranglerRoot, wranglerShimInvocation, type Fixture } from "./_helpers/site-fixture";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { buildRecordFileHash, currentBuildInputHashes, writeBuildRecord } from "../../_shared/libraries/build-record";
 import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { BUILD_DIST_PATH, BUILD_REPORT_PATH } from "../scripts/libraries/paths";
 import type { DeployPending } from "../scripts/libraries/contracts";
+import { resetRepoRootCache, setRepoRootOverride } from "../../_shared/libraries/repo-paths";
 
 let lookupCalls = 0;
 let lookupImpl: (hostname: string, options?: unknown) => Promise<unknown[]> = async () => [{ address: "203.0.113.1", family: 4 }];
@@ -1720,26 +1721,14 @@ test("a hash-identical update halts LIVENESS_SETTLE_TIMEOUT on a failed resolve"
   expect(dohCalls).toBe(0);
 });
 
-// project-wrangler leaf (brief criteria 1-4): pages resolves wrangler only at
-// <root>/node_modules/.bin/wrangler, never PATH. The fixture binds the root
-// in-process via setRepoRootOverride; a planted PATH decoy proves the fake,
-// not PATH, ran.
+// pages-wrangler-home leaf (brief criteria 1-3): the pages lane resolves
+// wrangler only at <root>/.claude/tools/pages-wrangler/node_modules/.bin,
+// never PATH and never the site root .bin. Fixtures bind the tool root
+// in-process via TAMDOMA_WRANGLER_ROOT; the env-unset case binds repoRoot()
+// through setRepoRootOverride instead. A planted PATH decoy proves the
+// fake, not PATH, ran.
 
-const pathWithoutWrangler = (extraDirs: string[] = []): string => {
-  return ["/usr/bin", path.dirname(Bun.which("node") ?? "/usr/bin/node"), ...extraDirs].join(path.delimiter);
-};
-
-const plantDecoy = async (root: string, name: string): Promise<string> => {
-  const decoyDir = path.join(root, "decoy-bin");
-  await mkdir(decoyDir, { recursive: true });
-  const decoy = path.join(decoyDir, name);
-  const marker = path.join(root, `decoy-${name}-was-called`);
-  await writeFile(decoy, `#!/usr/bin/env sh\necho decoy > "${marker}"\nexit 42\n`);
-  await chmod(decoy, 0o755);
-  return decoyDir;
-};
-
-test("wrangler runs the project-local binary with a wrangler-free PATH", async () => {
+test("wrangler runs the tool-folder binary with a wrangler-free PATH", async () => {
   const fixture = await createFixture("wrangler-local-bin");
   const decoyWranglerDir = await plantDecoy(fixture.root, "wrangler");
   // A bare `bun` in the wrapper hits this decoy first on PATH: on hosts where
@@ -1756,6 +1745,33 @@ test("wrangler runs the project-local binary with a wrangler-free PATH", async (
   expect(existsSync(path.join(fixture.root, "decoy-bun-was-called"))).toBe(false);
 });
 
+test("unset TAMDOMA_WRANGLER_ROOT resolves the repo tool folder, not the root .bin or PATH", async () => {
+  const fixture = await createFixture("wrangler-env-unset");
+  // A root .bin fake reporting a different version: the old project-local
+  // resolution would pass preflight on it, so its marker also proves the
+  // root .bin was never spawned.
+  const rootBinDir = path.join(fixture.root, "node_modules", ".bin");
+  await mkdir(rootBinDir, { recursive: true });
+  const rootDecoy = path.join(rootBinDir, "wrangler");
+  const rootMarker = path.join(fixture.root, "root-bin-was-called");
+  await writeFile(rootDecoy, `#!/usr/bin/env sh\necho root-bin > "${rootMarker}"\nprintf 'wrangler 9.9.9\n'\n`);
+  await chmod(rootDecoy, 0o755);
+  const decoyWranglerDir = await plantDecoy(fixture.root, "wrangler");
+  process.env.PATH = [decoyWranglerDir, pathWithoutWrangler()].join(path.delimiter);
+  delete process.env.TAMDOMA_WRANGLER_ROOT;
+  setRepoRootOverride(fixture.root);
+  try {
+    await runPerSiteDeploy(fixture.handoffPath);
+  } finally {
+    resetRepoRootCache();
+  }
+  const calls = (await readFile(fixture.wranglerCallsPath, "utf8")).trim().split("\n");
+  expect(calls[0]).toBe("--version");
+  expect(calls.some((line) => line.startsWith("deploy "))).toBe(true);
+  expect(existsSync(path.join(fixture.root, "decoy-wrangler-was-called"))).toBe(false);
+  expect(existsSync(rootMarker)).toBe(false);
+});
+
 test("preflight halts WRANGLER_NOT_INSTALLED naming the project-local path", async () => {
   const fixture = await createFixture("wrangler-missing", { wrangler: { kind: "none" } });
   try {
@@ -1766,8 +1782,40 @@ test("preflight halts WRANGLER_NOT_INSTALLED naming the project-local path", asy
     const halt = error as DeployHalt;
     expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
     expect(halt.message).toContain(path.join(fixture.binDir, "wrangler"));
-    expect(halt.message).toContain("bun install --frozen-lockfile");
+    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + pagesWranglerToolDir(fixture.root));
   }
+});
+
+test("the named install command installs the real 4.54.0 pin from another directory", async () => {
+  const fixture = await createFixture("wrangler-real-install", { wrangler: { kind: "none" } });
+  const toolDir = pagesWranglerToolDir(fixture.root);
+  await mkdir(toolDir, { recursive: true });
+  // Manifest and lockfile generate in the fixture root so the case holds in
+  // a checkout without .claude/tools (criterion 6's absent-folder condition);
+  // the shipped files' frozen install is proven by criterion 4's consumer.
+  await writeFile(path.join(toolDir, "package.json"), '{"private": true, "devDependencies": {"wrangler": "4.54.0"}}\n');
+  const lock = Bun.spawnSync({
+    cmd: ["bun", "install", "--lockfile-only", "--cwd", toolDir],
+    cwd: fixture.root,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  expect(lock.exitCode).toBe(0);
+  const install = Bun.spawnSync({
+    cmd: ["bun", "install", "--frozen-lockfile", "--cwd", toolDir],
+    cwd: fixture.root,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  expect(install.exitCode).toBe(0);
+  const probe = Bun.spawnSync({
+    cmd: [path.join(toolDir, "node_modules", ".bin", "wrangler"), "--version"],
+    stdout: "pipe",
+    stderr: "pipe",
+    env: { PATH: pathWithoutWrangler() },
+  });
+  expect(probe.exitCode).toBe(0);
+  expect(probe.stdout.toString()).toContain("4.54.0");
 });
 
 test("preflight halts WRANGLER_VERSION_MISMATCH on a wrong local version", async () => {
@@ -1781,6 +1829,7 @@ test("preflight halts WRANGLER_VERSION_MISMATCH on a wrong local version", async
     expect(halt.code).toBe("WRANGLER_VERSION_MISMATCH");
     expect(halt.context.expected).toBe("4.54.0");
     expect(halt.context.actual).toBe("9.9.9");
+    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + pagesWranglerToolDir(fixture.root));
   }
 });
 

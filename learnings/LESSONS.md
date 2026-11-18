@@ -1,5 +1,7 @@
 # Lessons
 
+- 2026-11-18: `publishRelease`/`publishFixtureRelease` build from `refs/heads/main`, not the checkout — a fixture publishing an older commit must `checkout --detach` + `git update-ref refs/heads/main <sha>` (a checked-out `main` refuses `branch -f`), publish, then restore `main`; the failure surfaces one call late as an unrelated `git rm` error in the release builder. History: [publishRelease reads main not the checkout](history/2026-11-18-publish-release-reads-main-not-checkout.md).
+
 - 2026-11-06: a repair lane fed by a first-failure validator cannot regenerate a whole artifact; a plant that empties the file costs one paid round per missing field. Mechanism: `parseChromeJson` reports the first failing field, and the chrome repair brief carries no file shape, so the unparseable chrome plant in record-fixture-weave L7 ran 10 repair rounds without converging. History: [chrome repair rebuilds one field per round](history/2026-11-06-chrome-repair-rebuilds-one-field-per-round.md).
 
 - 2026-11-05: a writer contract that omits a field its assembler requires invites a site-wide repair glob that stales sibling batches. Mechanism: write-satellite-batch evidence drafts lack `_schema_version`, so a later same-site batch ran `sed -i … evidence/*.json` over an earlier batch's assembled evidence and coverage refused it twice. History: [batch evidence glob stales sibling batch](history/2026-11-05-batch-evidence-glob-stales-sibling-batch.md).

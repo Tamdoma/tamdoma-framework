@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "fs";
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { chmod, mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import type { DeployPending } from "../scripts/libraries/contracts";
 import { logFactsContextForLogPath, readLogFacts } from "../../../hooks/infrastructure/log-facts";
@@ -17,6 +17,7 @@ import {
   readOfflineWorkers,
   type NetFixture,
 } from "./_helpers/network-fixture";
+import { pathWithoutWrangler, plantDecoy } from "./_helpers/site-fixture";
 
 const deployCalls = async (fixture: NetFixture, kind: RegExp) =>
   (await readOfflineCalls(fixture.offline)).filter((call) => call.kind === "wrangler" && kind.test(call.detail));
@@ -436,21 +437,25 @@ test("a legacy DEPLOY_PENDING_RECONCILIATION entry after the last completed depl
   expect(await deployCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
 });
 
-test("network deploy runs the offline .bin wrangler, never PATH", async () => {
+// pages-wrangler-home criterion 3, spawned lane: the bound repo's tool
+// folder supplies wrangler even with a different root .bin version and a
+// wrangler decoy first on a PATH otherwise free of it; TAMDOMA_WRANGLER_ROOT
+// is stripped inside runNetworkDeploy so the unset branch is what runs.
+test("network deploy runs the offline tool-folder wrangler, never root .bin or PATH", async () => {
   const fixture = await setupNetwork("wrangler-local-bin", [
     { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
   ]);
-  const decoyDir = path.join(fixture.root, "decoy-bin");
-  const decoyMarker = path.join(fixture.root, "decoy-was-called");
-  const decoy = path.join(decoyDir, "wrangler");
-  const { mkdir, writeFile, chmod } = await import("fs/promises");
-  await mkdir(decoyDir, { recursive: true });
-  await writeFile(decoy, `#!/usr/bin/env sh\necho decoy > "${decoyMarker}"\nexit 42\n`);
-  await chmod(decoy, 0o755);
-  const stripped = (process.env.PATH ?? "").split(path.delimiter).filter((dir) => dir !== "" && !existsSync(path.join(dir, "wrangler")));
-  const run = await runNetworkDeploy(fixture, { PATH: [decoyDir, ...stripped].join(path.delimiter) });
+  const offlineRoot = path.join(fixture.offline.bin_dir, "..");
+  const rootBinDir = path.join(offlineRoot, "node_modules", ".bin");
+  await mkdir(rootBinDir, { recursive: true });
+  const rootBinMarker = path.join(fixture.root, "root-bin-was-called");
+  await writeFile(path.join(rootBinDir, "wrangler"), `#!/usr/bin/env sh\necho root-bin > "${rootBinMarker}"\nprintf 'wrangler 9.9.9\n'\n`);
+  await chmod(path.join(rootBinDir, "wrangler"), 0o755);
+  const decoyDir = await plantDecoy(fixture.root, "wrangler");
+  const run = await runNetworkDeploy(fixture, { PATH: [decoyDir, pathWithoutWrangler()].join(path.delimiter) });
   expect(run.exitCode).toBe(0);
   expect(await siteState(fixture, "site-1")).toBe("live");
   expect((await deployCalls(fixture, /--version/)).length).toBeGreaterThan(0);
-  expect(existsSync(decoyMarker)).toBe(false);
+  expect(existsSync(rootBinMarker)).toBe(false);
+  expect(existsSync(path.join(fixture.root, "decoy-wrangler-was-called"))).toBe(false);
 });

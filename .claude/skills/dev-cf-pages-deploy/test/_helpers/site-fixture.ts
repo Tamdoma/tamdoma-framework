@@ -20,10 +20,32 @@ afterEach(async () => {
   }
 });
 
-// The fake wrangler lives at <fixture root>/node_modules/.bin/wrangler, the
-// path production resolves through repoRoot(). Each fixture binds that root
-// in-process via TAMDOMA_WRANGLER_ROOT (withFixtureWranglerRoot); spawned runs
-// use CLAUDE_PROJECT_DIR instead.
+// The fake wrangler lives at <fixture root>/.claude/tools/pages-wrangler/
+// node_modules/.bin/wrangler, the path production resolves for the pages
+// lane. Each fixture binds that tool root in-process via TAMDOMA_WRANGLER_ROOT
+// (withFixtureWranglerRoot); spawned runs use CLAUDE_PROJECT_DIR instead,
+// with repoRoot() feeding the default pagesWranglerRoot(repoRoot()) branch.
+export const pagesWranglerToolDir = (root: string): string => path.join(root, ".claude", "tools", "pages-wrangler");
+
+// A PATH holding bun and node but no wrangler anywhere; optional extra dirs
+// (a planted decoy) are appended after the system dirs.
+export const pathWithoutWrangler = (extraDirs: readonly string[] = []): string => {
+  return ["/usr/bin", path.dirname(process.execPath), path.dirname(Bun.which("node") ?? "/usr/bin/node"), ...extraDirs]
+    .filter((dir, index, dirs) => dirs.indexOf(dir) === index)
+    .join(path.delimiter);
+};
+
+// A fake executable named <name> that drops a marker when run; the return is
+// the directory to prepend on PATH.
+export const plantDecoy = async (root: string, name: string): Promise<string> => {
+  const decoyDir = path.join(root, "decoy-bin");
+  await mkdir(decoyDir, { recursive: true });
+  const decoy = path.join(decoyDir, name);
+  const marker = path.join(root, `decoy-${name}-was-called`);
+  await writeFile(decoy, `#!/usr/bin/env sh\necho decoy > "${marker}"\nexit 42\n`);
+  await chmod(decoy, 0o755);
+  return decoyDir;
+};
 export type WranglerStub =
   | { kind: "replay" }
   | { kind: "none" }
@@ -59,7 +81,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(root, ".spec");
   const ledgerPath = networkLedgerPath(networkId);
   const handoffPath = path.join(root, "handoff.json");
-  const binDir = path.join(root, "node_modules", ".bin");
+  const binDir = path.join(pagesWranglerToolDir(root), "node_modules", ".bin");
   const wranglerCallsPath = path.join(root, "wrangler-calls.log");
   await mkdir(path.join(dist, "_astro"), { recursive: true });
   await writeFile(path.join(dist, "index.html"), [
@@ -204,14 +226,13 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   return { root, siteRoot, networkRoot, configPath, ledgerPath, handoffPath, binDir, wranglerCallsPath };
 };
 
-// Production resolves wrangler at <root>/node_modules/.bin/wrangler where
-// the root comes from TAMDOMA_WRANGLER_ROOT (see wrangler-bin.ts), so an
-// in-process run binds the fixture root for its duration only. repoRoot()
-// itself keeps the real root: canonical "/<repo-rel>" handoff inputs
-// resolve through it.
+// Production resolves the pages wrangler through wranglerRoot():
+// TAMDOMA_WRANGLER_ROOT is returned as-is, so an in-process run binds the
+// fixture's tool root for its duration only. repoRoot() itself keeps the
+// real root: canonical "/<repo-rel>" handoff inputs resolve through it.
 export const withFixtureWranglerRoot = async <T>(fixture: { root: string }, run: () => Promise<T>): Promise<T> => {
   const previous = process.env.TAMDOMA_WRANGLER_ROOT;
-  process.env.TAMDOMA_WRANGLER_ROOT = fixture.root;
+  process.env.TAMDOMA_WRANGLER_ROOT = pagesWranglerToolDir(fixture.root);
   try {
     return await run();
   } finally {
@@ -245,7 +266,7 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
   const dist = path.join(siteRoot, "07-build", "dist");
   const handoffPath = path.join(root, "shutdown-handoff.json");
   const outputLogPath = path.join(root, "shutdown.log");
-  const binDir = path.join(root, "node_modules", ".bin");
+  const binDir = path.join(pagesWranglerToolDir(root), "node_modules", ".bin");
   const wranglerCallsPath = path.join(root, "wrangler-calls.log");
   const wranglerConfigPath = path.join(root, "wrangler-config.jsonc");
   await mkdir(dist, { recursive: true });

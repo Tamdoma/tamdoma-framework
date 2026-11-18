@@ -12,9 +12,10 @@ export type WranglerRunner = {
 const quotaExhausted = (value: string): boolean =>
   /quota|too many pages projects|project limit/i.test(value);
 
-// Every wrangler spawn resolves the pinned project-local binary at
-// <repoRoot>/node_modules/.bin/wrangler; PATH is never consulted for the
-// binary itself (dry run does not touch the filesystem at all).
+// Every wrangler spawn resolves the pinned binary at
+// <repoRoot>/.claude/tools/pages-wrangler/node_modules/.bin/wrangler; PATH is
+// never consulted for the binary itself (dry run does not touch the
+// filesystem at all).
 export const createWranglerRunner = (account: ResolvedCloudflareAccount, dryRun: boolean): WranglerRunner => {
   const invocations: WranglerInvocation[] = [];
   const envVarsUsed = ["PATH", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"];
@@ -97,14 +98,15 @@ export const parseWranglerVersion = (stdout: string): string => {
 };
 
 export const assertWranglerVersion = async (expected: string): Promise<void> => {
-  const probe = await resolveWrangler({ root: wranglerRoot(), expected, env: { PATH: process.env.PATH } });
+  const root = wranglerRoot();
+  const probe = await resolveWrangler({ root, expected, env: { PATH: process.env.PATH } });
   if (probe.status === "missing") {
-    halt("WRANGLER_NOT_INSTALLED", `project-local wrangler not found at ${probe.bin}; run bun install --frozen-lockfile`, "validation/preflight", { wrangler_bin: probe.bin });
+    halt("WRANGLER_NOT_INSTALLED", `project-local wrangler not found at ${probe.bin}; run bun install --frozen-lockfile --cwd ${root}`, "validation/preflight", { wrangler_bin: probe.bin });
   }
   if (probe.status === "failed") {
     halt("WRANGLER_VERSION_MISMATCH", redact(probe.stderr || `wrangler --version exited ${probe.exitCode}`), "validation/preflight", { exit_code: probe.exitCode });
   }
   if (probe.status === "mismatch") {
-    halt("WRANGLER_VERSION_MISMATCH", `expected ${expected}, got ${probe.reported}`, "validation/preflight", { expected, actual: probe.reported });
+    halt("WRANGLER_VERSION_MISMATCH", `expected ${expected}, got ${probe.reported}; run bun install --frozen-lockfile --cwd ${root}`, "validation/preflight", { expected, actual: probe.reported });
   }
 };

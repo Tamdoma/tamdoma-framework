@@ -30,6 +30,8 @@ Default ref is `tamdomasource/release`. Exits are 0 done or no-op, 2 stopped wit
 
 Exit 2 prints the owned paths changed since the installed release plus `Run /seed-issue with the diff, then rerun with --overwrite`. Send the diff first so the fix lands upstream, then rerun with `--overwrite`.
 
+When an update removes a root dependency the site itself uses, restore the site's own version spec from the site's history before it was changed to the release's value, then run `bun install`.
+
 ## Transition
 
 Run your previous updater one last time before this release. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired; `admin-schema-sync` and `admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs this updater and stops.
