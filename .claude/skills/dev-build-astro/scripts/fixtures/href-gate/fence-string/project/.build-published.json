@@ -1,0 +1,10 @@
+{
+  "site": "https://fixture-href-gate.test",
+  "base": "/",
+  "format": "file",
+  "trailing_slash": "never",
+  "built_root": "dist",
+  "build_id": "fixture-href-gate-fence-string",
+  "built_at": "2026-01-01T00:00:00.000Z",
+  "routes": ["/"]
+}

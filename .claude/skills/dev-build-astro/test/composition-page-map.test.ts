@@ -349,6 +349,66 @@ test('criterion 1: #483-shaped project passes checks 16-18 and coverage; shared 
 });
 
 // ---------------------------------------------------------------------------
+// #654: frontmatter holding '---' inside a string followed by a <Decoy /> tag
+// is not body — Check 16 must see only the body's real component order. The
+// usluga composition declares comp-decoy first; the page renders it nowhere,
+// so parity must report a count mismatch, never pass on a frontmatter decoy.
+// ---------------------------------------------------------------------------
+
+test('#654: a decoy component tag inside frontmatter is not counted in render order', () => {
+  const componentMap = JSON.parse(JSON.stringify(COMPONENT_MAP)) as typeof COMPONENT_MAP;
+  (componentMap.components as Record<string, unknown>)['comp-decoy'] = {
+    status: 'matched',
+    astroComponent: 'decoys/Decoy.astro',
+  };
+  const uslugaWithDecoy = {
+    $schema: 'template-composition-v1',
+    templateType: 'usluga',
+    pages: ['usluga-m'],
+    contentArea: {
+      sections: [
+        { order: 1, component: 'comp-decoy', shape: 'hero', content_mapping: 'decoy' },
+        { order: 2, component: 'comp-alt-hero', shape: 'hero', content_mapping: 'hero' },
+        { order: 3, component: 'comp-alt-list', shape: 'list-items', content_mapping: 'list' },
+      ],
+    },
+  };
+  const uslugaDecoyRoute = `---
+import AltHero from '../../components/sections/AltHero.astro';
+import AltList from '../../components/sections/AltList.astro';
+import Decoy from '../../components/decoys/Decoy.astro';
+const summary = "a --- b";
+const draft = "<Decoy />";
+---
+<html><body><AltHero {...Astro.props.hero} /><AltList {...Astro.props.list} /></body></html>
+`;
+  const { project, maps, library } = materialize({
+    componentMap,
+    compositionsTemplates: {
+      gljiva: GLJIVA_FAMILY,
+      lokacija: LOKACIJA_FAMILY,
+      usluga: uslugaWithDecoy,
+    },
+    pages: {
+      'src/pages/gljive/gljiva-a.astro': GLJIVA_A_PAGE,
+      'src/pages/gljive/gljiva-b.astro': GLJIVA_B_PAGE,
+      'src/pages/[hub]/[slug].astro': HUB_ROUTE,
+      'src/pages/usluge/[slug].astro': uslugaDecoyRoute,
+    },
+  });
+  write(project, 'src/components/decoys/Decoy.astro', '<aside />');
+
+  const arch = runArchitecture(project, maps, library);
+  const idx = arch.output.indexOf('--- Check 16');
+  expect(idx, `Check 16 header missing:\n${arch.output}`).toBeGreaterThan(-1);
+  const tail = arch.output.slice(idx);
+  const blockEnd = tail.indexOf('\n--- Check');
+  const block = blockEnd > 0 ? tail.slice(0, blockEnd) : tail;
+  expect(block, `Check 16 must fail on the missing Decoy:\n${block}`).toContain('[FAIL]');
+  expect(block).toMatch(/usluga.*Render count mismatch|Render count mismatch.*usluga|usluga-m/);
+});
+
+// ---------------------------------------------------------------------------
 // Criterion 2: deliberate breaks each produce their own named finding.
 // ---------------------------------------------------------------------------
 

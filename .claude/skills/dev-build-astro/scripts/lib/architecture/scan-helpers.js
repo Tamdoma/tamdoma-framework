@@ -19,9 +19,14 @@ const ALLOWED_TAGS = ['main', 'div', 'span', 'style', 'script', 'noscript', 'slo
 const SUSPICIOUS_TAGS = ['svg', 'iframe', 'video', 'audio', 'canvas', 'embed', 'object'];
 
 function splitFrontmatter(source) {
-  const match = source.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
-  if (!match) return { frontmatter: '', body: source };
-  return { frontmatter: match[1] || '', body: match[2] || '' };
+  const open = source.match(/^---[^\S\r\n]*\r?\n/);
+  if (!open) return { frontmatter: '', body: source };
+  const rest = source.slice(open[0].length);
+  const close = rest.match(/^---[^\S\r\n]*(?:\r?\n|$)/m);
+  if (!close) return { frontmatter: '', body: source };
+  const frontmatter = rest.slice(0, close.index).replace(/\r?\n$/, '');
+  const body = rest.slice(close.index + close[0].length);
+  return { frontmatter, body };
 }
 
 function lineNumberAt(source, index) {
