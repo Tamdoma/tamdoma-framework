@@ -779,6 +779,25 @@ describe("ingest-spider-findings CLI", () => {
       expect(run.status, "row without emitter must fail").not.toBe(0);
       expect(`${run.stdout}${run.stderr}`).toContain("renamed-titles");
       expect(existsSync(findingsPath)).toBe(false);
+
+      // Reverse direction: remove the `page-titles` registry row while its
+      // emitter stays. Without the reverse check the run writes a pack, so
+      // prove the guard first by patching the copy's EMITTERS loop out.
+      writeFileSync(
+        join(skillCopy, "subroutines", "validation", "spider-findings-ingest.md"),
+        md.split("\n").filter((line) => !line.startsWith("| `page-titles`")).join("\n"),
+      );
+      const broken = join(skillCopy, "scripts", "ingest-spider-findings-unguarded.ts");
+      writeFileSync(broken, readFileSync(scriptCopy, "utf8").replace("Object.keys(EMITTERS)", "Object.keys({})"));
+      const crawl2 = copyBundle(EDGES);
+      const out2 = join(tempRoot(), "findings.json");
+      const unguarded = runIngest(join(crawl2, "manifest.json"), out2, broken);
+      expect(unguarded.status, "deleting the reverse check must turn this case green").toBe(0);
+      const out3 = join(tempRoot(), "findings.json");
+      const run2 = runIngest(join(crawl2, "manifest.json"), out3, scriptCopy);
+      expect(run2.status, "emitter without registry row must fail").not.toBe(0);
+      expect(`${run2.stdout}${run2.stderr}`).toContain("page-titles");
+      expect(existsSync(out3)).toBe(false);
     } finally {
       cleanup();
     }
