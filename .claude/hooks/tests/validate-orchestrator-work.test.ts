@@ -229,6 +229,24 @@ blocked: false`);
     expect(userResult.type, 'global business path should use user-phase block type').toBe('user-phase-write');
   });
 
+  test('main session writes the technical-seo-fix execution plan under the workspace user lane', () => {
+    ensureSpecExists();
+    writeRootState(`workspace: website
+blocked: false
+last_updated: null`);
+    writeWorkspaceState(`mode: blueprint
+blueprint: mini-workspace
+phase: approval
+current_phase_index: 1
+active_skill:
+blocked: false`);
+    const planPath = '.spec/workspaces/website/user/technical-seo-fix/site-a/execution-plan.md';
+    const specResult = validateSpecPath(planPath);
+    expect(specResult.allowed, `execution plan path should validate, got: ${specResult.message}`).toBe(true);
+    const writeResult = validateOrchestratorWork('Write', { file_path: planPath });
+    expect(writeResult.allowed, 'main session writes the user-lane execution plan without a window').toBe(true);
+  });
+
   test('business Write/Edit matrix allows info-gathering, denies from-client and other states', () => {
     ensureSpecExists();
     writeRootState(`workspace: website\nblocked: false\nlast_updated: null`);

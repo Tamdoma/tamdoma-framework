@@ -26,7 +26,9 @@
  *
  * Declared-output window:
  * - A validated Agent handoff may temporarily authorize only its declared
- *   output paths. Admission requires a live window AND a non-empty agent_id.
+ *   output paths. A worker caller (non-empty agent_id) is admitted inside any
+ *   live covering window; a main caller is admitted only when every covering
+ *   window's dispatch skill is registry-inline.
  */
 
 import { emit } from '../infrastructure/hook-logger';
@@ -38,11 +40,11 @@ import {
   type PhaseActorResult,
   type PhaseActorResolution
 } from '../infrastructure/phase-actor';
-import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-registry';
+import { getSkillByExactName, isInlineSkill, type SkillInfo } from '../infrastructure/skill-registry';
 import { activeWorkspace, businessDir, normalizeRepoRelative, repoRoot, rootSpecDir, specPath, workspaceSpecRelative } from '../infrastructure/paths';
 import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
-import { listDeclaredOutputWindowHandoffPaths, matchDeclaredOutputWindow, handoffWritePaths, terminationBlockForPath } from '../infrastructure/hook-state';
+import { declaredOutputWindowKeysForPath, listDeclaredOutputWindowHandoffPaths, handoffWritePaths, resolveDispatchByWindowKey, terminationBlockForPath } from '../infrastructure/hook-state';
 import { decideBusinessWrite, type BusinessPhasePermission } from './business-write-gate';
 import type { ParsedHandoff } from '../types';
 
@@ -368,7 +370,14 @@ function validateWritePath(filePath: string, caller: WriteCaller, operation: 'Wr
   }
   const skillCheck = isSkillOutputPath(filePath);
   if (skillCheck.blocked) {
-    if (typeof caller.agentId === 'string' && caller.agentId !== '' && matchDeclaredOutputWindow(normalizeRepoRelative(filePath))) {
+    const coveringKeys = declaredOutputWindowKeysForPath(normalizedPath);
+    const workerAdmitted = typeof caller.agentId === 'string' && caller.agentId !== '' && coveringKeys.length > 0;
+    const mainAdmitted = (caller.agentId === null || caller.agentId === '') && coveringKeys.length > 0 &&
+      coveringKeys.every((key) => {
+        const dispatch = resolveDispatchByWindowKey(key);
+        return dispatch !== null && isInlineSkill(dispatch.skill);
+      });
+    if (workerAdmitted || mainAdmitted) {
       const retired = readRetiredPathSet({});
       const terminationBlock = terminationBlockForPath(normalizeRepoRelative(filePath), retired);
       if (terminationBlock !== null) {

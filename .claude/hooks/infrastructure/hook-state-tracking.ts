@@ -2537,13 +2537,13 @@ export function windowCoversPath(window: DeclaredOutputAuthority, normalizedPath
     );
 }
 
-function anyLiveDeclaredOutputWindow(
+function liveDeclaredOutputWindowKeys(
   covers: (window: DeclaredOutputWindow) => boolean,
   now: number
-): boolean {
+): string[] {
   const windows = readHookState(true).active_declared_output_windows || {};
   const expiredKeys: string[] = [];
-  let matched = false;
+  const matchedKeys: string[] = [];
 
   for (const [key, window] of Object.entries(windows)) {
     if (window.expires_at <= now) {
@@ -2551,18 +2551,29 @@ function anyLiveDeclaredOutputWindow(
       continue;
     }
     if (covers(window)) {
-      matched = true;
+      matchedKeys.push(key);
     }
   }
 
   if (expiredKeys.length > 0) {
     pruneExpiredDeclaredOutputWindows(expiredKeys, now);
   }
-  return matched;
+  return matchedKeys;
+}
+
+function anyLiveDeclaredOutputWindow(
+  covers: (window: DeclaredOutputWindow) => boolean,
+  now: number
+): boolean {
+  return liveDeclaredOutputWindowKeys(covers, now).length > 0;
 }
 
 export function matchDeclaredOutputWindow(normalizedPath: string, now: number = Date.now()): boolean {
   return anyLiveDeclaredOutputWindow((window) => windowCoversPath(window, normalizedPath), now);
+}
+
+export function declaredOutputWindowKeysForPath(normalizedPath: string, now: number = Date.now()): string[] {
+  return liveDeclaredOutputWindowKeys((window) => windowCoversPath(window, normalizedPath), now);
 }
 
 export function matchDeclaredBusinessOutput(normalizedPath: string, now: number = Date.now()): boolean {

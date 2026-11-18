@@ -75,15 +75,15 @@ VERIFY APPLIED FIXES
   v
 CONSUMPTION FINALIZE
   - summarize applied vs deferred
-  - append promotion consumer record
+  - record consumption outcome for the operator
   - hand off to SEO re-crawl
 ```
 
 ## Phase Intent
 
 ### deliverable-discovery
-- Enumerate `.spec/shared/deliverables/seo/technical-seo-audit/*/` and read each candidate `promotion.yaml`
-- Require both `remediation-plan.md` and `findings.json` before presenting a candidate
+- Enumerate the site packs under `.spec/shared/deliverables/seo/technical-seo-audit/` and read the single promotion record `.spec/shared/deliverables/seo/technical-seo-audit/promotion.yaml` at the pack root for provenance
+- Require both `remediation-plan.md` and `findings.json` inside a site pack before presenting it as a candidate
 - Show the operator the available site packs, confirm the selected pack, and carry forward the site slug, shared deliverable path, and source `promotion.yaml` path
 
 ### review-and-plan
@@ -91,7 +91,7 @@ CONSUMPTION FINALIZE
 2. Read `/.claude/skills/test-audit-technical-seo/docs/consumer-design-notes.md` and use its remediation mapping to classify findings into `auto-fixable`, `review-needed`, and `external`.
 3. Present every `review-needed` item and every unmapped category to the operator, then record one decision per item: `approve`, `defer`, `accept-as-is`, or `category-not-mapped`.
 4. Exclude `external` items and deferred items from code application while preserving them in the planning notes.
-5. Write `.spec/workspaces/website/deliverables/seo/technical-seo-fix/<site-slug>/execution-plan.md` with the approved fix list, deferred items, decision rationale, and a finding-to-plan traceability table.
+5. Write `.spec/workspaces/website/user/technical-seo-fix/<site-slug>/execution-plan.md` with the approved fix list, deferred items, decision rationale, and a finding-to-plan traceability table.
 6. Construct the Phase 3 handoff with a concrete `objective`, the `execution_plan_path`, the website `output_path`, and the `project_name`.
 7. Stop at the checkpoint so the operator can confirm the execution plan before any edits begin.
 
@@ -116,17 +116,8 @@ Execution-plan entries must be specific enough for deterministic verification:
 
 ### consumption-finalize
 - Read the apply and verification logs, summarize applied changes, deferred items, and manual follow-up
-- Append a structured consumer record to the selected pack's `promotion.yaml`
-- Record the website consumer artifact directory, timestamp, and applied status only after verification PASS, then direct the operator back to the SEO workspace for verification re-crawl through `bun run integration seo-spider resolve`
-
-```yaml
-consumers:
-  - workspace: website
-    blueprint: technical-seo-fix
-    consumed_at: <ISO8601>
-    consumer_artifact_dir: .spec/workspaces/website/deliverables/seo/technical-seo-fix/<site-slug>/
-    status: applied
-```
+- Record the consumption outcome in the workspace run state and logs only after verification PASS, naming the consumer artifact directory `.spec/workspaces/website/user/technical-seo-fix/<site-slug>/` that carried the consumption
+- Direct the operator back to the SEO workspace for verification re-crawl through `bun run integration seo-spider resolve`
 
 ## Handoffs
 
@@ -134,7 +125,7 @@ consumers:
 - Selected site slug, shared deliverable path, and source `promotion.yaml` path
 
 ### Review and Plan -> Apply Approved Fixes
-- `.spec/workspaces/website/deliverables/seo/technical-seo-fix/<site-slug>/execution-plan.md`
+- `.spec/workspaces/website/user/technical-seo-fix/<site-slug>/execution-plan.md`
 - Concrete `objective`, website `output_path`, and `project_name`
 
 ### Apply Approved Fixes -> Verify Applied Fixes
