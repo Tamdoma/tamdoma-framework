@@ -1,27 +1,47 @@
 {
   "$schema": "verification-gates-v1",
   "skill": "arch-create-analytics-config",
-  "generated_artifacts": ["${deliverable_dir}/offer-import-verify.json"],
   "gates": [
     {
       "id": "analytics-apply-output",
-      "phases": ["analytics-apply-execute"],
+      "phases": [
+        "analytics-apply-execute"
+      ],
       "blocking": true,
       "type": "script",
       "script": "scripts/verify-analytics-apply.js",
-      "args": ["--deliverable-dir", "${deliverable_dir}"],
+      "args": [
+        "--deliverable-dir",
+        "${deliverable_dir}"
+      ],
       "description": "Blocking gate for analytics-apply-execute. Reads the always-written preflight branch artifact (analytics-apply-branch.json) and outputs.json: passes declined/plan-only runs (operator elected to ship un-configured, so outputs.json is legitimately absent), passes apply-elected runs only when outputs.json has a published container version and non-empty variables/triggers/tags, and fails when apply was elected but the container was not actually configured and published. Prevents the phase from passing when the operator chose apply but the GTM container was never configured or published, so the site's container has no tags to fire. Accepts a declined GA4-direct run or an offer-import run with no outputs.json.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": [
+        "${deliverable_dir}/outputs.json",
+        "${deliverable_dir}/analytics-apply-branch.json"
+      ]
     },
     {
       "id": "offer-import-verify",
-      "phases": ["analytics-apply-verify"],
+      "phases": [
+        "analytics-apply-verify"
+      ],
       "blocking": true,
       "type": "script",
       "script": "scripts/verify-offer-import.js",
-      "args": ["--deliverable-dir", "${deliverable_dir}"],
+      "args": [
+        "--deliverable-dir",
+        "${deliverable_dir}"
+      ],
       "description": "Blocking gate for analytics-apply-verify. Reads offer_slug from analytics-apply-branch.json, requires the before-export, import file, after-export, and preview screenshot, and passes only when the after-export equals the before-export plus exactly the planned import-file resources; writes offer-import-verify.json. Prevents a GTM console import from deleting or changing tags, triggers or variables that existed before it, including another offer's, or from adding resources the import file never planned. Accepts differences in volatile fields such as IDs, fingerprints and container version.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": [
+        "${deliverable_dir}/analytics-apply-branch.json",
+        "${deliverable_dir}/gtm-export-before.json",
+        "${deliverable_dir}/gtm-container-import.json",
+        "${deliverable_dir}/gtm-export-after.json",
+        "${deliverable_dir}/gtm-import-preview.png"
+      ]
     }
   ]
 }

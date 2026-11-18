@@ -4,23 +4,43 @@
   "gates": [
     {
       "id": "prep-evidence",
-      "routes": ["prep"],
+      "routes": [
+        "prep"
+      ],
       "blocking": true,
       "type": "script",
       "script": "scripts/check-prep.ts",
-      "args": ["--evidence", "${evidence_path}", "--business", "${business_data_path}", "--wireframes", "${output_path}"],
+      "args": [
+        "--evidence",
+        "${evidence_path}",
+        "--business",
+        "${business_data_path}",
+        "--wireframes",
+        "${output_path}"
+      ],
       "description": "Blocking gate for the prep route. Reads route-facts.yaml, facts/trust.yaml and overrides.yaml, and prints one DISCLOSURE_TEXT_MISSING line per page needing a disclosure whose text is missing, and one OVERRIDE_STALE line per override key naming no stem or section id. Prevents a page reaching briefs without its disclosure text.",
-      "timeout_ms": 30000
+      "timeout_ms": 30000,
+      "artifacts": []
     },
     {
       "id": "section-traceability",
-      "routes": ["finalize"],
+      "routes": [
+        "finalize"
+      ],
       "blocking": true,
       "type": "script",
       "script": "scripts/verify-section-traceability.ts",
-      "args": ["--evidence", "${evidence_path}", "--business", "${business_data_path}", "--wireframes", "${output_path}"],
+      "args": [
+        "--evidence",
+        "${evidence_path}",
+        "--business",
+        "${business_data_path}",
+        "--wireframes",
+        "${output_path}"
+      ],
       "description": "Blocking gate for the finalize route. Checks every stem list, stem brief, page brief and sidecar against route facts, cards, counts, borrow candidates, overrides and business records, and prints one detail line per failing code (unaddressed lock, unresolved source or borrowed-ban pick, missing or ambiguous route stem, unmapped card topic, missing local-area, missing brief, trust fact gap, missing sidecar, unbacked section, stale override). Prevents a stem list or brief no evidence backs from reaching content writing.",
-      "timeout_ms": 30000
+      "timeout_ms": 30000,
+      "artifacts": []
     }
   ]
 }

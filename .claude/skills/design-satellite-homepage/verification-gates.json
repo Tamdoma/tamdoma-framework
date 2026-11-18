@@ -4,13 +4,20 @@
   "gates": [
     {
       "id": "homepage-directions-valid",
-      "routes": ["network-plan"],
+      "routes": [
+        "network-plan"
+      ],
       "blocking": true,
       "type": "script",
       "script": "scripts/check-homepage-directions.ts",
-      "args": ["${directions_path}", "${network_config_path}", "${network_root}"],
-      "description": "Refuses a directions file that names the client/brand/domain, duplicates a direction, fails set-exact site coverage, or lists a configured site more than once — a repeat lets row order pick a site's plan, mixes two rows into one returned entry, and lets an unused row bend the spread counts; any row order with one complete row per site passes.",
-      "timeout_ms": 15000
+      "args": [
+        "${directions_path}",
+        "${network_config_path}",
+        "${network_root}"
+      ],
+      "description": "Refuses a directions file that names the client/brand/domain, duplicates a direction, fails set-exact site coverage, or lists a configured site more than once \u2014 a repeat lets row order pick a site's plan, mixes two rows into one returned entry, and lets an unused row bend the spread counts; any row order with one complete row per site passes.",
+      "timeout_ms": 15000,
+      "artifacts": []
     }
   ]
 }

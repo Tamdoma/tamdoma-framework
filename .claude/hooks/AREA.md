@@ -29,7 +29,7 @@
 - Never spawn the real hooks against the checkout cwd; tests exercise modules in-process or through `harness/run-hook.ts` inside the sandbox.
 - Tests that install packages call `.claude/skills/_shared/libraries/fixture-install/index.mjs`: the install lands in a per-run `os.tmpdir()` root, never in the committed fixture.
 - Hook state lives in `.spec/orchestrator/.hook-state.json` and the agent ledger beside it in `.spec/orchestrator/agent-ledger/`; `bun run clean:state` clears both.
-- Verification gates never execute inside a hook: completions consume `gate_runs` bound to their attempt `{session, window_key, opened_at}` and missing gates block `GATE_UNRUN`; execution happens in `scripts/run-verification-gates.ts` and the recheck/effort-reconcile scripts outside the lease lock.
+- Verification gates never execute inside a hook: completions consume `gate_runs` bound to their attempt `{session, window_key, opened_at}` and missing gates block `GATE_UNRUN`; a passed run gone stale reports which bound path changed (artifacts, inputs, build) plus the rerun command. Execution happens in `scripts/run-verification-gates.ts` and the recheck/effort-reconcile scripts outside the lease lock. Run inputs bind files only — directory args are skipped at run time and a declared `artifacts` entry resolving to a directory is a `GATE_ARTIFACT_NOT_FILE` config error; every gate passing a directory arg carries an explicit `artifacts` key (`[]` allowed).
 
 ## See also
 

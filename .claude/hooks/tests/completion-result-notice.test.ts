@@ -115,11 +115,14 @@ function expectDelivered(run: Run): string {
   return notice;
 }
 
+// The property a blocked notice must hold: it states outcome blocked with
+// its failure code and names the file/field/log context. Detail text prints
+// verbatim (K3b), so words like "complete" may appear inside it — what
+// matters is the notice never reads as a passed completion.
 function expectBlocked(notice: string, code: string): void {
   expect(notice).toContain('blocked');
   expect(notice).toContain(code);
-  expect(notice).not.toMatch(/\bcomplete\b/);
-  expect(notice).not.toMatch(/\bpassed\b/);
+  expect(notice).not.toMatch(/Skill \S+ passed/);
 }
 
 const KINDS: Array<{ kind: string; run: (channel: Channel) => Run; check: (notice: string, run: Run) => void }> = [

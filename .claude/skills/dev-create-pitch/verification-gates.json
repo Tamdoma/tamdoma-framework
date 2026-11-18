@@ -4,30 +4,45 @@
   "gates": [
     {
       "id": "markdown-leak-dist-pitch",
-      "phases": ["assemble"],
+      "phases": [
+        "assemble"
+      ],
       "blocking": true,
       "script": "scripts/verify-markdown-leak.js",
-      "args": ["${project_path}"],
-      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`), escaped or typographic HTML comment markers (<!--, -->, <!—, <!–), or authoring lexemes from _shared/constants/authoring-lexeme-denylist.json (citation nugget, placeholder, note to editor, component:, TODO, FIXME, TBD, DRAFT) leak into rendered pitch dist/**/*.html outside <script>, <style>, <pre>, <code> blocks. Prevents the client from seeing raw markdown such as `**bold**`, stray comment markers or authoring notes like TODO in the published pitch page. Accepts the same tokens inside script, style, pre and code blocks.",
-      "timeout_ms": 30000
+      "args": [
+        "${project_path}"
+      ],
+      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`), escaped or typographic HTML comment markers (<!--, -->, <!\u2014, <!\u2013), or authoring lexemes from _shared/constants/authoring-lexeme-denylist.json (citation nugget, placeholder, note to editor, component:, TODO, FIXME, TBD, DRAFT) leak into rendered pitch dist/**/*.html outside <script>, <style>, <pre>, <code> blocks. Prevents the client from seeing raw markdown such as `**bold**`, stray comment markers or authoring notes like TODO in the published pitch page. Accepts the same tokens inside script, style, pre and code blocks.",
+      "timeout_ms": 30000,
+      "artifacts": []
     },
     {
       "id": "pitch-motion-mount",
-      "phases": ["assemble"],
+      "phases": [
+        "assemble"
+      ],
       "blocking": true,
       "script": "scripts/verify-pitch-motion-mount.js",
-      "args": ["${project_path}"],
+      "args": [
+        "${project_path}"
+      ],
       "description": "Verifies pitch motion CSS, reduced-motion CSS, and layout-level observer mount before publish. Prevents a pitch page whose reveal sections never appear because no page or layout mounts the motion observer, and animation that ignores a viewer's reduced-motion setting. Accepts the observer mounted in either a page or a layout, and the motion.css import with or without `layer(components)`.",
-      "timeout_ms": 30000
+      "timeout_ms": 30000,
+      "artifacts": []
     },
     {
       "id": "pitch-motion-coverage",
-      "phases": ["assemble"],
+      "phases": [
+        "assemble"
+      ],
       "blocking": true,
       "script": "scripts/verify-pitch-motion-coverage.js",
-      "args": ["${project_path}"],
+      "args": [
+        "${project_path}"
+      ],
       "description": "Verifies every reveal element hidden by shipped pitch CSS has a connected runtime driver and visible terminal state, and rejects drift from the framework motion observer contract. Prevents pitch sections that shipped CSS hides for a reveal animation from staying invisible because no observer script ever adds the visible class. Accepts elements without `data-animate`, whose hidden states this check does not read.",
-      "timeout_ms": 30000
+      "timeout_ms": 30000,
+      "artifacts": []
     }
   ]
 }

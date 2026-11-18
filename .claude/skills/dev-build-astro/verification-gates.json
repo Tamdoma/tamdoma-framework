@@ -1,152 +1,316 @@
 {
   "$schema": "verification-gates-v1",
   "skill": "dev-build-astro",
-  "generated_artifacts": ["${project_path}/.render-coverage-report.json", "${project_path}/.script-execution-report.json"],
   "gates": [
     {
       "id": "default-404",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-404.js",
-      "args": ["${project_path}", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Verifies the built site emits a real dist/404.html and rejects meta-refresh redirect stubs. Requires the head robots meta to carry the `noindex` token (FOUR_OH_FOUR_NOINDEX_MISSING) and zero canonical, og:url, or twitter:url head tags (FOUR_OH_FOUR_TAGGED:<tag>). Prevents a missing or meta-refresh 404 page that turns every bad URL into a redirect, and a 404 page that search engines index or that claims a canonical URL. Accepts robots tokens in any case and order, such as `NOINDEX, follow`.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "composition-coverage",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-composition-coverage.js",
-      "args": ["--project-path", "${project_path}", "--composition-maps-path", "${composition_maps_path}", "--component-library-path", "${component_library_path}"],
+      "args": [
+        "--project-path",
+        "${project_path}",
+        "--composition-maps-path",
+        "${composition_maps_path}",
+        "--component-library-path",
+        "${component_library_path}"
+      ],
       "description": "Sole authority for render coverage: verifies composition JSONs have matching data files, section references resolve, canonical dataSource projections have generated shared datasets with no declared projection orphans, TypeScript composition bindings are valid, and all render-eligible data keys are accounted for (zero orphan keys in strict mode). Also owns section content purity on JSON data entries: registered narrative fields must carry no disclaimer/legal copy (SECTION_DISCLAIMER_IN_NARRATIVE); the TS-heuristic extraction lane is not covered by this check. Skill documentation also requires enriched composition fields (`props`, `images`) to survive the content-extraction merge step when present, but script-level enforcement for those enriched fields is a follow-up and is not claimed here. Emits machine-readable render-coverage report for downstream consumption. Prevents approved sections or written data keys from silently dropping off a built page because no data file, section reference or binding carries them, plus disclaimer copy inside narrative fields. Accepts metadata keys such as `meta`, `seo`, `slug` and `title` that no section renders.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "data-granularity",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-astro-data-granularity.js",
-      "args": ["${project_path}", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Verifies no centralized multi-page content bundle exists (known names such as `src/data/pages.json`, `src/data/services.ts`, `public/data/services.json`) and reports the largest dist JSON files. Prevents a central bundle that holds every page's content in one file instead of one file per route. Accepts index files under `src/data`, which only warn, and dist JSON files of any size, which are reported but never fail.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "architecture-compliance",
-      "artifacts": ["${project_path}/.render-coverage-report.json"],
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "artifacts": [
+        "${project_path}/.render-coverage-report.json"
+      ],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-astro-architecture.js",
-      "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--component-library-path", "${component_library_path}", "--strict", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--composition-maps-path",
+        "${composition_maps_path}",
+        "--component-library-path",
+        "${component_library_path}",
+        "--strict",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Verifies no prohibited files, per-page data, composition parity, overflow strategy markup, CUSTOM page file strategy, the byte-exact sitemap finalizer/config pair, and same-site raster URLs in built HTML: every <img src>, <img srcset> and <picture><source srcset> URL resolving to a same-site raster (png, jpg, jpeg, webp, avif, gif) must be a site-media-map.json url or candidates[].url (bound offer maps included) or a build-emitted webp/avif file with no public/ copy; SVG and remote URLs are excluded. Check 5 (literal text content in pages) and Check 7 (component coverage ratio) are informational even under --strict. Consumes render-coverage report from composition-coverage gate. Prevents source patterns that ship a broken page while the build still succeeds, such as an external font `@import url()` that Tailwind v4 drops silently, a sitemap finalizer that differs from the framework pair, or a raw public/ raster shipped unoptimized past every source gate. Accepts literal text in page files, which Check 5 reports as a warning only.",
       "timeout_ms": 30000
     },
     {
       "id": "markdown-leak-dist",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-markdown-leak.js",
-      "args": ["${project_path}", "--dist-root", "${dist_root}"],
-      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`), escaped or typographic HTML comment markers (<!--, -->, <!—, <!–), or authoring lexemes from _shared/constants/authoring-lexeme-denylist.json (citation nugget, placeholder, note to editor, component:, TODO, FIXME, TBD, DRAFT) leak into rendered dist/**/*.html outside <script>, <style>, <pre>, <code> blocks. Co-equal blocking with architecture-compliance Check 13. Prevents visitors from seeing raw markdown such as `**bold**`, stray comment markers or authoring notes like TODO in published page text. Accepts the same tokens inside script, style, pre and code blocks, such as a code sample.",
-      "timeout_ms": 30000
+      "args": [
+        "${project_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
+      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`), escaped or typographic HTML comment markers (<!--, -->, <!\u2014, <!\u2013), or authoring lexemes from _shared/constants/authoring-lexeme-denylist.json (citation nugget, placeholder, note to editor, component:, TODO, FIXME, TBD, DRAFT) leak into rendered dist/**/*.html outside <script>, <style>, <pre>, <code> blocks. Co-equal blocking with architecture-compliance Check 13. Prevents visitors from seeing raw markdown such as `**bold**`, stray comment markers or authoring notes like TODO in published page text. Accepts the same tokens inside script, style, pre and code blocks, such as a code sample.",
+      "timeout_ms": 30000,
+      "artifacts": []
     },
     {
       "id": "h1-meta-content",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-h1-meta-content.js",
-      "args": ["${project_path}", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Verifies every indexable route in the built dist carries exactly one non-empty <h1>. Emits META_H1_EMPTY:<route> and META_H1_DUPLICATE:<route>:<count>. Consumes _shared/libraries/meta-slice/ to keep H1 slice logic single-sourced with the test-verify CLI wrapper. Prevents an indexable page from shipping with no visible H1 or with several, so search engines get no single page heading. Accepts noindex routes with no H1, such as a thank-you page.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "motion-coverage",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-motion-coverage.js",
-      "args": ["${project_path}"],
+      "args": [
+        "${project_path}"
+      ],
       "description": "Verifies every reveal element hidden by shipped CSS has a connected runtime driver and visible terminal state, and rejects drift from the framework motion observer contract. Prevents sections that shipped CSS hides for a reveal animation from staying invisible because no observer script ever adds the visible class. Accepts elements without `data-animate`, whose hidden states this check does not read.",
-      "timeout_ms": 30000
+      "timeout_ms": 30000,
+      "artifacts": []
     },
     {
       "id": "sitemap-shape",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-sitemap.js",
-      "args": ["${project_path}", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Verifies built sitemap shape and indexable-route parity using the finalizer's shared robots reader and the URL policy record in dist/.build-origin.json, which carries `site`, `base`, `format`, `trailing_slash` alongside `built_root`, `build_id`, `built_at`, and `routes`. Rejects missing or malformed origin records (SITEMAP_ORIGIN_MISSING, SITEMAP_ORIGIN_MALFORMED), missing, structurally broken, duplicate, relative, mixed-host, noindex-listed, or route-parity defects, and sitemap <loc> values that differ from the record-derived URL (SITEMAP_DIRTY_LOC). Requires each indexable route to carry exactly one canonical, og:url, and twitter:url head tag equal to the record-derived URL (HEAD_TAG_MISSING, HEAD_TAG_DUPLICATE, HEAD_TAG_MISMATCH) and noindex routes to carry none (HEAD_NOINDEX_TAGGED). Requires every page except 404, noindex included, to carry exactly one og:image and one twitter:image that are identical absolute same-site URLs resolving to a JPEG or PNG in dist of at least 1200x630 and at most 8MB (SOCIAL_TAG_MISSING, SOCIAL_TAG_DUPLICATE, SOCIAL_TAG_ABSOLUTE, SOCIAL_TAG_MISMATCH, SOCIAL_TAG_REMOTE, SOCIAL_IMAGE_MISSING, SOCIAL_IMAGE_FORMAT, SOCIAL_IMAGE_SMALL, SOCIAL_IMAGE_LARGE). Recognizes legitimate multi-file output: an unnecessarily split sitemap (SITEMAP_UNNECESSARILY_SPLIT) or a flat file sharing the directory with index/chunk artifacts (SITEMAP_MULTIPLE_ARTIFACTS) is a review finding, not a blocker. Prevents a sitemap or head tags that send search engines to URLs other than the built site's real addresses, such as a wrong host, a listed noindex page, or a canonical pointing at another path. Accepts a split sitemap or extra sitemap artifacts, which are review findings only.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "page-map",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-page-map.js",
-      "args": ["${project_path}", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Verifies .page-map.json against the built dist: the map exists with the entry shape, every dist route has an entry, every entry has a dist route, and declared top-level data route fields equal their entry route. Emits PAGE_MAP_MISSING, PAGE_MAP_SHAPE_MISMATCH, PAGE_MAP_MISSING_ROUTE, PAGE_MAP_EXTRA_ROUTE, and PAGE_MAP_DATA_ROUTE_MISMATCH findings. Prevents a `.page-map.json` that misses or invents routes, which makes render-coverage pairing and the EmDash crawl compare skip a page or check the wrong one. Accepts entries whose `data_file` or `template` is null.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "archetype-intent",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-archetype-intent.js",
-      "args": ["${project_path}", "--indexability-intent-path", ".indexability-intent.json", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--indexability-intent-path",
+        ".indexability-intent.json",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Verifies routes stamped through the nonindexable archetype intent manifest are built and carry robots noindex in dist output. Prevents a thank-you or form-error page from being indexed by search engines, or from vanishing from the build while the manifest still lists it. Accepts any robots content that contains noindex, such as `noindex, nofollow`.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "nav-closure",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-nav-closure.js",
-      "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--navigation-closure-intent-path", ".navigation-closure-intent.json", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--composition-maps-path",
+        "${composition_maps_path}",
+        "--navigation-closure-intent-path",
+        ".navigation-closure-intent.json",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Verifies every indexable built route is reachable from `/` over built `<a href>` links or declared in .navigation-closure-intent.json; a missing `_navigation-spec.json` no longer vacuously passes, spec presence only runs shape validation. Prevents an indexable page that no navigation reaches. Accepts an orphan page listed with a reason in `.navigation-closure-intent.json`.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "href-gate",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-href-gate.js",
-      "args": ["${project_path}", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Verifies every internal href in the built dist names a final URL: a same-site href passes only when its pathname is an exact fileUrl pathname of a built page, an exact path of a non-HTML file in dist, or the literal source of a _redirects 200 rule whose target resolves to a built page or file. Emits HREF_TARGET_MISSING:<page>:<href>:<reason>:<resolved> once per occurrence for slash, .html, and case variants of a built page, an href matching a non-200 _redirects source (naming the chain's final URL), a redirect source shadowing a built page or file, a redirect chain with a missing or 404/410 terminal or a loop, a target nothing built, an absolute self-link whose scheme or host differs from policy.site (the www/apex twin host counts as same-site), and invalid URL or pathname forms; then one HREF_TARGET_GROUPED:<href>:<final>:<count> per unique failing href. Splat * and : placeholder _redirects sources are a stated limit and are never matched. Links matched only by a prerender = false route pattern and integration-injected routes such as /_emdash/api/media/file/ report HREF_TARGET_UNPROVEN:<pattern>:<count>:<examples> and never fail. Prevents a link that reaches its target only through a redirect or not at all from shipping as the page's href. Accepts relative and absolute same-site hrefs whose pathname equals a final URL.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "consent-lifecycle",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-consent-lifecycle.js",
-      "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--analytics-config-path",
+        "${analytics_config_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Verifies analytics Consent Mode v2 has a closed lifecycle in shipped dist/**/*.html. Analytics detection is operation-shaped: a real loader <script src> (googletagmanager.com/gtm.js or gtag/js), a dynamic loader assignment carrying ?id=, or a gtag('consent', 'default'|'update') call inside a script body; plain string mentions do not count. Non-analytics builds pass with empty analytics_config_path, analytics output without config fails, region-required builds deny-first with a reachable opener, and opt-out-only none/granted builds grant analytics_storage only. A missing data-consent-accept marker on the simple_banner accept control is a review finding, not a blocker. Prevents a site from granting analytics or ad storage before consent in consent-required regions, or from starting denied with no control that ever grants, so analytics records nothing. Accepts a build with no analytics output and no config.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "analytics-id-presence",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-analytics-id.js",
-      "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--analytics-config-path",
+        "${analytics_config_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Verifies shipped dist/**/*.html contains provider-appropriate public analytics IDs from loader query params, denies placeholders and wrong-provider IDs, and fails configured analytics builds with no real loader ID. Prevents a site going live with a placeholder ID, a malformed ID or the wrong provider's loader, so the configured analytics account receives no traffic. Accepts a build with no analytics config and no loader on any page.",
-      "timeout_ms": 15000
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "schema-conformance",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-schema-conformance.js",
-      "args": ["${project_path}", "--schema-recommendations-path", "${schema_recommendations_path}", "--dist-root", "${dist_root}"],
-      "description": "Verifies every route the bound schema-recommendations plan binds — including noindex routes the plan declares — carries the planned entities, @id patterns, and relationships with same-page @id resolution and no residual declared tokens. Plan routes key to built pages through the build record's URL policy (site, base, format, trailing_slash in dist/.build-origin.json), site-url and home-url default to the record site, and a planned id or relationship endpoint left with an unbound token prints an unproven skip, not a failure. JSON-LD packaging counts (double ld+json, unbound @graph blocks) are SCHEMA_REVIEW findings that do not block. Prevents a page from shipping JSON-LD that drops a planned entity, emits a declared token unfilled or references an @id the page never defines, so search engines read broken structured data. Accepts two ld+json blocks or an unbound @graph on one page, which are review findings only.",
-      "timeout_ms": 15000
+      "args": [
+        "${project_path}",
+        "--schema-recommendations-path",
+        "${schema_recommendations_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
+      "description": "Verifies every route the bound schema-recommendations plan binds \u2014 including noindex routes the plan declares \u2014 carries the planned entities, @id patterns, and relationships with same-page @id resolution and no residual declared tokens. Plan routes key to built pages through the build record's URL policy (site, base, format, trailing_slash in dist/.build-origin.json), site-url and home-url default to the record site, and a planned id or relationship endpoint left with an unbound token prints an unproven skip, not a failure. JSON-LD packaging counts (double ld+json, unbound @graph blocks) are SCHEMA_REVIEW findings that do not block. Prevents a page from shipping JSON-LD that drops a planned entity, emits a declared token unfilled or references an @id the page never defines, so search engines read broken structured data. Accepts two ld+json blocks or an unbound @graph on one page, which are review findings only.",
+      "timeout_ms": 15000,
+      "artifacts": []
     },
     {
       "id": "script-execution",
-      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
       "blocking": true,
       "script": "scripts/verify-script-execution.js",
-      "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}", "--dist-root", "${dist_root}"],
+      "args": [
+        "${project_path}",
+        "--analytics-config-path",
+        "${analytics_config_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
       "description": "Runtime gate: serves dist/ on an ephemeral localhost port and drives it through the blepsis CLI to prove the declared analytics container actually executes - the container global holds and the loader request (gtm.js or gtag/js with the resolved public id) completed. Requires privacy.consent on container configs; on deny-first sites (simple_banner or external_cmp with default denied) it grants through the declared path right after page load - click [data-consent-accept] or dispatch the window consent_update event - so loaders deferred past the grant still pass. Noops when no analytics config is declared; fails closed on unsupported container types and on a missing accept control or a bridge that never loads the provider. Prevents a site whose HTML carries a valid analytics ID but whose container never runs in a browser, for example because the loader request fails or only fires after consent, so no data is recorded. Accepts a project with no analytics config or no declared container, which the gate reports as noop.",
-      "timeout_ms": 60000
+      "timeout_ms": 60000,
+      "artifacts": []
     },
     {
       "id": "first-paint",
@@ -163,7 +327,8 @@
         "${dist_root}"
       ],
       "description": "Two-pass rendered check that first-viewport content is visible at first paint on every built HTML route, at 412x823 (mobile, dpr 1.75) and 1440x900. Pass A freezes animation playback (CDP playbackRate 0) and stubs IntersectionObserver before navigation to model the first painted frame; pass B loads untouched, settles on running animations, reads, scrolls a quarter viewport, and reads again. A first-viewport candidate (direct text, img/video/picture/svg, url() background-image, or data-lcp) hidden in pass A and shown in either pass B read fails with FIRST_PAINT_HIDDEN:<route>:<viewport>:<selector>:<hiding>, one line per finding. An <img> whose authored src names a candidate-bearing site-media photo from any site-media-map.json under dist while offering none of that photo's smaller candidate urls through its src, srcset, or enclosing <picture> source srcsets fails with FIRST_PAINT_CANDIDATE_MISSING:<route>:<viewport>:<selector>:<img src>; currentSrc and sizes are never read. Fails closed when the pass A sentinel is missing (FIRST_PAINT_PASS_A_SENTINEL_MISSING), the pass B sentinel is present (FIRST_PAINT_PASS_B_SENTINEL_PRESENT), no routes are found (FIRST_PAINT_NO_ROUTES), Playwright is unresolvable (FIRST_PAINT_PLAYWRIGHT_MISSING), or Chromium cannot launch (FIRST_PAINT_CHROMIUM_MISSING); every request to a host other than the local static server is aborted and counted. Coverage: CSS start states (rules, keyframes, transitions, ancestors) and IntersectionObserver-driven arming; timer-driven script hides and clip, mask, or off-screen-transform hides are out of scope.",
-      "timeout_ms": 110000
+      "timeout_ms": 110000,
+      "artifacts": []
     },
     {
       "id": "lighthouse-floor",
@@ -180,7 +345,8 @@
         "${dist_root}"
       ],
       "description": "Verifies measured built routes score at least 85 on Lighthouse mobile performance: the home page plus up to four other built HTML routes, with 404.html excluded, run through the framework-pinned Lighthouse 12.8.2 CLI resolving Chromium from the project's Playwright install. A route under the floor fails with LIGHTHOUSE_FLOOR:<route>:score=<n> carrying lcp_ms and LIGHTHOUSE_FLOOR_BLOCKING:<route> lines naming each render-blocking URL; a run that produces no Lighthouse report fails with LIGHTHOUSE_RUN_FAILED:<route> carrying the CLI exit code and stderr. Fails closed when the Playwright package is unresolvable (LIGHTHOUSE_PLAYWRIGHT_MISSING) or no Chrome binary path is found (LIGHTHOUSE_CHROME_MISSING). Prevents a page shipping below the mobile performance floor with no record of the LCP or render-blocking resources that caused it. Accepts routes scoring 85 or above, which pass without findings.",
-      "timeout_ms": 300000
+      "timeout_ms": 300000,
+      "artifacts": []
     }
   ]
 }

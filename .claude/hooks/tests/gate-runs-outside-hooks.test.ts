@@ -537,6 +537,8 @@ test('t4b-consume-missing: a completion with no attempt-bound runs blocks unrun 
   const record = dispatches()[normalizeRepoRelative(handoff)];
   expect(String(record?.failure_evidence ?? ''), 'missing gates block').toContain('unrun');
   expect(String(record?.failure_evidence ?? ''), 'blocked notice names the validated recheck for the claimed record').toContain('recheck-completion');
+  const recovery: string = String(record?.failure_evidence ?? '').split('; run ')[1];
+  expect(recovery, 'the notice recovery command starts with its executable').toStartWith('bun .claude/hooks/scripts/recheck-completion.ts ');
   expect(markerNames()).toEqual([]);
 }, { timeout: 120000 });
 
@@ -555,7 +557,9 @@ test('t4c-consume-stale: a run whose artifacts drifted becomes unrun', () => {
   const post = runPosttool(PLAIN, handoff, { session_id: sessionId, tool_use_id: toolUseId });
   expect(post.status, describeSpawn(post)).toBe(0);
   const record = dispatches()[normalizeRepoRelative(handoff)];
-  expect(String(record?.failure_evidence ?? ''), 'stale run treated as unrun').toContain('unrun');
+  expect(String(record?.failure_evidence ?? ''), 'stale run blocks').toContain('unrun');
+  expect(String(record?.failure_evidence ?? ''), 'the report names the stale verdict').toContain('stale');
+  expect(String(record?.failure_evidence ?? ''), 'the report names the bound path that changed').toContain('out/artifact.md');
   expect(triageProblems().filter((problem) => problem.kind === 'unknown' && problem.location.includes('gate-a')).length).toBeGreaterThan(0);
 }, { timeout: 120000 });
 
