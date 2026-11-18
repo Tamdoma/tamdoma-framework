@@ -639,12 +639,8 @@ Tamdoma configures GDPR-safe defaults automatically.
 │  DEFAULT BEHAVIOR (GDPR-SAFE)                                   │
 │  ════════════════════════════                                   │
 │                                                                 │
-│  Consent Mode v2 is configured with:                            │
-│                                                                 │
-│  • analytics_storage: denied                                    │
-│  • ad_storage: denied                                           │
-│  • ad_user_data: denied                                         │
-│  • ad_personalization: denied                                   │
+│  Consent Mode v2 starts deny-first: nothing tracks until        │
+│  the user grants consent (see the consent contract below).      │
 │                                                                 │
 │  This means:                                                    │
 │  • No analytics/ad cookies are set until consent                │
@@ -674,6 +670,10 @@ Tamdoma configures GDPR-safe defaults automatically.
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+The full consent contract — default state, offered scope, storage key, restore
+rules, and banner/CMP behavior — is owned by
+`.claude/skills/dev-build-astro/subroutines/analytics/consent-lifecycle.md`.
 
 ---
 

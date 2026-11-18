@@ -53,16 +53,8 @@ Use a third-party Consent Management Platform.
 - GTM reads consent state from CMP
 - Tags fire based on consent categories
 
-**GTM Integration Pattern:**
-```javascript
-// CMP sets consent in dataLayer before GTM loads
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({
-  'event': 'consent_update',
-  'analytics_storage': 'granted',  // or 'denied'
-  'ad_storage': 'denied'
-});
-```
+The build-side bridge contract lives in
+`.claude/skills/dev-build-astro/subroutines/analytics/consent-lifecycle.md`.
 
 ### Mode: `simple_banner`
 
@@ -76,8 +68,11 @@ Built-in cookie consent banner for basic compliance.
 **Implementation:**
 - Banner shows on first visit
 - User accepts or rejects
-- Consent stored in cookie/localStorage
+- Choice persists across loads
 - GTM checks consent before firing
+
+Storage key, choice shape, and restore rules are owned by
+`.claude/skills/dev-build-astro/subroutines/analytics/consent-lifecycle.md`.
 
 **Banner Requirements:**
 - Clear description of what's being tracked
@@ -88,31 +83,10 @@ Built-in cookie consent banner for basic compliance.
 
 ## Google Consent Mode v2
 
-Google's consent framework for GA4 and Google Ads.
-
-**Consent signals:**
-- `analytics_storage`: Controls GA4 cookies
-- `ad_storage`: Controls Google Ads cookies
-- `ad_user_data`: Controls sending user data for ads
-- `ad_personalization`: Controls personalized ads
-
-**Default denied state:**
-```javascript
-gtag('consent', 'default', {
-  'analytics_storage': 'denied',
-  'ad_storage': 'denied',
-  'ad_user_data': 'denied',
-  'ad_personalization': 'denied',
-  'wait_for_update': 500  // Wait for consent UI
-});
-```
-
-**Update after user consent:**
-```javascript
-gtag('consent', 'update', {
-  'analytics_storage': 'granted'
-});
-```
+Google's consent framework for GA4 and Google Ads. Signal names, defaults,
+the offered-scope opt-in, update payloads, storage key, and restore rules are
+owned by
+`.claude/skills/dev-build-astro/subroutines/analytics/consent-lifecycle.md`.
 
 ## Implementation Patterns
 
@@ -147,24 +121,6 @@ function loadGTM() {
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`;
   document.head.appendChild(script);
-}
-```
-
-### Pattern 3: Cookie-Based Consent Storage
-
-```javascript
-// Check consent on page load
-const consent = getCookie('analytics_consent');
-
-if (consent === 'granted') {
-  gtag('consent', 'update', { 'analytics_storage': 'granted' });
-}
-
-// Save consent when user accepts
-function acceptAnalytics() {
-  setCookie('analytics_consent', 'granted', 365);
-  gtag('consent', 'update', { 'analytics_storage': 'granted' });
-  closeBanner();
 }
 ```
 
