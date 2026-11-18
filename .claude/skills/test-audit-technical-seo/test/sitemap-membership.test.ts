@@ -4,9 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-// sitemap-membership-mapper (brief criteria 1-3): map-sitemap-membership.ts
-// reads the link export's XML Sitemap rows + internal_all.csv and is the sole
-// producer of sitemap-membership findings. See leaf plan.md D1-D9.
+// sitemap-membership-mapper: map-sitemap-membership.ts reads the link
+// export's XML Sitemap rows + internal_all.csv and is the sole producer of
+// sitemap-membership findings. Orphan and link-export-incomplete rules read
+// Hyperlink row Sources against crawl Inlinks (built-link-orphans brief
+// criteria 8-10).
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "map-sitemap-membership.ts");
 const G2B = join(import.meta.dir, "..", "kit", "fixtures", "modernmedicalfl-g2b-full");
@@ -25,6 +27,7 @@ interface SitemapMembership {
   bad_members: { address: string; facts: string[] }[];
   missing: { address: string }[];
   orphans: { address: string }[];
+  link_export_incomplete?: { address: string; facts: string[] }[];
 }
 
 const seedFindings = (dir: string, manifestPath: string): string => {
@@ -144,10 +147,36 @@ describe("sitemap membership on the triage-rule-edges bundle (criterion 2)", () 
       "https://triage-edges.ref.test/missing/",
     ]);
 
-    // Orphan: the indexable member with Inlinks 0, exactly once, never the bad member.
+    // Orphan: the indexable member whose Hyperlink rows are complete (0 ==
+    // Inlinks 0) with no different internal Source, exactly once.
     expect((section?.orphans ?? []).map((m) => m.address)).toEqual(["https://triage-edges.ref.test/orphan/"]);
 
+    // Link export incomplete: every member whose Hyperlink row count as
+    // Destination is below its crawl Inlinks — the bundle's single row is
+    // " / -> /about/ " so / (0<5), /about/ (1<3) and every desc* (0<2) land
+    // here, never in orphans and never in findings.
+    expect((section?.link_export_incomplete ?? []).map((m) => m.address).sort()).toEqual([
+      "https://triage-edges.ref.test/",
+      "https://triage-edges.ref.test/about/",
+      "https://triage-edges.ref.test/desc155/",
+      "https://triage-edges.ref.test/desc156/",
+      "https://triage-edges.ref.test/desc160/",
+      "https://triage-edges.ref.test/desc161/",
+      "https://triage-edges.ref.test/desc170/",
+      "https://triage-edges.ref.test/desc69/",
+      "https://triage-edges.ref.test/desc70/",
+    ].sort());
+    const incompleteLeak = (section?.link_export_incomplete ?? []).filter((m) => /orphan|bad-member|out-of-crawl/.test(m.address));
+    expect(incompleteLeak).toEqual([]);
+
     const sm = membershipFindings(doc);
+    expect(sm.map((f) => f.address).sort(), "findings only ever come from bad members, missing or orphans").toEqual([
+      "https://triage-edges.ref.test/bad-member/",
+      "https://triage-edges.ref.test/missing-charset/",
+      "https://triage-edges.ref.test/missing/",
+      "https://triage-edges.ref.test/orphan/",
+      "https://triage-edges.ref.test/out-of-crawl/",
+    ].sort());
     const orphanFindings = sm.filter((f) => JSON.stringify(f).includes("/orphan/"));
     expect(orphanFindings.length, "orphan finding emitted once").toBe(1);
     for (const f of sm) {
@@ -217,6 +246,11 @@ describe("sitemap membership data gaps (criterion 3)", () => {
     expectGap(dir, CORE_MANIFEST, { "internal_all.csv": INTERNAL, "all_inlinks.csv": hyperlinks }, /XML Sitemap/);
   }));
 
+  test("link export without a Source column", () => withTemp((dir) => {
+    const noSource = LINK_HEADER.replace(/"Source",/, '') + XML_ROW.replace(/"https:\/\/fixture\.ref\.test\/sitemap\.xml",/, '');
+    expectGap(dir, CORE_MANIFEST, { "internal_all.csv": INTERNAL, "all_inlinks.csv": noSource }, /Source/);
+  }));
+
   test("the links_all_inlinks filename variant is discovered and cited", () => withTemp((dir) => {
     const crawlDir = join(dir, "crawl");
     mkdirSync(join(crawlDir, "raw"), { recursive: true });
@@ -230,5 +264,80 @@ describe("sitemap membership data gaps (criterion 3)", () => {
     const doc = readDoc(findingsPath);
     expect(doc.sitemap_membership?.members).toEqual(["https://fixture.ref.test/"]);
     expect(doc.sitemap_membership?.source_file).toBe("links_all_inlinks.csv");
+  }));
+});
+
+describe("sitemap membership link-row orphan rule (built-link-orphans criteria 8-9)", () => {
+  // Temp bundle: / links /linked/ once; /self/ links only itself (one plain,
+  // one #fragment row); every member is an XML Sitemap destination.
+  const MANIFEST = JSON.stringify({
+    site: "https://fixture.ref.test/", site_slug: "fixture-ref-test", export_tier: "full", status: "complete",
+    files: [{ name: "internal_all.csv" }, { name: "all_inlinks.csv" }],
+  }, null, 2);
+
+  const LINK_HEAD = '"Type","Source","Destination","Size (Bytes)","Alt Text","Anchor","Status Code","Status","Crawlability","Follow","Target","Rel","Path Type","Link Path","Link Position","Link Origin"\n';
+  const INTERNAL_HEAD = '"Address","Content Type","Status Code","Indexability","Inlinks"\n';
+
+  const linkRow = (source: string, destination: string): string =>
+    `"Hyperlink","${source}","${destination}","100","","x","200","","Crawlable","true","","","Absolute","","","Body"\n`;
+  const sitemapRow = (destination: string): string =>
+    `"XML Sitemap","https://fixture.ref.test/sitemap.xml","${destination}","100","","","200","","Crawlable","true","","","Absolute","","","Sitemap XML"\n`;
+  const internalRow = (address: string, inlinks: number): string =>
+    `"${address}","text/html","200","Indexable","${inlinks}"\n`;
+
+  const bundle = (dir: string, allInlinks: string, internalAll: string): { manifestPath: string; findingsPath: string } => {
+    const crawlDir = join(dir, "crawl");
+    mkdirSync(join(crawlDir, "raw"), { recursive: true });
+    const manifestPath = join(crawlDir, "manifest.json");
+    writeFileSync(manifestPath, MANIFEST, "utf8");
+    writeFileSync(join(crawlDir, "raw", "all_inlinks.csv"), allInlinks);
+    writeFileSync(join(crawlDir, "raw", "internal_all.csv"), internalAll);
+    return { manifestPath, findingsPath: seedFindings(dir, manifestPath) };
+  };
+
+  test("a member whose only Hyperlink rows are self-links is an orphan; one row from another internal page is not", () => withTemp((dir) => {
+    const allInlinks = LINK_HEAD
+      + sitemapRow("https://fixture.ref.test/")
+      + sitemapRow("https://fixture.ref.test/self/")
+      + sitemapRow("https://fixture.ref.test/linked/")
+      + linkRow("https://fixture.ref.test/", "https://fixture.ref.test/linked/")
+      + linkRow("https://fixture.ref.test/linked/", "https://fixture.ref.test/")
+      + linkRow("https://fixture.ref.test/self/", "https://fixture.ref.test/self/")
+      + linkRow("https://fixture.ref.test/self/", "https://fixture.ref.test/self/#details");
+    const internalAll = INTERNAL_HEAD
+      + internalRow("https://fixture.ref.test/", 1)
+      + internalRow("https://fixture.ref.test/self/", 2)
+      + internalRow("https://fixture.ref.test/linked/", 1);
+    const { manifestPath, findingsPath } = bundle(dir, allInlinks, internalAll);
+    const result = run(manifestPath, findingsPath);
+    expect(result.status, result.stderr).toBe(0);
+    const section = readDoc(findingsPath).sitemap_membership;
+    expect((section?.orphans ?? []).map((m) => m.address)).toEqual(["https://fixture.ref.test/self/"]);
+    expect(section?.link_export_incomplete ?? []).toEqual([]);
+    expect(membershipFindings(readDoc(findingsPath)).map((f) => f.address)).toEqual(["https://fixture.ref.test/self/"]);
+  }));
+
+  test("a member whose Hyperlink rows fall short of its Inlinks is link export incomplete, never an orphan and never a finding", () => withTemp((dir) => {
+    const allInlinks = LINK_HEAD
+      + sitemapRow("https://fixture.ref.test/")
+      + sitemapRow("https://fixture.ref.test/self/")
+      + sitemapRow("https://fixture.ref.test/linked/")
+      + linkRow("https://fixture.ref.test/", "https://fixture.ref.test/linked/")
+      + linkRow("https://fixture.ref.test/linked/", "https://fixture.ref.test/")
+      + linkRow("https://fixture.ref.test/self/", "https://fixture.ref.test/self/")
+      + linkRow("https://fixture.ref.test/self/", "https://fixture.ref.test/self/#details");
+    const internalAll = INTERNAL_HEAD
+      + internalRow("https://fixture.ref.test/", 1)
+      + internalRow("https://fixture.ref.test/self/", 5)
+      + internalRow("https://fixture.ref.test/linked/", 1);
+    const { manifestPath, findingsPath } = bundle(dir, allInlinks, internalAll);
+    const result = run(manifestPath, findingsPath);
+    expect(result.status, result.stderr).toBe(0);
+    const doc = readDoc(findingsPath);
+    const section = doc.sitemap_membership;
+    const incomplete = (section?.link_export_incomplete ?? []).map((m) => m.address);
+    expect(incomplete).toEqual(["https://fixture.ref.test/self/"]);
+    expect(section?.orphans ?? []).toEqual([]);
+    expect(membershipFindings(doc).map((f) => f.address), "incomplete members never emit a findings[] item").toEqual([]);
   }));
 });

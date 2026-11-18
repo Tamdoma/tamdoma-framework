@@ -5,19 +5,32 @@ const os = require('os');
 const path = require('path');
 const {
   extractMetaSlice,
+  walkHtmlFiles,
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
+const {
+  fileRoute,
+  fileUrl,
+  readUrlPolicy
+} = require('../../_shared/libraries/file-route');
 const {
   expectedRoutes,
   normalizePathname
 } = require('./sitemap-slice');
 const {
   normalizeRouteHref,
-  collectNavigationClosureHrefs,
-  classifyNavigationHref,
   loadNavigationSpec
 } = require('./lib/navigation');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
+const {
+  basePathname,
+  builtPageSet,
+  builtFileSet,
+  readRedirectRules,
+  walkChain,
+  pageAnchors,
+  hrefTarget
+} = require('./lib/link-resolution');
 
 function parseArgs(args) {
   const parsed = {
@@ -88,25 +101,6 @@ function lowerRouteSet(routes) {
   return new Set(Array.from(routes).map((route) => normalizePathname(route).toLowerCase()));
 }
 
-function internalNavigationEntries(navigationSpec) {
-  return collectNavigationClosureHrefs(navigationSpec)
-    .filter((entry) => classifyNavigationHref(entry.href) === 'internal')
-    .map((entry) => ({
-      ...entry,
-      normalizedHref: normalizeRouteHref(entry.href)
-    }));
-}
-
-function firstEntriesByNormalizedHref(entries) {
-  const byHref = new Map();
-  for (const entry of entries) {
-    if (!byHref.has(entry.normalizedHref)) {
-      byHref.set(entry.normalizedHref, entry);
-    }
-  }
-  return byHref;
-}
-
 function normalizedIntentEntries(manifest) {
   return manifest.routes.map((entry) => ({
     route: normalizeRouteHref(entry.route),
@@ -118,15 +112,12 @@ function normalizedIntentEntries(manifest) {
 function verifyProject(projectPath, compositionMapsPath, intentRelativePath, distPath) {
   const findings = [];
   const specPath = path.join(compositionMapsPath, '_navigation-spec.json');
-  if (!fs.existsSync(specPath)) {
-    console.log(`nav-closure: no _navigation-spec.json at ${specPath}; closure not asserted`);
-    return 0;
-  }
-
-  const specResult = loadNavigationSpec(specPath);
-  if (!specResult.ok) {
-    findings.push(`NAV_CLOSURE_SPEC_INVALID:${specResult.detail}`);
-    return reportFindings(findings, []);
+  if (fs.existsSync(specPath)) {
+    const specResult = loadNavigationSpec(specPath);
+    if (!specResult.ok) {
+      findings.push(`NAV_CLOSURE_SPEC_INVALID:${specResult.detail}`);
+      return reportFindings(findings, []);
+    }
   }
 
   const manifestPath = path.resolve(projectPath, intentRelativePath);
@@ -134,8 +125,10 @@ function verifyProject(projectPath, compositionMapsPath, intentRelativePath, dis
   if (manifest === null) return reportFindings(findings, []);
 
   let records;
+  let htmlFiles;
   try {
     records = extractMetaSlice(distPath);
+    htmlFiles = walkHtmlFiles(distPath);
   } catch (error) {
     if (error instanceof MetaSliceDistError) {
       findings.push(error.message);
@@ -144,31 +137,113 @@ function verifyProject(projectPath, compositionMapsPath, intentRelativePath, dis
     throw error;
   }
 
+  const policyResult = readUrlPolicy(distPath);
+  if (policyResult.error) {
+    findings.push(`${policyResult.error.code}:${policyResult.error.detail}`);
+    return reportFindings(findings, []);
+  }
+  const policy = policyResult.policy;
+
   const routeSets = expectedRoutes(records);
   const expected = lowerRouteSet(routeSets.expected);
   const noindex = lowerRouteSet(routeSets.noindex);
-  const builtTargets = new Set([...expected, ...noindex]);
-  const navEntries = internalNavigationEntries(specResult.spec);
-  const navByHref = firstEntriesByNormalizedHref(navEntries);
-  const resident = new Set(navByHref.keys());
   const intentEntries = normalizedIntentEntries(manifest);
-  const intentRoutes = new Set(intentEntries.map((entry) => entry.route));
+
+  // Nodes: one per built HTML page, keyed by the exact served pathname; each
+  // record's route gives the expected-set identity for the same key.
+  const base = basePathname(policy);
+  const pageRecords = htmlFiles.map((htmlFile) => {
+    const rel = path.relative(distPath, htmlFile).split(path.sep).join('/');
+    const route = normalizePathname(fileRoute(rel));
+    const pageUrl = fileUrl(rel, policy);
+    return {
+      htmlFile,
+      pageUrl,
+      route,
+      pathname: new URL(pageUrl).pathname
+    };
+  });
+  const nodes = new Map();
+  const keyByRoute = new Map();
+  for (const record of pageRecords) {
+    const key = record.pathname;
+    if (!nodes.has(key)) nodes.set(key, []);
+    if (!keyByRoute.has(record.route.toLowerCase())) keyByRoute.set(record.route.toLowerCase(), key);
+  }
+
+  const redirects = readRedirectRules(distPath, policy);
+  const context = {
+    base,
+    builtPages: builtPageSet(distPath, policy, htmlFiles),
+    builtFiles: builtFileSet(distPath, base),
+    redirects: redirects.rules,
+    patterns: []
+  };
+
+  // Edges: a page's anchors walk the redirect chain; only terminals landing
+  // on another built page node count.
+  for (const record of pageRecords) {
+    const sourceKey = record.pathname;
+    const edges = nodes.get(sourceKey);
+    for (const href of pageAnchors(record.htmlFile)) {
+      const target = hrefTarget(href, record.pageUrl, policy.site);
+      if (target.status !== 'target') continue;
+      const resolved = walkChain(target.pathname, context);
+      if (resolved.kind !== 'terminal') continue;
+      const targetKey = resolved.pathname;
+      if (targetKey === sourceKey || !nodes.has(targetKey)) continue;
+      edges.push(targetKey);
+    }
+  }
+
+  const reachableFromRoot = new Set();
+  const rootKey = new URL(fileUrl('index.html', policy)).pathname;
+  if (nodes.has(rootKey)) reachableFromRoot.add(rootKey);
+  const queue = Array.from(reachableFromRoot);
+  for (let index = 0; index < queue.length; index++) {
+    for (const edge of nodes.get(queue[index])) {
+      if (!reachableFromRoot.has(edge)) {
+        reachableFromRoot.add(edge);
+        queue.push(edge);
+      }
+    }
+  }
+
+  // Intent findings are judged on the root-only reachable set; landings that
+  // are built, indexed and unreachable seed the orphan walk.
+  const intentFindings = [];
+  const seeded = new Set(reachableFromRoot);
+  for (const entry of intentEntries) {
+    const landingKey = keyByRoute.get(entry.route);
+    if (landingKey === undefined) {
+      intentFindings.push(`NAV_CLOSURE_INTENT_STALE:${entry.originalRoute}:not-built`);
+    } else if (noindex.has(entry.route)) {
+      intentFindings.push(`NAV_CLOSURE_INTENT_STALE:${entry.originalRoute}:noindex`);
+    } else if (reachableFromRoot.has(landingKey)) {
+      intentFindings.push(`NAV_CLOSURE_INTENT_STALE:${entry.originalRoute}:reachable`);
+    } else {
+      seeded.add(landingKey);
+    }
+  }
+
+  const orphanReachable = new Set(seeded);
+  const seedQueue = Array.from(seeded).filter((key) => !reachableFromRoot.has(key));
+  for (let index = 0; index < seedQueue.length; index++) {
+    for (const edge of nodes.get(seedQueue[index])) {
+      if (!orphanReachable.has(edge)) {
+        orphanReachable.add(edge);
+        seedQueue.push(edge);
+      }
+    }
+  }
 
   for (const route of expected) {
-    if (!resident.has(route) && !intentRoutes.has(route)) {
+    const key = keyByRoute.get(route);
+    if (key === undefined || !orphanReachable.has(key)) {
       findings.push(`NAV_CLOSURE_ORPHAN_PAGE:${route}`);
     }
   }
-
-  for (const entry of intentEntries) {
-    if (!builtTargets.has(entry.route)) {
-      findings.push(`NAV_CLOSURE_INTENT_STALE:${entry.originalRoute}:not-built`);
-    } else if (resident.has(entry.route)) {
-      findings.push(`NAV_CLOSURE_INTENT_STALE:${entry.originalRoute}:nav-resident`);
-    } else if (noindex.has(entry.route)) {
-      findings.push(`NAV_CLOSURE_INTENT_STALE:${entry.originalRoute}:noindex`);
-    }
-  }
+  findings.push(...intentFindings);
 
   return reportFindings(findings, intentEntries);
 }
@@ -239,11 +314,14 @@ function selfTest() {
     ['closed-graph', 0],
     ['noindex-auto-exempt', 0],
     ['trailing-slash', 0],
-    ['stale-exclusion', 1, 'NAV_CLOSURE_INTENT_STALE:/old:nav-resident'],
+    ['stale-exclusion', 1, 'NAV_CLOSURE_INTENT_STALE:/old:reachable'],
     ['malformed-manifest', 1, 'NAV_CLOSURE_INTENT_MALFORMED'],
     ['malformed-spec', 1, 'NAV_CLOSURE_SPEC_INVALID'],
     ['root-route', 0],
-    ['spec-absent', 0, null, 'closure not asserted'],
+    ['spec-absent', 1, 'NAV_CLOSURE_ORPHAN_PAGE:/unlinked'],
+    ['spec-absent-linked', 0, null, 'nav-closure: ok'],
+    ['self-link', 1, 'NAV_CLOSURE_ORPHAN_PAGE:/island'],
+    ['base-relative', 0, null, 'nav-closure: ok'],
     ['consent-open', 0],
     ['footer-action-unknown', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
     ['footer-action-blank', 1, 'NAV_CLOSURE_SPEC_INVALID:', null, 'footer.columns[0].links[0]'],
@@ -263,6 +341,21 @@ function selfTest() {
       expectedFindingContains
     );
     if (status !== 0) failures += 1;
+  }
+
+  // mutual-island names both unreachable routes.
+  {
+    const result = captureRun(
+      path.join(fixtureRoot, 'mutual-island', 'project'),
+      path.join(fixtureRoot, 'mutual-island', 'composition-maps'),
+      '.navigation-closure-intent.json'
+    );
+    const named = result.errors.filter((line) => line.startsWith('NAV_CLOSURE_ORPHAN_PAGE:')).sort();
+    if (result.status !== 1
+      || JSON.stringify(named) !== JSON.stringify(['NAV_CLOSURE_ORPHAN_PAGE:/a', 'NAV_CLOSURE_ORPHAN_PAGE:/b'])) {
+      console.error(`mutual-island expected exit 1 with orphans /a and /b, got ${result.status} ${JSON.stringify(named)}`);
+      failures += 1;
+    }
   }
 
   const parentActionMapsPath = fs.mkdtempSync(path.join(os.tmpdir(), 'nav-closure-parent-action-'));

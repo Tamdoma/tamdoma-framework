@@ -1,0 +1,9 @@
+{
+  "$schema": "navigation-spec-v1",
+  "desktop": {
+    "items": []
+  },
+  "footer": {
+    "columns": []
+  }
+}

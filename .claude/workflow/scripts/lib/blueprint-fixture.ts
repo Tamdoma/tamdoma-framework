@@ -304,10 +304,11 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   for (const page of spec.pages) {
     consumerWrite(bc, compositionsRel + '/custom/' + page.unit_id + '.json', compositionJson(page));
   }
-  // nav-closure validates navigation-spec-v1: desktop.items plus
-  // footer.columns, with every built expected route nav-resident. Every
-  // planted page becomes a link item and a footer link; the logo href /
-  // keeps a single-page spec non-orphaned too.
+  // nav-closure reads the spec only for navigation-spec-v1 shape
+  // validation; planted pages must be anchor-reachable from /. The
+  // fixture's NavMenu already anchors / and /contact. Every planted
+  // page becomes a link item and a footer link so the inventory
+  // stays complete.
   const navRoute = (route: string): string =>
     route !== '/' && route.endsWith('/') ? route.slice(0, -1) : route;
   const navLinks = spec.pages.map((p) => ({

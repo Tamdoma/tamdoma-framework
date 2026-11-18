@@ -100,7 +100,7 @@
       "blocking": true,
       "script": "scripts/verify-nav-closure.js",
       "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--navigation-closure-intent-path", ".navigation-closure-intent.json", "--dist-root", "${dist_root}"],
-      "description": "Verifies every indexable built route is resident in the canonical navigation inventory or declared in .navigation-closure-intent.json. Prevents an indexable page that no navigation reaches. Accepts an orphan page listed with a reason in `.navigation-closure-intent.json`, and a project with no `_navigation-spec.json`, where closure is not asserted.",
+      "description": "Verifies every indexable built route is reachable from `/` over built `<a href>` links or declared in .navigation-closure-intent.json; a missing `_navigation-spec.json` no longer vacuously passes, spec presence only runs shape validation. Prevents an indexable page that no navigation reaches. Accepts an orphan page listed with a reason in `.navigation-closure-intent.json`.",
       "timeout_ms": 15000
     },
     {

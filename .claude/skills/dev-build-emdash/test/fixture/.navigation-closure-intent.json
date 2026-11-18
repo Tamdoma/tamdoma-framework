@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "routes": [
+    {
+      "route": "/categories/widgets",
+      "reason": "collection detail page, not linked by navigation"
+    },
+    {
+      "route": "/products/widget-a",
+      "reason": "collection detail page, not linked by navigation"
+    }
+  ]
+}

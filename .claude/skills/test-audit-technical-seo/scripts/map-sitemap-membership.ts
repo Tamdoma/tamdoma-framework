@@ -9,7 +9,7 @@ import { parseCsv } from "./lib/parse-csv";
 const HANDLER = "sitemap-membership";
 const LINK_PATTERNS = ["all_inlinks", "links_all_inlinks"];
 const INTERNAL_PATTERN = "internal_all";
-const LINK_REQUIRED_COLUMNS = ["Type", "Destination", "Status Code", "Crawlability"];
+const LINK_REQUIRED_COLUMNS = ["Type", "Source", "Destination", "Status Code", "Crawlability"];
 const INTERNAL_REQUIRED_COLUMNS = ["Address", "Status Code", "Content Type", "Indexability", "Inlinks"];
 
 interface CrawlManifest {
@@ -41,6 +41,7 @@ interface SitemapMembership {
   bad_members: MemberFinding[];
   missing: MemberFinding[];
   orphans: MemberFinding[];
+  link_export_incomplete: MemberFinding[];
 }
 
 type MapperSummary =
@@ -139,6 +140,20 @@ const toFinding = (member: MemberFinding, sourceFile: string): Record<string, un
   };
 };
 
+const stripFragment = (url: string): string => url.split("#")[0];
+
+// A Source is internal when it parses to an HTTP(S) URL on the Destination's
+// host; other schemes and unparseable values are not internal.
+const isInternalSource = (source: string, destination: string): boolean => {
+  try {
+    const sourceUrl = new URL(source);
+    if (sourceUrl.protocol !== "http:" && sourceUrl.protocol !== "https:") return false;
+    return sourceUrl.host === new URL(destination).host;
+  } catch {
+    return false;
+  }
+};
+
 export const mapSitemapMembership = (manifestPath: string, findingsPath: string): MapperSummary => {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as CrawlManifest;
   const findings = readFindings(findingsPath);
@@ -184,9 +199,20 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
     if (address !== "" && !internalByAddress.has(address)) internalByAddress.set(address, row);
   }
 
+  const hyperlinkRowsByDestination = new Map<string, string[][]>();
+  for (const row of linkRows.slice(1)) {
+    if (lc(row, "Type") !== "Hyperlink") continue;
+    const destination = stripFragment(lc(row, "Destination"));
+    if (destination === "") continue;
+    const existing = hyperlinkRowsByDestination.get(destination);
+    if (existing === undefined) hyperlinkRowsByDestination.set(destination, [row]);
+    else existing.push(row);
+  }
+
   const members = [...memberRows.keys()].sort();
   const badMembers: MemberFinding[] = [];
   const orphans: MemberFinding[] = [];
+  const linkExportIncomplete: MemberFinding[] = [];
   for (const address of members) {
     const internal = internalByAddress.get(address);
     if (internal === undefined) {
@@ -214,14 +240,30 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
       });
       continue;
     }
-    if (Number(ic(internal, "Inlinks")) === 0) {
+    const inlinks = Number(ic(internal, "Inlinks"));
+    const hyperlinkRows = hyperlinkRowsByDestination.get(address) ?? [];
+    if (hyperlinkRows.length < inlinks) {
+      linkExportIncomplete.push({
+        address,
+        facts: ["link_export_incomplete"],
+        hyperlink_rows: hyperlinkRows.length,
+        internal_all_inlinks: inlinks,
+      });
+      continue;
+    }
+    const destination = stripFragment(address);
+    const linkedInternally = hyperlinkRows.some((row) => {
+      const source = stripFragment(lc(row, "Source"));
+      return source !== destination && isInternalSource(source, destination);
+    });
+    if (!linkedInternally) {
       orphans.push({
         address,
         facts: ["sitemap_only_orphan"],
         in_sitemap: true,
         indexability,
         status_code: statusCode,
-        internal_all_inlinks: 0,
+        internal_all_inlinks: inlinks,
       });
     }
   }
@@ -255,6 +297,7 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
     bad_members: badMembers,
     missing,
     orphans,
+    link_export_incomplete: linkExportIncomplete,
   };
   resetMembership(findings);
   findings.sitemap_membership = section;
