@@ -2584,3 +2584,99 @@ describe("label-lines header measure", () => {
     expect(fit.broken_labels).toBe(1);
   }, 240000);
 });
+
+// verify-load-flakes criteria 1-2: the capture loads the page at its capture
+// viewport, so the srcset candidate for 360px is fetched once and is complete
+// when the afterScreenshot evidence hook reads it; the lazy image sits beyond
+// Chrome's lazy preload distance at 360x800 and is never requested. The test
+// serves the committed storefront-capture dist itself (captureFinishedSite's
+// serveStatic takes no delays) with gallery-640w.png held 2000 ms and every
+// response sent Cache-Control: no-store, so no cached candidate can stand in
+// for the delayed fetch.
+describe("capturePage loads the page at the capture viewport", () => {
+  const DIST = resolve(
+    LIB_DIR,
+    "..",
+    "..",
+    "test-verify",
+    "kit",
+    "fixtures",
+    "storefront-capture",
+    "dist",
+  );
+  const MIME: Record<string, string> = {
+    ".html": "text/html; charset=utf-8",
+    ".png": "image/png",
+  };
+
+  const serve = async (): Promise<{
+    server: ReturnType<typeof createServer>;
+    origin: string;
+    requests: string[];
+  }> => {
+    const requests: string[] = [];
+    const server = createServer((req, res) => {
+      const pathname = new URL(req.url ?? "/", "http://x").pathname;
+      requests.push(pathname);
+      const file = resolve(DIST, "." + pathname + (pathname.endsWith("/") || pathname === "" ? "index.html" : pathname.endsWith(".html") || pathname.includes(".") ? "" : ".html"));
+      const answer = async (): Promise<void> => {
+        if (pathname === "/assets/gallery-640w.png") {
+          await new Promise((r) => setTimeout(r, 2000));
+        }
+        if (!file.startsWith(DIST + "/") || !existsSync(file)) {
+          res.writeHead(404).end();
+          return;
+        }
+        res.writeHead(200, {
+          "content-type": MIME[basename(file).slice(basename(file).lastIndexOf("."))] ?? "application/octet-stream",
+          "cache-control": "no-store",
+        }).end(readFileSync(file));
+      };
+      void answer();
+    });
+    return new Promise((resolvePromise, rejectPromise) => {
+      server.once("error", rejectPromise);
+      server.listen(0, "127.0.0.1", () => {
+        const port = (server.address() as { port: number }).port;
+        resolvePromise({ server, origin: "http://127.0.0.1:" + port, requests });
+      });
+    });
+  };
+
+  test("the 640w srcset candidate is fetched once and complete at the evidence hook; the lazy image is never requested", async () => {
+    const { server, origin, requests } = await serve();
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    try {
+      const hook = async (_b: unknown, target: string): Promise<Record<string, unknown>> => ({
+        delayed_capture_images: await pageMeasure.evalOnPage(
+          browser,
+          target,
+          `JSON.stringify([...document.querySelectorAll('img')].map((img) => ({
+            src: img.getAttribute('src'),
+            current_src: img.currentSrc ? new URL(img.currentSrc).pathname : '',
+            complete: img.complete,
+            naturalWidth: img.naturalWidth,
+          })))`,
+        ),
+      });
+      const measured = (await pageMeasure.capturePage(browser, origin + "/product", 360, null, {
+        afterScreenshot: hook,
+      })) as { delayed_capture_images?: { src: string; current_src: string; complete: boolean; naturalWidth: number }[] } & Record<string, unknown>;
+      const items = measured.delayed_capture_images ?? [];
+      console.log(JSON.stringify({ event: "delayed_capture", requests, items }));
+      const gallery = items.find((i) => (i.src ?? "").includes("gallery-320w"));
+      expect(gallery, "gallery image not recorded").toBeTruthy();
+      expect(gallery!.current_src).toMatch(/gallery-640w\.png$/);
+      expect(gallery!.complete).toBe(true);
+      expect(gallery!.naturalWidth).toBeGreaterThan(0);
+      expect(requests.filter((p) => p === "/assets/gallery-320w.png")).toEqual([]);
+      const lazy = items.find((i) => (i.src ?? "").includes("lazy-below"));
+      expect(lazy, "lazy image not recorded").toBeTruthy();
+      expect(lazy!.complete).toBe(false);
+      expect(requests.filter((p) => p === "/assets/lazy-below.png")).toEqual([]);
+    } finally {
+      await pageMeasure.closeBrowser(browser);
+      server.close();
+    }
+  }, 120000);
+});
