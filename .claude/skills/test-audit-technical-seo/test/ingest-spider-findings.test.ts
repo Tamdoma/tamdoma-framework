@@ -307,7 +307,7 @@ const SPECS: Record<string, (ctx: Ctx) => Finding[]> = {
       for (const row of ctx.internalAll.csv.rows) {
         const amp = row.cells["amphtml Link Element"] ?? "";
         if (amp !== "") {
-          out.push(siteFinding("canonicals", "amp", file?.name ?? "internal_all.csv", { address: row.cells["Address"], amphtml_link_element: amp }));
+          out.push(siteFinding("canonicals", "amp", ctx.internalAll!.name, { address: row.cells["Address"], amphtml_link_element: amp, facts: ["amp_relationship"] }));
         }
       }
     }
@@ -747,9 +747,10 @@ describe("ingest-spider-findings CLI", () => {
           file: filename,
           internal_sources: [...new Set(findings.filter((finding) => finding.handler === "internal-all").map((finding) => finding.source_file))],
           amp_sources: findings.filter((finding) => finding.category === "amp" && finding.evidence.address === address).map((finding) => finding.source_file),
+          amp_facts: findings.filter((finding) => finding.category === "amp" && finding.evidence.address === address).map((finding) => finding.evidence.facts),
         });
       }
-      expect(observed).toEqual(filenames.map((file) => ({ file, internal_sources: [file], amp_sources: [file] })));
+      expect(observed).toEqual(filenames.map((file) => ({ file, internal_sources: [file], amp_sources: [file], amp_facts: [["amp_relationship"]] })));
     } finally {
       cleanup();
     }

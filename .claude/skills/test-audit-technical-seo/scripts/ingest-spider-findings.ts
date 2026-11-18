@@ -273,7 +273,7 @@ const EMITTERS: Record<string, (ctx: Ctx) => Finding[]> = {
       for (const row of internalAll.csv.rows) {
         const amp = row["amphtml Link Element"] ?? "";
         if (amp !== "") {
-          out.push(siteFinding("canonicals", "amp", internalAll.name, { address: row["Address"], amphtml_link_element: amp }));
+          out.push(siteFinding("canonicals", "amp", internalAll.name, { address: row["Address"], amphtml_link_element: amp, facts: ["amp_relationship"] }));
         }
       }
     }
