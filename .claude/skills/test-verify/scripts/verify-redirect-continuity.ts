@@ -233,12 +233,10 @@ const validateWrangler = (configPath: string, distRoot: string, errors: string[]
 const HOP_STATUSES = new Set(["301", "302", "303", "307", "308"]);
 
 const dynamicMatches = (pattern: string, candidate: string): boolean => {
-  const patternSegments = pattern.split("/").filter(Boolean);
-  const candidateSegments = candidate.split("/").filter(Boolean);
-  const splat = patternSegments.at(-1) === "*";
-  const fixed = splat ? patternSegments.slice(0, -1) : patternSegments;
-  const lengthFits = splat ? candidateSegments.length > fixed.length : candidateSegments.length === fixed.length;
-  return lengthFits && fixed.every((segment, index) => segment === candidateSegments[index] || (segment.startsWith(":") && segment.length > 1));
+  const expression: string = pattern.split(/(\*|:[A-Za-z]\w*)/).map((part: string): string =>
+    part === "*" ? ".*" : /^:[A-Za-z]\w*$/.test(part) ? "[^/]+" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  ).join("");
+  return new RegExp(`^${expression}$`).test(candidate);
 };
 
 const detectChains = (rules: ParsedRule[], dynamicRules: ParsedRule[], errors: string[]): void => {
