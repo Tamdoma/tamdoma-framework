@@ -421,10 +421,26 @@ function runMotionMountSelfTest() {
     "import { initMotion, teardownMotion } from '../scripts/motion-observer.js';",
     'function init() { initMotion(); }',
     "document.addEventListener('DOMContentLoaded', init);",
-    "document.addEventListener('pageshow', (event) => { if (event.persisted) { init(); } });",
-    "document.addEventListener('pagehide', teardownMotion);",
+    "window.addEventListener('pageshow', (event) => { if (event.persisted) { init(); } });",
+    "window.addEventListener('pagehide', teardownMotion);",
     '</script>',
   ].join('\n');
+  const documentListenersScript = (pageshowHandler, pagehideHandler) => [
+    '<script>',
+    "import { initMotion, teardownMotion } from '../scripts/motion-observer.js';",
+    'function init() { initMotion(); }',
+    'function onPageShow(event) { if (event.persisted) { init(); } }',
+    "document.addEventListener('DOMContentLoaded', init);",
+    pageshowHandler,
+    pagehideHandler,
+    '</script>',
+  ].join('\n');
+  const documentPageshowLayout = (handler) => '---\n---\n<html><head></head><body><slot />\n'
+    + documentListenersScript(handler, "window.addEventListener('pagehide', teardownMotion);")
+    + '\n</body></html>\n';
+  const namedWindowLayout = '---\n---\n<html><head></head><body><slot />\n'
+    + documentListenersScript("window.addEventListener('pageshow', onPageShow);", "window.addEventListener('pagehide', teardownMotion);")
+    + '\n</body></html>\n';
   function writeProject(name, layoutBody, variant) {
     const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'motion-mount-check-' + name + '-'));
     fs.mkdirSync(path.join(projectPath, 'src', 'layouts'), { recursive: true });
@@ -466,11 +482,18 @@ function runMotionMountSelfTest() {
     dependencies: [],
     rebased_urls: [],
   };
+  const documentEventMessage = [/'window'/i, /migrate-to-baseline\.js/];
   const cases = [
     ['pass', passLayout, undefined, true],
     ['router-fail', routerLayout, undefined, false],
     ['helper-pass', helperLayout, undefined, true],
     ['no-variant-code', passLayout, undefined, true],
+    ['document-pageshow-inline-fail', documentPageshowLayout("document.addEventListener('pageshow', (event) => { if (event.persisted) { init(); } });"), undefined, false, documentEventMessage],
+    ['document-pageshow-named-fail', documentPageshowLayout("document.addEventListener('pageshow', onPageShow);"), undefined, false, documentEventMessage],
+    ['document-pagehide-fail', '---\n---\n<html><head></head><body><slot />\n'
+      + documentListenersScript("window.addEventListener('pageshow', onPageShow);", "document.addEventListener('pagehide', teardownMotion);")
+      + '\n</body></html>\n', undefined, false, documentEventMessage],
+    ['window-named-pass', namedWindowLayout, undefined, true],
     ['both-mounts', bothMountsLayout, {
       appCss: variantAppCss,
       variantCss: true,
@@ -500,12 +523,22 @@ function runMotionMountSelfTest() {
   ];
   const seedBreak = new Set((process.env.MOTION_MOUNT_SEED_BREAK || '').split(',').filter(Boolean));
   let failures = 0;
-  for (const [name, layout, variant, expectedOk] of cases) {
+  for (const [name, layout, variant, expectedOk, detailPatterns] of cases) {
     const expected = seedBreak.has(name) ? !expectedOk : expectedOk;
     const result = checkMotionMount(writeProject(name, layout, variant));
     if (result.ok !== expected) {
       console.error('[FAIL] motion mount ' + name + ' fixture: ' + result.message);
       failures += 1;
+      continue;
+    }
+    if (detailPatterns) {
+      const details = result.files.map((file) => file.detail).join('\n');
+      for (const pattern of detailPatterns) {
+        if (!pattern.test(details)) {
+          console.error('[FAIL] motion mount ' + name + ' detail missing ' + pattern + ': ' + details);
+          failures += 1;
+        }
+      }
     }
   }
   if (failures > 0) return 1;
