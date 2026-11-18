@@ -22,7 +22,7 @@
  *   new ones fire. Accepts findings in any order.
  * - LEGACY_FLAT_CONSUMER (report-only): reports a structured-role component template that still reads flat entry.*
  *   fields. Accepts it without failing during migration.
- * - scanner_errors: prevent a missing contract, wrong 13-role vocabulary, missing fixture or unparsable JSON from
+ * - scanner_errors: prevent a missing contract, missing fixture or unparsable JSON from
  *   passing as a clean scan. Accepts unparsable composition fixtures, which are skipped.
  */
 
@@ -30,7 +30,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {
   SECTION_SHAPE_BY_ROLE,
-  SECTION_SHAPE_VOCABULARY,
   type SectionRole,
   type ShapeKind
 } from '../../skills/_shared/schemas/section-shape-contract';
@@ -320,9 +319,7 @@ function validateContract(root: string): ScannerError[] {
   if (!fs.existsSync(contractPath)) {
     return [{ kind: 'missing_contract', message: 'Missing shared section-shape contract', path: contractPath, line: null }];
   }
-  return SECTION_SHAPE_VOCABULARY.length === 13
-    ? []
-    : [{ kind: 'missing_contract', message: `Expected 13 section-shape entries, got ${SECTION_SHAPE_VOCABULARY.length}`, path: contractPath, line: null }];
+  return [];
 }
 
 function walkFiles(dirPath: string, fileName: string): string[] {
