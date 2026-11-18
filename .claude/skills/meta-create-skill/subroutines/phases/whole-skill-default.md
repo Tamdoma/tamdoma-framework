@@ -182,8 +182,7 @@ This step runs before any other work.
 4. Extract `handoff.inputs.*` for all input paths
 5. Extract output paths:
    - `handoff.outputs.log_path` (required)
-   - `handoff.outputs.deliverable_path` (single-file output) OR
-   - `handoff.outputs.deliverable_dir` (batch/multi-file output with `work.items`)
+   - `handoff.outputs.deliverable_dir` (required; also used for single-file output)
 6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
 
 ### 0.5. Choose Skill Shape
@@ -374,15 +373,10 @@ context_loading:
         libraries: []
       batch/[unit]-batch:
         libraries: [libraries/[name].md]
-unit_execution:
-  spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
-  manifest_path_pattern: "[output_path]/manifest.yaml"
-  batch_assignments_pattern: "[output_path]/_batch-assignments.yaml"
-  subroutine_path: "subroutines/batch/"
-  batching:
-    units_per_agent_per_round: 5
-  allowed_prep:
-    - "prep/compute-batch-assignments"
+# Do not copy unit_execution patterns from this template. Copy a live example whose
+# patterns unit-execution-lanes.test.ts checks, matching your lane:
+#   - workspace-context lane:  arch-create-wireframe  (/.spec/workspaces/[workspace]/context/...)
+#   - [output_path] lane:      design-create-mockup   ([output_path]/manifest.yaml)
 ```
 
 5. Generate `context_loading.mode: conditional` for every library-bearing skill, with `targets.full` and one `targets.subroutines` entry per generated subroutine listing exactly the libraries that subroutine uses.

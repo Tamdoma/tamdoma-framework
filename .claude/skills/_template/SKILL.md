@@ -126,15 +126,10 @@ libraries:
 # IMPORTANT: One control plane only -- do NOT combine unit_execution with parallel_mode: internal.
 # See: /.claude/workflow/orchestrator/parallel.md#adding-batch-support-to-an-existing-skill
 #
-# unit_execution:
-#   spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
-#   manifest_path_pattern: "/.spec/[workspace]/context/[project]/manifest.yaml"
-#   batch_assignments_pattern: "/.spec/[workspace]/context/[project]/_batch-assignments.yaml"
-#   subroutine_path: "<prefix>-<verb>-batch"   # Forked batch skill workers spawn
-#   batching:
-#     units_per_agent_per_round: 8    # Units each batch worker processes
-#   allowed_prep:                     # Prep subroutines the validator will permit
-#     - "prep/compute-batch-assignments"
+# Do not copy unit_execution patterns from this template. Copy a live example whose
+# patterns unit-execution-lanes.test.ts checks, matching your lane:
+#   - workspace-context lane:  arch-create-wireframe  (/.spec/workspaces/[workspace]/context/...)
+#   - [output_path] lane:      design-create-mockup   ([output_path]/manifest.yaml)
 #
 # Batch allowed-tools rule (for batch skill frontmatter):
 #   writer and composition batch skills:   allowed-tools: [Read, Write]
@@ -255,8 +250,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 4. Extract `handoff.inputs.*` for all input paths
 5. Extract output paths:
    - `handoff.outputs.log_path` (required)
-   - `handoff.outputs.deliverable_path` (single-file output) OR
-   - `handoff.outputs.deliverable_dir` (batch/multi-file output with `work.items`)
+   - `handoff.outputs.deliverable_dir` (required; also used for single-file output)
 6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
 7. If `handoff.delta` present: apply delta scope (see `/.claude/skills/_shared/common-boilerplate.md#delta-acceptance`)
 
