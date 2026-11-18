@@ -131,6 +131,9 @@ test('consumer archive excludes every judge tree committed in the source', async
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, rel + '\n');
   }
+  // The bunfig preload must be a file that actually loads (review F2):
+  // minimal valid TypeScript, not the pathname marker the loop writes.
+  fs.writeFileSync(path.join(f.source, '.claude/hooks/tests/harness/helper.ts'), 'export {};\n');
   fs.writeFileSync(path.join(f.source, 'bunfig.toml'), '[test]\npreload = ["./.claude/hooks/tests/harness/helper.ts"]\n');
   execFileSync('git', ['add', '.'], { cwd: f.source });
   execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'judges'], { cwd: f.source });
@@ -149,6 +152,11 @@ test('consumer archive excludes every judge tree committed in the source', async
     expect(fs.existsSync(path.join(consumer.root, rel)), 'kept input missing: ' + rel).toBe(true);
   }
   expect(fs.readFileSync(path.join(consumer.root, 'bunfig.toml'), 'utf8')).toContain('preload = ["./.claude/hooks/tests/harness/helper.ts"]');
+  // The criterion's "valid bunfig test preload": a real `bun test` inside
+  // the built consumer loads the preserved preload. Run the real binary,
+  // not the fixture's PATH shim.
+  fs.writeFileSync(path.join(consumer.root, 'probe.test.ts'), 'import { test, expect } from "bun:test";\ntest("preload loads", () => expect(1).toBe(1));\n');
+  execFileSync(process.execPath, ['test', '--isolate', './probe.test.ts'], { cwd: consumer.root, env: process.env });
   consumer.dispose();
 }, 30000);
 
