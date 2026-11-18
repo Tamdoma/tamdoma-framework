@@ -121,7 +121,10 @@ export const setupNetwork = async (
       .filter((spec) => spec.deployedVersionId !== null)
       .map((spec) => ({ name: workerNameFor(spec.siteId), deployed_version_id: spec.deployedVersionId })),
   };
-  const offline = await installOfflineCloudflare(path.join(root, "offline"), world, controls);
+  // The spawned deploy binds CLAUDE_PROJECT_DIR to <root>/offline (see
+  // runNetworkDeploy), so repoRoot() = that dir and pagesWranglerRoot
+  // lands the stub at <root>/offline/.claude/tools/pages-wrangler.
+  const offline = await installOfflineCloudflare(path.join(root, "offline"), world, controls, path.join(root, "offline", ".claude", "tools", "pages-wrangler"));
 
   const distHashes = new Map<string, string>();
   const buildHashes = new Map<string, string>();
@@ -358,22 +361,26 @@ export const setupNetwork = async (
 export type RunResult = { exitCode: number; stdout: string; stderr: string };
 
 export const runNetworkDeploy = async (fixture: NetFixture, extraEnv: Record<string, string> = {}): Promise<RunResult> => {
+  const env: Record<string, string> = {
+    ...process.env,
+    // CLAUDE_PROJECT_DIR binds repoRoot() to the offline root, whose
+    // .claude/tools/pages-wrangler/node_modules/.bin/wrangler holds the
+    // fake. TAMDOMA_WRANGLER_ROOT is stripped first so the spawned run
+    // always takes the default tool-folder branch; extraEnv callers may
+    // still set PATH (a decoy dir proves the tool binary, not PATH, ran).
+    CLAUDE_PROJECT_DIR: path.join(fixture.offline.bin_dir, ".."),
+    TAMDOMA_TEST_SPEC_ROOT: fixture.specRoot,
+    CF_TEST_ACCOUNT_ID: "acc-1",
+    CF_TEST_API_TOKEN: "test-token",
+    CF_TEST_ACCOUNT_ID_B: "acc-2",
+    CF_TEST_API_TOKEN_B: "test-token-b",
+    ...extraEnv,
+  };
+  delete env["TAMDOMA_WRANGLER_ROOT"];
   const proc = Bun.spawn({
     cmd: ["bun", "--preload", fixture.offline.preload_path, RUN_NETWORK_SCRIPT, fixture.handoffPath],
     cwd: REPO_ROOT,
-    env: {
-      ...process.env,
-      // CLAUDE_PROJECT_DIR binds repoRoot() to the offline root, whose
-      // node_modules/.bin/wrangler holds the fake (the env branch wins for
-      // a non-git dir); PATH carries no wrangler bin_dir anymore.
-      CLAUDE_PROJECT_DIR: path.join(fixture.offline.bin_dir, ".."),
-      TAMDOMA_TEST_SPEC_ROOT: fixture.specRoot,
-      CF_TEST_ACCOUNT_ID: "acc-1",
-      CF_TEST_API_TOKEN: "test-token",
-      CF_TEST_ACCOUNT_ID_B: "acc-2",
-      CF_TEST_API_TOKEN_B: "test-token-b",
-      ...extraEnv,
-    },
+    env,
     stdout: "pipe",
     stderr: "pipe",
   });

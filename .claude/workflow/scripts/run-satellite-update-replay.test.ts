@@ -6,7 +6,8 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { spawnSync } from 'node:child_process';
 import * as os from 'os';
 import {
   compareCheckpoints,
@@ -432,35 +433,40 @@ describe('final receipt', () => {
 });
 
 // ---------------------------------------------------------------------------
-// project-wrangler leaf (brief criterion 4): stageLive swaps the seam stub
-// for the consumer's real pinned wrangler, probes it through the shared
+// pages-wrangler-home leaf (brief criteria 4-5): stageLive swaps the seam
+// stub for the consumer's tool-folder binary, probes it through the shared
 // resolver (never PATH), and the kill-shim swap preserves that real binary
-// across the killed deploy session.
+// across the killed deploy session. Every consumer .bin path the replay
+// touches is pagesWranglerRoot(consumerRoot)/node_modules/.bin.
 // ---------------------------------------------------------------------------
 
 import {
+  applyConsumerEnv,
   assertLiveWrangler,
   installLiveKillShim,
+  materialize,
   prepareLiveWrangler,
   restoreLiveWrangler,
 } from './run-satellite-update-replay';
 
 const KILL_SHIM_REL = '.claude/workflow/scripts/fixtures/satellite-update-replay/wrangler-kill-shim';
 const WRANGLER_VERSION_FILE = '.claude/skills/dev-cf-pages-deploy/data/wrangler-version.txt';
+const PAGES_TOOL_REL = path.join('.claude', 'tools', 'pages-wrangler');
 
 const writeWrangler = (file: string, version: string): void => {
   writeFileSync(file, '#!/usr/bin/env sh\nprintf "wrangler %s\\n" "' + version + '"\n');
   chmodSync(file, 0o755);
 };
 
-// A consumer after materialize: the seam stub sits at .bin/wrangler and the
-// real pinned binary waits at .bin/wrangler.seam-hidden.
+// A consumer after materialize: the seam stub sits at the tool folder's
+// node_modules/.bin/wrangler and the real pinned binary waits beside it at
+// wrangler.seam-hidden.
 const fakeConsumer = (name: string, opts: { version?: string; stubOnly?: boolean; none?: boolean } = {}): { root: string; binDir: string; cleanup: () => void } => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'stage-live-' + name + '-'));
   const versionFile = path.join(root, WRANGLER_VERSION_FILE);
   mkdirSync(path.dirname(versionFile), { recursive: true });
   writeFileSync(versionFile, '4.54.0\n');
-  const binDir = path.join(root, 'node_modules', '.bin');
+  const binDir = path.join(root, PAGES_TOOL_REL, 'node_modules', '.bin');
   mkdirSync(binDir, { recursive: true });
   if (opts.none !== true) {
     writeWrangler(path.join(binDir, 'wrangler'), 'stub-seam');
@@ -560,4 +566,121 @@ describe('stageLive wrangler probe (project-wrangler C4)', () => {
     rmSync(evidence, { recursive: true, force: true });
     consumer.cleanup();
   });
+});
+
+// ---------------------------------------------------------------------------
+// pages-wrangler-home criterion 5: materialize installs the consumer's tool
+// folder before the seam, so installOfflineCloudflare hides the real tool
+// binary to wrangler.seam-hidden and writes the stub in its place. A tracked
+// decoy at the consumer root node_modules/.bin/wrangler and a sentinel under
+// an inherited TAMDOMA_WRANGLER_ROOT outside the copy stay byte-identical.
+// ---------------------------------------------------------------------------
+
+const NL = String.fromCharCode(10);
+
+const writeVersionBin = (dir: string, file: string, version: string): string => {
+  writeFileSync(
+    path.join(dir, file),
+    '#!/usr/bin/env bun' + NL + 'if (process.argv.includes("--version")) { console.log("wrangler " + ' + JSON.stringify(version) + '); }' + NL,
+  );
+  return file;
+};
+
+const packSyntheticWrangler = (packDir: string, version: string): { tarball: string; bytes: Buffer } => {
+  mkdirSync(packDir, { recursive: true });
+  writeFileSync(path.join(packDir, 'package.json'), JSON.stringify({ name: 'wrangler', version, bin: { wrangler: 'bin/wrangler.js' } }) + NL);
+  writeVersionBin(path.join(packDir, 'bin'), 'wrangler.js', version);
+  const packed = spawnSync('bun', ['pm', 'pack', '--quiet'], { cwd: packDir, encoding: 'utf8' });
+  if (packed.status !== 0) throw new Error('bun pm pack failed: ' + (packed.stderr ?? '').slice(0, 500));
+  const file = readdirSync(packDir).find((name) => name.endsWith('.tgz'));
+  if (file === undefined) throw new Error('bun pm pack produced no tarball');
+  return { tarball: path.join(packDir, file), bytes: readFileSync(path.join(packDir, 'bin', 'wrangler.js')) };
+};
+
+const writeSyntheticSource = (source: string, tarball: string): void => {
+  mkdirSync(source, { recursive: true });
+  const gitIn = (args: string[]): void => {
+    const r = spawnSync('git', args, { cwd: source, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error('git ' + args.join(' ') + ' failed: ' + (r.stderr ?? '').slice(0, 500));
+  };
+  gitIn(['init', '-q', '-b', 'main']);
+  gitIn(['config', 'user.email', 'fixture@example.com']);
+  gitIn(['config', 'user.name', 'Fixture']);
+  gitIn(['config', 'commit.gpgsign', 'false']);
+  writeFileSync(path.join(source, '.gitignore'), 'node_modules/' + NL);
+  writeFileSync(path.join(source, 'package.json'), JSON.stringify({ name: 'source-framework', private: true, type: 'commonjs', engines: { bun: '>=1.3.4' }, devDependencies: { wrangler: 'file:' + tarball } }, null, 2) + NL);
+  const toolDir = path.join(source, PAGES_TOOL_REL);
+  mkdirSync(toolDir, { recursive: true });
+  writeFileSync(path.join(toolDir, 'package.json'), JSON.stringify({ private: true, devDependencies: { wrangler: 'file:' + tarball } }, null, 2) + NL);
+  const versionFile = path.join(source, WRANGLER_VERSION_FILE);
+  mkdirSync(path.dirname(versionFile), { recursive: true });
+  writeFileSync(versionFile, '4.54.0' + NL);
+  const shim = path.join(source, KILL_SHIM_REL);
+  mkdirSync(path.dirname(shim), { recursive: true });
+  writeFileSync(shim, '#!/usr/bin/env sh' + NL + '# wrangler-kill-shim test copy' + NL + 'exit 0' + NL);
+  // Both locks generate against the packed tarball so the copied consumer's
+  // frozen installs resolve file: without a registry.
+  for (const dir of [source, toolDir]) {
+    const r = spawnSync('bun', ['install'], { cwd: dir, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error('source install failed in ' + dir + ': ' + (r.stderr ?? '').slice(0, 500));
+  }
+  gitIn(['add', '-A']);
+  gitIn(['commit', '-qm', 'synthetic consumer source']);
+  gitIn(['status', '--porcelain']);
+};
+
+test('materialize installs the tool folder, the seam hides the real binary, decoy and sentinel survive', async () => {
+  const evidenceDir = mkdtempSync(path.join(os.tmpdir(), 'update-replay-materialize-'));
+  const packDir = path.join(evidenceDir, 'pack');
+  const { tarball, bytes } = packSyntheticWrangler(packDir, '4.54.0');
+  const source = path.join(evidenceDir, 'source');
+  writeSyntheticSource(source, tarball);
+  const sentinelRoot = mkdtempSync(path.join(os.tmpdir(), 'wrangler-sentinel-'));
+  mkdirSync(path.join(sentinelRoot, 'node_modules', '.bin'), { recursive: true });
+  const sentinel = path.join(sentinelRoot, 'node_modules', '.bin', 'wrangler');
+  writeFileSync(sentinel, '#!/usr/bin/env sh' + NL + '# sentinel' + NL);
+  const sentinelBytes = readFileSync(sentinel);
+  const claudeJson = path.join(evidenceDir, 'claude.json');
+
+  const previousEnv = process.env.TAMDOMA_WRANGLER_ROOT;
+  process.env.TAMDOMA_WRANGLER_ROOT = sentinelRoot;
+  try {
+    const state = await materialize(evidenceDir, { config: null, label: null, hostname: null }, { root: source, claudeJsonPath: claudeJson });
+    const consumerRoot = state.consumer.root;
+    const toolBinDir = path.join(consumerRoot, PAGES_TOOL_REL, 'node_modules', '.bin');
+    // The seam stub sits at the tool binary path; the real tool binary is
+    // hidden beside it. The site binary stays the root install's own.
+    expect(readFileSync(path.join(toolBinDir, 'wrangler'), 'utf8')).toContain('answerWrangler');
+    expect(readFileSync(path.join(toolBinDir, 'wrangler.seam-hidden'), 'utf8')).toBe(bytes.toString('utf8'));
+    expect(readFileSync(path.join(consumerRoot, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), 'utf8')).toBe(bytes.toString('utf8'));
+    expect(readFileSync(sentinel, 'utf8')).toBe(sentinelBytes.toString('utf8'));
+    // The live stage finds and probes the same tool binary back into place.
+    const liveEvidence = path.join(evidenceDir, 'live-evidence');
+    prepareLiveWrangler(consumerRoot, liveEvidence);
+    const { livePath, marker } = decoyPath(consumerRoot);
+    await assertLiveWrangler(consumerRoot, livePath);
+    expect(existsSync(marker)).toBe(false);
+    expect(readFileSync(path.join(toolBinDir, 'wrangler'), 'utf8')).toBe(bytes.toString('utf8'));
+    expect(readFileSync(path.join(consumerRoot, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), 'utf8')).toBe(bytes.toString('utf8'));
+    expect(readFileSync(sentinel, 'utf8')).toBe(sentinelBytes.toString('utf8'));
+  } finally {
+    if (previousEnv === undefined) delete process.env.TAMDOMA_WRANGLER_ROOT;
+    else process.env.TAMDOMA_WRANGLER_ROOT = previousEnv;
+    rmSync(evidenceDir, { recursive: true, force: true });
+    rmSync(sentinelRoot, { recursive: true, force: true });
+  }
+});
+
+test('applyConsumerEnv strips an inherited TAMDOMA_WRANGLER_ROOT', () => {
+  const ctx = {
+    consumer: { env: { TAMDOMA_WRANGLER_ROOT: '/sentinel-root', PATH: '/usr/bin' } },
+    seam: { bin_dir: '/seam/bin' },
+  } as unknown as Parameters<typeof applyConsumerEnv>[0];
+  const saved = { ...process.env };
+  try {
+    applyConsumerEnv(ctx);
+    expect(process.env.TAMDOMA_WRANGLER_ROOT).toBeUndefined();
+  } finally {
+    process.env = saved;
+  }
 });
