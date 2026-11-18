@@ -6,13 +6,16 @@ One leaf in framework so the storefront evidence and reject-branch tests pass un
 
 ## Forks taken
 
+- [repair-shape](forks/repair-shape.md): 1a all six ops through one viewport-first helper; 2a cascade filed as a seed (operator 2026-11-18)
+
 ## Open forks
 
-1. [repair-shape](forks/repair-shape.md): order-fix scope; cascade fix in or out
 
 ## Fog
 
 ## Off route
+
+- `createTempProjectRoot` cleanup out of order after a timeout resets process-wide env under the next case (B traced, C reproduced). Seed (repair-shape 2a).
 
 - Alias check (`verify-aliases.test.ts`) in cheap instead of core: 10 merge runs in 7 days spent about 11 min to learn of an unwired test (C). Separate seed (A,B,C,D,E).
 - `toLocal('')` records the page path as `current_src` (`site-capture.ts:373-382`). Record only (B,C,D,E).

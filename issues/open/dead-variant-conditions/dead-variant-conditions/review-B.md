@@ -70,3 +70,29 @@ The path matches `src/test-files.ts` by both its tests directory and .test.ts ba
 ## Grants and lessons
 
 The plan declares no paid or live operations. Leaf check logs and the matching issues/timings.jsonl entries contain only local checks, including worker probes. No covered launch, count line, grant overrun, abandoned capture pair, or unexplained paid activity was found. No lessons were removed, and this review holds no reusable Nit requiring a lesson entry.
+
+## Merge 2026-11-18: red verification, handed to A
+
+Attempt: `4555a2e5-2457-4bf4-a8bc-c1167c97d862`.
+Rebase target: `e092b7f3a5a28d6c0228eac6a676b3bf8b297a0e`.
+Prior reviewed base/head: `2f1ce72a0d4d544b6ef000ca03840a94aa4585e4` / `3f38e5bd8b023d31444c2c0af5bd1d71a9536728`.
+Applied and tested head: `756a31333181643e22b0c88d316c1057b8d69368`.
+Tree: `8a53af21ce9d1e05b6540b65d9b211fd43aa754c`.
+
+The command had already applied the rebase. Worktree is clean. Independently ran `git range-diff 2f1ce72a0d4d544b6ef000ca03840a94aa4585e4..3f38e5bd8b023d31444c2c0af5bd1d71a9536728 e092b7f3a5a28d6c0228eac6a676b3bf8b297a0e..756a31333181643e22b0c88d316c1057b8d69368`: all four commits are equivalent (`=`), with no changed patch or conflict resolution.
+
+The land run invoked `akrogon verify --attempt 4555a2e5-2457-4bf4-a8bc-c1167c97d862`. Receipt `927ae84d-d09f-4fc4-8251-e3e3019a8867` records setup 0 and the configured merge command **`bun run framework:verify`**, exit **1**. Read its kept output with `akrogon log /home/ivan/Work/infra/tamdoma/framework/issues/open/dead-variant-conditions/dead-variant-conditions/implementation/check-verify-1795020384769-3726075.log`. The runner completed normally, reporting 14 failed hook tests. The receipt in `issues/verify-runs.jsonl` lists every failed title. No merge gate or push was attempted by this seat.
+
+### Findings
+
+- F1: The gate-test fixtures omit the receiving subroutine manifests. Source: the normal full verification runs `deferred-gates-enable.test.ts` and `gate-route-binding-live-list.test.ts`, whose setup copies dev-build-astro's SKILL.md without its subroutines. `executeVerificationGates` obtains types through `loadDeclaredArgTypes(skillDir)`, which normally reads skill and subroutine declarations. Removing the dead skill-level project_path variant exposes the fixtures' missing declaration. Today twelve tests fail before the intended gate can run, with `GATE_INPUT_UNBOUND: gate "schema-conformance" arg 0 placeholder "project_path" is undeclared` or the equivalent lighthouse-floor diagnostic. The real receiving procedures still declare project_path. This blocks the configured merge check. Repair the fixtures at their real manifest boundary without restoring dead variants or weakening the functional gate expectations.
+- F2: The object-input debt snapshot retains a deleted declaration. Source: `validate-handoff-schema.test.ts`, test `input-manifest-vocabulary > live manifests carry no unlisted type: object inputs`. Deleting the connector's dead variants removes its skill-level gallery_presentation object declaration. The retained known-defect entry now fails the stale-entry assertion: `Stale KNOWN_OBJECT_INPUT_DEFECTS entries (remove them): dev-lens-connector:gallery_presentation`. This blocks the configured merge check and needs a cited expectation correction based on brief item 2.
+- F3: The manifest conflict lint treats independent receiver requirements as new skill-level conflicts after dead-variant deletion. Source: `validate-handoff-schema.test.ts`, `requiredOptionalConflicts` and test `input-manifest-vocabulary > live subroutine manifests carry no unlisted required-vs-optional conflicts`. Its skillRequiredKeys included dead variants, which previously exempted these fields. Deleting those branches now reports 26 entries: nine dev-build-astro entries involving component_map, offer_slug, mockup_path, and annotations_path, plus unit_spec_path on seventeen write-content unit procedures. The error begins `New subroutine-required keys the owning skill marks optional: dev-build-astro/phases/component-build:component_map`. The documented receiving-procedure contract permits procedure-specific required inputs. A must reconcile this lint/expectation with that contract and brief items 1 and 3, preserving the actual receiver requirements and the deletion. The full failing list is in the kept log at lines 9654–9680. This blocks the configured merge check.
+
+### Disposition
+
+These failures have direct causes in the leaf's deletions, so they do not qualify for the unrelated-red retry or known-red procedure. A second full verification would repeat the same manifest/fixture problems without a repair. No code, test, expectation, or locked decision was changed by B.
+
+Handed to A: F1–F3, together with the red merge receipt. Test expectation corrections belong to A under the merge skill's repair exceptions. The narrow reproducing command is `bun test --isolate ./.claude/hooks/tests/validate-handoff-schema.test.ts ./.claude/hooks/tests/deferred-gates-enable.test.ts ./.claude/hooks/tests/gate-route-binding-live-list.test.ts`, run through `akrogon run-check`; A must retain its rejected-head red evidence and repaired-head green evidence in implementation/report.md. This is a reproduction target, not a replacement for the configured full merge check or the planned criterion proofs.
+
+Requested phase result: `check.fix` under this attempt. No covered operation or paid/live launch occurred in this merge pass.

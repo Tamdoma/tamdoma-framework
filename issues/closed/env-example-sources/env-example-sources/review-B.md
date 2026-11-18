@@ -38,3 +38,18 @@ Test-Change: .claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts pl
 ```
 
 Both changed old test files match `src/test-files.ts`. D1 traces to brief item 1 and design P1, which require deleting the obsolete template pin test. D3 traces to the same brief item and design P1, which require retaining the behavioral assertions and deleting the hint-sentence assertions. Both sources justify the exact removals. No other old test file changed.
+
+## Merge attempt 999c3b4b-4bc0-4426-8de8-7c16672bb560 — 2026-11-18
+
+Applied rebase target: `1e182f02d26193f653485106a29599e809a1c9fb`.
+Prior reviewed head: `177f9083f78795666c6df43a4043c01955a310c8`.
+Rebased/tested head: `7b8cfcd573547398fd4935d018cfd1f09be89752`.
+Worktree is clean. `git range-diff 4f9efde11dbed9bbbf4b7817dc2b26ca5a1564dd..177f9083f78795666c6df43a4043c01955a310c8 1e182f02d26193f653485106a29599e809a1c9fb..7b8cfcd573547398fd4935d018cfd1f09be89752` shows both commits unchanged (`=`), now `470cad4dae` and `7b8cfcd573`.
+
+The command-owned `akrogon verify --attempt 999c3b4b-4bc0-4426-8de8-7c16672bb560` produced red run `0ffd6531-14fb-4850-873c-cc4d6ebfa613`. Its receipt records setup 0 and command `bun run framework:verify` exit 1. Read `implementation/check-verify-1795018203015-2644112.log` through `akrogon log`.
+
+Only failing title: `reject 0.4.0 branch (criteria 3-5) > a crafted intent plus first-site-discarded plus deleted-envelope state reruns without the evidence check and discards only the second site` in `.claude/skills/admin-satellite-discard/test/reject-branch.test.ts`. Output says `this test timed out after 5000ms` at 5171.35ms, followed by its child returning -1 against expected 0 at line 177. The runner completed with its own failing verdict. The leaf changes only the EmDash name/index/hint and example documentation; no discard implementation, test, helper or runner changed. There is no plausible causal path from this diff to that timeout. Disposition pending the required one retry on the unchanged head, using `akrogon verify --attempt 999c3b4b-4bc0-4426-8de8-7c16672bb560`.
+
+Retry disposition: **inconsistent**. The exact retry command above completed green on unchanged head `7b8cfcd573547398fd4935d018cfd1f09be89752`, run `ab0178f3-1284-4f47-8de6-c2fb5cd9e23e`. Receipt: setup 0, `bun run framework:verify` exit 0, `verify verify: 0 implementation/check-verify-1795018953465-2985552.log`. Read that log through `akrogon log`; the formerly timed-out case passes in 380.03ms. Both original and retry logs are retained. No code change, known-red exemption or base-red filing was needed. Proceeding to `merged --check` under this attempt.
+
+`akrogon phase env-example-sources merged --slot B --check --attempt 999c3b4b-4bc0-4426-8de8-7c16672bb560` returned `ok`. Read the standalone completion owner's `ISSUE.md` and sole leaf `brief.md` before the final merge call.

@@ -1,5 +1,5 @@
 slug: env-example-sources
-phase: merge
+phase: merged
 created: 2026-11-18
 repo: framework
 blocked-by: []
@@ -21,7 +21,6 @@ done: []
 fix_rounds: 0
 verdict: {}
 tab: akff6c535c16d96fb793e4b537724d76
-worktree: /home/ivan/.akrogon/worktrees/framework/env-example-sources
 env_names: []
 env_generation: 0
 pane: {}

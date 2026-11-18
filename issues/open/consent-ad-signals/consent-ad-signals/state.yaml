@@ -1,7 +1,157 @@
 slug: consent-ad-signals
-phase: plan.synthesis
-created: '2026-11-18'
+phase: implement
+created: 2026-11-18
 repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#648"
+busy_since:
+  A: 2026-11-18T16:48:43.788Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak12530e782fe5e3d6c3dcdd6334d0c8
+worktree: /home/ivan/.akrogon/worktrees/framework/consent-ad-signals
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t293
+prompted:
+  A:
+    turn: 1
+    address: t293
+prompted_at: {}
+delivery_error: {}
+frozen:
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/advertising-on-mode-none-invalid/expected.json: 3960587b2983c0dd353fe2de2302aaeae14e4a5f
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/advertising-on-mode-none-invalid/record.yaml: a2ed939935f6e77a19e2432dc9b8f91a93cbabd6
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/advertising-on-mode-none-invalid/requirements.json: 04b55ff278a0a2cabad5f0f3a33d879e783493e4
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/overlay-ad-signals-conflict/expected.json: 6c0213762fcc4c1c44a2f372663ffc6fba7602fa
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/overlay-ad-signals-conflict/record.yaml: a2ed939935f6e77a19e2432dc9b8f91a93cbabd6
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/overlay-ad-signals-conflict/requirements.json: 3d5567d5b7c8cdd6cde99f1380626731498ba6d0
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/overlay-conflict-record-wins/expected.json: 3ca4ee395a63f5d7501fbca7511ea315257912c2
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/overlay-false-kept/expected.json: 6a38b07b8c2db3ecde11a542b382397de0b2d6e0
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-advertising-absent/expected.json: dc2421a33df72a3ee386895faa367e4072fb930e
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-advertising-absent/record.yaml: 78ea3912f9b77453796f2a3064ee5e0552151f3b
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-advertising-invalid/expected.json: af82590c05ec4c957e789ef92b75a75760a22e78
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-advertising-invalid/record.yaml: ae9dcbfa65a6e803bdb2055c166e701b34dd84c1
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-advertising-off/expected.json: dc2421a33df72a3ee386895faa367e4072fb930e
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-advertising-off/record.yaml: e33060d84b75c0dbdb1cb5572891f41a2993e5bf
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-advertising-on/expected.json: 38e8a5f06111f6903999b9861a119aa2ed10011e
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-advertising-on/record.yaml: a2ed939935f6e77a19e2432dc9b8f91a93cbabd6
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-clarity-off-credentials/expected.json: 15126ae68e763ec556b340eaa6a3f2cd958428ed
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-clarity-on-us/expected.json: 2566f0a871652ad1e9363d04da0fd15ddeae0d96
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-eu-opt-in/expected.json: 0edc9be6cc65d839a48c3f6691f5503dc94fc94d
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-global-empty-regions/expected.json: 9119704c8fbf388a5ad785e56b5402b07e5628df
+  .claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-us-opt-out/expected.json: 863da249b2cd0845c122389086de1271425d8cb9
+  .claude/skills/arch-create-analytics-config/test/run-fixtures.ts: d5d7820360e148731130f8940510da32d1b1bfe0
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/mode-none-ad-signals-fail/.build-published.json: 6e92341013a08998a7fe6416fa7377113c2aa1ae
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/mode-none-ad-signals-fail/analytics-config.yaml: c9858f966d105551468d165480f9191d0d284494
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/mode-none-ad-signals-fail/dist/.build-origin.json: a79d7e7872334186f808f307fb78b9b05fb86115
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/mode-none-ad-signals-fail/dist/index.html: 10989f7c79ec0defefccc6be6b12d105c594133e
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-cosmetic-marker-fail/.build-published.json: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-cosmetic-marker-fail/analytics-config.yaml: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-cosmetic-marker-fail/dist/.build-origin.json: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-cosmetic-marker-fail/dist/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-expression-listener-fail/.build-published.json: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-expression-listener-fail/analytics-config.yaml: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-expression-listener-fail/dist/.build-origin.json: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-expression-listener-fail/dist/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-no-storage-key-fail/.build-published.json: dcb5e01d5b6e21951b04f4f799deba83b59f808c
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-no-storage-key-fail/analytics-config.yaml: 548efdaa0c6abf573c8a8ec5b3d0578a7580dbe0
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-no-storage-key-fail/dist/.build-origin.json: 98549c029c2e1281494351a7375c9ebbf56a6e3b
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-no-storage-key-fail/dist/index.html: 303094598e5c1d03f6486f01e74a6d788d1e3012
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-reject-only-fail/.build-published.json: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-reject-only-fail/analytics-config.yaml: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-reject-only-fail/dist/.build-origin.json: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-reject-only-fail/dist/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-shared-helper-pass/.build-published.json: 94619d166fccf0beda89b6b85d4b07550b93c5d0
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-shared-helper-pass/analytics-config.yaml: 548efdaa0c6abf573c8a8ec5b3d0578a7580dbe0
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-shared-helper-pass/dist/.build-origin.json: 8f4d2ff334af109ac269eeb33f2d4ab7207414f1
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/simple_banner-shared-helper-pass/dist/index.html: 081ebf4a2cb7a90dcbd395a95328c4d52a7ce2a9
+  .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js: faddfbafadeb61f1f773d50cbffa30abb7662b49
+  .claude/skills/dev-build-astro/test/consent-ad-signals.test.ts: 81e2333cb8e17ee1642688913d55da67e97fccff
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-fail/.build-published.json: b1f8ff40a283e29549dc65e300d849700002bd17
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-fail/analytics-config.yaml: ea017b1531808a212ab38e401e3768f9ebf879f6
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-fail/dist/.build-origin.json: e74613a5fd394b9b07da6c081509a17de3585df1
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-fail/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-fail/dist/index.html: ff24adeb856c8c054d2c93fc40db647461e4767e
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-fail/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-pass/.build-published.json: 610dcdd01d8debdd2383b363ca10480c541854db
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-pass/analytics-config.yaml: ea017b1531808a212ab38e401e3768f9ebf879f6
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-pass/dist/.build-origin.json: 0b1feb9e30c5198db86bf65bf24214f763527601
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-pass/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-pass/dist/index.html: 76d9835b7b788c24671b787c1f1f02d031248d17
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-pass/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-fail/.build-published.json: d4bab06ec119665c3fceebec9d3db60cb55b39bb
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-fail/analytics-config.yaml: ea017b1531808a212ab38e401e3768f9ebf879f6
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-fail/dist/.build-origin.json: d47562dd6034d0dd3116a500626c3803eda62667
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-fail/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-fail/dist/index.html: 142a9f65a4075ac7d87971a8f929c96cccfd9991
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-fail/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-pass/.build-published.json: f8850b1cce142480eff320d0e1e3d855434b1dc1
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-pass/analytics-config.yaml: ea017b1531808a212ab38e401e3768f9ebf879f6
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-pass/dist/.build-origin.json: 66d02d38962ba5aa6a28f8e409691e93f654dddb
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-pass/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-pass/dist/index.html: 1982099f66782484a9f77cbce93eeb2046a7083d
+  .claude/skills/dev-build-astro/test/consent-ad-signals/accept-scope-pass/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-fail/.build-published.json: 37a337d05aa9e21a49998648ad7f22a45c2033e2
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-fail/analytics-config.yaml: 8e21415cf9ea0b0f0356a786c8ee80ee7829b6eb
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-fail/dist/.build-origin.json: 51509e275b53f6560e4d766475a6f7a3f70b0b3a
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-fail/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-fail/dist/index.html: 5772c46beecb02f4d8598f766f1bd2009b55d2c1
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-fail/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-pass/.build-published.json: d81334162a8dbc92744122b189b4179bfdc177a7
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-pass/analytics-config.yaml: 92356a3c01783b779dde1c1b10c9af34d53d417f
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-pass/dist/.build-origin.json: 053188b81bd041eced9310408f00cc6a993e984d
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-pass/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-pass/dist/index.html: 5414bf41b70f5f7d1f086940b30268654f073c78
+  .claude/skills/dev-build-astro/test/consent-ad-signals/adsoff-pass/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-fail/.build-published.json: 1c9dd632ec0861a7d7e5a487364a5405409ff973
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-fail/analytics-config.yaml: ea017b1531808a212ab38e401e3768f9ebf879f6
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-fail/dist/.build-origin.json: 5373f443ab840333db094b4bfa0897b44d1087cf
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-fail/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-fail/dist/index.html: a4f3d36ca8a7401cfe2a917dd8871759b92c5bed
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-fail/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-pass/.build-published.json: c3a8f2f38a1a5c9cd5269e5dc0dc10c95a7da246
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-pass/analytics-config.yaml: ea017b1531808a212ab38e401e3768f9ebf879f6
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-pass/dist/.build-origin.json: c7308ec394534e1c8408db8d60b334a1d148804b
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-pass/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-pass/dist/index.html: c52dcdf04fea51c6f16aa0942650ca83bda23522
+  .claude/skills/dev-build-astro/test/consent-ad-signals/legacy-pass/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-fail/.build-published.json: cbe208c932a367413f2c237080646ec2e0f483cb
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-fail/analytics-config.yaml: ea017b1531808a212ab38e401e3768f9ebf879f6
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-fail/dist/.build-origin.json: be372558c74d11e40b3f4bc059ed752f77142f0a
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-fail/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-fail/dist/index.html: f6e3274180f434eda4a6d6d99764eabc2245b44c
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-fail/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-pass/.build-published.json: 195ec68fec061b4022d2ad2dabadcb5649805c93
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-pass/analytics-config.yaml: ea017b1531808a212ab38e401e3768f9ebf879f6
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-pass/dist/.build-origin.json: 45baecdc5ff379e99a597d6b2db7c462d1ed12dd
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-pass/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-pass/dist/index.html: fc5b7bc7053cc3151c12d5649a1c8f9b08db6264
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-expand-pass/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-fail/.build-published.json: 1c05542c3f9cf017a5471cad2b0f323319df2780
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-fail/analytics-config.yaml: ea017b1531808a212ab38e401e3768f9ebf879f6
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-fail/dist/.build-origin.json: f15a3db17c66957fa3b16c53414afb38965e46bf
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-fail/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-fail/dist/index.html: 886c798eae6e2aae373c2c04f7e6842788538028
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-fail/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-pass/.build-published.json: 86f361fb9e9e4a6b37e543ed322e116441610af2
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-pass/analytics-config.yaml: ea017b1531808a212ab38e401e3768f9ebf879f6
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-pass/dist/.build-origin.json: e8c96001e1be58048040f31343cf2719a32da342
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-pass/dist/gtag/js: 24c5d7763bec40cdf52202bb09b92ec2804641c0
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-pass/dist/index.html: a009a923f58af14ac32284e818c668fe8079b262
+  .claude/skills/dev-build-astro/test/consent-ad-signals/reject-pass/src/data/analytics.public.json: d6473767d4b846e4e2971d181b431fa1b8a4d725
+frozen_cited: []

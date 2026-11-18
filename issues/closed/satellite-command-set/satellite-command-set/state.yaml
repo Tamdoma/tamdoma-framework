@@ -1,5 +1,5 @@
 slug: satellite-command-set
-phase: merge
+phase: merged
 created: 2026-11-18
 repo: framework
 blocked-by: []
@@ -18,7 +18,6 @@ done: []
 fix_rounds: 0
 verdict: {}
 tab: ak2448e8a00bb41317219d0b1e6877c3
-worktree: /home/ivan/.akrogon/worktrees/framework/satellite-command-set
 env_names: []
 env_generation: 0
 pane: {}
@@ -29,9 +28,19 @@ seat:
   B:
     session: infra
     address: t28k
-prompted: {}
+prompted:
+  B:
+    turn: 1
+    address: t28k
 prompted_at: {}
 delivery_error: {}
 merge_stamp: 2026-11-18T13:20:27.191Z
+broadcast:
+  kind: issue
+  name: satellite-command-set
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-command-set
+  pushed: e092b7f3a5a28d6c0228eac6a676b3bf8b297a0e
+  sources:
+    - "Tamdoma/tamdoma-framework#664"
 frozen: {}
 frozen_cited: []

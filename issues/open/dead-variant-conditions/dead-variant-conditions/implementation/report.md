@@ -42,3 +42,19 @@ No key from a deleted variant was added to any receiver (D4). `context_loading.t
 - The two `content_path` `PRODUCER_PHASE_MISSING` operator findings on `landing-pages/advertising-landing-page` are documented out-of-chart gaps (`EXCLUDED_WALK_GAPS`); they persist by design, not this leaf's repair.
 - The binding-scan diff is keyed `blueprint|phase|route|key|class/code|producer`; a same-key class/finding swap would show as −1/+1 pairs, none occurred.
 - Unverified criteria: none. Wall time: all commands seconds; no slow/live run.
+
+## check.fix 2026-11-18 (red merge attempt 4555a2e5-2457-4bf4-a8bc-c1167c97d862)
+
+- Rejected run: base/rebase target `e092b7f3a5`, tested head `756a3133`, command `bun run framework:verify` exit 1 (14 failures; kept log `check-verify-1795020384769-3726075.log`, receipt `927ae84d`).
+- Prior reviewed base/head: `2f1ce72a0d` / `3f38e5bd8b`; handed-off base/head: `e092b7f3a5` / `756a3133` (command-applied rebase, all 4 commits equivalent).
+- Reproducing command (B's narrow command): `bun test --isolate ./.claude/hooks/tests/validate-handoff-schema.test.ts ./.claude/hooks/tests/deferred-gates-enable.test.ts ./.claude/hooks/tests/gate-route-binding-live-list.test.ts`.
+  - Red on rejected head `756a3133`: `check checkfix-repro-red: 1` — 14 fail (12 GATE_INPUT_UNBOUND `project_path`, 1 stale `dev-lens-connector:gallery_presentation` debt entry, 1 unlisted required-vs-optional conflict list).
+  - Green on repaired head: `check checkfix-repro-green: 0` — 330 pass 0 fail.
+- Repairs (one commit each, `Test-Change:` trailers cite the finding):
+  - F1 `06070be4a`: deferred-gates-enable fixture symlinks `subroutines/` so `loadDeclaredArgTypes` reads the real receiving manifests (`project_path` lives in `subroutines/phases/build-verify.md` since the skill-level dead variant deletion).
+  - F1 `535fa1cd`: same symlink in gate-route-binding-live-list fixture.
+  - F2/F3 `f791979bf`: removed stale `dev-lens-connector:gallery_presentation` object-debt entry; catalogued 26 `subroutine-required ↔ skill-optional` debt entries the dead variants previously absorbed as skill-required (9 dev-build-astro, 17 write-content).
+- Post-repair refresh: fetch showed branch already on `origin/main` `e092b7f3a5`; repaired head `f791979bf8`.
+- Criterion proofs rerun on `f791979bf8` (registry/test-file inputs changed by base): `check c1-when-grep: 0`, `check test-dead-variants-green: 0`, `check binding-scan-head: 0` — same exact 8 removals vs base, `check manifest-validity: 0`, `check skills-scan: 0`, `check bindings-test-full: 0` (26 pass).
+- `akrogon verify` on `f791979bf8`: green.
+- Changed files beyond original diff: the three test files above, each for the cited finding; no product code, plan, brief or design changed.

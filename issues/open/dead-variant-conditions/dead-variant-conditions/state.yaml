@@ -1,11 +1,12 @@
 slug: dead-variant-conditions
-phase: merge
+phase: check.review
 created: 2026-11-18
 repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#666"
-busy_since: {}
+busy_since:
+  B: 2026-11-18T16:53:12.246Z
 busy_notified: {}
 blocked_notified: {}
 attempts:
@@ -15,7 +16,7 @@ lost:
   A: 0
   B: 0
 done: []
-fix_rounds: 0
+fix_rounds: 1
 verdict: {}
 tab: aka92d8c0feb6e527c47ce09f57972e5
 worktree: /home/ivan/.akrogon/worktrees/framework/dead-variant-conditions
@@ -29,7 +30,10 @@ seat:
   B:
     session: infra
     address: t28q
-prompted: {}
+prompted:
+  B:
+    turn: 2
+    address: t28q
 prompted_at: {}
 delivery_error: {}
 merge_stamp: 2026-11-18T13:44:14.136Z
