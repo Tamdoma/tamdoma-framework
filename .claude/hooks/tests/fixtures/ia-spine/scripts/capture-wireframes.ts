@@ -115,9 +115,6 @@ const WF_PARENT: Pin = { model: 'claude-opus-5-5', effort: 'medium' };
 // [we-c3]: dummy credentials, so a content-parsing task with no saved response fails instead of spending.
 const DUMMY_CREDENTIALS: Record<string, string> = { DATAFORSEO_LOGIN: 'replay', DATAFORSEO_PASSWORD: 'replay' };
 
-// The consumer never holds the recordings or the test replaying them (lesson 206).
-const STRIP_RELS: readonly string[] = ['.claude/hooks/tests/fixtures/ia-spine', '.claude/hooks/tests/ia-spine.test.ts'];
-
 const evidenceRel = (name: CaseName): string => DELIVERABLES_REL + '/architecture/evidence/' + name;
 const wireframesRel = (name: CaseName): string => DELIVERABLES_REL + '/architecture/wireframes/' + name;
 const specsRel = (name: CaseName): string => WS_REL + '/context/architecture/' + name + '/unit-specs';
@@ -433,7 +430,6 @@ function writeRecording(run: Run): void {
 
 async function capture(run: Run): Promise<void> {
   const root = run.consumer.root;
-  for (const rel of STRIP_RELS) fs.rmSync(path.join(root, rel), { recursive: true, force: true });
   // The resolver refuses an overlay output_path missing on disk.
   for (const rel of [wireframesRel(run.name), evidenceRel(run.name)]) fs.mkdirSync(path.join(root, rel), { recursive: true });
   if (run.name === 'buffalo') fs.cpSync(WF_INPUTS, path.join(run.runDir, 'inputs'), { recursive: true });

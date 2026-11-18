@@ -45,7 +45,6 @@ import {
   PARENT,
   record,
   recordSession,
-  REPLAY_TEST_RELS,
   restore,
   ROOT,
   runSession,
@@ -110,7 +109,6 @@ async function prepareConsumer(dir: string): Promise<ReplayConsumer> {
   const consumer: ReplayConsumer = await createReplayConsumer(dir);
   mergeAvailableModels(consumer.root);
   applySessionEnv(consumer);
-  for (const rel of REPLAY_TEST_RELS) fs.rmSync(path.join(consumer.root, rel), { recursive: true, force: true });
   return consumer;
 }
 

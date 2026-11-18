@@ -72,15 +72,6 @@ const HANDOFF_REL = WS_REL + '/orchestrator/handoffs/spine-compositions-finalize
 const DELIV = WS_REL + '/deliverables';
 const OUT_DIR_REL = DELIV + '/design/compositions/' + PROJECT;
 
-// The consumer's fixture tree is removed so the session's tool surface stays
-// on the staged .spec inputs; staged copies come from this tree's committed
-// recordings, never from inside the consumer's fixture dir.
-const STRIP_RELS: readonly string[] = [
-  '.claude/hooks/tests/fixtures/composition-spine',
-  '.claude/hooks/tests/composition-spine.test.ts',
-  '.claude/hooks/tests/receiving-contract-draft.test.ts',
-];
-
 interface JsonObject {
   [key: string]: unknown;
 }
@@ -163,7 +154,6 @@ function stageSpec(): StageSpec {
 }
 
 function seedConsumer(consumer: string): void {
-  for (const rel of STRIP_RELS) fs.rmSync(path.join(consumer, rel), { recursive: true, force: true });
   writeSpecRoots(consumer, TARGET);
 }
 

@@ -83,18 +83,6 @@ const STRIPPED_ENV: readonly string[] = [
   'CLAUDE_PROJECT_DIR',
   'TAMDOMA_TEST_SPEC_ROOT',
 ];
-// A capture child that greps the consumer would read the replay tests.
-const REPLAY_TEST_RELS: readonly string[] = [
-  '.claude/hooks/tests/client-voice-spine.test.ts',
-  '.claude/hooks/tests/website-writer-voice.test.ts',
-  '.claude/hooks/tests/website-writer-context.test.ts',
-  '.claude/hooks/tests/research-voc-context.test.ts',
-  '.claude/hooks/tests/voc-research-check.test.ts',
-  '.claude/hooks/tests/landing-writer-voice.test.ts',
-  '.claude/hooks/tests/landing-writer-context.test.ts',
-  '.claude/hooks/tests/fixtures/client-voice-spine',
-];
-
 const SKILL = 'write-research-voc';
 const PHASE = 'info-gathering-research';
 const BLUEPRINT = 'local-business-website';
@@ -255,7 +243,6 @@ function writeWorkspaceState(consumer: string): void {
 }
 
 function seedConsumer(consumer: string): void {
-  for (const rel of REPLAY_TEST_RELS) fs.rmSync(path.join(consumer, rel), { recursive: true, force: true });
   const stateHead = { _schema_version: '"1.0.0"', _created_with: '"capture-research"', last_updated: '"' + new Date().toISOString() + '"' };
   writeText(path.join(consumer, '.spec/config.md'), frontmatterFile({ ...stateHead, mode: 'blueprint', blueprint: BLUEPRINT }, 'Project Config'));
   writeText(path.join(consumer, '.spec/orchestrator/state.md'), frontmatterFile({ ...stateHead, workspace: WORKSPACE }, 'Orchestrator State'));

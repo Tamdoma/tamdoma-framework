@@ -7,8 +7,8 @@
  * The generic capture machinery (spec roots, workspace state, handoff
  * validation, session lease, recording copies, resolver-draft stage capture)
  * lives in .claude/workflow/scripts/lib/phase-capture.ts and is re-exported
- * below; what stays here is driver-specific (driver name prefix, replay-test
- * strip list, session spec wrapper, recording writer, cleanup).
+ * below; what stays here is driver-specific (driver name prefix, session spec
+ * wrapper, recording writer, cleanup).
  */
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -46,7 +46,7 @@ export * from '../../../../../workflow/scripts/lib/phase-capture';
 export type WorkspaceTarget = CaptureTarget;
 
 export const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-export const LANDING_FIXTURE_SOURCE: string = '/home/ivan/Work/infra/tamdoma/framework/issues/chart/client-voice-writing/fixtures/landing';
+export const LANDING_FIXTURE_SOURCE: string = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'client-voice-spine', 'landing-inputs');
 const CAPTURE_NAME: string = path.basename(Bun.main, '.ts');
 
 const ALLOWED_MODELS: readonly string[] = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'];
@@ -57,21 +57,6 @@ const STRIPPED_ENV: readonly string[] = [
   'CLAUDE_PROJECT_DIR',
   'TAMDOMA_TEST_SPEC_ROOT',
 ];
-// A capture child that greps the consumer would read the replay tests.
-export const REPLAY_TEST_RELS: readonly string[] = [
-  '.claude/hooks/tests/client-voice-spine.test.ts',
-  '.claude/hooks/tests/website-writer-voice.test.ts',
-  '.claude/hooks/tests/website-writer-context.test.ts',
-  '.claude/hooks/tests/website-rewrite.test.ts',
-  '.claude/hooks/tests/research-voc-context.test.ts',
-  '.claude/hooks/tests/voc-research-check.test.ts',
-  '.claude/hooks/tests/landing-writer-voice.test.ts',
-  '.claude/hooks/tests/landing-writer-context.test.ts',
-  '.claude/hooks/tests/capture-ecommerce.test.ts',
-  '.claude/hooks/tests/capture-purchase-facts.test.ts',
-  '.claude/hooks/tests/fixtures/client-voice-spine',
-];
-
 // Driver-name-prefixed fail/log keep their per-driver prefix; the moved
 // helpers above log under [phase-capture].
 export class CaptureError extends Error {

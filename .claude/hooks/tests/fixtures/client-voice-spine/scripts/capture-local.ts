@@ -49,7 +49,6 @@ import {
   PARENT,
   record,
   recordSession,
-  REPLAY_TEST_RELS,
   ROOT,
   runSession,
   spawnBun,
@@ -105,15 +104,6 @@ const LOCAL_INPUTS_REL = '.temp/local-inputs';
 const SAB_INPUTS_REL = '.temp/sab-inputs';
 const BEFORE_RECORD_REL = '.temp/review-website.before.json';
 const REWRITE_PAGE = 'sports-injury';
-
-// A capture child that greps the consumer would read the replay tests.
-const LOCAL_TEST_RELS: readonly string[] = [
-  ...REPLAY_TEST_RELS,
-  '.claude/hooks/tests/local-facts-check.test.ts',
-  '.claude/hooks/tests/area-facts-allocation.test.ts',
-  '.claude/hooks/tests/research-route.test.ts',
-  '.claude/hooks/tests/local-area-facts.test.ts',
-];
 
 /** FIXTURE owner claim seeded into the Chatham geo-areas row: a wrong borough incorporation year. */
 export const CONFLICT_PLACE = 'Chatham';
@@ -235,7 +225,6 @@ function stepOf(label: string): number {
 // ---------------------------------------------------------------------------
 
 function seedBusiness(root: string): void {
-  for (const rel of LOCAL_TEST_RELS) fs.rmSync(path.join(root, rel), { recursive: true, force: true });
   mergeAvailableModels(root);
   fs.cpSync(path.join(WEBSITE, 'business'), path.join(root, BUSINESS_REL), { recursive: true });
   writeSpecRoots(root, TARGET);

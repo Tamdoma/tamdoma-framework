@@ -97,14 +97,6 @@ const VOCAB_REL = OUT_DIR_REL + '/_vocabulary-manifest.json';
 const COMPOSE_OBJECTIVE_REL = '.temp/phase-capture/compose-objective.md';
 const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
 
-// The consumer's fixture tree and its test are removed so the session's tool
-// surface stays on the staged .spec inputs; staged copies come from this
-// tree's committed recordings.
-const STRIP_RELS: readonly string[] = [
-  '.claude/hooks/tests/fixtures/composition-spine',
-  '.claude/hooks/tests/composition-spine.test.ts',
-];
-
 const REQUIRED_NOTES: readonly string[] = [
   'Assignment check passed: YES',
   'All candidate bindings pass: YES',
@@ -186,7 +178,6 @@ function finalizeSpec(): StageSpec {
 }
 
 function seedConsumer(consumer: string): void {
-  for (const rel of STRIP_RELS) fs.rmSync(path.join(consumer, rel), { recursive: true, force: true });
   writeSpecRoots(consumer, TARGET);
   // The resolver's overlay path check requires output_path to exist before the
   // draft runs (finalize declares it as a phase input).

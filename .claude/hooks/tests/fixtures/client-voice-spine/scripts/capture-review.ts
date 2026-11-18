@@ -88,7 +88,6 @@ import {
   readTree,
   record,
   recordSession,
-  REPLAY_TEST_RELS,
   restore,
   ROOT,
   runBun,
@@ -474,7 +473,6 @@ async function prepareConsumer(dir: string, pin: Pin | null): Promise<ReplayCons
   const consumer: ReplayConsumer = await createReplayConsumer(dir);
   mergeAvailableModels(consumer.root);
   applySessionEnv(consumer);
-  for (const rel of REPLAY_TEST_RELS) fs.rmSync(path.join(consumer.root, rel), { recursive: true, force: true });
   if (pin !== null) {
     const skillFile: string = path.join(consumer.root, '.claude/skills', REVIEW_SKILL, 'SKILL.md');
     const text: string = fs.readFileSync(skillFile, 'utf8');

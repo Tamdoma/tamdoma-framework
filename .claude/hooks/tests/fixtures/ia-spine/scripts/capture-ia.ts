@@ -109,14 +109,6 @@ const PLAN_FILES: readonly string[] = ['navigation.md', 'page-plan.yaml', 'compe
 // keyword-intent.test.ts and [ia-c6] read the launch command: the parent runs Opus at medium.
 const IA_PARENT: Pin = { model: 'claude-opus-5-5', effort: 'medium' };
 
-// The consumer never holds the recordings or the tests replaying them (lesson 206).
-const STRIP_RELS: readonly string[] = [
-  '.claude/hooks/tests/fixtures/ia-spine',
-  '.claude/hooks/tests/fixtures/keyword-intent',
-  '.claude/hooks/tests/ia-spine.test.ts',
-  '.claude/hooks/tests/keyword-intent.test.ts',
-];
-
 const readCase = (name: ReadCase, blueprint: string, kind: string): CaseInputs => ({
   blueprint,
   kind,
@@ -383,7 +375,6 @@ function writeKeywordIntent(consumer: ReplayConsumer, runDir: string, job: Job, 
 }
 
 async function capture(consumer: ReplayConsumer, runDir: string, job: Job, deps: CaptureStageDeps): Promise<void> {
-  for (const rel of STRIP_RELS) fs.rmSync(path.join(consumer.root, rel), { recursive: true, force: true });
   fs.rmSync(runDir, { recursive: true, force: true });
   const iaCase: IaCase = job.kind === 'case' ? job.name : 'ecommerce';
   const spec = job.kind === 'audit' ? auditSpec(job.name) : iaSpec(iaCase, jobLabel(job));
