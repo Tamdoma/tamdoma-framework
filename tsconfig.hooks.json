@@ -1,9 +1,12 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2023"],
-    "module": "es2022",
-    "moduleResolution": "node",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "types": ["bun"],
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "paths": {
@@ -17,6 +20,11 @@
   ],
   "exclude": [
     "node_modules",
-    ".claude/**/tests/**"
+    ".claude/hooks/tests/fixtures/browser-policy/**",
+    ".claude/hooks/tests/fixtures/composition-spine/stage11-site/**",
+    ".claude/hooks/tests/fixtures/internal-gate-function/recordings/**",
+    ".claude/hooks/tests/fixtures/reader-consistency/project/**",
+    ".claude/hooks/tests/fixtures/schema-spine/fixture-site/**",
+    ".claude/hooks/tests/fixtures/schema-spine/recordings/**"
   ]
 }

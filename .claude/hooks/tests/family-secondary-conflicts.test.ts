@@ -13,7 +13,7 @@ for (const unit of ['about', 'plumbing-repair']) {
     try {
       const secondary: string = join(dir, 'secondary.txt');
       writeFileSync(secondary, 'privacy\n' + unit + '\n');
-      const proc: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([
+      const proc = Bun.spawnSync([
         'bun', resolver, 'check', '--compositions', join(happy, 'compositions'),
         '--writer-manifest', join(happy, 'writer-manifest.yaml'), '--secondary', secondary,
       ], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });

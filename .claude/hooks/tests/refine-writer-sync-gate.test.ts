@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeEach, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { blueprintPhaseIndex } from './harness/state-fixtures';
+import type { EnforcementContext, NormalizedInvocation } from '../types';
 
 const sourceRoot = resolve(__dirname, '../../..');
 const nodeModulesRoot = dirname(dirname(require.resolve('js-yaml/package.json')));
@@ -23,9 +24,25 @@ function writeLandingState(): void {
   require('../infrastructure/paths').resetWorkspaceCache();
 }
 
-function spawn(handoff: Record<string, unknown>): string[] {
-  const result = checkpointGateRule.run({ tool: 'Skill', skillName: handoff.skill, handoff } as never, { phase: 'pre' } as never);
-  return result.blocks.map((block) => block.code);
+async function spawn(handoff: Record<string, unknown>): Promise<string[]> {
+  const invocation: NormalizedInvocation = {
+    tool: 'Skill',
+    skillName: typeof handoff.skill === 'string' ? handoff.skill : null,
+    skillNameFromText: null,
+    subagentType: null,
+    taskPrompt: null,
+    handoffPath: null,
+    handoff: { id: 'sync-gate-test', skill: '', inputs: {}, outputs: { log_path: 'test.log' }, ...handoff },
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    command: null,
+    raw: {},
+  };
+  const ctx: EnforcementContext = { phase: 'pre', sessionId: null };
+  const result = await checkpointGateRule.run(invocation, ctx);
+  return (result?.blocks ?? []).map((block) => block.code);
 }
 
 beforeEach(() => {
@@ -39,8 +56,8 @@ afterAll(() => {
   project.cleanup();
 });
 
-test('landing writer sync dispatch is admitted while the mockups-refine gate is pending', () => {
-  expect(spawn({
+test('landing writer sync dispatch is admitted while the mockups-refine gate is pending', async () => {
+  expect(await spawn({
     blueprint: 'advertising-landing-page',
     skill: 'write-draft-landing-copy',
     mode: 'direct',
@@ -53,6 +70,6 @@ test('landing writer sync dispatch is admitted while the mockups-refine gate is 
   })).toEqual([]);
 });
 
-test('a later phase stays blocked by the same pending gate', () => {
-  expect(spawn({ blueprint: 'advertising-landing-page', skill: 'design-create-components', phase: 'design-components' })).toContain('checkpoint-gate');
+test('a later phase stays blocked by the same pending gate', async () => {
+  expect(await spawn({ blueprint: 'advertising-landing-page', skill: 'design-create-components', phase: 'design-components' })).toContain('checkpoint-gate');
 });

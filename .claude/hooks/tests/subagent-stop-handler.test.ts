@@ -1159,7 +1159,7 @@ test('effort-n: positional fork mismatch records the skill name and a re-run is 
       raw: {}
     };
     const rerunResult = await effortFailureRule.run(rerun, { phase: 'pre', sessionId });
-    expect(rerunResult.blocks.length, 're-run of the same skill, phase and handoff path is allowed').toBe(0);
+    expect(rerunResult?.blocks.length ?? -1, 're-run of the same skill, phase and handoff path is allowed').toBe(0);
 
     seedPositionalDispatch(sessionId, 'tu-pos-rerun-2', agentTwo);
     recordHandback(sessionId, agentTwo, 'toolu_rerun2_handback', 'DONE');

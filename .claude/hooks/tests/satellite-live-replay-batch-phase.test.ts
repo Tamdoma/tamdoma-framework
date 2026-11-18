@@ -21,7 +21,7 @@ import {
   type BatchChunkSeams,
   type ConsumerPaths,
 } from '../../workflow/scripts/run-satellite-live-replay';
-import { slotGroupMembers } from '../../workflow/scripts/lib/satellite-replay-consumer';
+import { slotGroupMembers, type ReplayConsumer } from '../../workflow/scripts/lib/satellite-replay-consumer';
 import {
   launchSkillSession,
   launchSkillSessionAsync,
@@ -49,6 +49,12 @@ function makeRecord(sessionId: string): SessionRecord {
   return { argv: ['claude', '-p'], cwd: '/tmp', session_id: sessionId, dispatches: [] };
 }
 
+// Only consumer.root is exercised by the batch seams; the rest pads the
+// object to the real ReplayConsumer shape.
+function stubConsumer(root: string): ReplayConsumer {
+  return { root, revision: 'test', env: {}, trap_log_path: '', trap_preload_flag: '', tracked_bytes: [] };
+}
+
 function makeJobs(n: number): BatchChunkJob[] {
   return Array.from({ length: n }, (_, i) => ({
     slot: 'meta-batch-slot-' + (i + 1),
@@ -60,7 +66,7 @@ function makeJobs(n: number): BatchChunkJob[] {
 // --- AC1: serial launches, one slot session at a time ----------------------
 
 test('six handoffs launch one at a time', async () => {
-  const consumer = { root: tempDir('batch-ac1-') };
+  const consumer = stubConsumer(tempDir('batch-ac1-'));
   const paths = consumerPaths(consumer.root, 'net-ac1');
   const inFlightAtLaunch: number[] = [];
   const released: number[] = [];
@@ -93,7 +99,7 @@ test('six handoffs launch one at a time', async () => {
 // --- AC2: sessions recorded in handoff order despite completion order ------
 
 test('records keep handoff order when chunk resolves out of order', async () => {
-  const consumer = { root: tempDir('batch-ac2-') };
+  const consumer = stubConsumer(tempDir('batch-ac2-'));
   const paths = consumerPaths(consumer.root, 'net-ac2');
   const seams: BatchChunkSeams = {
     launch: (job) => {
@@ -114,7 +120,7 @@ test('records keep handoff order when chunk resolves out of order', async () => 
 // --- AC3: settle in-flight then throw first error; next chunk never starts -
 
 test('a settled-failed launcher throws after the chunk joins, chunk 2 never launches', async () => {
-  const consumer = { root: tempDir('batch-ac3-') };
+  const consumer = stubConsumer(tempDir('batch-ac3-'));
   const paths = consumerPaths(consumer.root, 'net-ac3');
   const launched: number[] = [];
   const settled: boolean[] = [false, false, false, false, false, false];
@@ -138,7 +144,7 @@ test('a settled-failed launcher throws after the chunk joins, chunk 2 never laun
 
 test('a later chunk failure retains every fulfilled session exactly once', async () => {
   for (const failure of ['watch', 'completion'] as const) {
-    const consumer: { root: string } = { root: tempDir('batch-records-') };
+    const consumer: ReplayConsumer = stubConsumer(tempDir('batch-records-'));
     const paths: ConsumerPaths = consumerPaths(consumer.root, 'net-records');
     const error: Error = new Error(failure);
     const seams: BatchChunkSeams = {
@@ -167,7 +173,7 @@ test('a later chunk failure retains every fulfilled session exactly once', async
 });
 
 test('a watch failure aborts the chunk mid-launch and still joins in-flight dones', async () => {
-  const consumer = { root: tempDir('batch-ac3b-') };
+  const consumer = stubConsumer(tempDir('batch-ac3b-'));
   const paths = consumerPaths(consumer.root, 'net-ac3b');
   const launched: number[] = [];
   const settled: boolean[] = [false, false, false, false, false, false];
@@ -195,7 +201,7 @@ test('a watch failure aborts the chunk mid-launch and still joins in-flight done
 // --- AC4: launch -> watch -> release per slot, no overlap -------------------
 
 test('each slot launches, is watched, then the lease releases before the next launch', async () => {
-  const consumer = { root: tempDir('batch-ac4-') };
+  const consumer = stubConsumer(tempDir('batch-ac4-'));
   const paths = consumerPaths(consumer.root, 'net-ac4');
   const events: string[] = [];
   let launchedNotReleased = 0;

@@ -123,7 +123,7 @@ describe('recorded sessions (shared)', () => {
 
       test('child transcript matches the live skill model/effort pin', () => {
         const tier = checkChildTier(
-          session.dispatches[0],
+          { session_id: session.session_id, ...session.dispatches[0] },
           { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(stage) },
           skillPin(skill),
         );

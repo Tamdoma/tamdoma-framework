@@ -39,6 +39,7 @@ const { getCurrentPhaseActor } = require('../infrastructure/phase-actor') as typ
 const { closeDeclaredOutputWindow, openDeclaredOutputWindow } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
 const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 const { classifyDeclaredBusinessPath } = require('../validation/business-write-gate') as typeof import('../validation/business-write-gate');
+type DeclaredBusinessPathClass = import('../validation/business-write-gate').DeclaredBusinessPathClass;
 
 const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
 const WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
@@ -310,7 +311,7 @@ test('classifyDeclaredBusinessPath classifies declared, undeclared and invalid p
     ...DECLARED_PRODUCES,
     { key: 'from_client', output_path_pattern: '/.spec/shared/business/from-client/x.md' },
   ];
-  const table: Array<[string, string]> = [
+  const table: Array<[string, DeclaredBusinessPathClass]> = [
     ['/.spec/shared/business/voc/research.md', 'declared'],
     ['.spec/shared/business/voc/research.md', 'declared'],
     ['/.spec/shared/business/brand/voice.md', 'undeclared'],

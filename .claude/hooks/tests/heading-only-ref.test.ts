@@ -34,7 +34,7 @@ const { buildInventory, checkBinding, resolvePropValues } = candidateBinding as 
     binding: Record<string, unknown>,
     inventory: { units: unknown[] },
     componentProps: Record<string, unknown>,
-  ) => { values: Record<string, unknown>; units: Record<string, unknown[]> };
+  ) => { values: Record<string, any>; units: Record<string, any> };
 };
 
 const { parseRef, resolveRefTargets } = bindingResolution as {

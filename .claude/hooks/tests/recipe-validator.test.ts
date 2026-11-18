@@ -24,6 +24,7 @@ function makePack(id: string, version = '1.2.3'): PackInfo {
     id,
     version,
     description: 'Synthetic pack for recipe validator tests',
+    status: 'candidate',
     directoryPath: `.claude/browser-packs/${id}`,
     manifestPath: `.claude/browser-packs/${id}/pack.yaml`,
     docPath: `.claude/browser-packs/${id}/pack.md`,
@@ -31,6 +32,7 @@ function makePack(id: string, version = '1.2.3'): PackInfo {
       id,
       version,
       description: 'Synthetic pack for recipe validator tests',
+      status: 'candidate',
       inputs: [
         { name: 'target_url', type: 'string', required: true },
         { name: 'viewport_width', type: 'integer' },

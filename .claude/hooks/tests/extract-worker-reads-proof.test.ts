@@ -41,7 +41,7 @@ for (const dirty of [false, true]) {
     const original: string = '{"projects":{},"fixture":"preserve"}\n';
     fs.writeFileSync(trust, original);
     fs.writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
-    const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([process.execPath, driver], {
+    const result = Bun.spawnSync([process.execPath, driver], {
       cwd: source,
       env: { ...process.env, HOME: home, PATH: bin + path.delimiter + process.env.PATH },
       stdout: 'pipe',

@@ -407,7 +407,7 @@ describe('media intake spine', () => {
         const after = hashTree(path.join(tmp2, 'compositions'));
         for (const [file, hash] of after) {
           if (file.endsWith('_secondary-units.txt')) continue;
-          expect(hash, file + ' changed across the refused assign').toBe(before.get(file));
+          expect(hash, file + ' changed across the refused assign').toBe(before.get(file)!);
         }
         expect([...after.keys()].filter((f) => f.endsWith('assignment-manifest.json'))).toEqual([]);
       } finally {
@@ -602,7 +602,7 @@ const wireExtractedImages = (project: string, family: string, page: string,
   fs.mkdirSync(path.dirname(asset), { recursive: true });
   fs.copyFileSync(mediaPath, asset);
   const dataPath = path.join(project, 'src', 'data', family, page + '.json');
-  const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images?: { slot: string; media_path?: string }[]; component?: string }>;
+  const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images?: { slot: string; media_path?: string; src: string; alt: string; source: string }[]; component?: string; image?: { slot: string; src: string; alt: string; source: string } }>;
   const images = data[sectionId]!.images!.map((im) => ({
     slot: im.slot, src: '/images/' + page + '.jpg', alt: 'Assigned service photo', source: 'composition',
   }));
@@ -767,7 +767,7 @@ test('two-member template family binds distinct picks through assignment, repair
       fs.mkdirSync(path.dirname(asset), { recursive: true });
       fs.writeFileSync(asset, 'bytes-' + member);
       const dataPath = path.join(project, 'src', 'data', 'services', member + '.json');
-      const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images: { slot: string; media_path?: string }[] }>;
+      const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images: { slot: string; media_path?: string; src: string; alt: string; source: string }[]; image?: { slot: string; src: string; alt: string; source: string } }>;
       data[slot.section]!.images = [{ slot: slot.slot, src: '/images/' + member + '.jpg', alt: member, source: 'composition' }];
       data[slot.section]!.image = data[slot.section]!.images[0];
       fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
@@ -1404,7 +1404,7 @@ describe('media intake spine', () => {
       const { specRoot, bundleDir } = await stage6Delivery();
       const site = copyStage6Site();
       try {
-        const bundleBytes = (rel: string): Buffer => fs.readFileSync(path.join(bundleDir, rel));
+        const bundleBytes = (rel: string) => fs.readFileSync(path.join(bundleDir, rel));
         const introGroupDir = 'media/videos/intro-clip-' + createHash('sha256').update(bundleBytes(VIDEO_MEMBER_PATHS[0])).digest('hex').slice(0, 8) + '/';
 
         const mapRun = runPublisher('map', site, specRoot, bundleDir);
@@ -1421,9 +1421,9 @@ describe('media intake spine', () => {
         // bytes), so only the mp4 and vtt keep the use-id dir shape.
         const memberUrls = new Map(VIDEO_MEMBER_PATHS.map((m) => [m, map.entries[m]!.url]));
         const introGroup = map.video_groups['intro-clip']!;
-        expect(introGroup.video).toBe(memberUrls.get(VIDEO_MEMBER_PATHS[0]));
-        expect(introGroup.poster).toBe(memberUrls.get(VIDEO_MEMBER_PATHS[1]));
-        expect(introGroup.captions).toEqual([{ url: memberUrls.get(VIDEO_MEMBER_PATHS[2]), srclang: 'en', label: 'English' }]);
+        expect(introGroup.video).toBe(memberUrls.get(VIDEO_MEMBER_PATHS[0])!);
+        expect(introGroup.poster).toBe(memberUrls.get(VIDEO_MEMBER_PATHS[1])!);
+        expect(introGroup.captions).toEqual([{ url: memberUrls.get(VIDEO_MEMBER_PATHS[2])!, srclang: 'en', label: 'English' }]);
         for (const member of [VIDEO_MEMBER_PATHS[0], VIDEO_MEMBER_PATHS[2]]) {
           expect(memberUrls.get(member), member + ' under the use-id dir').toBe('/' + introGroupDir + path.posix.basename(member));
         }
@@ -1449,7 +1449,7 @@ describe('media intake spine', () => {
         ]);
         const home = JSON.parse(fs.readFileSync(path.join(site, 'src', 'data', 'pages', 'home.json'), 'utf8')) as { heroImage: string; tourVideo: string };
         expect(home.heroImage).toBe('/media/photos/home/team-at-work-ad96558a.webp');
-        expect(home.tourVideo).toBe(memberUrls.get(VIDEO_MEMBER_PATHS[0]));
+        expect(home.tourVideo).toBe(memberUrls.get(VIDEO_MEMBER_PATHS[0])!);
 
         const checkRun = runPublisher('check', site, specRoot, bundleDir);
         expect(checkRun.code, 'check failed: ' + checkRun.stderr).toBe(0);

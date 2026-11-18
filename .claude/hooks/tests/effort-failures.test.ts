@@ -33,7 +33,7 @@ import type { SkillDispatch } from '../infrastructure/hook-state';
 import { invalidateCache as invalidateSkillRegistryCache } from '../infrastructure/skill-registry';
 import { completeDispatch } from '../posttool/skill-completion';
 import rule from '../infrastructure/enforcement/rules/verification-gate-failure';
-import type { NormalizedInvocation, ParsedHandoff } from '../types';
+import type { NormalizedInvocation, ParsedHandoff, RuleResult } from '../types';
 import type { EffortEvidenceRecord } from '../infrastructure/effort-evidence';
 
 const SESSION = 'sess-effort';
@@ -243,6 +243,16 @@ function skillInvocation(skillName: string | null, opts: { phase?: string; hando
 
 const PRE_CTX = { phase: 'pre' as const, sessionId: SESSION };
 
+// The rule under test is synchronous; the Rule interface's declared union
+// would force every assertion through null and Promise branches.
+function runRule(invocation: NormalizedInvocation): RuleResult {
+  const result = rule.run(invocation, PRE_CTX);
+  if (result === null || result instanceof Promise) {
+    throw new Error('verification-gate-failure rule must resolve synchronously in tests');
+  }
+  return result;
+}
+
 // --------------------------------------------------------------------------
 // Rule: verification-gate-failure effort failure blocking
 // --------------------------------------------------------------------------
@@ -252,7 +262,7 @@ describe('verification-gate-failure effort failures', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
     setEffortFailure('sess-1:t2', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'mismatch', record_id: 'r2' });
 
-    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    const result = runRule(skillInvocation('dev-c'));
     expect(result.blocks.length).toBe(1);
     const message = result.blocks[0].message;
     expect(message).toContain('sess-1:t1');
@@ -266,28 +276,28 @@ describe('verification-gate-failure effort failures', () => {
   test('legacy unverified entries allow an unrelated dispatch', () => {
     setEffortFailure('sess-1:t2', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'unverified', record_id: 'r2' });
 
-    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    const result = runRule(skillInvocation('dev-c'));
     expect(result.blocks.length).toBe(0);
   });
 
   test('re-run of the same skill, phase and handoff path is allowed', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
 
-    const result = rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }), PRE_CTX);
+    const result = runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }));
     expect(result.blocks.length).toBe(0);
   });
 
   test('re-run with leading-slash handoff form on both sides is allowed', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '/.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
 
-    const result = rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '/.spec/h/a.md' }), PRE_CTX);
+    const result = runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '/.spec/h/a.md' }));
     expect(result.blocks.length).toBe(0);
   });
 
   test('positional re-run with no handoff path matches a failure storing raw args', () => {
     setEffortFailure('sess-1:t1', { skill: POS_SKILL, phase: 'direct-mode', handoff_path: '--partner acme', status: 'mismatch', record_id: 'r1' });
 
-    const result = rule.run(skillInvocation(POS_SKILL), PRE_CTX);
+    const result = runRule(skillInvocation(POS_SKILL));
     expect(result.blocks.length).toBe(0);
   });
 
@@ -295,15 +305,15 @@ describe('verification-gate-failure effort failures', () => {
     setEffortFailure('sess-1:ha', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'ra' });
     setEffortFailure('sess-1:hb', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/b.md', status: 'mismatch', record_id: 'rb' });
 
-    expect(rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }), PRE_CTX).blocks.length, 'rerun of failure a admitted').toBe(0);
-    expect(rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/b.md' }), PRE_CTX).blocks.length, 'rerun of failure b admitted').toBe(0);
+    expect(runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' })).blocks.length, 'rerun of failure a admitted').toBe(0);
+    expect(runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/b.md' })).blocks.length, 'rerun of failure b admitted').toBe(0);
 
     for (const invocation of [
       skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/c.md' }),
       skillInvocation('dev-a', { phase: 'test', handoffPath: '.spec/h/a.md' }),
       skillInvocation('dev-c'),
     ]) {
-      const result = rule.run(invocation, PRE_CTX);
+      const result = runRule(invocation);
       expect(result.blocks.length, 'unmatched spawn blocked').toBe(1);
       expect(result.blocks[0].message).toContain('sess-1:ha');
       expect(result.blocks[0].message).toContain('sess-1:hb');
@@ -314,13 +324,13 @@ describe('verification-gate-failure effort failures', () => {
     setEffortFailure('sess-1:ta', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'ra' });
     setEffortFailure('sess-1:tb', { skill: 'dev-b', phase: 'test', handoff_path: '.spec/h/b.md', status: 'mismatch', record_id: 'rb' });
 
-    expect(rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }), PRE_CTX).blocks.length).toBe(0);
+    expect(runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' })).blocks.length).toBe(0);
   });
 
   test('a rerun carrying no handoff path does not match a failure that recorded one', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
 
-    const result = rule.run(skillInvocation('dev-a', { phase: 'build' }), PRE_CTX);
+    const result = runRule(skillInvocation('dev-a', { phase: 'build' }));
     expect(result.blocks.length).toBe(1);
     expect(result.blocks[0].message).toContain('sess-1:t1');
   });
@@ -328,28 +338,28 @@ describe('verification-gate-failure effort failures', () => {
   test('re-run with a different phase is blocked', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
 
-    const result = rule.run(skillInvocation('dev-a', { phase: 'test', handoffPath: '.spec/h/a.md' }), PRE_CTX);
+    const result = runRule(skillInvocation('dev-a', { phase: 'test', handoffPath: '.spec/h/a.md' }));
     expect(result.blocks.length).toBe(1);
   });
 
   test('re-run with a different handoff path is blocked', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
 
-    const result = rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/other.md' }), PRE_CTX);
+    const result = runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/other.md' }));
     expect(result.blocks.length).toBe(1);
   });
 
   test('re-run skill match is case-insensitive', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: null, status: 'mismatch', record_id: 'r1' });
 
-    const result = rule.run(skillInvocation('DEV-A', { phase: 'build' }), PRE_CTX);
+    const result = runRule(skillInvocation('DEV-A', { phase: 'build' }));
     expect(result.blocks.length).toBe(0);
   });
 
   test('direct-mode re-run matches a failure stored without a phase', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'direct-mode', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
 
-    const result = rule.run(skillInvocation('dev-a', { handoffPath: '.spec/h/a.md' }), PRE_CTX);
+    const result = runRule(skillInvocation('dev-a', { handoffPath: '.spec/h/a.md' }));
     expect(result.blocks.length).toBe(0);
   });
 
@@ -357,7 +367,7 @@ describe('verification-gate-failure effort failures', () => {
     setPendingVerificationGate({ skill: 'dev-a', gateId: 'g1', script: 's.sh', phase: 'build', output: 'failed' });
     setEffortFailure('sess-1:t1', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'mismatch', record_id: 'r1' });
 
-    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    const result = runRule(skillInvocation('dev-c'));
     expect(result.blocks.length).toBe(1);
     expect(result.blocks[0].message).toContain('Verification gate "g1" finding default failed');
   });
@@ -366,13 +376,13 @@ describe('verification-gate-failure effort failures', () => {
     setPendingVerificationGate({ skill: 'dev-a', gateId: 'g1', script: 's.sh', phase: 'build', output: 'failed' });
     setEffortFailure('sess-1:t9', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'mismatch', record_id: 'r9' });
 
-    const result = rule.run(skillInvocation('dev-a', { phase: 'build' }), PRE_CTX);
+    const result = runRule(skillInvocation('dev-a', { phase: 'build' }));
     expect(result.blocks.length).toBe(1);
     expect(result.blocks[0].message).toContain('dev-b');
   });
 
   test('no failures and no gate allows the spawn', () => {
-    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    const result = runRule(skillInvocation('dev-c'));
     expect(result.blocks.length).toBe(0);
   });
 
@@ -385,7 +395,7 @@ describe('verification-gate-failure effort failures', () => {
     const failuresBefore = listEffortFailures();
     const bytesBefore = fs.readFileSync(evidencePath, 'utf8');
 
-    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    const result = runRule(skillInvocation('dev-c'));
 
     expect(result.blocks.length).toBe(0);
     expect(listEffortFailures()).toEqual(failuresBefore);
@@ -397,7 +407,7 @@ describe('verification-gate-failure effort failures', () => {
   test('mismatch on a registry-absent skill allows an unrelated spawn', () => {
     setEffortFailure('sess-1:t1', { skill: 'test-deleted-skill', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
 
-    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    const result = runRule(skillInvocation('dev-c'));
     expect(result.blocks.length).toBe(0);
     expect(Object.keys(listEffortFailures())).toEqual(['sess-1:t1']);
   });
@@ -405,11 +415,11 @@ describe('verification-gate-failure effort failures', () => {
   test('mismatch on a pinned skill blocks unrelated spawns and a same skill/phase/handoff re-run is allowed', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
 
-    const blocked = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    const blocked = runRule(skillInvocation('dev-c'));
     expect(blocked.blocks.length).toBe(1);
     expect(blocked.blocks[0].message).toContain('Effort failure for dev-a (sess-1:t1): mismatch');
 
-    const rerun = rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }), PRE_CTX);
+    const rerun = runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }));
     expect(rerun.blocks.length).toBe(0);
   });
 
@@ -417,7 +427,7 @@ describe('verification-gate-failure effort failures', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
     setEffortFailure('sess-1:t2', { skill: SKILL, phase: 'test', handoff_path: null, status: 'mismatch', record_id: 'r2' });
 
-    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    const result = runRule(skillInvocation('dev-c'));
     expect(result.blocks.length).toBe(1);
     const message = result.blocks[0].message;
     expect(message).toContain('sess-1:t1');
@@ -461,7 +471,7 @@ function seedCheckerComplaint(over: { skill?: string; phase?: string; dispatch?:
 describe('verification-gate-failure checker complaints', () => {
   test('open complaint blocks an unrelated skill', () => {
     seedCheckerComplaint();
-    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    const result = runRule(skillInvocation('dev-c'));
     expect(result.blocks.length).toBe(1);
     expect(result.blocks[0].code).toBe('verification-gate');
     expect(result.blocks[0].message).toContain('Checker complaint');
@@ -469,7 +479,7 @@ describe('verification-gate-failure checker complaints', () => {
 
   test('complaint admits a direct rerun of its worker skill in the same phase', () => {
     seedCheckerComplaint();
-    const result = rule.run(skillInvocation('write-satellite-batch', { phase: 'content-writing' }), PRE_CTX);
+    const result = runRule(skillInvocation('write-satellite-batch', { phase: 'content-writing' }));
     expect(result.blocks.length).toBe(0);
   });
 
@@ -478,21 +488,21 @@ describe('verification-gate-failure checker complaints', () => {
     // meta-batch-slot-N is the invoked skill; the handoff it renders names
     // write-satellite-batch as handoff.skill. Before the handoff-skill
     // candidate this reroute was blocked and the batch lane deadlocked.
-    const result = rule.run(skillInvocation('meta-batch-slot-6', {
+    const result = runRule(skillInvocation('meta-batch-slot-6', {
       phase: 'content-writing',
       handoffPath: '.spec/handoffs/b4.json',
       handoffSkill: 'write-satellite-batch',
-    }), PRE_CTX);
+    }));
     expect(result.blocks.length).toBe(0);
   });
 
   test('complaint still blocks a slot rerender in a different phase', () => {
     seedCheckerComplaint({ phase: 'content-writing' });
-    const result = rule.run(skillInvocation('meta-batch-slot-6', {
+    const result = runRule(skillInvocation('meta-batch-slot-6', {
       phase: 'reviewed-render',
       handoffPath: '.spec/handoffs/b4.json',
       handoffSkill: 'write-satellite-batch',
-    }), PRE_CTX);
+    }));
     expect(result.blocks.length).toBe(1);
   });
 });
@@ -733,7 +743,7 @@ describe('completeDispatch effort evidence', () => {
     const deferred = readHookState(true).deferred_progressions ?? {};
     expect(deferred[dispatchId]?.logPath, 'unverified defers progression').toBe(dispatch.log_path);
 
-    const result = rule.run(skillInvocation('unrelated-worker'), PRE_CTX);
+    const result = runRule(skillInvocation('unrelated-worker'));
     expect(result.blocks.length, 'unrelated dispatch allowed').toBe(0);
   });
 
@@ -745,7 +755,6 @@ describe('completeDispatch effort evidence', () => {
       state.slot_dispatches[SESSION + ':meta-batch-slot-7'] = {
         session_id: SESSION,
         slot: 'meta-batch-slot-7',
-        worker: SKILL,
         handoff_path: dispatch.handoff_path,
         claimed_at: Date.now(),
         tool_use_id: 'tu-slot',

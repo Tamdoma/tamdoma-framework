@@ -722,7 +722,9 @@ test('r5-c3i: after release and B take, A late bind/stop/admission do not bind o
     expect(nested.status, 'nested admission refused').toBe('refused');
     if (nested.status === 'refused') {
       expect(nested.reason).toBe('owned-by-other');
-      expect(nested.owner).toBe(SESSION_B);
+      if (nested.reason === 'owned-by-other') {
+        expect(nested.owner).toBe(SESSION_B);
+      }
     }
   });
 }, { timeout: 30000 });
@@ -739,7 +741,9 @@ test('r5-c4i: foreign lease refuses admission; take, re-take and per-checkout le
     expect(refused.status, 'B refused while A owns').toBe('refused');
     if (refused.status === 'refused') {
       expect(refused.reason).toBe('owned-by-other');
-      expect(refused.owner).toBe(SESSION_A);
+      if (refused.reason === 'owned-by-other') {
+        expect(refused.owner).toBe(SESSION_A);
+      }
     }
     expect(lockExists(), 'refused admission leaves no lock').toBe(false);
 

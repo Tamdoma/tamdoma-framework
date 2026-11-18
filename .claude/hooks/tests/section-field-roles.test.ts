@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import {
   SECTION_SHAPE_VOCABULARY,
+  type SectionRole,
 } from '../../skills/_shared/schemas/section-shape-contract';
 
 const require = createRequire(import.meta.url);
@@ -41,7 +42,7 @@ describe('section vocabulary field roles', () => {
 
   test('link, asset and structure paths are classed as declared', () => {
     const byRole = new Map(SECTION_SHAPE_VOCABULARY.map((entry) => [entry.role, entry]));
-    const roleOf = (role: string, fieldPath: string): string =>
+    const roleOf = (role: SectionRole, fieldPath: string): string =>
       (byRole.get(role) as { field_roles: Record<string, string> }).field_roles[fieldPath];
     expect(roleOf('cta', 'ctaHref')).toBe('link');
     expect(roleOf('related-links', 'links[].href')).toBe('link');

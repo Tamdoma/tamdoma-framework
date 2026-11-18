@@ -222,7 +222,7 @@ describe('criterion 4: section root ids in a dev build', () => {
 describe('criterion 5: one wireframe section-list parser', () => {
   test('[c5-search] repo code names `## Sections` only in the shared reader, the section-contract hook and the IA trace writer, and no skill prose parses it', () => {
     const code = run('git', ['grep', '-l', '-F', '## Sections', '--', '*.ts', '*.js', '*.mjs', '*.cjs', ':!*.test.ts', ':!.claude/hooks/tests/**', ':!**/test/**']);
-    expect([0, 1], shown(code)).toContain(code.status);
+    expect(code.status !== null && [0, 1].includes(code.status), shown(code)).toBe(true);
     // run-batch-lane-trace.ts writes an IA heading "## Sections (top-level routes)"; it reads no wireframe.
     expect(code.stdout.split('\n').filter((line: string) => line !== '').sort()).toEqual([
       '.claude/hooks/validation/validate-section-contract.ts',

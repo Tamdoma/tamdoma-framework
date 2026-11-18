@@ -1,4 +1,5 @@
 import { test, expect, afterAll } from 'bun:test';
+import type { FindingGate } from '../infrastructure/hook-state-core';
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -149,8 +150,8 @@ test('verification gates retire excluded-only and block the rest', () => {
     origin: originB, isRetired: retiredCheck(originB)
   });
   state = readHookState(true);
-  const kept = Object.values(state.pending_verification_gates ?? {});
-  expect(kept.map((gate: { gateId: string }) => gate.gateId)).toEqual(['g1']);
+  const kept: FindingGate[] = Object.values<FindingGate>(state.pending_verification_gates ?? {});
+  expect(kept.map((gate) => gate.gateId)).toEqual(['g1']);
   expect(kept[0].origin).toEqual(originB);
   expect(pendingRefusals(state, 'mockups', { enteredAt: Date.now() }).some((entry: string) => entry.includes('pending_verification_gate'))).toBe(true);
 });

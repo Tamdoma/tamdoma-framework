@@ -27,7 +27,6 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { runPrep } from '../../../../../skills/dev-cf-workers-deploy/scripts/deploy-core';
 import type { CspPolicyFile } from '../../../../../skills/_shared/libraries/csp/compile';
-// @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from '../../../../../skills/_shared/libraries/fixture-install/index.mjs';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');

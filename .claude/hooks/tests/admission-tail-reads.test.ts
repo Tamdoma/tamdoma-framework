@@ -82,7 +82,7 @@ function spyReadSurface(targetPath: string): ReadSurface {
       const pos = position ?? 0;
       surface.minPosition = surface.minPosition === null ? pos : Math.min(surface.minPosition, pos);
     }
-    return originalRead.call(fs, fd, buffer, offset, length, position);
+    return originalRead(fd, buffer, offset, length, position);
   }) as typeof fs.readSync);
   const wrappedOpen = ((p: unknown, ...rest: unknown[]) => {
     const fd = (originalOpen as (...a: unknown[]) => number).call(fs, p, ...rest);

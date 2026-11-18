@@ -13,7 +13,7 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import type { BlueprintExtensionPoint, ParsedPhase } from '../infrastructure/phase-actor';
+import type { BlueprintExtensionPoint, ParsedPhase, WorkspaceWorkflowState } from '../infrastructure/phase-actor';
 import type { ExtensionDefinition, ExtensionRegistryResult } from '../infrastructure/extension-registry';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { describe, test, expect } from 'bun:test';
@@ -187,7 +187,7 @@ test('inferred: internal skill -> skill', () => {
 });
 
 test('workspace workflow posture parses only the closed schema vocabulary', () => {
-  const accepted = [
+  const accepted: WorkspaceWorkflowState[] = [
     'not_started',
     'initializing',
     'ready',
@@ -504,6 +504,7 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
       registry
     });
     expect(result.status === 'resolved', `expected resolved, got ${JSON.stringify(result)}`).toBe(true);
+    if (result.status !== 'resolved') return;
     expect(JSON.stringify(result.phases) === JSON.stringify(baseline), 'empty selection must preserve baseline values and order').toBe(true);
   });
 
@@ -516,6 +517,7 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
       registry
     });
     expect(result.status === 'resolved', `expected resolved, got ${JSON.stringify(result)}`).toBe(true);
+    if (result.status !== 'resolved') return;
     expect(result.phases.map((phase) => phase.name).join(',') === 'setup,alpha-one,alpha-two,beta-one,finish', `unexpected effective order: ${result.phases.map((phase) => phase.name).join(',')}`).toBe(true);
     expect(result.phases[1].skill === 'test-verify', 'extension phase must use baseline skill normalization').toBe(true);
   });
@@ -538,6 +540,7 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
       registry: invalidRegistry
     });
     expect(result.status === 'invalid-selection', `expected invalid selection, got ${JSON.stringify(result)}`).toBe(true);
+    if (result.status !== 'invalid-selection') return;
     expect(result.failures.map((failure) => `${failure.extensionId}:${failure.reason}`).join(',') ===
         'not-offered:not-offered,alpha:invalid-manifest,beta:not-in-registry', `unexpected failures: ${JSON.stringify(result.failures)}`).toBe(true);
     expect(result.failures[1].findings[0].field === 'phases', 'registry findings must be carried verbatim').toBe(true);
@@ -585,6 +588,7 @@ selected_extension_ids:
     const result = parseAllSelectablePhases('global/fixture-extension-proof');
     expect(baselineFixture !== null, 'fixture baseline must parse').toBe(true);
     expect(result.status === 'resolved', `expected fixture resolution, got ${JSON.stringify(result)}`).toBe(true);
+    if (baselineFixture === null || result.status !== 'resolved') return;
     expect(result.phases.length === baselineFixture.length + 2, 'fixture selection must insert both manifest phases').toBe(true);
     const capture = result.phases.find((phase) => phase.name === 'fixture-evidence-capture');
     const review = result.phases.find((phase) => phase.name === 'fixture-evidence-review');
@@ -598,8 +602,10 @@ selected_extension_ids:
     const actorResolution = getCurrentPhaseActor();
     const skillResolution = getActivePhaseSkill();
     const scopeResult = validatePhaseSequence({ skillName: 'test-verify', scope: 'fixture-evidence' });
-    expect(actorResolution.status === 'resolved' && actorResolution.value?.phase === 'fixture-evidence-capture', 'actor lookup must see inserted phase').toBe(true);
-    expect(skillResolution.status === 'resolved' && skillResolution.value?.phase === 'fixture-evidence-capture', 'skill lookup must see inserted phase').toBe(true);
+    const actorValue = actorResolution.status === 'resolved' ? actorResolution.value : null;
+    const skillValue = skillResolution.status === 'resolved' ? skillResolution.value : null;
+    expect(actorResolution.status === 'resolved' && actorValue?.phase === 'fixture-evidence-capture', 'actor lookup must see inserted phase').toBe(true);
+    expect(skillResolution.status === 'resolved' && skillValue?.phase === 'fixture-evidence-capture', 'skill lookup must see inserted phase').toBe(true);
     expect(scopeResult.allowed, `inserted direct scope should resolve: ${scopeResult.message}`).toBe(true);
   });
 
@@ -608,8 +614,10 @@ selected_extension_ids:
     const baselineSkill = getActivePhaseSkill();
     activateFixtureState('fixture-evidence-capture', 1, ['fixture-extension-proof']);
     const selectedSkill = getActivePhaseSkill();
-    expect(baselineSkill.status === 'resolved' && baselineSkill.value?.phase === 'fixture-final-check', 'baseline cache entry must resolve').toBe(true);
-    expect(selectedSkill.status === 'resolved' && selectedSkill.value?.phase === 'fixture-evidence-capture', 'selection change must bypass stale cache entry').toBe(true);
+    const baselineValue = baselineSkill.status === 'resolved' ? baselineSkill.value : null;
+    const selectedValue = selectedSkill.status === 'resolved' ? selectedSkill.value : null;
+    expect(baselineSkill.status === 'resolved' && baselineValue?.phase === 'fixture-final-check', 'baseline cache entry must resolve').toBe(true);
+    expect(selectedSkill.status === 'resolved' && selectedValue?.phase === 'fixture-evidence-capture', 'selection change must bypass stale cache entry').toBe(true);
   });
 });
 
@@ -680,7 +688,8 @@ last_updated: null
 ---`);
     resetCaches();
 
-    const activePhaseSkill = getActivePhaseSkill().value;
+    const activePhaseSkillResolution = getActivePhaseSkill();
+    const activePhaseSkill = activePhaseSkillResolution.status === 'resolved' ? activePhaseSkillResolution.value : null;
     expect(activePhaseSkill?.skill, 'Active phase skill from workspace state').toBe('write-content');
     expect(activePhaseSkill?.phase, 'Active phase name from workspace state').toBe('drafting');
 
@@ -693,7 +702,8 @@ last_updated: null
 ---`);
     resetCaches();
 
-    const actor = resolveCurrentPhaseActor().value;
+    const actorResolution = resolveCurrentPhaseActor();
+    const actor = actorResolution.status === 'resolved' ? actorResolution.value : null;
     expect(actor?.actor, 'User actor inferred from workspace state').toBe('user');
     expect(actor?.phase, 'Current phase from workspace state').toBe('user-review');
   });
@@ -747,7 +757,8 @@ current_phase_index: 1
 active_skill:
 blocked: false`);
 
-    const result = resolveCurrentPhaseActor().value;
+    const resolution = resolveCurrentPhaseActor();
+    const result = resolution.status === 'resolved' ? resolution.value : null;
     expect(result?.actor, 'workspace phase actor should come from workspace blueprint').toBe('user');
     expect(result?.phase, 'workspace phase name should be read').toBe('approval');
   });

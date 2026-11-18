@@ -718,10 +718,13 @@ test('posttool blueprint mismatch blocks verification and progression mutation',
   };
   const handoff = {
     $schema: 'handoff-v1',
+    id: 'blueprint-mismatch-handoff',
     mode: 'blueprint',
     blueprint: 'website/local-business-website',
     phase: 'fixture-base-start',
-    skill: 'test-verify'
+    skill: 'test-verify',
+    inputs: {},
+    outputs: { log_path: '/.spec/testing/logs/test-verify/2026-11-12-mismatch.md' }
   } as ParsedHandoff;
 
   const verification = evaluateVerificationDisposition({
@@ -1063,7 +1066,7 @@ function runDistProbeGate(
     skill: DIST_PROBE_SKILL,
     mode: 'direct',
     inputs: { project_path: projectPath },
-    outputs: {}
+    outputs: { log_path: path.join(path.dirname(markPath), 'dist-probe-' + label + '.md') }
   };
   const result = executeVerificationGates({
     skillName: DIST_PROBE_SKILL,

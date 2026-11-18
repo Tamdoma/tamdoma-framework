@@ -37,7 +37,7 @@ interface SkillRegistryProbeReport {
 }
 const worktreeRoot = path.resolve(__dirname, '..', '..', '..');
 const skillRegistryModuleUrl = pathToFileURL(path.join(worktreeRoot, '.claude', 'hooks', 'infrastructure', 'skill-registry.ts')).href;
-function runProbe(source: string, projectDir: string): ReturnType<typeof spawnSync> {
+function runProbe(source: string, projectDir: string) {
   return spawnSync(process.execPath, ['-e', source], {
     cwd: worktreeRoot,
     env: {

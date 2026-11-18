@@ -177,6 +177,7 @@ type WindowHandoff = ParsedHandoff & { verified_inputs?: string[] };
 
 function handoff(overrides: Partial<WindowHandoff> = {}): WindowHandoff {
   return {
+    id: 'window-test',
     skill: 'test-audit-journey-strategy',
     mode: 'direct',
     inputs: {
@@ -715,8 +716,8 @@ mutateHookStateStrict((state) => {
     env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT },
     stdio: ['ignore', 'pipe', 'pipe'] as const
   };
-  const first = spawn('bun', [workerPath, 'child-a'], options);
-  const second = spawn('bun', [workerPath, 'child-b'], options);
+  const first = spawn('bun', [workerPath, 'child-a'], { ...options, stdio: [...options.stdio] });
+  const second = spawn('bun', [workerPath, 'child-b'], { ...options, stdio: [...options.stdio] });
   await Promise.all([waitForChild(first), waitForChild(second)]);
   expect(Object.keys(readState().active_declared_output_windows || {}).sort(), 'child-process keys').toEqual(['child-a', 'child-b']);
 }, { timeout: 120000 });
@@ -763,9 +764,9 @@ if (mode === 'legacy') {
     env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT },
     stdio: ['ignore', 'pipe', 'pipe'] as const
   };
-  const legacy = spawn('bun', [workerPath, 'legacy'], options);
+  const legacy = spawn('bun', [workerPath, 'legacy'], { ...options, stdio: [...options.stdio] });
   await waitForPath(readyPath);
-  const strict = spawn('bun', [workerPath, 'strict'], options);
+  const strict = spawn('bun', [workerPath, 'strict'], { ...options, stdio: [...options.stdio] });
   await waitForPath(lockHeldPath);
   fs.writeFileSync(continuePath, 'continue', 'utf8');
   await Promise.all([waitForChild(legacy), waitForChild(strict)]);

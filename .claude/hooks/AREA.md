@@ -2,7 +2,7 @@
 
 ## Commands
 
-- `bun run hooks:typecheck` typechecks `tsconfig.hooks.json`.
+- `bun run hooks:typecheck` typechecks hooks including `tests/` under `tsconfig.hooks.json`.
 - `bun run hooks:parity` runs the enforcement parity test.
 - `bun run hooks:selftest` runs the full hook test suite via `bun test --isolate --parallel=<n> --timings=.claude/hooks/selftest-timings.json` (files run on parallel workers, slowest first).
 - `bun run hooks:verify` runs typecheck, selftest, parity and library scans under the root state guard.

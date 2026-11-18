@@ -340,7 +340,7 @@ test('spawn second dispatch same slot session blocked naming slot', () => {
   removeLog(p.log);
   const second = runPretool(SLOT, p.handoff, { session_id: 'sess-spawn-occupied', tool_use_id: 'tu-occ-2', transcript_path: transcript });
   expect(second.status, 'second dispatch blocked').toBe(2);
-  const combined = (second.stderr || '') + (second.stdout || '');
+  const combined = String(second.stderr || '') + String(second.stdout || '');
   expect(combined.includes(SLOT), 'block names slot: ' + combined).toBe(true);
 }, { timeout: 60000 });
 
@@ -351,7 +351,7 @@ test('spawn slot without session refused as unattributable', () => {
   removeLog(p.log);
   const pre = runPretool(SLOT, p.handoff);
   expect(pre.status, 'unmapped blocked').toBe(2);
-  const combined = (pre.stderr || '') + (pre.stdout || '');
+  const combined = String(pre.stderr || '') + String(pre.stdout || '');
   expect(combined.includes('slot-unattributable'), 'unattributable refusal: ' + combined).toBe(true);
 }, { timeout: 60000 });
 
@@ -372,7 +372,7 @@ test('mixed-group claims admit to the session cap and refuse the next with no re
   });
   const sixth = claimViaPretool(sessionId, 'meta-batch-slot-8', SONNET_WORKER, 'cap-5', claims.map((_, j) => 'tu-cap-' + j).concat('tu-cap-5'));
   expect(sixth.status, 'sixth claim refused').toBe(2);
-  const combined = (sixth.stderr || '') + (sixth.stdout || '');
+  const combined = String(sixth.stderr || '') + String(sixth.stdout || '');
   expect(/claim cap/i.test(combined), 'refusal mentions the claim cap: ' + combined).toBe(true);
   const dispatches = getSlotDispatches();
   expect(Object.keys(dispatches).filter((k) => k.startsWith(sessionId + ':')).length, 'exactly five live claims').toBe(5);
@@ -414,7 +414,7 @@ test('wrong-group dispatch is blocked at the guard with no claim record', () => 
   // Opus-group worker handed to a sonnet-group slot: guard blocks before claim.
   const res = claimViaPretool('sess-wrong-group', 'meta-batch-slot-6', WORKER, 'wrong-group', ['tu-wrong-1']);
   expect(res.status, 'wrong-group dispatch blocked').toBe(2);
-  const combined = (res.stderr || '') + (res.stdout || '');
+  const combined = String(res.stderr || '') + String(res.stdout || '');
   expect(combined.includes('pin'), 'block explains the pin mismatch: ' + combined).toBe(true);
   expect(getSlotDispatches()['sess-wrong-group:meta-batch-slot-6'], 'blocked dispatch left no claim record').toBe(undefined);
 }, { timeout: 60000 });
@@ -659,7 +659,7 @@ function seedResumedDispatch(label: string, staleClaim: boolean): ResumedFixture
   const handoffRel = p.handoff.replace(/^\/+/, '');
   const logRel = p.log.replace(/^\/+/, '');
   writeFile(path.join(TEMP_ROOT, p.deliverable.replace(/^\/+/, ''), 'unit-u1.md'), '# unit\n');
-  const record = {
+  const record: import('../infrastructure/hook-state-core').SkillDispatch = {
     session_id: 'sess-resumed-' + label,
     tool_use_id: 'tu-resumed-' + label,
     skill: SLOT,
@@ -1048,7 +1048,7 @@ test('a dispatch whose held claim has no valid position refuses the collision na
 
   const second = spawnSecondDispatch(sessionId, transcript);
   expect(second.status, 'unpositioned claim refuses: ' + second.stdout).toBe(2);
-  const combined = (second.stderr || '') + (second.stdout || '');
+  const combined = String(second.stderr || '') + String(second.stdout || '');
   expect(combined.includes('reconcile-transcript-positions.ts'), 'refusal names the command: ' + combined).toBe(true);
   expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'held claim untouched').toBe('tu-held-unpos');
 }, { timeout: 60000 });
@@ -1078,7 +1078,7 @@ test('a same-key retry over a record with no valid position is refused naming th
 
   const retry = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-unpos-new', transcript_path: transcript });
   expect(retry.status, 'same-key retry refused: ' + retry.stdout).toBe(2);
-  const combined = (retry.stderr || '') + (retry.stdout || '');
+  const combined = String(retry.stderr || '') + String(retry.stdout || '');
   expect(combined.includes('reconcile-transcript-positions.ts'), 'refusal names the command: ' + combined).toBe(true);
   expect(readState().skill_dispatches![windowKey].tool_use_id, 'unreconciled record kept').toBe('tu-unpos-old');
 }, { timeout: 60000 });

@@ -431,7 +431,7 @@ async function workerStage(): Promise<void> {
   const batchFiles = createOut.split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json'));
   if (batchFiles.length !== 1) fail('batch-lane create emitted ' + batchFiles.length + ' handoffs, expected 1');
   const handoffAbs = batchFiles[0];
-  const batchHandoff = JSON.parse(fs.readFileSync(handoffAbs, 'utf8')) as { work?: { items?: { unit_id?: string; schema_facts?: unknown }[] } };
+  const batchHandoff = JSON.parse(fs.readFileSync(handoffAbs, 'utf8')) as { work?: { items?: { unit_id?: string; schema_facts?: unknown }[] }; skipped_phases?: string[]; inputs: Record<string, unknown> };
   const items = batchHandoff.work?.items ?? [];
   for (const item of items) {
     if (item.schema_facts === undefined) fail('emitted item ' + item.unit_id + ' lacks schema_facts');
@@ -444,7 +444,7 @@ async function workerStage(): Promise<void> {
   batchHandoff.skipped_phases = ['technical-seo-planning'];
   // The phase declares business_data_path; batch-lane does not emit inputs for
   // it, so attach it here the way the real blueprint binding would.
-  (batchHandoff.inputs as Record<string, unknown>).business_data_path = '/.spec/shared/business/';
+  batchHandoff.inputs.business_data_path = '/.spec/shared/business/';
   fs.writeFileSync(handoffAbs, JSON.stringify(batchHandoff, null, 2) + '\n');
   const handoffRel = '/' + path.relative(CONSUMER, handoffAbs).split(path.sep).join('/');
   const recDir = path.join(REC, 'worker');

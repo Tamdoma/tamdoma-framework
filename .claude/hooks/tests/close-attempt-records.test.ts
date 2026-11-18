@@ -428,7 +428,7 @@ function writeTranscriptLines(fileName: string, lines: string[]): string {
 }
 
 function opensFor(spy: ReturnType<typeof spyOn>, transcript: string): number {
-  return spy.mock.calls.filter((call) => call[0] === transcript).length;
+  return spy.mock.calls.filter((call: unknown[]) => call[0] === transcript).length;
 }
 
 test('a reconcile over records sharing one calling transcript opens that file once', () => {

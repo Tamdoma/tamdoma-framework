@@ -128,7 +128,7 @@ function writeLog(logPath: string): void {
 }
 
 function directHandoff(logPath: string, outputPath: string, deliverableDir?: string): ParsedHandoff {
-  const outputs: Record<string, string> = { log_path: logPath };
+  const outputs: ParsedHandoff['outputs'] = { log_path: logPath };
   if (deliverableDir !== undefined) {
     outputs.deliverable_dir = deliverableDir;
   }

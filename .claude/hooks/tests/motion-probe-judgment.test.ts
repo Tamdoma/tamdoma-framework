@@ -34,8 +34,10 @@ interface SessionJson {
   cwd: string;
   session_id: string;
   dispatches: {
+    session_id: string;
     skill: string;
     handoff_path: string;
+    tool_use_id: string;
     agent_id: string;
     child_transcript_path: string;
     dispatched_at: string;
@@ -157,7 +159,9 @@ describe('motion-probe-judgment recordings', () => {
           if (item.unmapped === true) continue;
           const recorded = (record.items ?? []).find((r) => r.id === item.id);
           expect(recorded, 'map item ' + item.id).toBeDefined();
-          expect(['visible', 'not_visible', 'unknown', 'control_no_effect']).toContain(recorded?.status);
+          expect(typeof recorded?.status === 'string', 'map item ' + item.id).toBe(true);
+          if (typeof recorded?.status !== 'string') throw new Error('map item ' + item.id + ' status is not a string');
+          expect(['visible', 'not_visible', 'unknown', 'control_no_effect']).toContain(recorded.status);
         }
       });
 

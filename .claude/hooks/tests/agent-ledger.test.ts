@@ -250,7 +250,7 @@ describe('criterion 3: concurrent recorders', () => {
       new Promise((resolve, reject) => {
         let out = '';
         let err = '';
-        p.stdout.on('data', (d) => { out += d; });
+        p.stdout?.on('data', (d) => { out += d; });
         p.stderr?.on('data', (d) => { err += d; });
         p.on('exit', (code) => {
           if (code === 0) resolve(out);
@@ -444,12 +444,12 @@ describe('criterion 4: conversion', () => {
     // the held process's own start (it is the era) and the grace override
     // to zero; the mode call waits for the next uptime tick so the grace
     // check has elapsed deterministically.
-    const heldStartMs = mod.listLedgerProcesses().find((p) => p.pid === held.pid)?.startMs;
+    const heldStartMs = mod.listLedgerProcesses()?.find((p) => p.pid === held.pid)?.startMs;
     expect(heldStartMs, 'the real lister resolves the fixture process start').toBeGreaterThan(0);
     mutateHookStateStrict((state) => {
       state.agent_ledger_transition = { boot_id: bootId, cutoff_ms: heldStartMs! };
     });
-    const restoreLister = mod.setLedgerProcessLister(() => mod.listLedgerProcesses().filter((p) => p.pid === held.pid));
+    const restoreLister = mod.setLedgerProcessLister(() => mod.listLedgerProcesses()?.filter((p) => p.pid === held.pid) ?? []);
     const restoreGrace = mod.setLedgerGraceMs(0);
     try {
       seedEntry('sess-h', 'w', { events: [{ kind: 'start', at: 1 }] });

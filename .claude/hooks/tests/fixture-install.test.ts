@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-// @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
+// untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from '../../skills/_shared/libraries/fixture-install/index.mjs';
 import { fileURLToPath } from "node:url";
 

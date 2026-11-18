@@ -33,6 +33,7 @@ import {
 } from '../../workflow/scripts/lib/phase-capture';
 import type { ReplayConsumer } from '../../workflow/scripts/lib/satellite-replay-consumer';
 import type { SessionRecord } from '../../workflow/scripts/lib/session-trace';
+import type { ResolverReport, UserOverlay } from '../types/contracts';
 
 const REPO = join(import.meta.dir, '..', '..', '..');
 const WS_REL = '.spec/workspaces/landing-pages';
@@ -75,7 +76,7 @@ function seed(consumer: ReplayConsumer, rels: readonly string[]): void {
   }
 }
 
-const RESEARCH_VALUES = {
+const RESEARCH_VALUES: UserOverlay = {
   objective: "Find verbatim customer words for this business's offer, audience and market, and keep /.spec/shared/business/voc/research.md current.",
   route: 'default',
   outputs: {
@@ -223,7 +224,7 @@ describe('phase-capture captureStage', () => {
 
   test('an ambiguous draft never launches (synthetic report through the launch gate)', async () => {
     const calls = { launch: [] as unknown[] };
-    const ambiguousReport = {
+    const ambiguousReport: ResolverReport = {
       status: 'AMBIGUOUS' as const,
       draft_handoff: { $schema: 'handoff-v1', id: 'x', mode: 'blueprint', skill: 'write-draft-landing-copy', inputs: {} },
       resolved_fields: [],

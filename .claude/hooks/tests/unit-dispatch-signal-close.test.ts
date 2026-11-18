@@ -203,7 +203,8 @@ test('criterion 4: problemRecordContext keeps the manifest fingerprint but reads
   // manifest's real hash: a read would surface as an evaluator binding; a
   // write would touch bytes or the lock.
   const domainDir = path.join(TEST_SPEC_ROOT, 'testing/manifests');
-  const domainRequestId = requestIdFor({ domain: 'content-review', sites: ['fixture'] });
+  const domainManifest: Record<string, unknown> = { domain: 'content-review', sites: ['fixture'] };
+  const domainRequestId = requestIdFor(domainManifest);
   const seeded = JSON.stringify({ schema_version: 1, requests: { [domainRequestId]: { phase: 'p', manifest_path: 'x', units: {} } } }, null, 2) + '\n';
   fs.writeFileSync(path.join(domainDir, 'unit-outcomes.json'), seeded);
 

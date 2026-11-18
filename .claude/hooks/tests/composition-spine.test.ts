@@ -41,7 +41,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { test, expect, describe } from 'bun:test';
-import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+import { checkChildTier, type SessionRecord, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import contentAuthority from '../../skills/dev-build-astro/scripts/lib/composition/content-authority.js';
 import candidateBinding from '../../skills/design-create-compositions/scripts/lib/candidate-binding.js';
@@ -134,27 +134,12 @@ const WRITER_DIR = path.join(FIXTURES, 'family', 'content', 'writer');
 const SERVICE_PAGES_DIR = path.join(WRITER_DIR, 'service-pages');
 const BINDING_PRODUCER = 'design-create-compositions';
 
-interface SessionJson {
-  argv: string[];
-  cwd: string;
-  session_id: string;
-  dispatches: {
-    skill: string;
-    handoff_path: string;
-    tool_use_id: string;
-    agent_id: string;
-    child_transcript_path: string;
-    dispatched_at: string;
-    stopped_at: string;
-  }[];
-}
-
 function readJson(abs: string): any {
   return JSON.parse(fs.readFileSync(abs, 'utf8')) as any;
 }
 
-function loadSession(recDir: string): SessionJson {
-  return readJson(path.join(recDir, 'session.json')) as SessionJson;
+function loadSession(recDir: string): SessionRecord {
+  return readJson(path.join(recDir, 'session.json'));
 }
 
 function transcriptEntries(recDir: string): TranscriptEntry[] {
@@ -452,7 +437,7 @@ describe('stage 2: design-create-compositions recording', () => {
       const normalized = normalizeContentAuthority(section) as { kind: string; sources?: string[] };
       expect(binding?.consumer_id).toBe(sectionConsumerId(section));
       expect(binding?.sources).toEqual(normalized.kind === 'writer' ? normalized.sources : []);
-      expect(binding?.component).toBe(section.component);
+      expect(binding?.component).toBe(typeof section.component === 'string' ? section.component : undefined);
       expect(Array.isArray(binding?.shown)).toBe(true);
       // One props key per real rendered prop — no phantom source-claim props.
       const componentProps = COMPONENT_PROPS[typeof section.component === 'string' ? section.component : ''] ?? {};
@@ -1838,7 +1823,7 @@ describe('landing recording: composition walk on recorded copy', () => {
     const plan = fs.readFileSync(path.join(recDir, 'prep', 'output', '_composition-plan.yaml'), 'utf8');
     const parsed = yaml.load(plan) as {
       plan?: {
-        custom_pages?: { pages?: { slug: string; url: string }[] };
+        custom_pages?: { pages?: { slug: string; url: string; content_file?: string; content_sources?: string[] }[] };
         template_types?: { count?: number };
         secondary_pages?: { pages?: string[] };
       };
@@ -1999,7 +1984,7 @@ describe('stage 9: action-function check', () => {
       shown: ['headline', 'ctaText', 'ctaHref'],
     };
     const findings: Finding[] = checkBinding(binding, inventory, COMPONENT_PROPS['comp-section-cta'],
-      { ...pageArg('plumbing'), route: writerPageRoute('plumbing') },
+      pageArg('plumbing'),
       { producer: BINDING_PRODUCER, siblings: [] });
     expect(findings.some((finding) => finding.rule === 'placeholder-target')).toBe(true);
   });
@@ -2167,8 +2152,8 @@ function plumbingHtmlPath(dist: string): string {
   return path.join(dist, 'services', 'plumbing', 'index.html');
 }
 
-function readJsonFile(file: string): Record<string, unknown> {
-  return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+function readJsonFile<T = Record<string, unknown>>(file: string): T {
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
 function writeJsonFile(target: string, value: unknown): void {
@@ -2352,7 +2337,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
           body: 'We review every message personally and respond as soon as possible.',
         },
       });
-      const pageMap = readJsonFile(path.join(project, '.page-map.json')) as Array<Record<string, unknown>>;
+      const pageMap = readJsonFile<Array<Record<string, unknown>>>(path.join(project, '.page-map.json'));
       pageMap.push({
         route: '/thank-you/',
         unit_id: null,

@@ -47,14 +47,13 @@ import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { load as loadYaml } from 'js-yaml';
-import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+import { checkChildTier, type SessionRecord, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { runPrep } from '../../skills/dev-cf-workers-deploy/scripts/deploy-core';
 import { createScratchRepo } from './harness/scratch-repo';
 import { requireStage1Recording } from './harness/prereq';
 import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
 import type { CspPolicyFile } from '../../skills/_shared/libraries/csp/compile';
-// @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from '../../skills/_shared/libraries/fixture-install/index.mjs';
 
 // ROOT is .claude (composition-spine convention).
@@ -111,21 +110,6 @@ const CHECK_EFFECTIVE_POLICY = path.join(
 );
 const STAGE8_CAPTURE = path.join(FIXTURES, 'recordings', 'stage-8', 'capture.json');
 const FIXTURE_BASE_URL = 'https://csp-spine-fixture.tamdoma.workers.dev';
-
-interface SessionJson {
-  argv: string[];
-  cwd: string;
-  session_id: string;
-  dispatches: {
-    skill: string;
-    handoff_path: string;
-    tool_use_id: string;
-    agent_id: string;
-    child_transcript_path: string;
-    dispatched_at: string;
-    stopped_at: string;
-  }[];
-}
 
 function readJson(abs: string): any {
   return JSON.parse(fs.readFileSync(abs, 'utf8')) as any;
@@ -400,10 +384,10 @@ describe('stage table', () => {
 // Stage 1 (replay): recorded arch-create-analytics-config run.
 // ---------------------------------------------------------------------------
 describe('stage 1: arch-create-analytics-config recording', () => {
-  const load = (): SessionJson => {
+  const load = (): SessionRecord => {
     const sessionPath = path.join(STAGE1, 'session.json');
     requireStage1Recording(sessionPath);
-    return readJson(sessionPath) as SessionJson;
+    return readJson(sessionPath);
   };
 
   test('records exactly one arch-create-analytics-config dispatch', () => {
@@ -539,7 +523,7 @@ function runFreshnessScenario(freshForms: string): { embedDir: string } {
 // the .build-origin.json csp block; a changed contribution changes the sha.
 // ---------------------------------------------------------------------------
 describe('stage 4: fixture astro build ships the written policy', () => {
-  test('dist/_headers is byte-equal to the written file and build identity records the csp block', { timeout: 240000 }, () => {
+  test('dist/_headers is byte-equal to the written file and build identity records the csp block', () => {
     ensureBuiltSite();
     const writtenHeaders = fs.readFileSync(path.join(SITE, 'public', '_headers'), 'utf8');
     const builtHeaders = fs.readFileSync(path.join(SITE, 'dist', '_headers'), 'utf8');
@@ -597,7 +581,7 @@ describe('stage 4: fixture astro build ships the written policy', () => {
 // public/_headers byte-equal, analytics on and off (:1883 regression).
 // ---------------------------------------------------------------------------
 describe('stage 5: runPrep requires the built _headers byte-equal in public/', () => {
-  test('prep with the analytics-on dist passes the byte-equal headers check', { timeout: 240000 }, async () => {
+  test('prep with the analytics-on dist passes the byte-equal headers check', async () => {
     ensureBuiltSite();
     const built = fs.readFileSync(path.join(SITE, 'dist', '_headers'), 'utf8');
     const pending: string[] = [];
@@ -754,7 +738,7 @@ describe('scratch lifetime', () => {
 // stage 5's byte-equality check red. Simulated drift must be caught, not pass.
 // ---------------------------------------------------------------------------
 describe('red case: missing contribution in shipped headers flags drift', () => {
-  test('a _headers missing one compiled contribution fails the shipped-headers check', { timeout: 240000 }, () => {
+  test('a _headers missing one compiled contribution fails the shipped-headers check', () => {
     ensureBuiltSite();
     const built = fs.readFileSync(path.join(SITE, 'dist', '_headers'), 'utf8');
     const drifted = built.replace(' https://www.youtube.com', '');
@@ -785,7 +769,7 @@ function cliFindings(stdout: string, stderr: string): CliFinding[] {
 }
 
 describe('stage 7: effective-policy check on built output', () => {
-  test('the built dist passes --built with no findings', { timeout: 240000 }, () => {
+  test('the built dist passes --built with no findings', () => {
     ensureBuiltSite();
     const run = runCheckEffectivePolicy([
       '--built',
@@ -795,9 +779,9 @@ describe('stage 7: effective-policy check on built output', () => {
     ]);
     expect(run.status, run.stderr + run.stdout).toBe(0);
     expect(cliFindings(run.stdout, run.stderr)).toHaveLength(0);
-  });
+  }, 240000);
 
-  test('a dist whose _headers drops the youtube frame-src grant fails naming frame-src', { timeout: 240000 }, () => {
+  test('a dist whose _headers drops the youtube frame-src grant fails naming frame-src', () => {
     ensureBuiltSite();
     const scratch = scratchDir('csp-spine-s7-');
     try {

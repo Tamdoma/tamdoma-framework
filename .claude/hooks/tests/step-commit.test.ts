@@ -247,11 +247,12 @@ test('blocklisted outputs (.spec/, *.token) commit nothing with one stdout line'
 
 test('resolveStepOutputs: blocklisted work items and roots resolve to []', () => {
   const rooted = {
+    id: 'handoff-rooted', skill: 'test', inputs: {}, outputs: { log_path: '/.temp/case/logs/x.md' },
     work: { items: [{ output_path: '/.temp/case/out/x.md' }, { output_path: '/.spec/y.md' }] }
   };
   expect(resolveStepOutputs(rooted)).toEqual([]);
   expect(resolveStepOutputs(null)).toEqual([]);
-  expect(resolveStepOutputs({ outputs: { deliverable_dir: '/deliverable/' } })).toEqual(['deliverable']);
+  expect(resolveStepOutputs({ id: 'handoff-dir', skill: 'test', inputs: {}, outputs: { log_path: '/.temp/case/logs/y.md', deliverable_dir: '/deliverable/' } })).toEqual(['deliverable']);
 });
 
 test('empty changes commit nothing with one stdout line', () => {

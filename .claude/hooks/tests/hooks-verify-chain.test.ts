@@ -47,7 +47,6 @@ describe('hooks-verify-chain', () => {
     expect(value.includes('&&'), 'hooks:verify:core must not chain members with &&').toBe(false);
     for (const member of [
       'hooks:typecheck',
-      'hooks:typecheck:state-fixtures',
       'hooks:selftest',
       'hooks:parity',
       'hooks:verify-libraries',

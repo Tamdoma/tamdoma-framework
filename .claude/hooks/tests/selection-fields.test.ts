@@ -103,10 +103,16 @@ function seedMockups(): void {
   ].join(String.fromCharCode(10)));
 }
 
-function stateFrontmatter(statePath = WS_STATE): Record<string, unknown> {
+interface SelectionLogEntry { words?: string; source?: string; date?: string }
+
+interface StateFrontmatter extends Record<string, unknown> {
+  selection_log: SelectionLogEntry[];
+}
+
+function stateFrontmatter(statePath = WS_STATE): StateFrontmatter {
   const content = fs.readFileSync(statePath, 'utf8');
   const match = content.match(/^---\n([\s\S]*?)\n---/);
-  return loadYaml(match![1]) as Record<string, unknown>;
+  return loadYaml(match![1]) as StateFrontmatter;
 }
 
 function guardResult(filePath: string, content: string): { allowed: boolean; reason?: string } {

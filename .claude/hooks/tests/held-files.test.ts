@@ -401,7 +401,7 @@ test('C2: auto-advance keeps the completion\'s own hold reason through the sweep
   admit(rel, handoff);
   write('out-hold/pre.txt', 'edited after admission\n');
   write('out-hold/new.txt', 'new output\n');
-  writeLog((handoff.outputs as Record<string, unknown>).log_path as string);
+  writeLog(handoff.outputs.log_path);
 
   const dispatch = dispatchRecord(rel);
   completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });

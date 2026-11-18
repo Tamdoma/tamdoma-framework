@@ -253,7 +253,7 @@ test('synthetic passing fixture exits 0', () => {
     recorded.extension.source_skill_tree,
     'recorded source_skill_tree drifted from HEAD:.claude/skills/design-create-components',
   ).toBe(SKILL_TREE);
-  const spawnOk = (cmd: string, args: string[], stdin?: Uint8Array): ReturnType<typeof Bun.spawnSync> => {
+  const spawnOk = (cmd: string, args: string[], stdin?: Uint8Array): Bun.ReadableSyncSubprocess => {
     const proc = Bun.spawnSync([cmd, ...args], { stdin, stdout: 'pipe', stderr: 'pipe' });
     expect(proc.exitCode, cmd + ' ' + args.join(' ') + ': ' + proc.stderr.toString()).toBe(0);
     return proc;
@@ -276,10 +276,10 @@ test('synthetic passing fixture exits 0', () => {
   spawnOk('git', ['-C', miniSrc, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'x']);
   const checkout: string = path.join(scratch, 'checkout');
   spawnOk('git', ['clone', '--no-local', '--no-tags', '--depth', '1', miniSrc, checkout]);
-  const source: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync(['git', '-C', checkout, 'cat-file', '-e', recorded.source_revision + '^{commit}']);
+  const source: Bun.ReadableSyncSubprocess = Bun.spawnSync(['git', '-C', checkout, 'cat-file', '-e', recorded.source_revision + '^{commit}']);
   expect(source.exitCode).not.toBe(0);
   fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(checkout, 'node_modules'), 'dir');
-  const replay: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync(
+  const replay: Bun.ReadableSyncSubprocess = Bun.spawnSync(
     ['bun', path.join(checkout, '.claude/workflow/scripts/check-shape-inline-trace.ts'), '--receipt', fixture.receiptPath],
     { cwd: checkout, stdout: 'pipe', stderr: 'pipe' }
   );

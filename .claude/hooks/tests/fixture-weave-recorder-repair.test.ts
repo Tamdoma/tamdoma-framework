@@ -154,7 +154,7 @@ function fixtureBytes(root: string): Map<string, string> {
 }
 
 function runRecorder(root: string, units: string, params: string[] = []): { code: number; stderr: string; stdout: string } {
-  const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync({
+  const result: Bun.ReadableSyncSubprocess = Bun.spawnSync({
     cmd: [process.execPath, '--preload', path.join(root, 'preload.ts'), path.join(root, recorderRel), '--grant', grant, '--units', units, ...params],
     cwd: root,
     stdout: 'pipe',

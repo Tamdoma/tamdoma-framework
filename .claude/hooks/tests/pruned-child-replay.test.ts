@@ -231,11 +231,11 @@ async function seedBoundDispatch(handoffPath: string, sessionId: string, toolUse
 function seedSuspendedWorker(opts: {
   launched: string[];
   withHandback?: boolean;
-  extraWorkerEvents?: Array<Record<string, unknown>>;
+  extraWorkerEvents?: AgentLifecycleEvent[];
   suspendedFields?: Record<string, unknown>;
   launchedShells?: string[];
 }): void {
-  const workerEvents = [
+  const workerEvents: AgentLifecycleEvent[] = [
     { kind: 'start', at: STOP_AT - 2000 },
     ...(opts.extraWorkerEvents ?? []),
     {
@@ -243,7 +243,7 @@ function seedSuspendedWorker(opts: {
       offer: { state: 'offered', detail: 'SubagentHandback was offered to the worker' },
       message: 'waiting on ' + opts.launched.join(',')
     }
-  ] as AgentLifecycleEvent[];
+  ];
   seedLedgerEntry({
     session_id: SESSION,
     agent_id: WORKER,
@@ -527,7 +527,7 @@ function childTranscriptLines(childId: string, variant: ChildVariant['kind']): s
 // dispatch record fields the kind selector reads.
 async function seedScenario(label: string, route: 'suspended' | 'deferred' | 'fork', opts: {
   children?: ChildVariant[];
-  extraWorkerEvents?: Array<Record<string, unknown>>;
+  extraWorkerEvents?: AgentLifecycleEvent[];
   suspendedFields?: Record<string, unknown>;
   launchedShells?: string[];
   withHandback?: boolean;

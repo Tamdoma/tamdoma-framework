@@ -13,3 +13,4 @@
 ## Learning
 
 A type-only import in a hooks test can name a symbol the source module does not export and nothing will flag it: Bun strips the import, tsc never sees the file. When writing or reviewing test imports under `.claude/hooks/tests/`, verify the named export exists in the source module by hand, or import shared types from `../types` where they are defined. If tests ever enter the typecheck scope, these imports become compile errors all at once.
+Applied 2026-11-18 by tsconfig.hooks.json: hook tests compile under hooks:typecheck

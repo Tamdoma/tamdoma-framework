@@ -5,15 +5,15 @@ import { runMotionProbe } from '../../skills/test-audit-design-impeccable/kit/sc
 type LoadState = 'initial' | 'reduced_motion' | 'js_off';
 interface UnmappedItem {
   status: string;
-  status_reason: string;
+  status_reason?: string;
   wait_ms: number;
-  loads: Record<LoadState | `${LoadState}_reason`, string>;
+  loads: Partial<Record<LoadState | `${LoadState}_reason`, string>>;
 }
 interface MotionRecord { items: UnmappedItem[] }
 
 test('unmapped motion requirements explain every unknown load state', async (): Promise<void> => {
   const map: typeof fixture = { ...fixture, items: fixture.items.filter((item) => item.unmapped === true) };
-  const record: MotionRecord = await runMotionProbe(null, 'unused', map) as MotionRecord;
+  const record: MotionRecord = await runMotionProbe(null, 'unused', map);
   const item: UnmappedItem = record.items[0];
   const message: string = JSON.stringify(record);
   expect(item.status, message).toBe('unknown');
@@ -22,7 +22,7 @@ test('unmapped motion requirements explain every unknown load state', async (): 
   const states: readonly LoadState[] = ['initial', 'reduced_motion', 'js_off'];
   for (const state of states) {
     expect(item.loads[state], message).toBe('unknown');
-    const reason: string = item.loads[`${state}_reason`];
+    const reason: string = item.loads[`${state}_reason`] ?? '';
     expect(reason, message).toEqual(expect.any(String));
     expect(reason.length, message).toBeGreaterThan(0);
   }

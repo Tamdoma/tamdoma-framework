@@ -85,7 +85,7 @@ function startMediaServer(): { origin: string; hits: string[] } {
       }
       const meta = MEDIA_FILES[url.pathname];
       if (meta === undefined) return new Response('not found', { status: 404 });
-      return new Response(mediaBytes(url.pathname), { headers: { 'content-type': meta.type, 'content-length': String(meta.bytes) } });
+      return new Response(new Uint8Array(mediaBytes(url.pathname)), { headers: { 'content-type': meta.type, 'content-length': String(meta.bytes) } });
     },
   });
   servers.push(server);

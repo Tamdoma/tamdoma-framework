@@ -65,6 +65,7 @@ describe('blueprint-output-declarations', () => {
   function shippedBlueprints(): ResolvedBlueprint[] {
     const template = resolveBlueprint('_template');
     expect(template !== null, 'global/_template must resolve through the public resolver').toBe(true);
+    if (template === null) throw new Error('global/_template did not resolve');
     return [...listAvailableBlueprints(), template];
   }
 

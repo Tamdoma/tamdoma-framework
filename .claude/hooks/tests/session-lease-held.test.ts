@@ -87,7 +87,7 @@ test('s8-c1+c2: nested call reuses the held context; unrelated call waits on the
   const gate = new Promise<void>((resolve) => { release = resolve; });
 
   let heldRef: HeldLease | null = null;
-  let nestedResult: LeaseResult<string> | null = null;
+  let nestedResult!: LeaseResult<string>;
   let nestedHeld: HeldLease | null = null;
 
   // Runs synchronously to the gate: lock taken, lease written, nested done.
@@ -108,9 +108,9 @@ test('s8-c1+c2: nested call reuses the held context; unrelated call waits on the
 
   // Criterion 1: the nested call ran under the held context as owner with no
   // second acquire (a re-acquire would have deadlocked on the held lock).
-  expect(nestedResult!.status, 'nested call ran as lease owner').toBe('owner');
-  if (nestedResult!.status === 'owner') {
-    expect(nestedResult!.value).toBe('nested');
+  expect(nestedResult.status, 'nested call ran as lease owner').toBe('owner');
+  if (nestedResult.status === 'owner') {
+    expect(nestedResult.value).toBe('nested');
   }
   expect(nestedHeld, 'nested call received the same held context').toBe(heldRef);
   expect(nestedHeld!.active, 'context was active inside the nested call').toBe(true);

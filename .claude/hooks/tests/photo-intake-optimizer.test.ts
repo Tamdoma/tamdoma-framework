@@ -157,16 +157,16 @@ describe('photo intake optimizer', () => {
       const meta = await sharp(outAbs).metadata();
       expect(meta.format).toBe('webp');
       expect(meta.width).toBeLessThanOrEqual(1920);
-      expect(meta.space === 'srgb' || meta.space === 'grey').toBe(true);
+      expect(meta.space === 'srgb' || meta.space === 'b-w').toBe(true);
       expect(meta.exif).toBeUndefined();
-      expect(entry!.source_hash).toBe(before.get(rel));
+      expect(entry!.source_hash).toBe(before.get(rel)!);
       expect(entry!.output_hash).toBe(sha256Hex(outBytes));
       expect(entry!.width).toBe(meta.width);
       expect(entry!.height).toBe(meta.height);
       expect(entry!.bytes).toBe(outBytes.length);
       expect(entry!.kind).toBe('photo');
       // Originals byte-identical after the run.
-      expect(sha256Hex(fs.readFileSync(path.join(specRoot, SOURCE_PHOTOS_REL, rel)))).toBe(before.get(rel));
+      expect(sha256Hex(fs.readFileSync(path.join(specRoot, SOURCE_PHOTOS_REL, rel)))).toBe(before.get(rel)!);
     }
     // Upright EXIF rotation: 60x40 with orientation 6 lands 40x60.
     expect(bySource.get(`${SOURCE_PHOTOS_REL}/services/exif.jpg`)!.width).toBe(40);
@@ -258,7 +258,7 @@ describe('photo intake optimizer', () => {
   test('C5: APNG uploads are excluded even when sharp reports no pages', async () => {
     const specRoot: string = makeSpecRoot();
     // Valid 1x1 RGBA APNG with two frames, acTL, fcTL and fdAT chunks.
-    const animation: Buffer = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAAEACgAAWn8w0AAAAA1JREFUeJxj+M/A8B8ABQAB/4mZPR0AAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAAEACgAAwQzaBAAAABFmZEFUAAAAAnicY2D4z/AfAAQBAf9i5+mcAAAAAElFTkSuQmCC', 'base64');
+    const animation = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAAEACgAAWn8w0AAAAA1JREFUeJxj+M/A8B8ABQAB/4mZPR0AAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAAEACgAAwQzaBAAAABFmZEFUAAAAAnicY2D4z/AfAAQBAf9i5+mcAAAAAElFTkSuQmCC', 'base64');
     expect((await sharp(animation).metadata()).format).toBe('png');
     expect((await sharp(animation).metadata()).pages).toBeUndefined();
     const source: string = writeSource(specRoot, 'animated.png', animation);

@@ -74,7 +74,7 @@ const paths = await import(${JSON.stringify(pathsModuleUrl)});
 console.log('STRICT_REPORT:' + JSON.stringify(paths.strictRepoRelativePath(${JSON.stringify(inputPath)})));
 `, repoRoot);
   expect(result.status, `strict probe status: ${result.stderr}`).toBe(0);
-  return JSON.parse(reportLine(result.stdout, 'STRICT_REPORT:')) as StrictProbeReport;
+  return JSON.parse(reportLine(result.stdout.toString(), 'STRICT_REPORT:')) as StrictProbeReport;
 }
 
 function writeSkillFixtures(fixtureRoot: string): void {
@@ -171,8 +171,8 @@ console.log('FIXTURE_REPORT:' + JSON.stringify({
 `, projectDir);
   expect(result.status, `fixture probe status: stdout=${result.stdout} stderr=${result.stderr}`).toBe(0);
   return {
-    report: JSON.parse(reportLine(result.stdout, 'FIXTURE_REPORT:')) as FixtureProbeReport,
-    stderr: result.stderr
+    report: JSON.parse(reportLine(result.stdout.toString(), 'FIXTURE_REPORT:')) as FixtureProbeReport,
+    stderr: result.stderr.toString()
   };
 }
 
@@ -221,8 +221,8 @@ console.log('WARN_REPORT:' + JSON.stringify({
 `, fixtureRoot);
   expect(result.status, `warn probe status: stdout=${result.stdout} stderr=${result.stderr}`).toBe(0);
   return {
-    report: JSON.parse(reportLine(result.stdout, 'WARN_REPORT:')) as WarnProbeReport,
-    stderr: result.stderr
+    report: JSON.parse(reportLine(result.stdout.toString(), 'WARN_REPORT:')) as WarnProbeReport,
+    stderr: result.stderr.toString()
   };
 }
 
@@ -250,7 +250,8 @@ function enforcementResult(ruleResult: RuleResult): EnforcementResult {
     blocks: ruleResult.blocks,
     warnings: ruleResult.warnings,
     notices: ruleResult.notices,
-    updatedInput: ruleResult.updatedInput
+    updatedInput: ruleResult.updatedInput,
+    blockedBy: ruleResult.blocks.length > 0 ? parallelExecutionRule.id : null
   };
 }
 
@@ -335,6 +336,7 @@ afterAll(() => {
 test('resolver returns a regular registered SKILL.md file and null for an unknown skill', () => {
   const resolvedPath = resolveSkillPath('test-verify');
   expect(resolvedPath !== null, 'registered skill should resolve').toBeTruthy();
+  if (resolvedPath === null) throw new Error('registered skill should resolve');
   expect(fs.statSync(resolvedPath).isFile(), 'registered skill should resolve to a file').toBeTruthy();
   expect(resolveSkillPath('test-registry-path-normalization-missing'), 'unknown skill should not resolve').toBeNull();
 });
@@ -354,6 +356,7 @@ test('frontmatter reader adapter preserves null and parse-error compatibility', 
     expect(readSkillFrontmatter(noFrontmatterPath), 'no-frontmatter adapter result').toBeNull();
     const parseError = readSkillFrontmatter(parseErrorPath);
     expect(parseError !== null, 'parse error adapter should preserve the error object').toBeTruthy();
+    if (parseError === null) throw new Error('parse error adapter should preserve the error object');
     expect(typeof parseError._error, 'parse error adapter detail').toBe('string');
   });
 
@@ -375,7 +378,8 @@ test('frontmatter reader adapter preserves null and parse-error compatibility', 
       expect(validation.code, `${expectation.code} validator code`).toBe(expectation.code);
       expect(validation.message?.includes('[tamdoma]'), `${expectation.code} validator message envelope`).toBe(false);
 
-      const ruleResult = parallelExecutionRule.run(diagnosticInvocation(expectation.path), { phase: 'pre' });
+      const ruleResult = parallelExecutionRule.run(diagnosticInvocation(expectation.path), { phase: 'pre', sessionId: null });
+      if (ruleResult === null || ruleResult instanceof Promise) throw new Error('parallel-execution rule should return synchronously');
       expect(ruleResult.blocks.length, `${expectation.code} rule block count`).toBe(1);
       expect(ruleResult.blocks[0].code, `${expectation.code} rule code`).toBe(expectation.code);
 

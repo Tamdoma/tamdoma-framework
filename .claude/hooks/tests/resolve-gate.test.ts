@@ -2,6 +2,7 @@ import { mkdirSync, rmSync, writeFileSync, readFileSync, cpSync, symlinkSync } f
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeEach, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import type { RuleResult } from '../types';
 import { satelliteConfigFixture } from './harness/satellite-config-fixture';
 
 const sourceRoot = resolve(__dirname, '../../..');
@@ -262,7 +263,7 @@ async function writeRendererReviews(overrides: { omitCoverageRegion?: string } =
       dist_tree_hash: await treeHash(join(roots[siteId], '07-build', 'dist'), []),
       capture_manifest_hash: manifestHash(siteId),
       review_session_id: 'renderer-' + siteId,
-      p1: [{ url_path: '/', width: 360, result: 'pass', evidence: [] }],
+      p1: [{ url_path: '/', width: 360, state: 'default', result: 'pass', evidence: [] }],
       result: 'pass',
       findings: []
     });
@@ -303,18 +304,24 @@ test('approve refuses a frozen 0.3.0 ledger and keeps the gate pending', async (
   expect(ledger.current_state === 'awaiting_approval', 'refused approval must not change current_state').toBe(true);
 });
 
-test('pending gate blocks domain purchase spawn', () => {
+async function runGateRule(): Promise<RuleResult> {
+  const result = await checkpointGateRule.run(invocationForDomainPurchase() as never, { phase: 'pre' } as never);
+  if (result === null) throw new Error('checkpoint-gate rule returned null');
+  return result;
+}
+
+test('pending gate blocks domain purchase spawn', async () => {
   setCheckpointGate({
     blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  const result = checkpointGateRule.run(invocationForDomainPurchase() as never, { phase: 'pre' } as never);
+  const result = await runGateRule();
   expect(result.blocks.some((block) => block.code === 'checkpoint-gate'), 'expected checkpoint-gate block').toBe(true);
 });
 
-test('invalid extension selection blocks before checkpoint warning demotion', () => {
+test('invalid extension selection blocks before checkpoint warning demotion', async () => {
   writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: satellite-network-v2
@@ -333,7 +340,7 @@ selected_extension_ids:
     skill: 'manual'
   });
 
-  const result = checkpointGateRule.run(invocationForDomainPurchase() as never, { phase: 'pre' } as never);
+  const result = await runGateRule();
 
   expect(result.blocks.some((block) => block.code === 'checkpoint-gate' && block.message.includes('Invalid extension selection')), 'expected invalid selection checkpoint block').toBe(true);
   expect(!result.warnings.some((warning) => warning.code === 'checkpoint-check-warning'), 'invalid selection must not enter checkpoint warning catch').toBe(true);
@@ -348,7 +355,7 @@ test('reject all leaves stopped gate active', async () => {
   });
   await rejectSatelliteGate(networkId, [], 'operator rejected network');
   expect(readHookState(true).checkpoint_gate?.status === 'stopped', 'gate should be stopped').toBe(true);
-  const result = checkpointGateRule.run(invocationForDomainPurchase() as never, { phase: 'pre' } as never);
+  const result = await runGateRule();
   expect(result.blocks.some((block) => block.code === 'checkpoint-stopped'), 'expected checkpoint-stopped block').toBe(true);
 });
 
@@ -530,7 +537,7 @@ test('renderer approval on a mixed surface with only existing pending still writ
   const after = JSON.parse(readFileSync(ledgerPath, 'utf8')) as {
     purchase_approval?: { max_network_spend?: number; sites: { site_id: string; mode: string }[] };
   };
-  expect(after.purchase_approval?.sites.map((site) => site.site_id)).toEqual(RENDERER_SITES, 'approval covers all needing sites, ready ones included');
+  expect(after.purchase_approval?.sites.map((site) => site.site_id), 'approval covers all needing sites, ready ones included').toEqual(RENDERER_SITES);
   expect(after.purchase_approval && !('max_network_spend' in after.purchase_approval), 'no caps when no pending site is new-mode').toBe(true);
 });
 

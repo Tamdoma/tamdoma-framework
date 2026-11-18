@@ -20,7 +20,11 @@ function occupyPort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const srv = createServer();
     srv.once('error', reject);
-    srv.listen(0, '127.0.0.1', () => resolve(srv.address()!.port));
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      if (typeof addr === 'object' && addr !== null) resolve(addr.port);
+      else reject(new Error('no bound address'));
+    });
     // srv intentionally stays bound until the caller's spawn completes;
     // tests close it via the returned server handle on this object.
     (occupyPort as { server?: typeof srv }).server = srv;

@@ -141,6 +141,7 @@ test('every shipped blueprint resolves its effective phases and no phase declare
   for (const name of ['website/national-brand-website', 'website/ecommerce-website']) {
     const phases = parseBlueprintPhases(name);
     expect(phases !== null, `expected parsed phases for ${name}`).toBe(true);
+    if (phases === null) throw new Error(`Cannot parse blueprint ${name}`);
     const verify = phases.find((phase) => phase.name === 'development-render-verify');
     expect(verify !== undefined, `${name} must declare development-render-verify`).toBe(true);
     expect(verify?.repairs_with, `${name} development-render-verify must repair with dev-assemble-batch`).toBe('dev-assemble-batch');
@@ -159,6 +160,7 @@ test('production blueprint checkpoint cadence matches the reviewed exact sets', 
   for (const blueprint of productionBlueprints) {
     const phases = parseBlueprintPhases(blueprint.qualified_name);
     expect(phases !== null, `expected parsed phases for ${blueprint.qualified_name}`).toBe(true);
+    if (phases === null) throw new Error(`Cannot parse blueprint ${blueprint.qualified_name}`);
     const checkpoints = phases.filter((phase) => phase.checkpoint).map((phase) => phase.name);
     const expected = EXPECTED_CHECKPOINTS[blueprint.qualified_name];
     expect(JSON.stringify(checkpoints) === JSON.stringify(expected), `${blueprint.qualified_name} checkpoint cadence drift: expected ${JSON.stringify(expected)}, got ${JSON.stringify(checkpoints)}`).toBe(true);

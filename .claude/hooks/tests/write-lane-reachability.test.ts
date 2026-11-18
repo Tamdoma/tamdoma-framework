@@ -585,7 +585,7 @@ test('blocked subroutine and blueprint probes each produce a labelled violation 
 });
 
 test('live collectors report blocked declarations at their source file lines', () => {
-  const sources = [
+  const sources: { file: string; original: string; blocked: string; label: 'writer contract' | 'blueprint' }[] = [
     {
       file: '.claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md',
       original: '.spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/report-team.md',

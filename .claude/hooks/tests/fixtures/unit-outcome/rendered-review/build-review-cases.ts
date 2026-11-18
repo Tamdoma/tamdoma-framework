@@ -36,6 +36,72 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { caseNavLabels, NAV_WRAP_CTA, NAV_WRAP_LABELS } from './case-nav-labels';
 
+// One seeded content page: pagesFor authors these, the sitemap/link-plan/
+// manifest writers consume the same fields.
+interface SeedPage {
+  slug: string;
+  url: string;
+  title: string;
+  kind: string;
+  parent: string | null;
+  depth: number;
+  noindex?: boolean;
+}
+
+// 08-review/capture/manifest.json fields the prior-review seed reads.
+interface CaptureManifest {
+  dist_tree_hash: string;
+  pages: { url_path: string; captures: { width: number; state: string }[] }[];
+}
+
+// Field normalizeCaptures rewrites in a measured capture json (the ephemeral
+// capture-server port is the one nondeterministic value).
+interface MeasuredJsonFile {
+  request_hosts?: unknown[];
+}
+
+// The nav-wrap gate's read of a measured capture. Default captures carry no
+// state and the page-measure fields; each state capture names its state and
+// keeps the state payload under the hyphenless field name.
+type NavWrapCapture =
+  | {
+      state?: undefined;
+      failed_requests: string[];
+      overflow_x_px: number;
+      console_errors: string[];
+    }
+  | {
+      state: 'menu-open';
+      failed_requests: string[];
+      menu_open: {
+        open: boolean;
+        controls: number;
+        last_link_visible: boolean;
+        closes: { tap: { closed: boolean; focus_on_toggle: boolean } };
+        js_off: { opens: boolean; closes: boolean };
+      };
+    }
+  | {
+      state: 'header';
+      width: number;
+      failed_requests: string[];
+      header_fit: {
+        form?: string;
+        wrapped?: boolean;
+        broken_labels?: number;
+        overflow_px?: number;
+        brand_clipped?: boolean;
+        overflow_x_px?: number;
+        toggle_visible?: boolean;
+        label_lines: { text: string; lines: number }[];
+      };
+    }
+  | {
+      state: 'scrolled' | 'anchor' | 'nav-groups';
+      failed_requests: string[];
+      [key: string]: unknown;
+    };
+
 const FIXTURE_ROOT = dirname(fileURLToPath(import.meta.url));
 const REPO = join(FIXTURE_ROOT, '..', '..', '..', '..', '..', '..');
 const SCRATCH = mkdtempSync(join(tmpdir(), 'u6-review-cases-'));
@@ -70,39 +136,39 @@ const { identityBindingHash } = await import(REPO + '/.claude/skills/arch-plan-s
 const { effectiveSiteGeography } = await import(REPO + '/.claude/workspaces/seo/satellite-network/lib/pool-paths.ts');
 const { siteSeed } = await import(REPO + '/.claude/skills/arch-plan-satellite-network/scripts/init.ts');
 
-const shaFile = (p) => sha256(readFileSync(p));
-const writeJson = (p, o) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(o, null, 2) + '\n'); };
-const writeText = (p, s) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, s); };
+const shaFile = (p: string): string => sha256(readFileSync(p));
+const writeJson = (p: string, o: unknown): void => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(o, null, 2) + '\n'); };
+const writeText = (p: string, s: string): void => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, s); };
 
 const CITIES = ['Tucson', 'Mesa', 'Chandler', 'Gilbert', 'Tempe', 'Peoria', 'Surprise', 'Goodyear', 'Avondale', 'Flagstaff', 'Prescott', 'Yuma', 'Casa Grande', 'Maricopa', 'Sierra Vista'];
 // 16-hex persona ids pinned to light theme (sha256('u6-persona-<i>-<salt>'));
 // the pair gets two distinct ids (same persona => same design-system slug).
 const PERSONA_IDS = ['39fae990ec514ece', 'bb9817a8af0a5ece', '7c1fa116f10e2486', 'c9132593f6f79e0c', 'd6ae3f100bfd45f6', '6c0ac16f0586e2dd', '7dcba99f3c3e67f4', 'e243de7cd00accdd', 'c717fd7f8dadaca6', 'f3e305963aad8045', '43cb6a0d539a0e5a', '954c29f4498031ed', '745a53da50843460', '2ced518963529423', '6cde5f4c50cd2dcf'];
 const BIZ_NAMES = ['Verde', 'Ocotillo', 'Agave', 'Saguaro', 'Cholla', 'Prickly', 'Bighorn', 'Coyote', 'Ironwood', 'Juniper', 'Mesquite', 'Palo Verde', 'Rimrock', 'Sonoran', 'Thunderbird'];
-const bizFor = (caseKind, i) => 'Mesa ' + BIZ_NAMES[i - 1] + ' Plumbing';
-const personaIdFor = (caseKind, i) => PERSONA_IDS[i - 1];
+const bizFor = (caseKind: string, i: number): string => 'Mesa ' + BIZ_NAMES[i - 1] + ' Plumbing';
+const personaIdFor = (caseKind: string, i: number): string => PERSONA_IDS[i - 1];
 
 const PROFILES = ['prof-serif-led', 'prof-editorial', 'prof-bookish', 'prof-gazette', 'prof-poster', 'prof-worksans', 'prof-softline', 'prof-display-slab', 'prof-quiet-sans', 'prof-ledger', 'prof-antique', 'prof-modern', 'prof-readwell', 'prof-utility', 'prof-warm'];
-const profileFor = (caseKind, i) => PROFILES[i - 1];
+const profileFor = (caseKind: string, i: number): string => PROFILES[i - 1];
 
 const HEADERS = ['brand-left', 'brand-center', 'nav-minimal', 'brand-right'];
 const HEROS = ['hero-lede', 'hero-split', 'hero-plain', 'hero-band'];
 const HIERS = ['standard', 'deep-nav'];
 const COLS = ['single', 'two-col', 'two-col-left', 'cards'];
 const FOOTS = ['single-line', 'grid', 'centered', 'cta'];
-const slotsFor = (caseKind, i) => {
+const slotsFor = (caseKind: string, i: number): { header_nav: string; hero: string; hierarchy: string; columns: string; footer: string } => {
   const k = (i - 1) % 16;
   return { header_nav: HEADERS[k % 4], hero: HEROS[k % 4], hierarchy: HIERS[Math.floor(k / 4) % 2], columns: COLS[Math.floor(k / 8) % 4], footer: FOOTS[Math.floor(k / 2) % 4] };
 };
 
-const domainFor = (i) => 'site-' + i + '-' + (i - 1) + '.spine.test';
+const domainFor = (i: number): string => 'site-' + i + '-' + (i - 1) + '.spine.test';
 
 // Page sets share page_kinds across all 15 sites but differ in
 // slug/url_path: pairwise
 // url-slug jaccard must stay under the 0.8 threshold, so section stems carry
 // the site's city token.
-const stemFor = (i) => CITIES[i - 1].toLowerCase().replaceAll(' ', '-') + '-s' + i;
-const pagesFor = (i) => {
+const stemFor = (i: number): string => CITIES[i - 1].toLowerCase().replaceAll(' ', '-') + '-s' + i;
+const pagesFor = (i: number): SeedPage[] => {
   const stem = stemFor(i);
   return [
     { slug: 'index', url: '/', title: 'Plumbers', kind: 'home', parent: null, depth: 0 },
@@ -115,7 +181,7 @@ const pagesFor = (i) => {
     { slug: 'contact/thank-you', url: '/contact/thank-you', title: 'Thank You', kind: 'thank_you', parent: '/contact', depth: 2, noindex: true },
   ];
 };
-const mdFile = (slug) => slug.replaceAll('/', '-') + '.md';
+const mdFile = (slug: string): string => slug.replaceAll('/', '-') + '.md';
 
 // Body/chrome prose must keep every rendered 5-word span site-unique
 // (pairwise content-overlap hashes 5-gram shingles). Each sentence is built
@@ -128,25 +194,25 @@ const L4 = ['priced', 'logged', 'tested', 'warranted', 'documented', 'photograph
 const L5 = ['before', 'while', 'after', 'during', 'ahead', 'inside', 'across', 'around', 'beyond', 'within', 'between', 'behind', 'beneath', 'beside', 'through'];
 const L6 = ['work starts', 'crews arrive', 'the visit ends', 'the quote lands', 'the truck leaves', 'the job file closes', 'the invoice posts', 'the line holds', 'the valve seats', 'the drain runs', 'the meter reads', 'the call is logged', 'the shift ends', 'the route clears', 'the fixture sets'];
 const LI = ['preferred', 'trusted', 'recommended', 'chosen', 'leading', 'premier', 'reliable', 'certified', 'esteemed', 'notable', 'top-rated', 'well-known', 'veteran', 'seasoned', 'established'];
-const draw = (list, i, shift) => list[(i - 1 + shift) % 15];
-const sentenceFor = (i, shift, biz, city) =>
+const draw = (list: string[], i: number, shift: number): string => list[(i - 1 + shift) % 15];
+const sentenceFor = (i: number, shift: number, biz: string, city: string): string =>
   biz + ' ' + draw(L1, i, shift) + ' ' + draw(L2, i, shift) + ' ' + city + ' ' +
   draw(L3, i, shift) + ' ' + draw(L4, i, shift) + ' ' + draw(L5, i, shift) + ' ' + draw(L6, i, shift) + '.';
 // No headings: an h2 id would add an anchor capture, and the fragment
 // scroll lands sub-pixel differently across runs (flaky byte output). The
 // capture spec still covers default/scrolled/menu-open/header states.
-const bodyFor = (i, biz, city, page) =>
+const bodyFor = (i: number, biz: string, city: string, page: SeedPage): string =>
   sentenceFor(i, page.depth * 2 + 0, biz, city) + '\n\n' +
   sentenceFor(i, page.depth * 2 + 1, biz, city) + '\n\n' +
   sentenceFor(i, page.depth * 3 + 2, biz, city) + '\n\n' +
   sentenceFor(i, page.depth * 5 + 3, biz, city);
-const footerLineFor = (i, biz, city) =>
+const footerLineFor = (i: number, biz: string, city: string): string =>
   biz + ' ' + draw(L1, i, 4) + ' ' + draw(L2, i, 4) + ' ' + city + ' ' + draw(L3, i, 4) + ' ' + draw(L4, i, 4) + ' ' + draw(L5, i, 4) + ' ' + draw(L6, i, 4) + '.';
-const notFoundBodyFor = (i, biz, city) =>
+const notFoundBodyFor = (i: number, biz: string, city: string): string =>
   'This ' + biz + ' ' + draw(L1, i, 7) + ' page ' + draw(L2, i, 7) + ' ' + draw(L3, i, 7) + ' ' + draw(L4, i, 7) + ' ' + draw(L5, i, 7) + ' ' + city + '.';
-const anchorTextFor = (i, biz) => 'the ' + biz + ' ' + draw(LI, i, 0) + ' plumbing partner';
+const anchorTextFor = (i: number, biz: string): string => 'the ' + biz + ' ' + draw(LI, i, 0) + ' plumbing partner';
 
-const personaFor = (caseKind, i, biz, city) => ({
+const personaFor = (caseKind: string, i: number, biz: string, city: string) => ({
   _schema_version: '1.1.0',
   persona_id: personaIdFor(caseKind, i),
   business_name: biz,
@@ -171,7 +237,7 @@ const personaFor = (caseKind, i, biz, city) => ({
   },
 });
 
-const sitemapFor = (i, biz, city, pages) => ({
+const sitemapFor = (i: number, biz: string, city: string, pages: SeedPage[]) => ({
   _schema_version: '1.0.0',
   site_id: 'site-' + i,
   generated_at: FROZEN,
@@ -199,7 +265,7 @@ const sitemapFor = (i, biz, city, pages) => ({
 // (short-label-variety), so the seeded chrome varies each label while keeping
 // it destination-true; prose fields keep the four-word floor and the shared
 // short strings stay exempt.
-const chromeFor = (i, siteId, biz, city) => {
+const chromeFor = (i: number, siteId: string, biz: string, city: string) => {
   const stem = stemFor(i);
   return {
     _schema_version: '1.0.0',
@@ -216,7 +282,7 @@ const chromeFor = (i, siteId, biz, city) => {
   };
 };
 
-const linkPlanFor = (i, siteId, biz, pages) => ({
+const linkPlanFor = (i: number, siteId: string, biz: string, pages: SeedPage[]) => ({
   _schema_version: '1.0.0',
   network_id: NETWORK_ID,
   site_id: siteId,
@@ -235,9 +301,9 @@ const linkPlanFor = (i, siteId, biz, pages) => ({
   })),
 });
 
-const metaFor = (i, biz, city, p) => biz + ' ' + draw(L1, i, 9) + ' ' + draw(L3, i, 9) + ' ' + city + ' ' + draw(L4, i, 9) + ' ' + draw(L5, i, 9) + ' ' + draw(L6, i, 9) + '.';
+const metaFor = (i: number, biz: string, city: string, p: SeedPage): string => biz + ' ' + draw(L1, i, 9) + ' ' + draw(L3, i, 9) + ' ' + city + ' ' + draw(L4, i, 9) + ' ' + draw(L5, i, 9) + ' ' + draw(L6, i, 9) + '.';
 
-const pageMd = (i, siteId, biz, city, p, body) => [
+const pageMd = (i: number, siteId: string, biz: string, city: string, p: SeedPage, body: string): string => [
   '---',
   '_schema_version: "2.0.0"',
   'slug: ' + p.slug,
@@ -337,7 +403,7 @@ function configFor() {
   };
 }
 
-function ledgerFor(config) {
+function ledgerFor(config: ReturnType<typeof configFor>) {
   return {
     _schema_version: '0.4.0',
     network_id: NETWORK_ID,
@@ -369,7 +435,7 @@ function ledgerFor(config) {
   };
 }
 
-function entityIntakeFor(i, city) {
+function entityIntakeFor(i: number, city: string) {
   return {
     address_mode: 'street',
     streetAddress: '12' + String(i).padStart(2, '0') + ' N Stone Ave',
@@ -386,7 +452,7 @@ function entityIntakeFor(i, city) {
   };
 }
 
-function authorSite(caseKind, i, config) {
+function authorSite(caseKind: string, i: number, config: ReturnType<typeof configFor>) {
   const siteId = 'site-' + i;
   const biz = bizFor(caseKind, i);
   const city = CITIES[i - 1];
@@ -401,13 +467,15 @@ function authorSite(caseKind, i, config) {
   });
   const geo = effectiveSiteGeography(config, siteId);
   const configHash = sha256(stableJsonForHash(config));
-  const intake = config.sites.find((s) => s.site_id === siteId).entity_intake;
+  const siteConfig = config.sites.find((s) => s.site_id === siteId);
+  if (siteConfig === undefined) throw new Error('CONFIG_SITE_MISSING: ' + siteId);
+  const intake = siteConfig.entity_intake;
   const bindHash = identityBindingHash(intake, persona.persona_id, geo, siteSeed(configHash, siteId));
-  const templateFor = (kind) => {
+  const templateFor = (kind: string): string => {
     const k = kind === 'geo_cluster' ? 'service' : kind.replace(/_/g, '-');
     return 'partner-business-' + k;
   };
-  const schemaPages = {};
+  const schemaPages: Record<string, { page_kind: string; template_id: string; entities: string[]; payload: Record<string, unknown>[] }> = {};
   for (const p of pages) {
     const nodes = [
       { '@type': 'LocalBusiness', name: biz, telephone: intake.telephone, areaServed: city, _identity_binding_hash: bindHash },
@@ -466,12 +534,12 @@ function authorSite(caseKind, i, config) {
   });
 }
 
-function normalizeCaptures(siteRoot) {
+function normalizeCaptures(siteRoot: string): void {
   const dir = join(siteRoot, '08-review', 'capture');
   for (const name of readdirSync(dir)) {
     if (!name.endsWith('.json') || name === 'manifest.json') continue;
     const p = join(dir, name);
-    const measured = JSON.parse(readFileSync(p, 'utf8'));
+    const measured: MeasuredJsonFile = JSON.parse(readFileSync(p, 'utf8'));
     if (Array.isArray(measured.request_hosts)) {
       measured.request_hosts = [...new Set(measured.request_hosts.map((h) => String(h).split(':')[0]))].sort();
       writeFileSync(p, JSON.stringify(measured, null, 2) + '\n');
@@ -479,9 +547,9 @@ function normalizeCaptures(siteRoot) {
   }
 }
 
-function priorReview(caseKind, siteId, siteRoot) {
+function priorReview(caseKind: string, siteId: string, siteRoot: string) {
   const captureDir = join(siteRoot, '08-review', 'capture');
-  const manifest = JSON.parse(readFileSync(join(captureDir, 'manifest.json'), 'utf8'));
+  const manifest: CaptureManifest = JSON.parse(readFileSync(join(captureDir, 'manifest.json'), 'utf8'));
   const p1 = manifest.pages.flatMap((page) =>
     page.captures.map((cap) => ({
       url_path: page.url_path,
@@ -507,7 +575,7 @@ function priorReview(caseKind, siteId, siteRoot) {
 }
 
 const CASE_FILES = ['01-persona', '02-schema', '03-ia', '04-content', '05-design-system', '06-images', '07-build'];
-function copySiteToCase(siteRoot, siteId, caseDir) {
+function copySiteToCase(siteRoot: string, siteId: string, caseDir: string): void {
   const dest = join(caseDir, 'sites', siteId);
   for (const dir of CASE_FILES) {
     const src = join(siteRoot, dir);
@@ -516,7 +584,7 @@ function copySiteToCase(siteRoot, siteId, caseDir) {
   cpSync(join(siteRoot, '08-review', 'capture'), join(dest, '08-review', 'capture'), { recursive: true });
 }
 
-async function buildCase(caseKind) {
+async function buildCase(caseKind: string): Promise<void> {
   const artifacts = join(SCRATCH, 'seo', 'satellite-network', NETWORK_ID);
   rmSync(artifacts, { recursive: true, force: true });
   rmSync(join(networkControlRoot(NETWORK_ID)), { recursive: true, force: true });
@@ -618,7 +686,7 @@ const NAV_WRAP_CSS = [
   '@media (max-width:1100px){.site-nav a,.cta{display:inline-block;max-width:6rem}}',
   '@media (max-width:1023px){.site-nav,.cta{display:none}.site-menu{display:block}}',
 ].join('\n');
-const navWrapPage = (title, main) => {
+const navWrapPage = (title: string, main: string): string => {
   const items = NAV_WRAP_LABELS.map((label, k) => '<li><a href="' + NAV_WRAP_HREFS[k] + '">' + (k === 1 ? '<span>' + label + '</span>' : label) + '</a></li>').join('');
   const menuItems = NAV_WRAP_LABELS.map((label, k) => '<li><a href="' + NAV_WRAP_HREFS[k] + '">' + label + '</a></li>').join('') + '<li><a href="#contact">' + NAV_WRAP_CTA + '</a></li>';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -651,10 +719,10 @@ const NAV_WRAP_PAGES = {
 // Pre-launch gate: home-1024 header carries every bar label and the CTA in
 // label_lines with lines > 1; every other judge capture measures its pass
 // state. Returns failure lines.
-function navWrapGate(captureDir) {
-  const read = (name) => JSON.parse(readFileSync(join(captureDir, name), 'utf8'));
-  const failures = [];
-  const expect = (ok, line) => { if (!ok) failures.push(line); };
+function navWrapGate(captureDir: string): string[] {
+  const read = (name: string): NavWrapCapture => JSON.parse(readFileSync(join(captureDir, name), 'utf8'));
+  const failures: string[] = [];
+  const expect = (ok: boolean, line: string): void => { if (!ok) failures.push(line); };
   for (const name of readdirSync(captureDir).filter((n) => n.endsWith('.json') && n !== 'manifest.json').sort()) {
     const m = read(name);
     expect(m.failed_requests.length === 0, name + ': failed_requests ' + JSON.stringify(m.failed_requests));
@@ -667,7 +735,7 @@ function navWrapGate(captureDir) {
     } else if (m.state === 'header' && m.width < 1024) {
       const h = m.header_fit;
       console.log(name + ' label_lines=' + JSON.stringify(h.label_lines));
-      expect(!h.brand_clipped && h.overflow_x_px === 0 && h.toggle_visible && h.label_lines.length === 0, name + ': header_fit ' + JSON.stringify(h));
+      expect(!h.brand_clipped && h.overflow_x_px === 0 && h.toggle_visible === true && h.label_lines.length === 0, name + ': header_fit ' + JSON.stringify(h));
     } else if (m.state === 'header') {
       const h = m.header_fit;
       console.log(name + ' form=' + h.form + ' label_lines=' + JSON.stringify(h.label_lines));
@@ -685,7 +753,7 @@ function navWrapGate(captureDir) {
   return failures;
 }
 
-async function buildNavWrapCase() {
+async function buildNavWrapCase(): Promise<void> {
   const siteId = 'u7-judge';
   const caseDir = join(FIXTURE_ROOT, 'nav-wrap', 'case');
   rmSync(caseDir, { recursive: true, force: true });

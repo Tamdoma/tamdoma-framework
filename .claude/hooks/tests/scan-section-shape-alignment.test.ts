@@ -63,6 +63,7 @@ test('T01 live section scanner exits 0', () => {
 test('T01b live vocabulary includes hero required heading', () => {
   const hero = SECTION_SHAPE_VOCABULARY.find((entry) => entry.role === 'hero');
   expect(hero !== undefined, 'Expected hero role to exist').toBe(true);
+  if (hero === undefined) throw new Error('Expected hero role to exist');
   expect(hero.shape_kind === 'paragraphs', 'Expected hero role with paragraphs shape').toBe(true);
   expect(hero.required_fields, 'Expected hero required_fields to be heading').toEqual(['heading']);
 });

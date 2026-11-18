@@ -372,7 +372,7 @@ test('import: re-running the same source reuses the identical snapshot dir', () 
 
 test('import: the active-set reader reports operator provenance for actual writer output', (): void => {
   expect(runImport(path.join(OUTSIDE_ROOT, 'index.html'), OUTSIDE_ROOT).status).toBe(0);
-  const result: ReturnType<typeof spawnSync> = spawnSync('bun', [path.join(SOURCE_ROOT, '.claude/skills/_shared/scripts/active-set.ts'), '--variants-dir', MOCKUPS_DIR, '--state', WS_STATE], { env: childEnv(), encoding: 'utf8' });
+  const result = spawnSync('bun', [path.join(SOURCE_ROOT, '.claude/skills/_shared/scripts/active-set.ts'), '--variants-dir', MOCKUPS_DIR, '--state', WS_STATE], { env: childEnv(), encoding: 'utf8' });
   expect(result.status).toBe(0);
   const active: { artifacts: Array<{ provenance: string }> } = JSON.parse(result.stdout) as { artifacts: Array<{ provenance: string }> };
   expect(active.artifacts.map((artifact): string => artifact.provenance)).toEqual(['operator']);

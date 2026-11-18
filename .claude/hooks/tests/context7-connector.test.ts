@@ -101,7 +101,7 @@ const STUB_LINES = [
 "process.exit(0);"
 ];
 const STUB_SCRIPT = STUB_LINES.join(NL) + NL;
-function extractBashBlock(md) {
+function extractBashBlock(md: string) {
 const startMarker = TICK + TICK + TICK + 'bash';
 const endMarker = TICK + TICK + TICK;
 let count = 0;
@@ -121,7 +121,7 @@ const endIdx = md.indexOf(endMarker, contentStart);
 expect(endIdx !== -1).toBe(true);
 return md.slice(contentStart, endIdx);
 }
-async function runConnector(scenario, env) {
+async function runConnector(scenario: string, env: Record<string, string>) {
 const scenarioDir = path.join(FIXTURES_ROOT, scenario);
 const uniq = scenario + '-' + String(process.pid) + '-' + String(Date.now()) + '-' + Math.random().toString(36).slice(2);
 const tmpDir = path.join(TMP_BASE, uniq);
@@ -147,21 +147,35 @@ let log = '';
 try { log = fs.readFileSync(path.join(tmpDir, 'requests.log'), 'utf8'); } catch (e) { log = ''; }
 return { exitCode: proc.exitCode, stdout: stdout, stderr: stderr, log: log, tmpDir: tmpDir };
 }
-function parseEvidence(stdout) {
+interface Evidence {
+source_identity: string;
+served_version: string;
+requested_version: string;
+proof: string;
+final_url: string;
+fetched_at: string;
+excerpt: string;
+}
+interface SearchLine {
+id: string;
+versions: string[];
+}
+function parseEvidence(stdout: string): Evidence {
 const trimmed = stdout.trim();
 expect(trimmed.charAt(0)).toBe('{');
-return JSON.parse(trimmed);
+const evidence: Evidence = JSON.parse(trimmed);
+return evidence;
 }
-function parseJsonLines(stdout) {
-return stdout.split(NL).filter(function (l) { return l.trim() !== ''; }).map(function (l) { return JSON.parse(l); });
+function parseJsonLines(stdout: string): SearchLine[] {
+return stdout.split(NL).filter(function (l) { return l.trim() !== ''; }).map(function (l): SearchLine { return JSON.parse(l); });
 }
-function logLines(log) {
+function logLines(log: string) {
 return log.split(NL).filter(function (l) { return l.trim() !== ''; });
 }
-function countWarn(stderr) {
+function countWarn(stderr: string) {
 return stderr.split('WARN:').length - 1;
 }
-function expectFetchedAt(v) {
+function expectFetchedAt(v: string) {
 expect(typeof v).toBe('string');
 expect(v.length).toBe(20);
 expect(v.charAt(4)).toBe('-');

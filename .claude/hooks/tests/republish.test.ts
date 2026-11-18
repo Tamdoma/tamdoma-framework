@@ -151,7 +151,7 @@ function runRepublishCli(args: string[]): Promise<{ code: number | null; stdout:
   });
 }
 
-async function expectReject(name: string, action: () => Promise<void>, expected: string): Promise<void> {
+async function expectReject(name: string, action: () => Promise<unknown>, expected: string): Promise<void> {
   try {
     await action();
     throw new Error(`${name}: expected rejection`);

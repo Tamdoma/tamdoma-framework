@@ -45,16 +45,18 @@ test('Skill and Agent block browser capability names while preserving carve-outs
       normalizeInvocation('Skill', { skill: fixture.skillName }),
       taskInvocation(fixture.skillName),
     ]) {
-      const result = rule.run(invocation, { phase: 'pre' });
+      const result = rule.run(invocation, { phase: 'pre', sessionId: null });
       expect(!(result instanceof Promise) && result !== null, 'rule should return synchronously').toBe(true);
+      if (result === null || result instanceof Promise) throw new Error('rule should return synchronously');
       expect(result.blocks.length, `${invocation.tool}:${fixture.skillName}`).toBe(fixture.status === 'blocked' ? 1 : 0);
     }
   }
 });
 
 test('WebFetch is allowed without diagnostics', () => {
-  const result = rule.run(normalizeInvocation('WebFetch', { url: 'https://example.com' }), { phase: 'pre' });
+  const result = rule.run(normalizeInvocation('WebFetch', { url: 'https://example.com' }), { phase: 'pre', sessionId: null });
   expect(!(result instanceof Promise) && result !== null, 'rule should return synchronously').toBe(true);
+  if (result === null || result instanceof Promise) throw new Error('rule should return synchronously');
   expect(result.blocks.length, 'WebFetch block count').toBe(0);
   expect(result.warnings.length, 'WebFetch warning count').toBe(0);
 });

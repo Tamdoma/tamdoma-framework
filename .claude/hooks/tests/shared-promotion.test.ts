@@ -103,7 +103,7 @@ const modulePath = path.join(__dirname, '..', 'infrastructure', 'shared-promotio
 const promotionModule = require(modulePath) as {
   prepareHandoffOwnershipForExecution: (inputPath: string, skillName?: string) => { handoff: any; fullPath: string } | null;
   resolveEffectiveOwnership: (handoff: any, skillName?: string) => { ownership: 'workspace' | 'shared'; source: 'subroutine' | 'subroutine-conflict' | 'skill' | 'skill-manifest' | 'default' };
-  promoteSharedDeliverableForHandoff: (inputPath: string) => { promoted: boolean; alreadyPromoted: boolean; error?: string };
+  promoteSharedDeliverableForHandoff: (inputPath: string) => { attempted: boolean; promoted: boolean; alreadyPromoted: boolean; error?: string };
   sharedPromotionRecordState: (sharedRootPath: string) => { state: 'absent' | 'unreadable' | 'present'; record: { originalPath: string } | null };
 };
 

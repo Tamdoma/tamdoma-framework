@@ -50,6 +50,7 @@ const {
 const {
   parseWorkspaceStateSnapshot
 } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+import type { WorkspaceStateSnapshot } from '../infrastructure/phase-actor';
 const {
   checkerProblemId,
   problemBlocking,
@@ -98,8 +99,10 @@ function writeState(phase: string, index: number, enteredAt: number | 'now' = 'n
   resetWorkspaceCache();
 }
 
-function readState() {
-  return parseWorkspaceStateSnapshot(fs.readFileSync(statePath(), 'utf8'), statePath());
+function readState(): WorkspaceStateSnapshot {
+  const snapshot = parseWorkspaceStateSnapshot(fs.readFileSync(statePath(), 'utf8'), statePath());
+  if (snapshot === null) throw new Error('workspace state snapshot failed to parse');
+  return snapshot;
 }
 
 function setHookField(mutate: (state: any) => void): void {
@@ -271,12 +274,13 @@ function runDecide(from: string): any {
   });
 }
 
-function gateBlocks(skillName = 'other-skill', phase = 'b'): string[] {
-  const verdict = gateRule.run({
+async function gateBlocks(skillName = 'other-skill', phase = 'b'): Promise<string[]> {
+  const verdict = await gateRule.run({
     tool: 'Skill', skillName, subagentType: null, taskPrompt: null,
     handoffPath: null, handoff: { phase }, skillPath: null, filePath: null,
     content: null, model: null, raw: {}
   } as never, { phase: 'pre' } as never);
+  if (verdict === null) throw new Error('gate rule returned null');
   return (verdict.blocks as Array<{ message: string }>).map((block) => block.message);
 }
 
@@ -369,7 +373,7 @@ beforeEach(() => {
 
 // Criterion 1: accepted phase-A finding admits an unrelated skill in B.
 describe('advance keeps an accepted phase-A problem admitted', () => {
-  test('accepted checker problem in phase A does not block Skill dispatch in phase B', () => {
+  test('accepted checker problem in phase A does not block Skill dispatch in phase B', async () => {
     writeState('a', 0, ENTERED);
     const problem = checkerProblem('a');
     seedProblem(problem);
@@ -380,12 +384,12 @@ describe('advance keeps an accepted phase-A problem admitted', () => {
     expect(outcome.status).toBe('advanced');
     expect(readState().phase).toBe('b');
 
-    expect(gateBlocks('other-skill', 'b')).toEqual([]);
+    expect(await gateBlocks('other-skill', 'b')).toEqual([]);
   });
 });
 
 // Criterion 2: walking back into A at a new entry voids the acceptance.
-test('re-entry into the accepted phase voids the acceptance again', () => {
+test('re-entry into the accepted phase voids the acceptance again', async () => {
   writeState('a', 0, ENTERED);
   const problem = checkerProblem('a');
   seedProblem(problem);
@@ -393,7 +397,7 @@ test('re-entry into the accepted phase voids the acceptance again', () => {
 
   writeState('a', 0, REENTERED);
   expect(disposition(problem.problem_id)).toBe('void');
-  expect(gateBlocks('other-skill', 'a')).not.toEqual([]);
+  expect(await gateBlocks('other-skill', 'a')).not.toEqual([]);
 });
 
 // Criterion 3 (rewritten): closed-phase residue is history. The unaccepted
@@ -401,45 +405,47 @@ test('re-entry into the accepted phase voids the acceptance again', () => {
 // but in B it blocks nothing — pending findings, checker problems and effort
 // mismatches all go quiet outside the current slot. Direct-mode, unknown and
 // unlisted phase names keep today's blocking and rerun admission.
-test('unaccepted residue of a closed phase admits dispatch; direct-mode and unknown still block', () => {
+test('unaccepted residue of a closed phase admits dispatch; direct-mode and unknown still block', async () => {
   writeState('a', 0, ENTERED);
   seedProblem(checkerProblem('a'));
   seedCompletedRecord('a');
 
   // Open-slot behaviour today: A's close refuses and the gate blocks.
   expect(runDecide('a').status).toBe('refused');
-  expect(gateBlocks('other-skill', 'a').join(';')).toContain('g1');
+  expect((await gateBlocks('other-skill', 'a')).join(';')).toContain('g1');
 
   // Outside the current slot, the same unaccepted finding admits — plus an
   // effort mismatch seeded for A.
   seedEffortMismatch('d-eff-a', 'a');
   writeState('b', 1);
-  expect(gateBlocks('other-skill', 'b')).toEqual([]);
+  expect(await gateBlocks('other-skill', 'b')).toEqual([]);
   expect(reconcileBlocked(readHookState(true), 'd-eff-a', null, { skill: EFFORT_SKILL, phase: 'a' })).toBeNull();
 
   // Residue attributed to non-walk phases stays open under today's rules.
   // The effort branch is asserted first: the rule returns at the first
   // blocking branch, so pending findings would hide a blocked effort entry.
   seedEffortMismatch('d-eff-unk', 'unknown');
-  expect(gateBlocks('other-skill', 'b').join(';')).toContain('d-eff-unk');
+  expect((await gateBlocks('other-skill', 'b')).join(';')).toContain('d-eff-unk');
   seedProblem(checkerProblem('direct-mode', { id: 'f-dm' }));
   seedProblem(checkerProblem('ghost', { id: 'f-ghost' }));
-  const blocked = gateBlocks('other-skill', 'b').join(';');
+  const blocked = (await gateBlocks('other-skill', 'b')).join(';');
   expect(blocked).toContain('f-dm');
   expect(blocked).toContain('f-ghost');
 
   // Their matching reruns still admit: same skill + same phase.
-  const rerun = gateRule.run({
+  const rerun = await gateRule.run({
     tool: 'Skill', skillName: SKILL, subagentType: null, taskPrompt: null,
     handoffPath: null, handoff: { phase: 'direct-mode' }, skillPath: null, filePath: null,
     content: null, model: null, raw: {}
   } as never, { phase: 'pre' } as never);
+  if (rerun === null) throw new Error('gate rule returned null');
   expect((rerun.blocks as Array<{ message: string }>).map((b) => b.message).join(';')).not.toContain('f-dm');
-  const effortRerun = gateRule.run({
+  const effortRerun = await gateRule.run({
     tool: 'Skill', skillName: EFFORT_SKILL, subagentType: null, taskPrompt: null,
     handoffPath: null, handoff: { phase: 'unknown' }, skillPath: null, filePath: null,
     content: null, model: null, raw: {}
   } as never, { phase: 'pre' } as never);
+  if (effortRerun === null) throw new Error('gate rule returned null');
   expect((effortRerun.blocks as Array<{ message: string }>).map((b) => b.message).join(';')).not.toContain('d-eff-unk');
 });
 
@@ -447,7 +453,7 @@ test('unaccepted residue of a closed phase admits dispatch; direct-mode and unkn
 // entry and bound to a published build is history once the walk leaves A's
 // slot — a later rebuild of that bound build vetoes nothing and the
 // acceptance keeps admitting.
-test('an accepted phase-A problem whose bound build was rebuilt admits Skill dispatch in phase B', () => {
+test('an accepted phase-A problem whose bound build was rebuilt admits Skill dispatch in phase B', async () => {
   writeState('a', 0, ENTERED);
   const { problem, rebuild } = checkerProblemBoundBuild('a');
   seedProblem(problem);
@@ -462,12 +468,12 @@ test('an accepted phase-A problem whose bound build was rebuilt admits Skill dis
   const state = readHookState(true);
   expect(state.triage_problems?.[problem.problem_id], 'the leaving phase\'s problem is deleted at close').toBeUndefined();
   expect(state.residue_acceptances?.[problem.problem_id], 'its acceptance leaves with it').toBeUndefined();
-  expect(gateBlocks('other-skill', 'b')).toEqual([]);
+  expect(await gateBlocks('other-skill', 'b')).toEqual([]);
 });
 
 // Criterion 2: the same holds when the changed binding is the manifest sha
 // (#493's batch-lane sync), and --print-report drops the problem.
-test('an accepted phase-A problem whose bound manifest changed admits dispatch and leaves the report', () => {
+test('an accepted phase-A problem whose bound manifest changed admits dispatch and leaves the report', async () => {
   writeState('a', 0, ENTERED);
   const { problem, rewriteManifest } = checkerProblemBoundManifest('a');
   seedProblem(problem);
@@ -479,7 +485,7 @@ test('an accepted phase-A problem whose bound manifest changed admits dispatch a
   const afterClose = readHookState(true);
   expect(afterClose.triage_problems?.[problem.problem_id], 'the leaving phase\'s problem is deleted at close').toBeUndefined();
   expect(afterClose.residue_acceptances?.[problem.problem_id], 'its acceptance leaves with it').toBeUndefined();
-  expect(gateBlocks('other-skill', 'b')).toEqual([]);
+  expect(await gateBlocks('other-skill', 'b')).toEqual([]);
 
   // An open phase-b control stays listed; the manifest-bound problem does
   // not.
@@ -494,18 +500,18 @@ test('an accepted phase-A problem whose bound manifest changed admits dispatch a
 
 // Criterion 5: a cohort slot's shared entry admits an acceptance on the
 // sibling's problem while the snapshot names the other member.
-test('cohort slot: an acceptance on c2 admits while the snapshot names c1, then voids on re-entry', () => {
+test('cohort slot: an acceptance on c2 admits while the snapshot names c1, then voids on re-entry', async () => {
   writeState('c1', 0, ENTERED, 'test-pr-cohort');
   const problem = checkerProblem('c2');
   seedProblem(problem);
   acceptViaCli(problem);
 
   expect(disposition(problem.problem_id)).toBe('accepted');
-  expect(gateBlocks('other-skill', 'c1')).toEqual([]);
+  expect(await gateBlocks('other-skill', 'c1')).toEqual([]);
 
   writeState('c1', 0, REENTERED, 'test-pr-cohort');
   expect(disposition(problem.problem_id)).toBe('void');
-  expect(gateBlocks('other-skill', 'c1')).not.toEqual([]);
+  expect(await gateBlocks('other-skill', 'c1')).not.toEqual([]);
 });
 
 // Criterion 6: when the current slot cannot be derived, a different-entry
@@ -548,7 +554,7 @@ describe('underivable slot keeps the time-only void', () => {
 // With c1 closed inside its slot and a changed bound build on c2's problem,
 // an unrelated dispatch still blocks and a rerun of the complained skill in
 // its own phase still admits.
-test('a current-slot problem with a changed bound build still blocks; its own-skill rerun admits', () => {
+test('a current-slot problem with a changed bound build still blocks; its own-skill rerun admits', async () => {
   writeState('c1', 0, ENTERED, 'test-pr-cohort');
   const { problem, rebuild } = checkerProblemBoundBuild('c2');
   seedProblem(problem, false);
@@ -556,18 +562,18 @@ test('a current-slot problem with a changed bound build still blocks; its own-sk
 
   rebuild();
   expect(disposition(problem.problem_id)).toBe('void');
-  const blocked = gateBlocks('other-skill', 'c1').join(';');
+  const blocked = (await gateBlocks('other-skill', 'c1')).join(';');
   expect(blocked).toContain('g1');
 
   // Rerun of the complained skill in its own phase is the legal recovery.
-  expect(gateBlocks(SKILL, 'c2')).toEqual([]);
+  expect(await gateBlocks(SKILL, 'c2')).toEqual([]);
 });
 
 // Criterion 4 (F1 case): an already-completed cohort member keeps its slot
 // rules. c2 closes through the real cohort-waiting path — its member is
 // recorded completed while the slot stays current — and its changed bound
 // build still blocks an unrelated dispatch while its own-skill rerun admits.
-test('a completed cohort member with a changed bound build still blocks; its own-skill rerun admits', () => {
+test('a completed cohort member with a changed bound build still blocks; its own-skill rerun admits', async () => {
   writeState('c1', 0, ENTERED, 'test-pr-cohort');
   const { problem, rebuild } = checkerProblemBoundBuild('c2');
   seedProblem(problem, false);
@@ -583,15 +589,15 @@ test('a completed cohort member with a changed bound build still blocks; its own
 
   rebuild();
   expect(disposition(problem.problem_id)).toBe('void');
-  expect(gateBlocks('other-skill', 'c1').join(';')).toContain('g1');
-  expect(gateBlocks(SKILL, 'c2')).toEqual([]);
+  expect((await gateBlocks('other-skill', 'c1')).join(';')).toContain('g1');
+  expect(await gateBlocks(SKILL, 'c2')).toEqual([]);
 });
 
 // Criterion 6: a real final advance writes the checked completed tuple
 // (phase: completed, index = phase count); every walk-phase residue then
 // blocks nothing — dispatch, close and report all ignore it. Unresolved
 // phase context keeps today's every-phase behaviour.
-test('a completed walk makes walk-phase residue history; unresolved context keeps blocking', () => {
+test('a completed walk makes walk-phase residue history; unresolved context keeps blocking', async () => {
   writeState('a', 0, ENTERED);
   const { problem, rebuild } = checkerProblemBoundBuild('a');
   seedProblem(problem, false);
@@ -618,7 +624,7 @@ test('a completed walk makes walk-phase residue history; unresolved context keep
   // Accepted-with-changed-binding and unaccepted walk-phase residue both
   // block nothing once the walk is completed.
   expect(disposition(problem.problem_id)).toBe('accepted');
-  expect(gateBlocks('other-skill', 'completed')).toEqual([]);
+  expect(await gateBlocks('other-skill', 'completed')).toEqual([]);
   const report = runAcceptCli(['--print-report']);
   expect(report.status).toBe(0);
   const ids = (JSON.parse(report.stdout) as Array<{ problem_id: string }>).map((row) => row.problem_id);
@@ -629,7 +635,7 @@ test('a completed walk makes walk-phase residue history; unresolved context keep
   // shape), the same changed-binding acceptance blocks again, as today.
   writeState('b', 0);
   expect(disposition(problem.problem_id)).toBe('void');
-  expect(gateBlocks('other-skill', 'b').join(';')).toContain('g1');
+  expect((await gateBlocks('other-skill', 'b')).join(';')).toContain('g1');
 });
 
 // Criterion 7: --print-report drops the accepted phase-A problem in B.

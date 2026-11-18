@@ -171,12 +171,12 @@ describe('criterion 1: non-batch manifest_path touches no store', () => {
 // the evaluator would throw 'carries no inputs.manifest_path'.
 test('criterion 2: items without manifest records no dispatch failure', () => {
   resetHookState();
-  const fixture = JSON.parse(fs.readFileSync(STAGE7_HANDOFF, 'utf8')) as Record<string, unknown>;
-  expect((fixture.work as { items: unknown[] }).items.length).toBeGreaterThan(0);
+  const fixture = JSON.parse(fs.readFileSync(STAGE7_HANDOFF, 'utf8')) as { work: { items: unknown[] }; inputs: unknown; outputs: { log_path: string } };
+  expect(fixture.work.items.length).toBeGreaterThan(0);
   expect(fixture.inputs).toEqual({});
   const handoffRef = writeHandoff('testing/handoffs/stage7-worker.json', { ...fixture, skill: SKILL });
   specFile('workspaces/site/logs/testing/test-stop-worker/2026-10-08-proof.md', factsLog([{ unit_id: 'u-c', result: 'done' }]));
-  const dispatch = seedDispatch('stage7', 'testing/handoffs/stage7-worker.json', fixture.outputs.log_path as string);
+  const dispatch = seedDispatch('stage7', 'testing/handoffs/stage7-worker.json', fixture.outputs.log_path);
   completeDispatch(dispatch, {
     skillName: SKILL,
     argsPath: handoffRef,

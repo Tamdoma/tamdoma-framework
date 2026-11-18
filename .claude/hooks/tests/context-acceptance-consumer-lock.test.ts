@@ -253,7 +253,7 @@ function scratchFixture(name: string): Fixture {
     'await Bun.sleep(2000);',
     'fs.appendFileSync(' + JSON.stringify(events) + ', "exit " + process.pid + " " + scratch.root + "\\n");',
   ].join('\n'));
-  return { root, consumer, events, runner, env: process.env };
+  return { root, source: path.join(root, 'source'), consumer, trust: path.join(root, 'trust.json'), events, runner, env: process.env };
 }
 
 test('a second recorder waits on the consumer lock and its scratch link is removed after exit', async (): Promise<void> => {

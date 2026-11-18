@@ -18,9 +18,9 @@ import {
   recordAgentStop,
   recordShellLaunch,
   type AgentStopInput,
-  type BindResult,
   type HookStateData
 } from '../infrastructure/hook-state';
+import type { BindResult } from '../infrastructure/hook-state-tracking';
 
 test('binding an old worker preserves its child and shell evidence before pruning', () => {
   const project: TempProjectRoot = createTempProjectRoot('receipt-bind-retention-');
