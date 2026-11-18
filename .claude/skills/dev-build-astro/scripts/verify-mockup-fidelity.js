@@ -64,11 +64,9 @@ const ALLOWED_CATEGORIES = [
   'atoms', 'content-blocks', 'form-elements', 'cards', 'heroes-banners',
   'navigation', 'feedback', 'data-display', 'layout', 'overlays',
 ];
-const SECTION_SHAPE_ROLES = [
-  'body-prose', 'list-items', 'callout', 'section-intro', 'faq', 'stats',
-  'process-steps', 'cta', 'related-links', 'child-listing', 'client-gallery',
-  'service-area-grid',
-];
+// Section roles come from the shared contract, the one source (#642): a private
+// copy drifted to 12 roles and rejected a contract-declared "hero".
+const { SECTION_SHAPE_BY_ROLE } = require(path.resolve(__dirname, '..', '..', '_shared', 'schemas', 'section-shape-contract.ts'));
 const SHAPE_OPTIONAL_CATEGORIES = ['atoms', 'navigation', 'form-elements', 'layout', 'overlays'];
 
 function normalizeWhitespace(value) {
@@ -464,7 +462,7 @@ function main() {
               errors.push(`COMPONENT_SHAPE_UNDECLARED: _component-map.json "${compId}" must declare consumes_shape: string[] with public section roles`);
             } else {
               for (const role of entry.consumes_shape) {
-                if (role === 'unknown' || !SECTION_SHAPE_ROLES.includes(role)) {
+                if (!Object.hasOwn(SECTION_SHAPE_BY_ROLE, role)) {
                   errors.push(`COMPONENT_SHAPE_UNDECLARED: _component-map.json "${compId}" has unresolved consumes_shape "${role}"`);
                 }
               }
