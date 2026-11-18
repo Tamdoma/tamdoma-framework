@@ -5,6 +5,11 @@
  * hold and per unproven root on every exit, the record sweep lists every
  * deleted record's evidence, the reader prunes by tracked-and-clean /
  * porcelain-empty liveness, and the four print points emit the live list.
+ * held-print-summary C1-C5: the automatic print points emit the grouped
+ * form through renderHeldPrint — one line per (reason, step, skill)
+ * group, full lines for lone paths and missing entries, a reader-command
+ * line only when a group collapses — while the reader script keeps
+ * printing every entry's full line.
  * Real git against a temp repo; isolation follows
  * step-commit-disposition.test.ts.
  */
@@ -21,9 +26,11 @@ import {
   deleteBlueprintPhaseRecords,
   mutateHookStateStrict,
   readHookState,
+  renderHeldPrint,
   takeCompletionNotices,
   writeHookState
 } from '../infrastructure/hook-state';
+import type { LiveHeldEntry } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import type { FrozenStepFile, HeldFileEntry } from '../infrastructure/hook-state-core';
 import { invalidateGitConfigCache } from '../infrastructure/git-config';
@@ -43,7 +50,7 @@ let project: TempProjectRoot;
 let previousCwd = '';
 let handoffSeq = 0;
 
-function liveHeld(): { entries: Record<string, any>[]; lines: string[] } {
+function liveHeld(): { entries: LiveHeldEntry[]; lines: string[] } {
   // Lazy require: the reader does not exist until the leaf lands; tests fail
   // on the missing function, not on module load.
   const { readLiveHeldFiles } = require('../infrastructure/step-commit');
@@ -564,6 +571,180 @@ test('C6: the completion notice carries the live list at drain; a bare drain sta
   expect(lines.some((line) => line.includes('worker done')), 'notice line drained').toBe(true);
   expect(lines.some((line) => line.includes('c6/held.txt')), 'live held list rides the drain').toBe(true);
 });
+
+// ============================================================================
+// held-print-summary C1-C4: the grouped automatic print
+// ============================================================================
+
+type SeedHold = { path: string; reason: string; step: string; skill: string; commitKey?: string; write?: boolean };
+
+/** Seed live holds directly on hook state, writing untracked files on disk.
+ * Direct seeding (not commitStepOutputs) keeps the 318-path fixture cheap;
+ * liveness still runs through the reader's real git calls. */
+function seedHolds(holds: SeedHold[]): void {
+  for (const hold of holds) {
+    if (hold.write !== false) {
+      write(hold.path, 'held bytes ' + hold.path + '\n');
+    }
+  }
+  mutateHookStateStrict((state) => {
+    state.held_files = state.held_files ?? {};
+    for (const hold of holds) {
+      state.held_files[hold.path] = {
+        kind: 'file',
+        reason: hold.reason,
+        step: hold.step,
+        skill: hold.skill,
+        commit_key: hold.commitKey ?? 'seed-key',
+        held_at: 1
+      };
+    }
+  });
+}
+
+function seedNotice(line = 'worker done: log .spec/testing/logs/test-held-worker/2026-11-12-g.md'): void {
+  mutateHookStateStrict((state) => {
+    state.retired_completion_notices = {
+      'wk-g:1': {
+        session_id: SESSION,
+        window_key: 'wk-g',
+        log_path: '.spec/testing/logs/test-held-worker/2026-11-12-g.md',
+        opened_at: 1,
+        completed_at: 2,
+        notice_pending: true,
+        notice_line: line
+      }
+    };
+  });
+}
+
+test('C1: a group prints one line; held-line count is the same with 3 or 318 paths in the group', () => {
+  const seedGroup = (n: number): SeedHold[] =>
+    Array.from({ length: n }, (_, i) => ({
+      path: 'seed/' + i + '.md',
+      reason: 'changed since baseline: untracked',
+      step: 'seed-step',
+      skill: SKILL
+    }));
+
+  seedHolds([
+    ...seedGroup(3),
+    { path: 'other/lone.md', reason: 'outputs never frozen', step: 'lone-step', skill: SKILL }
+  ]);
+  const small = renderHeldPrint(liveHeld().entries);
+  const smallHeld = small.filter((line) => line.startsWith('held:'));
+  expect(smallHeld, 'one group line plus the singleton full line').toHaveLength(2);
+  expect(smallHeld).toContain('held: changed since baseline: untracked — 3 paths under seed (step seed-step, skill ' + SKILL + ')');
+  const smallLone = smallHeld.find((line) => line.includes('other/lone.md'));
+  expect(smallLone, 'singleton keeps its full line').toContain('outputs never frozen');
+  expect(smallLone).toContain('commit seed-key');
+  expect(small[small.length - 1], 'reader command named once a group collapses').toContain('bun .claude/hooks/scripts/held-files.ts');
+
+  resetHookState();
+  seedHolds([
+    ...seedGroup(318),
+    { path: 'other/lone.md', reason: 'outputs never frozen', step: 'lone-step', skill: SKILL }
+  ]);
+  const big = renderHeldPrint(liveHeld().entries);
+  const bigHeld = big.filter((line) => line.startsWith('held:'));
+  expect(bigHeld, '318 paths collapse to the same held-line count as 3').toHaveLength(smallHeld.length);
+  expect(bigHeld).toContain('held: changed since baseline: untracked — 318 paths under seed (step seed-step, skill ' + SKILL + ')');
+  expect(bigHeld.some((line) => line.includes('other/lone.md'))).toBe(true);
+  expect(big[big.length - 1]).toContain('bun .claude/hooks/scripts/held-files.ts');
+
+  // Criterion 5: the reader script still prints every entry's full line on
+  // the same state.
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: project.root, TAMDOMA_TEST_SPEC_ROOT: path.join(project.root, '.spec') };
+  const reader = spawnSync('bun', [READER_SCRIPT], { cwd: project.root, env, encoding: 'utf8', timeout: 30000 });
+  expect(reader.status, 'reader exits clean: ' + reader.stderr).toBe(0);
+  const readerHeld = reader.stdout.split('\n').filter((line: string) => line.startsWith('held:'));
+  expect(readerHeld, 'one full line per entry').toHaveLength(319);
+  expect(readerHeld.some((line: string) => line.includes('seed/0.md') && line.includes('commit seed-key'))).toBe(true);
+  expect(readerHeld.some((line: string) => line.includes('other/lone.md'))).toBe(true);
+});
+
+test('C1: a drained completion notice carries the grouped print', () => {
+  seedHolds([
+    ...Array.from({ length: 318 }, (_, i) => ({
+      path: 'drain/' + i + '.md',
+      reason: 'content drift',
+      step: 'drain-step',
+      skill: SKILL
+    })),
+    { path: 'drain-single/only.md', reason: 'commit pending at phase close', step: 'other-step', skill: SKILL }
+  ]);
+  seedNotice();
+
+  const lines = takeCompletionNotices(SESSION);
+  expect(lines[0], 'notice line first').toContain('worker done');
+  expect(lines).toContain('held: content drift — 318 paths under drain (step drain-step, skill ' + SKILL + ')');
+  expect(lines.some((line) => line.startsWith('held:') && line.includes('drain-single/only.md') && line.includes('commit seed-key')), 'singleton keeps its full line').toBe(true);
+  expect(lines[lines.length - 1], 'reader command last').toContain('bun .claude/hooks/scripts/held-files.ts');
+  expect(lines.filter((line) => line.startsWith('held:')), 'one line per group plus one per singleton').toHaveLength(2);
+});
+
+test('C2: a lone held path prints its full line with no reader line; a group with no shared folder prints the count only', () => {
+  seedHolds([
+    { path: 'lone/only.txt', reason: 'overlapping dispatch', step: 'lone-step', skill: SKILL, commitKey: 'lone-key' }
+  ]);
+  seedNotice();
+  const drain = takeCompletionNotices(SESSION);
+  const heldLines = drain.filter((line) => line.startsWith('held:'));
+  expect(heldLines, 'one held line for the lone path').toHaveLength(1);
+  expect(heldLines[0]).toBe('held: overlapping dispatch — lone/only.txt (step lone-step, skill ' + SKILL + ', commit lone-key)');
+  expect(drain.some((line) => line.includes('held-files.ts')), 'no reader line without a collapsed group').toBe(false);
+
+  seedHolds([
+    { path: 'alpha/x.md', reason: 'no folder', step: 'folder-step', skill: SKILL },
+    { path: 'beta/y.md', reason: 'no folder', step: 'folder-step', skill: SKILL }
+  ]);
+  const lines = renderHeldPrint(liveHeld().entries);
+  expect(lines).toContain('held: no folder — 2 paths (step folder-step, skill ' + SKILL + ')');
+});
+
+test('C3: sibling untracked paths deleted while held print full (missing) lines once and never join a group', () => {
+  seedHolds([
+    { path: 'miss/a.md', reason: 'changed since baseline: untracked', step: 'miss-step', skill: SKILL },
+    { path: 'miss/b.md', reason: 'changed since baseline: untracked', step: 'miss-step', skill: SKILL },
+    { path: 'miss/c.md', reason: 'changed since baseline: untracked', step: 'miss-step', skill: SKILL },
+    { path: 'miss/d.md', reason: 'changed since baseline: untracked', step: 'miss-step', skill: SKILL },
+    { path: 'other/keep.md', reason: 'outputs never frozen', step: 'other-step', skill: SKILL }
+  ]);
+  fs.rmSync(path.join(project.root, 'miss/c.md'));
+  fs.rmSync(path.join(project.root, 'miss/d.md'));
+
+  const first = liveHeld();
+  const missA = first.entries.find((entry) => entry.path === 'miss/c.md');
+  const missB = first.entries.find((entry) => entry.path === 'miss/d.md');
+  expect(missA?.missing_at, 'first deleted path marked').toBeDefined();
+  expect(missB?.missing_at, 'second deleted path marked').toBeDefined();
+
+  const lines = renderHeldPrint(first.entries);
+  const heldLines = lines.filter((line) => line.startsWith('held:'));
+  expect(heldLines, 'group line for the two survivors plus two full missing lines').toHaveLength(4);
+  expect(heldLines.filter((line) => line.includes('(missing)')), 'each missing path keeps its own full line').toHaveLength(2);
+  expect(heldLines.find((line) => line.includes('miss/c.md')), 'missing prints the full line form').toBe('held: changed since baseline: untracked — miss/c.md (step miss-step, skill ' + SKILL + ', commit seed-key) (missing)');
+  expect(heldLines.find((line) => line.includes('miss/d.md'))).toBe('held: changed since baseline: untracked — miss/d.md (step miss-step, skill ' + SKILL + ', commit seed-key) (missing)');
+  expect(heldLines.some((line) => line.includes('4 paths')), 'missing entries never fold into the group').toBe(false);
+  expect(heldLines).toContain('held: changed since baseline: untracked — 2 paths under miss (step miss-step, skill ' + SKILL + ')');
+
+  const second = liveHeld();
+  expect(second.entries.some((entry) => entry.path === 'miss/c.md' || entry.path === 'miss/d.md'), 'shown-once entries prune on the next read').toBe(false);
+  const secondLines = renderHeldPrint(second.entries);
+  expect(secondLines.some((line) => line.includes('(missing)')), 'nothing missing prints on the second read').toBe(false);
+});
+
+test('C4: an empty live list prints nothing at the notice drain', () => {
+  expect(renderHeldPrint([]), 'empty input renders empty').toEqual([]);
+  seedNotice();
+  const lines = takeCompletionNotices(SESSION);
+  expect(lines.filter((line) => line.startsWith('held:')), 'no held text on an empty list').toHaveLength(0);
+  expect(lines.some((line) => line.includes('held-files.ts')), 'no reader line on an empty list').toBe(false);
+});
+
+// ============================================================================
+// C6: the reader command prints the live list and prunes it; empty is silent
+// ============================================================================
 
 test('C6: the reader command prints the live list and prunes it; empty prints nothing', () => {
   write('c6r/held.txt', 'held\n');

@@ -1014,8 +1014,8 @@ export function takeCompletionNotices(sessionId: string): string[] {
   if (lines.length === 0) {
     return lines;
   }
-  const { readLiveHeldFiles } = require('./step-commit') as typeof import('./step-commit');
-  return [...lines, ...readLiveHeldFiles().lines];
+  const { readLiveHeldFiles, renderHeldPrint } = require('./step-commit') as typeof import('./step-commit');
+  return [...lines, ...renderHeldPrint(readLiveHeldFiles().entries)];
 }
 
 export function recordDispatchFailure(windowKey: string, evidence: string, now: number = Date.now(), hardBreak = true): void {

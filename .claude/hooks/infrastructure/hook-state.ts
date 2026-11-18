@@ -231,5 +231,5 @@ export type {
   RewindResult
 } from './hook-state-checkpoint';
 
-export { readLiveHeldFiles } from './step-commit';
-export type { HeldEntryInput } from './step-commit';
+export { readLiveHeldFiles, renderHeldPrint } from './step-commit';
+export type { HeldEntryInput, LiveHeldEntry } from './step-commit';
