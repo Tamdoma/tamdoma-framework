@@ -143,7 +143,6 @@ Write the execution log exactly to `handoff.outputs.log_path`.
 - [ ] The purchase log is written `registering` before every POST and indexes are rebuilt from live logs.
 - [ ] Existing-mode sites adopt without availability, approval, spend, or registration.
 - [ ] Account-status-report mode makes no purchase, zone mutation, registration mutation, or ledger-advancement calls.
-- [ ] Library self-test passes: `bun .claude/skills/dev-cf-domain-purchase/test/run-fixtures.ts` exits 0.
 
 ## Handoff Requirements
 

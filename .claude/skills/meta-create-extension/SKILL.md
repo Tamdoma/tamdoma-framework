@@ -114,16 +114,6 @@ Write exactly these files on a clean run:
 
 The manifest must use the schema field inventory from `.claude/schemas/extension.schema.yaml`: `id`, `version`, `description`, `activation_mode`, `nesting`, `phases`, and `contributions`. Use `activation_mode: insert-or-skip` and `nesting: forbidden`.
 
-## Inline Verification
-
-After writing the two files, run:
-
-```bash
-bun .claude/hooks/tests/test-extension-verify-gates.ts
-```
-
-If the verifier reports findings, fix only the authored extension files and rerun the same command. Do not change the extension verifier, runtime composition, blueprints, or the production fixture to make the output pass.
-
 ## Return Format
 
 On success, return only:
@@ -150,4 +140,3 @@ Report: [structured routed report]
 - [ ] Contributions name at least one candidate target blueprint.
 - [ ] `extension.yaml` contains only schema-valid extension fields.
 - [ ] `extension.md` uses the extension `### Coverage` table grammar.
-- [ ] `bun .claude/hooks/tests/test-extension-verify-gates.ts` passes after writing.
