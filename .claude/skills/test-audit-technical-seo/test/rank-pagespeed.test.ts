@@ -268,6 +268,51 @@ describe("rank-pagespeed file mechanics", () => {
     rmSync(tmp, { recursive: true, force: true });
   });
 
+  test("a measured lab slot's lcp_diagnosis reaches pagespeed-ranked.json untouched, and files without the key still rank", () => {
+    tmp = mkdtempSync(join(tmpdir(), "rank-ps-"));
+    const file = minimalFile({
+      labMobile: {
+        ...labMeasured({ "largest-contentful-paint": { value: 4200, unit: "millisecond" } }),
+        lcp_diagnosis: {
+          element: { selector: "section.hero > h1", snippet: "<h1>", node_label: "Hero heading" },
+          subparts: [{ subpart: "elementRenderDelay", duration_ms: 1326.571 }],
+        },
+      },
+      labDesktop: {
+        ...labMeasured({ "largest-contentful-paint": { value: 1200, unit: "millisecond" } }),
+        lcp_diagnosis: null,
+      },
+    });
+    const runDir = seedRun(tmp, file);
+    expect(runScript(runDir).status).toBe(0);
+    const ranked = readRanked(runDir) as {
+      urls: { lab: { mobile: { lcp_diagnosis?: unknown }; desktop: { lcp_diagnosis?: unknown } } }[];
+    };
+    expect(ranked.urls[0]!.lab.mobile.lcp_diagnosis).toEqual({
+      element: { selector: "section.hero > h1", snippet: "<h1>", node_label: "Hero heading" },
+      subparts: [{ subpart: "elementRenderDelay", duration_ms: 1326.571 }],
+    });
+    expect(ranked.urls[0]!.lab.desktop.lcp_diagnosis).toBeNull();
+    rmSync(tmp, { recursive: true, force: true });
+
+    // The committed recorded-run/pagespeed.json predates the key and must rank as is.
+    tmp = mkdtempSync(join(tmpdir(), "rank-ps-old-"));
+    const oldRun = join(tmp, "recorded");
+    spawnSync("cp", ["-r", RECORDED_RUN, oldRun]);
+    const old = runScript(oldRun);
+    expect(old.stderr).toBe("");
+    expect(old.status).toBe(0);
+    const oldRanked = readRanked(oldRun) as {
+      urls: { lab: Record<string, { status: string; lcp_diagnosis?: unknown }> }[];
+    };
+    for (const entry of oldRanked.urls) {
+      for (const slot of Object.values(entry.lab)) {
+        expect(slot.lcp_diagnosis).toBeUndefined();
+      }
+    }
+    rmSync(tmp, { recursive: true, force: true });
+  });
+
   test("exits non-zero on a missing or malformed pagespeed.json", () => {
     tmp = mkdtempSync(join(tmpdir(), "rank-ps-"));
     const missing = runScript(join(tmp, "nope"));

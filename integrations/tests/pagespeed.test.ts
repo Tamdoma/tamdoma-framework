@@ -498,6 +498,130 @@ describe('parsePagespeedFile boundary', () => {
   });
 });
 
+describe('lcp_diagnosis', () => {
+  interface LcpDiag {
+    element: null | { selector: string | null; snippet: string | null; node_label: string | null };
+    subparts: null | { subpart: string; duration_ms: number }[];
+  }
+
+  const LCP_AUDIT_ID = 'lcp-breakdown-insight';
+
+  interface PsiAuditItem {
+    type?: string;
+    items?: Record<string, unknown>[];
+    [key: string]: unknown;
+  }
+
+  interface PsiAudit {
+    scoreDisplayMode?: string;
+    details?: null | { items?: PsiAuditItem[]; [key: string]: unknown };
+    [key: string]: unknown;
+  }
+
+  // Replays one PSI response through the real collect path and returns the
+  // mobile lab slot of the first URL. `mutate` transforms the recorded
+  // lighthouseResult.audits before the response is served (derived copies,
+  // never new fixture files).
+  async function collectMobileSlot(mutate?: (audits: Record<string, PsiAudit>) => void): Promise<Record<string, unknown>> {
+    seedRun();
+    const parsed = JSON.parse(fixtureJson('recorded-psi-200.json')) as {
+      lighthouseResult: { audits: Record<string, PsiAudit> };
+    };
+    mutate?.(parsed.lighthouseResult.audits);
+    installRuntime((url, body) =>
+      url.includes('chromeuxreport') ? cruxFixture(url, body) : jsonResponse(200, JSON.stringify(parsed))
+    );
+    await collect(makeContext());
+    const result = readResult();
+    const slot = result.urls[0]!.lab.mobile as Record<string, unknown>;
+    expect(slot.status).toBe('measured');
+    return slot;
+  }
+
+  const diagOf = (slot: Record<string, unknown>): LcpDiag | null =>
+    (slot as Record<string, unknown> & { lcp_diagnosis?: LcpDiag | null }).lcp_diagnosis as LcpDiag | null;
+
+  test('recorded PSI replay carries the H1 element and both subparts by type and key', async () => {
+    const slot = await collectMobileSlot();
+    const diag = diagOf(slot);
+    expect(diag?.element?.selector).toBe('section.relative > div.relative > div.max-w-3xl > h1.font-display');
+    expect(diag?.element?.snippet).toBe(
+      '<h1 class="font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le\u2026" style="font-optical-sizing: auto;">'
+    );
+    expect(diag?.element?.node_label).toBe(
+      'The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner'
+    );
+    expect(diag?.subparts).toEqual([
+      { subpart: 'timeToFirstByte', duration_ms: 5.117 },
+      { subpart: 'elementRenderDelay', duration_ms: 1326.571 }
+    ]);
+  });
+
+  test('lookup is by item type: a swapped items order keeps element and subparts', async () => {
+    const slot = await collectMobileSlot((audits) => {
+      const items = audits[LCP_AUDIT_ID]?.details?.items;
+      if (!items) throw new Error('fixture missing lcp-breakdown-insight items');
+      items.reverse();
+    });
+    const diag = diagOf(slot);
+    expect(diag?.element?.node_label).toContain('Med Spa');
+    expect(diag?.subparts).toEqual([
+      { subpart: 'timeToFirstByte', duration_ms: 5.117 },
+      { subpart: 'elementRenderDelay', duration_ms: 1326.571 }
+    ]);
+  });
+
+  test('a copy without the node item keeps subparts and writes element null', async () => {
+    const slot = await collectMobileSlot((audits) => {
+      const details = audits[LCP_AUDIT_ID]?.details;
+      if (!details?.items) throw new Error('fixture missing lcp-breakdown-insight items');
+      details.items = details.items.filter((item) => item.type !== 'node');
+    });
+    const diag = diagOf(slot);
+    expect(diag?.element).toBeNull();
+    expect(diag?.subparts).toEqual([
+      { subpart: 'timeToFirstByte', duration_ms: 5.117 },
+      { subpart: 'elementRenderDelay', duration_ms: 1326.571 }
+    ]);
+  });
+
+  test('a selector-only node and no table writes subparts null and no invented strings', async () => {
+    const slot = await collectMobileSlot((audits) => {
+      const details = audits[LCP_AUDIT_ID]?.details;
+      if (!details?.items) throw new Error('fixture missing lcp-breakdown-insight items');
+      const node = details.items.find((item) => item.type === 'node');
+      if (!node) throw new Error('fixture missing node item');
+      node.snippet = undefined;
+      node.nodeLabel = undefined;
+      details.items = [node];
+    });
+    const diag = diagOf(slot);
+    expect(diag?.element?.selector).toBe('section.relative > div.relative > div.max-w-3xl > h1.font-display');
+    expect(diag?.element?.snippet).toBeNull();
+    expect(diag?.element?.node_label).toBeNull();
+    expect(diag?.subparts).toBeNull();
+  });
+
+  test('no audit writes lcp_diagnosis null beside lighthouse_version', async () => {
+    const slot = await collectMobileSlot((audits) => {
+      delete audits[LCP_AUDIT_ID];
+    });
+    expect(slot.lcp_diagnosis).toBeNull();
+    expect(slot.lighthouse_version).toBe('13.5.0');
+  });
+
+  test('notApplicable with details null writes lcp_diagnosis null beside lighthouse_version', async () => {
+    const slot = await collectMobileSlot((audits) => {
+      const audit = audits[LCP_AUDIT_ID];
+      if (!audit) throw new Error('fixture missing lcp-breakdown-insight audit');
+      audit.scoreDisplayMode = 'notApplicable';
+      audit.details = null;
+    });
+    expect(slot.lcp_diagnosis).toBeNull();
+    expect(slot.lighthouse_version).toBe('13.5.0');
+  });
+});
+
 describe('doctor', () => {
   test('reports the credential check without printing the key', async () => {
     installRuntime(defaultHandler);
