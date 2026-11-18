@@ -286,6 +286,15 @@ describe('grouped site nav', () => {
 	test('criterion 1: frozen new version renders both groups on site-1', () => {
 		const siteRoot = stageSite('c1', 'site-1');
 		withNavLinks(siteRoot);
+		// satellite-spread-copy: the shared seed chrome keeps a ≤22 label so
+		// pre-1.18.0 bundles still parse it; the checked-in chrome-long-label
+		// record supplies the retired-cap-breaking label for the new bundle.
+		writeJson(
+			join(siteRoot, '04-content', 'chrome.json'),
+			readJson<Record<string, unknown>>(
+				join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network', 'homepage-chain', 'seed', 'sites', 'site-1', 'chrome-long-label.json'),
+			),
+		);
 		frozenRender(RENDERER_VERSION, siteRoot, 'site-1');
 		const root = distIndex(siteRoot);
 
@@ -302,7 +311,7 @@ describe('grouped site nav', () => {
 		expect(panels).toContainEqual(['/plumbing-installation-services', '/plumbing-installation-services/poets-square']);
 		const summaries = groups.map((g) => g.querySelector('summary')?.text?.trim() ?? '');
 		expect(summaries).toContain('Water Heater Services');
-		expect(summaries).toContain('Plumbing Installation');
+		expect(summaries).toContain('Plumbing Installation Services');
 		// Top level: the 8 other selected routes plus the 2 groups; home and
 		// About carry no group. The refreshed chain seed adds /contact.
 		const topUl = siteNav?.querySelector('ul');

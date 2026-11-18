@@ -31,7 +31,7 @@ The steering inputs are `industry`, `direction` and the per-kind `kinds` ideas o
 
 ## Reading inputs
 
-Read the sitemap at `sitemap_path` for page kinds and slugs, the chrome at `chrome_path`, every page body under `bodies_dir` whose sitemap kind this package covers (bodies bind as `{{{body}}}` and the template styles them — the session designs the container, not the copy), the display sidecar at `home_display_path`, and the photos JSON at `photos_path`. In the home template `{{page.title}}` is the visible cover headline and `{{{display.lines}}}` renders the sidecar's 0-3 lines beside it; never write the display copy as literal text.
+Read the sitemap at `sitemap_path` for page kinds and slugs, the chrome at `chrome_path`, every page body under `bodies_dir` whose sitemap kind this package covers (bodies bind as `{{{body}}}` and the template styles them — the session designs the container, not the copy), the display sidecar at `home_display_path`, and the photos JSON at `photos_path`. In the home template `{{page.title}}` is the visible cover headline and `{{{display.lines}}}` renders the sidecar's lines beside it; never write the display copy as literal text.
 
 Each kind's `arrangements` value is that kind's declared container arrangement: arrange the kind's template container by it (`one-column`, `two-column`, `grid`, `stepped` or `split`), the same steering role the kind's `kinds` idea plays, with no package check beyond the declared value.
 

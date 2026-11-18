@@ -36,7 +36,7 @@ Recheck every finalized page of the network's affected sites plus update-cycle f
 
 ## Procedure
 
-The phase is collect, judge, verdict, rerun — plus an operator decisions step when the bounded copy cycle halts for answers. The same command runs collect and the acceptance gate; the judgment, verdict and decisions are session work between the runs.
+The phase is collect, judge, verdict, rerun — plus an operator decisions step only when the bounded copy cycle halts for answers. The same command runs collect and the acceptance gate; the judgment, verdict and decisions are session work between the runs.
 
 ### 1. Collect
 
@@ -75,17 +75,25 @@ Write `00-network/copy-verdict.json`:
 
 `verdict` is `pass` with an empty `findings` array or `findings` with every judgment finding. `bound_evidence_sha256` equals the `evidence_sha256` of the evidence file just judged, so a changed or repaired page stales the verdict. Each `pages` entry names one colliding page and its passage verbatim. Each page the finding routes a repair to — every affected-site member, peers excluded — also carries a `direction`: this page's concrete structure to use and the shapes it must avoid, written against the current passages so each routed page gets a distinct target. Members that receive no repair need none. When rerunning a halted verdict with unchanged `findings` and `bound_evidence_sha256`, each finding binds to its own index in the stored verdict snapshot before reference or new-finding routing. Otherwise, in a recheck, `reference` is the integer index of a recorded finding in the stored verdict: a kept finding names its `reference` plus the `pages` subset still colliding, and a recorded finding left out of the recheck is closed. A finding without `reference`, or naming a page outside the referenced subset, is new; it must name at least one changed page, else `COPY_VERDICT_INVALID`. It may also name unchanged pages and read-only peers as collision context; repairs route only to its changed affected pages. Changed is measured on the page's judged evidence entry — the serialized entry without `body_sha256` — against the latest judged pass, and a page absent from the recorded baseline counts as changed.
 
+A finding that routes to no affected page — every named member a peer — is a residual and must carry the judge's disposition:
+
+```json
+"disposition": { "choice": "accept", "reason": "<why the overlap is acceptable>", "evidence": "<what the judged entries show>" }
+```
+
+The run persists the disposition into the cycle state as a judge decision bound to the finding's pages, emits no repair and no operator disposition for it, and the gate closes when nothing else blocks. `accept` is the only lawful choice: when the overlap is not acceptable the affected copy must live on an affected page, which makes the finding routable instead. A changed judged entry on a bound page voids the recorded accept and the finding must be re-presented and re-disposed.
+
 ### 4. Rerun
 
 Run the same command again. A `findings` verdict routes `paragraphs` repairs to each named affected page, naming each colliding passage and site; peers named in a finding only inform the repair text and never get a repair. A missing, stale or invalid verdict exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID` and never writes `repairs.json`; a verdict that leaves a routed page's `direction` absent or empty is invalid and the halt names the page. A required text source on a compared peer that is missing or unreadable exits 1 naming `VERIFY_INPUT_FAILURE` with each site and file before the evidence file is written; that exit is a phase halt, not a judgment opening. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
 
 A `00-network/copy-judgment-state.json` that cannot be parsed or validated halts `VERIFY_COPY_STATE_INVALID` naming `discard state` as the recovery decision; a `discard_state` decision renames the file to `copy-judgment-state.json.invalid` and the cycle restarts at a full judgment with the count at 0. The same decision against a valid state file is refused.
 
-The cycle is bounded under the shared HALT Protocol round bound in `/.claude/skills/_shared/common-boilerplate.md#halt-protocol`: each run that routes copy repairs charges one round, at most 2, and a verdict that would route a third wave stops the cycle instead of writing repairs. A kept or new finding that routes to no affected page — every named member a peer — is a residual. Either end writes no `repairs.json`, records the awaiting set and halts naming each residual's reference, pages and passages — `VERIFY_COPY_BOUND` at the bound, `VERIFY_COPY_RESIDUAL` for an unroutable finding. A residual left unanswered halts again on the next run. Exhaustion is never acceptance: the gate stays open until the operator answers each residual.
+The cycle is bounded under the shared HALT Protocol round bound in `/.claude/skills/_shared/common-boilerplate.md#halt-protocol`: each run that routes copy repairs charges one round, at most 2, and a verdict that would route a third wave stops the cycle instead of writing repairs — `VERIFY_COPY_BOUND`, no `repairs.json`, the awaiting set recorded for operator decisions. A kept or new finding that routes to no affected page — every named member a peer — is a residual, and residuals no longer open an operator question: the copy judge closes each one in the verdict itself with a `disposition` recording `choice`, `reason` and `evidence`, which the run persists into the cycle state as a judge decision. A residual finding missing its disposition, or carrying a choice other than `accept` or blank reason/evidence, is a malformed verdict — `VERIFY_COPY_VERDICT_INVALID`, no `repairs.json`. A changed judged entry on a page a recorded accept binds voids it exactly like an operator accept: the finding must be re-presented and re-disposed.
 
 ### 5. Decisions
 
-Answer each residual by writing a decisions JSON file and rerunning with it as the third argument:
+If the cycle does halt for operator answers — a bound (`VERIFY_COPY_BOUND`), a voided acceptance or an unanswered awaiting entry (`VERIFY_COPY_RESIDUAL`) — answer each awaiting reference by writing a decisions JSON file and rerunning with it as the third argument:
 
 ```json
 { "decisions": [{ "reference": "<residual ref>", "choice": "accept|repair_again|stop|discard_state", "reason": "<the operator's words>" }] }

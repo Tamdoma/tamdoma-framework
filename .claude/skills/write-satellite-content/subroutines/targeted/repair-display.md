@@ -22,7 +22,7 @@ A repair unit whose `repair.kind` is `display`. The unit rewrites only the `home
 
 Per-code repair instructions arrive on the brief's remedies; the checks' details name the site and field.
 
-The file's contract shape is `{schema_version: 1, headline: {text, claims}, lines: [{text, claims}]}` with at most three lines.
+The file's contract shape is `{schema_version: 1, headline: {text, claims}, lines: [{text, claims}]}` with zero or more lines.
 
 The display copy rule lives in `subroutines/shared/display-copy-rule.md`, included once in this context.
 

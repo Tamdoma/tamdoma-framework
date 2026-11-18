@@ -323,12 +323,12 @@ describe("check-design-instructions", () => {
 		expect(subroutine).toContain("client_link_placement");
 	});
 
-	test("network-plan carries the spread rule text the directions gate exports", () => {
-		// directions-variety-axes criterion 3: the spread rule is authored once
-		// in check-homepage-directions.ts and network-plan.md carries it
+	test("network-plan carries the spread note text the directions gate exports", () => {
+		// satellite-spread-copy: the spread sentence is authored once in
+		// check-homepage-directions.ts and network-plan.md carries it
 		// verbatim; a staged file dropping the sentence must fail agreement
 		// while the committed file containing it passes.
-		const rule = (homepageDirections as { DIRECTION_SPREAD_RULE?: string }).DIRECTION_SPREAD_RULE;
+		const rule = (homepageDirections as { DIRECTION_SPREAD_NOTE?: string }).DIRECTION_SPREAD_NOTE;
 		expect(typeof rule).toBe("string");
 		const tmp = mkdtempSync(join(tmpdir(), "design-instructions-spread-"));
 		try {
@@ -344,13 +344,12 @@ describe("check-design-instructions", () => {
 		}
 	});
 
-	test("network-plan carries the arrangement spread rule text verbatim beside the axis rule", () => {
-		// kind-arrangement-spread criterion 3: ARRANGEMENT_SPREAD_RULE is
-		// authored once in check-homepage-directions.ts beside
-		// DIRECTION_SPREAD_RULE; the instruction check refuses a network-plan
-		// missing it. A staged file dropping the rule fails while the
-		// committed file containing it passes.
-		const rule = (homepageDirections as { ARRANGEMENT_SPREAD_RULE?: string }).ARRANGEMENT_SPREAD_RULE;
+	test("network-plan carries the arrangement spread note text verbatim beside the axis note", () => {
+		// satellite-spread-copy: ARRANGEMENT_SPREAD_NOTE is authored once in
+		// check-homepage-directions.ts beside DIRECTION_SPREAD_NOTE; the
+		// instruction check refuses a network-plan missing it. A staged file
+		// dropping the note fails while the committed file containing it passes.
+		const rule = (homepageDirections as { ARRANGEMENT_SPREAD_NOTE?: string }).ARRANGEMENT_SPREAD_NOTE;
 		expect(typeof rule).toBe("string");
 		const committed = readFileSync(join(SUBROUTINES, "units", "network-plan.md"), "utf8");
 		expect(committed).toContain(rule!);

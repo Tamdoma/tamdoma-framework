@@ -34,7 +34,7 @@ Write exactly one JSON file, this shape:
 }
 ```
 
-`lines` holds at most three entries; zero is fine. Headline and lines are the display copy printed on the rendered home page, drawn from the home body's claims and the editorial identity.
+`lines` holds zero or more entries. Headline and lines are the display copy printed on the rendered home page, drawn from the home body's claims and the editorial identity.
 
 The display copy rule lives in `subroutines/shared/display-copy-rule.md`, included once in this context.
 

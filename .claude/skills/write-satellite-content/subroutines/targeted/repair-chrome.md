@@ -21,15 +21,14 @@ Per-code repair instructions arrive on the brief's remedies; the checks' details
 
 ## Chrome shape
 
-- Missing or blank `nav_labels` entry for a selected route — write a label at most the label limit printed under `## Chrome facts` that keeps the destination's meaning.
+- Missing or blank `nav_labels` entry for a selected route — write a label that keeps the destination's meaning.
 - Label for a route not in `nav_routes` — drop the entry.
 - `nav_routes` missing on a site at renderer >=1.12.0 — write the ordered selection per `subroutines/shared/chrome-copy-instruction.md`, then ensure every route has a label.
 - `nav_routes` present on a site pinned below 1.12.0 — drop the `nav_routes` key; the frozen renderer cannot consume it.
 - `nav_routes` route not in the sitemap, `noindex`, or listed twice — remove the offending entries; when the sitemap lacks the route entirely, the repair must not invent a page, so pick the closest valid route or drop it.
-- Label over the printed limit — shorten it to at most the label limit printed under `## Chrome facts`, keeping the meaning.
 - Blank required field, including a present-but-blank `strapline` — rewrite it from the brief's `editorial_identity`, or drop the `strapline` key when the identity does not support one.
 - Unparseable or shape-wrong file — rewrite the whole file to the contract shape in `write-satellite-content/data/chrome.schema.json`.
 
-Every constraint in `subroutines/shared/chrome-copy-instruction.md` applies to the rewrite: labels keep meaning and stay within the limits, `strapline` is absent unless the identity supports it, and nothing is invented about the publisher.
+Every constraint in `subroutines/shared/chrome-copy-instruction.md` applies to the rewrite: labels keep meaning, `strapline` is absent unless the identity supports it, and nothing is invented about the publisher.
 
 Write the repaired file to `path` and stop. There is no evidence draft, no anchor judgment, and no assembly run.

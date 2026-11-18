@@ -237,6 +237,20 @@ describe('chrome-copy-complete gate', () => {
     expect(r.code, r.output).toBe(0);
   });
 
+  test('a chrome with labels past the retired character cap passes', () => {
+    // satellite-spread-copy: labels are non-blank only — a 30-character
+    // nav label and menu label validate.
+    const repo = makeRepo(['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const roots = writeSitemap(repo, 'site-1');
+    writeChrome(repo, 'site-1', roots, {
+      nav_labels: Object.fromEntries(roots.map((route) => [route, 'A Section Label Past The Cap'])),
+      menu_label: 'A Menu Label Past The Cap'
+    });
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(0);
+  });
+
   test('an expected site whose chrome.json selects a route outside its sitemap fails naming site, file and field', () => {
     const repo = makeRepo(['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);

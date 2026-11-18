@@ -15,7 +15,6 @@ import { phaseRouteForSkill } from '../../../hooks/infrastructure/phase-actor';
 import { renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
 import { SITE_PACKAGE_RULES } from '../libraries/site-design';
 import { EXPECTED_WORKER_PAGE_LINES } from './context-pages';
-import { MAX_LABEL_LENGTH } from '../libraries/chrome-copy';
 
 // The script lives at <root>/.claude/skills/_shared/scripts; never trust cwd or CLAUDE_PROJECT_DIR.
 const root = join(import.meta.dir, '..', '..', '..', '..');
@@ -391,9 +390,9 @@ export const buildContext = (args: {
     }
   }
 
-  // Chrome writers get the instruction file and the label limit printed from
-  // its owner: prep's selected phase doc, or a batch carrying a chrome repair
-  // unit (chrome-label-owner). Both writers share one rule with no second copy.
+  // Chrome writers get the instruction file: prep's selected phase doc, or a
+  // batch carrying a chrome repair unit (chrome-label-owner). Both writers
+  // share one rule with no second copy.
   const chromeWriter =
     (batch && skillName === 'write-satellite-batch' && selected.includes('targeted/repair-chrome')) ||
     (!batch && skillName === 'write-satellite-content' && selected.includes('phases/prep'));
@@ -401,7 +400,6 @@ export const buildContext = (args: {
     const file = subroutineFile('shared/chrome-copy-instruction');
     if (typeof file !== 'string') return file;
     sections.push(`## Subroutine: shared/chrome-copy-instruction\n\n${readFileSync(file, 'utf8').trim()}\n`);
-    sections.push(`## Chrome facts\n\n- Label limit: ${MAX_LABEL_LENGTH} characters\n`);
   }
 
   // The facts contract is unconditional so writers always see it, including the

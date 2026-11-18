@@ -7,7 +7,7 @@ Pass a `handoff-v1` JSON file as `$ARGUMENTS` with a `mode` key:
 - `prep`: write per-page briefs, the cumulative manifest and batch assignments for the network, then emit batch handoffs.
 - `finalize`: sync batch statuses and write per-site manifests and refusal files from page evidence.
 - `verify`: recheck finalized pages and write the gate-repairs envelope for the repair round.
-- `display-copy`: write one site's `04-content/home-display.json` (headline and up to three display lines) under the display field claim rule.
+- `display-copy`: write one site's `04-content/home-display.json` (headline and display lines) under the display field claim rule.
 
 ## Batch lane and zero-API loop
 

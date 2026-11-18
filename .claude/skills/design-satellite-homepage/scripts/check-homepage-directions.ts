@@ -8,13 +8,15 @@
  * <network_root>/<site_id>/03-ia/sitemap.json page kinds, a declared
  * arrangement per sitemap kind spread across the sites using each kind,
  * distinct normalized directions and per-kind ideas, and a denylist of
- * name/domain tokens a direction or idea may never carry.
+ * name/domain tokens a direction or idea may never carry. Coverage is
+ * evidence, not a refusal: a valid file prints each axis's and each
+ * kind's value counts on stdout.
  *
  * Usage:
  *   bun check-homepage-directions.ts <directions.json> <config.json> <network_root>
  *
- * Exit 0 silently on valid; exit 1 naming each violation on any refusal.
- * Parse errors exit 1 with the offending path.
+ * Exit 0 and print the coverage counts on valid; exit 1 naming each
+ * violation on any refusal. Parse errors exit 1 with the offending path.
  */
 
 import { readFileSync } from 'node:fs';
@@ -49,25 +51,26 @@ export interface ValidatedDirection {
 	pinning: 'sticky' | 'static';
 }
 
-// The spread rule this validator enforces and the network-plan subroutine
-// carries verbatim; check-design-instructions.ts refuses a network-plan.md
-// whose rule text differs (directions-variety-axes D2).
-export const DIRECTION_SPREAD_RULE =
-	'for a network of 3 or more sites each axis takes at least two values and no value covers more than two thirds of the sites';
+// The spread note the network-plan subroutine carries verbatim;
+// check-design-instructions.ts refuses a network-plan.md whose note text
+// differs. satellite-spread-copy: coverage stopped refusing — the gate
+// prints each axis's value counts and the designer judges variety.
+export const DIRECTION_SPREAD_NOTE =
+	'the gate prints each axis\'s value counts as coverage evidence; variety across the axes is a design judgment, not a refusal';
 
 export const LOCKUP_VALUES = ['integrated', 'separate'] as const;
 export const PINNING_VALUES = ['sticky', 'static'] as const;
 
 // Container arrangements a page kind may declare (kind-arrangement-spread
-// 3a); the spread rule is held verbatim in network-plan.md as rule 7 and
+// 3a); the spread note is held verbatim in network-plan.md and
 // check-design-instructions.ts refuses a network-plan.md missing it.
 export const ARRANGEMENT_VALUES = ['one-column', 'two-column', 'grid', 'stepped', 'split'] as const;
 
-export const ARRANGEMENT_SPREAD_RULE =
-	'for a page kind used by 3 or more sites the declared arrangement takes at least two values across those sites and no value covers more than two thirds of them';
+export const ARRANGEMENT_SPREAD_NOTE =
+	'the gate prints each kind\'s arrangement counts across its participating sites as coverage evidence; variety is a design judgment, not a refusal';
 
 export type DirectionsValidation =
-	| { valid: true; directions: ValidatedDirection[] }
+	| { valid: true; directions: ValidatedDirection[]; coverage: string[] }
 	| { valid: false; violations: string[] };
 
 const normalize = (text: string): string => text.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -115,7 +118,7 @@ export function validateHomepageDirections(
 	}
 
 	// Declared variety axes (D1): every entry declares lockup and pinning;
-	// the refusal is per-entry and independent of the spread rule's size gate.
+	// the refusal is per-entry for unknown values only.
 	for (const entry of entries) {
 		if (typeof entry.lockup !== 'string' || !(LOCKUP_VALUES as readonly string[]).includes(entry.lockup)) {
 			violations.push(
@@ -131,25 +134,21 @@ export function validateHomepageDirections(
 		}
 	}
 
-	// Spread rule (D2): for 3 or more config sites each axis takes at least
-	// two values and no value covers more than floor(2n/3) sites.
-	if (configSites.length >= 3) {
-		for (const axis of ['lockup', 'pinning'] as const) {
-			const counts = new Map<string, number>();
-			for (const entry of entries) {
-				const value = entry[axis];
-				if (typeof value === 'string') counts.set(value, (counts.get(value) ?? 0) + 1);
-			}
-			if (counts.size > 0 && counts.size < 2) {
-				violations.push(axis + ' declares only ' + [...counts.keys()].join(', ') + ' across ' + String(configSites.length) + ' sites; ' + DIRECTION_SPREAD_RULE);
-			}
-			const cap = Math.floor((configSites.length * 2) / 3);
-			for (const [value, count] of counts) {
-				if (count > cap) {
-					violations.push(axis + ' value ' + JSON.stringify(value) + ' covers ' + String(count) + ' of ' + String(configSites.length) + ' sites; ' + DIRECTION_SPREAD_RULE);
-				}
-			}
+	// Coverage counts (satellite-spread-copy): the spread refusal is gone;
+	// each axis's value counts print as evidence for the designer's
+	// judgment. Counts cover every declared value, valid or not, so the
+	// evidence stands even when an enum violation also fails the file.
+	const coverage: string[] = [];
+	for (const axis of ['lockup', 'pinning'] as const) {
+		const counts = new Map<string, number>();
+		for (const entry of entries) {
+			const value = entry[axis];
+			if (typeof value === 'string') counts.set(value, (counts.get(value) ?? 0) + 1);
 		}
+		coverage.push(
+			'axis ' + axis + ': ' +
+			[...counts.entries()].map(([value, count]) => value + '=' + String(count)).join(', ')
+		);
 	}
 
 	// Each site's idea set must name exactly the page kinds its sitemap uses.
@@ -200,12 +199,10 @@ export function validateHomepageDirections(
 		arrangementBySiteKind.set(entry.site_id, siteArrangements);
 	}
 
-	// Arrangement spread (kind-arrangement-spread 3a): for each page kind
-	// used by 3 or more config sites, the declared arrangement takes at
-	// least two values across those participating sites and no value
-	// covers more than floor(2n/3) of them. The denominator is the sites
-	// using the kind, not the config count — a subset kind can fail
-	// while the whole-network lockup/pinning axes still pass.
+	// Kind arrangement coverage (satellite-spread-copy): the spread refusal
+	// is gone; each kind's arrangement counts across its participating
+	// sites print as evidence for the designer's judgment. The denominator
+	// is the sites using the kind, not the config count.
 	const kindSites = new Map<string, string[]>();
 	for (const [siteId, kinds] of sitemapKindsBySite) {
 		for (const kind of kinds) {
@@ -215,27 +212,15 @@ export function validateHomepageDirections(
 		}
 	}
 	for (const [kind, sites] of kindSites) {
-		if (sites.length < 3) continue;
 		const counts = new Map<string, number>();
 		for (const siteId of sites) {
 			const value = arrangementBySiteKind.get(siteId)?.get(kind);
 			if (value !== undefined) counts.set(value, (counts.get(value) ?? 0) + 1);
 		}
-		if (counts.size > 0 && counts.size < 2) {
-			violations.push(
-				'arrangements for page kind ' + kind + ' declares only ' + [...counts.keys()].join(', ') +
-				' across sites ' + sites.join(', ') + '; ' + ARRANGEMENT_SPREAD_RULE
-			);
-		}
-		const cap = Math.floor((sites.length * 2) / 3);
-		for (const [value, count] of counts) {
-			if (count > cap) {
-				violations.push(
-					'arrangements for page kind ' + kind + ' value ' + JSON.stringify(value) + ' covers ' + String(count) +
-					' of ' + String(sites.length) + ' sites (' + sites.join(', ') + '); ' + ARRANGEMENT_SPREAD_RULE
-				);
-			}
-		}
+		coverage.push(
+			'kind ' + kind + ' arrangements (' + String(sites.length) + ' sites): ' +
+			[...counts.entries()].map(([value, count]) => value + '=' + String(count)).join(', ')
+		);
 	}
 
 	const normalized = new Map<string, string[]>();
@@ -318,7 +303,7 @@ export function validateHomepageDirections(
 		lockup: entry.lockup as ValidatedDirection['lockup'],
 		pinning: entry.pinning as ValidatedDirection['pinning'],
 	}));
-	return { valid: true, directions: validated };
+	return { valid: true, directions: validated, coverage };
 }
 
 function refuse(detail: string): never {
@@ -362,6 +347,9 @@ function main(): void {
 			console.error(directionsPath + ': ' + violation);
 		}
 		process.exit(1);
+	}
+	for (const line of result.coverage) {
+		console.log(line);
 	}
 }
 

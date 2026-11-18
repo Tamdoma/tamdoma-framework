@@ -48,8 +48,6 @@ export class ChromeCopyHalt extends Error {
   }
 }
 
-export const MAX_LABEL_LENGTH = 22;
-
 export const SECTION_KINDS: Record<SiteType, readonly PageKind[]> = {
   partner_business: ["service"],
   review_or_comparison: ["topn_list"],
@@ -107,14 +105,6 @@ const requireNonBlankString = (value: Record<string, unknown>, field: string, si
     throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, field, "blank");
   }
   return entry;
-};
-
-const requireLabel = (value: string, field: string, siteId: string, route: string): string => {
-  if (value.trim().length > MAX_LABEL_LENGTH) {
-    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, field,
-      `label over ${MAX_LABEL_LENGTH} chars: ${value.trim().length}`);
-  }
-  return value;
 };
 
 export function parseChromeJson(value: unknown, siteId: string, rootRoutes?: string[] | ChromeNavRule): ChromeJson {
@@ -198,11 +188,11 @@ export function parseChromeJson(value: unknown, siteId: string, rootRoutes?: str
   const nav_labels: Record<string, string> = Object.fromEntries(
     Object.entries(navLabels).map(([route, label]) => [
       route,
-      requireLabel(requireNonBlankString(navLabels, route, siteId, route), `nav_labels:${route}`, siteId, route),
+      requireNonBlankString(navLabels, route, siteId, route),
     ]),
   );
 
-  const menu_label = requireLabel(requireNonBlankString(value, "menu_label", siteId, CHROME_ROOT), "menu_label", siteId, CHROME_ROOT);
+  const menu_label = requireNonBlankString(value, "menu_label", siteId, CHROME_ROOT);
 
   const notFound = value.not_found;
   if (!isRecord(notFound)) {

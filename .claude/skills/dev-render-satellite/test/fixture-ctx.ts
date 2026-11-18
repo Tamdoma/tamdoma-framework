@@ -24,7 +24,6 @@ import { dirname, join } from "node:path";
 import MarkdownIt from "markdown-it";
 import { resetRepoRootCache } from "../../_shared/libraries/repo-paths";
 import {
-	MAX_LABEL_LENGTH,
 	sectionRoots,
 } from "../../_shared/libraries/chrome-copy";
 import { SATELLITE_MARKDOWN_OPTIONS } from "../../../shared/satellite-markdown/body-h1";
@@ -664,9 +663,11 @@ function pageDocBody(pagePath: string): string {
 /**
  * Can a minimal valid 04-content/chrome.json per fixture site so the renderer
  * and its freeze recording run green. nav_labels keys are the sitemap's U1
- * sectionRoots; labels are the root segment title-cased, fit to the 22-char
- * cap. Every string embeds the site id so the canned chromes never trip the
- * audit's cross-site CHROME_COPY_REPEAT check.
+ * sectionRoots; labels are the root segment title-cased, fit to 22 chars so
+ * frozen bundles that still parse the retired cap accept every fixture
+ * (satellite-spread-copy: labelOf feeds old renderers, so it keeps their
+ * legacy cap inlined). Every string embeds the site id so the canned chromes
+ * never trip the audit's cross-site CHROME_COPY_REPEAT check.
  */
 /** Write a minimal valid 04-content/home-display.json sidecar into a staged
  * site root (home-display-render D10): package renders since 1.16.0 require
@@ -741,14 +742,17 @@ export function canChromePlan(
 /**
  * Nav label for a section-root route: the last segment title-cased, capped at
  * two words plus the site-id suffix so a fixture chrome never repeats a
- * sibling's label and stays under the 22-char parse cap.
+ * sibling's label and stays under the old frozen bundles' 22-char parse cap
+ * (the cap is retired in live validation; labelOf output still renders
+ * through every frozen bundle).
  */
 export function labelOf(route: string, siteId: string): string {
 	const segment = route.split("/").filter(Boolean).pop() ?? route;
 	const words = segment
 		.split("-")
 		.map((word) => word.charAt(0).toUpperCase() + word.slice(1));
-	const budget = MAX_LABEL_LENGTH - (siteId.length + 1);
+	const legacyCap = 22;
+	const budget = legacyCap - (siteId.length + 1);
 	let label = "";
 	for (const word of words) {
 		const next = label === "" ? word : label + " " + word;
@@ -757,7 +761,7 @@ export function labelOf(route: string, siteId: string): string {
 	}
 	if (label === "") label = words.join(" ").slice(0, Math.max(budget, 0));
 	return label === ""
-		? siteId.slice(0, MAX_LABEL_LENGTH)
+		? siteId.slice(0, legacyCap)
 		: label + " " + siteId;
 }
 

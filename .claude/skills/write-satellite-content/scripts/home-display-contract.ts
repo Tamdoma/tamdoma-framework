@@ -84,9 +84,6 @@ export function parseHomeDisplay(value: unknown, siteId: string): HomeDisplay {
   if (!Array.isArray(value.lines)) {
     throw new HomeDisplayHalt(siteId, 'lines', 'must be an array');
   }
-  if (value.lines.length > 3) {
-    throw new HomeDisplayHalt(siteId, 'lines', 'at most 3 lines');
-  }
   return {
     schema_version: 1,
     headline,
