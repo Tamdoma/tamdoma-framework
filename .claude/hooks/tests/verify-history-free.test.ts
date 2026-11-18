@@ -14,7 +14,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -55,13 +55,13 @@ const consumerEnv = (): NodeJS.ProcessEnv => {
 // Symlink this checkout into the scratch root: top-level dirs as dir links,
 // .claude as a real dir of per-child links so the marker can be a real
 // committed file, node_modules as a dir link. Secret .env names never land.
-const materializeFramework = (root: string): void => {
-  for (const entry of readdirSync(WORKTREE, { withFileTypes: true })) {
+const materializeFramework = (root: string, source: string): void => {
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
     const name = entry.name;
     if (name === '.git' || name === '.pi-command-logs' || name === '.temp') continue;
     if (name === '.env' || (name.startsWith('.env.') && name !== '.env.example')) continue;
     if (name === 'node_modules') continue;
-    const src = join(WORKTREE, name);
+    const src = join(source, name);
     const dst = join(root, name);
     if (name === '.claude') {
       mkdirSync(dst);
@@ -72,7 +72,7 @@ const materializeFramework = (root: string): void => {
     }
     symlinkSync(src, dst, entry.isDirectory() ? 'dir' : 'file');
   }
-  symlinkSync(join(WORKTREE, 'node_modules'), join(root, 'node_modules'), 'dir');
+  symlinkSync(join(source, 'node_modules'), join(root, 'node_modules'), 'dir');
 };
 
 // The criterion's scratch: a site-only commit as origin/main, the framework
@@ -91,7 +91,7 @@ const buildConsumerScratch = (): string => {
   git(root, ['commit', '-qm', 'site content']);
   git(root, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
   git(root, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main']);
-  materializeFramework(root);
+  materializeFramework(root, WORKTREE);
   writeFileSync(join(root, MARKER_REL), '0'.repeat(40) + '\n');
   git(root, ['add', '-f', '-A']);
   git(root, ['commit', '-qm', 'framework snapshot']);
@@ -109,6 +109,27 @@ const expectSkip = (label: string, run: Run): void => {
 };
 
 describe('a consumer repo with no framework objects', () => {
+  test('scratch marker writes preserve the installed source marker', () => {
+    const parent: string = mkdtempSync(join(tmpdir(), 'verify-history-free-marker-'));
+    const source: string = join(parent, 'source');
+    const scratch: string = join(parent, 'scratch');
+    const originalMarker: string = '1'.repeat(40) + '\n';
+    try {
+      mkdirSync(join(source, '.claude'), { recursive: true });
+      mkdirSync(scratch);
+      writeFileSync(join(source, MARKER_REL), originalMarker);
+      git(source, ['init', '-q', '-b', 'main']);
+      git(source, ['add', '-A']);
+      git(source, ['-c', 'user.name=Fixture Runner', '-c', 'user.email=fixtures@example.com', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'installed consumer']);
+      materializeFramework(scratch, source);
+      writeFileSync(join(scratch, MARKER_REL), '0'.repeat(40) + '\n');
+      expect(readFileSync(join(source, MARKER_REL), 'utf8')).toBe(originalMarker);
+      expect(lstatSync(join(scratch, MARKER_REL)).isFile()).toBe(true);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
   test('test:satellite-content exits 0', () => {
     const root = buildConsumerScratch();
     try {
