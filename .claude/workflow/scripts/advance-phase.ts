@@ -311,11 +311,21 @@ export function handoffUnitIds(handoff: ParsedHandoff): string[] {
   return typeof inputUnit === 'string' && inputUnit !== '' ? [inputUnit] : [];
 }
 
+// The record's resolved view, derived on first read so a PhaseRecord
+// literal carrying only record+handoff (test fixtures) resolves the same
+// way a handoffRecords entry does.
+function viewOf(entry: PhaseRecord): HandoffView | null {
+  if (entry.view === undefined) {
+    entry.view = viewFor(entry.record, entry.handoff);
+  }
+  return entry.view;
+}
+
 // A record whose resolved manifest path parses as a repairs envelope is a
 // repair record and adds no generation inventory. The view already holds the
 // parsed envelope; an unresolvable record is not a repair record.
-function isRepairRecord(view: HandoffView | null): boolean {
-  return view !== null && view.repairs_envelope !== null;
+function isRepairRecord(view: HandoffView | null | undefined): boolean {
+  return view !== null && view !== undefined && view.repairs_envelope !== null;
 }
 
 // A failed record is excused by its live accepted evidence; retired findings
@@ -334,19 +344,21 @@ function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, 
 // supersedes. The scan covers the live dispatch records plus preserved
 // attempt history.
 function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData, fresh?: { phaseEnteredAt: number }): boolean {
-  const view = entry.view;
+  const view = viewOf(entry);
   if (view === null || typeof view.blueprint !== 'string') return false;
   const blueprint = view.blueprint;
   const closedAt = entry.record.completed_at;
   if (closedAt === undefined) return false;
-  const liveHit = records.some((other) =>
-    other.view !== null
-    && other.view.skill === view.skill
-    && typeof other.view.blueprint === 'string'
-    && sameBlueprintIdentity(other.view.blueprint, blueprint)
-    && other.view.phase === view.phase
-    && other.record.opened_at > closedAt
-    && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh));
+  const liveHit = records.some((other) => {
+    const otherView = viewOf(other);
+    return otherView !== null
+      && otherView.skill === view.skill
+      && typeof otherView.blueprint === 'string'
+      && sameBlueprintIdentity(otherView.blueprint, blueprint)
+      && otherView.phase === view.phase
+      && other.record.opened_at > closedAt
+      && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh);
+  });
   if (liveHit) return true;
   return Object.values(state.attempt_records ?? {}).some((attempt) => {
     if (attempt.opened_at <= closedAt) return false;
@@ -366,17 +378,19 @@ function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: Hoo
 // protected on the other paths; a rerun through a different dispatch name
 // (meta-batch-slot-N vs a direct skill) still matches on worker identity.
 function recordSupersededByRerun(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData, fresh?: { phaseEnteredAt: number }): boolean {
-  const view = entry.view;
+  const view = viewOf(entry);
   if (view === null || typeof view.blueprint !== 'string') return false;
   const blueprint = view.blueprint;
-  const liveHit = records.some((other) =>
-    other.view !== null
-    && other.view.skill === view.skill
-    && typeof other.view.blueprint === 'string'
-    && sameBlueprintIdentity(other.view.blueprint, blueprint)
-    && other.view.phase === view.phase
-    && other.record.opened_at > entry.record.opened_at
-    && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh));
+  const liveHit = records.some((other) => {
+    const otherView = viewOf(other);
+    return otherView !== null
+      && otherView.skill === view.skill
+      && typeof otherView.blueprint === 'string'
+      && sameBlueprintIdentity(otherView.blueprint, blueprint)
+      && otherView.phase === view.phase
+      && other.record.opened_at > entry.record.opened_at
+      && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh);
+  });
   if (liveHit) return true;
   return Object.values(state.attempt_records ?? {}).some((attempt) => {
     if (attempt.opened_at <= entry.record.opened_at) return false;
@@ -472,11 +486,12 @@ function acceptedCoverageUnits(state: HookStateData, from: string, fresh: { phas
 // one; null when no record carries a manifest (gate-only phases).
 function manifestDirForRecords(records: PhaseRecord[]): string | null {
   for (const entry of records) {
-    if (entry.view === null) continue;
-    if (isRepairRecord(entry.view)) continue;
-    if (!entry.view.unit_dispatch) continue;
-    if (entry.view.manifest_path !== null) {
-      return path.dirname(resolveRepoPathField(entry.view.manifest_path));
+    const view = viewOf(entry);
+    if (view === null) continue;
+    if (isRepairRecord(view)) continue;
+    if (!view.unit_dispatch) continue;
+    if (view.manifest_path !== null) {
+      return path.dirname(resolveRepoPathField(view.manifest_path));
     }
   }
   return null;
@@ -508,20 +523,23 @@ function dispatchClear(state: HookStateData, record: SkillDispatch, key: string,
 }
 
 function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string, fresh: { phaseEnteredAt: number }): boolean {
-  const view = entry.view;
+  const view = viewOf(entry);
   if (view === null) return false;
   const units: string[] = view.units;
   if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
   if (entry.record.failure_evidence !== undefined && !recordExcusedByAcceptance(state, entry.record, entry.key, fresh) && !recordSupersededByRerun(entry, records, state, fresh)) return false;
   if (!dispatchBreakBlocking(state, entry.key, fresh)) return true;
   const replacementIds = records
-    .filter((other) => other.view !== null
-      && other.view.skill === view.skill
-      && other.record.opened_at > entry.record.opened_at
-      && other.record.completed_at !== undefined
-      && dispatchClear(state, other.record, other.key, fresh))
+    .filter((other) => {
+      const otherView = viewOf(other);
+      return otherView !== null
+        && otherView.skill === view.skill
+        && other.record.opened_at > entry.record.opened_at
+        && other.record.completed_at !== undefined
+        && dispatchClear(state, other.record, other.key, fresh);
+    })
     .flatMap((other): string[] => {
-      const id = other.view?.handoff_id;
+      const id = viewOf(other)?.handoff_id;
       return typeof id === 'string' ? [id] : [];
     });
   const replacements: Set<string> = new Set(replacementIds);
@@ -541,7 +559,7 @@ function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: 
 // Records that never forked ran nothing and need no termination.
 function recordExcusedByProof(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string | null, fresh: { phaseEnteredAt: number }): boolean {
   if (manifestDir === null) return false;
-  const view = entry.view;
+  const view = viewOf(entry);
   if (view === null) return false;
   const units = view.units;
   if (units.length === 0) return false;
@@ -590,12 +608,12 @@ export function checkManifestRule(
 ): string | null {
   const manifestAbs = resolveRepoPathField(manifestArg);
   const admitted = records.filter((entry) => entry.record.opened_at > enteredAt);
-  const generation = admitted.filter((entry) => !isRepairRecord(entry.view));
+  const generation = admitted.filter((entry) => !isRepairRecord(viewOf(entry)));
   // A review record naming inputs.unit_ids plus a domain manifest is not a
   // unit dispatch: its manifest counts for neither comparison (#652), while
   // the record stays in the unfinished/failed-dispatch loop below.
   const recordManifest = (entry: PhaseRecord): string | null => {
-    const view = entry.view;
+    const view = viewOf(entry);
     if (view === null || !view.unit_dispatch || view.manifest_path === null) return null;
     return resolveRepoPathField(view.manifest_path);
   };
@@ -607,7 +625,7 @@ export function checkManifestRule(
     return value !== null && value !== manifestAbs;
   });
   if (different.length > 0) {
-    return `record ${different[0].key} names manifest ${different[0].view!.manifest_path}, not ${manifestArg}`;
+    return `record ${different[0].key} names manifest ${viewOf(different[0])!.manifest_path}, not ${manifestArg}`;
   }
   const coverage = coverageMissingUnits(manifestArg);
   if ('error' in coverage) {
@@ -620,9 +638,10 @@ export function checkManifestRule(
   }
   const manifestDir = path.dirname(manifestAbs);
   for (const entry of records.filter((entry) => entry.record.completed_at === undefined || entry.record.failure_evidence !== undefined)) {
-    if (entry.view === null) continue;
+    const entryView = viewOf(entry);
+    if (entryView === null) continue;
     if (recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) continue;
-    const units = entry.view.units;
+    const units = entryView.units;
     if (units.length === 0) {
       // No unit obligations on the record (the test-adv-par units phase
       // exercises this branch without repairs_with): a later same-skill clean
@@ -683,14 +702,14 @@ function checkGateRule(
     return `gate record ${latest.record.handoff_path} is unfinished${runningWorker(latest.record)}${recordPositionHint(latest.record)}${recordReplayHint(latest.record)}`;
   }
   for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
-    if (entry.view === null) continue;
+    if (viewOf(entry) === null) continue;
     if (!recordSuperseded(entry, records, state, { phaseEnteredAt: enteredAt })
       && !recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
       return `gate record ${entry.record.handoff_path} carries failure_evidence and is neither superseded nor accepted${recordReplayHint(entry.record)}`;
     }
   }
   if (latest.handoff === null) {
-    return `gate record ${latest.record.handoff_path} cannot resolve its gate-only fields (handoff file gone; handoff id: ${latest.view?.handoff_id ?? 'unknown'})`;
+    return `gate record ${latest.record.handoff_path} cannot resolve its gate-only fields (handoff file gone; handoff id: ${viewOf(latest)?.handoff_id ?? 'unknown'})`;
   }
   let found: { path: string; envelope: import('../../skills/_shared/scripts/repairs-envelope').RepairsEnvelope } | null = null;
   const tried: string[] = [];
@@ -754,8 +773,9 @@ function supersededWindows(state: HookStateData, records: PhaseRecord[], fresh: 
   const manifestDir = manifestDirForRecords(records);
   if (manifestDir === null) return out;
   for (const failed of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
-    if (failed.view === null) continue;
-    const units = failed.view.units;
+    const failedView = viewOf(failed);
+    if (failedView === null) continue;
+    const units = failedView.units;
     if (units.length === 0) continue;
     if (unitsProvenComplete(state, failed, records, manifestDir, fresh)) out.add(failed.key);
   }
@@ -1030,21 +1050,21 @@ export function decide(
   }
   if (!needsGate && !needsManifest) {
     const completed = records.filter((entry) =>
-      entry.view !== null && entry.record.completed_at !== undefined && entry.record.opened_at > enteredAt);
+      viewOf(entry) !== null && entry.record.completed_at !== undefined && entry.record.opened_at > enteredAt);
     if (completed.length === 0) {
       // Open records are the reason nothing completed; name each one's
       // executable recheck instead of leaving the operator to find it.
       const openRecords = records
-        .filter((entry) => entry.view !== null && entry.record.completed_at === undefined)
+        .filter((entry) => viewOf(entry) !== null && entry.record.completed_at === undefined)
         .map((entry) => recordReplayHint(entry.record));
       return refuse(`this phase advances from its completion${openRecords.join('')}`);
     }
-    const unfinished = records.filter((entry) => entry.view !== null && entry.record.completed_at === undefined);
+    const unfinished = records.filter((entry) => viewOf(entry) !== null && entry.record.completed_at === undefined);
     if (unfinished.length > 0) {
       return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => `${recordKeyMention(entry.key, deniedConflicts)}${runningWorker(entry.record)}${recordPositionHint(entry.record)}${recordReplayHint(entry.record)}`).join(', ')}`);
     }
     for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
-      if (entry.view === null) continue;
+      if (viewOf(entry) === null) continue;
       if (!recordSuperseded(entry, records, state, { phaseEnteredAt: enteredAt })
         && !recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
         return refuse(`failed record ${entry.key} for phase ${args.from} is neither superseded nor accepted${recordReplayHint(entry.record)}`);
@@ -1111,7 +1131,7 @@ export function decide(
   const commitUnproven: { roots: string[]; reason: string }[] = [];
   for (const entry of records) {
     if (entry.record.completed_at === undefined) continue;
-    const sources = commitSourcesFor(entry.record, entry.view?.step_outputs ?? []);
+    const sources = commitSourcesFor(entry.record, viewOf(entry)?.step_outputs ?? []);
     commitFiles.push(...sources.files);
     commitUnproven.push(...sources.unproven);
   }
