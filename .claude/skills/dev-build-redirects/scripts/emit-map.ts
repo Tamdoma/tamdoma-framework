@@ -29,18 +29,17 @@ interface RegionSpan {
 
 const findRegionSpan = (lines: string[]): RegionSpan | null => {
   let span: RegionSpan | null = null;
-  lines.forEach((line, index) => {
+  for (const [index, line] of lines.entries()) {
     const trimmed = line.trim();
-    const current = span;
     if (trimmed === REGION_BEGIN) {
-      if (current !== null) throw new Error(`Repeated region marker ${JSON.stringify(REGION_BEGIN)} at line ${index + 1}`);
+      if (span !== null) throw new Error(`Repeated region marker ${JSON.stringify(REGION_BEGIN)} at line ${index + 1}`);
       span = { begin: index, end: -1 };
     } else if (trimmed === REGION_END) {
-      if (current === null) throw new Error(`Stray region marker ${JSON.stringify(REGION_END)} at line ${index + 1}`);
-      if (current.end !== -1) throw new Error(`Repeated region marker ${JSON.stringify(REGION_END)} at line ${index + 1}`);
-      current.end = index;
+      if (span === null) throw new Error(`Stray region marker ${JSON.stringify(REGION_END)} at line ${index + 1}`);
+      if (span.end !== -1) throw new Error(`Repeated region marker ${JSON.stringify(REGION_END)} at line ${index + 1}`);
+      span.end = index;
     }
-  });
+  }
   if (span !== null && span.end === -1) {
     throw new Error(`Unclosed region marker ${JSON.stringify(REGION_BEGIN)} at line ${span.begin + 1}`);
   }
