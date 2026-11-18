@@ -57,7 +57,7 @@ const assertNoForeignConflicts = (lines: string[], span: RegionSpan | null, cont
     const fields = trimmed === "" ? [] : trimmed.split(/\s+/);
     if (fields.length !== 3) return;
     const emitted = emittedBySource.get(fields[0]);
-    if (emitted !== undefined && emitted !== trimmed) {
+    if (emitted !== undefined && emitted !== fields.join(" ")) {
       throw new Error(`Foreign rule shares a source with an emitted rule at line ${index + 1}: ${JSON.stringify({ foreign: trimmed, emitted })} — reconcile in redirect-map-review`);
     }
   });

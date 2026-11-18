@@ -35,7 +35,6 @@ interface Rule {
 
 interface ParsedRule extends Rule {
   region: boolean;
-  text: string;
 }
 
 export const REGION_BEGIN = "# tamdoma:redirects:begin";
@@ -156,7 +155,7 @@ const parseRedirects = (content: string, errors: string[]): ParsedRedirects => {
         foreignTextLines += 1;
         return;
       }
-      const rule: ParsedRule = { source: fields[0], target: fields[1], status: fields[2], region: false, text: line };
+      const rule: ParsedRule = { source: fields[0], target: fields[1], status: fields[2], region: false };
       rules.push(rule);
       if (rule.source.includes("*") || rule.source.includes(":")) dynamicRules.push(rule);
       return;
@@ -171,7 +170,7 @@ const parseRedirects = (content: string, errors: string[]): ParsedRedirects => {
       errors.push(`Redirect rule source is not canonical path-only syntax: ${fields[0]}`);
       return;
     }
-    const rule: ParsedRule = { source: normalizePath(fields[0]), target: fields[1], status: fields[2], region: true, text: line };
+    const rule: ParsedRule = { source: normalizePath(fields[0]), target: fields[1], status: fields[2], region: true };
     rules.push(rule);
     regionRules.push(rule);
   });
@@ -298,7 +297,7 @@ const validateRules = (parsed: ParsedRedirects, errors: string[]): Map<string, R
   for (const rule of parsed.rules) {
     if (rule.region && rule.status !== "301") errors.push(`Redirect rule is not 301: ${rule.source} ${rule.status}`);
     const seen = seenBySource.get(rule.source);
-    if (seen !== undefined && ((seen.region && rule.region) || (seen.region !== rule.region && seen.text !== rule.text))) {
+    if (seen !== undefined && ((seen.region && rule.region) || (seen.region !== rule.region && (seen.target !== rule.target || seen.status !== rule.status)))) {
       errors.push(`Duplicate redirect rule source: ${rule.source}`);
     }
     if (seen === undefined) seenBySource.set(rule.source, rule);
