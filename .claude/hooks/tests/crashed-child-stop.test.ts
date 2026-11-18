@@ -539,6 +539,7 @@ test('c4-voided-proof: a child launched after the worker stop voids the held pro
     expect(receipt.status, 'receipt exit: ' + receipt.stderr + ' ' + receipt.stdout).toBe(0);
     const dispatch = getDispatches()[seeded.dispatch.window_key];
     expect(dispatch?.completed_at, 'dispatch stays suspended').toBeUndefined();
+    expect(dispatch?.notice_pending ?? false, 'post-stop launch emits no notice').toBe(false);
     expect(readEvidenceRecords().every((r) => r.recovered_children === undefined),
       'no recovered proof reaches a completion record').toBe(true);
     const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<{ kind: string; id?: string }>;
