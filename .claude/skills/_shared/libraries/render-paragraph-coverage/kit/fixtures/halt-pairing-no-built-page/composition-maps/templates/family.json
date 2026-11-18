@@ -1,0 +1,12 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "fixture",
+  "pageCount": 2,
+  "pages": [
+    "home",
+    "ghost"
+  ],
+  "contentArea": {
+    "sections": []
+  }
+}

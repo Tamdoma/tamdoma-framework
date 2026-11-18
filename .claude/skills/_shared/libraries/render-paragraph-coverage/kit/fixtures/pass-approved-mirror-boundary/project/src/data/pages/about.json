@@ -1,0 +1,13 @@
+{
+  "meta": { "title": "About" },
+  "sections": {
+    "intro": {
+      "sectionId": "intro",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "blocks": [
+        { "heading": "About us", "content": "Our crew has served the county for two decades.", "shape": "body-prose" }
+      ]
+    }
+  }
+}

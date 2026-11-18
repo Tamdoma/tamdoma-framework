@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, join, relative } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   SECTION_SHAPE_BY_ROLE,
   SECTION_SHAPE_VOCABULARY,
@@ -7,9 +7,9 @@ import {
   type SectionRole,
 } from '../../../../schemas/section-shape-contract';
 import { normalizeText } from '../../../mockup-paragraph-coverage/scripts/lib/normalizer';
-import { toRepoRelativePosix } from '../../../page-map/index.js';
 import { resolveRepoPathField } from '../../../repo-paths';
 import { extractParagraphsFromLines, type BodyLine } from './paragraph-splitter';
+import { resolveDataFileClaims } from './route-pairing';
 import { RenderCoverageHalt, type DataFile, type SkippedFile, type WriterParagraph } from './types';
 
 export interface DataExtraction {
@@ -46,7 +46,6 @@ interface WalkState {
 
 type LeafClass = SectionFieldRole | 'unclassified';
 
-const ANALYTICS_SINK_PATH = 'src/data/analytics.public.json';
 const ARCHETYPE_KIT_PATH = '.claude/skills/dev-build-astro/kit/nonindexable-archetypes.json';
 const SECONDARY_PROSE_KEYS = new Set(['eyebrow', 'title', 'lead', 'heading', 'body']);
 const PAGE_ENVELOPE_KEYS = new Set(['slug', 'route', 'pageType', 'id']);
@@ -61,47 +60,12 @@ export function extractDataFiles(projectPath: string, compositionMapsPath: strin
     throw new RenderCoverageHalt('MISSING_INPUT', `${dataRoot} does not exist; render coverage requires src/data`);
   }
   const archetypeStems = loadArchetypeStems();
-  const approvedRoot: string = join(dataRoot, '_approved');
-  const pageDataRoot: string = existsSync(approvedRoot) ? approvedRoot : dataRoot;
+  const { claims, skipped } = resolveDataFileClaims(projectPath);
   const dataFiles: DataFile[] = [];
-  const skippedFiles: SkippedFile[] = [];
-  for (const file of walkFiles(pageDataRoot)) {
-    const relativePath = relative(pageDataRoot, file).replace(/\\/g, '/');
-    const firstSegment = relativePath.split('/')[0];
-    const name = basename(file);
-    if (firstSegment === 'shared') {
-      skippedFiles.push({ file, reason: 'shared projection' });
-      continue;
-    }
-    if (name.startsWith('_')) {
-      skippedFiles.push({ file, reason: 'private data module' });
-      continue;
-    }
-    if (file.endsWith('.ts')) {
-      skippedFiles.push({ file, reason: 'typescript data module' });
-      continue;
-    }
-    if (!file.endsWith('.json')) {
-      skippedFiles.push({ file, reason: 'not a json data file' });
-      continue;
-    }
-    if (toRepoRelativePosix(projectPath, file) === ANALYTICS_SINK_PATH) {
-      skippedFiles.push({ file, reason: 'analytics public-ID sink' });
-      continue;
-    }
+  for (const file of claims.keys()) {
     dataFiles.push(extractDataFile(file, archetypeStems, compositionMapsPath));
   }
-  return { dataFiles: dataFiles.sort((a, b) => a.file.localeCompare(b.file)), skippedFiles };
-}
-
-function walkFiles(inputPath: string): string[] {
-  const files: string[] = [];
-  for (const entry of readdirSync(inputPath, { withFileTypes: true })) {
-    const fullPath = join(inputPath, entry.name);
-    if (entry.isDirectory()) files.push(...walkFiles(fullPath));
-    if (entry.isFile()) files.push(fullPath);
-  }
-  return files;
+  return { dataFiles: dataFiles.sort((a, b) => a.file.localeCompare(b.file)), skippedFiles: skipped };
 }
 
 function loadArchetypeStems(): Set<string> {
