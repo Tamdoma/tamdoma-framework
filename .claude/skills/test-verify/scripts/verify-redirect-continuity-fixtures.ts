@@ -2073,6 +2073,25 @@ test("emitter and verifier region markers stay identical", () => {
   assert(verifyMarkers.REGION_BEGIN === emitMarkers.REGION_BEGIN && verifyMarkers.REGION_END === emitMarkers.REGION_END, "verifier markers must equal the emitter's kept copy");
 });
 
+test("equivalent foreign rule fields preserve whitespace through emission and verification", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  try {
+    const outputPath: string = path.join(site.root, "public", "_redirects");
+    fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+    const foreign: string = "/old\t /new  301\r\n";
+    fs.writeFileSync(outputPath, foreign, "utf8");
+    const approvedPath: string = writeApproved(site.root, "approved.json", scratchMap(regionMapEntries()));
+    const run: ReturnType<typeof emitTo> = emitTo(approvedPath, outputPath, site.pagesRoot);
+    assert(run.status === 0, `equivalent fields must emit successfully: ${run.stderr}`);
+    const emitted: string = fs.readFileSync(outputPath, "utf8");
+    assert(emitted === regionBlock(REGION_LINES) + foreign, "foreign whitespace must stay byte-exact");
+    const report: ReturnType<typeof verifyReport> = verifyReport(site, regionMapEntries(), emitted);
+    assert(report.verdict === "PASS", `equivalent fields must verify: ${JSON.stringify(report.errors)}`);
+  } finally {
+    cleanupSite(site);
+  }
+});
+
 for (const asyncTest of asyncTests) {
   try {
     await asyncTest.run();
