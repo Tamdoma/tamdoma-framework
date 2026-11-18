@@ -114,7 +114,6 @@ console.log('Context Embed Top-Level Subroutine Tests');
 console.log('========================================\n');
 
 cleanup();
-process.on('exit', cleanup);
 afterAll(cleanup);
 
 test('unit target in the task prompt triggers unit execution context checks', () => {

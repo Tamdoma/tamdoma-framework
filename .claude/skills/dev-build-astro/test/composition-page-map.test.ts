@@ -13,7 +13,7 @@
  *
  * Projects are materialized in tmp dirs and both scripts run at their CLI.
  */
-import { expect, test } from 'bun:test';
+import { afterAll, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -30,7 +30,7 @@ function tmp(): string {
   roots.push(dir);
   return dir;
 }
-process.on('exit', () => {
+afterAll(() => {
   for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
