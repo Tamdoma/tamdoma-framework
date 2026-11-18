@@ -109,7 +109,6 @@ interface Ctx {
   extraction: "enabled" | "not_captured";
   rows: HandlerRow[];
   files: Map<string, string>; // row handler → resolved file name (basename), only rows with a present file
-  internalAll: Csv | null;
 }
 
 const csvAt = (ctx: Ctx, name: string): Csv | null =>
@@ -133,14 +132,14 @@ const perRow = (ctx: Ctx, handler: string, build: (c: Record<string, string>) =>
 };
 
 const emitInternalAll = (ctx: Ctx): Finding[] => {
-  const file = ctx.internalAll;
+  const file = rowFile(ctx, "internal-all");
   if (file === null) return [];
-  const name = "internal_all.csv";
+  const { name, csv } = file;
   const out: Finding[] = [];
   const pagesByDepth = new Map<number, number>();
   let maxDepth = -1;
   const deepest: string[] = [];
-  for (const c of file.rows) {
+  for (const c of csv.rows) {
     if ((c["Content Type"] ?? "").split(";")[0].trim() === "text/html") {
       const depth = num(c["Crawl Depth"]);
       if (depth !== null) {
@@ -269,11 +268,12 @@ const EMITTERS: Record<string, (ctx: Ctx) => Finding[]> = {
         indexability: c["Indexability"], indexability_status: c["Indexability Status"],
       })];
     });
-    if (ctx.internalAll !== null) {
-      for (const row of ctx.internalAll.rows) {
+    const internalAll = rowFile(ctx, "internal-all");
+    if (internalAll !== null) {
+      for (const row of internalAll.csv.rows) {
         const amp = row["amphtml Link Element"] ?? "";
         if (amp !== "") {
-          out.push(siteFinding("canonicals", "amp", file?.name ?? "internal_all.csv", { address: row["Address"], amphtml_link_element: amp }));
+          out.push(siteFinding("canonicals", "amp", internalAll.name, { address: row["Address"], amphtml_link_element: amp }));
         }
       }
     }
@@ -656,7 +656,6 @@ const main = (): void => {
 
   const ctx: Ctx = {
     crawlRoot, manifest, extraction, rows, files,
-    internalAll: csvAt({ crawlRoot } as Ctx, "internal_all.csv"),
   };
   const findings: Finding[] = [];
   for (const row of rows) {
