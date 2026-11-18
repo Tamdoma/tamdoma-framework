@@ -518,7 +518,7 @@ describe("sitemap membership followed-orphans walk (followed-orphans criteria 1-
     cpSync(EDGES, crawlDir, { recursive: true });
     const linksPath = join(crawlDir, "raw", "all_inlinks.csv");
     const links = readFileSync(linksPath, "utf8");
-    const noFollow = links.split("\n").map((line) => line.replace(/,"(true|false)",/, ",")).join("\n");
+    const noFollow = links.split("\n").map((line) => line.replace(/,"(true|false|Follow)",/, ",")).join("\n");
     writeFileSync(linksPath, noFollow, "utf8");
     const manifestPath = join(crawlDir, "manifest.json");
     const result = spawnSync("bun", [PREFLIGHT, "--manifest-path", manifestPath], { encoding: "utf8" });
