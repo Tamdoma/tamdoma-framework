@@ -62,7 +62,7 @@ import {
   type OfflineWorkerRead,
   type OfflineWorld,
 } from '../../skills/dev-cf-pages-deploy/test/offline-cloudflare/index';
-import { resolveWrangler, wranglerBin } from '../../skills/_shared/libraries/wrangler-bin';
+import { resolveWrangler, wranglerBin, pagesWranglerRoot } from '../../skills/_shared/libraries/wrangler-bin';
 import { treeHash, listFiles } from '../../skills/_shared/libraries/tree-hash';
 import { stableJsonForHash } from '../../hooks/infrastructure/hash-canonical';
 import type { CycleSite, UpdateCycle } from '../../workspaces/seo/satellite-network/lib/update-cycle';
@@ -333,7 +333,7 @@ function runNpm(ctx: ReplayCtx, argv: string[], extraEnv: Record<string, string>
 // trap flag stays on consumer.trap_preload_flag for script spawns only.
 // The seam bin_dir goes first on PATH so the wrangler and bun shims resolve
 // inside sessions too.
-function applyConsumerEnv(ctx: ReplayCtx): void {
+export function applyConsumerEnv(ctx: ReplayCtx): void {
   for (const key of ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS']) {
     delete process.env[key];
   }
@@ -341,6 +341,7 @@ function applyConsumerEnv(ctx: ReplayCtx): void {
     process.env[key] = value;
   }
   delete process.env.BUN_OPTIONS;
+  delete process.env.TAMDOMA_WRANGLER_ROOT;
   process.env.PATH = ctx.seam.bin_dir + path.delimiter + (process.env.PATH ?? '');
   if (process.env.ANTHROPIC_API_KEY !== undefined) fail('AC2', 'ANTHROPIC_API_KEY present in session env');
 }
@@ -1198,7 +1199,7 @@ function readRunState(evidenceDir: string): RunState {
 }
 
 function seamFromState(state: RunState): OfflineCloudflare {
-  const consumerBinDir = path.join(state.consumer.root, 'node_modules', '.bin');
+  const consumerBinDir = path.join(pagesWranglerRoot(state.consumer.root), 'node_modules', '.bin');
   const seam: OfflineCloudflare = {
     bin_dir: path.join(state.seam_root, 'bin'),
     wrangler_path: path.join(consumerBinDir, 'wrangler'),
@@ -2421,14 +2422,29 @@ const STAGE_CRITERIA: Record<string, string> = {
 // Entry: CLI, fresh materialization vs --from-stage resume, receipt write
 // ---------------------------------------------------------------------------
 
-async function materialize(evidenceDir: string, hosting: { config: string | null; label: string | null; hostname: string | null }): Promise<RunState> {
-  const consumer = await createReplayConsumer(evidenceDir);
+export async function materialize(
+  evidenceDir: string,
+  hosting: { config: string | null; label: string | null; hostname: string | null },
+  consumerOptions?: { root?: string; claudeJsonPath?: string },
+): Promise<RunState> {
+  const consumer = await createReplayConsumer(evidenceDir, consumerOptions);
   const config = transformedFixtureConfig();
   const seamRoot = path.join(evidenceDir, 'offline-cloudflare');
-  // The seam wrangler stub lands at consumer/node_modules/.bin/wrangler so
-  // production's project-local resolution hits it; installOfflineCloudflare
-  // renames the real pinned binary to wrangler.seam-hidden for stageLive.
-  const seam = await installOfflineCloudflare(seamRoot, offlineWorld(config), offlineControls(config), consumer.root);
+  // The consumer's tool folder installs before the seam so
+  // installOfflineCloudflare can hide the real pinned binary; the stub
+  // lands at <pages-wrangler tool root>/node_modules/.bin/wrangler so
+  // production's project-local resolution hits it.
+  const toolRoot = pagesWranglerRoot(consumer.root);
+  const install = Bun.spawnSync(['bun', 'install', '--frozen-lockfile', '--cwd', toolRoot], {
+    cwd: consumer.root,
+    env: consumer.env,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (install.exitCode !== 0) {
+    throw new Error('satellite-replay-consumer: bun install --frozen-lockfile --cwd ' + toolRoot + ' failed (exit ' + install.exitCode + '): ' + install.stderr.toString());
+  }
+  const seam = await installOfflineCloudflare(seamRoot, offlineWorld(config), offlineControls(config), toolRoot);
   installBunShim(seam.bin_dir);
   const state: RunState = {
     consumer,
@@ -2580,7 +2596,7 @@ const SEAM_HIDDEN = 'wrangler.seam-hidden';
 
 export function prepareLiveWrangler(consumerRoot: string, evidenceDir: string): void {
   fs.mkdirSync(evidenceDir, { recursive: true });
-  const bin = wranglerBin(consumerRoot);
+  const bin = wranglerBin(pagesWranglerRoot(consumerRoot));
   const hidden = path.join(path.dirname(bin), SEAM_HIDDEN);
   if (fs.existsSync(hidden)) {
     if (fs.existsSync(bin)) {
@@ -2594,7 +2610,7 @@ export function prepareLiveWrangler(consumerRoot: string, evidenceDir: string): 
 
 export const assertLiveWrangler = async (consumerRoot: string, livePath: string): Promise<void> => {
   const required = fs.readFileSync(path.join(consumerRoot, WRANGLER_VERSION_REL), 'utf8').trim();
-  const probe = await resolveWrangler({ root: consumerRoot, expected: required, env: { PATH: livePath } });
+  const probe = await resolveWrangler({ root: pagesWranglerRoot(consumerRoot), expected: required, env: { PATH: livePath } });
   if (probe.status === 'ok') return;
   const detail = probe.status === 'missing'
     ? 'project-local wrangler absent at ' + probe.bin + ' (update left the consumer without the pinned devDependency)'
@@ -2606,12 +2622,12 @@ export const assertLiveWrangler = async (consumerRoot: string, livePath: string)
 
 export interface LiveKillShim { realPath: string }
 
-// The killed deploy session resolves wrangler at the consumer .bin through
-// production code, so the kill shim replaces the real binary there for the
-// one session; the real binary stays beside it as wrangler.real (the shim
-// forwards to it) and returns after.
+// The killed deploy session resolves wrangler at the consumer's tool
+// folder .bin through production code, so the kill shim replaces the real
+// binary there for the one session; the real binary stays beside it as
+// wrangler.real (the shim forwards to it) and returns after.
 export const installLiveKillShim = (consumerRoot: string): LiveKillShim => {
-  const bin = wranglerBin(consumerRoot);
+  const bin = wranglerBin(pagesWranglerRoot(consumerRoot));
   const realPath = path.join(path.dirname(bin), 'wrangler.real');
   fs.renameSync(bin, realPath);
   fs.copyFileSync(path.join(consumerRoot, KILL_SHIM_REL), bin);
@@ -2620,7 +2636,7 @@ export const installLiveKillShim = (consumerRoot: string): LiveKillShim => {
 };
 
 export const restoreLiveWrangler = (consumerRoot: string, install: LiveKillShim): void => {
-  fs.renameSync(install.realPath, wranglerBin(consumerRoot));
+  fs.renameSync(install.realPath, wranglerBin(pagesWranglerRoot(consumerRoot)));
 };
 const DEPLOY_PENDING_REL = path.join('09-deploy', 'deploy_pending.json');
 const E2E_SCRIPT = 'test:e2e:satellite-update-replay';
