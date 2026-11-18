@@ -114,20 +114,41 @@ test('consumer archive excludes every judge tree committed in the source', async
     '.claude/workflow/scripts/fixtures/snap/x.json',
     '.claude/workflow/scripts/recordings/proof/x.json',
     '.claude/workspaces/seo/satellite-network/test/fixture-network/c.json',
+    '.claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/r/x.json',
     '.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/r/x.json',
     '.claude/workflow/scripts/run-satellite-cadence-capture.ts',
+    // Kept inputs the criterion names beside the excluded trees: the hooks
+    // harness, a plain hooks/tests script, a production-read skill fixture,
+    // the satellite init preload and a valid bunfig/preload pair.
+    '.claude/hooks/tests/harness/helper.ts',
+    '.claude/hooks/tests/harness/fixtures/baseline.json',
+    '.claude/hooks/tests/plain-script.ts',
+    '.claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/manifest.json',
+    '.claude/skills/arch-plan-satellite-network/test/init-preload.ts',
   ];
   for (const rel of extra) {
     const abs: string = path.join(f.source, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, rel + '\n');
   }
+  fs.writeFileSync(path.join(f.source, 'bunfig.toml'), '[test]\npreload = ["./.claude/hooks/tests/harness/helper.ts"]\n');
   execFileSync('git', ['add', '.'], { cwd: f.source });
   execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'judges'], { cwd: f.source });
   const consumer = await createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env });
-  for (const rel of ['issues', 'learnings', 'some.test.ts', '.claude/hooks/tests/fixtures', '.claude/workflow/scripts/fixtures', '.claude/workflow/scripts/recordings', '.claude/workspaces/seo/satellite-network/test/fixture-network', '.claude/skills/test-audit-technical-seo/kit/fixtures/recordings', '.claude/workflow/scripts/run-satellite-cadence-capture.ts']) {
+  for (const rel of ['issues', 'learnings', 'some.test.ts', '.claude/hooks/tests/fixtures', '.claude/workflow/scripts/fixtures', '.claude/workflow/scripts/recordings', '.claude/workspaces/seo/satellite-network/test/fixture-network', '.claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings', '.claude/skills/test-audit-technical-seo/kit/fixtures/recordings', '.claude/workflow/scripts/run-satellite-cadence-capture.ts']) {
     expect(fs.existsSync(path.join(consumer.root, rel)), 'excluded path survived: ' + rel).toBe(false);
   }
+  for (const rel of [
+    'bunfig.toml',
+    '.claude/hooks/tests/harness/helper.ts',
+    '.claude/hooks/tests/harness/fixtures/baseline.json',
+    '.claude/hooks/tests/plain-script.ts',
+    '.claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/manifest.json',
+    '.claude/skills/arch-plan-satellite-network/test/init-preload.ts',
+  ]) {
+    expect(fs.existsSync(path.join(consumer.root, rel)), 'kept input missing: ' + rel).toBe(true);
+  }
+  expect(fs.readFileSync(path.join(consumer.root, 'bunfig.toml'), 'utf8')).toContain('preload = ["./.claude/hooks/tests/harness/helper.ts"]');
   consumer.dispose();
 }, 30000);
 
