@@ -23,10 +23,10 @@ test("nav-closure resolves relative links from the served URL and rejects pathna
     const home: string = join(dist, "index.html");
     const grid: string = join(dist, "grid", "index.html");
     const product: string = join(dist, "grid", "products", "widget-a", "index.html");
-    writeFileSync(home, readFileSync(home, "utf8").replace('href="grid/"', 'href="/docs/grid"'));
+    writeFileSync(home, readFileSync(home, "utf8").replace(/href="[^"]*"/, 'href="/docs/grid"'));
     const gridHtml: string = readFileSync(grid, "utf8");
-    writeFileSync(grid, gridHtml.replace('href="products/widget-a/"', 'href="grid/products/widget-a"'));
-    writeFileSync(product, readFileSync(product, "utf8").replace('href="/docs/"', 'href="/docs"'));
+    writeFileSync(grid, gridHtml.replace(/href="[^"]*"/, 'href="grid/products/widget-a"'));
+    writeFileSync(product, readFileSync(product, "utf8").replace(/href="[^"]*"/, 'href="/docs"'));
 
     const hrefGate: SpawnSyncReturns<string> = spawnSync("node", [
       join(SCRIPTS, "verify-href-gate.js"),
@@ -43,7 +43,7 @@ test("nav-closure resolves relative links from the served URL and rejects pathna
       "grid/products/widget-a.html",
     ];
     for (const href of variants) {
-      writeFileSync(grid, gridHtml.replace('href="products/widget-a/"', `href="${href}"`));
+      writeFileSync(grid, gridHtml.replace(/href="[^"]*"/, `href="${href}"`));
       const orphaned: SpawnSyncReturns<string> = navClosure(fixture);
       expect(orphaned.status, orphaned.stderr).toBe(1);
       expect(orphaned.stderr).toContain("NAV_CLOSURE_ORPHAN_PAGE:/grid/products/widget-a");
