@@ -163,7 +163,7 @@ After the skill returns:
 - Verify deliverables on disk.
 - Run verification gates when required.
 
-Every log carries machine-readable frontmatter facts per [log-facts-contract.md](../../skills/_shared/log-facts-contract.md); the log body is free prose. A `coverage` residue run returns `PARTIAL`; a residue log is not DONE evidence and does not advance the phase. Reconciliation stays with the dispatching layer.
+Every log carries machine-readable frontmatter facts per [log-facts-contract.md](../../skills/_shared/log-facts-contract.md); the log body is free prose. A `coverage` residue run returns `PARTIAL`; a residue log is not DONE evidence and does not advance the phase. Reconciliation stays with the dispatching layer. For an accepted residue the close is the `recheck_command` printed by `record-residue-acceptance.ts`: the `recheck-completion.ts` replay that runs the skipped checks, shared promotion and the step commit. A bare `advance-phase.ts --from` runs no route-bound verification gates and no shared promotion.
 
 #### Deliverable Versioning
 

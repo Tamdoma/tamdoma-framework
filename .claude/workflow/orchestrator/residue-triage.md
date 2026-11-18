@@ -32,10 +32,12 @@ Failed context delivery, execution failure, and effort veto are hard breaks. Rep
 
 ## Recording answers
 
-Answers are recorded with the real acceptance script, which writes the acceptance and attempts the allowed transition in one checked operation:
+Answers are recorded with the real acceptance script, which writes the acceptance and prints `recheck_command` for it:
 
 ```sh
 bun .claude/workflow/scripts/record-residue-acceptance.ts --report <triage-report.json> --answers <operator-answers.txt> [--operator <id>]
 ```
+
+Running that printed `recheck-completion.ts` command is the close: it runs the skipped required checks against the accepted revision, shared promotion and the step commit. A bare `advance-phase.ts --from` runs no route-bound verification gates and no shared promotion.
 
 Use `--print-report` to dump the current triage report as JSON. The answers file carries one `problem_id: good enough|fix` per line.
