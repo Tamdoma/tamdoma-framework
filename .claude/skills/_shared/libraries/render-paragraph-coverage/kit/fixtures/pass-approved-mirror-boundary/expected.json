@@ -1,5 +1,5 @@
 {
   "status": "pass",
-  "checked_routes": ["/", "/about"],
+  "checked_routes": ["/", "/about/"],
   "skipped_files": 0
 }

@@ -105,7 +105,7 @@ test('a data_file without the _approved segment resolves through an existing mir
 
 test('a mirrored data_file missing under _approved halts PAIRING_UNMATCHED_FILE with no plain fallback', () => {
   const { root, compositionMaps } = makeProject(
-    { '_approved/pages/about.json': HOME_DATA, 'pages/home.json': HOME_DATA },
+    { '_approved/pages/home.json': HOME_DATA, 'pages/about.json': HOME_DATA },
     [entry('/', 'src/data/pages/home.json'), entry('/about', 'src/data/pages/about.json', 'about')],
   );
   try {
