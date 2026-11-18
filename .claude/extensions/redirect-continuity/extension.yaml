@@ -63,7 +63,6 @@ phases:
       public_redirects_path: website/public/_redirects
       dist_root: website/dist
       redirect_coverage_report_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/coverage-report.json
-      wrangler_config_path: website/wrangler.jsonc
     route: redirect-continuity
 contributions:
   - target_phase: deployment-go-live

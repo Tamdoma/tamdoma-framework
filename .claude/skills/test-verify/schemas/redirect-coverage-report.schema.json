@@ -20,6 +20,16 @@
     "classified_200_count": { "type": "integer", "minimum": 0 },
     "emitted_rule_count": { "type": "integer", "minimum": 0 },
     "excluded_200": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "wrangler_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["checked", "skipped"] },
+        "path": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
     "errors": { "type": "array", "items": { "type": "string" } }
   }
 }
