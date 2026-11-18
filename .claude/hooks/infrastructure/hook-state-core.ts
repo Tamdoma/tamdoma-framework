@@ -508,6 +508,8 @@ export interface SkillDispatch {
   notice_pending?: boolean;
   notice_line?: string;
   notice_emitted?: boolean;
+  // Dedup key of the queued suspension notice; unchanged conditions requeue nothing.
+  suspension_notice_key?: string;
   // Latest suspended SubagentStop judged against the terminal rule: the
   // stop's own fields plus every failed condition. Kept after completion as
   // the last suspension the record saw; replay readers own its meaning.

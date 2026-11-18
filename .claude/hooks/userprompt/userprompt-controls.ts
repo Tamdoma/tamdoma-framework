@@ -368,25 +368,33 @@ function takePendingNoticeForLog(logPath: string, controls: HookStateControls): 
   });
 }
 
-function handleTaskNotification(prompt: string, controls: HookStateControls): boolean {
+function handleTaskNotification(prompt: string, controls: HookStateControls, sessionId: string | null): boolean {
   const generic = batchCompletionLine(prompt);
   if (!generic) {
     return false;
   }
   const logPath = generic.match(/log:\s*(\S+)/i)?.[1];
   const match: LogNoticeMatch = logPath ? takePendingNoticeForLog(logPath, controls) : { kind: 'none' };
+  // The session's other still-pending lines drain after the log-matched
+  // read so a record it already claimed can never emit twice.
+  const sessionLines = sessionId !== null ? controls.takeCompletionNotices(sessionId) : [];
   if (match.kind === 'drained') {
     emit('INFO', 'batch-complete-dedup', 'Task notification suppressed; queued notice already drained', { log: logPath });
+    if (sessionLines.length === 0) {
+      return true;
+    }
+    emit('INFO', 'batch-complete', sessionLines.join('\n'));
+    writeHookSpecificOutput('UserPromptSubmit', { additionalContext: sessionLines.join('\n') });
     return true;
   }
-  const line = match.kind === 'pending' && match.lines.length > 0 ? match.lines.join('\n') : generic;
-  emit('INFO', 'batch-complete', line);
-  writeHookSpecificOutput('UserPromptSubmit', { additionalContext: line });
+  const lines = [...sessionLines, ...(match.kind === 'pending' && match.lines.length > 0 ? match.lines : [generic])];
+  emit('INFO', 'batch-complete', lines.join('\n'));
+  writeHookSpecificOutput('UserPromptSubmit', { additionalContext: lines.join('\n') });
   return true;
 }
 
 function dispatchPrompt(prompt: string, controls: HookStateControls, sessionId: string | null): void {
-  if (handleTaskNotification(prompt, controls)) exitAllow();
+  if (handleTaskNotification(prompt, controls, sessionId)) exitAllow();
   if (handleCompactBoundary(prompt)) exitAllow();
   if (handleCheckpoint(prompt, controls)) exitAllow();
   if (handleResume(prompt, controls)) exitAllow();

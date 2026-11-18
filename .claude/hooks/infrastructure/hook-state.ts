@@ -137,6 +137,7 @@ export {
   replayCommand,
   noStartAfterStop,
   recordSuspendedStop,
+  queueSuspensionNotice,
   openPendingInlineCompletion,
   takePendingInlineCompletion,
   setEffortFailure,
