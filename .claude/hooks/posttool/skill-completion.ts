@@ -312,6 +312,9 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   // Units the log's own facts mark done; stamped on the record only when the
   // completion passes, where a retry's page-transfer coverage reads them.
   let doneUnits: string[] = [];
+  // An accepted-and-current residue excuses this attempt's LOG_RESIDUE: the
+  // log stays the evidence, gates still run, and the close proceeds.
+  let residueExcused = false;
   if (logPath !== null) {
     try {
       const facts = readLogFacts(logPath, handoff ? contextFromHandoff(handoff, skillName) : null);
@@ -326,6 +329,25 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
       } catch (error) {
         emit('WARN', 'triage-record', `Leftover triage record failed: ${(error as Error).message}`, { skill: skillName });
       }
+      if (logFailure?.code === 'LOG_RESIDUE' && facts.coverage.kind === 'residue' && facts.coverage.obligations.length > 0) {
+        // Leftover problems for this attempt are already recorded above; the
+        // residue is excused only while every obligation the log named is
+        // covered by a live accepted-current problem attributed to it.
+        const residueProblems = readTriageProblems();
+        const residueState = readHookState(true);
+        const residueFresh = readResidueFreshness();
+        residueExcused = facts.coverage.obligations.every((obligation) =>
+          residueProblems.some((problem) => {
+            if (problem.kind !== 'leftover' || problem.retired_at !== undefined
+              || problem.obligation !== obligation
+              || normalizeRepoRelative(problem.location) !== normalizeRepoRelative(logPath)
+              || (problem.dispatch ?? null) !== (dispatch?.window_key ?? null)) {
+              return false;
+            }
+            const disposition = residueDisposition(residueState, problem.problem_id, residueFresh);
+            return disposition.status === 'accepted' && disposition.current;
+          }));
+      }
     } catch (e) {
       if (!(e instanceof UnresolvedLogFacts)) {
         throw e;
@@ -337,7 +359,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   const signal = typeof evidence === 'string' ? matchHaltSignal(evidence) : null;
   const gateSkipReason = deliveryEvidence !== null ? `failed context delivery: ${deliveryEvidence}`
     : ctx.skillFailure !== undefined ? `skill failure: ${ctx.skillFailure}`
-    : logFailureEvidence !== null ? logFailureEvidence
+    : logFailureEvidence !== null && !residueExcused ? logFailureEvidence
     : signal !== null ? `worker signal: ${signal.line}`
     : null;
   const gateConsume = gateSkipReason === null && skill
@@ -360,7 +382,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     ? 'verification gates unrun: ' + gateConsume.unrun.map((unrun) => unrun.gateId).join(', ')
       + '; run ' + gateConsume.unrun[0].detail
     : null;
-  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? logFailureEvidence ?? (signal !== null
+  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (residueExcused ? null : logFailureEvidence) ?? (signal !== null
     ? signal.line
     : failedGateId !== null
       ? 'verification gate failed: ' + failedGateId
@@ -403,7 +425,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
 
   const result: CompletionResult = deliveryEvidence !== null ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, logPath)
     : ctx.skillFailure !== undefined ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, logPath)
-    : logFailure !== null ? blockedResult(skillName, logFailure.code, logPath, logFailure.field, logFailure.detail, logPath)
+    : logFailure !== null && !(logFailure.code === 'LOG_RESIDUE' && residueExcused) ? blockedResult(skillName, logFailure.code, logPath, logFailure.field, logFailure.detail, logPath)
     : signal !== null && signal.kind === 'halt'
       ? blockedResult(skillName, 'HALT', haltMissingInputs === null || argsPath === '' ? null : argsPath, haltMissingInputs === null ? null : haltMissingInputs.join(', '), signal.line, logPath)
     : signal !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, signal.line, logPath)
