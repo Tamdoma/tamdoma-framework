@@ -3,13 +3,32 @@ import siteChrome from '../data/shared/site-chrome.json';
 import navigation from '../data/shared/navigation.json';
 const contact = siteChrome.contact;
 const items = navigation.desktop.items;
+const entryHref = (entry) => (typeof entry.href === 'string' ? entry.href : null);
+const itemEntries = (item) => {
+  if (item.type === 'link' || item.type === 'cta') {
+    return [{ label: item.label, href: entryHref(item) }];
+  }
+  const children = item.groups ?? item.categories ?? [];
+  return children.flatMap((child) => (child.items ?? []).map((entry) => ({ label: entry.label, href: entryHref(entry) })));
+};
 ---
 <p>{siteChrome.footer.columns[0].heading}</p>
 {contact.email && <p><a href={'mailto:' + contact.email}>{contact.email}</a></p>}
 <nav aria-label="Footer">
 <ul>
-{items.map((item) => (
-  <li>{item.type === 'link' || item.type === 'cta' ? <a href={item.href}>{item.label}</a> : <span>{item.label}</span>}</li>
-))}
+{items.map((item) => {
+  const entries = itemEntries(item);
+  return item.type === 'link' || item.type === 'cta' ? (
+    <li><a href={entries[0].href}>{item.label}</a></li>
+  ) : (
+    <li><span>{item.label}</span>
+      <ul>
+      {entries.map((entry) => (
+        <li><a href={entry.href}>{entry.label}</a></li>
+      ))}
+      </ul>
+    </li>
+  );
+})}
 </ul>
 </nav>

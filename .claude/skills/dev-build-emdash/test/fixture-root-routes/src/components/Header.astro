@@ -1,15 +1,30 @@
 ---
 import navigation from '../data/shared/navigation.json';
 const items = navigation.desktop.items;
+const entryHref = (entry) => (typeof entry.href === 'string' ? entry.href : null);
+const itemEntries = (item) => {
+  if (item.type === 'link' || item.type === 'cta') {
+    return [{ label: item.label, href: entryHref(item) }];
+  }
+  const children = item.groups ?? item.categories ?? [];
+  return children.flatMap((child) => (child.items ?? []).map((entry) => ({ label: entry.label, href: entryHref(entry) })));
+};
 ---
 <nav aria-label="Primary">
 <ul>
-{items.map((item) => (
-  item.type === 'link' || item.type === 'cta' ? (
-    <li><a href={item.href}>{item.label}</a></li>
+{items.map((item) => {
+  const entries = itemEntries(item);
+  return item.type === 'link' || item.type === 'cta' ? (
+    <li><a href={entries[0].href}>{item.label}</a></li>
   ) : (
-    <li><span>{item.label}</span></li>
-  )
-))}
+    <li><span>{item.label}</span>
+      <ul>
+      {entries.map((entry) => (
+        <li><a href={entry.href}>{entry.label}</a></li>
+      ))}
+      </ul>
+    </li>
+  );
+})}
 </ul>
 </nav>
