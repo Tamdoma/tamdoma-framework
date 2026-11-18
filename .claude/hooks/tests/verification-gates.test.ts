@@ -19,8 +19,14 @@ import {
   getPendingVerificationGate,
   getCheckpointGate,
   resolveVerificationGate,
-  resetState
+  resetState,
+  readHookState,
 } from '../infrastructure/hook-state';
+import { invalidateCache as invalidateSkillCache } from '../infrastructure/skill-registry';
+import type { GateRun } from '../infrastructure/hook-state';
+import { executeVerificationGates } from '../infrastructure/verification-gates';
+import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import { evaluateVerificationDisposition, processProgression } from '../posttool/posttool-core';
 import type { ParsedHandoff } from '../types';
 import { makeRuleResult } from '../infrastructure/hook-logger';
@@ -957,6 +963,196 @@ test('the canonical path argument is required', () => {
   const { status, output } = runSatelliteVerifier(['--tokens-path', canonicalTokensPath]);
   expect(status !== 0, 'omitting the canonical path must exit nonzero').toBe(true);
   expect(output.includes('--canonical-path'), 'the refusal must name the missing argument').toBe(true);
+});
+
+// --------------------------------------------------------------------------
+// dist_root binding refusal (build-origin-recovery)
+//
+// resolveGateDistRootUncached refuses a project with no readable
+// .build-published.json with GATE_DIST_ROOT_FOREIGN_BUILD; the refusal must
+// name the missing record, the build-origin integration, kit/README.md
+// `Existing-site canonical repair` step 3, and a rebuild. The stale-record
+// branch is a separate refusal that names no install step, and a record the
+// real integration writes inside the dispatch window binds dist_root.
+// Each case builds its own temp project root holding a fixture skill with one
+// phases:['*'] script gate bound to ${project_path}/${dist_root}, chdirs into
+// it (resetting the cached repo root + skill registry) and restores on exit.
+// --------------------------------------------------------------------------
+
+const DIST_PROBE_SKILL = 'test-dist-probe';
+const SOURCE_REPO_ROOT = process.cwd();
+
+interface DistProbeFixture {
+  project: { root: string; cleanup(): void };
+  projectPath: string;
+  builtRoot: string;
+  markPath: string;
+  previousCwd: string;
+}
+
+// Fixture project root: the published-build reader resolves dist-dir.js via
+// resolveInRepo, so it must exist at the same repo-relative path inside the
+// fixture, and the fixture skill registers under .claude/skills there.
+function makeDistProbeFixture(): DistProbeFixture {
+  const project = createTempProjectRoot('dist-probe-');
+  const skillDir = path.join(project.root, '.claude', 'skills', DIST_PROBE_SKILL);
+  fs.mkdirSync(path.join(skillDir, 'scripts'), { recursive: true });
+  fs.writeFileSync(
+    path.join(skillDir, 'SKILL.md'),
+    ['---', 'name: ' + DIST_PROBE_SKILL, 'version: "1.0.0"',
+      'description: "Fixture skill for the dist_root binding refusal"',
+      'argument-kind: handoff', 'output-type: log', 'inputs:',
+      '  optional:', '    - key: project_path', '      type: path', '---',
+      '', '# ' + DIST_PROBE_SKILL, ''].join('\n')
+  );
+  fs.writeFileSync(
+    path.join(skillDir, 'scripts', 'probe.ts'),
+    ["import * as fs from 'fs';",
+      "const mark = process.env.DIST_PROBE_MARK;",
+      "if (mark) { fs.mkdirSync(require('path').dirname(mark), { recursive: true }); fs.writeFileSync(mark, process.argv.slice(2).join(' ')); }",
+      'process.exit(0);', ''].join('\n')
+  );
+  fs.writeFileSync(
+    path.join(skillDir, 'verification-gates.json'),
+    JSON.stringify({
+      $schema: 'verification-gates-v1',
+      skill: DIST_PROBE_SKILL,
+      gates: [{
+        id: 'dist-probe', type: 'script', script: 'scripts/probe.ts',
+        blocking: true, phases: ['*'], args: ['${project_path}', '${dist_root}']
+      }]
+    })
+  );
+  const distDirTarget = path.join(project.root, '.claude', 'skills', 'dev-build-astro', 'scripts', 'lib', 'dist-dir.js');
+  fs.mkdirSync(path.dirname(distDirTarget), { recursive: true });
+  fs.copyFileSync(
+    path.join(SOURCE_REPO_ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'lib', 'dist-dir.js'),
+    distDirTarget
+  );
+
+  const projectPath = path.join(project.root, 'project');
+  const builtRoot = path.join(projectPath, 'dist');
+  const markPath = path.join(project.root, '.temp', 'dist-probe.marker');
+  fs.mkdirSync(projectPath, { recursive: true });
+
+  const previousCwd = process.cwd();
+  process.chdir(project.root);
+  resetRepoRootCache();
+  invalidateSkillCache();
+  return { project, projectPath, builtRoot, markPath, previousCwd };
+}
+
+function restoreDistProbeFixture(fx: DistProbeFixture): void {
+  process.chdir(fx.previousCwd);
+  resetRepoRootCache();
+  invalidateSkillCache();
+  fx.project.cleanup();
+}
+
+// Run the fixture gate in-process and return the recorded runs; with no
+// dispatch row, expected_claim stays undefined and no attempt assertion binds.
+function runDistProbeGate(
+  projectPath: string,
+  markPath: string,
+  openedAt: number,
+  label: string
+): { error: string | null; runs: GateRun[] } {
+  process.env.DIST_PROBE_MARK = markPath;
+  const handoff: ParsedHandoff = {
+    id: 'dist-probe-' + label,
+    skill: DIST_PROBE_SKILL,
+    mode: 'direct',
+    inputs: { project_path: projectPath },
+    outputs: {}
+  };
+  const result = executeVerificationGates({
+    skillName: DIST_PROBE_SKILL,
+    handoff,
+    phase: 'direct-mode',
+    attempt: { session: 'dist-probe', window_key: 'w-' + label, opened_at: openedAt }
+  });
+  expect(result.error, 'executor should not error').toBeNull();
+  return { error: result.error, runs: Object.values(readHookState(true).gate_runs ?? {}) };
+}
+
+test('missing build record refuses naming the record, the install repair and a rebuild', () => {
+  const fx = makeDistProbeFixture();
+  try {
+    const { runs } = runDistProbeGate(fx.projectPath, fx.markPath, Date.now(), 'missing');
+    const run = runs.find((entry) => entry.gateId === 'dist-probe');
+    const output = run?.outcome?.kind === 'failed' ? run.outcome.output : '';
+    expect(output, 'a missing record must refuse GATE_DIST_ROOT_FOREIGN_BUILD').toContain('GATE_DIST_ROOT_FOREIGN_BUILD');
+    expect(output, 'the refusal must name the missing record').toContain('.build-published.json');
+    expect(output, 'the refusal must name the build-origin integration').toContain('build-origin');
+    expect(output, 'the refusal must name the kit repair doc').toContain('kit/README.md');
+    expect(output, 'the refusal must name the repair section').toContain('Existing-site canonical repair');
+    expect(output, 'the refusal must name the install step').toContain('step 3');
+    expect(output, 'the refusal must name a rebuild').toContain('rebuild');
+    expect(fs.existsSync(fx.markPath), 'a refused gate never launches its script').toBe(false);
+  } finally {
+    restoreDistProbeFixture(fx);
+  }
+});
+
+test('a build record predating the dispatch window refuses without the install step', () => {
+  const fx = makeDistProbeFixture();
+  try {
+    const openedAt = Date.now();
+    const builtRoot = fx.builtRoot;
+    fs.mkdirSync(builtRoot, { recursive: true });
+    fs.writeFileSync(path.join(builtRoot, 'index.html'), '<html></html>');
+    fs.writeFileSync(
+      path.join(fx.projectPath, '.build-published.json'),
+      JSON.stringify({ site: 'https://example.com', base: '/', built_root: builtRoot, build_id: 'stale', built_at: new Date(openedAt - 60_000).toISOString(), routes: ['/'] })
+    );
+    const { runs } = runDistProbeGate(fx.projectPath, fx.markPath, openedAt, 'stale');
+    const run = runs.find((entry) => entry.gateId === 'dist-probe');
+    const output = run?.outcome?.kind === 'failed' ? run.outcome.output : '';
+    expect(output, 'a stale record must refuse GATE_DIST_ROOT_FOREIGN_BUILD').toContain('GATE_DIST_ROOT_FOREIGN_BUILD');
+    expect(output, 'the stale refusal is the predates-dispatch branch').toContain('predates');
+    expect(output, 'the stale refusal names no kit repair doc').not.toContain('kit/README.md');
+    expect(output, 'the stale refusal names no install step').not.toContain('Existing-site canonical repair');
+    expect(fs.existsSync(fx.markPath), 'a refused gate never launches its script').toBe(false);
+  } finally {
+    restoreDistProbeFixture(fx);
+  }
+});
+
+test('a record written by pattern-build-origin astro:build:done inside the window binds dist_root', () => {
+  const fx = makeDistProbeFixture();
+  try {
+    const integration = require(path.join(SOURCE_REPO_ROOT, '.claude', 'skills', 'dev-build-astro', 'kit', 'pattern-build-origin.cjs'));
+    const openedAt = Date.now();
+    integration.hooks['astro:config:done']({
+      config: { site: 'https://example.com', base: '/', build: { format: 'file' }, trailingSlash: 'never', root: 'file://' + fx.projectPath }
+    });
+    fs.mkdirSync(fx.builtRoot, { recursive: true });
+    fs.writeFileSync(path.join(fx.builtRoot, 'index.html'), '<html></html>');
+    integration.hooks['astro:build:done']({ dir: 'file://' + fx.builtRoot, pages: [{ pathname: '/' }] });
+    const record = JSON.parse(fs.readFileSync(path.join(fx.projectPath, '.build-published.json'), 'utf8')) as { built_root: string; built_at: string };
+    expect(record.built_root, 'the real hook publishes built_root').toBe(fx.builtRoot);
+
+    const { runs } = runDistProbeGate(fx.projectPath, fx.markPath, openedAt, 'origin');
+    const run = runs.find((entry) => entry.gateId === 'dist-probe');
+    const output = run?.outcome?.kind === 'failed' ? run.outcome.output : '';
+    expect(output, 'a record the integration wrote inside the window never refuses foreign-build').not.toContain('GATE_DIST_ROOT_FOREIGN_BUILD');
+    expect(fs.readFileSync(fx.markPath, 'utf8'), 'the gate script ran with the bound argv').toBe(fx.projectPath + ' ' + fx.builtRoot);
+    expect(run?.build?.root, 'the recorded build binding names the published built_root').toBe(fx.builtRoot);
+  } finally {
+    restoreDistProbeFixture(fx);
+  }
+});
+
+test('the kit repair section the refusal names exists and lists the written fields', () => {
+  const readme = fs.readFileSync(path.join(SOURCE_REPO_ROOT, '.claude', 'skills', 'dev-build-astro', 'kit', 'README.md'), 'utf8');
+  const heading = '## Existing-site canonical repair';
+  const start = readme.indexOf(heading);
+  expect(start, 'the refusal names a repair section that must exist').not.toBe(-1);
+  const next = readme.indexOf('\n## ', start + heading.length);
+  const section = readme.slice(start, next === -1 ? readme.length : next);
+  for (const token of ['GATE_DIST_ROOT_FOREIGN_BUILD', 'format', 'trailing_slash', 'csp']) {
+    expect(section.includes(token), 'the cited repair must mention ' + token).toBe(true);
+  }
 });
 
 // ============================================================================
