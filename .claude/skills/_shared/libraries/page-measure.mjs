@@ -1303,6 +1303,13 @@ export async function setViewport(browser, target, width, height = 800) {
   await bcOk(browser.runtimeDir, ['set_viewport', target, String(width), String(height)]);
 }
 
+// viewport-first capture: the page loads at its capture viewport, so no
+// post-navigation resize can reflow content under a settled layout.
+async function openViewport(browser, target, width, height, url) {
+  await setViewport(browser, target, width, height);
+  await navigateTab(browser, target, url);
+}
+
 export async function evalOnPage(browser, target, expr) {
   const out = await bcOk(browser.runtimeDir, ['eval', target, expr]);
   return JSON.parse(out);
@@ -1343,9 +1350,9 @@ async function measureFocusOrder(browser, target) {
  * (core_ms for the pre-existing block, evidence_ms for the probes).
  */
 async function measureOnce(browser, url, width, pngPath, evidence) {
-  const target = await openPage(browser, url);
+  const target = await openBlankTab(browser);
   try {
-    await setViewport(browser, target, width);
+    await openViewport(browser, target, width, 800, url);
     const coreStart = Date.now();
     let evidenceMs = 0;
     const probe = async (hook) => {
@@ -1448,9 +1455,9 @@ function evalVoid(browser, target, expr) {
  * disabled (phone-chrome-fit D6). Returns menu_open fields.
  */
 export async function captureMenuOpen(browser, url, width, height, pngPath) {
-  const target = await openPage(browser, url);
+  const target = await openBlankTab(browser);
   try {
-    await setViewport(browser, target, width, height);
+    await openViewport(browser, target, width, height, url);
     // Unidentified or inert chrome is a measured failure, never a thrown
     // error (package-chrome-measure D6): no summary, a menu that stays
     // closed after the toggle click, or one rendering no controls returns
@@ -1540,9 +1547,9 @@ const EXPR_NAV_GROUP_STATE = (i) => `(async () => {
  * overflow and hidden links. Returns nav_groups fields.
  */
 export async function captureNavGroupsOpen(browser, url, width, height, pngPath) {
-  const target = await openPage(browser, url);
+  const target = await openBlankTab(browser);
   try {
-    await setViewport(browser, target, width, height);
+    await openViewport(browser, target, width, height, url);
     const count = await evalOnPage(browser, target, EXPR_NAV_GROUP_COUNT);
     let overflow = 0;
     let hidden = 0;
@@ -1563,9 +1570,9 @@ export async function captureNavGroupsOpen(browser, url, width, height, pngPath)
  * shows. Returns scrolled fields.
  */
 export async function captureScrolled(browser, url, width, height, pngPath) {
-  const target = await openPage(browser, url);
+  const target = await openBlankTab(browser);
   try {
-    await setViewport(browser, target, width, height);
+    await openViewport(browser, target, width, height, url);
     // instant-capture-scroll: an in-page instant scrollBy ignores CSS
     // scroll-behavior where the blepsis scroll op honoured it, so the state
     // read below sees the destination on smooth pages too.
@@ -1611,9 +1618,9 @@ export async function captureAnchor(browser, url, anchorId, width, height, pngPa
 
 /** Measure the desktop nav row at width. Returns header_fit fields. */
 export async function measureHeaderFit(browser, url, width, height, pngPath) {
-  const target = await openPage(browser, url);
+  const target = await openBlankTab(browser);
   try {
-    await setViewport(browser, target, width, height);
+    await openViewport(browser, target, width, height, url);
     await settlePage(browser, target);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_HEADER_FIT);
@@ -1628,9 +1635,9 @@ export async function measureHeaderFit(browser, url, width, height, pngPath) {
  * (phone-chrome-fit D4). Returns header_fit fields for widths under 70rem.
  */
 export async function measurePhoneHeader(browser, url, width, height, pngPath) {
-  const target = await openPage(browser, url);
+  const target = await openBlankTab(browser);
   try {
-    await setViewport(browser, target, width, height);
+    await openViewport(browser, target, width, height, url);
     await settlePage(browser, target);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_PHONE_HEADER);
