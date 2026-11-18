@@ -381,12 +381,12 @@ test('evaluateVerificationDisposition blocks shared outputs when handoff path is
     skillName: 'design-create-design-system',
     logPath,
     handoff: {
+      id: 'handoff-shared-outputs',
       skill: 'design-create-design-system',
       inputs: {},
       outputs: {
         log_path: logPath,
-        deliverable_path: repoStylePath(deliverablePath),
-        ownership: 'shared'
+        deliverable_dir: repoStylePath(path.dirname(deliverablePath))
       }
     },
     handoffPath: null

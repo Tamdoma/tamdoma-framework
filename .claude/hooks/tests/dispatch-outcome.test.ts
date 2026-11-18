@@ -388,7 +388,7 @@ describe('completeDispatch outcome evaluator', () => {
       skillName: SKILL,
       argsPath: dispatch.handoff_path,
       handoff: handoffFor(dispatch.log_path),
-      effortEvidence: { kind: 'fork', transcriptPath: null, agentId: 'a1', sessionId: SESSION, hookEffortLevel: null }
+      effortEvidence: { kind: 'fork', transcriptPath: null, agentId: 'a1', sessionId: SESSION, hookEffortLevel: null, lastAssistantMessage: null }
     });
 
     const dispatchId = SESSION + ':tu-deferral';

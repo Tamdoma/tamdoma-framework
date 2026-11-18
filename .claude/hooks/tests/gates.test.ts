@@ -9,9 +9,9 @@ import { expect, test } from 'bun:test';
 import {
   isGateActive,
   fromLegacyFormat,
-  GATE_STATUS,
-  type Gate
+  GATE_STATUS
 } from '../infrastructure/gates';
+import { type Gate } from '../types';
 import {
   PARALLEL_OVERRIDE_TTL_MS
 } from '../infrastructure/hook-state-gates';

@@ -16,7 +16,7 @@ for (const unit of ['plumbing-repair', 'about', 'privacy']) {
         rmSync(join(dir, 'content', unit + '.md'));
         const manifest: string = join(dir, 'writer-manifest.yaml');
         writeFileSync(manifest, readFileSync(manifest, 'utf8').replaceAll('status: complete', 'status: ' + status));
-        const proc: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([
+        const proc = Bun.spawnSync([
           'bun', resolver, 'check', '--compositions', join(dir, 'compositions'),
           '--writer-manifest', manifest, '--secondary', join(dir, 'secondary.txt'),
         ], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });

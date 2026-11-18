@@ -159,5 +159,5 @@ test('oversized template members[] refuses batch-lane fit with a reason= line', 
   expect(r.code).not.toBe(0);
   const m = /reason=(\S+).*pages_needed=\d+ max_pages=10/.exec(r.stderr);
   expect(m !== null, 'no reason= refusal line in stderr: ' + r.stderr).toBe(true);
-  expect(['context-over-limit', 'unit-over-limit']).toContain(m?.[1]);
+  expect(['context-over-limit', 'unit-over-limit']).toContain(m?.[1] ?? '');
 });

@@ -53,7 +53,7 @@ test('gate logs lanes accept the findings write under the live Write gate and th
         cwd: repository, input: JSON.stringify(document), encoding: 'utf8',
       });
       expect(written.status, written.stderr?.toString()).toBe(0);
-      if (verdict === 'halt') {
+      if (previous !== null) {
         expect(readFileSync(findingsPath, 'utf8')).toBe(previous);
       } else {
         expect(JSON.parse(readFileSync(findingsPath, 'utf8'))).toEqual(document);
