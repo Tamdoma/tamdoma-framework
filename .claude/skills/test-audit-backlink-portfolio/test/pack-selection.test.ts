@@ -349,6 +349,38 @@ test("init --resume refuses replay when the recorded pack's findings bytes chang
   }
 });
 
+// ingest-runner criterion 4: select-technical-pack accepts the pack the new
+// ingest script writes for a committed crawl bundle — provenance.target_host
+// resolves, and verify records the findings sha256.
+test("select and verify accept the ingest script's pack on the G2b bundle", () => {
+  const root = workspace();
+  try {
+    const g2b = join(repoRoot, ".claude/skills/test-audit-technical-seo/kit/fixtures/modernmedicalfl-g2b-full");
+    const crawl = join(root, "crawl");
+    cpSync(g2b, crawl, { recursive: true });
+    const packRoot = join(root, "packs");
+    const packDir = join(packRoot, "scripted");
+    mkdirSync(packDir, { recursive: true });
+    const ingest = run(join(repoRoot, ".claude/skills/test-audit-technical-seo/scripts/ingest-spider-findings.ts"), [
+      "--manifest-path", join(crawl, "manifest.json"),
+      "--findings-path", join(packDir, "findings.json"),
+    ]);
+    expect(ingest.code, `ingest failed: ${ingest.stderr}`).toBe(0);
+
+    const selected = select(packRoot, "modernmedicalfl.com");
+    expect(selected.code, `select failed: ${selected.stderr}`).toBe(0);
+    const out = JSON.parse(selected.stdout) as Record<string, unknown>;
+    expect(out.status).toBe("selected");
+    expect(out.pack_root).toBe(packDir);
+    expect(out.findings_sha256).toBe(findingsSha256(packDir));
+
+    const verified = verify(packDir, "modernmedicalfl.com", findingsSha256(packDir));
+    expect(verified.code, `verify failed: ${verified.stderr}`).toBe(0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("init --resume honors a recorded absence when a matching pack was promoted later", () => {
   const root = workspace();
   try {
