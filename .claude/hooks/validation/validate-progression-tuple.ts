@@ -9,8 +9,9 @@
  * Those fields move only through the checked writers: the posttool
  * progression path and the workflow scripts
  * .claude/workflow/scripts/advance-phase.ts,
- * .claude/workflow/scripts/enter-blueprint.ts and
- * .claude/workflow/scripts/reconcile-phase.ts. Every other frontmatter field
+ * .claude/workflow/scripts/enter-blueprint.ts,
+ * .claude/workflow/scripts/reconcile-phase.ts and
+ * .claude/workflow/scripts/rewind-phase.ts. Every other frontmatter field
  * stays editable, and a new file passes.
  *
  * The guard reads the current file from disk as the previous content because
@@ -86,9 +87,9 @@ export function validateProgressionTuple(filePath: string, content: string): Tup
 
   const reason =
     '[tamdoma][BLOCK][progression-tuple] ' + normalized + ' progression fields are owned by ' +
-    '.claude/workflow/scripts/advance-phase.ts, .claude/workflow/scripts/enter-blueprint.ts and .claude/workflow/scripts/reconcile-phase.ts; ' +
+    '.claude/workflow/scripts/advance-phase.ts, .claude/workflow/scripts/enter-blueprint.ts, .claude/workflow/scripts/reconcile-phase.ts and .claude/workflow/scripts/rewind-phase.ts; ' +
     'direct edits are refused changed=' + changed.join(',');
-  emit('BLOCK', 'progression-tuple', 'Progression tuple fields may only change through advance-phase.ts, enter-blueprint.ts or reconcile-phase.ts', {
+  emit('BLOCK', 'progression-tuple', 'Progression tuple fields may only change through advance-phase.ts, enter-blueprint.ts, reconcile-phase.ts or rewind-phase.ts', {
     path: normalized,
     changed: changed.join(',')
   });

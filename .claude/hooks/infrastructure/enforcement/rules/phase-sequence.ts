@@ -11,8 +11,8 @@
  * invalid extension selection. Accepts direct-mode handoffs, which skip it.
  *
  * Sequence refusal: prevents a phase from running before earlier phases are
- * done or recorded as skipped, or outside an active revision's items, or under
- * contradictory phase_reset state. Accepts a return to an earlier phase.
+ * done or recorded as skipped, or outside an active revision's items.
+ * Accepts a return to an earlier phase.
  */
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
