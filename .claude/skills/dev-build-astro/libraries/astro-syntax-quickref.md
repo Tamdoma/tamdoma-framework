@@ -327,6 +327,8 @@ import { fade, slide } from 'astro:transitions';
 
 ### Lifecycle Events (MPA)
 
+Browsers fire `pageshow` and `pagehide` at `window` only; `DOMContentLoaded` stays on `document`.
+
 ```astro
 <script>
   function init() {
@@ -334,12 +336,12 @@ import { fade, slide } from 'astro:transitions';
   }
 
   document.addEventListener('DOMContentLoaded', init);
-  document.addEventListener('pageshow', (event) => {
+  window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       init();
     }
   });
-  document.addEventListener('pagehide', () => {
+  window.addEventListener('pagehide', () => {
     console.log('Page hidden');
   });
 </script>

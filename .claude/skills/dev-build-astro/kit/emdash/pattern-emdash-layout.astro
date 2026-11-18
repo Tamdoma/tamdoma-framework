@@ -160,12 +160,12 @@ const socialImage = new URL(seo.ogImage ?? "[DEFAULT_SOCIAL_IMAGE]", socialBase)
       }
 
       document.addEventListener("DOMContentLoaded", init);
-      document.addEventListener("pageshow", (event) => {
+      window.addEventListener("pageshow", (event) => {
         if (event.persisted) {
           init();
         }
       });
-      document.addEventListener("pagehide", teardownMotion);
+      window.addEventListener("pagehide", teardownMotion);
     </script>
   </body>
 </html>

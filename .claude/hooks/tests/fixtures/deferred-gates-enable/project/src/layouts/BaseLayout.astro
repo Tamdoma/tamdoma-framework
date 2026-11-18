@@ -14,8 +14,8 @@ const { title } = Astro.props;
 import { initMotion, teardownMotion } from '../scripts/motion-observer.js';
 function init() { initMotion(); }
 document.addEventListener('DOMContentLoaded', init);
-document.addEventListener('pageshow', (event) => { if (event.persisted) init(); });
-document.addEventListener('pagehide', teardownMotion);
+window.addEventListener('pageshow', (event) => { if (event.persisted) init(); });
+window.addEventListener('pagehide', teardownMotion);
 </script>
 </body>
 </html>

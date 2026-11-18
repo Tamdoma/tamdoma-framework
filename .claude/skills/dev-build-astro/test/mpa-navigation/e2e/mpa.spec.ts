@@ -28,6 +28,50 @@ test.describe('MPA navigation', () => {
       }
     });
 
+    // Motion lifecycle trace: teardown/init mutate [data-animate] attributes.
+    // Patch the attribute surfaces before the page scripts bind so pagehide's
+    // teardown (`rm`) and persisted pageshow's re-init (`rm`+`set`) are
+    // recorded against the ph/ps markers — observable only when the layout
+    // binds these events on `window`; `document`-bound listeners never fire.
+    await page.addInitScript(() => {
+      const w = window as unknown as Record<string, unknown>;
+      type TraceEntry = { t: string; op: string; name: string; persisted?: boolean };
+      w.__motion_trace = [];
+      const watched = (name: unknown): name is string =>
+        name === 'data-motion-armed' || name === '--motion-delay';
+      const record = (op: string, name: string): void => {
+        (w.__motion_trace as TraceEntry[]).push({ t: 'dom', op, name });
+      };
+      const origSet = Element.prototype.setAttribute;
+      Element.prototype.setAttribute = function (name: string, value: string) {
+        if (watched(name)) record('set', name);
+        return origSet.call(this, name, value);
+      };
+      const origRemove = Element.prototype.removeAttribute;
+      Element.prototype.removeAttribute = function (name: string) {
+        if (watched(name)) record('rm', name);
+        return origRemove.call(this, name);
+      };
+      const origSetProp = CSSStyleDeclaration.prototype.setProperty;
+      CSSStyleDeclaration.prototype.setProperty = function (name: string, value: string) {
+        if (watched(name)) record('set', name);
+        return origSetProp.call(this, name, value);
+      };
+      const origRemoveProp = CSSStyleDeclaration.prototype.removeProperty;
+      CSSStyleDeclaration.prototype.removeProperty = function (name: string) {
+        if (watched(name)) record('rm', name);
+        return origRemoveProp.call(this, name);
+      };
+      window.addEventListener('pagehide', () => {
+        (w.__motion_trace as TraceEntry[]).push({ t: 'ph', op: 'mark', name: 'pagehide' });
+      });
+      window.addEventListener('pageshow', (event) => {
+        (w.__motion_trace as TraceEntry[]).push(
+          { t: 'ps', op: 'mark', name: 'pageshow', persisted: (event as PageTransitionEvent).persisted },
+        );
+      });
+    });
+
     const configCount = (): Promise<number> =>
       page.evaluate((expectedId: string) => {
         const dl = (window as unknown as Record<string, unknown>).dataLayer as ArrayLike<unknown> | undefined;
@@ -121,6 +165,11 @@ test.describe('MPA navigation', () => {
     const homeFirstDoc = [...seenDocIds][0];
     let homeCount = 1;
 
+    // Scroll / to the bottom before leaving it: on bfcache restore the hero
+    // is out of viewport, so initMotion arms it and the trace's `set` entries
+    // after the persisted `ps` mark are deterministic.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
     // Back to /about: no-store reload, new document, one measurement, loader refetch.
     {
       const hitsBefore = loaderHits.length;
@@ -140,6 +189,27 @@ test.describe('MPA navigation', () => {
       expect(loaderHits.length).toBe(hitsBefore);
       await expectMenuSingleFlight();
       await expectFormSingleFlight();
+
+      // Motion lifecycle, observed in the browser: leaving / ran teardown
+      // (rm burst after the `ph` mark) and the persisted pageshow ran init
+      // again (rm + set after the `ps` mark on this same document). A
+      // `document`-bound fixture never fires these listeners and the marks
+      // sit next to each other with no mutations between or after them.
+      const { trace, scrollable } = await page.evaluate(() => ({
+        trace: (window as unknown as Record<string, Array<{ t: string; op: string; name: string; persisted?: boolean }>>).__motion_trace,
+        scrollable: document.body.scrollHeight > window.innerHeight,
+      }));
+      const phIdx = trace.findLastIndex((e) => e.t === 'ph');
+      const psIdx = trace.findLastIndex((e) => e.t === 'ps');
+      expect(phIdx).toBeGreaterThanOrEqual(0);
+      expect(psIdx).toBeGreaterThan(phIdx);
+      expect(trace[psIdx].persisted).toBe(true);
+      expect(trace.slice(phIdx + 1, psIdx).some((e) => e.t === 'dom' && e.op === 'rm')).toBe(true);
+      const afterRestore = trace.slice(psIdx + 1);
+      expect(afterRestore.some((e) => e.t === 'dom' && e.op === 'rm')).toBe(true);
+      if (scrollable) {
+        expect(afterRestore.some((e) => e.t === 'dom' && e.op === 'set' && e.name === 'data-motion-armed')).toBe(true);
+      }
     }
 
     // Forward to /about: no-store reload again.

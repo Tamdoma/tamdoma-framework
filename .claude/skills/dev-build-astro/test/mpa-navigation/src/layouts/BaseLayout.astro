@@ -188,12 +188,12 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
       }
 
       document.addEventListener('DOMContentLoaded', init);
-      document.addEventListener('pageshow', (event) => {
-        if ((event as PageTransitionEvent).persisted) {
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
           init();
         }
       });
-      document.addEventListener('pagehide', teardownMotion);
+      window.addEventListener('pagehide', teardownMotion);
     </script>
   </body>
 </html>

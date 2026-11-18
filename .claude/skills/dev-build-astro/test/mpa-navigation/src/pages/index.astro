@@ -8,7 +8,9 @@ import data from "../data/pages/index.json";
 ---
 <BaseLayout title={data.meta.title} description={data.meta.description}>
   <PageHero eyebrow={data.hero.eyebrow} title={data.hero.title} lead={data.hero.lead} />
-  <ContentBlock heading={data.block.heading} body={data.block.body} cta={data.cta} />
+  {data.blocks.map((block) => (
+    <ContentBlock heading={block.heading} body={block.body} cta={block.cta} />
+  ))}
   <NavMenu />
   <ContactForm />
 </BaseLayout>

@@ -58,7 +58,7 @@ After the build, `dev-build-astro` owns projection of root-absolute HTML and CSS
 
 ## Inline Script Compliance (MANDATORY)
 
-Every inline script that touches the DOM follows the MPA listener contract: `init()` on `DOMContentLoaded`, re-run on `pageshow` when `event.persisted` is true (bfcache restore), teardown on `pagehide`.
+Every inline script that touches the DOM follows the MPA listener contract: `init()` on `DOMContentLoaded`, re-run on `pageshow` when `event.persisted` is true (bfcache restore), teardown on `pagehide`. Browsers fire `pageshow` and `pagehide` at `window` only; `DOMContentLoaded` stays on `document`.
 
 ### Rule 1: Use `DOMContentLoaded` Plus `pageshow`-Persisted for Initialization
 
@@ -75,7 +75,7 @@ Every inline script that touches the DOM follows the MPA listener contract: `ini
   }
 
   document.addEventListener('DOMContentLoaded', init);
-  document.addEventListener('pageshow', (event) => {
+  window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       init();
     }
@@ -168,12 +168,12 @@ function teardown() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
-document.addEventListener('pageshow', (event) => {
+window.addEventListener('pageshow', (event) => {
   if (event.persisted) {
     init();
   }
 });
-document.addEventListener('pagehide', teardown);
+window.addEventListener('pagehide', teardown);
 ```
 
 ### Rule 5: Single Init Function Pattern
@@ -196,12 +196,12 @@ Consolidate initialization into one function:
 
   // Run on load and after bfcache restore
   document.addEventListener('DOMContentLoaded', init);
-  document.addEventListener('pageshow', (event) => {
+  window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       init();
     }
   });
-  document.addEventListener('pagehide', teardownMotion);
+  window.addEventListener('pagehide', teardownMotion);
 </script>
 ```
 

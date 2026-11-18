@@ -226,10 +226,65 @@ async function runSelfTest() {
   assert(!layoutTemplate.includes('enableViewTransitions'));
   assert(!layoutTemplate.includes('astro:page-load'));
   assert(layoutTemplate.includes("document.addEventListener('DOMContentLoaded'"));
-  assert(layoutTemplate.includes("document.addEventListener('pageshow'"));
+  assert(layoutTemplate.includes("window.addEventListener('pageshow'"));
+  assert(layoutTemplate.includes("window.addEventListener('pagehide'"));
+  assert(!layoutTemplate.includes("document.addEventListener('pageshow'"));
+  assert(!layoutTemplate.includes("document.addEventListener('pagehide'"));
   assert(layoutTemplate.includes(
     `data-asset-base={mockupBuild ? '${ASSET_BASE_SENTINEL}' : undefined}`,
   ));
+  });
+
+  await record('kit-lifecycle-window', async () => {
+  const kitDir = path.join(__dirname, '..', 'kit');
+  const countListeners = (text, target, event) => {
+    const pattern = new RegExp(target + "\\.addEventListener\\(['\"]" + event + "['\"]", 'g');
+    return (text.match(pattern) || []).length;
+  };
+  const expectations = [
+    [path.join(kitDir, 'pattern-layout-template.astro'), { pageshow: 'window', pagehide: 'window' }],
+    [path.join(kitDir, 'emdash', 'pattern-emdash-layout.astro'), { pageshow: 'window', pagehide: 'window' }],
+    [path.join(kitDir, 'typed-header-template.astro'), { pageshow: 'window', pagehide: null }],
+  ];
+  for (const [file, events] of expectations) {
+    const text = fs.readFileSync(file, 'utf8');
+    assert(
+      countListeners(text, 'document', 'DOMContentLoaded') === 1,
+      `${file} must keep DOMContentLoaded on document`,
+    );
+    for (const event of ['pageshow', 'pagehide']) {
+      const expected = events[event];
+      if (expected === 'window') {
+        assert(
+          countListeners(text, 'window', event) === 1 && countListeners(text, 'document', event) === 0,
+          `${file} must bind ${event} exactly once on window, never on document`,
+        );
+      } else {
+        assert(
+          countListeners(text, 'window', event) === 0 && countListeners(text, 'document', event) === 0,
+          `${file} must not bind ${event}`,
+        );
+      }
+    }
+  }
+  const libraries = [
+    'motion-mount-guide.md',
+    'astro-syntax-quickref.md',
+    'view-transitions-guide.md',
+    'prohibitions.md',
+  ];
+  for (const name of libraries) {
+    const file = path.join(__dirname, '..', 'libraries', name);
+    const text = fs.readFileSync(file, 'utf8');
+    assert(
+      !/document\.addEventListener\(['"](?:pageshow|pagehide)['"]/.test(text),
+      `${name} must not teach document-bound pageshow/pagehide`,
+    );
+    assert(
+      /window\.addEventListener\(['"]pageshow['"]/.test(text),
+      `${name} must teach window-bound pageshow`,
+    );
+  }
   });
 
   await record('transform-contract', async () => {

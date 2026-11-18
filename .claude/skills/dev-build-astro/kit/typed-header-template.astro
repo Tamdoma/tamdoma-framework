@@ -357,7 +357,7 @@ const componentKey = (item: PanelItem): string =>
   }
 
   document.addEventListener('DOMContentLoaded', initTypedNav);
-  document.addEventListener('pageshow', (event) => {
+  window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       initTypedNav();
     }

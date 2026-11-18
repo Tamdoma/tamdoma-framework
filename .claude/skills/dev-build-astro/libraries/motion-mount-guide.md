@@ -17,7 +17,7 @@ The Astro build path mounts framework reveal motion once at layout level.
 import '../styles/app.css';
 ```
 
-The layout script must import the observer module, call `initMotion()` inside the existing `init()` function, run `init()` on `DOMContentLoaded` with a `pageshow`-persisted re-run, and call `teardownMotion()` on `pagehide`.
+The layout script must import the observer module, call `initMotion()` inside the existing `init()` function, run `init()` on `DOMContentLoaded` with a `pageshow`-persisted re-run, and call `teardownMotion()` on `pagehide`. Browsers fire `pageshow` and `pagehide` at `window` only; `DOMContentLoaded` stays on `document`.
 
 ```astro
 <script>
@@ -28,12 +28,12 @@ The layout script must import the observer module, call `initMotion()` inside th
   }
 
   document.addEventListener('DOMContentLoaded', init);
-  document.addEventListener('pageshow', (event) => {
+  window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       init();
     }
   });
-  document.addEventListener('pagehide', teardownMotion);
+  window.addEventListener('pagehide', teardownMotion);
 </script>
 ```
 
