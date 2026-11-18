@@ -519,19 +519,29 @@ const EMITTERS: Record<string, (ctx: Ctx) => Finding[]> = {
     const tally = (group: string, status: string): void => {
       coverage[group][status] = (coverage[group][status] ?? 0) + 1;
     };
+    // metrics.value: the slot's headline measurement — lab score, else the
+    // first field metric's p75. Non-measured slots carry none.
+    const slotValue = (slot: unknown): number | null => {
+      const s = slot as { status?: string; score?: unknown; metrics?: Record<string, { p75?: unknown }> };
+      if (s.status !== "measured") return null;
+      if (typeof s.score === "number") return s.score;
+      const p75 = Object.values(s.metrics ?? {})[0]?.p75;
+      return typeof p75 === "number" ? p75 : null;
+    };
     for (const url of ranked.urls ?? []) {
       const address = url.url ?? url.address ?? "";
       for (const [group, slots] of [["lab", url.lab ?? {}], ["field", url.field ?? {}]] as const) {
         for (const [name, slot] of Object.entries(slots)) {
           tally(group, (slot as { status?: string }).status ?? "unknown");
-          out.push(urlFinding("pagespeed", "pagespeed", "pagespeed-ranked.json", address, { slot: group, strategy_or_form: name, result: slot }));
+          const value = slotValue(slot);
+          out.push(urlFinding("pagespeed", "pagespeed", "pagespeed-ranked.json", address, { slot: group, strategy_or_form: name, result: slot }, value === null ? undefined : { value }));
         }
       }
     }
     for (const [origin, forms] of Object.entries(ranked.origin_field ?? {})) {
       for (const [form, slot] of Object.entries(forms)) {
         tally("origin_field", (slot as { status?: string }).status ?? "unknown");
-        out.push(siteFinding("pagespeed", "pagespeed", "pagespeed-ranked.json", { slot: "origin_field", origin, strategy_or_form: form, result: slot }));
+        out.push(siteFinding("pagespeed", "pagespeed", "pagespeed-ranked.json", { slot: "origin_field", origin, strategy_or_form: form, result: slot, value: slotValue(slot) }));
       }
     }
     out.push(siteFinding("pagespeed", "pagespeed", "pagespeed-ranked.json", { slot: "coverage", coverage }));

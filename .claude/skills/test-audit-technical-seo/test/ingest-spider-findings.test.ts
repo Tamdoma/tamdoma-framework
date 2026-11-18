@@ -557,13 +557,21 @@ const SPECS: Record<string, (ctx: Ctx) => Finding[]> = {
     const tally = (group: string, status: string): void => {
       coverage[group][status] = (coverage[group][status] ?? 0) + 1;
     };
+    const slotValue = (slot: unknown): number | null => {
+      const s = slot as { status?: string; score?: unknown; metrics?: Record<string, { p75?: unknown }> };
+      if (s.status !== "measured") return null;
+      if (typeof s.score === "number") return s.score;
+      const p75 = Object.values(s.metrics ?? {})[0]?.p75;
+      return typeof p75 === "number" ? p75 : null;
+    };
     for (const url of ranked.urls ?? []) {
       const address = url.address ?? url.url ?? "";
       for (const [group, slots] of [["lab", url.lab ?? {}], ["field", url.field ?? {}]] as const) {
         for (const [name, slot] of Object.entries(slots)) {
           const s = slot as { status?: string };
           tally(group, s.status ?? "unknown");
-          out.push(urlFinding("pagespeed", "pagespeed", "pagespeed-ranked.json", address, { slot: group, strategy_or_form: name, result: slot }));
+          const value = slotValue(slot);
+          out.push(urlFinding("pagespeed", "pagespeed", "pagespeed-ranked.json", address, { slot: group, strategy_or_form: name, result: slot }, value === null ? undefined : { value }));
         }
       }
     }
@@ -571,7 +579,7 @@ const SPECS: Record<string, (ctx: Ctx) => Finding[]> = {
       for (const [form, slot] of Object.entries(forms)) {
         const s = slot as { status?: string };
         tally("origin_field", s.status ?? "unknown");
-        out.push(siteFinding("pagespeed", "pagespeed", "pagespeed-ranked.json", { slot: "origin_field", origin, strategy_or_form: form, result: slot }));
+        out.push(siteFinding("pagespeed", "pagespeed", "pagespeed-ranked.json", { slot: "origin_field", origin, strategy_or_form: form, result: slot, value: slotValue(slot) }));
       }
     }
     out.push(siteFinding("pagespeed", "pagespeed", "pagespeed-ranked.json", { slot: "coverage", coverage }));
@@ -837,6 +845,28 @@ describe("ingest-spider-findings CLI", () => {
       redirect_type: "HTTP Redirect",
       redirect_url: "https://triage-edges.ref.test/new/",
     });
+  });
+
+  test("pagespeed findings carry metrics.value from the slot's headline measurement", () => {
+    const crawl = copyBundle(EDGES);
+    writeFileSync(join(crawl, "pagespeed-ranked.json"), JSON.stringify({
+      urls: [{
+        url: "https://triage-edges.ref.test/",
+        lab: { mobile: { status: "measured", score: 0.42, metrics: { "largest-contentful-paint": { value: 3100, unit: "millisecond" } } } },
+        field: { PHONE: { status: "measured", metrics: { LARGEST_CONTENTFUL_PAINT_MS: { p75: 2400, histogram: { good: 0.5, needs_improvement: 0.3, poor: 0.2 } } }, collection_period: {} } },
+      }],
+      origin_field: { "https://triage-edges.ref.test": { PHONE: { status: "measured", metrics: { CUMULATIVE_LAYOUT_SHIFT_SCORE: { p75: 0.05, histogram: { good: 0.9, needs_improvement: 0.05, poor: 0.05 } } }, collection_period: {} } } },
+    }, null, 2));
+    const findingsPath = join(tempRoot(), "findings.json");
+    const run = runIngest(join(crawl, "manifest.json"), findingsPath);
+    expect(run.status, run.stderr).toBe(0);
+    const pagespeed = readPack(findingsPath).findings.filter((f) => f.category === "pagespeed");
+    const lab = pagespeed.find((f) => f.evidence.slot === "lab");
+    const field = pagespeed.find((f) => f.evidence.slot === "field");
+    const origin = pagespeed.find((f) => f.evidence.slot === "origin_field");
+    expect(lab?.metrics).toEqual({ value: 0.42 });
+    expect(field?.metrics).toEqual({ value: 2400 });
+    expect(origin?.evidence.value).toBe(0.05);
   });
 
   test("criterion 3: full-tier incompleteness stops the run; core tier emits a named gap", () => {
