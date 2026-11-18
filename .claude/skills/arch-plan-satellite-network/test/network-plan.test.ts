@@ -2372,9 +2372,10 @@ test('the #631 shape: drawn peers leave one branded, and an affected rank site t
   // Issue #631: an update cycle halted "rank sites need branded" while one
   // branded anchor was still free — peer anchors were charged once through
   // usedSoFar and again through peerCapacity. Fixture: 6 sites, 5 spent
-  // peers (4 footer + 1 home) that drew {branded: 2}, one affected rank
-  // site; desired {branded:4, partial_match:1, naked:1} leaves a branded
-  // deficit of 2 and the partial deficit lands on the peer home's clause.
+  // peers whose recorded anchor_summary sums supply one anchor each
+  // (4 footer peers drew branded, the home peer drew partial_match);
+  // desired {branded:5, partial_match:1, naked:1} leaves a branded deficit
+  // of exactly 1 for the affected rank site.
   const placements = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
     ['site-r', { placement: 'rank' }],
     ['site-p1', { placement: 'footer' }],
@@ -2383,7 +2384,7 @@ test('the #631 shape: drawn peers leave one branded, and an affected rank site t
     ['site-p4', { placement: 'footer' }],
     ['site-p5', { placement: 'home' }]
   ]);
-  const used = { branded: 2, partial_match: 0, naked: 0, exact_match: 0 };
+  const used = { branded: 4, partial_match: 1, naked: 0, exact_match: 0 };
   const anchors = assignSiteAnchors(placements, ['site-r'], { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 6, used, 'pick-seed');
   expect(anchors.get('site-r')).toBe('branded');
   expect(anchors.size).toBe(1);
