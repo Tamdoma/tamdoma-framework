@@ -259,7 +259,7 @@ const detectChains = (rules: ParsedRule[], dynamicRules: ParsedRule[], errors: s
       if (!HOP_STATUSES.has(rule.status)) break;
       hops += 1;
       regionInvolved = regionInvolved || rule.region;
-      const target = normalizePath(rule.target);
+      const target = normalizePath(rule.target.split("#", 1)[0]);
       const revisit = visited.indexOf(target);
       if (revisit !== -1) {
         loopDetected = true;
