@@ -335,7 +335,7 @@ describe('completeDispatch runs evaluateAttempt for manifest-bearing handoffs', 
       phase: PHASE,
       inputs: { manifest_path: manifestAbs },
       outputs: { log_path: logPath },
-      work: { batchId: 'b1', items: [{ unit_id: 'u1' }, { unit_id: 'u2' }] },
+      work: { items: [{ unit_id: 'u1' }, { unit_id: 'u2' }] },
     };
     const handoffAbs = path.join(project.root, handoffPath);
     fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });

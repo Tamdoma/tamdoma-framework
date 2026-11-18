@@ -208,7 +208,7 @@ describe('repair: a finding inside the approved passage', () => {
     };
     const manifest: Manifest = loadYamlFile<Manifest>(recorded('refine', WS_REL, CONTENT_DIR, 'manifest.yaml'));
     const row: ManifestUnit | undefined = manifest.units.find((u) => u.unit_id === 'homepage');
-    expect(handoff.work.items.map((i) => [i.unit_id, i.source_paths])).toEqual([['homepage', row?.source_paths]]);
+    expect(handoff.work.items.map((i) => [i.unit_id, i.source_paths])).toEqual([['homepage', row!.source_paths]]);
   });
 
   test('the approved block is byte-identical before and after the repair', () => {

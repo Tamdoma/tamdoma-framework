@@ -61,7 +61,7 @@ const ENTERED_AT = Date.now() - 60000;
 interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(scriptArgs: string[]): RunResult {
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: scratch.root };
+  const env: Record<string, string | undefined> = { ...process.env, CLAUDE_PROJECT_DIR: scratch.root };
   delete env.TAMDOMA_TEST_SPEC_ROOT;
   const proc = Bun.spawnSync([process.execPath, ...scriptArgs], {
     cwd: scratch.root,

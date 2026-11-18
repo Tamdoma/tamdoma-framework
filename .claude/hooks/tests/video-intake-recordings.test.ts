@@ -29,7 +29,7 @@ import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+import { checkChildTier, type SkillDispatchRecord, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import {
   MANAGED_VIDEOS_REL,
@@ -89,14 +89,7 @@ interface SessionJson {
   argv: string[];
   cwd: string;
   session_id: string;
-  dispatches: {
-    skill: string;
-    handoff_path: string;
-    agent_id: string;
-    child_transcript_path: string;
-    dispatched_at: string;
-    stopped_at: string;
-  }[];
+  dispatches: SkillDispatchRecord[];
 }
 
 interface MetaJson {
