@@ -36,7 +36,7 @@ One contract, two engines, routed internally. Every operation is invoked through
 
 | Operation    | Arguments                        | Result |
 |--------------|----------------------------------|--------|
-| `launch`     |                                  | Launches a Chrome-family browser with loopback-only CDP on an ephemeral port and a dedicated profile, then writes the runtime port file. |
+| `launch`     | `[--headed]`                     | Launches a Chrome-family browser with loopback-only CDP on an ephemeral port and a dedicated profile, then writes the runtime port file. Headless by default; `--headed` shows a window. Refuses `browser_already_running` when a dedicated-profile browser is already up. |
 | `list_tabs`  |                                  | Table of open tabs with unique targetId prefixes. |
 | `open_tab`   | `[url]`                          | Creates a new tab (default `about:blank`); prints the new targetId. |
 | `navigate`   | `<target> <url>`                 | Navigates the tab and waits for load. |
@@ -90,6 +90,10 @@ Source forms for render ops:
 ### Typical flow
 
 ```bash
+# 0. Headed work needs the windowed browser launched first; any control
+#    command would otherwise start the dedicated browser headless.
+blepsis launch --headed
+
 # 1. Discover tabs and pick one by its prefix.
 blepsis list_tabs
 
@@ -144,7 +148,10 @@ Always inspect the `code`, not the human message. Known codes:
 
 | Code                         | Meaning                                                                 | Retryable |
 |------------------------------|-------------------------------------------------------------------------|-----------|
-| `chrome_not_found`           | No live `DevToolsActivePort`: every existing file's port failed the `/json/version` probe. Inspect `context.dead_candidates`; run `launch` or start Chrome with remote debugging. | false     |
+| `browser_already_running`    | `launch` found a live dedicated-profile browser and refused to replace it. Inspect `context.mode`, `context.pages`, `context.port`; wait for the owning step or have the operator close the idle browser, then rerun. | false     |
+| `incompatible_override`      | `CDP_PORT_FILE`/`CDP_HOST`/`--port` conflicts with the dedicated runtime (port file outside the runtime, non-loopback host, or a port that does not match the dedicated profile's `DevToolsActivePort`). | false     |
+| `port_unreachable`           | The pinned CDP endpoint or a `--port` target failed the `/json/version` fetch. Inspect `context.reason`. | true      |
+| `invalid_version_response`   | `/json/version` answered without a usable `webSocketDebuggerUrl`. Inspect `context.reason`. | false     |
 | `browser_not_installed`      | `launch` found no Chrome-family binary. Set `CDP_BROWSER_BINARY`.     | false     |
 | `browser_launch_failed`      | `launch` spawned the browser but it failed before announcing a CDP port. | true      |
 | `connection_refused`         | Port file pointed at an endpoint that wouldn't accept the WebSocket.    | true      |
@@ -159,7 +166,6 @@ Always inspect the `code`, not the human message. Known codes:
 | `navigation_failed`          | URL navigation or HTML document injection failed.                       | false     |
 | `screenshot_failed`          | Screenshot capture failed after page setup.                             | false     |
 | `invalid_options`            | Render options failed validation (nonpositive viewport, missing source, …). | false     |
-| `invalid_port_file`          | `DevToolsActivePort` content was malformed. Surfaces only as a `dead_candidates` reason on `chrome_not_found`, never thrown top-level. | false     |
 | `engine_spawn_failed`        | The CLI couldn't spawn the sub-engine process.                          | false     |
 | `daemon_foreign`             | A live daemon owned by another install was refused — run `stop` from the owning install or let it idle out. | false     |
 
@@ -185,6 +191,11 @@ Render ops are internal and synthetic: they launch a fresh isolated headless Chr
 
 ```markdown
 ### Step N: Drive a live tab
+
+Invoke subroutine: connectors/browser-automation
+- operation: launch --headed
+
+(launches headed so the read below is visible; skip when a control command's implicit headless launch is enough — `list_tabs`, `open_tab` and every target command start the dedicated browser headless when none is running)
 
 Invoke subroutine: connectors/browser-automation
 - operation: list_tabs
@@ -220,5 +231,5 @@ Invoke subroutine: connectors/browser-automation
 
 - The CLI is identical across Claude Code and Codex; both spawn `blepsis` from PATH.
 - Per-tab daemons auto-exit after 20 minutes of idleness or when the tab closes.
-- blepsis does not auto-spawn Chrome on attach, but `launch` spawns one on demand. Error codes (`chrome_not_found`, `connection_refused`) are explicit when Chrome isn't reachable. `blepsis --self-check` probes both paths and reports readiness.
+- Any control command that connects to the dedicated browser (`list_tabs`, `open_tab`, every target command) starts it headless when none is running; `quit`, `stop`, `version`, `--self-check` and the isolated render commands start none. A caller that needs headed runs `blepsis launch --headed` first, and a second `launch` refuses `browser_already_running`. `blepsis --self-check` probes both paths and reports readiness.
 - Downstream issues should refer to canonical operation names in this file, not to engine specifics. Engine choice is an internal decision of blepsis.
