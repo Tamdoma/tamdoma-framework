@@ -382,7 +382,7 @@ const scratchContinuity = (site: ScratchSite, entries: RedirectEntry[], rules: s
   writeJson(inventoryPath, inventoryForMap(approved));
   writeJson(approvedMapPath, approved);
   fs.mkdirSync(path.dirname(publicRedirectsPath), { recursive: true });
-  const content = rules.startsWith(REGION_BEGIN) ? rules : regionBlock(rules);
+  const content = rules.includes(REGION_BEGIN) || rules.includes(REGION_END) ? rules : regionBlock(rules);
   fs.writeFileSync(publicRedirectsPath, content, "utf8");
   fs.writeFileSync(path.join(site.distRoot, "_redirects"), content, "utf8");
   return { inventoryPath, approvedMapPath, publicRedirectsPath, distRoot: site.distRoot };
