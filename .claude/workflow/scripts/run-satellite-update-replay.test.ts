@@ -587,7 +587,7 @@ const writeVersionBin = (dir: string, file: string, version: string): string => 
 };
 
 const packSyntheticWrangler = (packDir: string, version: string): { tarball: string; bytes: Buffer } => {
-  mkdirSync(packDir, { recursive: true });
+  mkdirSync(path.join(packDir, 'bin'), { recursive: true });
   writeFileSync(path.join(packDir, 'package.json'), JSON.stringify({ name: 'wrangler', version, bin: { wrangler: 'bin/wrangler.js' } }) + NL);
   writeVersionBin(path.join(packDir, 'bin'), 'wrangler.js', version);
   const packed = spawnSync('bun', ['pm', 'pack', '--quiet'], { cwd: packDir, encoding: 'utf8' });
