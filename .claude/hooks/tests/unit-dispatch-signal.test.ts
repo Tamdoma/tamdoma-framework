@@ -13,7 +13,7 @@ import * as path from 'path';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
-import { normalizeRepoRelative, resetWorkspaceCache } from '../infrastructure/paths';
+import { normalizeRepoRelative, resetWorkspaceCache, resolveRepoPathField } from '../infrastructure/paths';
 import { mutateHookStateStrict, readHookState } from '../infrastructure/hook-state';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { completeDispatch } from '../posttool/skill-completion';
@@ -50,14 +50,14 @@ beforeEach(() => {
 });
 
 function writeProjectFile(rel: string, content: string): string {
-  const abs = path.join(project.root, rel);
+  const abs = resolveRepoPathField(rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, content);
   return abs;
 }
 
 function specFile(rel: string, content: string): string {
-  return writeProjectFile(path.join('.spec', rel), content);
+  return writeProjectFile('/.spec/' + rel, content);
 }
 
 function specAbs(rel: string): string {
