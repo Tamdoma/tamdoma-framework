@@ -92,13 +92,6 @@ inputs:
     - key: media_path
       type: path
       description: "Path to user-provided photos directory. When present, design system records client-supplied photo treatment rules alongside color and typography tokens."
-  variants:
-    - when:
-        subroutines: ["targeted/apply-change"]
-      required:
-        - key: design_system_path
-          type: path
-          description: "Path to the design-system token directory consumed by the token-contrast gate."
   one_of:
     - mode: any_of
       keys: [brief_path, discovery_answers]
