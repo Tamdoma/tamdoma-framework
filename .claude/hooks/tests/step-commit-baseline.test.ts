@@ -24,7 +24,7 @@ import type { SkillDispatch } from '../infrastructure/hook-state';
 import { invalidateGitConfigCache } from '../infrastructure/git-config';
 import { openDeclaredOutputAuthority } from '../pretool/declared-output-window';
 import { completeDispatch } from '../posttool/skill-completion';
-import { commitStepOutputs } from '../infrastructure/step-commit';
+import { commitStepOutputs, readLiveHeldFiles } from '../infrastructure/step-commit';
 import type { ParsedHandoff } from '../types';
 
 const SOURCE_ROOT = path.resolve(__dirname, '../../..');
@@ -375,6 +375,112 @@ test('C3b: advance-phase close holds drift and ignores post-completion files', (
   const status = git(['status', '--porcelain', '-uall', '--', 'out-c3b']);
   expect(status, 'late file never staged').toContain('?? out-c3b/late.md');
   expect(status).toContain(' M out-c3b/extra.md');
+  expect(readStatePhase(), 'phase advanced').toBe('after');
+});
+
+// ============================================================================
+// held-print-summary C1/C3/C4: advance-phase prints the grouped held list
+// ============================================================================
+
+/** Seed live holds directly on hook state; files written untracked on disk. */
+function seedHolds(holds: Array<{ path: string; reason: string; step: string; skill: string }>): void {
+  for (const hold of holds) {
+    write(hold.path, 'held bytes ' + hold.path + '\n');
+  }
+  mutateHookStateStrict((state) => {
+    state.held_files = state.held_files ?? {};
+    for (const hold of holds) {
+      state.held_files[hold.path] = {
+        kind: 'file',
+        reason: hold.reason,
+        step: hold.step,
+        skill: hold.skill,
+        commit_key: 'seed-key',
+        held_at: 1
+      };
+    }
+  });
+}
+
+function advance(manifestRel: string) {
+  return spawnSync('bun', [ADVANCE_CLI, '--from', 'par-phase', '--manifest', '/' + manifestRel], {
+    env: { ...process.env, CLAUDE_PROJECT_DIR: project.root, TAMDOMA_TEST_SPEC_ROOT: path.join(project.root, '.spec') },
+    cwd: project.root,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+}
+
+test('held-print-summary C1/C3: advance prints grouped lines, a singleton full line, and each deleted untracked path once', () => {
+  const manifestRel = '.spec/orchestrator/handoffs/manifest-hps.yaml';
+  write(manifestRel, 'units:\n  - unit_id: u1\n    path: u1.md\noutput_dir: /out-hps\n');
+
+  writeBlueprintState('par-phase', 2);
+  const { rel, handoff } = makeHandoff('hps', {
+    blueprint: BLUEPRINT,
+    phase: 'par-phase',
+    items: [{ unit_id: 'u1', path: '/out-hps/u1.md' }],
+    manifestPath: '/' + manifestRel
+  });
+  admit(rel, handoff);
+  write('out-hps/u1.md', 'unit file\n');
+  writeFactsLog(logPathOf(handoff), ['u1']);
+
+  const dispatch = dispatchRecord(rel);
+  completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
+  expect(committedFiles(), 'completion committed the frozen list').toEqual(['out-hps/u1.md']);
+
+  seedHolds([
+    { path: 'out-grp/one.md', reason: 'commit pending at phase close', step: 'grp-step', skill: SKILL },
+    { path: 'out-grp/two.md', reason: 'commit pending at phase close', step: 'grp-step', skill: SKILL },
+    { path: 'out-grp/three.md', reason: 'commit pending at phase close', step: 'grp-step', skill: SKILL },
+    { path: 'out-single/lone.md', reason: 'outputs never frozen', step: 'single-step', skill: SKILL },
+    { path: 'gone/a.md', reason: 'changed since baseline: untracked', step: 'gone-step', skill: SKILL },
+    { path: 'gone/b.md', reason: 'changed since baseline: untracked', step: 'gone-step', skill: SKILL }
+  ]);
+  fs.rmSync(path.join(project.root, 'gone/a.md'));
+  fs.rmSync(path.join(project.root, 'gone/b.md'));
+
+  const result = advance(manifestRel);
+  expect(result.status, 'advance-phase closes: ' + result.stderr + result.stdout).toBe(0);
+  const out = String(result.stdout);
+  expect(out, 'group line with count and shared folder').toContain('held: commit pending at phase close — 3 paths under out-grp (step grp-step, skill ' + SKILL + ')');
+  expect(out, 'singleton keeps its full line').toContain('held: outputs never frozen — out-single/lone.md (step single-step, skill ' + SKILL + ', commit seed-key)');
+  expect(out, 'first deleted sibling shown missing once').toContain('held: changed since baseline: untracked — gone/a.md (step gone-step, skill ' + SKILL + ', commit seed-key) (missing)');
+  expect(out, 'second deleted sibling shown missing once').toContain('held: changed since baseline: untracked — gone/b.md (step gone-step, skill ' + SKILL + ', commit seed-key) (missing)');
+  expect(out, 'reader command named for the full list').toContain('bun .claude/hooks/scripts/held-files.ts');
+  expect(readStatePhase(), 'phase advanced').toBe('after');
+
+  // Shown once: the read that follows prunes both shown-once entries.
+  const second = readLiveHeldFiles();
+  expect(second.entries.some((entry) => entry.path === 'gone/a.md' || entry.path === 'gone/b.md'), 'missing siblings gone on the next read').toBe(false);
+  expect(heldFiles()['gone/a.md'], 'missing untracked pruned from state').toBeUndefined();
+  expect(heldFiles()['gone/b.md'], 'missing untracked pruned from state').toBeUndefined();
+});
+
+test('held-print-summary C4: advance prints no held text when the list is empty', () => {
+  const manifestRel = '.spec/orchestrator/handoffs/manifest-empty.yaml';
+  write(manifestRel, 'units:\n  - unit_id: u1\n    path: u1.md\noutput_dir: /out-empty\n');
+
+  writeBlueprintState('par-phase', 2);
+  const { rel, handoff } = makeHandoff('empty', {
+    blueprint: BLUEPRINT,
+    phase: 'par-phase',
+    items: [{ unit_id: 'u1', path: '/out-empty/u1.md' }],
+    manifestPath: '/' + manifestRel
+  });
+  admit(rel, handoff);
+  write('out-empty/u1.md', 'unit file\n');
+  writeFactsLog(logPathOf(handoff), ['u1']);
+
+  const dispatch = dispatchRecord(rel);
+  completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
+  expect(heldFiles(), 'no seeded holds').toEqual({});
+
+  const result = advance(manifestRel);
+  expect(result.status, 'advance-phase closes: ' + result.stderr + result.stdout).toBe(0);
+  expect(String(result.stdout), 'empty held list prints nothing').not.toContain('held:');
+  expect(String(result.stdout)).not.toContain('held-files.ts');
   expect(readStatePhase(), 'phase advanced').toBe('after');
 });
 

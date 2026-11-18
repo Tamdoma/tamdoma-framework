@@ -748,6 +748,76 @@ test('approval_required parses from the real blueprint frontmatter', () => {
 // held-file-list C6: the checkpoint hook output carries the live held list
 // ============================================================================
 
+/** Seed live holds directly on hook state; files written untracked on disk.
+ * held-print-summary C1: checkpoint output is the grouped print. */
+function seedHolds(holds: Array<{ path: string; reason: string; step: string; skill: string }>): void {
+  for (const hold of holds) {
+    const abs = path.join(TEMP_ROOT, hold.path);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, 'held bytes ' + hold.path + '\n');
+  }
+  mutateHookStateStrict((state: HookStateData) => {
+    state.held_files = state.held_files ?? {};
+    for (const hold of holds) {
+      state.held_files[hold.path] = {
+        kind: 'file',
+        reason: hold.reason,
+        step: hold.step,
+        skill: hold.skill,
+        commit_key: 'seed-key',
+        held_at: 1
+      };
+    }
+  });
+}
+
+function resolveHolds(paths: string[]): void {
+  execFileSync('git', ['add', ...paths], { cwd: TEMP_ROOT });
+  execFileSync('git', ['commit', '-m', 'resolve seeded holds'], { cwd: TEMP_ROOT });
+}
+
+test('held-print-summary C1: checkpoint approve and skip print the grouped held list', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0);
+
+  completeDispatch(SKILL, 'worker_gate', BP);
+  expect(hookState().checkpoint_gate, 'gate armed').toBeDefined();
+  seedHolds([
+    { path: 'checkpoint-hold/a.md', reason: 'changed since baseline: untracked', step: 'hold-step', skill: SKILL },
+    { path: 'checkpoint-hold/b.md', reason: 'changed since baseline: untracked', step: 'hold-step', skill: SKILL },
+    { path: 'checkpoint-hold/c.md', reason: 'changed since baseline: untracked', step: 'hold-step', skill: SKILL },
+    { path: 'other-hold/lone.md', reason: 'outputs never frozen', step: 'lone-step', skill: SKILL }
+  ]);
+
+  runPrompt('continue');
+  const approval = runPrompt('APPROVE');
+  expect(approval.status).toBe(0);
+  const approvedOut = String(approval.stdout);
+  expect(approvedOut, 'one line for the 3-path group').toContain('held: changed since baseline: untracked — 3 paths under checkpoint-hold (step hold-step, skill ' + SKILL + ')');
+  expect(approvedOut, 'singleton keeps its full line').toContain('held: outputs never frozen — other-hold/lone.md (step lone-step, skill ' + SKILL + ', commit seed-key)');
+  expect(approvedOut, 'reader command named for the full list').toContain('bun .claude/hooks/scripts/held-files.ts');
+  // additionalContext arrives JSON-encoded on stdout; held lines are
+  // separated by the literal \n escape inside the encoded string.
+  const approvedHeld = approvedOut.split('\\n').filter((line) => line.startsWith('held:'));
+  expect(approvedHeld, 'one line per group plus one per singleton').toHaveLength(2);
+
+  // Resolve those holds, reseed a 2-path group in a second directory, and
+  // skip the next gate: the same grouped form.
+  resolveHolds(['checkpoint-hold', 'other-hold']);
+  seedHolds([
+    { path: 'skip-hold/one.md', reason: 'commit pending at phase close', step: 'skip-step', skill: SKILL },
+    { path: 'skip-hold/two.md', reason: 'commit pending at phase close', step: 'skip-step', skill: SKILL }
+  ]);
+  const skip = runPrompt('CHECKPOINT OVERRIDE: SKIP');
+  expect(skip.status).toBe(0);
+  const skippedOut = String(skip.stdout);
+  expect(skippedOut, 'skip resolved the manual gate').toContain('manual_gate');
+  expect(skippedOut, 'one line for the 2-path group').toContain('held: commit pending at phase close — 2 paths under skip-hold (step skip-step, skill ' + SKILL + ')');
+  expect(skippedOut, 'reader command named').toContain('bun .claude/hooks/scripts/held-files.ts');
+  expect(skippedOut.split('\\n').filter((line) => line.startsWith('held:')), 'one held line for the group').toHaveLength(1);
+  expect(skippedOut).not.toContain('checkpoint-hold');
+});
+
 test('C6: the checkpoint hook output carries the live held list; an empty list prints nothing', () => {
   resetAll();
   blueprintState(BP, 'worker_gate', 0);
