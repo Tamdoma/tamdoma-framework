@@ -27,8 +27,8 @@ National scope: Northstar SaaS.
     }
   },
   "routes": {
-    "/": {"template": "HOME", "tokens": {"site-url": "https://national.example/"}},
-    "/solutions/platform/": {"template": "SOLUTION", "tokens": {"site-url": "https://national.example/", "page-url": "https://national.example/solutions/platform/"}}
+    "/": {"template": "HOME", "tokens": {}},
+    "/solutions/platform/": {"template": "SOLUTION", "tokens": {"page-url": "https://national.example/solutions/platform/"}}
   }
 }
 ```

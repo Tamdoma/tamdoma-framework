@@ -4,5 +4,9 @@
   "built_root": "dist",
   "build_id": "fixture-planned-content-missing",
   "built_at": "2026-01-01T00:00:00.000Z",
-  "routes": ["/products/widget"]
+  "routes": [
+    "/products/widget"
+  ],
+  "format": "file",
+  "trailing_slash": "never"
 }
