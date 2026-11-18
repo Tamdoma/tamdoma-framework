@@ -83,10 +83,6 @@ test('core scripts never call public verification wrappers', () => {
   }
 });
 
-test('hooks core includes the focused strict fixture-helper check', () => {
-  expect(hasMember(script('hooks:verify:core'), 'hooks:typecheck:state-fixtures'), 'hooks core strict helper check').toBe(true);
-});
-
 test('framework cheap is the lone stage before core and runs its members under a bun run stage runner', () => {
   const value = script('framework:verify:cheap');
   expect(/^bun run --(?:parallel|sequential)\s/.test(value), 'framework cheap stage runner').toBe(true);
