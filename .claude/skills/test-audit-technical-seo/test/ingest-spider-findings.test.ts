@@ -181,19 +181,19 @@ const SPECS: Record<string, (ctx: Ctx) => Finding[]> = {
           status_code: num(c["Status Code"] ?? "") ?? c["Status Code"],
           status: c["Status"], content_type: c["Content Type"], indexability_status: c["Indexability Status"],
           inlinks: num(c["Inlinks"] ?? ""), unique_inlinks: num(c["Unique Inlinks"] ?? ""),
-          redirect_url: c["Redirect URL"], redirect_type: c["Redirect Type"],
+          redirect_url: c["Redirect URL"], redirect_type: c["Redirect Type"], crawl_depth: num(c["Crawl Depth"] ?? ""),
         }, { status_code: num(c["Status Code"] ?? "") ?? 0 }));
       }
       if ((c["Redirect URL"] ?? "") !== "") {
         out.push(relFinding("internal-all", "redirect", file.name, c["Address"]!, c["Redirect URL"]!, {
-          status_code: num(c["Status Code"] ?? "") ?? c["Status Code"], redirect_type: c["Redirect Type"],
+          status_code: num(c["Status Code"] ?? "") ?? c["Status Code"], redirect_type: c["Redirect Type"], crawl_depth: num(c["Crawl Depth"] ?? ""),
         }));
       }
       if ((c["Indexability"] ?? "") !== "" && c["Indexability"] !== "Indexable") {
         out.push(urlFinding("internal-all", "indexability", file.name, c["Address"]!, {
           facts: ["non_indexable"], indexability: c["Indexability"], indexability_status: c["Indexability Status"],
           meta_robots_1: c["Meta Robots 1"], x_robots_tag_1: c["X-Robots-Tag 1"],
-          canonical_link_element_1: c["Canonical Link Element 1"], status_code: num(c["Status Code"] ?? ""), inlinks: num(c["Inlinks"] ?? ""),
+          canonical_link_element_1: c["Canonical Link Element 1"], status_code: num(c["Status Code"] ?? ""), inlinks: num(c["Inlinks"] ?? ""), crawl_depth: num(c["Crawl Depth"] ?? ""),
         }));
       }
       const inlinks = num(c["Inlinks"] ?? "");
@@ -203,7 +203,7 @@ const SPECS: Record<string, (ctx: Ctx) => Finding[]> = {
         if (inlinks === 0) facts.push("zero_inlinks");
         if (unique !== null && unique <= 2 && inlinks !== 0) facts.push("low_unique_inlinks");
         out.push(urlFinding("internal-all", "inlinks", file.name, c["Address"]!, {
-          facts, inlinks, unique_inlinks: unique, indexability: c["Indexability"], status_code: num(c["Status Code"] ?? ""),
+          facts, inlinks, unique_inlinks: unique, indexability: c["Indexability"], status_code: num(c["Status Code"] ?? ""), crawl_depth: num(c["Crawl Depth"] ?? ""),
         }, { inlinks: inlinks ?? 0, unique_inlinks: unique ?? 0 }));
       }
     }
