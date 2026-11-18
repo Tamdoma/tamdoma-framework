@@ -35,10 +35,7 @@ Resolve the inputs the target skill needs before writing the handoff.
   ```bash
   bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
   ```
-- Draft the handoff fields with:
-  ```bash
-  bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
-  ```
+- Draft the handoff fields with the resolver command synopsized in [handoff-drafting.md](./handoff-drafting.md) `## Resolver Command`.
 - Adopt `resolved_fields` from the `ResolverReport` verbatim.
 - Resolve `ambiguous_fields` and `missing_fields` through `orchestrator_next_steps` before continuing.
 - Do not treat `RESOLVED` as filesystem verification.
