@@ -90,8 +90,9 @@ import type { ParsedHandoff } from '../types';
 // the hooks tsconfig's checked set; a static import would pull that module's
 // pending type errors into this program. Same precedent as
 // validate-handoff-schema.ts and context-delivery.ts.
-const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes') as {
+const { evaluateAttempt, isUnitDispatch } = require('../../skills/_shared/scripts/unit-outcomes') as {
   evaluateAttempt: (handoffPath: string, logPath: string | null) => unknown[];
+  isUnitDispatch: (handoff: Record<string, unknown> | null | undefined) => boolean;
 };
 
 // Untyped require: active-set sits under skills/_shared/scripts, outside the
@@ -274,7 +275,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   // below: a killed run (missing log) still records every dispatched unit
   // unresolved, and an evaluator error joins failure_evidence without
   // reordering the classes.
-  if (isHandoffSkill && typeof handoff?.inputs?.manifest_path === 'string') {
+  if (isHandoffSkill && isUnitDispatch(handoff)) {
     try {
       evaluateAttempt(argsPath, logPath);
     } catch (error) {

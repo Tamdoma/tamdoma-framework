@@ -40,8 +40,9 @@ export { gateRunCurrent };
 // the hooks tsconfig's checked set; a static import would pull that module's
 // pending type errors into this program. Same precedent as
 // validate-handoff-schema.ts and context-delivery.ts.
-const { requestIdFor } = require('../../skills/_shared/scripts/unit-outcomes') as {
+const { requestIdFor, isUnitDispatch } = require('../../skills/_shared/scripts/unit-outcomes') as {
   requestIdFor: (manifest: { blueprint?: unknown; output_dir?: unknown; units?: unknown }) => string;
+  isUnitDispatch: (handoff: Record<string, unknown> | null | undefined) => boolean;
 };
 
 // The completing dispatch's signal-origin context, kept structurally
@@ -97,7 +98,7 @@ function unitArtifactPaths(handoff: ParsedHandoff | null): Map<string, string[]>
   if (handoff === null) return out;
   const units = handoffUnitIdsLocal(handoff);
   const manifestPath = typeof handoff.inputs?.manifest_path === 'string' ? handoff.inputs.manifest_path : null;
-  if (manifestPath !== null) {
+  if (manifestPath !== null && isUnitDispatch(handoff)) {
     const requests = readOutcomeUnits(path.dirname(resolveRepoPathField(manifestPath)));
     if (requests !== null) {
       for (const request of Object.values(requests)) {
@@ -193,16 +194,18 @@ export function problemRecordContext(handoff: ParsedHandoff | null, handoffPath:
       const abs = resolveRepoPathField(manifestPath);
       if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
         ctx.manifest = { path: normalizeRepoRelative(manifestPath), sha: crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex') };
-        const manifest = loadYaml(fs.readFileSync(abs, 'utf8')) as { blueprint?: unknown; output_dir?: unknown; units?: unknown };
-        const requestId = requestIdFor(manifest);
-        const requests = readOutcomeUnits(path.dirname(abs));
-        if (requests?.[requestId] !== undefined) {
-          ctx.evaluator = {
-            manifest_path: normalizeRepoRelative(manifestPath),
-            request_id: requestId,
-            unit_revisions: Object.fromEntries(Object.entries(requests[requestId].units).map(([unitId, unit]) =>
-              [unitId, { attempt_id: unit.attempt_id, input_revision: unit.input_revision }]))
-          };
+        if (isUnitDispatch(handoff)) {
+          const manifest = loadYaml(fs.readFileSync(abs, 'utf8')) as { blueprint?: unknown; output_dir?: unknown; units?: unknown };
+          const requestId = requestIdFor(manifest);
+          const requests = readOutcomeUnits(path.dirname(abs));
+          if (requests?.[requestId] !== undefined) {
+            ctx.evaluator = {
+              manifest_path: normalizeRepoRelative(manifestPath),
+              request_id: requestId,
+              unit_revisions: Object.fromEntries(Object.entries(requests[requestId].units).map(([unitId, unit]) =>
+                [unitId, { attempt_id: unit.attempt_id, input_revision: unit.input_revision }]))
+            };
+          }
         }
       }
     } catch {
