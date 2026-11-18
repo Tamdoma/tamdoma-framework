@@ -607,6 +607,76 @@ interface LiveVerdict {
   verdict: 'drop' | 'missing' | 'keep';
 }
 
+/** One live held entry as readLiveHeldFiles returns it: the stored entry
+ * plus the path key it sits under in state.held_files. */
+export type LiveHeldEntry = HeldFileEntry & { path: string };
+
+function heldEntryLine(entry: LiveHeldEntry): string {
+  return `held: ${entry.reason} — ${entry.path} (step ${entry.step}, skill ${entry.skill}, commit ${entry.commit_key})${entry.missing_at !== undefined ? ' (missing)' : ''}`;
+}
+
+/** Longest common directory prefix across the group's paths; null when the
+ * paths share no folder (disjoint directories or repo-root files). */
+function sharedFolder(paths: readonly string[]): string | null {
+  let prefix = paths[0].split('/').slice(0, -1);
+  for (const p of paths.slice(1)) {
+    const dir = p.split('/').slice(0, -1);
+    let i = 0;
+    while (i < prefix.length && i < dir.length && prefix[i] === dir[i]) {
+      i += 1;
+    }
+    prefix = prefix.slice(0, i);
+  }
+  return prefix.length === 0 ? null : prefix.join('/');
+}
+
+/**
+ * The automatic held print: one line per (reason, step, skill) group of
+ * live entries. An entry marked missing on this read never joins a group
+ * and prints its full line with ` (missing)`; a one-path group prints the
+ * same full line; a multi-path group prints
+ * `held: <reason> — <N> paths under <deepest shared folder> (step <step>,
+ * skill <skill>)`, or the count with no folder when the paths share none.
+ * When any group collapses, one last line names the reader script for the
+ * full list. An empty list returns [].
+ */
+export function renderHeldPrint(entries: readonly LiveHeldEntry[]): string[] {
+  const groups = new Map<string, LiveHeldEntry[]>();
+  const items: Array<LiveHeldEntry | LiveHeldEntry[]> = [];
+  for (const entry of entries) {
+    if (entry.missing_at !== undefined) {
+      items.push(entry);
+      continue;
+    }
+    const key = `${entry.reason}\n${entry.step}\n${entry.skill}`;
+    let group = groups.get(key);
+    if (group === undefined) {
+      group = [];
+      groups.set(key, group);
+      items.push(group);
+    }
+    group.push(entry);
+  }
+  let collapsed = false;
+  const lines = items.map((item) => {
+    if (!Array.isArray(item)) {
+      return heldEntryLine(item);
+    }
+    if (item.length === 1) {
+      return heldEntryLine(item[0]);
+    }
+    collapsed = true;
+    const first = item[0];
+    const folder = sharedFolder(item.map((entry) => entry.path));
+    const under = folder === null ? '' : ` under ${folder}`;
+    return `held: ${first.reason} — ${item.length} paths${under} (step ${first.step}, skill ${first.skill})`;
+  });
+  if (collapsed) {
+    lines.push('full list: bun .claude/hooks/scripts/held-files.ts');
+  }
+  return lines;
+}
+
 /**
  * The live held list: snapshot held_files, liveness-check every entry with
  * two batched git calls run outside any lock, then drop or mark inside one
@@ -619,7 +689,7 @@ interface LiveVerdict {
  * `held: <reason> — <path> (step <step>, skill <skill>, commit <key>)`
  * plus ` (missing)` when missing_at is set.
  */
-export function readLiveHeldFiles(): { entries: HeldFileEntry[]; lines: string[] } {
+export function readLiveHeldFiles(): { entries: LiveHeldEntry[]; lines: string[] } {
   const snapshot = readHookState(true).held_files ?? {};
   const paths = Object.keys(snapshot).sort();
   if (paths.length === 0) {
@@ -682,20 +752,20 @@ export function readLiveHeldFiles(): { entries: HeldFileEntry[]; lines: string[]
     }
   }
 
-  const entries: HeldFileEntry[] = [];
+  const entries: LiveHeldEntry[] = [];
   const lines: string[] = [];
   for (const v of verdicts) {
     if (v.verdict === 'drop') {
       continue;
     }
-    const entry: HeldFileEntry & { path: string } = { path: v.path, ...v.entry };
+    const entry: LiveHeldEntry = { path: v.path, ...v.entry };
     if (v.verdict === 'missing') {
       entry.missing_at = now;
     } else if (prunable) {
       delete entry.missing_at;
     }
     entries.push(entry);
-    lines.push(`held: ${entry.reason} — ${v.path} (step ${entry.step}, skill ${entry.skill}, commit ${entry.commit_key})${entry.missing_at !== undefined ? ' (missing)' : ''}`);
+    lines.push(heldEntryLine(entry));
   }
   return { entries, lines };
 }

@@ -31,6 +31,7 @@ import {
   readLiveHeldFiles,
   reconcileDeniedDispatchesInState,
   recordNeedsPositionReconcile,
+  renderHeldPrint,
   TRANSCRIPT_RECONCILE_COMMAND,
   replayCommand,
   signalOriginRetired,
@@ -1198,7 +1199,7 @@ function main(): void {
       } catch (error) {
         process.stdout.write(`advance-phase: step commit warning: ${error instanceof Error ? error.message : String(error)}\n`);
       }
-      for (const line of readLiveHeldFiles().lines) {
+      for (const line of renderHeldPrint(readLiveHeldFiles().entries)) {
         process.stdout.write(line + '\n');
       }
       process.exit(0);
