@@ -262,6 +262,25 @@ describe('write-policy unmarked adoption (criterion 2)', () => {
     }
   });
 
+  test('comments interleaved with legacy headers survive complete signature adoption', () => {
+    const seed: string = LEGACY_SEED
+      .replace('  X-Content-Type-Options:', '# keep security comment\r\n\n  X-Content-Type-Options:')
+      .replace('  X-Robots-Tag: noindex', '# keep preview comment\n  X-Robots-Tag: noindex')
+      .replace('  ' + ASSETS_CACHE, '# keep assets comment\n  ' + ASSETS_CACHE);
+    const project: string = mkProject(seed);
+    try {
+      const run: PolicyRun = runWritePolicy(project);
+      expect(run.status, run.stderr).toBe(0);
+      const text: string = fs.readFileSync(run.headersPath, 'utf8');
+      expect(regionSlice(text)).not.toContain('drifted.example.com');
+      expect(text.slice(text.indexOf(END) + END.length + 1)).toBe(
+        '# keep security comment\r\n\n\n# keep preview comment\n\n# keep assets comment\n\n# hand-edited rules below\n/images/*\n  Cache-Control: public, max-age=604800\n',
+      );
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  });
+
   test('a CSP-only /* block is refused as ambiguous, naming the line, with no output written', () => {
     const seed = "/*\n  Content-Security-Policy: default-src 'self'\n\n/images/*\n  Cache-Control: public, max-age=604800\n";
     const project = mkProject(seed);
