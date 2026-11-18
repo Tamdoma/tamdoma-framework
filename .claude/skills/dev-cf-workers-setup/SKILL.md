@@ -47,14 +47,14 @@ Prepare a Cloudflare Workers deploy account for `dev-cf-workers-deploy` by autom
 
 ## Subroutines
 
-| id | purpose | use when | key outputs |
-|---|---|---|---|
-| `phases/doctor` | Read-only readiness report. | Before account mutation or deploy smoke. | `setup-readiness.json` |
-| `prep/registry-repair` | Write non-secret account registry fields. | Registry entries are missing or stale. | repaired `deploy-accounts.yaml` |
-| `prep/smoke-handoff` | Generate deploy `prep` and `bring_up` smoke handoffs. | Readiness allows a disposable smoke. | handoff JSON |
-| `prep/provision-handoff` | Resolve the GitHub repo, or explicitly create/push it through the deploy-owned primitive, and write a production prep handoff. | `github_token_env` is configured, or the manual path supplies `repo_id`. | prep handoff JSON |
-| `validation/guarded-smoke` | Run deploy smoke only for `prep` and `bring_up`. | Smoke handoff is approved. | deploy log or setup halt |
-| `connectors/browser-automation` | Route dashboard-only setup. | Provider UI action is required. | operator action record |
+| id | purpose | use when |
+|---|---|---|
+| `phases/doctor` | Read-only readiness report. | Before account mutation or deploy smoke. |
+| `prep/registry-repair` | Write non-secret account registry fields. | Registry entries are missing or stale. |
+| `prep/smoke-handoff` | Generate deploy `prep` and `bring_up` smoke handoffs. | Readiness allows a disposable smoke. |
+| `prep/provision-handoff` | Resolve the GitHub repo, or explicitly create/push it through the deploy-owned primitive, and write a production prep handoff. | `github_token_env` is configured, or the manual path supplies `repo_id`. |
+| `validation/guarded-smoke` | Run deploy smoke only for `prep` and `bring_up`. | Smoke handoff is approved. |
+| `connectors/browser-automation` | Route dashboard-only setup. | Provider UI action is required. |
 
 ## Input
 

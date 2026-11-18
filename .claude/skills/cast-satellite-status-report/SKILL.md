@@ -42,20 +42,20 @@ routes:
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|----|---------|----------|-----------|------------|-------------|
-| `phases/per-network` | Run the full status-report pipeline and write STATUS.html. | The operator wants the canonical report refreshed. | ordered-only | network_id, ledger | STATUS.html, log |
-| `phases/dry-run` | Render the report string without writing STATUS.html. | Tests or orchestrator preview need HTML only. | ordered-only | network_id, ledger | rendered HTML |
-| `prep/gather-network-state` | Normalize ledger, config, and per-site artifacts into typed report state. | Rendering needs current network state. | ordered-only | ledger, config, artifacts | network-state object |
-| `mapping/render-network-header` | Render the report header section. | The network summary block is needed. | yes | network-state | HTML fragment |
-| `mapping/render-site-table` | Render the sortable-by-source site table. | The operator needs site scanability. | yes | network-state | HTML fragment |
-| `mapping/render-per-site-card` | Render per-site details with partial-render boundaries. | Site-level detail cards are needed. | yes | network-state | HTML fragment |
-| `mapping/render-maintenance-block` | Render drip and maintenance suggestions. | Maintenance summary is needed. | yes | network-state | HTML fragment |
-| `mapping/render-risk-register` | Render static and runtime risk entries. | Risk summary is needed. | yes | network-state | HTML fragment |
-| `finalize/assemble-html` | Compose document shell, CSS, icon sprite, metadata, and sections. | Blocks have been rendered. | ordered-only | fragments, state | HTML document |
-| `finalize/atomic-write` | Write STATUS.html atomically with content-hash no-op. | Per-network mode produced validated HTML. | ordered-only | HTML, output path | write result |
-| `validation/preflight` | Validate inputs, schemas, and output directory. | Every invocation before gather/render. | ordered-only | handoff | preflight evidence |
-| `validation/post-render` | Parse rendered HTML and enforce no-JS/no-external-resource rules. | HTML has been assembled. | ordered-only | HTML | validation result |
+| id | purpose | use when | multi-fit |
+|----|---------|----------|-----------|
+| `phases/per-network` | Run the full status-report pipeline and write STATUS.html. | The operator wants the canonical report refreshed. | ordered-only |
+| `phases/dry-run` | Render the report string without writing STATUS.html. | Tests or orchestrator preview need HTML only. | ordered-only |
+| `prep/gather-network-state` | Normalize ledger, config, and per-site artifacts into typed report state. | Rendering needs current network state. | ordered-only |
+| `mapping/render-network-header` | Render the report header section. | The network summary block is needed. | yes |
+| `mapping/render-site-table` | Render the sortable-by-source site table. | The operator needs site scanability. | yes |
+| `mapping/render-per-site-card` | Render per-site details with partial-render boundaries. | Site-level detail cards are needed. | yes |
+| `mapping/render-maintenance-block` | Render drip and maintenance suggestions. | Maintenance summary is needed. | yes |
+| `mapping/render-risk-register` | Render static and runtime risk entries. | Risk summary is needed. | yes |
+| `finalize/assemble-html` | Compose document shell, CSS, icon sprite, metadata, and sections. | Blocks have been rendered. | ordered-only |
+| `finalize/atomic-write` | Write STATUS.html atomically with content-hash no-op. | Per-network mode produced validated HTML. | ordered-only |
+| `validation/preflight` | Validate inputs, schemas, and output directory. | Every invocation before gather/render. | ordered-only |
+| `validation/post-render` | Parse rendered HTML and enforce no-JS/no-external-resource rules. | HTML has been assembled. | ordered-only |
 
 When the resolved route carries no entries, use `handoff.inputs.mode` or the operator objective to select `phases/per-network` or `phases/dry-run`. A resolved route with entries executes exact targets in order. Never use `Agent` from inside this leaf skill.
 

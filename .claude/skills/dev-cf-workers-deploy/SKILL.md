@@ -199,23 +199,23 @@ Deploy a website to Cloudflare Workers static assets through explicit operator t
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `prep/resolve-deploy-target` | Resolve the account label, GitHub repo identity, Worker name, and deploy paths. | Before prep writes config. | yes | prep handoff | deploy target inputs |
-| `prep/emit-deploy-config` | Prove the consumer build closure, then emit `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`. | Deploy config is being prepared for publish. | yes | prep handoff | prep evidence |
-| `validation/preflight` | Validate env, registry, config schema, Wrangler version, and prerequisite tokens. | Before bring-up or go-live mutation. | yes | registry/config paths | typed halt or preflight pass |
-| `connectors/worker-establish` | Establish the Worker with Wrangler using explicit env. | Bring-up begins. | yes | project config | Worker tag |
-| `connectors/builds-wiring` | Connect GitHub repository, create production/preview Workers Builds triggers, and trigger the first build (emdash bring-up provisions a missing repo connection and production trigger after Access is proven; no preview trigger). | Worker exists and bring-up pushed the source. | yes | repo + Worker tag | trigger/build ids |
-| `validation/build-poll` | Poll the first Workers Build until terminal success. | After Builds trigger creation. | yes | build id | build status |
-| `validation/workers-dev-liveness` | Fetch each configured workers.dev liveness route and require HTML 200; root `/` may 404 when omitted from `liveness_routes`. | After first build success. | yes | workers_dev_url + liveness_routes | liveness evidence |
-| `phases/bring-up` | Run the full bring-up pipeline; for an upload site it creates the R2 bucket and ensures its 30-day lifecycle rule before the first deploy. | A project is ready for Cloudflare preview. | ordered-only | bring_up handoff | bring-up evidence |
-| `phases/review-deploy` | Persist exact declared source changes, enable the serve-time wrapper, await the source build, and probe Lens injection. | A built-site annotation round is ready for staging review. | ordered-only | review_deploy handoff | review deploy evidence |
-| `connectors/zone-resolve` | Read zone DNS state for planned hostnames. | Before go-live mutation. | yes | zone id/domains | DNS preview |
-| `validation/dns-cutover-preview` | Present the occupied-zone cutover diff and require confirmation before mutation. | Before DNS deletion or custom-domain attach. | yes | go_live handoff | confirmed preview |
-| `connectors/custom-domain-attach` | Attach Worker custom domains through Cloudflare REST. | DNS cutover was confirmed. | yes | domains | domain statuses |
-| `connectors/canonical-redirect` | Create the canonical host redirect rule. | Custom domains are attached. | yes | canonical host | redirect evidence |
-| `validation/custom-domain-liveness` | Collect authoritative DNS, DoH resolver-set public resolution with per-address TLS verification for dns, connect, certificate, http outcomes, route HTTP for each configured canonical-host liveness route, and terminal cert-pack facts; root `/` may 404 when omitted from `liveness_routes`. | After domain attach and redirect. | yes | canonical host + liveness_routes | readiness evidence plus legacy liveness |
-| `phases/go-live` | Run the full confirmed go-live pipeline; for an upload site it probes an upload POST and link GET on workers.dev before the first DNS mutation and tests a production-issued link after domain attach. | The operator invokes production domain cutover. | ordered-only | go_live handoff | go-live evidence |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `prep/resolve-deploy-target` | Resolve the account label, GitHub repo identity, Worker name, and deploy paths. | Before prep writes config. | yes |
+| `prep/emit-deploy-config` | Prove the consumer build closure, then emit `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`. | Deploy config is being prepared for publish. | yes |
+| `validation/preflight` | Validate env, registry, config schema, Wrangler version, and prerequisite tokens. | Before bring-up or go-live mutation. | yes |
+| `connectors/worker-establish` | Establish the Worker with Wrangler using explicit env. | Bring-up begins. | yes |
+| `connectors/builds-wiring` | Connect GitHub repository, create production/preview Workers Builds triggers, and trigger the first build (emdash bring-up provisions a missing repo connection and production trigger after Access is proven; no preview trigger). | Worker exists and bring-up pushed the source. | yes |
+| `validation/build-poll` | Poll the first Workers Build until terminal success. | After Builds trigger creation. | yes |
+| `validation/workers-dev-liveness` | Fetch each configured workers.dev liveness route and require HTML 200; root `/` may 404 when omitted from `liveness_routes`. | After first build success. | yes |
+| `phases/bring-up` | Run the full bring-up pipeline; for an upload site it creates the R2 bucket and ensures its 30-day lifecycle rule before the first deploy. | A project is ready for Cloudflare preview. | ordered-only |
+| `phases/review-deploy` | Persist exact declared source changes, enable the serve-time wrapper, await the source build, and probe Lens injection. | A built-site annotation round is ready for staging review. | ordered-only |
+| `connectors/zone-resolve` | Read zone DNS state for planned hostnames. | Before go-live mutation. | yes |
+| `validation/dns-cutover-preview` | Present the occupied-zone cutover diff and require confirmation before mutation. | Before DNS deletion or custom-domain attach. | yes |
+| `connectors/custom-domain-attach` | Attach Worker custom domains through Cloudflare REST. | DNS cutover was confirmed. | yes |
+| `connectors/canonical-redirect` | Create the canonical host redirect rule. | Custom domains are attached. | yes |
+| `validation/custom-domain-liveness` | Collect authoritative DNS, DoH resolver-set public resolution with per-address TLS verification for dns, connect, certificate, http outcomes, route HTTP for each configured canonical-host liveness route, and terminal cert-pack facts; root `/` may 404 when omitted from `liveness_routes`. | After domain attach and redirect. | yes |
+| `phases/go-live` | Run the full confirmed go-live pipeline; for an upload site it probes an upload POST and link GET on workers.dev before the first DNS mutation and tests a production-issued link after domain attach. | The operator invokes production domain cutover. | ordered-only |
 
 When the resolved route carries no entries, use the resolved `deploy_action` to choose `prep/emit-deploy-config`, `phases/bring-up`, `phases/review-deploy`, or `phases/go-live`. Halt with `INVALID_HANDOFF` when the action cannot be mapped safely.
 

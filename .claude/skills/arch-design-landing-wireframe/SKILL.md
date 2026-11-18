@@ -96,12 +96,12 @@ routes:
 
 # Create Landing Page Wireframe
 ## Subroutines
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `ascii/wireframe-generation` | Build the complete single-page ASCII wireframe with compression strategy. | The conversion path, above-fold strategy, CTA hierarchy, and proof placement are ready to assemble. | yes | sections, cta_strategy, social_proof_map | ASCII wireframe with section annotations |
-| `conversion/path-mapping` | Map visitor journey from ad click to conversion. | The ad promise, landing expectation, primary conversion, secondary conversion, and exit intent need conversion-path documentation. | yes | offer, target_audience, primary_cta, campaign_context | conversion path documentation |
-| `layout/above-fold-strategy` | Define the critical top 600-800 pixels for conversion impact. | The hero needs message-match, CTA, trust-signal, and supporting-visual placement. | yes | offer, primary_cta, trust_signals | above-fold layout specification |
-| `social/proof-placement` | Place social proof by conversion stage. | Testimonials, stats, ratings, badges, or media proof need strategic page placement. | yes | available_proof, primary_cta | social proof placement map |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `ascii/wireframe-generation` | Build the complete single-page ASCII wireframe with compression strategy. | The conversion path, above-fold strategy, CTA hierarchy, and proof placement are ready to assemble. | yes |
+| `conversion/path-mapping` | Map visitor journey from ad click to conversion. | The ad promise, landing expectation, primary conversion, secondary conversion, and exit intent need conversion-path documentation. | yes |
+| `layout/above-fold-strategy` | Define the critical top 600-800 pixels for conversion impact. | The hero needs message-match, CTA, trust-signal, and supporting-visual placement. | yes |
+| `social/proof-placement` | Place social proof by conversion stage. | Testimonials, stats, ratings, badges, or media proof need strategic page placement. | yes |
 > **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss — handoff inputs and business assets will not be loaded.
 ## Dispatch and Local Planning
 See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`

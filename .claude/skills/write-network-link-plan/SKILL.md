@@ -93,13 +93,13 @@ routes:
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `validation/preflight` | Verify blepsis availability before any WebSearch quota is consumed. | Every invocation. | ordered-only | blepsis CLI on PATH | preflight status or `BLEPSIS_UNAVAILABLE` |
-| `discovery/source-dilutor-candidates` | Source site-level authority candidates and filter URL/title/H1 for niche conflicts. | Fresh candidate discovery is needed. | ordered-only | geography, niche, dilutor demand, query templates | filtered candidate list |
-| `connectors/blepsis-verify` | Invoke blepsis `navigate`, `eval`, and `network` for candidate verification. | Candidate URLs must be live-verified. | ordered-only | candidate URLs | verified URL/title records or typed failures |
-| `prep/select-eligible-pages` | Select footer-vs-body client-link positions with full re-derivation on excluded slugs. | Sitemap pages are loaded. | ordered-only | sitemap, site_type, body rate, excluded kinds, excluded slugs, qa_client_cta_density for local_qa, seed | per-page position list with `qa_client_cta` on local_qa pages |
-| `prep/anchor-allocator` | Allocate anchor types by deterministic deficit/quota. | Client-link slots are known. | ordered-only | anchor distribution, running counts, planned totals, mode, seed | per-link anchor types and summary |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `validation/preflight` | Verify blepsis availability before any WebSearch quota is consumed. | Every invocation. | ordered-only |
+| `discovery/source-dilutor-candidates` | Source site-level authority candidates and filter URL/title/H1 for niche conflicts. | Fresh candidate discovery is needed. | ordered-only |
+| `connectors/blepsis-verify` | Invoke blepsis `navigate`, `eval`, and `network` for candidate verification. | Candidate URLs must be live-verified. | ordered-only |
+| `prep/select-eligible-pages` | Select footer-vs-body client-link positions with full re-derivation on excluded slugs. | Sitemap pages are loaded. | ordered-only |
+| `prep/anchor-allocator` | Allocate anchor types by deterministic deficit/quota. | Client-link slots are known. | ordered-only |
 
 When the resolved route carries no entries, use `handoff.objective` plus resolved `handoff.inputs.*` to run the whole per-site plan in this order: `validation/preflight`, `discovery/source-dilutor-candidates`, `connectors/blepsis-verify`, `prep/select-eligible-pages`, `prep/anchor-allocator`, then artifact assembly and schema validation. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify the required site inputs or output paths.
 

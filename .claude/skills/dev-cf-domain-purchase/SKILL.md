@@ -72,21 +72,21 @@ Operator setup must be beginner-friendly and repeatable. For dashboard-only setu
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `phases/per-network` | Run the complete domain-purchase workflow for a network. | A network is approved for domain purchase. | no | network_config_path, ledger_path, network_root | purchase logs, purchase index, domain_ready ledger entries |
-| `phases/per-site` | Resume or repair one site's domain purchase state. | One site needs targeted domain work. | yes | site_id, ledger_path, network_root | site purchase log |
-| `phases/rollback` | Emit manual support-review rollback guidance after a failed purchase. | A purchased domain requires operator cleanup decisions. | yes | purchase_log_path | rollback report |
-| `phases/dry-run-availability` | Run `scripts/check-domains.ts` to check planned names against the live domain-check reply without approval, registration, or ledger advancement. | Operators want cost-free availability research. | yes | network_config_path, ledger_path, network_root | verified names and problem lines |
-| `phases/account-status-report` | Read account domains, zones, and homepage signals without mutation. | Operators need account inventory and labeling. | yes | network_config_path | account-status report |
-| `prep/adopt-existing-zone` | Verify and adopt an operator-owned zone on the assigned account without purchase. | A site's `domain.mode` is `existing`. | yes | site_id, network_config_path, ledger_path | purchase log, ledger domain record, domain_ready state |
-| `prep/operator-approve` | Read the gate-recorded purchase approval and enforce recorded spend caps. | Purchase approval is required before billing. | yes | ledger_path | purchase approval |
-| `connectors/cf-zone-list` | List Cloudflare zones for one account with pagination. | Preflight or status reporting needs zone inventory. | yes | account_id | zone list |
-| `connectors/cf-registrar-register` | Start registration and poll registration status. | A selected domain is approved for billable registration. | yes | account_id, domain | registration result |
-| `connectors/cf-zone-resolve` | Resolve or create the same-account zone after registration. | Registered domain needs a usable zone id and nameservers. | yes | account_id, domain | zone resolution |
-| `validation/preflight` | Validate accounts, locks, registrar readiness, billing, and token scope. | Before any domain purchase pass. | yes | network_config_path | preflight report |
-| `validation/verify-activation` | Verify registrar holds clear and DNS nameservers resolve. | After registration and zone resolution. | yes | purchase_log_path | propagation report |
-| `validation/post-purchase` | Validate purchase log, purchase index, and ledger advancement. | After each terminal site purchase. | yes | purchase_log_path | post-purchase validation |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `phases/per-network` | Run the complete domain-purchase workflow for a network. | A network is approved for domain purchase. | no |
+| `phases/per-site` | Resume or repair one site's domain purchase state. | One site needs targeted domain work. | yes |
+| `phases/rollback` | Emit manual support-review rollback guidance after a failed purchase. | A purchased domain requires operator cleanup decisions. | yes |
+| `phases/dry-run-availability` | Run `scripts/check-domains.ts` to check planned names against the live domain-check reply without approval, registration, or ledger advancement. | Operators want cost-free availability research. | yes |
+| `phases/account-status-report` | Read account domains, zones, and homepage signals without mutation. | Operators need account inventory and labeling. | yes |
+| `prep/adopt-existing-zone` | Verify and adopt an operator-owned zone on the assigned account without purchase. | A site's `domain.mode` is `existing`. | yes |
+| `prep/operator-approve` | Read the gate-recorded purchase approval and enforce recorded spend caps. | Purchase approval is required before billing. | yes |
+| `connectors/cf-zone-list` | List Cloudflare zones for one account with pagination. | Preflight or status reporting needs zone inventory. | yes |
+| `connectors/cf-registrar-register` | Start registration and poll registration status. | A selected domain is approved for billable registration. | yes |
+| `connectors/cf-zone-resolve` | Resolve or create the same-account zone after registration. | Registered domain needs a usable zone id and nameservers. | yes |
+| `validation/preflight` | Validate accounts, locks, registrar readiness, billing, and token scope. | Before any domain purchase pass. | yes |
+| `validation/verify-activation` | Verify registrar holds clear and DNS nameservers resolve. | After registration and zone resolution. | yes |
+| `validation/post-purchase` | Validate purchase log, purchase index, and ledger advancement. | After each terminal site purchase. | yes |
 
 When the resolved route carries no entries, use `handoff.objective`, `handoff.inputs.mode`, and resolved inputs to choose the best advertised route. Use `phases/per-network` for broad purchase requests, `phases/dry-run-availability` for non-billable availability research, and `phases/account-status-report` for read-only inventory. Halt with `NEEDS_CLARIFICATION` when no safe advertised route exists.
 

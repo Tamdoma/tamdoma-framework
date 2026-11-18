@@ -77,39 +77,39 @@ routes:
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `targeted/page-kind-home` | Generate home page body Markdown with an about-snippet body-link host. | page_kind is `home`. | yes | page, editorial_identity | body Markdown with sentinels |
-| `targeted/page-kind-service` | Generate service page body Markdown with recommendation host support. | page_kind is `service`. | yes | page, editorial_identity | body Markdown with sentinels |
-| `targeted/page-kind-service_city` | Generate city-aware service page body Markdown. | page_kind is `service_city`. | yes | page, editorial_identity | body Markdown with sentinels |
-| `targeted/page-kind-about` | Generate about page body Markdown with community host support. | page_kind is `about`. | yes | page, editorial_identity | body Markdown with sentinels |
-| `targeted/page-kind-contact` | Generate contact page body Markdown without a body-link host. | page_kind is `contact`. | yes | page, editorial_identity | body Markdown without body sentinel |
-| `targeted/page-kind-blog_post` | Generate medium-form blog post body Markdown. | page_kind is `blog_post`. | yes | page, editorial_identity | body Markdown with sentinels |
-| `targeted/page-kind-topn_list` | Generate ranked list body Markdown with client-entry host support. | page_kind is `topn_list`. | yes | page, editorial_identity, provider context | body Markdown with sentinels |
-| `targeted/page-kind-provider_review` | Generate provider review body Markdown. | page_kind is `provider_review`. | yes | page, editorial_identity, provider context | body Markdown with sentinels |
-| `targeted/page-kind-comparison` | Generate comparison body Markdown with verdict host support. | page_kind is `comparison`. | yes | page, editorial_identity, provider context | body Markdown with sentinels |
-| `targeted/page-kind-article` | Generate long-form article body Markdown. | page_kind is `article`. | yes | page, editorial_identity | body Markdown with sentinels |
-| `targeted/page-kind-topic_hub` | Generate topic hub body Markdown with subtopic-list host support. | page_kind is `topic_hub`. | yes | page, editorial_identity | body Markdown with sentinels |
-| `targeted/page-kind-question_detail` | Generate local QA question detail body Markdown. | page_kind is `question_detail`. | yes | page, editorial_identity | body Markdown with sentinels |
-| `targeted/page-kind-topic_cluster` | Generate local QA topic cluster body Markdown. | page_kind is `topic_cluster`. | yes | page, editorial_identity | body Markdown without body sentinel |
-| `targeted/page-kind-geo_cluster` | Generate local QA geography cluster body Markdown. | page_kind is `geo_cluster`. | yes | page, editorial_identity | body Markdown without body sentinel |
-| `targeted/page-kind-thank_you` | Generate thank-you page body Markdown without a body-link host. | page_kind is `thank_you`. | yes | page, editorial_identity | body Markdown without body sentinel |
-| `targeted/display-copy` | Write 04-content/home-display.json: headline and display lines under the field claim rule. | The display-copy route writes one site's home display copy. | yes | site_id, network_root | 04-content/home-display.json |
-| `targeted/repair-paragraphs` | Resolve a paragraphs repair entry: rewrite flagged paragraphs, re-judge every anchor. | A repair item of kind `paragraphs`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |
-| `targeted/repair-links` | Resolve a links repair entry: restore link placement, apply dilutor swaps or re-choice, re-judge every anchor. | A repair item of kind `links`. | yes | path, spec_path, repair.items | repaired body or choice file, evidence draft, rerun assembly |
-| `targeted/repair-review` | Resolve a review repair entry: meta description, provider context. | A repair item of kind `review`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |
-| `targeted/repair-chrome` | Resolve a chrome repair entry: rewrite only the site's `chrome.json`. | A repair item of kind `chrome`. | yes | path, spec_path, repair.items | repaired `chrome.json` |
-| `targeted/repair-display` | Resolve a display repair entry: rewrite only the site's home-display.json. | A repair item of kind `display`. | yes | path, spec_path, repair.items | repaired home-display.json |
-| `units/dilutor-choice` | Choose one replacement URL (or none) for a dilutor_refresh idea against its source bodies. | A `dilutor_choice` unit. | yes | spec_path | choice file |
-| `phases/prep` | Remove per-slug content outside the sitemap plus pending new_article keep-set, write per-page briefs, the cumulative manifest and batch assignments, then emit batch handoffs. | Content phase prep for a network run. | ordered-only | network_id, network_root | briefs, manifest, batch handoffs |
-| `phases/finalize` | Sync batch statuses and write per-site weave manifests and refusal files from page evidence. | Content phase close after batch writing. | ordered-only | network_id, network_root | weave-manifest, refusals |
-| `phases/verify` | Recheck finalized pages and write the gate-repairs envelope. | Content verify gate for a network run. | ordered-only | network_id, network_root, gate_handoff_path | repairs envelope |
-| `shared/disclaimer-instruction` | State the disclaimer rule every page writer follows. | Any page may carry a disclaimer. | yes | editorial_identity, supplied_facts | marked disclaimer sentences, verbatim in the body |
-| `shared/chrome-copy-instruction` | State the chrome copy rule for the per-site `chrome.json` file. | The prep step or a chrome repair unit writes `chrome.json`. | yes | editorial_identity, section-root display titles | valid `04-content/chrome.json` |
-| `shared/cross-site-copy-rule` | Single source of the cross-site copy rule and exemptions. | Writer guidance, the verify judgment step, and paragraph copy repairs. | yes | evidence draft | none — instruction file |
-| `shared/citation-rule` | Single source of the citation rule for ranked, comparison and review pages. | The context builder includes it once for those page-kind writers and the page repair writers; the subroutines point here. | yes | provider_context | none — instruction file |
-| `shared/display-copy-rule` | Single source of the home display copy rule. | The context builder includes it once for the display create and display repair dispatches; the targeted subroutines point here. | yes | none | none — instruction file |
-| `shared/repair-page-procedure` | Single source of the shared repair mechanics for `paragraphs`, `links` and `review` repairs. | The context builder includes it once for a batch carrying a page-repair unit; the targeted repair docs point here. | yes | none | none — instruction file |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `targeted/page-kind-home` | Generate home page body Markdown with an about-snippet body-link host. | page_kind is `home`. | yes |
+| `targeted/page-kind-service` | Generate service page body Markdown with recommendation host support. | page_kind is `service`. | yes |
+| `targeted/page-kind-service_city` | Generate city-aware service page body Markdown. | page_kind is `service_city`. | yes |
+| `targeted/page-kind-about` | Generate about page body Markdown with community host support. | page_kind is `about`. | yes |
+| `targeted/page-kind-contact` | Generate contact page body Markdown without a body-link host. | page_kind is `contact`. | yes |
+| `targeted/page-kind-blog_post` | Generate medium-form blog post body Markdown. | page_kind is `blog_post`. | yes |
+| `targeted/page-kind-topn_list` | Generate ranked list body Markdown with client-entry host support. | page_kind is `topn_list`. | yes |
+| `targeted/page-kind-provider_review` | Generate provider review body Markdown. | page_kind is `provider_review`. | yes |
+| `targeted/page-kind-comparison` | Generate comparison body Markdown with verdict host support. | page_kind is `comparison`. | yes |
+| `targeted/page-kind-article` | Generate long-form article body Markdown. | page_kind is `article`. | yes |
+| `targeted/page-kind-topic_hub` | Generate topic hub body Markdown with subtopic-list host support. | page_kind is `topic_hub`. | yes |
+| `targeted/page-kind-question_detail` | Generate local QA question detail body Markdown. | page_kind is `question_detail`. | yes |
+| `targeted/page-kind-topic_cluster` | Generate local QA topic cluster body Markdown. | page_kind is `topic_cluster`. | yes |
+| `targeted/page-kind-geo_cluster` | Generate local QA geography cluster body Markdown. | page_kind is `geo_cluster`. | yes |
+| `targeted/page-kind-thank_you` | Generate thank-you page body Markdown without a body-link host. | page_kind is `thank_you`. | yes |
+| `targeted/display-copy` | Write 04-content/home-display.json: headline and display lines under the field claim rule. | The display-copy route writes one site's home display copy. | yes |
+| `targeted/repair-paragraphs` | Resolve a paragraphs repair entry: rewrite flagged paragraphs, re-judge every anchor. | A repair item of kind `paragraphs`. | yes |
+| `targeted/repair-links` | Resolve a links repair entry: restore link placement, apply dilutor swaps or re-choice, re-judge every anchor. | A repair item of kind `links`. | yes |
+| `targeted/repair-review` | Resolve a review repair entry: meta description, provider context. | A repair item of kind `review`. | yes |
+| `targeted/repair-chrome` | Resolve a chrome repair entry: rewrite only the site's `chrome.json`. | A repair item of kind `chrome`. | yes |
+| `targeted/repair-display` | Resolve a display repair entry: rewrite only the site's home-display.json. | A repair item of kind `display`. | yes |
+| `units/dilutor-choice` | Choose one replacement URL (or none) for a dilutor_refresh idea against its source bodies. | A `dilutor_choice` unit. | yes |
+| `phases/prep` | Remove per-slug content outside the sitemap plus pending new_article keep-set, write per-page briefs, the cumulative manifest and batch assignments, then emit batch handoffs. | Content phase prep for a network run. | ordered-only |
+| `phases/finalize` | Sync batch statuses and write per-site weave manifests and refusal files from page evidence. | Content phase close after batch writing. | ordered-only |
+| `phases/verify` | Recheck finalized pages and write the gate-repairs envelope. | Content verify gate for a network run. | ordered-only |
+| `shared/disclaimer-instruction` | State the disclaimer rule every page writer follows. | Any page may carry a disclaimer. | yes |
+| `shared/chrome-copy-instruction` | State the chrome copy rule for the per-site `chrome.json` file. | The prep step or a chrome repair unit writes `chrome.json`. | yes |
+| `shared/cross-site-copy-rule` | Single source of the cross-site copy rule and exemptions. | Writer guidance, the verify judgment step, and paragraph copy repairs. | yes |
+| `shared/citation-rule` | Single source of the citation rule for ranked, comparison and review pages. | The context builder includes it once for those page-kind writers and the page repair writers; the subroutines point here. | yes |
+| `shared/display-copy-rule` | Single source of the home display copy rule. | The context builder includes it once for the display create and display repair dispatches; the targeted subroutines point here. | yes |
+| `shared/repair-page-procedure` | Single source of the shared repair mechanics for `paragraphs`, `links` and `review` repairs. | The context builder includes it once for a batch carrying a page-repair unit; the targeted repair docs point here. | yes |
 
 
 The `prep`, `finalize` and `verify` routes are the script-backed network phases of the batch lane; the batch worker skill is `write-satellite-batch`.

@@ -272,17 +272,17 @@ The orchestrator reads the log file for details. Keep the return minimal.
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `extraction/voc-phrases` | Extract Voice of Customer phrases from the research file entries. | Invoke during Step 2 of write-draft-landing-copy. | yes | voc_research_path, campaign_brief_path | Returns extracted VOC phrases. |
-| `prep/awareness-stage-classifier` | Classify the audience into one awareness stage, separate offer commitment from awareness, and recommend the... | Invoke first in Phase 2a of `write-draft-landing-copy`. This subroutine has no upstream dependency and prod... | yes | campaign_brief_path, audience_path, conversion_path, context_note | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/awareness-and-of... |
-| `prep/section-sequence-planner` | Define the conversion-first section order the landing page should use so copy drafting and mockup work inhe... | Invoke during Phase 2a after `prep/awareness-stage-classifier` has set the copy mode. This subroutine docum... | yes | campaign_brief_path, awareness_mode, voc_synthesis | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence... |
-| `prep/trust-signal-planner` | Map each available trust signal to the hesitation point and page section where it can do the most conversio... | Invoke during Phase 2a after `prep/section-sequence-planner` has produced the page order. This subroutine d... | yes | campaign_brief_path, audience_path, section_sequence, testimonials_path, brand_assets | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/trust-signal-pla... |
-| `prep/voc-research-synthesis` | Turn raw VOC inputs into one research document that rankings, objections, sticky phrases, and strategic not... | Invoke during Phase 2a after `extraction/voc-phrases.md` has produced raw customer language or when equival... | yes | voc_research_path, testimonials_path, campaign_brief_path | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/voc-synthesis.md... |
-| `prep/wireframe-spec` | Turn a wireframe file into the ordered section list and per-section specs the wireframe route drafts fro... | Invoke as the first entry of route `wireframe` in `write-draft-landing-copy`. | yes | wireframe_path, offer_description, target_audience, cta_goal | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/wireframe-spec... |
-| `sections/benefits` | Write the offer's benefits from business records in the client's voice, most important first. | Invoke during Step 4 of write-draft-landing-copy (Benefits Section). | yes | campaign_brief_path, audience_path, section spec | Returns complete benefits section copy. |
-| `sections/hero` | Write hero section copy and the page title from the Writer brief. | Invoke during Step 4 of write-draft-landing-copy (Hero Section). | yes | campaign_brief_path, audience_path, section_sequence_path | Returns complete hero section copy. |
-| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing landing-page copy edits. | A bounded landing-copy change is requested without rerunning prep or section writing. | yes | landing_copy_path | affected_files |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `extraction/voc-phrases` | Extract Voice of Customer phrases from the research file entries. | Invoke during Step 2 of write-draft-landing-copy. | yes |
+| `prep/awareness-stage-classifier` | Classify the audience into one awareness stage, separate offer commitment from awareness, and recommend the... | Invoke first in Phase 2a of `write-draft-landing-copy`. This subroutine has no upstream dependency and prod... | yes |
+| `prep/section-sequence-planner` | Define the conversion-first section order the landing page should use so copy drafting and mockup work inhe... | Invoke during Phase 2a after `prep/awareness-stage-classifier` has set the copy mode. This subroutine docum... | yes |
+| `prep/trust-signal-planner` | Map each available trust signal to the hesitation point and page section where it can do the most conversio... | Invoke during Phase 2a after `prep/section-sequence-planner` has produced the page order. This subroutine d... | yes |
+| `prep/voc-research-synthesis` | Turn raw VOC inputs into one research document that rankings, objections, sticky phrases, and strategic not... | Invoke during Phase 2a after `extraction/voc-phrases.md` has produced raw customer language or when equival... | yes |
+| `prep/wireframe-spec` | Turn a wireframe file into the ordered section list and per-section specs the wireframe route drafts fro... | Invoke as the first entry of route `wireframe` in `write-draft-landing-copy`. | yes |
+| `sections/benefits` | Write the offer's benefits from business records in the client's voice, most important first. | Invoke during Step 4 of write-draft-landing-copy (Benefits Section). | yes |
+| `sections/hero` | Write hero section copy and the page title from the Writer brief. | Invoke during Step 4 of write-draft-landing-copy (Hero Section). | yes |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing landing-page copy edits. | A bounded landing-copy change is requested without rerunning prep or section writing. | yes |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 

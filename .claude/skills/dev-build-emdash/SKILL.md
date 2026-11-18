@@ -131,24 +131,24 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `targeted/apply-change` | Rerun convert from changed src/data before import, or REST update mode after import exists. | A bounded src/data edit is requested on a pre-import project. | no | project_path, workspace, project | affected_files |
-| `targeted/content-fix-plan` | Plan stored-value fixes on an imported site through the entry map. | Stored values need planning on an imported EmDash site. | no | site_url, entry_map_path, fixes_path | plan_path |
-| `targeted/content-fix-apply` | Apply the approved content-fix plan through REST with served-page proof. | An approved content-fix plan needs applying to EmDash. | no | site_url, entry_map_path, plan_path | receipt_path |
-| `launch/launch-preflight` | Check registry keys, brand files, the import guard, and the convert fit check before conversion. | A static site is about to convert to EmDash. | no | project_path, workspace, project | preflight_path |
-| `launch/launch` | Open the gate, deploy, claim setup, import once, prove post-import liveness before gate close, and close the gate. | The converted package needs gated launch to workers.dev. | no | project_path, workspace, project | launch_path |
-| `launch/first-boot` | Verify the deployed EmDash site with the first-boot checks. | The launched site needs first-boot proof. | no | site_url, workspace, project | first_boot_path |
-| `launch/acceptance` | Prove admin edits with revert plus the label check. | The deployed site needs agency acceptance. | no | site_url, workspace, project | acceptance_path |
-| `launch/go-live-ready` | Confirm the domain callback before baseline go-live. | The accepted site is about to switch domains. | no | project_path, workspace, project, registry_path | launch_path |
-| `launch/gate-close-recovery` | Close a gate left open by a crash, after the placeholder-and-quiescence proof. | A launch crashed with the gate record open. | no | workspace, project | launch_path |
-| `launch/go-live-checks` | Verify the domain after go-live. | Go-live just switched the domain. | no | domain, workspace, project | go_live_checks_path |
-| `launch/client-acceptance` | Send the client invite and verify its acceptance. | The client needs to accept on the domain. | no | site_url, workspace, project | client_acceptance_path |
-| `add-offer/add-offer-check` | Refuse unless the hub check passed, the runtime is EmDash, and setup is complete. | A later offer is about to join a launched EmDash hub. | no | project_path, workspace, offer_slug, site_url, deploy_evidence_dir | check_path |
-| `add-offer/add-offer-schema` | Create the offer schema, media, and draft entry. | The hub check passed for the offer. | no | project_path, workspace, offer_slug, site_url, deploy_evidence_dir | receipt_path |
-| `add-offer/add-offer-routes` | Write the entry ID and commit the offer routes. | The offer draft entry exists. | no | project_path, workspace, offer_slug, site_url | receipt_path |
-| `add-offer/add-offer-publish` | Compare the preview, publish, and prove served routes. | The join deploy finished for the offer. | no | project_path, workspace, offer_slug, site_url | receipt_path |
-| `end-offer/end-offer` | End one offer after the operator confirms its ads are stopped. | The operator asks to end one EmDash offer. | no | project_path, workspace, offer_slug, site_url, end_target | end_receipt_path |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `targeted/apply-change` | Rerun convert from changed src/data before import, or REST update mode after import exists. | A bounded src/data edit is requested on a pre-import project. | no |
+| `targeted/content-fix-plan` | Plan stored-value fixes on an imported site through the entry map. | Stored values need planning on an imported EmDash site. | no |
+| `targeted/content-fix-apply` | Apply the approved content-fix plan through REST with served-page proof. | An approved content-fix plan needs applying to EmDash. | no |
+| `launch/launch-preflight` | Check registry keys, brand files, the import guard, and the convert fit check before conversion. | A static site is about to convert to EmDash. | no |
+| `launch/launch` | Open the gate, deploy, claim setup, import once, prove post-import liveness before gate close, and close the gate. | The converted package needs gated launch to workers.dev. | no |
+| `launch/first-boot` | Verify the deployed EmDash site with the first-boot checks. | The launched site needs first-boot proof. | no |
+| `launch/acceptance` | Prove admin edits with revert plus the label check. | The deployed site needs agency acceptance. | no |
+| `launch/go-live-ready` | Confirm the domain callback before baseline go-live. | The accepted site is about to switch domains. | no |
+| `launch/gate-close-recovery` | Close a gate left open by a crash, after the placeholder-and-quiescence proof. | A launch crashed with the gate record open. | no |
+| `launch/go-live-checks` | Verify the domain after go-live. | Go-live just switched the domain. | no |
+| `launch/client-acceptance` | Send the client invite and verify its acceptance. | The client needs to accept on the domain. | no |
+| `add-offer/add-offer-check` | Refuse unless the hub check passed, the runtime is EmDash, and setup is complete. | A later offer is about to join a launched EmDash hub. | no |
+| `add-offer/add-offer-schema` | Create the offer schema, media, and draft entry. | The hub check passed for the offer. | no |
+| `add-offer/add-offer-routes` | Write the entry ID and commit the offer routes. | The offer draft entry exists. | no |
+| `add-offer/add-offer-publish` | Compare the preview, publish, and prove served routes. | The join deploy finished for the offer. | no |
+| `end-offer/end-offer` | End one offer after the operator confirms its ads are stopped. | The operator asks to end one EmDash offer. | no |
 
 ## Routes
 

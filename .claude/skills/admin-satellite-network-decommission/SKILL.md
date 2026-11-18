@@ -49,31 +49,31 @@ inputs:
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `analytics/summarize-stage` | Print one structured transition summary. | A phase changes ledger state. | yes | ledger state, report path | one stdout summary |
-| `connectors/archive-cf-pages-project` | Archive CF Pages projects with per-operation status. | Stage 2 retires Pages-hosted sites. | yes | deploy log, archive contract | operation status rows |
-| `connectors/deploy-link-removed` | Build peer deploy handoffs for surgical link removal. | Stage 1 handles live or prior-deployed sites. | yes | link plan, deploy log | link removal deploy log |
-| `connectors/retire-domain` | Record domain retirement decisions without auto-renew mutation. | Stage 2 processes purchased domains. | yes | purchase log, retirement mode | retirement evidence |
-| `connectors/snapshot-to-archive` | Copy deliverables into immutable snapshot and manifest. | Stage 1 or cancel-pending starts. | no | network root, archive root | snapshot, manifest |
-| `finalize/append-log` | Append domain audit events as JSONL. | Any stage records a transition. | yes | event payload | tear-down log row |
-| `finalize/update-ledger` | Update only documented tear-down ledger fields. | A phase reaches a terminal state. | yes | ledger path, state patch | ledger update |
-| `finalize/write-report` | Write markdown and JSON report siblings outside snapshot. | A phase completes or records failure. | yes | report payload | report files |
-| `phases/abort` | Abort cooldown and optionally restore links. | Operator invokes abort before stage 2 starts. | no | ledger, restore flag | aborted ledger |
-| `phases/cancel-pending` | Archive a never-deployed pending network. | Every site lacks deploy evidence. | no | network root | archived pending record |
-| `phases/full-teardown` | Route between fresh stage 1, stage 2, retry, abort, and pending paths. | Handoff omits a specific phase. | no | ledger state, action | selected phase |
-| `phases/stage-1` | Snapshot, deploy link removal, verify, and enter cooldown. | Fresh live, paused, or halted networks. | no | network root, confirm | cooldown ledger |
-| `phases/stage-2` | Enforce cooldown, retire domains, retire hosting units, and finish. | Cooldown elapsed or retrying stage 2. | no | ledger, confirm | archived or failed ledger |
-| `prep/check-cooldown` | Enforce stage 2 timing and fixture clock gate. | Stage 2 starts. | yes | initiated_at, now | elapsed decision |
-| `prep/enumerate-deliverables` | Enumerate required and optional snapshot artifacts. | Snapshot planning starts. | yes | network config | artifact list |
-| `prep/load-defaults` | Load cooldown, retirement, and archive defaults. | Any phase needs defaults. | yes | defaults file | resolved defaults |
-| `prep/load-purchase-records` | Index purchase logs by stable site/domain id. | Stage 2 needs registrar evidence. | yes | site roots | purchase index |
-| `prep/resolve-network` | Resolve network root, config, and ledger. | Startup validates target network. | no | handoff inputs | network context |
-| `validation/post-deploy` | Validate deploy logs after surgical link removal. | Stage 1 deploy lane finishes. | yes | deploy logs | deploy gate |
-| `validation/post-deploy-live-verify` | Verify client link anchor absence through blepsis shape. | Stage 1 finishes deploys. | yes | resolved routes | live verify gate |
-| `validation/post-snapshot` | Recompute snapshot manifest and check immutability. | Snapshot is created or rechecked. | yes | snapshot path, manifest | hash gate |
-| `validation/post-stage-2` | Require terminal domain and project archive outcomes. | Stage 2 is about to archive ledger. | yes | report statuses | terminal gate |
-| `validation/preflight` | Validate handoff, confirm, writable archive root, and peer readiness. | Before any destructive action. | no | handoff, defaults | preflight result |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `analytics/summarize-stage` | Print one structured transition summary. | A phase changes ledger state. | yes |
+| `connectors/archive-cf-pages-project` | Archive CF Pages projects with per-operation status. | Stage 2 retires Pages-hosted sites. | yes |
+| `connectors/deploy-link-removed` | Build peer deploy handoffs for surgical link removal. | Stage 1 handles live or prior-deployed sites. | yes |
+| `connectors/retire-domain` | Record domain retirement decisions without auto-renew mutation. | Stage 2 processes purchased domains. | yes |
+| `connectors/snapshot-to-archive` | Copy deliverables into immutable snapshot and manifest. | Stage 1 or cancel-pending starts. | no |
+| `finalize/append-log` | Append domain audit events as JSONL. | Any stage records a transition. | yes |
+| `finalize/update-ledger` | Update only documented tear-down ledger fields. | A phase reaches a terminal state. | yes |
+| `finalize/write-report` | Write markdown and JSON report siblings outside snapshot. | A phase completes or records failure. | yes |
+| `phases/abort` | Abort cooldown and optionally restore links. | Operator invokes abort before stage 2 starts. | no |
+| `phases/cancel-pending` | Archive a never-deployed pending network. | Every site lacks deploy evidence. | no |
+| `phases/full-teardown` | Route between fresh stage 1, stage 2, retry, abort, and pending paths. | Handoff omits a specific phase. | no |
+| `phases/stage-1` | Snapshot, deploy link removal, verify, and enter cooldown. | Fresh live, paused, or halted networks. | no |
+| `phases/stage-2` | Enforce cooldown, retire domains, retire hosting units, and finish. | Cooldown elapsed or retrying stage 2. | no |
+| `prep/check-cooldown` | Enforce stage 2 timing and fixture clock gate. | Stage 2 starts. | yes |
+| `prep/enumerate-deliverables` | Enumerate required and optional snapshot artifacts. | Snapshot planning starts. | yes |
+| `prep/load-defaults` | Load cooldown, retirement, and archive defaults. | Any phase needs defaults. | yes |
+| `prep/load-purchase-records` | Index purchase logs by stable site/domain id. | Stage 2 needs registrar evidence. | yes |
+| `prep/resolve-network` | Resolve network root, config, and ledger. | Startup validates target network. | no |
+| `validation/post-deploy` | Validate deploy logs after surgical link removal. | Stage 1 deploy lane finishes. | yes |
+| `validation/post-deploy-live-verify` | Verify client link anchor absence through blepsis shape. | Stage 1 finishes deploys. | yes |
+| `validation/post-snapshot` | Recompute snapshot manifest and check immutability. | Snapshot is created or rechecked. | yes |
+| `validation/post-stage-2` | Require terminal domain and project archive outcomes. | Stage 2 is about to archive ledger. | yes |
+| `validation/preflight` | Validate handoff, confirm, writable archive root, and peer readiness. | Before any destructive action. | no |
 
 When the resolved route carries entries, load the listed subroutine files in order and execute the requested procedure. When the resolved route carries no entries, use the handoff objective and action to route through `phases/full-teardown`. Never use a singular selected-target field.
 

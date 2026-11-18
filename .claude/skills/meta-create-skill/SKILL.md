@@ -94,11 +94,11 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `phases/whole-skill-default` | Execute the full skill creation pipeline. | Direct Mode/default creation or full generated skill output. | no | name, description, output-type, process-steps, validation-checks | skill folder, SKILL.md, quickref, log |
-| `semantic/description-generation` | Apply description-writing principles for discoverable skill descriptions. | A description needs optimization or surgical regeneration. | yes | draft description, skill purpose | optimized description |
-| `validation/placeholder-scanning` | Scan generated output for remaining placeholder text. | Generated skill files need placeholder validation. | yes | generated skill folder | placeholder findings |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `phases/whole-skill-default` | Execute the full skill creation pipeline. | Direct Mode/default creation or full generated skill output. | no |
+| `semantic/description-generation` | Apply description-writing principles for discoverable skill descriptions. | A description needs optimization or surgical regeneration. | yes |
+| `validation/placeholder-scanning` | Scan generated output for remaining placeholder text. | Generated skill files need placeholder validation. | yes |
 
 ## Dispatch and Local Planning
 

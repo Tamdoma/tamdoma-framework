@@ -88,16 +88,16 @@ Find the search phrases each page of the site should target, from real search da
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `discovery/keyword-volume` | Pull keyword ideas, cut them to candidates, and read missing volumes. | Every route; runs after the plan step. | ordered-only | `<run>/ideas-tasks.json` | `<run>/answers/`, `<run>/candidates.yaml` |
-| `mapping/group-terms` | Assign every candidate term to one offering or to unfit, and check the grouping. | Every route; runs after discovery. | ordered-only | `<run>/plan.yaml`, `<run>/candidates.yaml` | `<run>/groups.yaml` |
-| `output/write-phrases` | Build `phrases.yaml` and write the execution log. | Every route; runs after grouping. | ordered-only | plan, candidates, groups, answers | `<run>/phrases.yaml`, log |
-| `prep/ecommerce-offerings` | Plan the run for an e-commerce store: departments and categories, one area. | E-commerce website projects. | ordered-only | business_data_path, serp_list, ads_list | `<run>/plan.yaml`, `<run>/ideas-tasks.json` |
-| `prep/local-offerings` | Plan the run for a local business: services, one area per office, geo areas and regions. | Local business website projects. | ordered-only | business_data_path, serp_list, ads_list | `<run>/plan.yaml`, `<run>/ideas-tasks.json` |
-| `prep/national-offerings` | Plan the run for a national brand: services, solutions and industries, one area. | National brand website projects. | ordered-only | business_data_path, serp_list, ads_list | `<run>/plan.yaml`, `<run>/ideas-tasks.json` |
-| `targeted/apply-change` | Merge one office's new entries into the existing `phrases.yaml`. | Route `targeted`; runs last. | ordered-only | `<deliverable_dir>/phrases.yaml`, office | updated `phrases.yaml` |
-| `targeted/select-office` | Plan a local run limited to one office in its own run folder. | Re-researching one office of a local project. | ordered-only | office, business_data_path, serp_list, ads_list | `<run>/plan.yaml`, `<run>/ideas-tasks.json` |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `discovery/keyword-volume` | Pull keyword ideas, cut them to candidates, and read missing volumes. | Every route; runs after the plan step. | ordered-only |
+| `mapping/group-terms` | Assign every candidate term to one offering or to unfit, and check the grouping. | Every route; runs after discovery. | ordered-only |
+| `output/write-phrases` | Build `phrases.yaml` and write the execution log. | Every route; runs after grouping. | ordered-only |
+| `prep/ecommerce-offerings` | Plan the run for an e-commerce store: departments and categories, one area. | E-commerce website projects. | ordered-only |
+| `prep/local-offerings` | Plan the run for a local business: services, one area per office, geo areas and regions. | Local business website projects. | ordered-only |
+| `prep/national-offerings` | Plan the run for a national brand: services, solutions and industries, one area. | National brand website projects. | ordered-only |
+| `targeted/apply-change` | Merge one office's new entries into the existing `phrases.yaml`. | Route `targeted`; runs last. | ordered-only |
+| `targeted/select-office` | Plan a local run limited to one office in its own run folder. | Re-researching one office of a local project. | ordered-only |
 
 ## Dispatch and Local Planning
 

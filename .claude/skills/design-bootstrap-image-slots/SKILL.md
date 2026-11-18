@@ -62,10 +62,10 @@ routes:
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `targeted/regenerate-manifest-only` | Regenerate the image manifest, helper prompt, and page folder markers. | Page schema changed but design tokens and SVG references remain valid. | no | persona_path, page_schema_path, design_tokens_path, geography, output_path | image-manifest.json, helper-prompt.md, page .gitkeep files |
-| `targeted/regenerate-svg-only` | Regenerate logo, background, and OG-card template SVG files. | Design tokens changed and the slot plan stays unchanged. | no | persona_path, page_schema_path, design_tokens_path, geography, output_path | logo.svg, background.svg, og-card-template.svg |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `targeted/regenerate-manifest-only` | Regenerate the image manifest, helper prompt, and page folder markers. | Page schema changed but design tokens and SVG references remain valid. | no |
+| `targeted/regenerate-svg-only` | Regenerate logo, background, and OG-card template SVG files. | Design tokens changed and the slot plan stays unchanged. | no |
 
 When the resolved route carries no entries, use `handoff.objective` and resolved `handoff.inputs.*` to choose the whole-skill path or one advertised subroutine, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 

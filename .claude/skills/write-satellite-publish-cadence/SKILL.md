@@ -41,26 +41,26 @@ routes:
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `phases/per-network` | Judge every engine-processed site and assemble one proposal document. | Standard network invocation. | ordered-only | network id, proposal context, config, ledger | proposal document |
-| `phases/per-site` | Judge one site's five classes and its `output_mode` entry. | A site is classified `full` or `typed_empty`. | yes | classification, persona, site pages, citations, recency keys | one proposal site entry |
-| `phases/dry-run` | Produce the same proposal without the write. | Operator previews or tests a run. | ordered-only | assembled proposal | proposed JSON and summary |
-| `prep/load-network-config` | Read the control config and cadence defaults. | Before judging class counts. | ordered-only | config, defaults | resolved cadence config |
-| `prep/load-ledger` | Read `ledger_updated_at` and handed-off `drip_history` without mutation. | Before building the binding. | ordered-only | ledger | binding value, handed-off history |
-| `prep/load-proposal-context` | Run `scripts/proposal-context.ts` and take its output verbatim. | Every invocation, before mapping. | ordered-only | network id | binding fields, classifications, recency keys, citations, banned/sibling domains |
-| `prep/load-persona-state` | Load each site's persona id and schema version. | Every processed site. | yes | persona path | `persona_id`, `persona_schema_version`, hash |
-| `prep/load-site-pages` | Derive site pages from sitemap and weave manifest. | Full-output sites need page context. | yes | sitemap, weave manifest, page files | site pages |
-| `prep/load-drip-history` | Consume per-class recency keys. | Suggestions must avoid recent repeats. | yes | recency keys from the context | recency gates |
-| `mapping/suggest-new-article` | Judge new-article ideas with `dilutor_fit`. | Full-output sites. | yes | persona, site pages, citations | new-article ideas |
-| `mapping/suggest-refresh-without-rewrite` | Judge refresh angles for existing pages. | Full-output sites. | yes | pages, refresh recency | refresh ideas |
-| `mapping/suggest-internal-linking` | Judge within-site page-to-page links. | Full-output sites. | yes | pages, link recency | internal-link ideas |
-| `mapping/suggest-outbound-authority-linking` | Judge external authority links from citations. | Full-output sites. | yes | citation URLs, banned/sibling domains | outbound ideas |
-| `mapping/suggest-dilutor-refresh` | Judge dilutor swap candidates from citations. | Full-output sites. | yes | citation URLs, current dilutors | dilutor ideas |
-| `validation/preflight` | Refuse an open cycle, a missing binding value, or a missing input. | Every invocation. | ordered-only | ledger, proposal context | validated inputs |
-| `validation/post-suggest` | Self-check the assembled proposal before the write. | Before the atomic write. | ordered-only | proposal document, schema | validated proposal |
-| `finalize/atomic-write-proposal` | Atomically write `drip-proposal.json`. | Wet runs only. | ordered-only | proposal document, path | proposal file |
-| `analytics/summarize-run` | Print one fixed-field run summary line. | End of every invocation. | ordered-only | run summary | stdout summary |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `phases/per-network` | Judge every engine-processed site and assemble one proposal document. | Standard network invocation. | ordered-only |
+| `phases/per-site` | Judge one site's five classes and its `output_mode` entry. | A site is classified `full` or `typed_empty`. | yes |
+| `phases/dry-run` | Produce the same proposal without the write. | Operator previews or tests a run. | ordered-only |
+| `prep/load-network-config` | Read the control config and cadence defaults. | Before judging class counts. | ordered-only |
+| `prep/load-ledger` | Read `ledger_updated_at` and handed-off `drip_history` without mutation. | Before building the binding. | ordered-only |
+| `prep/load-proposal-context` | Run `scripts/proposal-context.ts` and take its output verbatim. | Every invocation, before mapping. | ordered-only |
+| `prep/load-persona-state` | Load each site's persona id and schema version. | Every processed site. | yes |
+| `prep/load-site-pages` | Derive site pages from sitemap and weave manifest. | Full-output sites need page context. | yes |
+| `prep/load-drip-history` | Consume per-class recency keys. | Suggestions must avoid recent repeats. | yes |
+| `mapping/suggest-new-article` | Judge new-article ideas with `dilutor_fit`. | Full-output sites. | yes |
+| `mapping/suggest-refresh-without-rewrite` | Judge refresh angles for existing pages. | Full-output sites. | yes |
+| `mapping/suggest-internal-linking` | Judge within-site page-to-page links. | Full-output sites. | yes |
+| `mapping/suggest-outbound-authority-linking` | Judge external authority links from citations. | Full-output sites. | yes |
+| `mapping/suggest-dilutor-refresh` | Judge dilutor swap candidates from citations. | Full-output sites. | yes |
+| `validation/preflight` | Refuse an open cycle, a missing binding value, or a missing input. | Every invocation. | ordered-only |
+| `validation/post-suggest` | Self-check the assembled proposal before the write. | Before the atomic write. | ordered-only |
+| `finalize/atomic-write-proposal` | Atomically write `drip-proposal.json`. | Wet runs only. | ordered-only |
+| `analytics/summarize-run` | Print one fixed-field run summary line. | End of every invocation. | ordered-only |
 
 When the resolved route carries no entries, load the handoff, resolve the requested network, run `phases/per-network`, and stop at the dry-run or wet-write boundary selected by the handoff inputs. A resolved route with entries executes exactly in order.
 

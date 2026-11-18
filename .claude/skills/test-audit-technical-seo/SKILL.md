@@ -359,27 +359,27 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `finalize/audit-merge` | Aggregate batch outputs into final metadata and schema deliverables. | Parallel planning batches need consolidation. | yes | batch outputs | meta mapping, schema recommendations |
-| `phases/whole-skill-crawl` | Run remote SEO Spider crawl and verify crawl artifacts. | `scope=crawl` or crawl objective without explicit targets. | no | target_url | crawl artifacts, log |
-| `phases/whole-skill-planning` | Generate SEO planning deliverables from the page plan and wireframes, then check them with `check-seo-plan.ts` at P5. | `scope=planning` or metadata/schema planning objective. | no | page_plan_path, wireframes_path, business_data_path | meta mapping, schema recommendations, log |
-| `phases/whole-skill-setup` | Run SEO Spider doctor-first setup and preflight readiness. | `scope=setup` or setup objective. | no | optional target_url | readiness log |
-| `phases/whole-skill-validation` | Run technical SEO validation and findings report generation. | validation/full/crawl-only/architecture-only/security-only objective. | no | target_url, pages, prior_meta_mapping | audit report, log |
-| `planning/ecommerce-meta-tag-generation` | Generate product-focused ecommerce title tags and meta descriptions. | Ecommerce scope or hybrid ecommerce addon planning. | yes | page_plan_path, wireframes_path, business_data_path | ecommerce metadata |
-| `planning/ecommerce-schema-recommendation` | Recommend Product, Offer, and ItemList JSON-LD. | Ecommerce scope or hybrid ecommerce addon planning. | yes | page_plan_path, wireframes_path, business_data_path | ecommerce schema recommendations |
-| `planning/meta-tag-generation` | Generate local title tags, meta descriptions and H1s from the page plan. | Local planning scope. | yes | page_plan_path, wireframes_path, business_data_path, business_name | local metadata |
-| `planning/national-meta-tag-generation` | Generate national meta tags without geo modifiers. | National planning scope. | yes | page_plan_path, wireframes_path, business_data_path, business_name | national metadata |
-| `planning/national-schema-recommendation` | Recommend Organization, Product, and Article schema for national brands. | National planning scope. | yes | page_plan_path, wireframes_path, business_data_path, business_type | national schema recommendations |
-| `planning/schema-recommendation` | Recommend local JSON-LD schema types per page type. | Local planning scope. | yes | page_plan_path, wireframes_path, business_data_path, business_schema_type | local schema recommendations |
-| `prep/compute-audit-batches` | Partition pages and template types into audit batches. | Unit execution needs batch assignments. | yes | pages, output paths | manifest, batch assignments |
-| `prep/redirect-inventory` | Build the canonical old-site URL set from a live crawl and/or supplied URL lists. | A selected redirect continuity extension needs the old-site URL set. | yes | existing_url_inventory_path, optional target_url, old_origin, url_lists_root, approved_redirect_map_path | existing-url-inventory.json |
-| `validation/content-cluster-validation` | Verify pillar-spoke link integrity. | National validation includes content clusters. | yes | target_url or project path | cluster findings |
-| `validation/crawling-analysis` | Analyze robots.txt, sitemap, canonicals, and indexation. | Crawlability and indexation validation is needed. | yes | target_url or project path | crawlability findings |
-| `validation/ecommerce-seo-validation` | Validate product schema, canonical variants, pagination, and faceted navigation. | Ecommerce validation is in scope. | yes | target_url or project path | ecommerce SEO findings |
-| `validation/security-audit` | Check HTTPS, security headers, status codes, redirects, and the effective CSP policy of the build identity. | Security or technical validation is in scope. | yes | target_url or project path, optional dist_root | security findings |
-| `validation/spider-findings-ingest` | Normalize Screaming Frog crawl exports into factual per-URL findings. | Spider exports need ingestion before triage. | yes | crawl export files | normalized findings |
-| `validation/spider-findings-triage` | Turn normalized spider findings into a remediation plan. | Spider findings need prioritization. | yes | normalized findings | remediation plan |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `finalize/audit-merge` | Aggregate batch outputs into final metadata and schema deliverables. | Parallel planning batches need consolidation. | yes |
+| `phases/whole-skill-crawl` | Run remote SEO Spider crawl and verify crawl artifacts. | `scope=crawl` or crawl objective without explicit targets. | no |
+| `phases/whole-skill-planning` | Generate SEO planning deliverables from the page plan and wireframes, then check them with `check-seo-plan.ts` at P5. | `scope=planning` or metadata/schema planning objective. | no |
+| `phases/whole-skill-setup` | Run SEO Spider doctor-first setup and preflight readiness. | `scope=setup` or setup objective. | no |
+| `phases/whole-skill-validation` | Run technical SEO validation and findings report generation. | validation/full/crawl-only/architecture-only/security-only objective. | no |
+| `planning/ecommerce-meta-tag-generation` | Generate product-focused ecommerce title tags and meta descriptions. | Ecommerce scope or hybrid ecommerce addon planning. | yes |
+| `planning/ecommerce-schema-recommendation` | Recommend Product, Offer, and ItemList JSON-LD. | Ecommerce scope or hybrid ecommerce addon planning. | yes |
+| `planning/meta-tag-generation` | Generate local title tags, meta descriptions and H1s from the page plan. | Local planning scope. | yes |
+| `planning/national-meta-tag-generation` | Generate national meta tags without geo modifiers. | National planning scope. | yes |
+| `planning/national-schema-recommendation` | Recommend Organization, Product, and Article schema for national brands. | National planning scope. | yes |
+| `planning/schema-recommendation` | Recommend local JSON-LD schema types per page type. | Local planning scope. | yes |
+| `prep/compute-audit-batches` | Partition pages and template types into audit batches. | Unit execution needs batch assignments. | yes |
+| `prep/redirect-inventory` | Build the canonical old-site URL set from a live crawl and/or supplied URL lists. | A selected redirect continuity extension needs the old-site URL set. | yes |
+| `validation/content-cluster-validation` | Verify pillar-spoke link integrity. | National validation includes content clusters. | yes |
+| `validation/crawling-analysis` | Analyze robots.txt, sitemap, canonicals, and indexation. | Crawlability and indexation validation is needed. | yes |
+| `validation/ecommerce-seo-validation` | Validate product schema, canonical variants, pagination, and faceted navigation. | Ecommerce validation is in scope. | yes |
+| `validation/security-audit` | Check HTTPS, security headers, status codes, redirects, and the effective CSP policy of the build identity. | Security or technical validation is in scope. | yes |
+| `validation/spider-findings-ingest` | Normalize Screaming Frog crawl exports into factual per-URL findings. | Spider exports need ingestion before triage. | yes |
+| `validation/spider-findings-triage` | Turn normalized spider findings into a remediation plan. | Spider findings need prioritization. | yes |
 
 ## Dispatch and Local Planning
 

@@ -54,27 +54,27 @@ inputs:
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|----|---------|----------|-----------|------------|-------------|
-| `phases/network-comparison` | Run network-level comparison after per-site payloads exist. | The handoff mode is network-comparison. | ordered-only | payload_paths, network_config_path, network_root | network-comparison.json, network-deploy-readiness.json |
-| `phases/per-site` | Run the per-site Quality Gate batch. | The handoff mode is per-site. | ordered-only | site_root, network_config_path | audit-report.md, deploy-readiness.json, per-site-comparison-payload.json |
-| `phases/rendered-review-prep` | Capture affected sites' dists and open rendered-review batches. | The handoff mode is rendered-review-prep. | ordered-only | network_id | capture manifests, review-manifest.yaml, handoffs |
-| `phases/rendered-review-verify` | Rendered-review gate: comparison rerun, review freshness, variety coverage, envelope merge, pre-gate STATUS. | The handoff mode is rendered-review-verify. | ordered-only | gate_handoff_path | repairs.json envelope (non-empty for named/blocked pairs or design findings), STATUS.html, 08-review/variety-findings.json, design-review-request.json, homepage-design-blocked.json, manifest.json acceptance |
-| `validation/check-cross-site-content-overlap-deferred` | Emit per-site content shingles for later pairwise comparison. | Per-site mode reaches the content payload step. | yes | dist, persona | per-site-comparison-payload.json |
-| `validation/check-dilutor-liveness` | Validate dilutor URLs are live. | Per-site mode checks authority dilutors. | yes | dilutors.json | check evidence |
-| `validation/check-dom-uniqueness-deferred` | Emit structural digests for later network comparison. | Per-site mode reaches the DOM payload step. | yes | dist, build-record.json | per-site-comparison-payload.json |
-| `validation/check-generator-metadata` | Confirm generator metadata is absent. | Per-site mode checks built HTML. | yes | dist, build-record.json | check evidence |
-| `validation/check-image-slots-and-exif` | Verify image slots and EXIF/XMP/IPTC stripping. | Per-site mode checks image outputs. | yes | photos.json, dist | check evidence |
-| `validation/check-lighthouse` | Verify page-kind Lighthouse sample against floors. | Per-site mode checks performance floors. | yes | dist | check evidence |
-| `validation/check-link-payload` | Compare planned client links against rendered per-route counts and the planned URL; an excluding rank route keeps the client out of its list and the anchor in a body paragraph outside the list, header, navigation and footer. | Per-site mode checks link payload. | yes | link-plan.json, sitemap.json, dist | check evidence |
-| `validation/check-reachability` | Verify every indexable sitemap route is reachable by same-origin rendered anchors from the homepage. | Per-site mode walks rendered links. | yes | sitemap.json, dist, build-record.json | check evidence |
-| `validation/check-rendered-contrast` | Verify semantic carriers on every page and sampled rendered text against WCAG AA in every declared scheme. | Per-site mode checks generated visual contrast. | yes | tokens.yaml, dist | check evidence |
-| `validation/check-schema-validity` | Verify JSON-LD parse and persona/site-type consistency. | Per-site mode checks structured data. | yes | dist, persona.json | check evidence |
-| `validation/check-sitemap-and-robots` | Verify sitemap and robots outputs. | Per-site mode checks SEO publication files. | yes | dist, network config | check evidence |
-| `validation/network-design-system-uniqueness` | Verify every site uses a distinct design system slug. | Network-comparison mode checks design uniqueness. | yes | per-site payloads | network-comparison.json |
-| `validation/network-dom-structural-pairwise` | Compare DOM structural digest similarity. | Network-comparison mode checks DOM uniqueness. | yes | per-site payloads | network-comparison.json |
-| `validation/network-content-overlap-pairwise` | Compare page-content shingle overlap. | Network-comparison mode checks content uniqueness. | yes | per-site payloads | network-comparison.json |
-| `validation/network-url-slug-jaccard` | Compare URL slug set overlap. | Network-comparison mode checks slug overlap. | yes | per-site payloads | network-comparison.json |
+| id | purpose | use when | multi-fit |
+|----|---------|----------|-----------|
+| `phases/network-comparison` | Run network-level comparison after per-site payloads exist. | The handoff mode is network-comparison. | ordered-only |
+| `phases/per-site` | Run the per-site Quality Gate batch. | The handoff mode is per-site. | ordered-only |
+| `phases/rendered-review-prep` | Capture affected sites' dists and open rendered-review batches. | The handoff mode is rendered-review-prep. | ordered-only |
+| `phases/rendered-review-verify` | Rendered-review gate: comparison rerun, review freshness, variety coverage, envelope merge, pre-gate STATUS. | The handoff mode is rendered-review-verify. | ordered-only |
+| `validation/check-cross-site-content-overlap-deferred` | Emit per-site content shingles for later pairwise comparison. | Per-site mode reaches the content payload step. | yes |
+| `validation/check-dilutor-liveness` | Validate dilutor URLs are live. | Per-site mode checks authority dilutors. | yes |
+| `validation/check-dom-uniqueness-deferred` | Emit structural digests for later network comparison. | Per-site mode reaches the DOM payload step. | yes |
+| `validation/check-generator-metadata` | Confirm generator metadata is absent. | Per-site mode checks built HTML. | yes |
+| `validation/check-image-slots-and-exif` | Verify image slots and EXIF/XMP/IPTC stripping. | Per-site mode checks image outputs. | yes |
+| `validation/check-lighthouse` | Verify page-kind Lighthouse sample against floors. | Per-site mode checks performance floors. | yes |
+| `validation/check-link-payload` | Compare planned client links against rendered per-route counts and the planned URL; an excluding rank route keeps the client out of its list and the anchor in a body paragraph outside the list, header, navigation and footer. | Per-site mode checks link payload. | yes |
+| `validation/check-reachability` | Verify every indexable sitemap route is reachable by same-origin rendered anchors from the homepage. | Per-site mode walks rendered links. | yes |
+| `validation/check-rendered-contrast` | Verify semantic carriers on every page and sampled rendered text against WCAG AA in every declared scheme. | Per-site mode checks generated visual contrast. | yes |
+| `validation/check-schema-validity` | Verify JSON-LD parse and persona/site-type consistency. | Per-site mode checks structured data. | yes |
+| `validation/check-sitemap-and-robots` | Verify sitemap and robots outputs. | Per-site mode checks SEO publication files. | yes |
+| `validation/network-design-system-uniqueness` | Verify every site uses a distinct design system slug. | Network-comparison mode checks design uniqueness. | yes |
+| `validation/network-dom-structural-pairwise` | Compare DOM structural digest similarity. | Network-comparison mode checks DOM uniqueness. | yes |
+| `validation/network-content-overlap-pairwise` | Compare page-content shingle overlap. | Network-comparison mode checks content uniqueness. | yes |
+| `validation/network-url-slug-jaccard` | Compare URL slug set overlap. | Network-comparison mode checks slug overlap. | yes |
 
 When the resolved route carries no entries, use `handoff.objective`, `handoff.inputs.mode`, and resolved input paths to choose `phases/per-site`, `phases/network-comparison`, or the ordered set needed for that mode. Halt with `NEEDS_CLARIFICATION` when the request cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 

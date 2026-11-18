@@ -53,16 +53,16 @@ Protect every EmDash site the agency runs. Each account keeps one locked R2 back
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `phases/setup` | Create the backup bucket, lock and expire `sites/`, and prove the lock with a refused delete read back. | A backup bucket does not exist yet, once per bucket. | no | repo_root, workspace | setup_record_path |
-| `phases/backup` | Back up every fleet site to its account bucket and write one heartbeat per account. | The daily timer fires or the operator backs up by hand. | no | fleet_path | backup_exit_code |
-| `phases/restore-drill` | Restore one backup into throwaway resources, prove it serves, and delete everything with read-back proof. | The operator proves a backup restores. | no | workspace, run_id | restore_drill_evidence_path |
-| `phases/register` | Add the site to the fleet file and prove one backup for it. | The account bucket exists and a site joins the fleet. | no | workspace, EMDASH_FLEET_FILE | fleet_file, backup_run_record |
-| `phases/schedule-install` | Install and prove the daily backup and hourly health systemd user timers. | The fleet file exists and the operator schedules the fleet runs. | no | fleet_path | schedule_installed |
-| `phases/health` | Run the hourly health checks on every fleet site and write one health heartbeat per account. | The hourly health timer fires or the operator checks by hand. | no | fleet_path | health_exit_code |
-| `phases/watch-install` | Deploy the emdash-fleet-watch Worker and prove it runs on its cron. | The account has no watch Worker yet; once per account. | no | workspace | watch_installed |
-| `phases/alert-test` | Queue a test alert and prove the watch Worker delivers it. | Alert delivery must be proven before handoff, after watch-install. | no | workspace | alert_test_passed |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `phases/setup` | Create the backup bucket, lock and expire `sites/`, and prove the lock with a refused delete read back. | A backup bucket does not exist yet, once per bucket. | no |
+| `phases/backup` | Back up every fleet site to its account bucket and write one heartbeat per account. | The daily timer fires or the operator backs up by hand. | no |
+| `phases/restore-drill` | Restore one backup into throwaway resources, prove it serves, and delete everything with read-back proof. | The operator proves a backup restores. | no |
+| `phases/register` | Add the site to the fleet file and prove one backup for it. | The account bucket exists and a site joins the fleet. | no |
+| `phases/schedule-install` | Install and prove the daily backup and hourly health systemd user timers. | The fleet file exists and the operator schedules the fleet runs. | no |
+| `phases/health` | Run the hourly health checks on every fleet site and write one health heartbeat per account. | The hourly health timer fires or the operator checks by hand. | no |
+| `phases/watch-install` | Deploy the emdash-fleet-watch Worker and prove it runs on its cron. | The account has no watch Worker yet; once per account. | no |
+| `phases/alert-test` | Queue a test alert and prove the watch Worker delivers it. | Alert delivery must be proven before handoff, after watch-install. | no |
 
 When the resolved route carries no entries, run `phases/backup`.
 

@@ -144,17 +144,17 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `analysis/gap-analysis` | Cross-references section inventory, content shapes, and navigation needs into a prioritized build table. | Component build needs coverage decisions. | yes | section_inventory, content_only_sections, pages | gap table |
-| `analysis/section-extraction` | Parses the chosen variant HTML into reusable section inventory. | Variant sections need extraction. | yes | chosen_variant_path | section inventory |
-| `analysis/shape-merge` | Deduplicates content shapes across pages and merges them with variant sections. | Content-derived components need consolidation. | yes | content_path, pages | merged shape inventory |
-| `build/component-construction` | Builds `_component-library.html`, `_component-map.json`, carried `_variant-code/`, `_motion-record.json`, and component notes from the gap table. | Gap analysis is complete and deliverables should be written. | yes | gap_table, chosen_variant_path, design_system_path | component library, map, notes, `_variant-code/`, `_motion-record.json` |
-| `phases/whole-skill-default` | Executes the full component extraction sequence for omitted-target Direct Mode. | Full design component library extraction or omitted-target whole-skill default path. | yes | output_path, chosen_variant_path, design_system_path, content_path | component library, map, notes, execution log |
-| `prep/content-shape-extraction` | Extracts semantic content shapes from writer pages. | Page content needs component shape analysis. | yes | content_path, pages | content shape inventory |
-| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing component-library artifact edits. | A bounded component library, component map, or component notes change is requested. | yes | component_library_path | affected_files |
-| `validation/markdown-field-coverage` | Validates that writer-prose-rendering components declare `markdownFields` and structural containers omit empty declarations. | Component map markdown typing needs validation before dev-build-astro consumes it. | yes | component_map_path, component_library_path | validation notes |
-| `validation/visual-validation` | Validates `_component-library.html` in a browser and checks Tailwind gates. | Component library visual QA is required. | yes | component_library_path | validation notes |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `analysis/gap-analysis` | Cross-references section inventory, content shapes, and navigation needs into a prioritized build table. | Component build needs coverage decisions. | yes |
+| `analysis/section-extraction` | Parses the chosen variant HTML into reusable section inventory. | Variant sections need extraction. | yes |
+| `analysis/shape-merge` | Deduplicates content shapes across pages and merges them with variant sections. | Content-derived components need consolidation. | yes |
+| `build/component-construction` | Builds `_component-library.html`, `_component-map.json`, carried `_variant-code/`, `_motion-record.json`, and component notes from the gap table. | Gap analysis is complete and deliverables should be written. | yes |
+| `phases/whole-skill-default` | Executes the full component extraction sequence for omitted-target Direct Mode. | Full design component library extraction or omitted-target whole-skill default path. | yes |
+| `prep/content-shape-extraction` | Extracts semantic content shapes from writer pages. | Page content needs component shape analysis. | yes |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing component-library artifact edits. | A bounded component library, component map, or component notes change is requested. | yes |
+| `validation/markdown-field-coverage` | Validates that writer-prose-rendering components declare `markdownFields` and structural containers omit empty declarations. | Component map markdown typing needs validation before dev-build-astro consumes it. | yes |
+| `validation/visual-validation` | Validates `_component-library.html` in a browser and checks Tailwind gates. | Component library visual QA is required. | yes |
 
 ## Dispatch and Local Planning
 

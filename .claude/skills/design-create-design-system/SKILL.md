@@ -176,13 +176,13 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `finalize/brand-tokens` | Write the final design-system deliverables into the canonical brand-tokens directory so the orchestrator ca... | Invoke as the Step 5 finalize surface when the orchestrator wants an explicit subroutine-owned contract for... | yes | output_path, deliverable_dir | Returns the canonical deliverable directory written to disk. |
-| `finalize/satellite-tokens` | Write the final design-system deliverables into the satellite site's `05-design-system/` directory. | Invoke as the finalize surface for the `per-site-design-system` phase. | yes | output_path, deliverable_dir | Returns the satellite design-system directory written to disk. |
-| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing design-system token edits. | A bounded token or design-system documentation change is requested without rerunning the brand identity process. | yes | design_system_path | affected_files |
-| `tokens/color-system` | Define complete color palette with surfaces, typography, brand, and semantic colors. Verify WCAG AA contras... | Invoke during Step 3 of design-create-design-system. | yes | brand_colors, theme_mode | Returns complete color token structure for both tokens.yaml and design-system.md. |
-| `tokens/typography-scale` | Record client-supplied fonts as delivery facts, from any source. | Invoke during Step 4 of design-create-design-system. | yes | see subroutine file | Returns typography token structure: font_family roles plus client_fonts entries. |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `finalize/brand-tokens` | Write the final design-system deliverables into the canonical brand-tokens directory so the orchestrator ca... | Invoke as the Step 5 finalize surface when the orchestrator wants an explicit subroutine-owned contract for... | yes |
+| `finalize/satellite-tokens` | Write the final design-system deliverables into the satellite site's `05-design-system/` directory. | Invoke as the finalize surface for the `per-site-design-system` phase. | yes |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing design-system token edits. | A bounded token or design-system documentation change is requested without rerunning the brand identity process. | yes |
+| `tokens/color-system` | Define complete color palette with surfaces, typography, brand, and semantic colors. Verify WCAG AA contras... | Invoke during Step 3 of design-create-design-system. | yes |
+| `tokens/typography-scale` | Record client-supplied fonts as delivery facts, from any source. | Invoke during Step 4 of design-create-design-system. | yes |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 

@@ -54,11 +54,11 @@ For the orchestrator driving the `network-homepage-design` phase. The network ro
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `units/network-plan` | Write the network homepage directions file, one industry-derived direction plus per-kind arrangement per site. | Prep emitted the network-plan handoff (directions absent or invalid). | no | directions_path, network_config_path | 00-network/homepage-directions.json |
-| `units/site-design` | Write one site's design package from industry, direction and per-kind ideas. | A create or operator-redesign unit was emitted for the site. | no | spec_path, directions_path | 05-design-system/site-design/ |
-| `repairs/site-design-repair` | Repair the saved package against binding-repair or reviewer reasons. | The spec carries a repair object. | no | spec_path | updated 05-design-system/site-design/, revision+1, repairs_used 1 |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `units/network-plan` | Write the network homepage directions file, one industry-derived direction plus per-kind arrangement per site. | Prep emitted the network-plan handoff (directions absent or invalid). | no |
+| `units/site-design` | Write one site's design package from industry, direction and per-kind ideas. | A create or operator-redesign unit was emitted for the site. | no |
+| `repairs/site-design-repair` | Repair the saved package against binding-repair or reviewer reasons. | The spec carries a repair object. | no |
 
 ## Work
 

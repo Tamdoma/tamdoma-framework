@@ -40,15 +40,15 @@ routes:
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|----|---------|----------|-----------|------------|-------------|
-| `phases/draft-changelog` | Run the full verified changelog pipeline and write the markdown deliverable. | The operator wants a client changelog artifact created. | ordered-only | workspace_root, narrative, proof_source | deliverable path, log |
-| `phases/dry-run` | Run the full pipeline without writing. | Tests, previews, or review need the rendered markdown only. | ordered-only | workspace_root, narrative, proof_source | rendered markdown |
-| `prep/gather-change-proof` | Observe or validate the changed-file proof set. | Claims need file-backed evidence before render. | ordered-only | proof_source | changed file list |
-| `mapping/render-changelog` | Convert sourced narrative claims into grouped client-facing changelog markdown. | Proof exists and changelog body must be produced. | ordered-only | change_narrative, changed files | claim map, body markdown |
-| `validation/preflight` | Validate handoff schema and narrative-lane inputs. | Every invocation before proof or render. | ordered-only | handoff | preflight evidence |
-| `validation/post-render` | Enforce claim sourcing and link structure. | Changelog claims and body have been rendered. | ordered-only | claim map, body markdown | validation result |
-| `finalize/atomic-write` | Atomically write the verified markdown deliverable. | Draft mode passed every validation gate. | ordered-only | rendered document | write result |
+| id | purpose | use when | multi-fit |
+|----|---------|----------|-----------|
+| `phases/draft-changelog` | Run the full verified changelog pipeline and write the markdown deliverable. | The operator wants a client changelog artifact created. | ordered-only |
+| `phases/dry-run` | Run the full pipeline without writing. | Tests, previews, or review need the rendered markdown only. | ordered-only |
+| `prep/gather-change-proof` | Observe or validate the changed-file proof set. | Claims need file-backed evidence before render. | ordered-only |
+| `mapping/render-changelog` | Convert sourced narrative claims into grouped client-facing changelog markdown. | Proof exists and changelog body must be produced. | ordered-only |
+| `validation/preflight` | Validate handoff schema and narrative-lane inputs. | Every invocation before proof or render. | ordered-only |
+| `validation/post-render` | Enforce claim sourcing and link structure. | Changelog claims and body have been rendered. | ordered-only |
+| `finalize/atomic-write` | Atomically write the verified markdown deliverable. | Draft mode passed every validation gate. | ordered-only |
 
 When the resolved route carries no entries, use `handoff.inputs.mode` or the operator objective to select `phases/draft-changelog` or `phases/dry-run`. A resolved route with entries executes exact targets in order. Never use `Agent` from inside this leaf skill.
 

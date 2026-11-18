@@ -275,14 +275,14 @@ Produce QA report at: `/.spec/workspaces/[workspace]/deliverables/testing/qa-rep
 
 ## Subroutines
 
-| id | purpose | use when | multi-fit | key inputs | key outputs |
-|---|---|---|---|---|---|
-| `checks/category-rules` | Load and apply category-specific validation rules from rule pack. | Invoke during Phase 4 of test-audit-deliverable. | yes | category, target_skill, deliverable_content | Returns category rule findings. |
-| `checks/quality-criteria` | Compare deliverable against skill's Quality Criteria section. | Invoke during Phase 3 of test-audit-deliverable. | yes | deliverable_content, quality_criteria | Returns quality criteria findings and score. |
-| `checks/universal` | Run universal checks that apply to all deliverables regardless of category. | Invoke during Phase 2 of test-audit-deliverable. | yes | deliverable_paths, skill_output_spec | Returns universal check findings with severity. |
-| `finalize/check-merge` | Aggregates findings from all three check category batch agents into a unified QA report. Handles cross-category severity escalation and produces the final structured output. |  | yes | manifest_path, output_path, target_skill, deliverable_paths, qa_report |  |
-| `prep/compute-check-batches` | Partitions the three independent check phases (universal, quality-criteria, category-rules) into batches for concurrent execution. |  | yes | target_skill, deliverable_paths, category, scope, batch_assignments |  |
-| `reporting/qa-report` | Generate structured QA report with findings, verdict, and handoff notes. | Invoke during Phase 6 of test-audit-deliverable. | yes | universal_findings, quality_findings, category_findings, principle_findings | Returns complete QA report as markdown. |
+| id | purpose | use when | multi-fit |
+|---|---|---|---|
+| `checks/category-rules` | Load and apply category-specific validation rules from rule pack. | Invoke during Phase 4 of test-audit-deliverable. | yes |
+| `checks/quality-criteria` | Compare deliverable against skill's Quality Criteria section. | Invoke during Phase 3 of test-audit-deliverable. | yes |
+| `checks/universal` | Run universal checks that apply to all deliverables regardless of category. | Invoke during Phase 2 of test-audit-deliverable. | yes |
+| `finalize/check-merge` | Aggregates findings from all three check category batch agents into a unified QA report. Handles cross-category severity escalation and produces the final structured output. |  | yes |
+| `prep/compute-check-batches` | Partitions the three independent check phases (universal, quality-criteria, category-rules) into batches for concurrent execution. |  | yes |
+| `reporting/qa-report` | Generate structured QA report with findings, verdict, and handoff notes. | Invoke during Phase 6 of test-audit-deliverable. | yes |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
