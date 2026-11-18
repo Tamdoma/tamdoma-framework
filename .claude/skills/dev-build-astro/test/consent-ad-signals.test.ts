@@ -23,7 +23,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, readdirSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { mintBrowserRuntime, removeBrowserRuntime } from "../../_shared/libraries/browser-owner/index.mjs";
@@ -97,15 +97,17 @@ function fixtureFiles(dir: string): string[] {
 interface GateRun {
   exitCode: number | null;
   stderr: string;
-  report: { verdict?: string; gate?: string } | null;
+  report: { verdict?: string; gate?: string; reason?: string } | null;
 }
 
-function runGate(fixture: string): GateRun {
+function runGate(fixture: string, rewritePage: (html: string) => string = (html: string): string => html): GateRun {
   const src = path.join(FIXTURE_ROOT, fixture);
   const scratch = mkdtempSync(path.join(os.tmpdir(), `cas-${fixture}-`));
   scratchRoots.push(scratch);
   const projectDir = path.join(scratch, fixture);
   cpSync(src, projectDir, { recursive: true });
+  const pagePath: string = path.join(projectDir, "dist", "index.html");
+  writeFileSync(pagePath, rewritePage(readFileSync(pagePath, "utf8")));
   const proc = spawnSync(
     process.execPath,
     [
@@ -120,7 +122,7 @@ function runGate(fixture: string): GateRun {
   );
   const reportPath = path.join(projectDir, REPORT_NAME);
   const report = existsSync(reportPath)
-    ? (JSON.parse(readFileSync(reportPath, "utf8")) as { verdict?: string; gate?: string })
+    ? (JSON.parse(readFileSync(reportPath, "utf8")) as { verdict?: string; gate?: string; reason?: string })
     : null;
   return { exitCode: proc.status, stderr: proc.stderr ?? "", report };
 }
@@ -135,6 +137,21 @@ describe("consent-ad-signals", () => {
       }
     }
   });
+
+  for (const fixture of ["adsoff-pass", "accept-pass"]) {
+    test(`${fixture}: accept must queue an update`, () => {
+      const run: GateRun = runGate(fixture, (html: string): string => {
+        const script: string = html.slice(html.indexOf("<script>"), html.indexOf("</script>") + "</script>".length);
+        const page: string = html.replace(script, "").replace("</body>", script + "\n</body>");
+        return fixture === "adsoff-pass"
+          ? page.replace("gtag('consent', 'update', {", "gtag('consent', 'default', {")
+          : page.replace("    apply(signals(OFFERED));", "    gtag('consent', 'default', signals(OFFERED)); load();");
+      });
+      expect(run.exitCode, run.stderr).toBe(1);
+      expect(run.report?.verdict).toBe("fail");
+      expect(run.report?.reason).toBe("SCRIPT_EXECUTION_CONSENT_CASE_FAIL: accept");
+    }, SLOW);
+  }
 
   for (const gateCase of CASES) {
     test(`${gateCase.fixture}: ${gateCase.verdict}`, () => {
