@@ -136,6 +136,99 @@ test('criterion 3: an argv with no case fails recording-missing naming argv, sce
   expect(err!.message).toContain('wrangler-4.54.0');
 });
 
+// Scratch fixture for the declared-argv-refusal leaf: one drifted declaration
+// whose declared argv pattern cannot match its own recording, beside one
+// undrifted case that must keep replaying.
+type ScratchCase = { name: string; declared: string[]; recorded: string[] };
+
+const writeScratchPair = (cases: ScratchCase[]): { tmp: string; pinFile: string } => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'replay-decl-'));
+  const recordingsRoot = path.join(tmp, 'data', 'recordings', 'wrangler-1.0.0');
+  fs.mkdirSync(recordingsRoot, { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'data', 'wrangler-version.txt'), '1.0.0\n');
+  fs.writeFileSync(
+    path.join(recordingsRoot, 'cases.json'),
+    JSON.stringify({
+      tool: 'wrangler',
+      version: '1.0.0',
+      pin_file: 'data/wrangler-version.txt',
+      cases: cases.map((c) => ({ name: c.name, argv: c.declared })),
+    }),
+  );
+  for (const c of cases) {
+    const dir = path.join(recordingsRoot, c.name);
+    fs.mkdirSync(dir);
+    fs.writeFileSync(
+      path.join(dir, 'case.json'),
+      JSON.stringify({
+        case: c.name,
+        tool: 'wrangler',
+        version: '1.0.0',
+        pin_file: 'data/wrangler-version.txt',
+        argv: c.recorded,
+        scenario: 'scratch',
+        exit_code: 0,
+        files_written: [],
+      }),
+    );
+    fs.writeFileSync(path.join(dir, 'stdout.txt'), `${c.name} stdout\n`);
+    fs.writeFileSync(path.join(dir, 'stderr.txt'), '');
+  }
+  return { tmp, pinFile: path.join(tmp, 'data', 'wrangler-version.txt') };
+};
+
+test('declaration drift: replay refuses a case whose declared argv does not match its recording', () => {
+  const declared = ['whoami', '--json', '{extra}'];
+  const recorded = ['whoami', '--json'];
+  const { tmp, pinFile } = writeScratchPair([
+    { name: 'drifted', declared, recorded },
+    { name: 'good', declared: ['deploy', '--config', '{config}'], recorded: ['deploy', '--config', 'wrangler.toml'] },
+  ]);
+  const argv = [...recorded, 'phantom'];
+
+  const refusalError = (call: () => unknown): Error => {
+    let error: Error | null = null;
+    try {
+      call();
+    } catch (caught) {
+      error = caught as Error;
+    }
+    expect(error).not.toBeNull();
+    return error as Error;
+  };
+
+  const expectRefusal = (error: Error): void => {
+    expect(error.message).toContain('recording-declaration-mismatch');
+    expect(error.message).toContain('drifted');
+    expect(error.message).toContain(JSON.stringify(declared));
+    expect(error.message).toContain(JSON.stringify(recorded));
+    expect(error.message).not.toContain('ambiguous');
+  };
+
+  // Named selection refuses even when the input argv matches the drifted
+  // declaration: the never-recorded call must not replay as success.
+  expectRefusal(refusalError(() => replayRecording({ pinFile, argv, case: 'drifted', repoRoot: tmp })));
+
+  // Inferred selection reaches the same refusal: only the drifted declared
+  // pattern matches this argv.
+  expectRefusal(refusalError(() => replayRecording({ pinFile, argv, repoRoot: tmp })));
+
+  // The recorded argv selects the same drifted case and gets the named
+  // refusal, not a bare recording-missing.
+  expectRefusal(refusalError(() => replayRecording({ pinFile, argv: recorded, repoRoot: tmp })));
+
+  // The undrifted case in the same cases.json still replays: drift on a
+  // non-selected case never blocks an unrelated call. Its {config} slot
+  // matches the recorded literal (broadened-literal limit).
+  const ok = replayRecording({
+    pinFile,
+    argv: ['deploy', '--config', 'anything.toml'],
+    case: 'good',
+    repoRoot: tmp,
+  });
+  expect(ok.stdout).toBe('good stdout\n');
+});
+
 test('criterion 3: a pin whose version has no matching recordings fails recording-pin-stale naming both versions', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'replay-stale-'));
   const src = path.join(REPO, '.claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/standard');
