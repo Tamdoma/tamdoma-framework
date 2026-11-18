@@ -6,6 +6,8 @@ import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontm
 import { readExtensionRegistry } from '../infrastructure/extension-registry';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import { composeEffectivePhases } from '../infrastructure/phase-actor';
+import type { BlueprintExtensionPoint, ParsedPhase } from '../infrastructure/phase-actor';
+import type { Frontmatter } from '../types';
 
 function read(relativePath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relativePath), 'utf8');
@@ -80,34 +82,44 @@ const EMDASH_BLUEPRINTS = [
   { label: 'landing-pages/advertising-landing-page', file: '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md', attach: 'analytics-apply-execute' },
 ];
 
-function readBlueprintPhases(relativePath) {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function readBlueprintPhases(relativePath: string): { fm: Frontmatter; names: string[]; points: unknown[]; phases: unknown[] } {
   const fm = extractFrontmatter(read(relativePath));
   if (!fm || isFrontmatterError(fm)) {
     throw new Error('blueprint frontmatter does not parse: ' + relativePath);
   }
   const phases = Array.isArray(fm.phases) ? fm.phases : [];
-  const names = phases.filter((p) => p && typeof p === 'object' && typeof p.name === 'string').map((p) => p.name);
+  const names = phases.filter((p: unknown): p is { name: string } => isRecord(p) && typeof p.name === 'string').map((p) => p.name);
   const points = Array.isArray(fm.extension_points) ? fm.extension_points : [];
   return { fm, names, points, phases };
 }
 
-function toBaseline(phases) {
-  return phases.filter((p) => p && typeof p === 'object' && typeof p.name === 'string' && typeof p.skill === 'string').map((p) => ({
-    name: p.name,
-    skill: p.skill,
-    checkpoint: p.checkpoint === true,
-    actor: null,
-    scope: null,
-    parallelizable: false,
-    parallel_with: null,
-  }));
+function toBaseline(phases: unknown[]): ParsedPhase[] {
+  return phases.flatMap((p: unknown): ParsedPhase[] => {
+    if (!isRecord(p) || typeof p.name !== 'string' || typeof p.skill !== 'string') return [];
+    return [{
+      name: p.name,
+      skill: p.skill,
+      checkpoint: p.checkpoint === true,
+      actor: null,
+      scope: null,
+      parallelizable: false,
+      parallel_with: null,
+    }];
+  });
 }
 
-function toPoints(points) {
-  return points.filter((pt) => pt && typeof pt === 'object' && typeof pt.after_phase === 'string' && Array.isArray(pt.extension_ids)).map((pt) => ({
-    afterPhase: pt.after_phase,
-    extensionIds: pt.extension_ids.filter((id) => typeof id === 'string'),
-  }));
+function toPoints(points: unknown[]): BlueprintExtensionPoint[] {
+  return points.flatMap((pt: unknown): BlueprintExtensionPoint[] => {
+    if (!isRecord(pt) || typeof pt.after_phase !== 'string' || !Array.isArray(pt.extension_ids)) return [];
+    return [{
+      afterPhase: pt.after_phase,
+      extensionIds: pt.extension_ids.filter((id: unknown): id is string => typeof id === 'string'),
+    }];
+  });
 }
 
 for (const bp of EMDASH_BLUEPRINTS) {
@@ -118,17 +130,19 @@ for (const bp of EMDASH_BLUEPRINTS) {
     expect(attachIndex >= 0, 'attach phase missing in ' + bp.label).toBe(true);
     expect(goLiveIndex >= 0, 'deployment-go-live missing in ' + bp.label).toBe(true);
     expect(attachIndex < goLiveIndex, 'attach must be before deployment-go-live in ' + bp.label).toBe(true);
-    const offered = points.some((pt) => pt && typeof pt === 'object' && pt.after_phase === bp.attach && Array.isArray(pt.extension_ids) && pt.extension_ids.includes(EMDASH_ID));
+    const offered = points.some((pt: unknown) => isRecord(pt) && pt.after_phase === bp.attach && Array.isArray(pt.extension_ids) && pt.extension_ids.includes(EMDASH_ID));
     expect(offered, EMDASH_ID + ' must be offered after ' + bp.attach + ' in ' + bp.label).toBe(true);
     const registry = readExtensionRegistry(process.cwd());
     const ext = registry.extensions.find((e) => e.id === EMDASH_ID);
     expect(ext !== undefined, EMDASH_ID + ' must be registered').toBe(true);
+    if (ext === undefined) return;
     const manifestNames = ext.manifest.phases.map((p) => p.name);
     expect(JSON.stringify(manifestNames) === JSON.stringify(D1_ORDER), 'D1 order mismatch: ' + JSON.stringify(manifestNames)).toBe(true);
     const baseline = toBaseline(phases);
     const extPoints = toPoints(points);
     const result = composeEffectivePhases({ blueprint: bp.label, baselinePhases: baseline, extensionPoints: extPoints, selectedExtensionIds: [EMDASH_ID], registry });
     expect(result.status === 'resolved', 'expected resolved splice in ' + bp.label).toBe(true);
+    if (result.status !== 'resolved') return;
     const effective = result.phases.map((p) => p.name);
     const spliced = effective.slice(attachIndex + 1, attachIndex + 1 + D1_ORDER.length);
     expect(JSON.stringify(spliced) === JSON.stringify(D1_ORDER), 'splice order mismatch in ' + bp.label + ': ' + JSON.stringify(spliced)).toBe(true);
@@ -137,6 +151,7 @@ for (const bp of EMDASH_BLUEPRINTS) {
       expect(skill !== null && skill.routes !== null, phase.skill + ' routes must exist').toBe(true);
       const route = phase.route;
       expect(typeof route === 'string', 'phase ' + phase.name + ' must have a route').toBe(true);
+      if (skill === null || skill.routes === null || typeof route !== 'string') continue;
       const entries = skill.routes[route];
       expect(Array.isArray(entries), 'route ' + route + ' must exist in ' + phase.skill + ' routes map').toBe(true);
       for (const entry of entries) {
@@ -155,6 +170,7 @@ test('empty selection leaves the phase list byte-identical', () => {
     const extPoints = toPoints(points);
     const result = composeEffectivePhases({ blueprint: bp.label, baselinePhases: baseline, extensionPoints: extPoints, selectedExtensionIds: [], registry });
     expect(result.status === 'resolved', 'expected resolved empty selection in ' + bp.label).toBe(true);
+    if (result.status !== 'resolved') return;
     expect(JSON.stringify(result.phases) === JSON.stringify(baseline), 'empty selection must preserve baseline in ' + bp.label).toBe(true);
   }
 });
@@ -168,14 +184,16 @@ test('emdash-add-offer splices after deployment-bringup in advertising-landing-p
   const { names, points, phases } = readBlueprintPhases(LANDING_BLUEPRINT.file);
   const attachIndex = names.indexOf('deployment-bringup');
   expect(attachIndex >= 0, 'deployment-bringup missing in ' + LANDING_BLUEPRINT.label).toBe(true);
-  const offered = points.some((pt) => pt && typeof pt === 'object' && pt.after_phase === 'deployment-bringup' && Array.isArray(pt.extension_ids) && pt.extension_ids.includes(ADD_OFFER_ID));
+  const offered = points.some((pt: unknown) => isRecord(pt) && pt.after_phase === 'deployment-bringup' && Array.isArray(pt.extension_ids) && pt.extension_ids.includes(ADD_OFFER_ID));
   expect(offered, ADD_OFFER_ID + ' must be offered after deployment-bringup').toBe(true);
   const registry = readExtensionRegistry(process.cwd());
   const ext = registry.extensions.find((e) => e.id === ADD_OFFER_ID);
   expect(ext !== undefined, ADD_OFFER_ID + ' must be registered').toBe(true);
+  if (ext === undefined) return;
   expect(JSON.stringify(ext.manifest.phases.map((p) => p.name)) === JSON.stringify(ADD_OFFER_ORDER), 'add-offer order mismatch').toBe(true);
   const result = composeEffectivePhases({ blueprint: LANDING_BLUEPRINT.label, baselinePhases: toBaseline(phases), extensionPoints: toPoints(points), selectedExtensionIds: [ADD_OFFER_ID], registry });
   expect(result.status === 'resolved', 'expected resolved add-offer splice').toBe(true);
+  if (result.status !== 'resolved') return;
   const effective = result.phases.map((p) => p.name);
   const spliced = effective.slice(attachIndex + 1, attachIndex + 1 + ADD_OFFER_ORDER.length);
   expect(JSON.stringify(spliced) === JSON.stringify(ADD_OFFER_ORDER), 'add-offer splice mismatch: ' + JSON.stringify(spliced)).toBe(true);
@@ -186,7 +204,9 @@ test('emdash-add-offer splices after deployment-bringup in advertising-landing-p
   expect(splicedBringup !== undefined && splicedBringup.inputs?.join_stage === 'draft', 'spliced emdash-add-offer-bringup must carry join_stage draft into its handoff inputs').toBe(true);
   const skill = getSkillByName('dev-build-emdash');
   expect(skill !== null && skill.routes !== null, 'dev-build-emdash routes must exist').toBe(true);
+  if (skill === null || skill.routes === null) return;
   for (const phase of ext.manifest.phases.filter((p) => p.skill === 'dev-build-emdash')) {
+    if (typeof phase.route !== 'string') continue;
     const entries = skill.routes[phase.route];
     expect(Array.isArray(entries), 'route ' + phase.route + ' must exist in skill routes map').toBe(true);
     for (const entry of entries) {
@@ -201,5 +221,6 @@ test('emdash-add-offer not selected leaves advertising-landing-page unchanged', 
   const baseline = toBaseline(phases);
   const result = composeEffectivePhases({ blueprint: LANDING_BLUEPRINT.label, baselinePhases: baseline, extensionPoints: toPoints(points), selectedExtensionIds: [EMDASH_ID], registry });
   expect(result.status === 'resolved', 'expected resolved emdash-cms-only selection').toBe(true);
+  if (result.status !== 'resolved') return;
   expect(result.phases.some((p) => ADD_OFFER_ORDER.includes(p.name)), 'add-offer phases must not appear when not selected').toBe(false);
 });

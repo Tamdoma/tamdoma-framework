@@ -53,6 +53,8 @@ import type {
   HandoffObject,
   InputManifest,
   ManifestEntry,
+  ManifestVariant,
+  OneOfGroup,
   OperatorInvariantDeclaration
 } from '../types/contracts';
 import {
@@ -727,7 +729,7 @@ describe('handoff-schema-manifest-source-field', () => {
   }
 
   test('source: deliverable valid in manifest structure', () => {
-    const manifest = {
+    const manifest: InputManifest = {
       required: [
         { key: 'content', type: 'object', source: 'deliverable', description: 'Content' }
       ]
@@ -737,18 +739,18 @@ describe('handoff-schema-manifest-source-field', () => {
   });
 
   test('source: invalid rejected in manifest structure', () => {
-    const manifest = {
+    const manifest: unknown = {
       required: [
         { key: 'content', type: 'object', source: 'invalid', description: 'Content' }
       ]
     };
-    const errors = validateManifestStructure(manifest, 'test-skill');
+    const errors = validateManifestStructure(JSON.parse(JSON.stringify(manifest)), 'test-skill');
     expect(errors.length > 0, 'Should have structure errors').toBe(true);
     assertContains(errors, 'source', 'Should mention source');
   });
 
   test('no source field passes manifest structure (backward compat)', () => {
-    const manifest = {
+    const manifest: InputManifest = {
       required: [
         { key: 'content', type: 'object', description: 'Content' }
       ]
@@ -793,7 +795,7 @@ describe('handoff-schema-when-mode', () => {
   // ============================================================================
 
   // Manifest with when_mode: [direct] on the one_of group
-  const MANIFEST_SCOPED = {
+  const MANIFEST_SCOPED: InputManifest & { one_of: OneOfGroup[] } = {
     required: [
       { key: 'wireframe_path', type: 'path', description: 'Wireframe to convert' }
     ],
@@ -812,7 +814,7 @@ describe('handoff-schema-when-mode', () => {
   };
 
   // Manifest WITHOUT when_mode (backward compat â€” applies in all modes)
-  const MANIFEST_UNSCOPED = {
+  const MANIFEST_UNSCOPED: InputManifest = {
     required: [
       { key: 'wireframe_path', type: 'path', description: 'Wireframe to convert' }
     ],
@@ -840,33 +842,33 @@ describe('handoff-schema-when-mode', () => {
   console.log('when_mode: [direct] scoped one_of (validateOneOfGroups):');
 
   test('direct-mode with use_smart_defaults=true â†’ no errors', () => {
-    const handoff = { mode: 'direct', inputs: { wireframe_path: 'w.md', use_smart_defaults: true } };
-    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    const handoff: unknown = { mode: 'direct', inputs: { wireframe_path: 'w.md', use_smart_defaults: true } };
+    const errors = validateOneOfGroups(JSON.parse(JSON.stringify(handoff)), MANIFEST_SCOPED);
     expect(errors.length, 'Should have no errors').toBe(0);
   });
 
   test('direct-mode with design_system_path â†’ no errors', () => {
-    const handoff = { mode: 'direct', inputs: { wireframe_path: 'w.md', design_system_path: 'ds.yaml' } };
-    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    const handoff: unknown = { mode: 'direct', inputs: { wireframe_path: 'w.md', design_system_path: 'ds.yaml' } };
+    const errors = validateOneOfGroups(JSON.parse(JSON.stringify(handoff)), MANIFEST_SCOPED);
     expect(errors.length, 'Should have no errors').toBe(0);
   });
 
   test('direct-mode with neither â†’ rejected by one_of', () => {
-    const handoff = { mode: 'direct', inputs: { wireframe_path: 'w.md' } };
-    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    const handoff: unknown = { mode: 'direct', inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(JSON.parse(JSON.stringify(handoff)), MANIFEST_SCOPED);
     expect(errors.length, 'Should have 1 error').toBe(1);
     assertContains(errors, 'one_of', 'Should mention one_of');
   });
 
   test('blueprint-mode with neither â†’ accepted (when_mode skips group)', () => {
-    const handoff = { mode: 'blueprint', inputs: { wireframe_path: 'w.md' } };
-    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    const handoff: unknown = { mode: 'blueprint', inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(JSON.parse(JSON.stringify(handoff)), MANIFEST_SCOPED);
     expect(errors.length, 'Should have no errors â€” group skipped for Blueprint mode').toBe(0);
   });
 
   test('blueprint-mode with only use_smart_defaults=true â†’ accepted (group skipped)', () => {
-    const handoff = { mode: 'blueprint', inputs: { wireframe_path: 'w.md', use_smart_defaults: true } };
-    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    const handoff: unknown = { mode: 'blueprint', inputs: { wireframe_path: 'w.md', use_smart_defaults: true } };
+    const errors = validateOneOfGroups(JSON.parse(JSON.stringify(handoff)), MANIFEST_SCOPED);
     expect(errors.length, 'Should have no errors â€” group skipped for Blueprint mode').toBe(0);
   });
 
@@ -876,22 +878,22 @@ describe('handoff-schema-when-mode', () => {
   console.log('Backward compat (no when_mode):');
 
   test('unscoped one_of enforced in Direct mode', () => {
-    const handoff = { mode: 'direct', inputs: { wireframe_path: 'w.md' } };
-    const errors = validateOneOfGroups(handoff, MANIFEST_UNSCOPED);
+    const handoff: unknown = { mode: 'direct', inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(JSON.parse(JSON.stringify(handoff)), MANIFEST_UNSCOPED);
     expect(errors.length, 'Should have 1 error').toBe(1);
     assertContains(errors, 'one_of', 'Should enforce one_of in Direct mode');
   });
 
   test('unscoped one_of enforced in Blueprint mode', () => {
-    const handoff = { mode: 'blueprint', inputs: { wireframe_path: 'w.md' } };
-    const errors = validateOneOfGroups(handoff, MANIFEST_UNSCOPED);
+    const handoff: unknown = { mode: 'blueprint', inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(JSON.parse(JSON.stringify(handoff)), MANIFEST_UNSCOPED);
     expect(errors.length, 'Should have 1 error').toBe(1);
     assertContains(errors, 'one_of', 'Should enforce one_of in Blueprint mode');
   });
 
   test('unscoped one_of satisfied in Blueprint mode â†’ accepted', () => {
-    const handoff = { mode: 'blueprint', inputs: { wireframe_path: 'w.md', design_system_path: 'ds.yaml' } };
-    const errors = validateOneOfGroups(handoff, MANIFEST_UNSCOPED);
+    const handoff: unknown = { mode: 'blueprint', inputs: { wireframe_path: 'w.md', design_system_path: 'ds.yaml' } };
+    const errors = validateOneOfGroups(JSON.parse(JSON.stringify(handoff)), MANIFEST_UNSCOPED);
     expect(errors.length, 'Should have no errors when one_of satisfied').toBe(0);
   });
 
@@ -901,14 +903,14 @@ describe('handoff-schema-when-mode', () => {
   console.log('Edge: handoff without mode field:');
 
   test('no mode on handoff + when_mode:[direct] â†’ group skipped', () => {
-    const handoff = { inputs: { wireframe_path: 'w.md' } };
-    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    const handoff: unknown = { inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(JSON.parse(JSON.stringify(handoff)), MANIFEST_SCOPED);
     expect(errors.length, 'Should skip one_of when mode is absent').toBe(0);
   });
 
   test('no mode on handoff + unscoped â†’ enforced', () => {
-    const handoff = { inputs: { wireframe_path: 'w.md' } };
-    const errors = validateOneOfGroups(handoff, MANIFEST_UNSCOPED);
+    const handoff: unknown = { inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(JSON.parse(JSON.stringify(handoff)), MANIFEST_UNSCOPED);
     expect(errors.length, 'Should enforce unscoped one_of even without mode').toBe(1);
   });
 
@@ -925,7 +927,7 @@ describe('handoff-schema-when-mode', () => {
   });
 
   test('valid when_mode: [blueprint] passes structure validation', () => {
-    const manifest = {
+    const manifest: InputManifest = {
       ...MANIFEST_SCOPED,
       one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: ['blueprint'] }]
     };
@@ -934,7 +936,7 @@ describe('handoff-schema-when-mode', () => {
   });
 
   test('valid when_mode: [blueprint, direct] passes structure validation', () => {
-    const manifest = {
+    const manifest: InputManifest = {
       ...MANIFEST_SCOPED,
       one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: ['blueprint', 'direct'] }]
     };
@@ -948,41 +950,41 @@ describe('handoff-schema-when-mode', () => {
   });
 
   test('when_mode: [] (empty array) fails structure validation', () => {
-    const manifest = {
+    const manifest: unknown = {
       ...MANIFEST_SCOPED,
       one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: [] }]
     };
-    const errors = validateManifestStructure(manifest, 'test-skill');
+    const errors = validateManifestStructure(JSON.parse(JSON.stringify(manifest)), 'test-skill');
     expect(errors.length > 0, 'Should have structure errors').toBe(true);
     assertContains(errors, 'when_mode', 'Should mention when_mode');
   });
 
   test('when_mode: "direct" (string, not array) fails structure validation', () => {
-    const manifest = {
+    const manifest: unknown = {
       ...MANIFEST_SCOPED,
       one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: 'direct' }]
     };
-    const errors = validateManifestStructure(manifest, 'test-skill');
+    const errors = validateManifestStructure(JSON.parse(JSON.stringify(manifest)), 'test-skill');
     expect(errors.length > 0, 'Should have structure errors').toBe(true);
     assertContains(errors, 'when_mode', 'Should mention when_mode');
   });
 
   test('when_mode: ["invalid"] fails structure validation', () => {
-    const manifest = {
+    const manifest: unknown = {
       ...MANIFEST_SCOPED,
       one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: ['invalid'] }]
     };
-    const errors = validateManifestStructure(manifest, 'test-skill');
+    const errors = validateManifestStructure(JSON.parse(JSON.stringify(manifest)), 'test-skill');
     expect(errors.length > 0, 'Should have structure errors').toBe(true);
     assertContains(errors, 'when_mode', 'Should mention when_mode');
   });
 
   test('when_mode: ["direct", ""] fails structure validation (empty string)', () => {
-    const manifest = {
+    const manifest: unknown = {
       ...MANIFEST_SCOPED,
       one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: ['direct', ''] }]
     };
-    const errors = validateManifestStructure(manifest, 'test-skill');
+    const errors = validateManifestStructure(JSON.parse(JSON.stringify(manifest)), 'test-skill');
     expect(errors.length > 0, 'Should have structure errors').toBe(true);
     assertContains(errors, 'when_mode', 'Should mention when_mode');
   });
@@ -1641,10 +1643,11 @@ describe('input-manifest-vocabulary', () => {
       entries.push({ section: 'optional', key: entry.key, type: entry.type });
     }
     for (const variant of manifest?.variants ?? []) {
-      for (const entry of variant.required ?? []) {
+      const parsed: { required?: ManifestEntry[]; optional?: ManifestEntry[] } = JSON.parse(JSON.stringify(variant));
+      for (const entry of parsed.required ?? []) {
         entries.push({ section: 'variants.required', key: entry.key, type: entry.type });
       }
-      for (const entry of variant.optional ?? []) {
+      for (const entry of parsed.optional ?? []) {
         entries.push({ section: 'variants.optional', key: entry.key, type: entry.type });
       }
     }
@@ -1839,7 +1842,7 @@ describe('input-manifest-vocabulary', () => {
 
   test('unknown manifest types name the key and complete vocabulary', () => {
     const errors = validateManifestStructure(
-      { required: [{ key: 'poll_budget', type: 'duration' }] as InputManifest['required'] },
+      JSON.parse(JSON.stringify({ required: [{ key: 'poll_budget', type: 'duration' }] })),
       'fixture-skill'
     );
     const diagnostic = errors.join('\n');
@@ -1880,7 +1883,7 @@ describe('input-manifest-vocabulary', () => {
   for (const integerCase of INTEGER_CASES) {
     test(`integer presence semantics reject or accept ${integerCase.label}`, () => {
       const errors = validateOneOfGroups(
-        { inputs: { build_poll_budget_seconds: integerCase.value } },
+        JSON.parse(JSON.stringify({ inputs: { build_poll_budget_seconds: integerCase.value } })),
         INTEGER_PRESENCE_MANIFEST
       );
       expect(errors.length === 0, `Presence validity for ${integerCase.label}`).toBe(integerCase.valid);
@@ -1918,7 +1921,8 @@ describe('input-manifest-vocabulary', () => {
   test('dev-cf-workers-deploy prep declares zone_id optional and the docs show null for no zone yet', () => {
     const skillManifest = getSkillInputs('dev-cf-workers-deploy');
     const prepVariant = skillManifest?.variants?.find((variant) => variant.when.deploy_action === 'prep');
-    const skillZone = (prepVariant?.optional ?? []).find((entry) => entry.key === 'zone_id');
+    const prepEntries: { optional?: ManifestEntry[] } = JSON.parse(JSON.stringify(prepVariant ?? {}));
+    const skillZone = (prepEntries.optional ?? []).find((entry) => entry.key === 'zone_id');
     expect(skillZone !== undefined, 'SKILL.md prep variant must declare zone_id optional').toBe(true);
     expect(skillZone?.description?.includes('null'), 'SKILL.md zone_id description must say null means no zone yet').toBe(true);
     expect(
@@ -1929,7 +1933,8 @@ describe('input-manifest-vocabulary', () => {
     for (const id of ['prep/emit-deploy-config', 'prep/resolve-deploy-target', 'validation/preflight']) {
       const manifest = loadSubroutineInputs('dev-cf-workers-deploy', id);
       const variant = manifest?.variants?.find((entry) => entry.when.deploy_action === 'prep');
-      const zone = (variant?.optional ?? []).find((entry) => entry.key === 'zone_id');
+      const variantEntries: { optional?: ManifestEntry[] } = JSON.parse(JSON.stringify(variant ?? {}));
+      const zone = (variantEntries.optional ?? []).find((entry) => entry.key === 'zone_id');
       expect(zone !== undefined, `${id} prep variant must declare zone_id optional`).toBe(true);
       expect(zone?.description?.includes('null'), `${id} zone_id description must say null means no zone yet`).toBe(true);
       expect(
@@ -1963,7 +1968,7 @@ describe('input-manifest-vocabulary', () => {
   });
 
   test('manifest inputs reject type: object on required, optional, and variant entries', () => {
-    const fixture: InputManifest = {
+    const fixture: InputManifest = JSON.parse(JSON.stringify({
       required: [{ key: 'handoff', type: 'object' }],
       optional: [{ key: 'context', type: 'object' }],
       variants: [
@@ -1973,7 +1978,7 @@ describe('input-manifest-vocabulary', () => {
           optional: [{ key: 'hints', type: 'object' }]
         }
       ]
-    };
+    }));
     const defects = objectInputDefects(fixture, 'fixture-skill');
     expect(defects, 'Object inputs must be rejected in every manifest section').toEqual([
       'fixture-skill:handoff',
@@ -3146,7 +3151,7 @@ function makeOutputPathPolicyHandoff(key: OutputPathKey, value: string): Record<
   };
 }
 
-function makeLogSkillPostureHandoff(skill: string): Record<string, unknown> {
+function makeLogSkillPostureHandoff(skill: string): Record<string, unknown> & { outputs: Record<string, unknown> } {
   return {
     $schema: 'handoff-v1',
     id: `${skill}-output-posture`,
@@ -5533,12 +5538,12 @@ function declaration(id: string, extra = ''): string {
 function handoff(refs?: string[]): HandoffObject {
   return {
     $schema: 'handoff-v1',
+    id: 'invariant-fixture',
     skill: 'admin-project-status',
     mode: 'direct',
     phase: 'beta',
     outputs: {
-      log_path: '.spec/administration/logs/admin-project-status/2026-01-01-invariant-fixture.md',
-      deliverable_path: '.spec/deliverables/admin-project-status/invariant-fixture.md'
+      log_path: '.spec/administration/logs/admin-project-status/2026-01-01-invariant-fixture.md'
     },
     ...(refs === undefined ? {} : { operator_invariant_refs: refs }),
     user_confirmation: { proceed: true }
@@ -5741,7 +5746,7 @@ describe('blueprint-output-declarations', () => {
   function shippedBlueprints(): ResolvedBlueprint[] {
     const template = resolveBlueprint('_template');
     expect(template !== null, 'global/_template must resolve through the public resolver').toBe(true);
-    return [...listAvailableBlueprints(), template];
+    return template === null ? listAvailableBlueprints() : [...listAvailableBlueprints(), template];
   }
 
   function fixturePath(blueprint: ResolvedBlueprint, phase: ParsedPhase, key: string): string {
@@ -5978,8 +5983,10 @@ describe('blueprint-output-declarations', () => {
   test('technical SEO preflight carries its authored log-only target in a complete canonical handoff', () => {
     const blueprint = resolveBlueprint('seo/technical-seo-audit');
     expect(blueprint !== null, 'technical SEO blueprint must resolve').toBe(true);
+    if (blueprint === null) return;
     const phase = parseBlueprintPhases(blueprint.qualified_name)?.find((entry) => entry.name === 'seo-spider-preflight');
     expect(phase !== undefined, 'seo-spider-preflight must resolve through the public phase parser').toBe(true);
+    if (phase === undefined) return;
     writeActiveWorkspaceState(ROOT_STATE_PATH, 'seo');
     const phases = parseBlueprintPhases(blueprint.qualified_name) ?? [];
     const { handoff, unresolvedOutputs } = dispatchHandoff(blueprint, phase);
@@ -5994,9 +6001,11 @@ describe('blueprint-output-declarations', () => {
   test('technical SEO analysis directory is a forward path at dispatch and exists after crawl closeout preparation', () => {
     const blueprint = resolveBlueprint('seo/technical-seo-audit');
     expect(blueprint !== null, 'technical SEO blueprint must resolve').toBe(true);
+    if (blueprint === null) return;
     const phases = parseBlueprintPhases(blueprint.qualified_name) ?? [];
     const parsedPhase = phases.find((entry) => entry.name === 'seo-analysis');
     expect(parsedPhase !== undefined, 'seo-analysis must resolve through the public phase parser').toBe(true);
+    if (parsedPhase === undefined) return;
     // Blueprints are not yet route-converted; pin the analysis route for this dispatch.
     const phase: ParsedPhase = { ...parsedPhase, route: 'analysis' };
     phases[phases.indexOf(parsedPhase)] = phase;
@@ -6029,7 +6038,7 @@ describe('blueprint-output-declarations', () => {
       blueprint: blueprint.qualified_name,
       phase: phase.name,
       objective: 'Execute honest technical SEO analysis dispatch validation',
-      scope: phase.scope,
+      scope: phase.scope ?? undefined,
       inputs: {
         manifest_path: `.spec/_test-blueprint-output-declarations/technical-seo-crawl/${siteSlug}/crawls/2026.08.11.04.53.58/manifest.json`,
         site_slug: siteSlug,

@@ -93,16 +93,19 @@ function runContextEmbed(unitSpecPath: string, brandVoicePath: string, unitTarge
     taskPrompt: `Execute write-content handoff for ${unitTarget}`,
     handoffPath: null,
     handoff: {
+      id: 'context-embed-test',
       skill: 'write-content',
       inputs: {
         unit_spec_path: unitSpecPath,
         brand_voice_path: brandVoicePath
-      }
+      },
+      outputs: { log_path: path.join(TEST_ROOT, 'handoff.log') }
     },
     skillPath: '.claude/skills/write-content/SKILL.md',
     filePath: null,
     content: null,
     model: null,
+    command: null,
     raw: {}
   }, { phase: 'pre', sessionId: null });
 }
