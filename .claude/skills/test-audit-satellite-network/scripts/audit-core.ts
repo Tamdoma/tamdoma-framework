@@ -11,6 +11,7 @@ import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
 import { load as loadYaml } from 'js-yaml';
 import { parse, NodeType } from 'node-html-parser';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
+import { PROBE_REQUEST_HEADERS } from '../../../workspaces/seo/satellite-network/lib/probe-request-headers';
 import { distRoute, type PageKind, pageRoute } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import type { LedgerSchemaVersion } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { satelliteConfigSchemaDefault } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -1084,8 +1085,8 @@ async function checkReachability(siteRoot: string, siteId: string): Promise<Chec
 
 
 // dilutor-liveness: every distinct pages[].dilutors[].url is probed once over
-// direct HTTP with the runtime default request identity, the same request the
-// sourcing probe sends. Redirects are followed by hand so a loop or a deep
+// direct HTTP with the shared request identity in lib/probe-request-headers,
+// the same request the sourcing probe sends. Redirects are followed by hand so a loop or a deep
 // chain is evidence rather than a fetch error, and challenge detection is
 // header-only.
 const DILUTOR_TIMEOUT_MS = 20000;
@@ -1141,6 +1142,7 @@ async function fetchDilutorOnce(url: string): Promise<DilutorAttempt> {
     let response: Response;
     try {
       response = await fetch(current, {
+        headers: PROBE_REQUEST_HEADERS,
         redirect: 'manual',
         signal: AbortSignal.timeout(DILUTOR_TIMEOUT_MS)
       });

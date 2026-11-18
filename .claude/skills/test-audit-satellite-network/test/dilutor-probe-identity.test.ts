@@ -1,6 +1,7 @@
 // dilutor-probe-identity: the per-site audit's dilutor liveness probe must
-// send the runtime default request identity — the same headers
-// arch-discover-providers/scripts/probe-source.ts sends — with no
+// send the shared request identity — the request headers exported by the
+// satellite-network lib constant that
+// arch-discover-providers/scripts/probe-source.ts also sends — with no
 // browser-style user agent. Boundary: the real probe-source.ts CLI and the
 // real runNamedCheck('check-dilutor-liveness') against a loopback server that
 // records the headers it actually receives.
@@ -24,6 +25,12 @@ const server = Bun.serve({
     observed[`${req.method} ${url.pathname}`] = Object.fromEntries(req.headers.entries());
     if (url.pathname === '/gated' && (req.headers.get('user-agent') ?? '').includes('Mozilla/')) {
       return new Response('challenged', { status: 403, headers: { 'cf-mitigated': 'challenge' } });
+    }
+    if (url.pathname === '/html-gated-hop') {
+      return Response.redirect(`${base}/html-gated`, 302);
+    }
+    if ((url.pathname === '/html-gated' || url.pathname === '/html-gated-hop') && !(req.headers.get('accept') ?? '').includes('text/html')) {
+      return new Response('no html accept', { status: 500 });
     }
     return new Response('ok', { status: 200 });
   }
@@ -109,6 +116,42 @@ describe('dilutor probe identity', () => {
 
     expect(auditHeaders).toEqual(probeHeaders);
     expect(probeHeaders['user-agent'] ?? '').not.toContain('Mozilla/');
+  });
+
+  test('a host answering 500 unless Accept holds text/html reads live through the check and 200 through the probe', async () => {
+    const url = `${base}/html-gated`;
+    // Async spawn: same event-loop reason as the shared-headers case above.
+    const probe = Bun.spawn(
+      [process.execPath, join(import.meta.dir, '../../arch-discover-providers/scripts/probe-source.ts'), '--url', url],
+      { cwd: import.meta.dir, stdout: 'pipe', stderr: 'pipe' }
+    );
+    const [probeErr, probeOut] = await Promise.all([new Response(probe.stderr).text(), new Response(probe.stdout).text()]);
+    expect(await probe.exited).toBe(0);
+    expect(probeErr).toBe('');
+    expect(JSON.parse(probeOut).http_status).toBe(200);
+
+    const root = siteRoot();
+    writeFileSync(join(root, 'site', '04-content', 'dilutors.json'), JSON.stringify(manifestCiting(url), null, 2) + '\n');
+    const result = await runNamedCheck('check-dilutor-liveness', handoff(root));
+    expect(result.status).toBe('pass');
+    const row = (JSON.parse(result.details) as { urls: UrlRow[] }).urls[0];
+    expect(row.url).toBe(url);
+    expect(row.status).toBe(200);
+    expect(row.outcome).toBe('live');
+    expect(row.attempts).toBe(1);
+  });
+
+  test('the liveness check sends the shared headers on every redirect hop', async () => {
+    const url = `${base}/html-gated-hop`;
+    const root = siteRoot();
+    writeFileSync(join(root, 'site', '04-content', 'dilutors.json'), JSON.stringify(manifestCiting(url), null, 2) + '\n');
+    const result = await runNamedCheck('check-dilutor-liveness', handoff(root));
+    expect(result.status).toBe('pass');
+    const row = (JSON.parse(result.details) as { urls: UrlRow[] }).urls[0];
+    expect(row.url).toBe(url);
+    expect(row.final_url).toBe(`${base}/html-gated`);
+    expect(row.status).toBe(200);
+    expect(row.outcome).toBe('live');
   });
 
   test('a host answering Chrome user agents with a cf-mitigated 403 challenge is reported live', async () => {

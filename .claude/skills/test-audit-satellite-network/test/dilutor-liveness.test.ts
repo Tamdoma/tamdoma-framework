@@ -377,6 +377,37 @@ describe('check-dilutor-liveness', () => {
     expect(rows[0].attempts).toBe(1);
   });
 
+  test('a host that always answers 500 reads dead after 2 attempts', async () => {
+    const root: string = siteRoot();
+    const manifest: DilutorsFile = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [{ slug: 'home', dilutors: [{ url: `${base}/always-500`, title: 'D', source: 'fresh', verified_at: NOW }] }]
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    try {
+      await runCheck(root);
+      expect.unreachable('no halt');
+    } catch (error) {
+      expect(error).toBeInstanceOf(CheckResultHalt);
+      const halt: CheckResultHalt = error as CheckResultHalt;
+      expect(halt.code).toBe('DILUTOR_LIVENESS_FAILED');
+      expect(halt.checkResult.status).toBe('fail');
+      expect(detailsOf(halt.checkResult).urls).toEqual([{
+        url: `${base}/always-500`,
+        final_url: `${base}/always-500`,
+        status: 500,
+        outcome: 'dead',
+        reason: 'status-500',
+        cited_by: ['home'],
+        attempts: 2
+      }]);
+    }
+  });
+
   test('final 403 and final 404 halt: unverified vs dead', async () => {
     const root = siteRoot();
     const manifest = parseDilutors({
