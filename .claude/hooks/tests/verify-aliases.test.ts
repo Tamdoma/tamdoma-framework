@@ -200,6 +200,9 @@ function expandScriptFiles(scripts: Record<string, string>, name: string, tree: 
   const files = new Set<string>();
   for (const invocation of bunTestInvocations(body)) {
     for (const arg of invocation.paths) {
+      if (arg.startsWith('.') && !arg.startsWith('./')) {
+        throw new Error(`Bare dot-path bun test arg in ${name}: refusing to expand ${arg} silently`);
+      }
       const entry = normalizeTestArg(arg);
       if (entry === '') {
         throw new Error(`Whole-repo bun test arg in ${name}: refusing to expand silently`);
