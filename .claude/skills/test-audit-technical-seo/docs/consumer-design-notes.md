@@ -103,7 +103,7 @@ Each page row carries `address`, `status_code`, `content_type`, `indexability`, 
 
 The section rides inside `findings.json`, so pack promotion and the `findings.json` sha256 fingerprint cover it.
 
-`findings.json` may also carry a root `sitemap_membership` section written by `map-sitemap-membership.ts`: `members` (distinct `XML Sitemap` destinations), `bad_members`, `missing`, `orphans`, and `source_file` naming the link export (`all_inlinks.csv` or `links_all_inlinks.csv`). `sitemap-membership` findings cite that export, never `sitemaps_all.csv`.
+`findings.json` may also carry a root `sitemap_membership` section written by `map-sitemap-membership.ts`: `members` (distinct `XML Sitemap` destinations), `bad_members`, `missing`, `orphans`, and `source_file` naming the link export (`all_inlinks.csv` or `links_all_inlinks.csv`). Each `orphans[]` item carries `cause`: `no_inlinks` (no non-self internal hyperlink row), `nofollow_only` (rows exist but none is followable), or `unreachable` (followable rows exist only from pages the followed-link walk does not reach). The section carries `source_robots: "not_captured"` when the crawl exported no `Meta Robots *` or `X-Robots-Tag *` column. When the link export has no `Follow` column or the crawl start matches no internal `Address` or redirect source, the section still writes with `orphans: []` and one `data_not_available` finding names the gap and its recovery. `sitemap-membership` findings cite that export, never `sitemaps_all.csv`.
 
 ## Astro Remediation Mapping
 
