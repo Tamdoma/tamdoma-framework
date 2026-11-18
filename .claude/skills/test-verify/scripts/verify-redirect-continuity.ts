@@ -255,10 +255,13 @@ const detectChains = (rules: ParsedRule[], dynamicRules: ParsedRule[], errors: s
     for (;;) {
       const rule = lookup(cursor);
       if (rule === undefined) break;
-      if (/^https?:/i.test(rule.target)) break;
       if (!HOP_STATUSES.has(rule.status)) break;
       hops += 1;
       regionInvolved = regionInvolved || rule.region;
+      if (/^https?:/i.test(rule.target)) {
+        visited.push(rule.target);
+        break;
+      }
       const target = normalizePath(rule.target.split("#", 1)[0]);
       const revisit = visited.indexOf(target);
       if (revisit !== -1) {
