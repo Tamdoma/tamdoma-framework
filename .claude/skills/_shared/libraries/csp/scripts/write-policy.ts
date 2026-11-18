@@ -469,13 +469,12 @@ export function renderHeaders(
 }
 
 // ---------------------------------------------------------------------------
-// _headers line/block parsing: a path line followed by contiguous indented
+// _headers line/block parsing: a path line followed by indented
 // header lines; comments and blank lines are skipped (effective-policy.ts).
 
 interface HeadersBlock {
   path: string;
   start: number;
-  spanEnd: number;
   headers: { line: number; name: string; value: string; detach: boolean }[];
 }
 
@@ -505,11 +504,9 @@ function parseHeadersBlocks(
   const blocks: HeadersBlock[] = [];
   const early: number[] = [];
   let current: HeadersBlock | null = null;
-  let inRun = false;
   fileText.split('\n').forEach((line, index) => {
     const trimmed = line.trim();
     if (trimmed === '' || trimmed.startsWith('#')) {
-      inRun = false;
       return;
     }
     if (/^\s/.test(line)) {
@@ -521,12 +518,10 @@ function parseHeadersBlocks(
         return;
       }
       current.headers.push(parseHeaderLine(index, line));
-      if (inRun) current.spanEnd = index;
       return;
     }
-    current = { path: trimmed, start: index, spanEnd: index, headers: [] };
+    current = { path: trimmed, start: index, headers: [] };
     blocks.push(current);
-    inRun = true;
   });
   return { blocks, earlyIndented: early };
 }
@@ -670,8 +665,8 @@ interface MergedHeaders {
 // region text between markers is replaced, every other byte kept. Unmarked:
 // legacy signature blocks (the /* security block, the workers.dev noindex
 // rule, the /_assets immutable rule) are dropped and the region replaces the
-// earliest signature span; any other block on those paths is refused as a
-// partial signature. No signature block: the region goes to the file head.
+// earliest signature block; comments and blank lines remain outside it.
+// No signature block: the region goes to the file head.
 // Returns the merged file plus the surviving foreign text for
 // checkHeadersRegion.
 function mergeHeaders(existing: string, regionText: string, filePath: string, securityNames: ReadonlySet<string>): MergedHeaders {
@@ -684,7 +679,7 @@ function mergeHeaders(existing: string, regionText: string, filePath: string, se
   if (earlyIndented.length > 0) {
     fail(filePath, 'line ' + (earlyIndented[0] + 1) + ': header line before any path line — put it under a path rule or remove it');
   }
-  const signatureSpans: Array<{ start: number; end: number }> = [];
+  const signatureBlocks: HeadersBlock[] = [];
   const seenPaths = new Set<string>();
   for (const block of blocks) {
     if (block.path === '/*' || block.path === WORKERS_DEV_RULE) {
@@ -694,36 +689,36 @@ function mergeHeaders(existing: string, regionText: string, filePath: string, se
       seenPaths.add(block.path);
     }
     if (block.path === '/*') {
-      if (starBlockIsSignature(block, filePath, securityNames)) signatureSpans.push({ start: block.start, end: block.spanEnd });
+      if (starBlockIsSignature(block, filePath, securityNames)) signatureBlocks.push(block);
     } else if (block.path === WORKERS_DEV_RULE) {
       const signature = block.headers.length === 1 && !block.headers[0].detach
         && block.headers[0].name.toLowerCase() === 'x-robots-tag' && block.headers[0].value === 'noindex';
       if (!signature) {
         fail(filePath, 'line ' + (block.start + 1) + ': ' + block.path + ' rule is a partial legacy signature (it must hold only "X-Robots-Tag: noindex") — restore the released rule or remove it');
       }
-      signatureSpans.push({ start: block.start, end: block.spanEnd });
+      signatureBlocks.push(block);
     } else if (block.path === ASSETS_RULE) {
       const signature = block.headers.length === 1 && !block.headers[0].detach
         && block.headers[0].name.toLowerCase() === 'cache-control' && block.headers[0].value === ASSETS_CACHE_VALUE;
       if (!signature) {
         fail(filePath, 'line ' + (block.start + 1) + ': ' + block.path + ' rule is a partial legacy signature (it must hold only "Cache-Control: ' + ASSETS_CACHE_VALUE + '") — restore the released rule or remove it');
       }
-      signatureSpans.push({ start: block.start, end: block.spanEnd });
+      signatureBlocks.push(block);
     }
   }
   const lines = existing.split('\n');
-  if (signatureSpans.length === 0) {
+  if (signatureBlocks.length === 0) {
     return { fileText: regionText + '\n' + existing, foreignText: existing };
   }
-  const dropped = new Set<number>();
-  for (const span of signatureSpans) {
-    for (let index = span.start; index <= span.end; index++) dropped.add(index);
-  }
+  const dropped: Set<number> = new Set(signatureBlocks.flatMap((block) => [
+    block.start,
+    ...block.headers.map((header) => header.line),
+  ]));
   const regionLines = regionText.endsWith('\n') ? regionText.slice(0, -1).split('\n') : regionText.split('\n');
   const merged: string[] = [];
   const foreign: string[] = [];
   let inserted = false;
-  const earliest = Math.min(...signatureSpans.map((span) => span.start));
+  const earliest = Math.min(...signatureBlocks.map((block) => block.start));
   lines.forEach((line, index) => {
     if (dropped.has(index)) return;
     if (!inserted && index >= earliest) {
