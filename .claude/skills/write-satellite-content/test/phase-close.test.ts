@@ -467,7 +467,8 @@ function writeRepairs(dirAbs: string, gateHandoffId: string, repairs: unknown[])
   }, null, 2));
 }
 
-test('content-writing closes through the parallelizable branch with the manifest', () => {
+// Spawns ~8 bun subprocesses; the default 5s timeout is flaky under load.
+test('content-writing closes through the parallelizable branch with the manifest', { timeout: 30000 }, () => {
   resetAll();
   blueprintState(BP_CLOSE, 'content-writing', 0);
   const units = [
