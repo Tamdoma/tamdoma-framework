@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -107,6 +108,49 @@ afterAll(() => {
   else process.env.CLAUDE_PROJECT_DIR = previousProjectDir;
   fs.rmSync(projectRoot, { recursive: true, force: true });
 });
+const scratchRoot = path.join(projectRoot, '.temp', 'integrations', 'seo-spider');
+
+// Both pull paths stage under scratchRoot inside one private parent per pull;
+// after any pull outcome nothing of it may remain.
+function scratchResidue(): string[] {
+  if (!fs.existsSync(scratchRoot)) {
+    return [];
+  }
+  const residue: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir)) {
+      const full = path.join(dir, entry);
+      residue.push(path.relative(scratchRoot, full));
+      if (fs.statSync(full).isDirectory()) {
+        walk(full);
+      }
+    }
+  };
+  walk(scratchRoot);
+  return residue;
+}
+
+// Project files must never reach the published seo/ tree; prior ones already
+// under a run's raw/ stay untouched on refused pulls.
+function findProjectFiles(root: string): string[] {
+  if (!fs.existsSync(root)) {
+    return [];
+  }
+  const found: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir)) {
+      const full = path.join(dir, entry);
+      if (fs.statSync(full).isDirectory()) {
+        walk(full);
+      } else if (entry.toLowerCase().endsWith('.seospider') || entry.toLowerCase().endsWith('.dbseospider')) {
+        found.push(path.relative(root, full));
+      }
+    }
+  };
+  walk(root);
+  return found;
+}
+
 const sdControlledRoot = path.join(fixtureRoot, 'sd-controlled');
 
 function copySdControlledBundle(targetDir: string): void {
@@ -146,15 +190,33 @@ function makeProvenance(runId: string, overrides: Record<string, unknown> = {}):
   };
 }
 
+// Synthetic files the fake remote crawl/ folder can carry; rel may name nested
+// paths so cases can plant project files and evidence folders anywhere in it.
+interface RemoteCrawlEntry {
+  rel: string;
+  content: string;
+}
+
+function writeRemoteCrawlEntries(crawlDir: string, entries: RemoteCrawlEntry[]): void {
+  for (const entry of entries) {
+    const target = path.join(crawlDir, ...entry.rel.split('/'));
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, entry.content, 'utf8');
+  }
+}
+
 function fakeRunDownload(
   remotePath: string,
   localPath: string,
   overrides: Record<string, unknown> = {},
-  extraFiles: string[] = []
+  extraFiles: string[] = [],
+  entries: RemoteCrawlEntry[] = []
 ): void {
   const normalized = remotePath.replace(/\\/g, '/');
   if (normalized.endsWith('/crawl')) {
-    copyFixtureBundle(path.join(localPath, 'crawl'), extraFiles);
+    const crawlDir = path.join(localPath, 'crawl');
+    copyFixtureBundle(crawlDir, extraFiles);
+    writeRemoteCrawlEntries(crawlDir, entries);
     return;
   }
   if (normalized.endsWith('/provenance.json')) {
@@ -167,11 +229,13 @@ function fakeRunDownload(
 
 beforeEach(() => {
   fs.rmSync(getSeoSiteArtifactRoot('example-com'), { recursive: true, force: true });
+  fs.rmSync(scratchRoot, { recursive: true, force: true });
 });
 
 afterEach(() => {
   setSeoSpiderRuntimeForTests(null);
   fs.rmSync(getSeoSiteArtifactRoot('example-com'), { recursive: true, force: true });
+  fs.rmSync(scratchRoot, { recursive: true, force: true });
   for (const dir of tempDirs.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -862,6 +926,7 @@ describe('seo-spider pull and resolve', () => {
     const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
     const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', runId);
     fs.mkdirSync(path.join(runDir, 'raw'), { recursive: true });
+    fs.writeFileSync(path.join(runDir, 'raw', 'old.seospider'), 'prior project file', 'utf8');
     fs.writeFileSync(
       path.join(runDir, 'provenance.json'),
       JSON.stringify(makeProvenance(runId, { config_profile: 'different-profile' })),
@@ -872,7 +937,10 @@ describe('seo-spider pull and resolve', () => {
     setSeoSpiderRuntimeForTests({
       sshExec: async () => remoteExit('True', '', 0),
       scpDownload: async ({ remotePath, localPath }) => {
-        fakeRunDownload(remotePath, localPath);
+        fakeRunDownload(remotePath, localPath, {}, [], [
+          { rel: 'crawl.seospider', content: 'project' },
+          { rel: 'crawl.dbseospider', content: 'db' }
+        ]);
       }
     });
 
@@ -895,12 +963,16 @@ describe('seo-spider pull and resolve', () => {
     expect(message).toMatch(/C:.data.crawls.example-com/);
     expect(message).toContain('provenance.json');
     expect(fs.existsSync(path.join(runDir, 'raw'))).toBe(true);
+    expect(fs.readFileSync(path.join(runDir, 'raw', 'old.seospider'), 'utf8')).toBe('prior project file');
+    expect(fs.existsSync(path.join(runDir, 'raw', 'crawl.seospider'))).toBe(false);
+    expect(fs.existsSync(path.join(runDir, 'raw', 'crawl.dbseospider'))).toBe(false);
     expect(fs.readFileSync(path.join(runDir, 'provenance.json'), 'utf8')).toContain('different-profile');
     expect(fs.existsSync(path.join(runDir, 'sentinel.txt'))).toBe(true);
     expect(fs.existsSync(path.join(runDir, 'manifest.json'))).toBe(false);
     expect(
       fs.readdirSync(path.join(getSeoSiteArtifactRoot('example-com'), 'crawls')).filter((entry) => entry.startsWith('.staging'))
     ).toEqual([]);
+    expect(scratchResidue()).toEqual([]);
   });
 
   test('pull --skip-crawl with matching provenance replaces only raw, provenance and manifest', async () => {
@@ -960,6 +1032,271 @@ describe('seo-spider pull and resolve', () => {
     expect(fs.existsSync(path.join(runDir, 'provenance.json'))).toBe(true);
     expect(fs.existsSync(path.join(runDir, 'manifest.json'))).toBe(true);
     expect(fs.existsSync(path.join(runDir, 'schema-values.json'))).toBe(true);
+  });
+
+  test('pull strips downloaded project files and keeps every other remote file', async () => {
+    const remoteEntries: RemoteCrawlEntry[] = [
+      { rel: 'page_titles_all.csv', content: 'Address,Title 1\nhttps://example.com/,Home\n' },
+      { rel: 'page_source/shot.html', content: '<html>evidence</html>\n' },
+      { rel: 'page_source/deep.seospider', content: 'nested project' },
+      { rel: 'crawl.seospider', content: 'top project' },
+      { rel: 'crawl.dbseospider', content: 'top db' },
+      { rel: 'session.crawl', content: 'report bytes' },
+      { rel: 'legacy.srp', content: 'legacy report bytes' }
+    ];
+
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, {}, [], remoteEntries);
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com'
+        }
+      })
+    );
+
+    const siteRoot = getSeoSiteArtifactRoot('example-com');
+    const crawl = result.crawl as { runId: string; manifestPath: string };
+    const runDir = path.join(siteRoot, 'crawls', crawl.runId);
+
+    expect(result.ok).toBe(true);
+
+    const manifest = JSON.parse(fs.readFileSync(crawl.manifestPath, 'utf8')) as {
+      files: Array<{ name: string; type: string }>;
+    };
+    expect(manifest.files.find((file) => file.name === 'session.crawl')?.type).toBe('report');
+    expect(manifest.files.find((file) => file.name === 'legacy.srp')?.type).toBe('report');
+    expect(fs.readFileSync(path.join(runDir, 'raw', 'page_source', 'shot.html'), 'utf8')).toBe('<html>evidence</html>\n');
+    expect(manifest.files.map((file) => file.name)).not.toContain('crawl.seospider');
+    expect(manifest.files.map((file) => file.name)).not.toContain('crawl.dbseospider');
+
+    expect(findProjectFiles(siteRoot)).toEqual([]);
+    expect(fs.existsSync(path.join(runDir, 'raw', 'page_source', 'deep.seospider'))).toBe(false);
+    expect(fs.readFileSync(path.join(runDir, 'raw', 'internal_all.csv'), 'utf8')).toBe(
+      fs.readFileSync(path.join(fixtureRoot, 'internal_all.csv'), 'utf8')
+    );
+    expect(fs.readdirSync(path.join(runDir, 'raw')).sort()).toEqual([
+      'internal_all.csv',
+      'page_source',
+      'page_titles_all.csv',
+      'response_codes_client_error_(4xx).csv',
+      'response_codes_server_error_(5xx).csv',
+      'session.crawl',
+      'legacy.srp'
+    ].sort());
+
+    const provenance = JSON.parse(fs.readFileSync(path.join(runDir, 'provenance.json'), 'utf8'));
+    expect(provenance.run_id).toBe(crawl.runId);
+    const latest = JSON.parse(fs.readFileSync(path.join(siteRoot, 'latest.json'), 'utf8'));
+    expect(latest.path).toBe(`crawls/${crawl.runId}`);
+    expect(latest.timestamp).toBe(provenance.crawl_end);
+    expect(scratchResidue()).toEqual([]);
+  });
+
+  test('pull --skip-crawl strips downloaded project files and keeps every other remote file', async () => {
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+    const remoteEntries: RemoteCrawlEntry[] = [
+      { rel: 'page_source/shot.html', content: '<html>evidence</html>\n' },
+      { rel: 'page_source/deep.seospider', content: 'nested project' },
+      { rel: 'crawl.seospider', content: 'top project' },
+      { rel: 'crawl.dbseospider', content: 'top db' }
+    ];
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, {}, [], remoteEntries);
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          'skip-crawl': runId
+        }
+      })
+    );
+
+    const siteRoot = getSeoSiteArtifactRoot('example-com');
+    const runDir = path.join(siteRoot, 'crawls', runId);
+
+    expect(result.ok).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'raw', 'page_source', 'shot.html'))).toBe(true);
+    expect(findProjectFiles(siteRoot)).toEqual([]);
+    expect(fs.existsSync(path.join(runDir, 'raw', 'page_source', 'deep.seospider'))).toBe(false);
+    expect(fs.existsSync(path.join(runDir, 'provenance.json'))).toBe(true);
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(runDir, 'manifest.json'), 'utf8')) as {
+      files: Array<{ name: string }>;
+      run_id: string;
+    };
+    expect(manifest.run_id).toBe(runId);
+    expect(manifest.files.some((file) => file.name.endsWith('.seospider') || file.name.endsWith('.dbseospider'))).toBe(false);
+
+    const latest = JSON.parse(fs.readFileSync(path.join(siteRoot, 'latest.json'), 'utf8'));
+    expect(latest.path).toBe(`crawls/${runId}`);
+    expect(scratchResidue()).toEqual([]);
+  });
+
+  test('pull --skip-crawl keeps the prior run untouched and leaves no scratch when the download fails mid-transfer', async () => {
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+    const siteRoot = getSeoSiteArtifactRoot('example-com');
+    const runDir = path.join(siteRoot, 'crawls', runId);
+    fs.mkdirSync(path.join(runDir, 'raw'), { recursive: true });
+    fs.writeFileSync(path.join(runDir, 'raw', 'prior.csv'), 'prior raw row', 'utf8');
+    fs.writeFileSync(path.join(runDir, 'raw', 'old.seospider'), 'prior project file', 'utf8');
+    fs.writeFileSync(path.join(runDir, 'provenance.json'), JSON.stringify(makeProvenance(runId)), 'utf8');
+
+    let downloads = 0;
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        downloads += 1;
+        if (downloads === 1) {
+          fakeRunDownload(remotePath, localPath, {}, [], [
+            { rel: 'crawl.seospider', content: 'top project' },
+            { rel: 'crawl.dbseospider', content: 'top db' }
+          ]);
+          return;
+        }
+        throw new Error('scp connection reset');
+      }
+    });
+
+    await expect(
+      pull(
+        makeContext({
+          args: {
+            url: 'https://example.com',
+            'skip-crawl': runId
+          }
+        })
+      )
+    ).rejects.toThrow('scp connection reset');
+
+    expect(fs.readFileSync(path.join(runDir, 'raw', 'prior.csv'), 'utf8')).toBe('prior raw row');
+    expect(fs.readFileSync(path.join(runDir, 'raw', 'old.seospider'), 'utf8')).toBe('prior project file');
+    expect(fs.readFileSync(path.join(runDir, 'provenance.json'), 'utf8')).toContain(runId);
+    expect(fs.existsSync(path.join(runDir, 'raw', 'crawl.seospider'))).toBe(false);
+    expect(fs.existsSync(path.join(runDir, 'manifest.json'))).toBe(false);
+    expect(
+      fs.readdirSync(path.join(siteRoot, 'crawls')).filter((entry) => entry.startsWith('.staging'))
+    ).toEqual([]);
+    expect(scratchResidue()).toEqual([]);
+  });
+
+  test('pull leaves no run folder and no scratch when the provenance download fails after the crawl bytes arrive', async () => {
+    const siteRoot = getSeoSiteArtifactRoot('example-com');
+    const crawlsRoot = path.join(siteRoot, 'crawls');
+
+    let downloads = 0;
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        downloads += 1;
+        if (downloads === 1) {
+          fakeRunDownload(remotePath, localPath, {}, [], [
+            { rel: 'crawl.seospider', content: 'top project' },
+            { rel: 'crawl.dbseospider', content: 'top db' }
+          ]);
+          return;
+        }
+        throw new Error('scp provenance lost');
+      }
+    });
+
+    await expect(
+      pull(
+        makeContext({
+          args: {
+            url: 'https://example.com'
+          }
+        })
+      )
+    ).rejects.toThrow('scp provenance lost');
+
+    expect(findProjectFiles(siteRoot)).toEqual([]);
+    const runFoldersHoldingRaw = fs.existsSync(crawlsRoot)
+      ? fs.readdirSync(crawlsRoot).filter((entry) => fs.existsSync(path.join(crawlsRoot, entry, 'raw')))
+      : [];
+    expect(runFoldersHoldingRaw).toEqual([]);
+    expect(scratchResidue()).toEqual([]);
+  });
+
+  test('pull --skip-crawl keeps the prior raw when the staged move into raw fails', async () => {
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+    const siteRoot = getSeoSiteArtifactRoot('example-com');
+    const runDir = path.join(siteRoot, 'crawls', runId);
+    fs.mkdirSync(path.join(runDir, 'raw'), { recursive: true });
+    fs.writeFileSync(path.join(runDir, 'raw', 'prior.csv'), 'prior raw row', 'utf8');
+    fs.writeFileSync(path.join(runDir, 'provenance.json'), JSON.stringify(makeProvenance(runId)), 'utf8');
+
+    let injected = false;
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath);
+      },
+      // Fail the first staged->raw publish move once: simulates the EXDEV a
+      // cross-device rename raises. The pull must refuse and keep prior raw/.
+      rename: async (src: string, dest: string) => {
+        if (!injected && path.basename(dest) === 'raw') {
+          injected = true;
+          const error = new Error(`rename ${src} -> ${dest}: EXDEV: cross-device link not permitted`);
+          (error as NodeJS.ErrnoException).code = 'EXDEV';
+          throw error;
+        }
+        return fsp.rename(src, dest);
+      }
+    });
+
+    await expect(
+      pull(
+        makeContext({
+          args: {
+            url: 'https://example.com',
+            'skip-crawl': runId
+          }
+        })
+      )
+    ).rejects.toThrow();
+
+    expect(fs.readFileSync(path.join(runDir, 'raw', 'prior.csv'), 'utf8')).toBe('prior raw row');
+    expect(fs.readFileSync(path.join(runDir, 'provenance.json'), 'utf8')).toContain(runId);
+    expect(fs.existsSync(path.join(runDir, 'manifest.json'))).toBe(false);
+    expect(scratchResidue()).toEqual([]);
+    expect(injected).toBe(true);
+  });
+
+  test('pull leaves no scratch when a reuse pull succeeds', async () => {
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath);
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          'skip-crawl': runId
+        }
+      })
+    );
+
+    expect(result.ok).toBe(true);
+    expect(scratchResidue()).toEqual([]);
   });
 
   test('resolve always runs a crawl even when skip-crawl is requested', async () => {
