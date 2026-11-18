@@ -325,7 +325,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
           ? { code: 'LOG_RESIDUE', field: 'coverage', evidence: 'residue coverage in log: ' + logPath, detail: 'residue coverage in log: ' + logPath + ': ' + facts.coverage.obligations.join(', ') }
           : null;
       try {
-        const residueProblems: TriageProblem[] = recordLeftoverProblems(logPath, facts, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', { dispatchKey: dispatch?.window_key ?? null, handoff, handoffPath: argsPath });
+        const residueProblems: TriageProblem[] = recordLeftoverProblems(logPath, facts, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', { dispatchKey: dispatch?.window_key ?? null, attempt: gateAttempt, handoff, handoffPath: argsPath });
         if (logFailure?.code === 'LOG_RESIDUE') {
           const residueState = readHookState(true);
           const residueFresh = readResidueFreshness();
@@ -557,7 +557,7 @@ function recordUnattributedFailureProblem(dispatch: SkillDispatch | null, eviden
  * evidence, so the log bytes are the evidence revision. Never claims
  * harmlessness: worker prose is the problem statement, not proof.
  */
-export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: string, extra?: { dispatchKey: string | null; handoff: ParsedHandoff | null; handoffPath: string | null }): TriageProblem[] {
+export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: string, extra?: { dispatchKey: string | null; attempt?: GateAttempt | null; handoff: ParsedHandoff | null; handoffPath: string | null }): TriageProblem[] {
   let evidenceRevision: string;
   try {
     evidenceRevision = crypto.createHash('sha256').update(fs.readFileSync(resolveRepoPathField(logPath))).digest('hex');
@@ -587,13 +587,16 @@ export function recordLeftoverProblems(logPath: string, facts: LogFacts, phase: 
     return [];
   }
   const ctx = extra === undefined ? null : problemRecordContext(extra.handoff, extra.handoffPath, extra.dispatchKey);
+  const attempt: GateAttempt | null = extra?.attempt ?? null;
   const problems = buildTriageProblems({ leftovers, gateFindings: [], unrunChecks: [], hardBreaks: [] }, { phase });
   if (ctx !== null) {
     for (const problem of problems) {
       problem.dispatch = ctx.dispatchKey;
+      problem.skill = facts.skill;
       const unitArtifacts = ctx.perUnitArtifacts.get(problem.obligation);
       const bindings = bindingsFor(ctx, unitArtifacts ?? {}, unitArtifacts === undefined ? undefined : { unitIds: [problem.obligation] });
-      if (bindings !== undefined) problem.bindings = bindings;
+      if (attempt !== null) problem.bindings = { ...(bindings ?? { artifacts: {} }), dispatch: attempt };
+      else if (bindings !== undefined) problem.bindings = bindings;
     }
   }
   saveTriageProblems(problems);

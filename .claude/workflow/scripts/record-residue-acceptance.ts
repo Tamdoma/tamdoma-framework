@@ -17,8 +17,8 @@
 
 import * as fs from 'fs';
 import { mutateHookStateStrict, readHookState, verificationGateKey } from '../../hooks/infrastructure/hook-state-core';
-import type { HookStateData, TriageAnswer, TriageProblem } from '../../hooks/infrastructure/hook-state-core';
-import { applyAnswerToState, problemBlocking, readResidueFreshness, readTriageProblems } from '../../hooks/infrastructure/residue-triage';
+import type { GateAttempt, HookStateData, TriageAnswer, TriageProblem } from '../../hooks/infrastructure/hook-state-core';
+import { applyAnswerToState, canonicalJson, problemBlocking, readResidueFreshness, readTriageProblems } from '../../hooks/infrastructure/residue-triage';
 import { readEffectivePhaseSnapshot } from '../../hooks/infrastructure/phase-actor';
 
 const USAGE = 'usage: record-residue-acceptance.ts --report <triage-report.json> --answers <operator-answers.txt> [--operator <id>] [--entered-at <ms>]';
@@ -89,11 +89,17 @@ function recheckCommand(recorded: string[]): string | null {
   const dispatches = new Set(problems.map((problem) => problem?.dispatch));
   const key = dispatches.size === 1 ? [...dispatches][0] : null;
   const record = typeof key === 'string' ? state.skill_dispatches?.[key] : undefined;
-  if (record !== undefined) {
-    const step = phase === 'direct-mode' ? record.skill : phase;
+  const bound: GateAttempt | undefined = problems[0]?.bindings?.dispatch;
+  const sameAttempt: boolean = problems.every((problem) =>
+    canonicalJson(problem?.bindings?.dispatch ?? null) === canonicalJson(bound ?? null));
+  const attempt: GateAttempt | undefined = sameAttempt
+    ? bound ?? (record === undefined ? undefined : { session: record.session_id, window_key: record.window_key, opened_at: record.opened_at })
+    : undefined;
+  const step: string | undefined = phase === 'direct-mode' ? problems[0]?.skill ?? record?.skill : phase;
+  if (attempt !== undefined && step !== undefined) {
     return 'bun .claude/hooks/scripts/recheck-completion.ts --step ' + step
-      + ' --session ' + record.session_id + ' --window ' + record.window_key
-      + ' --opened_at ' + record.opened_at;
+      + ' --session ' + attempt.session + ' --window ' + attempt.window_key
+      + ' --opened_at ' + attempt.opened_at;
   }
   return phase === 'direct-mode'
     ? null
@@ -165,7 +171,8 @@ function main(): void {
           open.push(problemId);
           continue;
         }
-        if (live.evidence_revision !== pinned.evidence_revision) {
+        if (live.evidence_revision !== pinned.evidence_revision
+          || canonicalJson(live.bindings ?? null) !== canonicalJson(pinned.bindings ?? null)) {
           open.push(problemId);
           continue;
         }
