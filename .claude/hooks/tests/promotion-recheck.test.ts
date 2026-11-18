@@ -1183,3 +1183,42 @@ test('A-F1 recheck blocks an unaccepted unit finding beside accepted coverage re
   expect(f.phase()).toBe('promote');
   expect(fs.existsSync(path.join(f.root, SHARED_ROOT))).toBe(false);
 });
+
+test('B-F1 acceptance and its command stay bound to the original dispatch attempt', () => {
+  const f: Fixture = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, residueLog(['coverage-a']));
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  const report: ReportProblem[] = blockingProblems(f);
+  writeIn(f.root, 'old-report.json', JSON.stringify(report));
+  const first: Record<string, unknown> = acceptProblems(f, (problem) => problem.kind === 'leftover');
+
+  seedDispatchRecord(f.root, { opened_at: 3000 });
+  const repeated: ReturnType<typeof runAccept> = runAccept(f, ['--report', 'old-report.json', '--answers', 'answers.txt']);
+  expect(repeated.status, repeated.stderr).toBe(0);
+  const repeatedSummary: { recheck_command: string } = JSON.parse(repeated.stdout);
+  expect(repeatedSummary.recheck_command).toBe(first.recheck_command);
+  const oldReplay: ReturnType<typeof spawnSync> = runPrintedCommand(f, repeatedSummary.recheck_command);
+  expect(oldReplay.status).toBe(1);
+  expect(f.phase()).toBe('promote');
+
+  const second: ReturnType<typeof spawnSync> = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(`${second.stdout}\n${second.stderr}`).toContain('LOG_RESIDUE');
+  const blocked: ReturnType<typeof spawnSync> = f.runRecheck('promote');
+  expect(blocked.status, `${blocked.stdout}\n${blocked.stderr}`).toBe(1);
+  expect(f.phase()).toBe('promote');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT))).toBe(false);
+
+  const stale: ReturnType<typeof runAccept> = runAccept(f, ['--report', 'old-report.json', '--answers', 'answers.txt']);
+  expect(stale.status, stale.stderr).toBe(0);
+  const staleSummary: { recorded: string[]; open: string[] } = JSON.parse(stale.stdout);
+  expect(staleSummary.recorded).toEqual([]);
+  expect(staleSummary.open).toHaveLength(1);
+
+  const fresh: Record<string, unknown> = acceptProblems(f, (problem) => problem.kind === 'leftover');
+  expect(fresh.recheck_command).toBe(
+    `bun .claude/hooks/scripts/recheck-completion.ts --step promote --session recheck-session --window ${HANDOFF} --opened_at 3000`);
+  const completed: ReturnType<typeof spawnSync> = runPrintedCommand(f, fresh.recheck_command as string);
+  expect(completed.status, `${completed.stdout}\n${completed.stderr}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+});
