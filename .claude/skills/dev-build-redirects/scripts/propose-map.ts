@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import {
   assertUniqueSources,
@@ -29,14 +30,20 @@ export interface ProposalInputs {
   pagesRoot: string;
 }
 
-export const materializeMappingDecisions = (authoringPath: string, canonicalPath: string): MappingDecisions => {
+const readAuthoringDecisions = (authoringPath: string): MappingDecisions => {
   const reasonless = (((parseDocument(authoringPath) as Partial<MappingDecisions>).decisions) ?? [])
     .filter((entry) => RULE_EMITTING.has(entry.disposition) && !(typeof entry.reason === "string" && entry.reason.length > 0))
     .map((entry) => entry.source);
   if (reasonless.length > 0) {
     throw new Error(`Rule-emitting decisions require a reason: ${JSON.stringify({ filePath: authoringPath, sources: reasonless })}`);
   }
-  const authoring = readSchemaValidated<MappingDecisions>(authoringPath, decisionsSchema);
+  return readSchemaValidated<MappingDecisions>(authoringPath, decisionsSchema);
+};
+
+export const materializeMappingDecisions = (authoringPath: string, canonicalPath: string): MappingDecisions => {
+  const authoring: MappingDecisions = fs.existsSync(authoringPath)
+    ? readAuthoringDecisions(authoringPath)
+    : { version: "1.0.0", decisions: [] };
   const normalized: MappingDecisions = {
     version: authoring.version,
     decisions: authoring.decisions.map(normalizeTarget).sort((left, right) => left.source.localeCompare(right.source)),
