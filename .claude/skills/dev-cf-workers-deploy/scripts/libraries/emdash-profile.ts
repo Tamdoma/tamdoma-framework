@@ -136,7 +136,7 @@ export const renderEmdashDrillConfig = (input: EmdashDrillInput): EmdashWrangler
 
 const DEFAULT_WORKER_SECRET_ENVS = ["EMDASH_OAUTH_GITHUB_CLIENT_ID", "EMDASH_OAUTH_GITHUB_CLIENT_SECRET"] as const;
 
-const EMDASH_ENV_DOC_HINT = " (values documented in .claude/skills/dev-cf-workers-deploy/data/emdash-env.template)";
+const EMDASH_ENV_DOC_HINT = " (values documented in .env.example)";
 
 export const resolveEmdashAccount = (
   registry: DeployAccountsRegistry,

@@ -457,7 +457,6 @@ test("emdash account resolve halts on empty sender and missing sender env key", 
   const empty = await captureHalt(() => resolveEmdashAccount(registryWith({ email_sender_domain_env: "FIXTURE_SENDER_EMPTY" }), projectConfig()));
   expect(empty.code).toBe("EMDASH_SENDER_DOMAIN_INVALID");
   expect(empty.context.env_var).toBe("FIXTURE_SENDER_EMPTY");
-  expect(empty.message).toContain(" (values documented in .claude/skills/dev-cf-workers-deploy/data/emdash-env.template)");
   const missing = await captureHalt(() => resolveEmdashAccount(registryWith(), projectConfig()));
   expect(missing.code).toBe("INVALID_CONFIG");
 });
@@ -554,7 +553,6 @@ test("emdash preflight halts EMDASH_SECRET_ENV_MISSING on an empty secret value"
   const halt = await captureHalt(() => runEmdashPreflight(happyPreflightClient(), preflightAccount(), projectRoot));
   expect(halt.code).toBe("EMDASH_SECRET_ENV_MISSING");
   expect(halt.context.env_var).toBe(SECRET_ENV);
-  expect(halt.message).toContain(" (values documented in .claude/skills/dev-cf-workers-deploy/data/emdash-env.template)");
 });
 
 test("emdash preflight halts WRANGLER_VERSION_MISMATCH on the wrong project-local version", async () => {

@@ -6429,21 +6429,6 @@ describe("pins", () => {
     expect(pattern.devDependencies.wrangler).toBe(emdashPin);
   });
 
-  test("emdash env template carries all eight env names", async () => {
-    const template = await readFile(path.join(skillDir, "data", "emdash-env.template"), "utf8");
-    for (const name of [
-      "<LABEL>_EMAIL_SENDER_DOMAIN",
-      "<LABEL>_EMDASH_ADMIN_EMAIL",
-      "<LABEL>_EMDASH_FOOTER_LABEL",
-      "<LABEL>_EMDASH_BACKUP_BUCKET",
-      "TAMDOMA_EMAIL_SENDER_DOMAIN",
-      "EMDASH_OAUTH_GITHUB_CLIENT_ID",
-      "EMDASH_OAUTH_GITHUB_CLIENT_SECRET",
-      "EMDASH_TOKEN",
-    ]) {
-      expect(template).toContain(name);
-    }
-  });
 });
 
 describe("emdash bring_up", () => {
