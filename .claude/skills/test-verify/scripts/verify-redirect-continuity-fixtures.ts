@@ -147,6 +147,11 @@ interface Fixture {
   approved: RedirectMap;
 }
 
+const REGION_BEGIN = "# tamdoma:redirects:begin";
+const REGION_END = "# tamdoma:redirects:end";
+
+const regionBlock = (lines: string): string => `${REGION_BEGIN}\n${lines}${REGION_END}\n`;
+
 const createFixture = (): Fixture => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-continuity-"));
   const approved = baseMap();
@@ -163,8 +168,8 @@ const createFixture = (): Fixture => {
   fs.writeFileSync(path.join(distRoot, "new.html"), "new", "utf8");
   const rendered = renderRedirects(approved);
   fs.mkdirSync(path.dirname(publicRedirectsPath), { recursive: true });
-  fs.writeFileSync(publicRedirectsPath, rendered.content, "utf8");
-  fs.writeFileSync(path.join(distRoot, "_redirects"), rendered.content, "utf8");
+  fs.writeFileSync(publicRedirectsPath, regionBlock(rendered.content), "utf8");
+  fs.writeFileSync(path.join(distRoot, "_redirects"), regionBlock(rendered.content), "utf8");
   writeJson(wranglerConfigPath, { name: "fixture", compatibility_date: "2026-01-01", assets: { directory: "dist", not_found_handling: "404-page" } });
   return { root, inputs: { inventoryPath, approvedMapPath, publicRedirectsPath, distRoot, wranglerConfigPath }, approved };
 };
@@ -276,13 +281,13 @@ test("chains and loops fail independently", () => {
   ];
   writeJson(fixture.inputs.inventoryPath, inventoryForMap(fixture.approved));
   writeJson(fixture.inputs.approvedMapPath, fixture.approved);
-  const chainRules = renderRedirects(fixture.approved).content;
+  const chainRules = regionBlock(renderRedirects(fixture.approved).content);
   fs.writeFileSync(fixture.inputs.publicRedirectsPath, chainRules, "utf8");
   fs.writeFileSync(path.join(fixture.inputs.distRoot, "_redirects"), chainRules, "utf8");
   assert(verifyRedirectContinuity(fixture.inputs).errors.some((error) => error.includes("chain")), "expected chain error");
   fixture.approved.entries[2].target = "/a";
   writeJson(fixture.inputs.approvedMapPath, fixture.approved);
-  const loopRules = renderRedirects(fixture.approved).content;
+  const loopRules = regionBlock(renderRedirects(fixture.approved).content);
   fs.writeFileSync(fixture.inputs.publicRedirectsPath, loopRules, "utf8");
   fs.writeFileSync(path.join(fixture.inputs.distRoot, "_redirects"), loopRules, "utf8");
   assert(verifyRedirectContinuity(fixture.inputs).errors.some((error) => error.includes("loop")), "expected loop error");
@@ -304,7 +309,7 @@ test("non-301 rules and slash omissions fail", () => {
 
 test("rules outside the approved map fail", () => {
   const fixture = createFixture();
-  const content = `${fs.readFileSync(fixture.inputs.publicRedirectsPath, "utf8")}/orphan /new 301\n`;
+  const content = `${fs.readFileSync(fixture.inputs.publicRedirectsPath, "utf8")}`.replace(REGION_END, `/orphan /new 301\n${REGION_END}`);
   fs.writeFileSync(fixture.inputs.publicRedirectsPath, content, "utf8");
   fs.writeFileSync(path.join(fixture.inputs.distRoot, "_redirects"), content, "utf8");
   assert(verifyRedirectContinuity(fixture.inputs).errors.some((error) => error.includes("Unexpected emitted rule source: /orphan")), "expected unexpected source error");
@@ -377,8 +382,9 @@ const scratchContinuity = (site: ScratchSite, entries: RedirectEntry[], rules: s
   writeJson(inventoryPath, inventoryForMap(approved));
   writeJson(approvedMapPath, approved);
   fs.mkdirSync(path.dirname(publicRedirectsPath), { recursive: true });
-  fs.writeFileSync(publicRedirectsPath, rules, "utf8");
-  fs.writeFileSync(path.join(site.distRoot, "_redirects"), rules, "utf8");
+  const content = rules.startsWith(REGION_BEGIN) ? rules : regionBlock(rules);
+  fs.writeFileSync(publicRedirectsPath, content, "utf8");
+  fs.writeFileSync(path.join(site.distRoot, "_redirects"), content, "utf8");
   return { inventoryPath, approvedMapPath, publicRedirectsPath, distRoot: site.distRoot };
 };
 
@@ -397,7 +403,6 @@ const runEmit = (site: ScratchSite, entries: RedirectEntry[]): string => {
   return fs.readFileSync(outputPath, "utf8");
 };
 
-const sortedLines = (content: string): string[] => content.trim().split("\n").sort();
 
 test("live-route sources must be exact final URLs derived from dist", () => {
   const site = scratchSite({ distFiles: { "index.html": "home", "about.html": "about" } });
@@ -447,7 +452,7 @@ test("emitted rule sources never shadow built pages; twin forms that are routes 
   const site = scratchSite({ distFiles: { "index.html": "home", "news.html": "news", "blog.html": "blog" }, pagesFiles: ["index.astro", "news.astro", "blog.astro", "[slug].astro"] });
   const entries: RedirectEntry[] = [{ source: "/blog/", disposition: "redirect", target: "/news", reason: "Prior content moved to the declared target" }];
   const emitted = runEmit(site, entries);
-  assert(emitted === "/blog/ /news 301\n", `emit should write only /blog/ since the twin /blog is a static route, got ${JSON.stringify(emitted)}`);
+  assert(emitted === regionBlock("/blog/ /news 301\n"), `emit should write only /blog/ since the twin /blog is a static route, got ${JSON.stringify(emitted)}`);
   const passing = verifyReport(site, entries, emitted);
   assert(passing.verdict === "PASS", `verify should expect only /blog/ and pass, got ${JSON.stringify(passing.errors)}`);
   const dirSite = scratchSite({ distFiles: { "index.html": "home", "news/index.html": "news", "about/index.html": "about", "post-1/index.html": "post" }, pagesFiles: ["index.astro", "news.astro", "about.astro", "[slug].astro"] });
@@ -455,7 +460,7 @@ test("emitted rule sources never shadow built pages; twin forms that are routes 
   assert(shadowed.some((error) => error.includes("/about/") && error.includes("shadows a built page")), `emitted /about/ on the built page should be refused, got ${JSON.stringify(shadowed)}`);
   const dynamicEntries: RedirectEntry[] = [{ source: "/post-1/", disposition: "redirect", target: "/news/", reason: "Prior content moved to the declared target" }];
   const dynamicEmission = runEmit(dirSite, dynamicEntries);
-  assert(dynamicEmission === "/post-1 /news/ 301\n/post-1/ /news/ 301\n", `emit must not skip a twin matching only a route pattern, got ${JSON.stringify(dynamicEmission)}`);
+  assert(dynamicEmission === regionBlock("/post-1 /news/ 301\n/post-1/ /news/ 301\n"), `emit must not skip a twin matching only a route pattern, got ${JSON.stringify(dynamicEmission)}`);
   const dynamicErrors = verifyErrors(dirSite, dynamicEntries, dynamicEmission);
   assert(dynamicErrors.some((error) => error.includes("/post-1/") && error.includes("shadows a built page")), `verify should refuse the emitted form shadowing the built dynamic page, got ${JSON.stringify(dynamicErrors)}`);
   cleanupSite(site);
@@ -470,13 +475,13 @@ test("emit and verify agree on hand-written _redirects lines", () => {
     { source: "/about.html", disposition: "redirect", target: "/about", reason: "Prior content moved to the declared target" },
   ];
   const emitted = runEmit(site, entries);
-  assert(sortedLines(emitted).join("\n") === ["/about.html /about 301", "/about/ /about 301", "/old /new 301", "/old/ /new 301"].sort().join("\n"), `same-site rows should emit the hand-written forms, got ${JSON.stringify(emitted)}`);
+  assert(emitted === regionBlock("/about.html /about 301\n/about/ /about 301\n/old /new 301\n/old/ /new 301\n"), `same-site rows should emit the hand-written forms inside the region, got ${JSON.stringify(emitted)}`);
   const report = verifyReport(site, entries, emitted);
   assert(report.verdict === "PASS", `verify should pass the emitted same-site rules, got ${JSON.stringify(report.errors)}`);
   const externalSite = scratchSite({ distFiles: { "index.html": "home", "contact.html": "contact" }, pagesFiles: ["index.astro", "contact.astro"] });
   const externalEntries: RedirectEntry[] = [{ source: "/about", disposition: "external", target: "https://other.example/about", reason: "Prior content moved to the declared target" }];
   const externalEmitted = runEmit(externalSite, externalEntries);
-  assert(sortedLines(externalEmitted).join("\n") === ["/about https://other.example/about 301", "/about/ https://other.example/about 301"].sort().join("\n"), `external rows should keep both slash forms, got ${JSON.stringify(externalEmitted)}`);
+  assert(externalEmitted === regionBlock("/about https://other.example/about 301\n/about/ https://other.example/about 301\n"), `external rows should keep both slash forms, got ${JSON.stringify(externalEmitted)}`);
   const externalReport = verifyReport(externalSite, externalEntries, externalEmitted);
   assert(externalReport.verdict === "PASS", `verify should pass the external row's two forms, got ${JSON.stringify(externalReport.errors)}`);
   cleanupSite(site);
@@ -491,7 +496,7 @@ test("external rows retain both forms when the twin is a static route", () => {
     const emitted: string = runEmit(site, entries);
     const missing: string[] = verifyErrors(site, entries, "/about/ https://other.example/about 301\n");
     const complete: string[] = verifyErrors(site, entries, expected);
-    assert(emitted === expected, `external emission must retain the static-route twin, got ${JSON.stringify(emitted)}`);
+    assert(emitted === regionBlock(expected), `external emission must retain the static-route twin, got ${JSON.stringify(emitted)}`);
     assert(missing.includes("Missing emitted rule for /about"), `verify must require the external twin, got ${JSON.stringify(missing)}`);
     assert(complete.length === 1 && complete[0] === "Emitted rule source shadows a built page: /about", `complete external forms must fail only for page shadowing, got ${JSON.stringify(complete)}`);
   } finally {
@@ -1870,11 +1875,6 @@ testAsync("verify-deployed-redirects CLI returns verdicts over local HTTP and TL
 });
 
 // --- redirect-region criterion tests -----------------------------------------
-
-const REGION_BEGIN = "# tamdoma:redirects:begin";
-const REGION_END = "# tamdoma:redirects:end";
-
-const regionBlock = (lines: string): string => `${REGION_BEGIN}\n${lines}${REGION_END}\n`;
 
 const writeApproved = (root: string, name: string, map: RedirectMap): string => {
   const filePath = path.join(root, name);
