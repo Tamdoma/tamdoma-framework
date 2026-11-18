@@ -381,6 +381,7 @@ describe('verify-csp-freshness region checks (criteria 3-4)', () => {
   test('a shipped file with no region fails HEADERS_STALE without drifting to adoption', () => {
     const project = mkProject();
     try {
+      renderRegion(project);
       ship(project, LEGACY_SEED);
       const stale = runVerify(project);
       expect(stale.status).toBe(1);
