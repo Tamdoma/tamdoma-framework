@@ -655,7 +655,7 @@ test('without TAMDOMA_VERIFY_JOBS every parallel lane starts without waiting', (
     const lanes = ['lane-a', 'lane-b', 'lane-c'];
     fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts: laneTimelineScripts('par', 'parallel', lanes, 1500) }), 'utf8');
 
-    const result = runStageRunner(root, {}, 'bun', 'run', 'par');
+    const result = runStageRunner(root, { TAMDOMA_VERIFY_JOBS: undefined }, 'bun', 'run', 'par');
 
     expect(result.status, 'unlimited run should pass').toBe(0);
     expect(lanePeak(root, lanes), 'unset should start every lane at once').toBe(3);
