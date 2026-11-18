@@ -24,6 +24,7 @@ import {
   buildForkEvidence,
   buildInlineEvidence,
   findInlineInterval,
+  inspectWorkerTranscript,
   waitForForkComplete,
 } from '../infrastructure/effort-evidence';
 import type { EvidenceMeta } from '../infrastructure/effort-evidence';
@@ -111,6 +112,29 @@ function assistantEntry(opts: {
 
 function forkAssistant(opts: Parameters<typeof assistantEntry>[0] = {}): Record<string, unknown> {
   return assistantEntry({ agentId: AGENT, ...opts });
+}
+
+// A Claude Code <synthetic> assistant entry as written on this host: model
+// "<synthetic>", stop_reason "stop_sequence", no effort, zero usage (a
+// version stamp is still present). Fork callers attribute it so the
+// transcript stays complete; inline callers leave it unattributed like the
+// main-lane entries the host writes.
+function syntheticEntry(opts: { sessionId?: string; agentId?: string; timestamp?: string } = {}): Record<string, unknown> {
+  return {
+    type: 'assistant',
+    sessionId: opts.sessionId ?? SESSION,
+    ...(opts.agentId !== undefined ? { agentId: opts.agentId } : {}),
+    ...(opts.timestamp !== undefined ? { timestamp: opts.timestamp } : {}),
+    version: '2.1.312',
+    isSidechain: false,
+    message: {
+      role: 'assistant',
+      model: '<synthetic>',
+      stop_reason: 'stop_sequence',
+      usage: { input_tokens: 0, output_tokens: 0 },
+      content: [{ type: 'text', text: 'No response requested.' }],
+    },
+  };
 }
 
 function toolResultEntry(toolUseId: string): Record<string, unknown> {
@@ -307,6 +331,54 @@ describe('buildForkEvidence', () => {
     const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
     expect(record.status).toBe('mismatch');
     expect(record.reason).toBe('host-version-below-floor');
+  });
+
+  test('synth-c1: a synthetic entry between attributed real turns verifies', () => {
+    const transcriptPath = writeTranscript([
+      { type: 'user', agentId: AGENT, sessionId: SESSION, message: { role: 'user', content: 'go' } },
+      forkAssistant({ stopReason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_read', name: 'Read', input: {} }] }),
+      toolResultEntry('toolu_read'),
+      syntheticEntry({ agentId: AGENT }),
+      forkAssistant(),
+    ]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.status).toBe('verified');
+    expect(record.observed.assistant_messages).toBe(2);
+    expect(record.observed.models).toEqual(['claude-opus-5-5', 'claude-opus-5-5']);
+    expect(record.observed.efforts).toEqual(['medium', 'medium']);
+  });
+
+  test('synth-c2: a real turn on the wrong model still mismatches beside a synthetic entry', () => {
+    const transcriptPath = writeTranscript([
+      forkAssistant(),
+      syntheticEntry({ agentId: AGENT }),
+      forkAssistant({ model: 'claude-sonnet-4-5' }),
+    ]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.status).toBe('mismatch');
+    expect(record.reason).toBe('model-mismatch');
+  });
+
+  test('synth-c2: a real turn on the wrong effort still mismatches beside a synthetic entry', () => {
+    const transcriptPath = writeTranscript([
+      forkAssistant(),
+      syntheticEntry({ agentId: AGENT }),
+      forkAssistant({ effort: 'high' }),
+    ]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.status).toBe('mismatch');
+    expect(record.reason).toBe('effort-mismatch');
+  });
+
+  test('synth-c3: a complete fork transcript holding only synthetic entries is no-model-request', () => {
+    const transcriptPath = writeTranscript([syntheticEntry({ agentId: AGENT })]);
+    const record = buildForkEvidence(
+      EXPECTED,
+      forkInput(transcriptPath, { lastAssistantMessage: 'No response requested.' }),
+      meta(),
+    );
+    expect(record.status).toBe('no-model-request');
+    expect(record.observed.assistant_messages).toBe(0);
   });
 });
 
@@ -606,6 +678,83 @@ describe('buildInlineEvidence', () => {
     ]);
     const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta());
     expect(record.status).toBe('mismatch');
+  });
+
+  test('synth-c1: a synthetic entry inside a closed interval verifies', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry(),
+      syntheticEntry(),
+      assistantEntry(),
+      operatorPrompt('uuid-op-8'),
+    ]);
+    const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta());
+    expect(record.status).toBe('verified');
+    expect(record.observed.assistant_messages).toBe(2);
+    expect(record.observed.models).toEqual(['claude-opus-5-5', 'claude-opus-5-5']);
+    expect(record.observed.efforts).toEqual(['medium', 'medium']);
+  });
+
+  test('synth-c2: a real turn on the wrong model in a synthetic-bearing interval mismatches', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry(),
+      syntheticEntry(),
+      assistantEntry({ model: 'claude-sonnet-4-5' }),
+      operatorPrompt('uuid-op-9'),
+    ]);
+    const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta());
+    expect(record.status).toBe('mismatch');
+    expect(record.reason).toBe('model-mismatch');
+  });
+
+  test('synth-c2: a real turn on the wrong effort in a synthetic-bearing interval mismatches', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry(),
+      syntheticEntry(),
+      assistantEntry({ effort: 'high' }),
+      operatorPrompt('uuid-op-10'),
+    ]);
+    const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta());
+    expect(record.status).toBe('mismatch');
+    expect(record.reason).toBe('effort-mismatch');
+  });
+
+  test('synth-c3: a closed interval whose only assistant entries are synthetic is no-model-request', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      syntheticEntry(),
+      syntheticEntry(),
+      skillCallEntry('toolu_next'),
+    ]);
+    const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta());
+    expect(record.status).toBe('no-model-request');
+    expect(record.dispatch_kind).toBe('no-model-request');
+    expect(record.observed.assistant_messages).toBe(0);
+    expect(record.interval?.end).toEqual({ kind: 'skill_tool_use', tool_use_id: 'toolu_next' });
+  });
+
+  test('synth-c3: an open interval whose only assistant entries are synthetic stays unverified', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      syntheticEntry(),
+    ]);
+    const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta());
+    expect(record.status).toBe('unverified');
+    expect(record.reason).toBe('interval-open');
+    expect(record.interval?.end).toBeNull();
+  });
+});
+
+describe('inspectWorkerTranscript', () => {
+  test('synth-c4: a crashed child ending on an attributed synthetic entry is terminal ended', () => {
+    const transcriptPath = writeTranscript([
+      syntheticEntry({ agentId: AGENT, timestamp: '2026-11-18T10:00:00.000Z' }),
+    ]);
+    const inspection = inspectWorkerTranscript(transcriptPath, AGENT, SESSION);
+    expect(inspection.terminal?.shape).toBe('ended');
+    expect(inspection.openLaunches).toEqual([]);
   });
 });
 
