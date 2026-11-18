@@ -66,7 +66,7 @@ const ANALYTICS_MERGED = { analytics_storage: 'granted', ad_storage: 'denied', a
 const CONSENT_STATE_EXPRESSION = "(function(){var v=localStorage.getItem('analytics_consent');var c=null;if(v==='granted'||v==='denied'){c=v==='granted'?'accept':'reject'}else if(v!==null){try{var p=JSON.parse(v);c=(p&&p.choice)||null}catch(e){c=null}}var ks=['analytics_storage','ad_storage','ad_user_data','ad_personalization'];var m={};for(var i=0;i<ks.length;i++){m[ks[i]]='denied'}var dl=window.dataLayer||[];for(var j=0;j<dl.length;j++){var e=dl[j];if(e&&typeof e.length==='number'&&e[0]==='consent'&&(e[1]==='default'||e[1]==='update')&&e[2]&&typeof e[2]==='object'){for(var k=0;k<ks.length;k++){if(e[2][ks[k]]!==undefined){m[ks[k]]=e[2][ks[k]]}}}}return JSON.stringify({choice:c,merged:m})})()";
 
 const BANNER_VISIBLE_EXPRESSION = "(()=>{const b=document.querySelector('[data-consent-accept]'); return (b && b.getClientRects().length > 0) ? 'visible' : 'hidden'})()";
-const CONSENT_ACCEPT_EXPRESSION = "(()=>{const b=document.querySelector('[data-consent-accept]'); if(!b) return 'missing'; b.click(); return 'clicked'})()";
+const consentAcceptExpression = (expected) => `(()=>{const b=document.querySelector('[data-consent-accept]');if(!b)return 'missing';const start=window.dataLayer.length;b.click();const expected=${JSON.stringify(expected)};return window.dataLayer.slice(start).some(e=>e&&e[0]==='consent'&&e[1]==='update'&&e[2]&&Object.entries(expected).every(([key,value])=>e[2][key]===value||(value==='denied'&&e[2][key]===undefined)))?'clicked':'no_update'})()`;
 const CONSENT_REJECT_EXPRESSION = "(()=>{const b=document.querySelector('[data-consent-reject]'); if(!b) return 'missing'; b.click(); return 'clicked'})()";
 const CONSENT_CLEAR_EXPRESSION = "(localStorage.removeItem('analytics_consent'), 'cleared')";
 const consentSeedExpression = (value) => `(localStorage.setItem('analytics_consent', ${JSON.stringify(value)}), 'seeded')`;
@@ -514,6 +514,12 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       `SCRIPT_EXECUTION_CONSENT_EVAL_FAIL: ${analyticsConfigPath}: ${stderr.trim().slice(0, 500)}`
     );
 
+    const consentAcceptUpdateFail = () => finish(
+      report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_CASE_FAIL: accept' }),
+      1,
+      `SCRIPT_EXECUTION_CONSENT_CASE_FAIL: accept: ${analyticsConfigPath}: accept did not queue a consent update granting the offered scope`
+    );
+
     const runConsentEval = async (expression) => {
       const result = await runAdapter(['eval', target, expression]);
       if (result.status !== 0) return { error: consentEvalFail(result.stderr || `eval exited ${result.status}`) };
@@ -591,7 +597,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     // accepted state.
     if (denyFirst && !adsOnConsent) {
       const grantExpression = consent.mode === 'simple_banner'
-        ? CONSENT_ACCEPT_EXPRESSION
+        ? consentAcceptExpression(ANALYTICS_MERGED)
         : "window.dispatchEvent(new CustomEvent('consent_update', {detail: {analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'}}))";
       const grantResult = await runAdapter(['eval', target, grantExpression]);
       if (grantResult.status !== 0) {
@@ -611,6 +617,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
             `SCRIPT_EXECUTION_CONSENT_ACCEPT_MISSING: ${analyticsConfigPath}: no [data-consent-accept] control`
           );
         }
+        if (grantOutcome === 'no_update') return consentAcceptUpdateFail();
         if (grantOutcome !== 'clicked') {
           return finish(
             report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
@@ -634,7 +641,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       if (acceptReload !== null) return acceptReload;
       const acceptFresh = await assertConsentCase('accept', { merged: DENIED_MERGED, choice: null, banner: 'visible' });
       if (acceptFresh !== null) return acceptFresh;
-      const acceptResult = await runConsentEval(CONSENT_ACCEPT_EXPRESSION);
+      const acceptResult = await runConsentEval(consentAcceptExpression(GRANTED_MERGED));
       if (acceptResult.error !== undefined) return acceptResult.error;
       if (acceptResult.output === 'missing') {
         return finish(
@@ -643,6 +650,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
           `SCRIPT_EXECUTION_CONSENT_ACCEPT_MISSING: ${analyticsConfigPath}: no [data-consent-accept] control`
         );
       }
+      if (acceptResult.output === 'no_update') return consentAcceptUpdateFail();
       if (acceptResult.output !== 'clicked') {
         return finish(
           report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
