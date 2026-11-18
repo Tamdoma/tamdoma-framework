@@ -124,6 +124,24 @@ export function seedStage10Consumer(root: string, consumer: string): void {
   fs.cpSync(path.join(root, REC_REL, 'stage-10', 'inputs'), path.join(consumer, REC_REL, 'stage-10', 'inputs'), { recursive: true });
 }
 
+// The committed HEAD archive excludes the fixture tree; the family inputs
+// the stages' FAMILY_REL handoff paths name must be copied from the driver
+// checkout after the build. Exported for recording-driver-inputs.test.
+export function seedFamilyConsumer(root: string, consumer: string): void {
+  copyDir(path.join(root, FAMILY_REL), path.join(consumer, FAMILY_REL));
+}
+
+// Stage-6's handoff adds the recorded stage-2 composition under REC_REL on
+// top of the same FAMILY_REL inputs. Exported for
+// recording-driver-inputs.test.
+export function seedStage6Consumer(root: string, consumer: string): void {
+  seedFamilyConsumer(root, consumer);
+  copyFile(
+    path.join(root, REC_REL, 'stage-2', 'output', 'templates', 'service.json'),
+    path.join(consumer, REC_REL, 'stage-2', 'output', 'templates', 'service.json'),
+  );
+}
+
 function skillPin(skill: string): { model: string; effort: string } {
   const md = fs.readFileSync(path.join(CONSUMER, '.claude', 'skills', skill, 'SKILL.md'), 'utf8');
   const fm = extractFrontmatter(md) as { model?: unknown; effort?: unknown };
@@ -187,6 +205,7 @@ async function runSession(prompt: string, recordingDir: string, expectedSkill: s
 async function stage2(): Promise<void> {
   const consumer = await buildConsumer();
   try {
+    seedFamilyConsumer(ROOT, CONSUMER);
     const recDir = path.join(ROOT, REC_REL, 'stage-2');
     fs.rmSync(recDir, { recursive: true, force: true });
     const outDirRel = SPINE_TMP + '/out-composer';
@@ -257,6 +276,7 @@ async function stage6(): Promise<void> {
   if (!fs.existsSync(stage2Out)) fail('stage-2 output missing; run --stage 2 first');
   const consumer = await buildConsumer();
   try {
+    seedStage6Consumer(ROOT, CONSUMER);
     const recDir = path.join(ROOT, REC_REL, 'stage-6');
     fs.rmSync(recDir, { recursive: true, force: true });
     fs.mkdirSync(recDir, { recursive: true });
@@ -354,9 +374,6 @@ async function stage10(): Promise<void> {
     // just-staged inputs into the consumer so its REC_REL/stage-10/inputs
     // handoff paths resolve.
     seedStage10Consumer(ROOT, CONSUMER);
-    // The capture child must not read the test that judges it (lesson 2026-10-08).
-    fs.rmSync(path.join(CONSUMER, '.claude', 'hooks', 'tests', 'composition-spine.test.ts'), { force: true });
-    fs.rmSync(path.join(CONSUMER, '.claude', 'hooks', 'tests', 'build-routes.test.ts'), { force: true });
 
     const outPageRel = SPINE_TMP + '/site/src/pages/[...service].astro';
     const logRel = SPINE_TMP + '/logs/dev-assemble-batch-b1.log.md';
