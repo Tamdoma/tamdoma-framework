@@ -179,6 +179,9 @@ beforeAll((): void => {
   );
   fs.symlinkSync(path.join(SOURCE_ROOT, SKILL_REL, 'scripts'), path.join(skillDir, 'scripts'));
   fs.symlinkSync(path.join(SOURCE_ROOT, SKILL_REL, 'kit'), path.join(skillDir, 'kit'));
+  // The receiving contract lives in subroutine front matter, so the binder's
+  // declared-type map needs the real subroutine declarations.
+  fs.symlinkSync(path.join(SOURCE_ROOT, SKILL_REL, 'subroutines'), path.join(skillDir, 'subroutines'));
   fs.symlinkSync(
     path.join(SOURCE_ROOT, '.claude/skills/_shared'),
     path.join(project.root, '.claude/skills/_shared')
