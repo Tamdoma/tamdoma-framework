@@ -24,6 +24,7 @@ const {
 const { fileUrl, readUrlPolicy } = require('../../_shared/libraries/file-route');
 const { normalizePathname } = require('./sitemap-slice');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
+const { splitFrontmatter } = require('./lib/architecture/scan-helpers.js');
 
 const REDIRECT_HOP_LIMIT = 32;
 const EXAMPLE_LIMIT = 3;
@@ -250,8 +251,7 @@ function routeFromPageFile(rel) {
 
 function frontmatterPrerendered(filePath, defaultPrerender) {
   const source = fs.readFileSync(filePath, 'utf8');
-  const end = source.startsWith('---') ? source.indexOf('---', 3) : -1;
-  const code = filePath.endsWith('.astro') ? (end >= 0 ? source.slice(3, end) : '') : source;
+  const code = filePath.endsWith('.astro') ? splitFrontmatter(source).frontmatter : source;
   const ast = babelParser.parse(code, {
     sourceType: 'module',
     plugins: ['typescript'],
