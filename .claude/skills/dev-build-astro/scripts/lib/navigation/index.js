@@ -47,59 +47,6 @@ function projectRelatedPageRoutes(navigationSpec, pageHref) {
     });
 }
 
-function classifyNavigationHref(href) {
-  if (href.startsWith('/') && !href.startsWith('//')) return 'internal';
-  return 'skip';
-}
-
-function addHref(entries, href, label, container, source) {
-  if (typeof href === 'string') {
-    entries.push({ href, label, container, source });
-  }
-}
-
-function collectNavigationClosureHrefs(navigationSpec) {
-  const entries = [];
-  addHref(entries, navigationSpec.logo?.href ?? '/', navigationSpec.logo?.alt ?? navigationSpec.logo?.text ?? 'Home', 'logo', 'logo');
-
-  for (const item of navigationSpec.desktop.items) {
-    if (item.type === 'link' || item.type === 'cta') {
-      addHref(entries, item.href, item.label, item.type, item.type);
-      continue;
-    }
-
-    if (item.type === 'dropdown') {
-      addHref(entries, item.href, item.label, 'dropdown', 'trigger');
-      for (const group of item.groups) {
-        if (group.headerClickable) {
-          addHref(entries, group.headerHref, group.header, 'dropdown', 'group-header');
-        }
-        for (const link of group.items) {
-          addHref(entries, link.href, link.label, 'dropdown', 'item');
-        }
-      }
-      continue;
-    }
-
-    if (item.type === 'mega-menu') {
-      addHref(entries, item.href, item.label, 'mega-menu', 'trigger');
-      for (const category of item.categories) {
-        for (const link of category.items) {
-          addHref(entries, link.href, link.label, 'mega-menu', 'item');
-        }
-      }
-    }
-  }
-
-  for (const column of navigationSpec.footer.columns) {
-    for (const link of column.links) {
-      addHref(entries, link.href, link.label, 'footer', 'item');
-    }
-  }
-
-  return entries;
-}
-
 const NAVIGATION_ACTIONS = ['consent-open'];
 
 function invalidLink(link, label) {
@@ -209,7 +156,5 @@ module.exports = {
   NAVIGATION_ACTIONS,
   normalizeRouteHref,
   projectRelatedPageRoutes,
-  collectNavigationClosureHrefs,
-  classifyNavigationHref,
   loadNavigationSpec
 };
