@@ -30,7 +30,7 @@
  * resolves config and ledger through network-paths and affectedSites.
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
 import { Node as HtmlNode, NodeType, parse as parseHtml } from 'node-html-parser';
@@ -56,6 +56,7 @@ import {
 } from '../../dev-render-satellite/scripts/render-sites';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
+import { transferInventory } from '../../_shared/scripts/unit-outcomes';
 import { parseHomeDisplay, type HomeDisplay } from '../../write-satellite-content/scripts/home-display-contract';
 import { writeJsonAtomic } from '../../_shared/libraries/atomic-write';
 import { parseBuildRecord } from '../../_shared/libraries/build-record';
@@ -164,12 +165,13 @@ interface ManifestUnit {
 	spec_path: string;
 }
 
-function renderManifest(units: ManifestUnit[], updated: string): string {
+function renderManifest(units: ManifestUnit[], updated: string, generation?: number): string {
 	const lines = [
 		'blueprint: ' + yamlScalar(BLUEPRINT),
 		'output_dir: ' + yamlScalar('/' + netRel),
 		'units_per_batch: 1',
 		'updated: ' + yamlScalar(updated),
+		...(generation !== undefined ? ['inventory_generation: ' + String(generation)] : []),
 		units.length === 0 ? 'units: []' : 'units:',
 	];
 	for (const unit of units) {
@@ -402,9 +404,8 @@ function displayCopyHandoff(siteId: string): Handoff {
 			network_config_path: netConfigInputPath,
 			network_root: netRel,
 			providers_path: netRel + '/00-network/providers.json',
-			manifest_path: manifestRel,
 		},
-		verified_inputs: ['network_config_path', 'network_root', 'providers_path', 'manifest_path'],
+		verified_inputs: ['network_config_path', 'network_root', 'providers_path'],
 		outputs: {
 			deliverable_dir: netRel + '/' + siteId + '/04-content/',
 			log_path: logDirRel + '/' + id + '.md',
@@ -510,6 +511,18 @@ const directionBySiteId: Map<string, ValidatedDirection> = new Map(
 const designRequest = readJsonIf<{ operator_named_sites?: string[] } & RequestFile>(join(networkRel, 'homepage-design-request.json'));
 const operatorNamed = new Set(designRequest?.operator_named_sites ?? []);
 const designUnits: SiteUnit[] = [];
+
+// D5's frozen set: every site this phase entry owes a design, in config
+// order — emitted units plus sites deferred behind display copy or the
+// photo gate. Blocked (D6) sites are never owed: their design cannot
+// happen this entry.
+const siteManifestUnit = (siteId: string): ManifestUnit => ({
+	unit_id: siteId,
+	unit_type: 'site',
+	path: siteId + '/05-design-system/site-design/manifest.json',
+	spec_path: siteSpecRel(siteId),
+});
+const owedUnits: ManifestUnit[] = [];
 
 // The package manifest is a loose read: presence plus the three numbers the
 // cycle bookkeeping needs. Anything else (absent, malformed, a legacy v1
@@ -680,10 +693,12 @@ for (const { site_id: siteId } of config.sites) {
 			emitDisplayCopyHandoff(siteId);
 			prep.needs_display_copy.push(siteId);
 			prep.display_copy_handoffs.push(siteId + '.json');
+			owedUnits.push(siteManifestUnit(siteId));
 			continue;
 		}
 		if (bindingRepair.missing === 'photo' && bindingRepair.photo_gate_completed_at === undefined) {
 			prep.needs_photo_gate.push(siteId);
+			owedUnits.push(siteManifestUnit(siteId));
 			continue;
 		}
 		reasons = [bindingRepair.evidence ?? bindingRepair.binding ?? 'binding repair'].filter((text) => text.length > 0);
@@ -742,6 +757,7 @@ for (const { site_id: siteId } of config.sites) {
 		emitDisplayCopyHandoff(siteId);
 		prep.needs_display_copy.push(siteId);
 		prep.display_copy_handoffs.push(siteId + '.json');
+		owedUnits.push(siteManifestUnit(siteId));
 		continue;
 	}
 
@@ -829,18 +845,49 @@ for (const { site_id: siteId } of config.sites) {
 		if (reviewRequest !== null) consume(reviewRequestPath, now, siteId, unit.revision);
 	}
 	designUnits.push(unit);
+	owedUnits.push(siteManifestUnit(unit.siteId));
 }
 
 pruneHandoffs(new Set(designUnits.map((unit) => unit.siteId + '.json')));
-writeFileSync(
-	join(networkRel, 'homepage-design-manifest.yaml'),
-	renderManifest(designUnits.map((unit) => ({
-		unit_id: unit.siteId,
-		unit_type: 'site',
-		path: unit.siteId + '/05-design-system/site-design/manifest.json',
-		spec_path: siteSpecRel(unit.siteId),
-	})), now)
-);
+// D5's frozen manifest: the first site round of a phase entry (no manifest,
+// or one without inventory_generation — the plan manifest counts as none)
+// writes the owed set at generation 1. Once a generation-bearing manifest
+// exists the set is frozen: a round whose owed ids all sit in it writes
+// nothing (byte-identical), and an owed id not yet in the set joins through
+// the batch-lane reconcile pattern — stage <manifest>.next with predecessor
+// rows verbatim plus canonical rows for the new ids at generation+1,
+// transferInventory, rename over.
+const manifestAbs = join(networkRel, 'homepage-design-manifest.yaml');
+const priorManifest: unknown = existsSync(manifestAbs) ? yaml.load(readFileSync(manifestAbs, 'utf8')) : null;
+const priorUnits: Record<string, unknown>[] =
+	typeof priorManifest === 'object' && priorManifest !== null && Array.isArray((priorManifest as Record<string, unknown>).units)
+		? ((priorManifest as Record<string, unknown>).units as unknown[]).filter(
+			(unit): unit is Record<string, unknown> => typeof unit === 'object' && unit !== null
+		)
+		: [];
+const priorGeneration: unknown =
+	typeof priorManifest === 'object' && priorManifest !== null
+		? (priorManifest as Record<string, unknown>).inventory_generation
+		: undefined;
+if (typeof priorGeneration !== 'number') {
+	writeFileSync(manifestAbs, renderManifest(owedUnits, now, 1));
+} else {
+	const priorIds = new Set(
+		priorUnits.map((unit) => unit.unit_id).filter((id): id is string => typeof id === 'string')
+	);
+	const newUnits = owedUnits.filter((unit) => !priorIds.has(unit.unit_id));
+	if (newUnits.length > 0) {
+		const stagedAbs = manifestAbs + '.next';
+		writeFileSync(stagedAbs, yaml.dump({
+			...(priorManifest as Record<string, unknown>),
+			inventory_generation: priorGeneration + 1,
+			updated: now,
+			units: [...priorUnits, ...newUnits.map((unit) => ({ ...unit, status: 'pending' }))],
+		}));
+		transferInventory(manifestAbs, stagedAbs, new Set(newUnits.map((unit) => unit.unit_id)));
+		renameSync(stagedAbs, manifestAbs);
+	}
+}
 // The upgrade file is the only record that survives a zero-unit rerun
 // (issue 499). An absent file means no members; an unreadable or
 // wrong-shape file halts rather than silently losing pending work.
