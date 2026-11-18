@@ -45,9 +45,11 @@ const writeHandoff = (name: string, skill: string, items: Record<string, unknown
   return file;
 };
 
-const build = (handoff: string): BuildResult => {
+const build = (handoff: string): Extract<BuildResult, { status: 'ok' }> => {
   const r = buildSlotRender('meta-batch-slot-1', handoff);
-  expect(r.status === 'ok', 'slot render failed: ' + (r.status === 'fail' ? r.reason : '')).toBe(true);
+  if (r.status !== 'ok') {
+    throw new Error('slot render failed: ' + r.reason);
+  }
   return r;
 };
 

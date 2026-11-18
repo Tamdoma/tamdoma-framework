@@ -30,7 +30,8 @@ import {
   resolveCheckpointGate,
   withProgression
 } from '../infrastructure/hook-state';
-import type { BlueprintEntryResult, CheckpointGateState, ReconcilePhaseResult } from '../infrastructure/hook-state';
+import type { BlueprintEntryResult, ReconcilePhaseResult } from '../infrastructure/hook-state';
+import type { CheckpointGateState } from '../infrastructure/hook-state-core';
 import {
   invalidatePhaseSkillCache,
   parseBlueprintPhases,
@@ -165,8 +166,16 @@ function armCurrentGate(blueprint: string): CheckpointGateState | null {
   });
 }
 
-function approve(): ReturnType<typeof resolveCheckpointGate> {
-  return resolveCheckpointGate({ action: 'approve' });
+function approve(): Extract<ReturnType<typeof resolveCheckpointGate>, { status: 'resolved' }> {
+  const resolution = resolveCheckpointGate({ action: 'approve' });
+  if (resolution.status !== 'resolved') throw new Error('gate resolution refused: ' + JSON.stringify(resolution));
+  return resolution;
+}
+
+function skip(): Extract<ReturnType<typeof resolveCheckpointGate>, { status: 'resolved' }> {
+  const resolution = resolveCheckpointGate({ action: 'skip' });
+  if (resolution.status !== 'resolved') throw new Error('gate resolution refused: ' + JSON.stringify(resolution));
+  return resolution;
 }
 
 function git(args: string[]): string {
@@ -587,7 +596,7 @@ blueprint_call:
   opened_at: "2026-10-17T00:00:00.000Z"`);
   writeSentinel('workspace: website');
 
-  const resolution = resolveCheckpointGate({ action: 'skip' });
+  const resolution = skip();
   expect(resolution.status).toBe('resolved');
   expect(resolution.advancement?.status === 'advanced' && resolution.advancement.to).toBe('url-indexing');
   expect(wsPhase('website')).toBe('url-indexing');
@@ -611,11 +620,11 @@ test('C6 decline: offer skip plus call skip lands at url-indexing (seo-fix-call 
 
   // The offer's own answer declines the excursion; the caller still stands at
   // the call phase, and the second answer skips the armed call gate.
-  expect(resolveCheckpointGate({ action: 'skip' }).advancement?.status).toBe('advanced');
+  expect(skip().advancement?.status).toBe('advanced');
   expect(wsPhase('website')).toBe('seo-audit-call');
   expect(getCheckpointGate()?.phase).toBe('seo-audit-call');
 
-  expect(resolveCheckpointGate({ action: 'skip' }).advancement?.status).toBe('advanced');
+  expect(skip().advancement?.status).toBe('advanced');
   expect(wsPhase('website')).toBe('url-indexing');
   const outcomes = Object.values(readHookState(true).checkpoint_outcomes ?? {});
   const skippedCalls = outcomes.filter((o) => o.phase === 'seo-audit-call' && o.outcome === 'skipped');

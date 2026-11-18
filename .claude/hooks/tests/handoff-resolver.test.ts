@@ -259,7 +259,7 @@ test('deliverable-backed existing input is resolved and verification-required', 
     mode: 'direct',
     manifest,
     dependencyRegistry,
-    existingHandoff: { inputs: { content: { headline: 'Hello' } } },
+    existingHandoff: { id: 'hr-existing-content', inputs: { content: { headline: 'Hello' } } },
     userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
   });
 
@@ -447,7 +447,6 @@ test('subroutine manifest reports missing subroutine-declared inputs', () => {
   const report = draft({
     skillName: 'dev-build-astro',
     mode: 'direct',
-    subroutines: ['phases/component-build'],
     manifest,
     dependencyRegistry
   });
@@ -990,6 +989,7 @@ test('page-assembly existing handoff chosen variant resolves when multiple varia
     manifest: { required: [] },
     dependencyRegistry,
     existingHandoff: {
+      id: 'hr-existing-variant',
       inputs: {
         chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
       }
@@ -1417,6 +1417,7 @@ test('mockups-refine existing handoff chosen variant differing from the selectio
       manifest: refineManifest,
       dependencyRegistry,
       existingHandoff: {
+        id: 'hr-existing-variant-conflict',
         inputs: {
           chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
         }
@@ -1548,7 +1549,7 @@ for (const scenario of chosenVariantPrecedenceCases) {
         skillName: 'design-create-mockup', mode: 'blueprint', phase: 'mockups-refine',
         blueprintPhases: [refinePhase], workspace: 'website', project: 'acme-site',
         manifest: scenario.manifest, dependencyRegistry,
-        existingHandoff: { inputs: { chosen_variant_path: `.temp/handoff-resolver-tests/${scenario.existing}` } },
+        existingHandoff: { id: 'hr-existing-scenario', inputs: { chosen_variant_path: `.temp/handoff-resolver-tests/${scenario.existing}` } },
         userOverlay: {
           inputs: { chosen_variant_path: `.temp/handoff-resolver-tests/${scenario.overlay}` },
           outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md', deliverable_dir: '.spec/test/deliverables/' }
@@ -1641,6 +1642,7 @@ test('page-assembly preserves existing fidelity sources without derivation', () 
     manifest: { required: [] },
     dependencyRegistry,
     existingHandoff: {
+      id: 'hr-existing-fidelity',
       fidelity_sources: existingSources
     },
     userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
@@ -2269,7 +2271,7 @@ describe('project-binding', () => {
         workspace: 'landing-pages',
         manifest,
         dependencyRegistry,
-        existingHandoff: { inputs: { project_name: 'offer-a' } },
+        existingHandoff: { id: 'hr-existing-project-a', inputs: { project_name: 'offer-a' } },
         userOverlay: { inputs: { project_slug: 'offer-a' }, outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } },
         phaseInputs: { project_name: 'offer-a' }
       });
@@ -2482,7 +2484,7 @@ describe('project-binding', () => {
         manifest: { required: [{ key: 'project_name', type: 'string', description: 'Project name' }] },
         dependencyRegistry,
         phaseInputs: { project_name: 'offer-b' },
-        existingHandoff: { inputs: { project_name: 'offer-a' } }
+        existingHandoff: { id: 'hr-existing-project-conflict', inputs: { project_name: 'offer-a' } }
       }), 'PROJECT_BINDING_CONFLICT', 'A conflicting phase input masked by an agreeing existing value must be refused');
     } finally {
       restoreWorkspace();
@@ -2541,7 +2543,7 @@ describe('project-binding', () => {
           { key: 'project_slug', type: 'string', description: 'Optional slug' }
         ] },
         dependencyRegistry,
-        existingHandoff: { inputs: { project_name: 'offer-a' } },
+        existingHandoff: { id: 'hr-existing-project-agree', inputs: { project_name: 'offer-a' } },
         userOverlay: { inputs: { project_slug: 'offer-a' }, outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } }
       });
       expect(report.status, 'Agreeing non-required project values should pass through').toBe('RESOLVED');
@@ -2729,7 +2731,7 @@ describe('missing-output parity', () => {
       mode: 'direct',
       manifest: { required: [] },
       dependencyRegistry,
-      existingHandoff: { outputs: { deliverable_dir: '.spec/test/deliverables/' } }
+      existingHandoff: { id: 'hr-existing-outputs', outputs: { deliverable_dir: '.spec/test/deliverables/' } }
     });
     expect(report.draft_handoff.outputs?.deliverable_dir, 'Existing dir round-trips').toBe('.spec/test/deliverables/');
     expect(JSON.stringify(report.missing_fields.map((field) => field.key)), 'Log is resolver-filled, nothing missing').toBe('[]');
@@ -2817,7 +2819,7 @@ describe('draft-handoff-identity', () => {
       phase: PREP_PHASE,
       scope: 'page-assembly-prep',
       dependencyRegistry,
-      existingHandoff: { inputs: existingInputs },
+      existingHandoff: { id: 'hr-existing-inputs', inputs: existingInputs },
       userOverlay: { outputs: { log_path: '.temp/handoff-resolver-tests/path-policy.md' } },
       ...extra
     });

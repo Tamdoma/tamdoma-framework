@@ -1,4 +1,5 @@
 import { test, expect, beforeAll, afterAll } from 'bun:test';
+import type { ParsedHandoff } from '../types';
 import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml, dump as dumpYaml } from 'js-yaml';
@@ -28,19 +29,19 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
-const { resetRepoRootCache, setRepoRootOverride } = require('../../skills/_shared/libraries/repo-paths');
-const { withProgression, enterBlueprintChecked } = require('../infrastructure/hook-state');
-const { withLeaseLock } = require('../infrastructure/session-lease');
-const { readHookState, invalidateCache, resetState, mutateHookStateStrict, collectDeniedDispatches } = require('../infrastructure/hook-state');
-const { parseWorkspaceStateSnapshot, parseBlueprintPhases } = require('../infrastructure/phase-actor');
-const { readBlueprint } = require('../infrastructure/blueprint-resolution');
-const { readExtensionRegistry } = require('../infrastructure/extension-registry');
-const { resetWorkspaceCache } = require('../infrastructure/paths');
-const { extractFrontmatter } = require('../infrastructure/frontmatter-utils');
-const { applyAnswerToState, attemptEvidenceClear, candidateClear, checkerProblemId, recordHardBreak } = require('../infrastructure/residue-triage');
-const { openDeclaredOutputAuthority } = require('../pretool/declared-output-window');
-const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes');
-const { decide } = require('../../workflow/scripts/advance-phase');
+const { resetRepoRootCache, setRepoRootOverride } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
+const { withProgression, enterBlueprintChecked } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const { withLeaseLock } = require('../infrastructure/session-lease') as typeof import('../infrastructure/session-lease');
+const { readHookState, invalidateCache, resetState, mutateHookStateStrict, collectDeniedDispatches } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const { parseWorkspaceStateSnapshot, parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const { readBlueprint } = require('../infrastructure/blueprint-resolution') as typeof import('../infrastructure/blueprint-resolution');
+const { readExtensionRegistry } = require('../infrastructure/extension-registry') as typeof import('../infrastructure/extension-registry');
+const { resetWorkspaceCache } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const { extractFrontmatter } = require('../infrastructure/frontmatter-utils') as typeof import('../infrastructure/frontmatter-utils');
+const { applyAnswerToState, attemptEvidenceClear, candidateClear, checkerProblemId, recordHardBreak } = require('../infrastructure/residue-triage') as typeof import('../infrastructure/residue-triage');
+const { openDeclaredOutputAuthority } = require('../pretool/declared-output-window') as typeof import('../pretool/declared-output-window');
+const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
+const { decide } = require('../../workflow/scripts/advance-phase') as typeof import('../../workflow/scripts/advance-phase');
 
 // ============================================================================
 // Fixture seeding (blueprints + skills under TEMP_ROOT)
@@ -389,7 +390,7 @@ interface HandoffOpts {
   rawBlueprint?: unknown;
 }
 
-function phaseHandoff(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}): { abs: string; handoff: Record<string, any> } {
+function phaseHandoff(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}): { abs: string; handoff: ParsedHandoff } {
   const n = ++handoffSeq;
   const outputs: Record<string, string> = {
     log_path: '/.spec/testing/logs/' + skill + '/2026-10-21-' + phase + '-' + n + '.md'
@@ -404,7 +405,7 @@ function phaseHandoff(skill: string, phase: string, blueprintName: string, opts:
   if (opts.manifestPath) {
     inputs.manifest_path = opts.manifestPath;
   }
-  const handoff: Record<string, any> = {
+  const handoff: Record<string, unknown> = {
     $schema: 'handoff-v1',
     id: 'h-' + n,
     mode: 'blueprint',
@@ -424,7 +425,7 @@ function phaseHandoff(skill: string, phase: string, blueprintName: string, opts:
     handoff.work = { items: opts.units.map((unitId) => ({ unit_id: unitId })) };
   }
   const abs = path.join(opts.dir ?? orchestratorDir(), 'handoffs', 'h-' + n + '-' + phase + '.json');
-  return { abs, handoff };
+  return { abs, handoff: JSON.parse(JSON.stringify(handoff)) };
 }
 
 function writeHandoff(abs: string, handoff: Record<string, unknown>): void {
@@ -620,6 +621,7 @@ test('decide refuses a close when no current phase is recorded', () => {
         decide({ from: 'a1', manifest: null, gateHandoff: null }, state, snapshot, content, collected));
     });
     expect(outcome.status).toBe('refused');
+    if (outcome.status !== 'refused') throw new Error('expected refused outcome');
     expect(outcome.message).toContain('a1');
   } finally {
     resetRepoRootCache();
@@ -1164,6 +1166,7 @@ test('decide advances the shipped national-brand render-verify on its bound empt
   );
   writeRootWorkspaceSentinel('website');
   const phases = parseBlueprintPhases('national-brand-website');
+  if (phases === null) throw new Error('blueprint phases failed to parse');
   const verifyIndex = phases.findIndex((phase: any) => phase.name === 'development-render-verify');
   wsBlueprintState('national-brand-website', 'development-render-verify', verifyIndex, '', 'website');
   const enteredAt = wsReadState('website').phaseEnteredAt;
@@ -1879,6 +1882,7 @@ function hookCompletion(blueprintName: string, phaseName: string, logPath = '/.s
   const content = fs.readFileSync(statePathNow, 'utf8');
   const snapshot = parseWorkspaceStateSnapshot(content, statePathNow);
   const phases = parseBlueprintPhases(blueprintName);
+  if (snapshot === null || phases === null) throw new Error('state snapshot or blueprint phases failed to parse');
   const phaseIndex = phases.findIndex((p: any) => p.name === phaseName);
   processProgression({
     skillName: 'test-pa-worker',
@@ -2229,8 +2233,9 @@ test('reconcile realigns the shipped local-business-website #240 case in its wor
   const outcome = runReconcile();
   expect(outcome.status).toBe('realigned');
   const st = parseWorkspaceStateSnapshot(fs.readFileSync(websiteStatePath, 'utf8'), websiteStatePath);
-  expect(st.phase).toBe('development-page-assembly-finalize');
   const phases = parseBlueprintPhases('local-business-website');
+  if (st === null || phases === null) throw new Error('state snapshot or blueprint phases failed to parse');
+  expect(st.phase).toBe('development-page-assembly-finalize');
   expect(st.currentPhaseIndex).toBe(phases.findIndex((p: any) => p.name === 'development-page-assembly-finalize'));
   expect(st.currentPhaseIndex).toBeGreaterThan(32);
   expect(st.phaseEnteredAt).toBe(1000);
@@ -2710,8 +2715,11 @@ test('a failed gate record keeps the opened-after-closed supersede rule', () => 
 // ============================================================================
 
 function hardBreakProblemId(factKey: string, ws?: string): string {
-  const problems = Object.values((ws === undefined ? hookState() : wsHookState(ws)).triage_problems ?? {});
-  return problems.find((problem: any) => problem.kind === 'hard-break' && problem.evidence_revision === factKey).problem_id;
+  const state: Record<string, any> = ws === undefined ? hookState() : wsHookState(ws);
+  const problems: any[] = Object.values(state.triage_problems ?? {});
+  const found = problems.find((problem) => problem.kind === 'hard-break' && problem.evidence_revision === factKey);
+  if (found === undefined) throw new Error('no hard-break problem for ' + factKey);
+  return found.problem_id;
 }
 
 test('a hard break on a pooled-slot dispatch is replaced by a clean same-worker run under another slot', () => {
