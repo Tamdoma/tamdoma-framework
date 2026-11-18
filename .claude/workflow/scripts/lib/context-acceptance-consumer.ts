@@ -6,11 +6,11 @@
  * .temp/proof-34b/consumer under the main framework checkout: the whole
  * consumer folder is deleted first (never .spec alone — the framework deny
  * rule and hook block that path, and trust is keyed by the consumer path so
- * it survives the rebuild), then git archive HEAD — with 'issues/' excluded
- * via an exclude pathspec — is extracted, scratch assets are materialized
- * under .claude/skills, SKILL.md injectors are rewritten to the consumer
- * path, the consumer gets its own git init, and 'bun install
- * --frozen-lockfile' runs.
+ * it survives the rebuild), then git archive HEAD — minus the shared
+ * CONSUMER_ARCHIVE_PATHSPECS exclusions — is extracted, scratch assets
+ * are materialized under .claude/skills, SKILL.md injectors are rewritten
+ * to the consumer path, the consumer gets its own git init, and
+ * 'bun install --frozen-lockfile' runs.
  *
  * The returned consumer carries dispose(): it empties the folder contents
  * (the folder and its sibling .flock stay put) and releases the lane lock.
@@ -31,6 +31,7 @@ import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { dlopen, FFIType, read, type Library, type Pointer } from 'bun:ffi';
 import { getSystemErrorName } from 'util';
+import { CONSUMER_ARCHIVE_PATHSPECS } from './consumer-exclusions';
 
 // Fixed trusted path per design 36a. Trust was accepted by the operator once;
 // path-keyed, it holds across whole-folder rebuilds.
@@ -338,7 +339,7 @@ export async function createAcceptanceConsumer(options: AcceptanceConsumerOption
     const archiveDir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'context-acceptance-head-'));
     const archivePath: string = path.join(archiveDir, 'head.tar');
     try {
-      runGit(['archive', '-o', archivePath, 'HEAD', ':!issues'], sourceRoot);
+      runGit(['archive', '-o', archivePath, 'HEAD', ...CONSUMER_ARCHIVE_PATHSPECS], sourceRoot);
       execFileSync('tar', ['-xf', archivePath, '-C', consumerRoot]);
     } finally {
       fs.rmSync(archiveDir, { recursive: true, force: true });
