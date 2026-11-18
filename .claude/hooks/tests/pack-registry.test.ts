@@ -525,7 +525,7 @@ test('reload is accepted as a canonical op', () => {
 test('schema enum contains every declared browser-pack op', () => {
   const yamlPath = path.join(process.cwd(), '.claude', 'schemas', 'browser-pack.schema.yaml');
   const parsed = yaml.load(fs.readFileSync(yamlPath, 'utf8')) as BrowserPackSchemaFile;
-  const yamlOps = parsed.fields?.ops?.item_fields?.op?.values;
+  const yamlOps = parsed.fields?.ops?.item_fields?.op?.values ?? [];
   const tupleOps = [...PACK_MANIFEST_BROWSER_OPS];
   expect(Array.isArray(yamlOps), `expected fields.ops.item_fields.op.values array in ${yamlPath}`).toBe(true);
   for (const op of tupleOps) {

@@ -1167,7 +1167,7 @@ test('criterion 2: a competing claim or completion after the judged read stands 
   const judged = (key: string, worker: string) => {
     const record = dispatches()[key];
     const entry = readLedgerForTest(SESSION, worker);
-    const stopIndex = entry.events.map((e: { kind: string }) => e.kind).lastIndexOf('stop');
+    const stopIndex = (entry?.events ?? []).map((e: { kind: string }) => e.kind).lastIndexOf('stop');
     return {
       session_id: record.session_id,
       opened_at: record.opened_at,

@@ -7,7 +7,7 @@ import { networkArtifactRoot, networkConfigPath, networkControlRoot } from '../.
 import { rootSpecDir } from '../infrastructure/paths';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { satelliteConfigFixture } from './harness/satellite-config-fixture';
-import { readSatelliteConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { readSatelliteConfig, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 const project = createTempProjectRoot('satellite-config-gate-');
 const networkId = 'config-gate-2026-q2';
@@ -69,7 +69,7 @@ test('a null config halts with the schema-mismatch error instead of a TypeError'
 });
 
 test('the image-bootstrap-handoff-inputs command halts on a schema-invalid config', () => {
-  const site = {
+  const site: SatelliteNetworkConfig['sites'][number] = {
     site_id: 'site-1',
     site_type: 'info_or_blog',
     working_title: 'Gate Fixture Site',

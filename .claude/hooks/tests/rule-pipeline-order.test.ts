@@ -20,6 +20,7 @@ for (const subtree of [
 }
 
 const { getApplicableRules, listRules, runEnforcement } = require('../infrastructure/enforcement/engine') as typeof import('../infrastructure/enforcement/engine');
+type EnforcementContext = import('../types').EnforcementContext;
 const { invalidateCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 
 function assertOrderedSubset(haystack: string[], expected: string[], msg: string): void {
@@ -244,9 +245,12 @@ test('engine omits advisory output from the fail-fast blocking rule', async () =
     taskPrompt: `${TEST_SKILL_NAME} invalid handoff`,
     handoffPath: '.spec/_test-rule-pipeline/invalid-handoff.json',
     handoff: {
+      id: 'test-rule-pipeline-invalid',
       skill: TEST_SKILL_NAME,
       mode: 'direct',
-      objective: ''
+      objective: '',
+      inputs: {},
+      outputs: { log_path: '' }
     },
     skillPath: path.join(TEST_SKILL_ROOT, 'SKILL.md'),
     filePath: null,
@@ -255,7 +259,7 @@ test('engine omits advisory output from the fail-fast blocking rule', async () =
     command: null,
     raw: {}
   };
-  const context = { phase: 'pre', sessionId: null };
+  const context: EnforcementContext = { phase: 'pre', sessionId: null };
   const handoffSchemaRule = require('../infrastructure/enforcement/rules/handoff-schema').default;
   const ruleResult = handoffSchemaRule.run(invocation, context);
 

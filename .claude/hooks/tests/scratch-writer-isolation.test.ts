@@ -312,7 +312,7 @@ for (const writer of writers) {
         await roots.finish();
         const ownedSeen: Set<string> = roots.ownedSeen;
         const keptSeen: Set<string> = roots.keptSeen;
-        const exitCodes: readonly number[] = writer.exitCodes ?? [0];
+        const exitCodes: readonly (number | null)[] = writer.exitCodes ?? [0];
         expect(exitCodes, run.output()).toContain(code);
         if (writer.prefixes.length > 0) {
           expect(ownedSeen.size, 'no root matching ' + writer.prefixes.join(', ') + ' observed under the private TMPDIR: ' + run.output()).toBeGreaterThan(0);

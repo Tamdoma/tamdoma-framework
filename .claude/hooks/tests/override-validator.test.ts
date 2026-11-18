@@ -19,6 +19,7 @@ function makePack(): PackInfo {
     id: 'fixture-pack',
     version: '1.2.3',
     description: 'Synthetic pack for override validator tests',
+    status: 'candidate',
     directoryPath: '.claude/browser-packs/fixture-pack',
     manifestPath: '.claude/browser-packs/fixture-pack/pack.yaml',
     docPath: '.claude/browser-packs/fixture-pack/pack.md',
@@ -26,6 +27,7 @@ function makePack(): PackInfo {
       id: 'fixture-pack',
       version: '1.2.3',
       description: 'Synthetic pack for override validator tests',
+      status: 'candidate',
       inputs: [
         { name: 'target_url', type: 'string', required: true },
         { name: 'viewport_width', type: 'integer' },

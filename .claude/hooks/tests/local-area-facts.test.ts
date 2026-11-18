@@ -67,7 +67,7 @@ describe('local area facts review (replayed S6 write-review-copy)', () => {
     const plant: Plant = plantOf('area_fact_year');
     const specFile: string = path.join(SPEC_DIR, plant.unit_id + '.yaml');
     const spec = yaml.load(readText(specFile)) as Spec;
-    expect((spec.inputs.area_facts ?? []).map((row) => row.id)).toContain(plant.entry_id);
+    expect((spec.inputs.area_facts ?? []).map((row) => row.id)).toContain(plant.entry_id ?? undefined);
     const specText: string = readText(specFile).trimEnd();
     const all: ToolBlock[] = blocks();
     const readCall: boolean = all.some((block) => block.type === 'tool_use' && block.name === 'Read' && (block.input?.file_path ?? '').endsWith('/unit-specs/' + plant.unit_id + '.yaml'));

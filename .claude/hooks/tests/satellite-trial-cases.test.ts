@@ -96,6 +96,7 @@ function line(over: Partial<LedgerLine>): LedgerLine {
     skill: 'write-satellite-content', phase: 'content-verify', session: 's', attempt: 'tu', tool_use_id: 'tu',
     admitted: true, rule: null, code: null, file: null, diagnostic: null, retries: 0, kind: 'dispatch', outcome: 'ok', cause: null, answers: null,
     ...over,
+    findings: over.findings ?? [],
   };
 }
 

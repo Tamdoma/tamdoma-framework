@@ -1024,8 +1024,6 @@ test('an inline Skill call still delivers completion notices other dispatches qu
       window_key: 'queued-sibling',
       opened_at: 1000,
       session_id: sessionId,
-      skill: 'test-completion-log',
-      handoff_path: '',
       log_path: '',
       completed_at: Date.now(),
       notice_pending: true,
