@@ -2092,6 +2092,27 @@ test("equivalent foreign rule fields preserve whitespace through emission and ve
   }
 });
 
+test("foreign splats match literal suffixes without collapsing placeholder path segments", () => {
+  const cases: Array<{ pattern: string; target: string; file: string; chain: boolean }> = [
+    { pattern: "/services/fillers/dermal*", target: "/services/fillers/dermal-filler/", file: "services/fillers/dermal-filler/index.html", chain: true },
+    { pattern: "/docs/*", target: "/docs/", file: "docs/index.html", chain: true },
+    { pattern: "/media/:id", target: "/media/", file: "media/index.html", chain: false },
+    { pattern: "/media/:id", target: "/media/9/", file: "media/9/index.html", chain: false },
+  ];
+  for (const entry of cases) {
+    const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home", [entry.file]: "target" }, pagesFiles: ["index.astro"] });
+    try {
+      const entries: RedirectEntry[] = [{ source: "/old", disposition: "redirect", target: entry.target, reason: "Moved" }];
+      const report: ReturnType<typeof verifyReport> = verifyReport(site, entries, regionBlock(renderRedirects(scratchMap(entries)).content) + `${entry.pattern} /terminal 301\n`);
+      const chained: boolean = report.errors.some((error: string): boolean => error.includes("chain") && error.includes("/old"));
+      assert(chained === entry.chain, `${entry.pattern} against ${entry.target}: ${JSON.stringify(report.errors)}`);
+      if (!entry.chain) assert(report.verdict === "PASS", `unmatched rule must pass: ${JSON.stringify(report.errors)}`);
+    } finally {
+      cleanupSite(site);
+    }
+  }
+});
+
 for (const asyncTest of asyncTests) {
   try {
     await asyncTest.run();
