@@ -290,6 +290,7 @@ beforeAll(() => {
   writeFile(path.join(tempRoot, '.claude', 'workspaces', 'global', 'blueprints', 'test-rewind.md'), `---
 workspace_package: global
 workspace_scope: global
+artifact_root: test-rewind/
 phases:
   - name: p1
     skill: manual
@@ -321,6 +322,10 @@ phases:
   - name: p5
     skill: manual
     checkpoint: true
+extension_points:
+  - after_phase: p5
+    extension_ids:
+      - fixture-extension-proof
 ---
 # test-rewind
 `);
@@ -789,7 +794,10 @@ function seedDispatchAt(phase: string, tag: string): RewindSeedResult {
     blueprint: REWIND_BP,
     phase,
     inputs: {},
-    outputs: { log_path: `.spec/workspaces/global/logs/test-verify/${tag}-${phase}.md` }
+    outputs: {
+      log_path: `.spec/workspaces/global/logs/test-verify/${tag}-${phase}.md`,
+      deliverable_dir: `test-rewind/${phase}-outputs`
+    }
   }));
   mutateHookStateStrict((state) => {
     state.skill_dispatches = state.skill_dispatches ?? {};
@@ -1012,7 +1020,7 @@ test('RW3: rewind prunes records at and after the target, keeps earlier ones, cl
   expect(Object.keys(state.deferred_progressions ?? {}).some((k) => k.includes('late-p5')), 'late deferred pruned').toBe(false);
   for (const [key, names] of Object.entries({
     triage_problems: 'prob', residue_acceptances: 'acc', hard_breaks: 'hb',
-    effort_failures: 'ef', pending_verification_gates: 'g-', gate_runs: 'gr'
+    effort_failures: 'ef', pending_verification_gates: 'g', gate_runs: 'gr'
   })) {
     const entries = Object.keys((state as any)[key] ?? {});
     expect(entries.filter((e) => e.startsWith(`${names}-early`)), `${key}: early kept`).toHaveLength(1);
