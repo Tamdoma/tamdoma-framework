@@ -310,7 +310,7 @@ function resolveGateDistRootUncached(binding: GateArgBinding): GateArgResolution
   }
   const record = readPublishedBuildRecord(projectPath.value);
   if (record === null) {
-    return foreign('has no .build-published.json record');
+    return foreign('has no .build-published.json record. The build-origin integration writes it when a build finishes; install kit/README.md "Existing-site canonical repair" step 3 if missing, then rebuild');
   }
   const builtAt = typeof record.built_at === 'number' && Number.isFinite(record.built_at)
     ? record.built_at
