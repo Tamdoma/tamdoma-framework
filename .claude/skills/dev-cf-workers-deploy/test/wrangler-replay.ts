@@ -4,7 +4,7 @@
 // settled answer in a Bun.spawn shape.
 
 import * as path from "node:path";
-import { replayRecording, type ReplayResult } from "../../_shared/scripts/recording-replay";
+import { RecordingDeclarationMismatchError, replayRecording, type ReplayResult } from "../../_shared/scripts/recording-replay";
 
 export type WranglerSpawnSpec = { cmd: string[]; stdin?: unknown };
 
@@ -55,6 +55,7 @@ const answerFor = (argv: string[], pinFile: string, select?: CaseSelector): Repl
   try {
     return replayRecording({ pinFile, argv, repoRoot: REPO_ROOT });
   } catch (error) {
+    if (error instanceof RecordingDeclarationMismatchError) throw error;
     const ambiguous = error instanceof Error && error.message.includes("ambiguous");
     if (!ambiguous || select?.default === undefined) throw error;
     return replayRecording({ pinFile, argv, case: select.default, repoRoot: REPO_ROOT });

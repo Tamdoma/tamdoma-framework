@@ -25,6 +25,8 @@ export type ReplayInput = {
 
 export type ReplayResult = { exit_code: number; stdout: string; stderr: string };
 
+export class RecordingDeclarationMismatchError extends Error {}
+
 export type CaseFile = {
   case: string;
   tool: string;
@@ -125,7 +127,7 @@ export const replayRecording = (input: ReplayInput): ReplayResult => {
   // a false pass (learnings/history/2026-10-16-cases-json-argv-drift.md).
   const refuseDrifted = (caseName: string, decl: CaseDeclaration | undefined, recordedArgv: string[]): void => {
     if (decl !== undefined && !patternMatches(decl.argv, recordedArgv)) {
-      throw new Error(
+      throw new RecordingDeclarationMismatchError(
         `recording-declaration-mismatch: case ${caseName} declares argv=${JSON.stringify(decl.argv)} but its recording holds argv=${JSON.stringify(recordedArgv)}`,
       );
     }
