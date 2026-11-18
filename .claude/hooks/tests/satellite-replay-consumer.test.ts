@@ -23,6 +23,7 @@ import { execFileSync } from 'child_process';
 import {
   acceptConsumerTrust,
   createReplayConsumer,
+  offlineLedgerInitSpawn,
   scriptEnv,
   seedFixtureNetwork,
   readTrapHits,
@@ -71,6 +72,67 @@ function makeSourceRepo(): string {
   git(['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init'], src);
   return src;
 }
+
+// One committed file per excluded class plus the kept set the criterion
+// names: harness, a plain hooks/tests script, a skill test/ dir's
+// non-test-file, bunfig.toml + its preload, and a file named like a
+// verbatim machinery entry. The consumer the builder produces must drop
+// every excluded path and keep the rest.
+function makeJudgeRepo(): string {
+  const src = makeSourceRepo();
+  const put = (rel: string, content: string): void => {
+    const abs = path.join(src, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content);
+  };
+  put('issues/note.md', 'issue note\n');
+  put('learnings/LESSONS.md', '# Lessons\n');
+  put('some.test.ts', 'export {}\n');
+  put('.claude/hooks/tests/replay.test.ts', 'export {}\n');
+  put('.claude/hooks/tests/fixtures/spine/expected.json', '{}\n');
+  put('.claude/hooks/tests/harness/helper.ts', 'export const h = 1;\n');
+  put('.claude/hooks/tests/harness/fixtures/baseline.json', '{}\n');
+  put('.claude/hooks/tests/plain-script.ts', 'export {}\n');
+  put('.claude/workflow/scripts/fixtures/snap/x.json', '{}\n');
+  put('.claude/workflow/scripts/recordings/proof/x.json', '{}\n');
+  put('.claude/workflow/scripts/lib/satellite-trial.ts', 'export {}\n');
+  put('.claude/workflow/scripts/run-satellite-live-replay.ts', 'export {}\n');
+  put('.claude/workspaces/seo/satellite-network/test/fixture-network/control/c.json', '{}\n');
+  put('.claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/r/x.json', '{}\n');
+  put('.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/r/x.json', '{}\n');
+  put('.claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/manifest.json', '{}\n');
+  put('.claude/skills/arch-plan-satellite-network/test/init-preload.ts', 'export {}\n');
+  put('.claude/skills/arch-plan-satellite-network/test/pin.test.ts', 'export {}\n');
+  put('bunfig.toml', '[test]\npreload = ["./.claude/hooks/tests/harness/helper.ts"]\n');
+  git(['add', '-A'], src);
+  git(['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'judges'], src);
+  return src;
+}
+
+const EXCLUDED_JUDGE_RELS: readonly string[] = [
+  'issues',
+  'learnings',
+  'some.test.ts',
+  '.claude/hooks/tests/replay.test.ts',
+  '.claude/hooks/tests/fixtures',
+  '.claude/workflow/scripts/fixtures',
+  '.claude/workflow/scripts/recordings',
+  '.claude/workflow/scripts/lib/satellite-trial.ts',
+  '.claude/workflow/scripts/run-satellite-live-replay.ts',
+  '.claude/workspaces/seo/satellite-network/test/fixture-network',
+  '.claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings',
+  '.claude/skills/test-audit-technical-seo/kit/fixtures/recordings',
+  '.claude/skills/arch-plan-satellite-network/test/pin.test.ts',
+];
+
+const KEPT_CONSUMER_RELS: readonly string[] = [
+  'bunfig.toml',
+  '.claude/hooks/tests/harness/helper.ts',
+  '.claude/hooks/tests/harness/fixtures/baseline.json',
+  '.claude/hooks/tests/plain-script.ts',
+  '.claude/skills/arch-plan-satellite-network/test/init-preload.ts',
+  '.claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/manifest.json',
+];
 
 function makeBunShim(): { binDir: string; logPath: string } {
   const dir = tmpdir('replay-bun-shim-');
@@ -289,6 +351,67 @@ test('a named revision materializes that revision, not HEAD', async () => {
   });
   expect(consumer.revision).toBe(first);
   expect(fs.existsSync(path.join(consumer.root, 'later.txt'))).toBe(false);
+});
+
+test('built consumer drops every judge class and keeps harness, plain scripts and the init preload', async () => {
+  const src = makeJudgeRepo();
+  const shim = makeBunShim();
+  const consumer = await createReplayConsumer(tmpdir('replay-evidence-'), {
+    root: src,
+    claudeJsonPath: path.join(tmpdir('replay-trust-'), 'claude.json'),
+    env: { ...process.env, PATH: shim.binDir + path.delimiter + process.env.PATH },
+  });
+  for (const rel of EXCLUDED_JUDGE_RELS) {
+    expect(fs.existsSync(path.join(consumer.root, rel)), 'excluded judge survived: ' + rel).toBe(false);
+  }
+  for (const rel of KEPT_CONSUMER_RELS) {
+    expect(fs.existsSync(path.join(consumer.root, rel)), 'kept input missing: ' + rel).toBe(true);
+  }
+});
+
+test('a non-empty consumer destination fails by name and leaves stale bytes', async () => {
+  const src = makeSourceRepo();
+  const shim = makeBunShim();
+  const evidence = tmpdir('replay-evidence-');
+  const stale = path.join(evidence, 'consumer', '.claude', 'hooks', 'tests', 'stale.test.ts');
+  fs.mkdirSync(path.dirname(stale), { recursive: true });
+  fs.writeFileSync(stale, 'stale judge bytes\n');
+  let thrown: Error | null = null;
+  try {
+    await createReplayConsumer(evidence, {
+      root: src,
+      claudeJsonPath: path.join(tmpdir('replay-trust-'), 'claude.json'),
+      env: { ...process.env, PATH: shim.binDir + path.delimiter + process.env.PATH },
+    });
+  } catch (error) {
+    thrown = error as Error;
+  }
+  expect(thrown).not.toBeNull();
+  expect(thrown!.message).toContain(path.join(evidence, 'consumer'));
+  expect(fs.readFileSync(stale, 'utf8')).toBe('stale judge bytes\n');
+  expect(fs.existsSync(path.join(evidence, 'consumer', 'package.json'))).toBe(false);
+});
+
+test('offlineLedgerInitSpawn names the init preload inside the built consumer', async () => {
+  const src = makeJudgeRepo();
+  const shim = makeBunShim();
+  const consumer = await createReplayConsumer(tmpdir('replay-evidence-'), {
+    root: src,
+    claudeJsonPath: path.join(tmpdir('replay-trust-'), 'claude.json'),
+    env: { ...process.env, PATH: shim.binDir + path.delimiter + process.env.PATH },
+  });
+  const configPath = path.join(consumer.root, '.spec', 'workspaces', 'seo', 'satellite-network', 'n1', 'satellite-network-config.json');
+  fs.mkdirSync(path.dirname(configPath), { recursive: true });
+  fs.writeFileSync(configPath, JSON.stringify({
+    network_id: 'n1',
+    infrastructure: { cf_hosting_pool: [] },
+    sites: [{ site_id: 's1' }],
+  }) + '\n');
+  const spawned = offlineLedgerInitSpawn(consumer.root, configPath);
+  expect(spawned.argv[0]).toBe('--preload');
+  expect(fs.existsSync(spawned.argv[1])).toBe(true);
+  expect(spawned.argv[1]).toBe(path.join(consumer.root, '.claude/skills/arch-plan-satellite-network/test/init-preload.ts'));
+  expect(spawned.env.HOSTING_LEDGER_SEED).toContain('replay-1');
 });
 
 test('concurrent trust writers from separate processes keep every entry', async () => {

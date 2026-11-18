@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
-import { stage10Inputs, seedStage10Consumer } from './fixtures/composition-spine/scripts/capture';
+import { stage10Inputs, seedStage10Consumer, seedFamilyConsumer, seedStage6Consumer } from './fixtures/composition-spine/scripts/capture';
 
 const REC_REL = '.claude/hooks/tests/fixtures/composition-spine/recordings';
 const FAMILY_REL = '.claude/hooks/tests/fixtures/composition-spine/family';
@@ -38,6 +38,10 @@ function fakeRoot(name: string): string {
   writeFile(path.join(root, FAMILY_REL, 'assembly', 'manifest.yaml'), 'units: []\n');
   writeFile(path.join(root, FAMILY_REL, 'assembly', '_batch-assignments.yaml'), 'batches: []\n');
   writeFile(path.join(root, FAMILY_REL, 'assembly', 'unit-specs', 'service-template.yaml'), 'unit_id: service-template\n');
+  writeFile(path.join(root, FAMILY_REL, 'component-library', '_component-map.json'), '{}\n');
+  writeFile(path.join(root, FAMILY_REL, 'content', 'manifest.yaml'), 'writer: []\n');
+  writeFile(path.join(root, FAMILY_REL, 'design-system', 'tokens.yaml'), 'tokens: {}\n');
+  writeFile(path.join(root, FAMILY_REL, 'ia', 'architecture.md'), '# IA\n');
   return root;
 }
 
@@ -72,4 +76,35 @@ test('seedStage10Consumer copies the staged inputs to consumer REC_REL/stage-10/
   expect(fs.readFileSync(path.join(target, 'manifest.yaml'), 'utf8')).toBe('units: []\n');
   expect(fs.readFileSync(path.join(target, '_batch-assignments.yaml'), 'utf8')).toBe('batches: []\n');
   expect(fs.readFileSync(path.join(target, 'service-template.spec.yaml'), 'utf8')).toBe('unit_id: service-template\n');
+});
+
+// The consumer's fixture tree is excluded at build time; the stages' handoff
+// inputs land under the same consumer-relative paths as before, copied from
+// the driver checkout after the build.
+test('seedFamilyConsumer lands the family tree under the consumer fixture path', (): void => {
+  const root: string = fakeRoot('family-seed');
+  const consumer: string = path.join(scratch, 'family-consumer');
+  seedFamilyConsumer(root, consumer);
+  for (const rel of [
+    'assembly/manifest.yaml',
+    'assembly/_batch-assignments.yaml',
+    'assembly/unit-specs/service-template.yaml',
+    'component-library/_component-map.json',
+    'content/manifest.yaml',
+    'design-system/tokens.yaml',
+    'ia/architecture.md',
+  ]) {
+    expect(fs.existsSync(path.join(consumer, FAMILY_REL, rel)), 'missing staged family input: ' + rel).toBe(true);
+  }
+  expect(fs.readFileSync(path.join(consumer, FAMILY_REL, 'assembly', 'manifest.yaml'), 'utf8')).toBe('units: []\n');
+});
+
+test('seedStage6Consumer lands the stage-2 composition beside the family tree', (): void => {
+  const root: string = fakeRoot('stage6-seed');
+  const consumer: string = path.join(scratch, 'stage6-consumer');
+  seedStage6Consumer(root, consumer);
+  expect(fs.existsSync(path.join(consumer, FAMILY_REL, 'ia', 'architecture.md'))).toBe(true);
+  expect(fs.readFileSync(
+    path.join(consumer, REC_REL, 'stage-2', 'output', 'templates', 'service.json'), 'utf8',
+  )).toBe('{"template":"service"}\n');
 });

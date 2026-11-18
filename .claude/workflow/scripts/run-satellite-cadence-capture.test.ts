@@ -12,12 +12,16 @@ import {
 	assertNoReplaySeams,
 	buildVerdict,
 	captureNetworkFiles,
-	CAPTURE_MACHINERY,
 	LOCAL_BOUNDARY,
 	SESSION_ROLES,
 	STAGES,
 	syntheticLedgerUpdate,
 } from './run-satellite-cadence-capture';
+import {
+	CONSUMER_EXCLUDED_DIRS,
+	CONSUMER_EXCLUDED_GLOBS,
+	CONSUMER_EXCLUDED_RELS,
+} from './lib/consumer-exclusions';
 
 const REPO = path.resolve(import.meta.dir, '..', '..', '..');
 
@@ -107,12 +111,32 @@ test('stage order and declared local boundary', () => {
 	expect(JSON.stringify(STAGES)).not.toMatch(/domain-purchase|network-deploy|dev-cf-/);
 });
 
-// Criterion 1: every machinery path the capture deletes exists in the repo, so
-// the deletion list cannot drift from the files it names.
-test('capture machinery list exists in repo', () => {
-	for (const rel of CAPTURE_MACHINERY) {
-		expect(fs.existsSync(path.join(REPO, rel)), rel).toBe(true);
+// Criterion 1: the shared exclusion list covers the trial machinery the
+// capture once deleted, and every named path still exists in the repo so the
+// list cannot drift from the files it names.
+test('shared exclusion list covers capture machinery and exists in repo', () => {
+	const verbatim: readonly string[] = [
+		'.claude/workflow/scripts/lib/satellite-trial.ts',
+		'.claude/workflow/scripts/lib/satellite-trial-ledger.ts',
+		'.claude/workflow/scripts/lib/satellite-trial-cases.ts',
+		'.claude/workflow/scripts/trial-segment-guard.ts',
+		'.claude/workflow/scripts/run-satellite-live-replay.ts',
+		'.claude/workflow/scripts/check-satellite-live-replay.ts',
+		'.claude/workflow/scripts/run-satellite-update-replay.ts',
+		'.claude/workflow/scripts/run-satellite-cadence-capture.ts',
+	];
+	for (const rel of verbatim) {
+		expect(CONSUMER_EXCLUDED_RELS, 'machinery file not excluded verbatim: ' + rel).toContain(rel);
 	}
+	for (const rel of CONSUMER_EXCLUDED_DIRS) {
+		expect(fs.existsSync(path.join(REPO, rel)), 'excluded dir missing in repo: ' + rel).toBe(true);
+	}
+	for (const rel of CONSUMER_EXCLUDED_RELS) {
+		expect(fs.existsSync(path.join(REPO, rel)), 'excluded file missing in repo: ' + rel).toBe(true);
+	}
+	expect(CONSUMER_EXCLUDED_GLOBS).toContain('**/*.test.*');
+	expect(CONSUMER_EXCLUDED_DIRS).toContain('.claude/workflow/scripts/fixtures');
+	expect(CONSUMER_EXCLUDED_DIRS).toContain('.claude/workflow/scripts/recordings');
 });
 
 // Criterion 2: setup, cadence and update sessions are separated by role.

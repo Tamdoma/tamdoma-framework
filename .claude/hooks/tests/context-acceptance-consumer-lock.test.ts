@@ -105,10 +105,40 @@ test('killing the holder releases the consumer lock for its waiting successor', 
 }, 15000);
 
 
-test('consumer archive excludes the issues/ tree committed in the source', async (): Promise<void> => {
+test('consumer archive excludes every judge tree committed in the source', async (): Promise<void> => {
   const f: Fixture = fixture('exclusion');
+  const extra = [
+    'learnings/LESSONS.md',
+    'some.test.ts',
+    '.claude/hooks/tests/fixtures/spine/expected.json',
+    '.claude/workflow/scripts/fixtures/snap/x.json',
+    '.claude/workflow/scripts/recordings/proof/x.json',
+    '.claude/workspaces/seo/satellite-network/test/fixture-network/c.json',
+    '.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/r/x.json',
+    '.claude/workflow/scripts/run-satellite-cadence-capture.ts',
+  ];
+  for (const rel of extra) {
+    const abs: string = path.join(f.source, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, rel + '\n');
+  }
+  execFileSync('git', ['add', '.'], { cwd: f.source });
+  execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'judges'], { cwd: f.source });
   const consumer = await createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env });
-  expect(fs.existsSync(path.join(consumer.root, 'issues'))).toBe(false);
+  for (const rel of ['issues', 'learnings', 'some.test.ts', '.claude/hooks/tests/fixtures', '.claude/workflow/scripts/fixtures', '.claude/workflow/scripts/recordings', '.claude/workspaces/seo/satellite-network/test/fixture-network', '.claude/skills/test-audit-technical-seo/kit/fixtures/recordings', '.claude/workflow/scripts/run-satellite-cadence-capture.ts']) {
+    expect(fs.existsSync(path.join(consumer.root, rel)), 'excluded path survived: ' + rel).toBe(false);
+  }
+  consumer.dispose();
+}, 30000);
+
+test('a stale excluded file under the destination is gone after the rebuild', async (): Promise<void> => {
+  const f: Fixture = fixture('stale-excluded');
+  const stale: string = path.join(f.consumer, '.claude', 'hooks', 'tests', 'stale.test.ts');
+  fs.mkdirSync(path.dirname(stale), { recursive: true });
+  fs.writeFileSync(stale, 'stale judge\n');
+  const consumer = await createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env });
+  expect(fs.existsSync(stale)).toBe(false);
+  expect(fs.existsSync(path.join(consumer.root, 'package.json'))).toBe(true);
   consumer.dispose();
 }, 30000);
 
