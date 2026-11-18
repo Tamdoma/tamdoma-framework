@@ -50,8 +50,9 @@ function parseLaneLimit(value: string | undefined): number | null {
 // A stage whose argv is `bun run <script>` and whose script body is a bun
 // lane runner expands to per-lane children when a limit is set. Anything
 // else stays a single child.
-function lanePlanFor(stage: Stage, scripts: Record<string, string>): LanePlan | null {
+function lanePlanFor(stage: Stage): LanePlan | null {
   if (stage.argv[0] !== 'bun' || stage.argv[1] !== 'run' || stage.argv.length !== 3) return null;
+  const scripts = readManifestScripts(process.cwd());
   const body = scripts[stage.argv[2]];
   if (typeof body !== 'string') return null;
   const match = body.match(/^bun run\s+--(parallel|sequential)((?:\s+--no-exit-on-error)*)\s+(.+)$/);
@@ -141,7 +142,6 @@ if (stages.length === 0) {
 }
 
 const laneLimit = parseLaneLimit(process.env.TAMDOMA_VERIFY_JOBS);
-const manifestScripts = laneLimit === null ? null : readManifestScripts(process.cwd());
 
 const runningChildren = new Set<ChildProcess>();
 let trappedSignal: NodeJS.Signals | null = null;
@@ -236,7 +236,7 @@ async function runStages(): Promise<number> {
     }
     const stage = stages[index];
     const started = performance.now();
-    const plan = manifestScripts === null ? null : lanePlanFor(stage, manifestScripts);
+    const plan = laneLimit === null ? null : lanePlanFor(stage);
     let outcome: StageOutcome;
     if (plan === null) {
       const run = runStage(stage.argv);
