@@ -407,6 +407,30 @@ describe('write-policy refusals (criterion 3)', () => {
 });
 
 describe('verify-csp-freshness region checks (criteria 3-4)', () => {
+  test('a foreign cache header after the region keeps its asset-rule context in both CLIs', () => {
+    const project: string = mkProject();
+    try {
+      const region: string = renderRegion(project);
+      const seed: string = '/images/*\n  Cache-Control: public, max-age=604800\n\n' + region + '  Cache-Control: no-store\n';
+      const headersPath: string = path.join(project, 'public', '_headers');
+      const policyPath: string = path.join(project, 'csp-policy.json');
+      const policyBefore: string = fs.readFileSync(policyPath, 'utf8');
+      fs.writeFileSync(headersPath, seed);
+      ship(project, seed);
+      const writer: PolicyRun = runWritePolicy(project);
+      const verifier: { status: number; stderr: string } = runVerify(project);
+      expect([writer.status, verifier.status]).toEqual([1, 1]);
+      const line: number = seed.trimEnd().split('\n').length;
+      expect(writer.stderr).toContain('line ' + line + ':');
+      expect(verifier.stderr).toContain('line ' + line + ':');
+      expect(fs.readFileSync(headersPath, 'utf8')).toBe(seed);
+      expect(fs.readFileSync(policyPath, 'utf8')).toBe(policyBefore);
+      expect(fs.readFileSync(path.join(project, 'dist', '_headers'), 'utf8')).toBe(seed);
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  });
+
   test('a shipped marked file passes; a colliding foreign Cache-Control rule exits 1 naming the line', () => {
     const project = mkProject();
     try {
