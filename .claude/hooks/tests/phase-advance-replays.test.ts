@@ -2510,3 +2510,35 @@ test('trailer-c4b: a worker ending on an end_turn reply behind hook trailers sti
   expect(r.stdout + r.stderr).toContain('worker transcript does not end on its own successful handback');
   expect(dispatches()[rec.key].completion_outcome, 'still blocked').toBe('blocked');
 }, 90000);
+
+// ============================================================================
+// rewind-phase CLI boundary (walk-rewind): --to moves the tuple back through
+// the spawned script; usage errors exit 2, refusals exit 1.
+// ============================================================================
+
+const REWIND_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/rewind-phase.ts');
+
+test('rewind cli: --to rewinds the tuple, a later target is refused, and usage errors exit 2', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a4', 3);
+  const before = readState();
+
+  const usage = runScript(REWIND_CLI, []);
+  expect(usage.status).toBe(2);
+  expect(usage.stderr).toContain('usage:');
+
+  const rewound = runScript(REWIND_CLI, ['--to', 'a2']);
+  expect(rewound.status, rewound.stderr).toBe(0);
+  expect(rewound.stdout).toContain('rewound');
+  expect(rewound.stdout).toContain('a2');
+
+  const after = readState();
+  expect(after.phase).toBe('a2');
+  expect(after.currentPhaseIndex).toBe(1);
+  expect(after.phaseEnteredAt).toBeGreaterThanOrEqual(before.phaseEnteredAt);
+  expect(after.blueprint).toBe('test-adv-basic');
+
+  const refused = runScript(REWIND_CLI, ['--to', 'a4']);
+  expect(refused.status).toBe(1);
+  expect(refused.stderr).toContain('refused');
+});

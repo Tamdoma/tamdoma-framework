@@ -181,7 +181,6 @@ This protocol covers inline skills only. A `context: fork` skill never asks: it 
    ```
    Also update Progress table with phase status "In review".
    **Revision:** If `revision` block is active, preserve it. After approval, remove the completed phase from `revision.phases_remaining`. If `phases_remaining` is now empty, set `revision: null` and log completion in Progress table. See [state-and-modes.md](./state-and-modes.md) Section Revision Scope Propagation.
-   **Phase Reset:** If `phase_reset` block is active, preserve it. After approval, remove the completed phase from `phase_reset.phases_remaining`. If empty, set `phase_reset: null` and log "Phase reset [id] completed" in Progress table. See [state-and-modes.md](./state-and-modes.md) Section Full Phase Reset Protocol.
 
 2. **Verify deliverable exists** (see [verification.md](./verification.md))
 

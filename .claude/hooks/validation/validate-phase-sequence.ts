@@ -42,12 +42,6 @@ interface RevisionBlock {
   [key: string]: unknown;
 }
 
-interface PhaseResetBlock {
-  id: string;
-  phases_remaining: string[];
-  [key: string]: unknown;
-}
-
 interface StateFrontmatter {
   blueprint?: string;
   blueprint_version?: string;
@@ -56,8 +50,8 @@ interface StateFrontmatter {
   active_skill?: string;
   current_phase_index?: number;
   workflow_state?: string;
+  phase_entered_at?: number;
   revision?: RevisionBlock | null;
-  phase_reset?: PhaseResetBlock | null;
   [key: string]: unknown;
 }
 
@@ -350,6 +344,12 @@ function currentPhaseDoneLogPath(state: StateFrontmatter, phases: ParsedPhase[])
       }
       const facts = readLogFacts(logPath, contextFromHandoff(handoff, handoff.skill));
       if (facts.outcome !== 'FAILED' && facts.coverage.kind !== 'residue') {
+        if (typeof state.phase_entered_at === 'number' && Number.isFinite(state.phase_entered_at)) {
+          const handoffMtime = fs.statSync(path.join(handoffsDir, entry)).mtimeMs;
+          if (handoffMtime < state.phase_entered_at || fs.statSync(logPath).mtimeMs < state.phase_entered_at) {
+            continue;
+          }
+        }
         return logPath;
       }
     } catch {
@@ -466,10 +466,6 @@ export function resolveCanonicalPhaseTarget(request: PhaseSequenceRequest): Cano
 }
 
 function checkRevisionScope(state: StateFrontmatter, request: PhaseSequenceRequest): PhaseValidationResult | null {
-  if (state.phase_reset) {
-    return null;
-  }
-
   const revision = state.revision;
   if (!revision || !Array.isArray(revision.items) || revision.items.length === 0) {
     return null;
@@ -505,36 +501,6 @@ function checkRevisionScope(state: StateFrontmatter, request: PhaseSequenceReque
     allowed: false,
     message: `[tamdoma][BLOCK][revision-scope] Handoff must reference revision items [${revision.items.join(', ')}] during active revision ${revision.id}`
   };
-}
-
-function checkPhaseResetInvariants(state: StateFrontmatter): PhaseValidationResult | null {
-  const reset = state.phase_reset;
-  if (!reset) {
-    return null;
-  }
-
-  if (state.revision) {
-    emit('BLOCK', 'phase-reset-invariant', 'Both phase_reset and revision are active - mutual exclusivity violated', {
-      resetId: reset.id,
-      revisionId: state.revision.id
-    });
-    return {
-      allowed: false,
-      message: '[tamdoma][BLOCK][phase-reset-invariant] Both phase_reset and revision are active - set revision: null before spawning during a phase reset'
-    };
-  }
-
-  if (!Array.isArray(reset.phases_remaining) || reset.phases_remaining.length === 0) {
-    emit('BLOCK', 'phase-reset-invariant', 'phase_reset.phases_remaining is missing or empty', {
-      resetId: reset.id
-    });
-    return {
-      allowed: false,
-      message: '[tamdoma][BLOCK][phase-reset-invariant] phase_reset.phases_remaining is missing or empty - set phase_reset: null if reset is complete'
-    };
-  }
-
-  return null;
 }
 
 function readValidationState(): StateFileResult | CanonicalStateReadError | null {
@@ -754,10 +720,6 @@ export function validatePhaseSequence(request: PhaseSequenceRequest): PhaseValid
   const state = extractFrontmatter(stateFile.content, stateFile.path);
   if (!state) {
     return { allowed: true, message: 'Could not parse state file' };
-  }
-  const resetBlock = checkPhaseResetInvariants(state);
-  if (resetBlock) {
-    return resetBlock;
   }
   const revisionBlock = checkRevisionScope(state, request);
   if (revisionBlock) {

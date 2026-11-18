@@ -8,7 +8,8 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './frontmatter-utils';
+import { extractFrontmatter, isFrontmatterError, normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './frontmatter-utils';
+import { activeWorkspace, rootSpecPath } from './paths';
 import { blueprintHandoffForRecord, buildWalkReceipt, walkReceiptPath } from './walk-receipt';
 import { parseHandoffFile } from './handoff';
 import { sameBlueprintIdentity } from './blueprint-resolution';
@@ -75,6 +76,11 @@ export type BlueprintEntryResult =
 export type ReconcilePhaseResult =
   | { status: 'realigned'; changes: string[]; freshEntry: boolean; armed: string | null }
   | { status: 'noop' }
+  | { status: 'refused'; message: string }
+  | Extract<EffectivePhasesResult, { status: 'unavailable' | 'invalid-selection' }>;
+
+export type RewindResult =
+  | { status: 'rewound'; from: string; to: string; phaseIndex: number; enteredAt: number; pruned: number }
   | { status: 'refused'; message: string }
   | Extract<EffectivePhasesResult, { status: 'unavailable' | 'invalid-selection' }>;
 
@@ -732,6 +738,38 @@ function slotRetention(phases: ParsedPhase[], nextPhaseName: string): Set<string
 }
 
 /**
+ * Stage a deleted dispatch record's commit evidence in held_files before the
+ * record departs: frozen files as file entries, unproven roots as root
+ * entries, all stamped with the caller's reason and commit key. replace:false
+ * keeps the completion's own hold reasons where one already wrote. No git
+ * call: commitSourcesFor reads only record and handoff fields and
+ * loadGitConfig reads YAML.
+ */
+function stageDeletedDispatchFiles(
+  state: HookStateData,
+  record: SkillDispatch,
+  handoff: ParsedHandoff,
+  reason: string,
+  commitKey: string
+): void {
+  if (!loadGitConfig().enabled) {
+    return;
+  }
+  const sources = commitSourcesFor(record, resolveStepOutputs(handoff));
+  const step = record.work_identity?.phase ?? handoff.phase!;
+  const entries: HeldEntryInput[] = [];
+  for (const file of sources.files) {
+    entries.push({ path: file.path, kind: 'file', reason, step, skill: record.skill, commit_key: commitKey });
+  }
+  for (const unproven of sources.unproven) {
+    for (const root of unproven.roots) {
+      entries.push({ path: root, kind: 'root', reason, step, skill: record.skill, commit_key: commitKey });
+    }
+  }
+  applyHeldFiles(state, entries, false);
+}
+
+/**
  * Delete the leaving walk's records and residue: every class attributed to a
  * declared walk phase outside the entered slot. Dispatch and attempt records
  * attribute through their handoff file; the other classes through their own
@@ -760,27 +798,7 @@ export function deleteBlueprintPhaseRecords(
   for (const [key, record] of Object.entries(records)) {
     const handoff = blueprintHandoffForRecord(record);
     if (handoff === null || !attributed(handoff)) continue;
-    // Every deleted record's commit evidence lands in held_files before the
-    // record departs: its frozen files as file entries, its unproven roots as
-    // root entries, all stamped 'commit pending at phase close'. replace:false
-    // keeps the completion's own hold reasons where one already wrote. No git
-    // call: commitSourcesFor reads only record and handoff fields and
-    // loadGitConfig reads YAML.
-    if (loadGitConfig().enabled) {
-      const sources = commitSourcesFor(record, resolveStepOutputs(handoff));
-      const step = record.work_identity?.phase ?? handoff.phase!;
-      const commitKey = `dispatch:${key}:${record.opened_at}`;
-      const entries: HeldEntryInput[] = [];
-      for (const file of sources.files) {
-        entries.push({ path: file.path, kind: 'file', reason: 'commit pending at phase close', step, skill: record.skill, commit_key: commitKey });
-      }
-      for (const unproven of sources.unproven) {
-        for (const root of unproven.roots) {
-          entries.push({ path: root, kind: 'root', reason: 'commit pending at phase close', step, skill: record.skill, commit_key: commitKey });
-        }
-      }
-      applyHeldFiles(state, entries, false);
-    }
+    stageDeletedDispatchFiles(state, record, handoff, 'commit pending at phase close', `dispatch:${key}:${record.opened_at}`);
     delete records[key];
     deleted.push(key);
   }
@@ -1179,6 +1197,232 @@ export function reconcileChecked(
       });
       if (rewritten === null) return null;
       return armed === null ? rewritten : applyPendingCheckpointToStateContent(rewritten, armed);
+    }
+  };
+}
+
+// ============================================================================
+// CHECKED PHASE REWIND (walk-rewind)
+// ============================================================================
+
+/**
+ * Checked rewind to an earlier phase of the active blueprint walk. Moves the
+ * saved tuple back to the target with a fresh phase_entered_at, prunes every
+ * record class attributed to phases at or after the target (dispatch and
+ * attempt records by handoff attribution, the rest by their own phase
+ * field), clears checkpoint_gate, and re-arms the manual checkpoint gate
+ * when the target is a manual checkpoint phase.
+ *
+ * Every refusal runs before the first mutation, so a refusal writes nothing.
+ * Runs only inside withProgression.
+ */
+export function rewindChecked(
+  state: HookStateData,
+  snapshot: WorkspaceStateSnapshot,
+  content: string,
+  targetPhase: string
+): ProgressionOutcome<RewindResult> {
+  const refuse = (message: string): ProgressionOutcome<RewindResult> => ({
+    result: { status: 'refused', message },
+    write: null
+  });
+  const indicesOf = (name: string, phaseList: ParsedPhase[]): number[] => phaseList
+    .map((phase, index) => (phase.name === name ? index : -1))
+    .filter((index) => index >= 0);
+
+  const resolution = parseEffectivePhases(snapshot);
+  if (resolution.status !== 'resolved') {
+    return { result: resolution, write: null };
+  }
+  const phases = resolution.phases;
+  const blueprint = resolution.blueprint;
+  const candidates = phases.map((phase) => phase.name);
+
+  const savedPhase = snapshot.phase;
+  const savedIndex = snapshot.currentPhaseIndex;
+  if (savedPhase === null || savedPhase === '' || savedIndex === null ||
+      savedIndex < 0 || savedIndex >= phases.length) {
+    return refuse(`State file ${snapshot.path} names no valid saved phase tuple (phase: ${savedPhase ?? 'unset'}, current_phase_index: ${savedIndex ?? 'unset'}) to rewind from; run .claude/workflow/scripts/enter-blueprint.ts to enter a phase`);
+  }
+  const indexedName = phases[savedIndex]?.name;
+  if (indexedName !== savedPhase) {
+    return refuse(`Saved phase "${savedPhase}" does not match current_phase_index ${savedIndex} (${indexedName ? '"' + indexedName + '"' : 'out of range'}) in blueprint ${blueprint}; run .claude/workflow/scripts/reconcile-phase.ts to realign the saved phase`);
+  }
+
+  const matches = indicesOf(targetPhase, phases);
+  if (matches.length === 0) {
+    return refuse(`rewind target "${targetPhase}" is absent from the effective ${blueprint} sequence (candidates: ${candidates.join(', ')})`);
+  }
+  if (matches.length > 1) {
+    return refuse(`rewind target "${targetPhase}" is ambiguous in the effective ${blueprint} sequence: it appears at indices ${matches.join(', ')} (candidates: ${candidates.join(', ')})`);
+  }
+  const targetIndex = matches[0];
+  if (targetIndex >= savedIndex) {
+    return refuse(`rewind target "${targetPhase}" at index ${targetIndex} is not earlier than the current phase "${savedPhase}" at index ${savedIndex}`);
+  }
+
+  const unfinishedKeys = Object.entries(state.skill_dispatches ?? {})
+    .filter(([, record]) => {
+      const handoff = blueprintHandoffForRecord(record);
+      return handoff !== null && handoff.blueprint !== undefined && sameBlueprintIdentity(handoff.blueprint, blueprint) &&
+        record.completed_at === undefined;
+    })
+    .map(([key]) => key);
+  if (unfinishedKeys.length > 0) {
+    return refuse(`unfinished blueprint-mode records remain open: ${unfinishedKeys.join(', ')}`);
+  }
+
+  // An open blueprint_call frame this walk called must close before the walk
+  // goes back: the callee is mid-excursion and the frame names the caller's
+  // parked phase. The frame lives on the root sentinel, never the workspace
+  // state file; a missing, unparseable, null, or foreign frame does not refuse.
+  const sentinelPath = rootSpecPath('orchestrator', 'state.md');
+  if (fs.existsSync(sentinelPath)) {
+    const sentinel = extractFrontmatter(fs.readFileSync(sentinelPath, 'utf8'));
+    const frame = sentinel !== null && !isFrontmatterError(sentinel) ? sentinel.blueprint_call : null;
+    if (typeof frame === 'object' && frame !== null && !Array.isArray(frame)) {
+      const call = frame as { caller_workspace?: unknown; caller_blueprint?: unknown; caller_phase?: unknown };
+      if (call.caller_workspace === activeWorkspace() &&
+          typeof call.caller_blueprint === 'string' &&
+          sameBlueprintIdentity(call.caller_blueprint, blueprint)) {
+        return refuse(`rewind refused: an open blueprint_call frame in ${sentinelPath} names this walk as caller (caller phase ${String(call.caller_phase ?? 'unknown')}); resolve the call or clear the frame first`);
+      }
+    }
+  }
+
+  // Past this point the transition mutates: every refusal is done.
+  const targetSet = new Set(phases.slice(targetIndex).map((phase) => phase.name));
+  const inTarget = (phase: string | undefined): boolean => phase !== undefined && targetSet.has(phase);
+  const attributedToTarget = (handoff: ParsedHandoff | null): boolean =>
+    handoff !== null
+    && handoff.mode === 'blueprint'
+    && handoff.blueprint !== undefined
+    && sameBlueprintIdentity(handoff.blueprint, blueprint)
+    && inTarget(handoff.phase);
+  let pruned = 0;
+
+  const records = state.skill_dispatches ?? {};
+  for (const [key, record] of Object.entries(records)) {
+    const handoff = blueprintHandoffForRecord(record);
+    if (handoff === null || !attributedToTarget(handoff)) continue;
+    stageDeletedDispatchFiles(state, record, handoff, 'commit pending at rewind', `rewind:${key}:${record.opened_at}`);
+    delete records[key];
+    pruned += 1;
+  }
+  if (Object.keys(records).length === 0) {
+    delete state.skill_dispatches;
+  }
+
+  const attempts = state.attempt_records ?? {};
+  for (const [key, attempt] of Object.entries(attempts)) {
+    // Rewind drops the attempt history of pruned phases including failed
+    // attempts: the forward path's failure_evidence retention does not apply
+    // to a walk that is going back.
+    if (attributedToTarget(parseHandoffFile(attempt.handoff_path)?.handoff ?? null)) {
+      delete attempts[key];
+      pruned += 1;
+    }
+  }
+  if (Object.keys(attempts).length === 0) {
+    delete state.attempt_records;
+  }
+
+  const deferred = state.deferred_progressions ?? {};
+  for (const [key, entry] of Object.entries(deferred)) {
+    if (entry.handoff_path === null) continue;
+    if (attributedToTarget(parseHandoffFile(entry.handoff_path)?.handoff ?? null)) {
+      delete deferred[key];
+      pruned += 1;
+    }
+  }
+
+  const problems = state.triage_problems ?? {};
+  for (const [id, problem] of Object.entries(problems)) {
+    if (inTarget(problem.phase)) {
+      delete problems[id];
+      pruned += 1;
+    }
+  }
+  const acceptances = state.residue_acceptances ?? {};
+  for (const [id, acceptance] of Object.entries(acceptances)) {
+    if (inTarget(acceptance.phase) || problems[acceptance.problem_id] === undefined) {
+      delete acceptances[id];
+      pruned += 1;
+    }
+  }
+  const breaks = state.hard_breaks ?? {};
+  for (const [key, fact] of Object.entries(breaks)) {
+    if (inTarget(fact.phase)) {
+      delete breaks[key];
+      pruned += 1;
+    }
+  }
+  const failures = state.effort_failures ?? {};
+  for (const [key, failure] of Object.entries(failures)) {
+    if (inTarget(failure.phase)) {
+      delete failures[key];
+      pruned += 1;
+    }
+  }
+  const gates = state.pending_verification_gates ?? {};
+  for (const [key, gate] of Object.entries(gates)) {
+    if (inTarget(gate.phase)) {
+      delete gates[key];
+      pruned += 1;
+    }
+  }
+  const runs = state.gate_runs ?? {};
+  for (const [key, run] of Object.entries(runs)) {
+    if (inTarget(run.phase)) {
+      delete runs[key];
+      pruned += 1;
+    }
+  }
+  if (state.pending_verification_gate && inTarget(state.pending_verification_gate.phase)) {
+    delete state.pending_verification_gate;
+    pruned += 1;
+  }
+
+  const outcomes = state.checkpoint_outcomes ?? {};
+  for (const [key, outcome] of Object.entries(outcomes)) {
+    if (sameBlueprintIdentity(outcome.blueprint, blueprint) &&
+        outcome.phaseIndex >= targetIndex &&
+        phases[outcome.phaseIndex]?.name === outcome.phase) {
+      delete outcomes[key];
+      pruned += 1;
+    }
+  }
+
+  const tracker = state.cohort_tracker;
+  if (tracker !== undefined && tracker !== null) {
+    const slots = computePhaseSlots(phases);
+    const coveringSlot = slots.find((slot) =>
+      tracker.phases.every((name) => slot.phases.some((phase) => phase.name === name)));
+    const targetSlot = getSlotForPhaseIndex(slots, targetIndex);
+    if (coveringSlot !== undefined && targetSlot !== null && coveringSlot.index >= targetSlot.index) {
+      delete state.cohort_tracker;
+    }
+  }
+
+  delete state.checkpoint_gate;
+
+  const enteredAt = Date.now();
+  const armed = armManualCheckpointGateForPhase(state, blueprint, phases[targetIndex], targetIndex, enteredAt);
+
+  return {
+    result: { status: 'rewound', from: savedPhase, to: targetPhase, phaseIndex: targetIndex, enteredAt, pruned },
+    write: (c: string) => {
+      const rewritten = rewriteFrontmatter(c, (frontmatter) => {
+        let next = frontmatter
+          .replace(/current_phase_index:\s*\d+/, `current_phase_index: ${targetIndex}`)
+          .replace(/phase:\s*\S+/, `phase: ${targetPhase}`);
+        next = upsertProgressionField(next, 'active_skill', '');
+        return upsertProgressionField(next, 'phase_entered_at', String(enteredAt));
+      });
+      if (rewritten === null) return null;
+      return armed
+        ? applyPendingCheckpointToStateContent(rewritten, armed)
+        : clearPendingCheckpointFromStateContent(rewritten);
     }
   };
 }
