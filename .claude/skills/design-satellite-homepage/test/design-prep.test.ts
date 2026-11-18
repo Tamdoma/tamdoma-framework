@@ -2198,6 +2198,32 @@ describe("design-phase close survives pruned handoffs", () => {
 		}
 	});
 
+	test("legacy recovery without stored identity executes with the active network binding", () => {
+		const fx: CloseFixture = closeFixture({ "site-1": {} });
+		try {
+			prep(fx);
+			completeSiteDesign(fx, "site-1", 1, 1, 0);
+			const code: string = "const m=require(" + JSON.stringify(HOOK_STATE) + ");" +
+				"m.mutateHookStateStrict(s=>{for(const r of Object.values(s.skill_dispatches))delete r.work_identity;});";
+			const legacy = spawnSync("bun", ["-e", code], {
+				cwd: fx.sandbox, encoding: "utf8", env: { ...process.env, ...fx.env },
+			});
+			expect(legacy.status, legacy.stdout + legacy.stderr).toBe(0);
+			deleteRecordHandoffs(fx);
+
+			const result: { status: number; out: string } = close(fx);
+			expect(result.status, result.out).toBe(1);
+			expect(result.out).toContain("enter-blueprint.ts");
+			const args: string[] = result.out.slice(result.out.indexOf("enter-blueprint.ts") + "enter-blueprint.ts".length).trim().split(/\s+/);
+			const recovery = spawnSync("bun", [join(REPO_ROOT, ".claude", "workflow", "scripts", "enter-blueprint.ts"), ...args], {
+				cwd: fx.sandbox, encoding: "utf8", env: { ...process.env, ...fx.env },
+			});
+			expect(recovery.status, recovery.stdout + recovery.stderr).toBe(0);
+		} finally {
+			rmSync(fx.sandbox, { recursive: true, force: true });
+		}
+	});
+
 	test("criterion 4: a pre-change record with a gone handoff file gets the named step-7 refusal; untied records do not block", () => {
 		const fx = closeFixture({ "site-1": {} });
 		try {
