@@ -118,7 +118,7 @@ Use these sparingly in the user prompt, not in the handoff:
 
 ### Step 6: Invoke
 
-Invoke the skill with the `Skill` tool. For `argument-kind: handoff` the argument is the handoff path: marker-rooted `/.spec/...` or repo-relative; native absolute paths are not supported. For `argument-kind: positional` the argument is a name, flags, or empty.
+Invoke the skill with the `Skill` tool. For `argument-kind: handoff` the argument is the handoff path: marker-rooted `/.spec/...`, repo-relative, or native absolute under the repository root or configured spec root. Native absolute paths must remain inside their matched root after symlink resolution. For `argument-kind: positional` the argument is a name, flags, or empty.
 
 `pretool-skill` normalizes the invocation, validates the handoff against the Skill-applicable rules, opens the handoff's path-scoped declared-output window, and creates the declared output directories so the forked skill's Write/Edit calls can reach only its declared outputs.
 
