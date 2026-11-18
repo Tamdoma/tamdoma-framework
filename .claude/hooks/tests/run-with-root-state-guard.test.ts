@@ -680,7 +680,8 @@ test('TAMDOMA_VERIFY_JOBS runs a sequential stage one lane at a time in order', 
 }, 30000);
 
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-  test(`process-group ${signal} under the lane limit stops running lanes and starts no queued lane`, async () => {
+  for (const target of ['process-group', 'runner'] as const) {
+  test(`${target} ${signal} under the lane limit stops running lanes and starts no queued lane`, async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-lane-limit-signal-'));
     try {
       const scripts = {
@@ -705,7 +706,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
         const poll = setInterval(() => {
           if (killed || child.pid === undefined || !fs.existsSync(readyFile)) return;
           killed = true;
-          process.kill(-child.pid, signal);
+          process.kill(target === 'process-group' ? -child.pid : child.pid, signal);
         }, 25);
         child.on('close', (status: number | null, exitSignal: NodeJS.Signals | null) => {
           clearInterval(poll);
@@ -725,6 +726,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
       fs.rmSync(root, { recursive: true, force: true });
     }
   }, 15000);
+  }
 }
 
 
