@@ -1,0 +1,24 @@
+[
+  {
+    "route": "/",
+    "unit_id": "home",
+    "data_file": "src/data/pages/home.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/pages/home.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/index.astro"
+    ]
+  },
+  {
+    "route": "/missing",
+    "unit_id": "missing",
+    "data_file": "src/data/pages/missing.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/pages/missing.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/missing.astro"
+    ]
+  }
+]

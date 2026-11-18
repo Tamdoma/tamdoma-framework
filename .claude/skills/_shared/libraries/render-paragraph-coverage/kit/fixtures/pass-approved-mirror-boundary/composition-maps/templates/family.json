@@ -1,0 +1,28 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "fixture",
+  "pageCount": 2,
+  "pages": [
+    "home",
+    "about"
+  ],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-body",
+        "variant": "base",
+        "consumer": "intro",
+        "shape": "body-prose",
+        "binding": {
+          "consumer_id": "intro",
+          "sources": [],
+          "component": "comp-section-body",
+          "props": {},
+          "shown": []
+        },
+        "conditional": false
+      }
+    ]
+  }
+}

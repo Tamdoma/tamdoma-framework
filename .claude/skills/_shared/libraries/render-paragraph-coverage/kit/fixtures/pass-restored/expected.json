@@ -1,5 +1,5 @@
 {
   "status": "pass",
   "checked_routes": ["/", "/services/plumbing/"],
-  "skipped_files": 2
+  "skipped_files": 0
 }
