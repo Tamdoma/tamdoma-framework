@@ -13,6 +13,7 @@ const sources: readonly string[] = [
   '.claude/workflow/scripts/lib/session-trace.ts',
   '.claude/workflow/scripts/lib/context-acceptance-consumer.ts',
   '.claude/workflow/scripts/lib/satellite-replay-consumer.ts',
+  '.claude/workflow/scripts/lib/consumer-exclusions.ts',
 ];
 
 afterAll((): void => fs.rmSync(scratch, { recursive: true, force: true }));
