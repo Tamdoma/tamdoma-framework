@@ -14,7 +14,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -52,9 +52,13 @@ const consumerEnv = (): NodeJS.ProcessEnv => {
   return env;
 };
 
-// Symlink this checkout into the scratch root: top-level dirs as dir links,
-// .claude as a real dir of per-child links so the marker can be a real
-// committed file, node_modules as a dir link. Secret .env names never land.
+// Copy this checkout into the scratch root as real files: a linked .claude
+// lets import.meta.dir-rooted git reads escape to the producer checkout,
+// which holds framework objects the consumer must lack (review F1). Only
+// node_modules stays a dir link — nothing derives the repo root from it.
+// The source's own installed-release marker is never copied (review F2):
+// the caller writes the scratch marker as a real file. Secret .env names
+// never land.
 const materializeFramework = (root: string, source: string): void => {
   for (const entry of readdirSync(source, { withFileTypes: true })) {
     const name = entry.name;
@@ -67,14 +71,17 @@ const materializeFramework = (root: string, source: string): void => {
       mkdirSync(dst);
       for (const child of readdirSync(src, { withFileTypes: true })) {
         if (child.name === 'installed-release') continue;
-        symlinkSync(join(src, child.name), join(dst, child.name), child.isDirectory() ? 'dir' : 'file');
+        cpSync(join(src, child.name), join(dst, child.name), { recursive: true });
       }
       continue;
     }
-    symlinkSync(src, dst, entry.isDirectory() ? 'dir' : 'file');
+    cpSync(src, dst, { recursive: true });
   }
   symlinkSync(join(source, 'node_modules'), join(root, 'node_modules'), 'dir');
 };
+
+const gitFails = (cwd: string, args: readonly string[]): boolean =>
+  spawnSync('git', args, { cwd, encoding: 'utf8' }).status !== 0;
 
 // The criterion's scratch: a site-only commit as origin/main, the framework
 // tree committed on top, the marker a regular file. No framework objects
@@ -96,6 +103,16 @@ const buildConsumerScratch = (): string => {
   writeFileSync(join(root, MARKER_REL), '0'.repeat(40) + '\n');
   git(root, ['add', '-f', '-A']);
   git(root, ['commit', '-qm', 'framework snapshot']);
+  // The original #690 reads must fail inside this repo, not escape to
+  // producer history: merge-base names the site commit, and git show of a
+  // framework path from it or from the recorded manifest rev exits
+  // non-zero.
+  const mergeBase = git(root, ['merge-base', 'HEAD', 'origin/main']);
+  expect(mergeBase, 'merge-base is the site commit').toBe(git(root, ['rev-parse', 'origin/main']));
+  expect(gitFails(root, ['show', mergeBase + ':.claude/skills/write-satellite-content/scripts/verify-network.ts']),
+    'merge-base has no framework tree').toBe(true);
+  expect(gitFails(root, ['show', 'c660cdb05e64008553943247b36b8910a64e7198:.claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-1/04-content/weave-manifest.json']),
+    'the recorded manifest rev is absent').toBe(true);
   return root;
 };
 
