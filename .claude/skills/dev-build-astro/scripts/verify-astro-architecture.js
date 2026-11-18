@@ -1599,6 +1599,9 @@ function main() {
 
   // Summary
   console.log('================================================================');
+  if (skips > 0) {
+    console.log(`   ${skips} check(s) skipped (no --dist-root)`);
+  }
   if (failures > 0) {
     console.log(`\n[FAILED] Architecture verification failed`);
     console.log(`   ${failures} blocking error(s), ${warnings} warning(s)`);
@@ -1616,22 +1619,19 @@ function main() {
     if (!customFileCheck.ok) console.log('   - CUSTOM page file strategy violations (CUSTOM pages served by dynamic routes instead of dedicated files)');
     if (!layerCheck.ok) console.log('   - Unlayered CSS selectors in Tailwind v4 stylesheet (cascade layer discipline violation)');
     if (!externalFontImportCheck.ok) console.log('   - External font stylesheet @import url() found in source CSS');
-    if (!fontDeliveryCheck.ok) console.log('   - Font delivery evidence missing or mismatched in built output');
+    if (fontDeliveryCheck !== null && !fontDeliveryCheck.ok) console.log('   - Font delivery evidence missing or mismatched in built output');
     if (!globalCssImportCheck.ok) console.log('   - BaseLayout.astro imports global CSS incorrectly');
     if (!motionMountCheck.ok) console.log('   - Motion observer mount contract violation');
     if (!headSlotCarrierCheck.ok) console.log('   - BaseLayout.astro dropped the page-specific head slot carrier');
     if (!sitemapFinalizerCheck.ok) console.log('   - Sitemap finalizer config/helper pair is missing or stale');
     if (!siteUrlCheck.ok) console.log('   - Site URL config/helper pair is missing or stale');
-    if (!rasterCheck.ok) console.log('   - Same-site raster URLs in built HTML are not map urls or build-emitted webp/avif');
+    if (rasterCheck !== null && !rasterCheck.ok) console.log('   - Same-site raster URLs in built HTML are not map urls or build-emitted webp/avif');
     console.log('\nRefer to skill specification for correction guidance.');
     return 1;
   } else {
     console.log(`\n[PASSED] Architecture verification passed`);
     if (warnings > 0) {
       console.log(`   ${warnings} warning(s) (non-blocking)`);
-    }
-    if (skips > 0) {
-      console.log(`   ${skips} check(s) skipped (no --dist-root)`);
     }
     console.log('   Component-first architecture compliant.');
     return 0;
