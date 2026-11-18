@@ -1066,7 +1066,7 @@ function runDistProbeGate(
     skill: DIST_PROBE_SKILL,
     mode: 'direct',
     inputs: { project_path: projectPath },
-    outputs: {}
+    outputs: { log_path: path.join(path.dirname(markPath), 'dist-probe-' + label + '.md') }
   };
   const result = executeVerificationGates({
     skillName: DIST_PROBE_SKILL,
