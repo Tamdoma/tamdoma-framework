@@ -13,10 +13,6 @@ Before any agent-driven web access, follow the canonical `Browser Access` direct
 
 ## Normal Invoke Path
 
-### Step 0a: Phase Reset Check
-
-Read the `phase_reset` block from `/.spec/orchestrator/state.md`.
-
 ### Step 0: Revision Scope Check
 
 Read the `revision` block from `/.spec/orchestrator/state.md`.
@@ -181,7 +177,7 @@ Phase resets still archive deliverables before invocation via [state-and-modes.m
 
 ### Step 8: Advance State
 
-When verification passes, update the workspace-aware execution state at `specPath('orchestrator', 'state.md')`, write or update the next handoff metadata in Blueprint mode, and decide the next action. Use `/.spec/orchestrator/state.md` only for root activation fields such as `workspace:`. `parallelizable` and `repairs_with` phases close with `bun .claude/workflow/scripts/advance-phase.ts --from <phase>` plus their artifact; never edit `current_phase_index`, `phase`, `phase_entered_at`, `blueprint`, or `blueprint_bindings` by hand — the progression-tuple guard refuses those edits. The checked writers are `advance-phase.ts`, `enter-blueprint.ts`, and `reconcile-phase.ts` in `.claude/workflow/scripts/`, the last for a stale index or a missing entry time.
+When verification passes, update the workspace-aware execution state at `specPath('orchestrator', 'state.md')`, write or update the next handoff metadata in Blueprint mode, and decide the next action. Use `/.spec/orchestrator/state.md` only for root activation fields such as `workspace:`. `parallelizable` and `repairs_with` phases close with `bun .claude/workflow/scripts/advance-phase.ts --from <phase>` plus their artifact; never edit `current_phase_index`, `phase`, `phase_entered_at`, `blueprint`, or `blueprint_bindings` by hand — the progression-tuple guard refuses those edits. The checked writers are `advance-phase.ts`, `enter-blueprint.ts`, `rewind-phase.ts`, and `reconcile-phase.ts` in `.claude/workflow/scripts/`, the last for a stale index or a missing entry time. A walk goes back to an earlier phase only through `bun .claude/workflow/scripts/rewind-phase.ts --to <phase>`: it keeps the blueprint, bindings and selected extensions, prunes the records of the phases it abandons and refuses while a dispatch is unfinished or a blueprint call frame is open.
 
 ## Enforcement Summary
 
