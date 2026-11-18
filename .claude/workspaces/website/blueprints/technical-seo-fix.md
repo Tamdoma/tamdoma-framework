@@ -82,7 +82,7 @@ CONSUMPTION FINALIZE
 ## Phase Intent
 
 ### deliverable-discovery
-- Enumerate the site packs under `.spec/shared/deliverables/seo/technical-seo-audit/` and read the root `promotion.yaml` record at that pack root for provenance
+- Enumerate the site packs under `.spec/shared/deliverables/seo/technical-seo-audit/` and read the single promotion record `.spec/shared/deliverables/seo/technical-seo-audit/promotion.yaml` at the pack root for provenance
 - Require both `remediation-plan.md` and `findings.json` inside a site pack before presenting it as a candidate
 - Show the operator the available site packs, confirm the selected pack, and carry forward the site slug, shared deliverable path, and source `promotion.yaml` path
 

@@ -238,7 +238,7 @@ test('website/technical-seo-fix names the user execution plan in review-and-plan
 test('website/technical-seo-fix discovery reads the root promotion record and lists site packs', () => {
   const file = readTechnicalSeoFix();
   const discovery = technicalSeoFixSection(file, 'deliverable-discovery');
-  expect(discovery, 'discovery reads the single pack-root promotion record').toMatch(/root[^\n]*`promotion\.yaml`/);
+  expect(discovery, 'discovery reads the pack-root promotion record by its literal path').toContain('.spec/shared/deliverables/seo/technical-seo-audit/promotion.yaml');
   expect(discovery, 'discovery lists the site packs under the pack root').toContain('.spec/shared/deliverables/seo/technical-seo-audit/');
   expect(discovery, 'discovery still requires the remediation plan').toContain('remediation-plan.md');
 });
