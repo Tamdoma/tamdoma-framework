@@ -27,6 +27,7 @@ import { loadPoolSmellBans, poolCopyGroupsFromData, smellPoolValues } from '../.
 import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 import { currentSnapshot, deployedSnapshotRoot, publishSnapshot, snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { previewFitInput, writeAllEligible, writeEligibilityOnly, type FitJudgments } from '../../arch-discover-providers/test/fit-helpers';
+import { boundFitInput } from '../../arch-discover-providers/scripts/dilutor-fit';
 import { readFrozenStock, wholeKindRows, writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
 import type { TopicOwnershipRow } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
@@ -41,7 +42,7 @@ import type { SitePlacementSpec } from '../scripts/network-plan';
 import { renderSiteSchema, type Sitemap } from '../scripts/schema-mapper';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
-import { previewSiteDraws } from '../../_shared/scripts/site-draws';
+import { previewSiteDraws, projectEmittedTitles } from '../../_shared/scripts/site-draws';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
 
 const project = createTempProjectRoot('network-plan-');
@@ -1668,7 +1669,10 @@ test('a new_article group with no matching section halts PLAN_IDEA_UNPLACEABLE',
   expect(error.message.includes('HALT: PLAN_IDEA_UNPLACEABLE: site-1: idea-unplaceable: group ghost-group'), 'the halt should name site, idea and group, got: ' + error.message).toBe(true);
 });
 
-test('changed pools after a published snapshot halt PLAN_DRIFT before renames', async () => {
+test('a pool edit on a snapshot-covered site plans byte-equal drawn pages without halt', async () => {
+  // snapshot-page-reuse criterion 5: a covered site's drawn pages are its
+  // snapshot's, so a post-deploy pool edit never reaches them; the run
+  // completes and the committed sitemap bytes stand.
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   await publishAll(twoCityConfig, 'rev-1');
@@ -1678,24 +1682,22 @@ test('changed pools after a published snapshot halt PLAN_DRIFT before renames', 
   const pool = JSON.parse(readFileSync(poolPath, 'utf8')) as { records: Array<{ slug: string }> };
   pool.records = pool.records.map((record) => ({ ...record, slug: record.slug + '-moved' }));
   writeJson(poolPath, pool);
-  const error = await planError(configPath);
-  expect(error.message.includes('PLAN_DRIFT'), 'drifted inputs should halt PLAN_DRIFT, got: ' + error.message).toBe(true);
-  expect(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json')).equals(sitemapBefore), 'a drift halt must not rename into place').toBe(true);
-  expect(lastPlanEntry().status === 'failed' && lastPlanEntry().site_id === 'site-1', 'the failed entry should name site-1').toBe(true);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const staged = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'), 'utf8')) as { pages: Array<Record<string, unknown>> };
+  const snapshot = loadSitemap(join(deployedSnapshotRoot(networkId, 'site-1'), 'revisions', 'rev-1-site-1', 'tree', '03-ia', 'sitemap.json'));
+  expect(stableJsonForHash(staged.pages as never), 'the drawn pages should equal the snapshot pages byte for byte').toBe(stableJsonForHash(snapshot.pages as never));
+  expect(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json')).equals(sitemapBefore), 'the reuse plan must not move the sitemap bytes').toBe(true);
+  expect(lastPlanEntry().status === 'completed', 'the pool-edit update should complete, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
 });
 
 test('a PLAN_DRIFT on the second affected site leaves every final path untouched (bytes + mtimes)', async () => {
-  // site-2 draws local_qa kinds (question_detail/topic_cluster/geo_cluster),
-  // which retained_url_slugs does not cover: mutating the qa pool moves its
-  // recorded pages while site-1's info_or_blog sitemap never reads it.
-  const qaDriftConfig = testConfig([
-    testSite('site-1', 'info_or_blog', 'Chicago'),
-    testSite('site-2', 'local_qa', 'Evanston')
-  ]);
-  (qaDriftConfig.strategy.site_type_distribution as Record<string, number>).local_qa = 1;
-  const configPath = await setupNetwork(qaDriftConfig);
+  // snapshot-page-reuse criterion 5, atomicity half: covered sites reuse
+  // snapshot pages so a pool mutation no longer moves a redraw; the drift
+  // source becomes a recorded link-plan anchor the re-derived plan cannot
+  // match — the same fixture the standalone link-plan drift test plants.
+  const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  await publishAll(qaDriftConfig, 'rev-1');
+  await publishAll(twoCityConfig, 'rev-1');
   await pushCycle('cycle-1', [
     { site_id: 'site-1', state: 'open', ideas: [] },
     { site_id: 'site-2', state: 'open', ideas: [] }
@@ -1707,13 +1709,32 @@ test('a PLAN_DRIFT on the second affected site leaves every final path untouched
     const full = join(artifactRoot, rel);
     return [rel, { bytes: readFileSync(full), mtime: statSync(full).mtimeMs }] as const;
   }));
-  // Mutate the qa-questions pool only site-2 draws: info_or_blog never reads
-  // question records.
-  const questionsPath = join(poolsDir, 'qa-questions.json');
-  const questions = JSON.parse(readFileSync(questionsPath, 'utf8')) as { questions: Array<{ question: string }> };
-  writeJson(questionsPath, { questions: questions.questions.map((record) => ({ ...record, question: record.question + ' (moved)' })) });
+  const revision = 'rev-1-site-2';
+  const snapshotSiteRoot = join(deployedSnapshotRoot(networkId, 'site-2'), 'revisions', revision, 'tree');
+  const snapshotLinkPlanPath = join(snapshotSiteRoot, '04-content', 'link-plan.json');
+  const plan = JSON.parse(readFileSync(snapshotLinkPlanPath, 'utf8')) as {
+    anchor_summary: Record<string, number>;
+    pages: Array<{ slug: string; client_link?: { anchor_type: string; anchor_text: string; body_link_planning?: { suggested_anchor: string; suggested_anchor_type: string } } }>
+  };
+  const linked = plan.pages.find((page) => page.client_link !== undefined)!;
+  linked.client_link!.anchor_type = 'exact_match';
+  linked.client_link!.anchor_text = 'recorded drifted anchor';
+  if (linked.client_link!.body_link_planning !== undefined) {
+    linked.client_link!.body_link_planning.suggested_anchor = 'recorded drifted anchor';
+    linked.client_link!.body_link_planning.suggested_anchor_type = 'exact_match';
+  }
+  plan.anchor_summary = { branded: 0, partial_match: 0, naked: 0, exact_match: 1 };
+  writeJson(snapshotLinkPlanPath, plan);
+  const snapshotRoot = deployedSnapshotRoot(networkId, 'site-2');
+  writeJson(join(snapshotRoot, 'revisions', revision, 'snapshot.json'), {
+    revision,
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW,
+    tree_hash: snapshotTreeHash(join(snapshotRoot, 'revisions', revision, 'tree'))
+  });
   const error = await planError(configPath);
-  expect(error.message.includes('PLAN_DRIFT'), 'drifted inputs should halt PLAN_DRIFT, got: ' + error.message).toBe(true);
+  expect(error.message.includes('PLAN_DRIFT'), 'a recorded link-plan drift should halt PLAN_DRIFT, got: ' + error.message).toBe(true);
   expect((error as { planSiteId?: string }).planSiteId === 'site-2', 'the halt should be attributed to site-2, got: ' + String((error as { planSiteId?: string }).planSiteId)).toBe(true);
   for (const [rel, prior] of before) {
     const full = join(artifactRoot, rel);
@@ -1722,6 +1743,242 @@ test('a PLAN_DRIFT on the second affected site leaves every final path untouched
   }
   const entry = lastPlanEntry();
   expect(entry.status === 'failed' && entry.site_id === 'site-2', 'the failed entry should name site-2').toBe(true);
+});
+
+// snapshot-page-reuse criterion 1: two same-type covered sites with the
+// affected one first plus a record-bearing trailing peer. Ownership is bound
+// only on a not-live run, so the record is removed between the initial plan
+// and the update; at head the affected site's redraw excludes the peers'
+// record ids and halts PLAN_DRIFT.
+const threeSiteRecords = (): FullConfig => testConfig([
+  testSite('site-1', 'info_or_blog', 'Chicago'),
+  testSite('site-2', 'info_or_blog', 'Evanston'),
+  testSite('site-3', 'info_or_blog', 'Naperville')
+]);
+
+test('snapshot-page-reuse: a covered affected site plans an update with no PLAN_DRIFT and snapshot-equal drawn pages', async () => {
+  const configPath = await setupNetwork(threeSiteRecords());
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(threeSiteRecords(), 'rev-1');
+  rmSync(join(poolsDir, 'topic-ownership.json'));
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const staged = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'), 'utf8')) as { pages: Array<Record<string, unknown>> };
+  const snapshot = loadSitemap(join(deployedSnapshotRoot(networkId, 'site-1'), 'revisions', 'rev-1-site-1', 'tree', '03-ia', 'sitemap.json'));
+  expect(stableJsonForHash(staged.pages as never), 'the affected site\'s drawn pages should equal its snapshot pages byte for byte').toBe(stableJsonForHash(snapshot.pages as never));
+  expect(lastPlanEntry().status === 'completed', 'the covered update should complete without PLAN_DRIFT, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
+});
+
+// snapshot-page-reuse criterion 2: a local_qa pair in one city (shared
+// qa-geo-scopes file) with topic-ownership bound. Ownership holds site-1's
+// topic/question pools fixed; only its geo scopes meet the peer's exclusion.
+// The peer's recorded sitemap is doctored to carry site-1's geo scopes, so at
+// head the exclusion provably strips every deployed scope and the drift lands
+// on a geo_cluster page.
+test('snapshot-page-reuse: an owned local_qa pair plans the first site with no PLAN_DRIFT and unchanged geo-scope pages', async () => {
+  const qaPair = testConfig([
+    testSite('site-1', 'local_qa', 'Chicago'),
+    testSite('site-2', 'local_qa', 'Chicago')
+  ]);
+  const configPath = await setupNetwork(qaPair);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const site1Scopes = loadSitemap(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json')).pages
+    .filter((page) => page.page_kind === 'geo_cluster')
+    .map((page) => page.geo_scope as string);
+  expect(site1Scopes.length > 0, 'site-1 should draw geo_cluster pages').toBe(true);
+  const peerPath = join(artifactRoot, 'site-2', '03-ia', 'sitemap.json');
+  const peer = loadSitemap(peerPath);
+  const geoPages = peer.pages.filter((page) => page.page_kind === 'geo_cluster');
+  const rewritten = peer.pages.map((page) => {
+    if (page.page_kind !== 'geo_cluster') return page;
+    const scope = site1Scopes[geoPages.indexOf(page) % site1Scopes.length];
+    const slug = slugify(scope);
+    return {
+      ...page,
+      slug,
+      geo_scope: scope,
+      display_title: scope,
+      url_path: (page.parent_url_path === '/' ? '' : page.parent_url_path) + '/' + slug
+    };
+  });
+  writeJson(peerPath, { ...peer, pages: rewritten });
+  await publishAll(qaPair, 'rev-1');
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const staged = loadSitemap(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
+  const snapshot = loadSitemap(join(deployedSnapshotRoot(networkId, 'site-1'), 'revisions', 'rev-1-site-1', 'tree', '03-ia', 'sitemap.json'));
+  expect(stableJsonForHash(staged.pages as never), 'the drawn pages should equal the snapshot pages byte for byte').toBe(stableJsonForHash(snapshot.pages as never));
+  const stagedScopes = staged.pages.filter((page) => page.page_kind === 'geo_cluster').map((page) => page.geo_scope);
+  const snapshotScopes = snapshot.pages.filter((page) => page.page_kind === 'geo_cluster').map((page) => page.geo_scope);
+  expect(stagedScopes, 'the geo-scope set should be unchanged').toEqual(snapshotScopes);
+  expect(lastPlanEntry().status === 'completed', 'the owned local_qa update should complete without PLAN_DRIFT, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
+});
+
+// snapshot-page-reuse criterion 3a: a fresh earlier affected site must draw
+// none of a later covered site's record ids, whatever config order; the
+// covered site keeps all of its own. site-3's recorded sitemap is doctored to
+// carry site-2's identities, so at head site-2's redraw strips its own record
+// ids and the keeps-all half fails deterministically.
+test('snapshot-page-reuse: a fresh site draws none of a later covered site\'s record ids', async () => {
+  const configPath = await setupNetwork(threeSiteRecords());
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  writeFileSync(join(artifactRoot, 'site-3', '03-ia', 'sitemap.json'), readFileSync(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json')));
+  await publishSnapshot(networkId, 'site-2', join(artifactRoot, 'site-2'), {
+    revision: 'rev-1-site-2',
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW
+  });
+  const coveredIds = new Set(
+    (loadSitemap(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json')).pages)
+      .map((page) => page.record_id)
+      .filter((id): id is string => id !== undefined)
+  );
+  await markDeployed('site-1');
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const freshIds = loadSitemap(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json')).pages
+    .map((page) => page.record_id)
+    .filter((id): id is string => id !== undefined);
+  for (const id of freshIds) {
+    expect(coveredIds.has(id), 'site-1 should hold no covered record id ' + id).toBe(false);
+  }
+  const keptIds = new Set(
+    loadSitemap(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json')).pages
+      .map((page) => page.record_id)
+      .filter((id): id is string => id !== undefined)
+  );
+  expect(keptIds, 'the covered site should keep every recorded id').toEqual(coveredIds);
+  expect(lastPlanEntry().status === 'completed', 'the mixed update should complete, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
+});
+
+// snapshot-page-reuse criterion 3b: same shape over QA identities — question,
+// topic and geo-scope slugs — with all local_qa sites sharing one city so
+// every QA pool file is shared. site-3's recorded sitemap is doctored to
+// carry site-2's identities, so at head site-2's redraw strips its own QA
+// slugs and the keeps-all half fails deterministically.
+test('snapshot-page-reuse: a fresh site draws none of a later covered site\'s QA identities', async () => {
+  const qaTriple = testConfig([
+    testSite('site-1', 'local_qa', 'Chicago'),
+    testSite('site-2', 'local_qa', 'Chicago'),
+    testSite('site-3', 'local_qa', 'Chicago')
+  ]);
+  const configPath = await setupNetwork(qaTriple);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  writeFileSync(join(artifactRoot, 'site-3', '03-ia', 'sitemap.json'), readFileSync(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json')));
+  rmSync(join(poolsDir, 'topic-ownership.json'));
+  await publishSnapshot(networkId, 'site-2', join(artifactRoot, 'site-2'), {
+    revision: 'rev-1-site-2',
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW
+  });
+  const coveredQa = qaIdentities('site-2');
+  await markDeployed('site-1');
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const freshQa = qaIdentities('site-1');
+  for (const kind of ['questions', 'topics', 'scopes'] as const) {
+    for (const value of freshQa[kind]) {
+      expect(coveredQa[kind].has(value), 'site-1 should hold no covered ' + kind + ' identity ' + value).toBe(false);
+    }
+  }
+  const keptQa = qaIdentities('site-2');
+  expect(keptQa.questions, 'the covered site keeps its question slugs').toEqual(coveredQa.questions);
+  expect(keptQa.topics, 'the covered site keeps its topic slugs').toEqual(coveredQa.topics);
+  expect(keptQa.scopes, 'the covered site keeps its geo-scope slugs').toEqual(coveredQa.scopes);
+  expect(lastPlanEntry().status === 'completed', 'the mixed update should complete, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
+});
+
+// snapshot-page-reuse criterion 4: a second update cycle on a covered site
+// re-emits the cycle-1 article exactly once at its recorded position, both in
+// the committed sitemap and in the dilutor-fit page list.
+test('snapshot-page-reuse: a second cycle re-emits a recorded article exactly once at its position in sitemap and fit list', async () => {
+  const configPath = await setupNetwork(threeSiteRecords());
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const drawn1 = loadSitemap(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
+  const hub = drawn1.pages.find((page) => page.page_kind === 'topic_hub' && page.group !== undefined)!;
+  const plannedSlug = 'snapshot-reuse-cycle-article';
+  const pendingIdea = {
+    kind: 'new_article' as const,
+    idea_id: 'idea-reuse-1',
+    subject: 'reuse cycle subject',
+    title: 'Snapshot Reuse Cycle Article',
+    slug: plannedSlug,
+    page_kind: 'article' as const,
+    group: hub.group as string,
+    rationale: 'r'
+  };
+  await publishAll(threeSiteRecords(), 'rev-1');
+  rmSync(join(poolsDir, 'topic-ownership.json'));
+  await pushCycle('cycle-1', [{
+    site_id: 'site-1',
+    state: 'open',
+    ideas: [{ idea: pendingIdea, outcome: { status: 'pending' }, planned_slug: null }]
+  }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  await publishAll(threeSiteRecords(), 'rev-2');
+  await updateNetworkLedger(ledgerPath, (ledger) => setIdeaOutcome(ledger, 'cycle-1', 'site-1', 'idea-reuse-1', { status: 'applied', slugs: [plannedSlug], dilutor_url: null }));
+  await updateNetworkLedger(ledgerPath, (ledger) => closeCycleSite(ledger, 'cycle-1', 'site-1', 'deployed'));
+  await pushCycle('cycle-2', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const snapshotV2 = loadSitemap(join(deployedSnapshotRoot(networkId, 'site-1'), 'revisions', 'rev-2-site-1', 'tree', '03-ia', 'sitemap.json'));
+  const stagedV2 = loadSitemap(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
+  expect(stableJsonForHash(stagedV2.pages as never), 'the staged sitemap should equal the snapshot page list').toBe(stableJsonForHash(snapshotV2.pages as never));
+  expect(stagedV2.pages.filter((page) => page.slug === plannedSlug).length, 'the article should emit exactly once').toBe(1);
+  const fitInput = await boundFitInput(configPath, join(artifactRoot, '00-network'), ledgerPath, 'plan');
+  const fitSlugs = fitInput.input.pages.filter((page) => page.site_id === 'site-1').map((page) => page.slug);
+  expect(fitSlugs.filter((slug) => slug === plannedSlug).length, 'the fit page list should hold the article exactly once').toBe(1);
+  expect(fitSlugs.indexOf(plannedSlug), 'the article\'s fit position should match its sitemap position').toBe(stagedV2.pages.findIndex((page) => page.slug === plannedSlug));
+  expect(lastPlanEntry().status === 'completed', 'the second cycle should complete, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
+});
+
+// snapshot-page-reuse criterion 6: for each covered site the update preview's
+// drawn pages and record_draws equal the ones the initial plan's preview
+// returned (the emitted-title projection the plan commits).
+test('snapshot-page-reuse: the update preview\'s drawn pages and record_draws equal the initial plan\'s preview', async () => {
+  const configPath = await setupNetwork(threeSiteRecords());
+  const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  const initial = await previewSiteDraws({
+    config: labeled as never,
+    config_hash: sha256(stableJsonForHash(labeled as never)),
+    artifact_root: artifactRoot,
+    ledger: null
+  });
+  expect(initial.run_failures, 'the initial preview should certify').toEqual([]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(threeSiteRecords(), 'rev-1');
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  const ledger = readLedger();
+  const update = await previewSiteDraws({
+    config: labeled as never,
+    config_hash: ledger.config_hash as string,
+    artifact_root: artifactRoot,
+    ledger
+  });
+  expect(update.run_failures, 'the update preview should certify').toEqual([]);
+  for (const siteId of ['site-1', 'site-2']) {
+    const before = initial.sites.find((site) => site.site_id === siteId)!;
+    const after = update.sites.find((site) => site.site_id === siteId)!;
+    const committed = projectEmittedTitles(before)!;
+    expect(
+      stableJsonForHash(after.sitemap!.pages as never),
+      siteId + ' update drawn pages should equal the initial preview\'s committed pages'
+    ).toBe(stableJsonForHash(committed.pages as never));
+    expect(
+      stableJsonForHash(after.record_draws as never),
+      siteId + ' update record_draws should equal the initial preview\'s'
+    ).toBe(stableJsonForHash(before.record_draws as never));
+  }
 });
 
 test('an update replan halts PLAN_DRIFT on a snapshot-covered link-plan whose recorded anchor differs', async () => {
