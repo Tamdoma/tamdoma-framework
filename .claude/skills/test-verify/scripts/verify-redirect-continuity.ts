@@ -241,12 +241,11 @@ const dynamicMatches = (pattern: string, candidate: string): boolean => {
 
 const detectChains = (rules: ParsedRule[], dynamicRules: ParsedRule[], errors: string[]): void => {
   const staticBySource = new Map<string, ParsedRule>();
-  for (const rule of rules) if (!staticBySource.has(rule.source)) staticBySource.set(rule.source, rule);
   const dynamicSet = new Set<ParsedRule>(dynamicRules);
+  for (const rule of rules) if (!dynamicSet.has(rule) && !staticBySource.has(rule.source)) staticBySource.set(rule.source, rule);
   const lookup = (candidate: string): ParsedRule | undefined =>
     staticBySource.get(candidate) ?? dynamicRules.find((rule) => dynamicMatches(rule.source, candidate));
-  for (const [start, startRule] of staticBySource) {
-    if (dynamicSet.has(startRule)) continue;
+  for (const start of new Set(rules.map((rule: ParsedRule): string => rule.source))) {
     const visited = [start];
     let cursor = start;
     let hops = 0;
