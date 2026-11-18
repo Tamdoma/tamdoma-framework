@@ -66,6 +66,7 @@ const materializeFramework = (root: string, source: string): void => {
     if (name === '.claude') {
       mkdirSync(dst);
       for (const child of readdirSync(src, { withFileTypes: true })) {
+        if (child.name === 'installed-release') continue;
         symlinkSync(join(src, child.name), join(dst, child.name), child.isDirectory() ? 'dir' : 'file');
       }
       continue;
