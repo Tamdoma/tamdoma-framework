@@ -169,7 +169,7 @@ Classification, members before any indexability filter — the mapper owns every
 
 - A member with no `Internal:All` row is a bad member (`member_without_internal_row`) carrying the link row's `Status Code` and `Crawlability` verbatim; it is never a missing or orphan candidate.
 - A member whose `Internal:All` row is non-indexable (`non_indexable_member`) or non-200 (`non_200_member`) is a bad member.
-- An indexable member with no internal hyperlink source is an orphan; the mapper emits the `sitemap_only_orphan` fact.
+- Read the mapper's `sitemap_only_orphan` fact for orphan findings.
 - An `Internal:All` row absent from members whose media type (before any `;`) is `text/html` and whose `Indexability` is `Indexable` is missing-from-sitemap (`missing_from_sitemap`). Non-indexable pages and non-HTML assets are never missing candidates.
 
 Section fields: `crawl_root`, `site`, `crawl_date`, `manifest_status`, `source_file`, `members` (sorted), `bad_members`, `missing`, `orphans`. One URL-scoped `sitemap-membership` finding is emitted per bad member, missing address, and orphan, each citing the link export as `source_file`. The mapper drops its own prior `sitemap-membership` findings and replaces `sitemap_membership` on every run, so reruns are idempotent.
