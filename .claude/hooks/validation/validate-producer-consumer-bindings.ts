@@ -532,10 +532,7 @@ function normalizeWalkPhase(phase: ParsedPhase): WalkPhaseInput {
 // repair, not this leaf.
 const EXCLUDED_WALK_GAPS: ReadonlyArray<{ blueprint: string; phase: string; key: string }> = [
   { blueprint: 'landing-pages/advertising-landing-page', phase: 'mockups-refine', key: 'content_path' },
-  { blueprint: 'landing-pages/advertising-landing-page', phase: 'design-components', key: 'content_path' },
-  { blueprint: 'website/technical-seo-fix', phase: 'redirect-rebuild', key: 'component_library_path' },
-  { blueprint: 'website/technical-seo-fix', phase: 'redirect-rebuild', key: 'composition_maps_path' },
-  { blueprint: 'website/technical-seo-fix', phase: 'redirect-rebuild', key: 'analytics_config_path' }
+  { blueprint: 'landing-pages/advertising-landing-page', phase: 'design-components', key: 'content_path' }
 ];
 
 function excludedWalkGap(finding: WalkFinding): boolean {
