@@ -214,6 +214,7 @@ export {
   missingEntryTimeStop,
   enterBlueprintChecked,
   reconcileChecked,
+  rewindChecked,
   deleteBlueprintPhaseRecords,
   applyPendingCheckpointToStateContent,
   clearPendingCheckpointFromStateContent
@@ -225,7 +226,8 @@ export type {
   CheckpointResolutionResult,
   PhaseAdvanceResult,
   ProgressionOutcome,
-  ReconcilePhaseResult
+  ReconcilePhaseResult,
+  RewindResult
 } from './hook-state-checkpoint';
 
 export { readLiveHeldFiles } from './step-commit';
