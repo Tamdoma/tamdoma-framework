@@ -2125,6 +2125,20 @@ test("foreign fragment destinations stay valid and their path still participates
   }
 });
 
+test("a foreign redirect into an external region rule counts the terminal redirect hop", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home" }, pagesFiles: ["index.astro"] });
+  try {
+    const entries: RedirectEntry[] = [{ source: "/legacy.pdf", disposition: "external", target: "https://archive.example.com/legacy.pdf", reason: "Archived externally" }];
+    const region: string = regionBlock(renderRedirects(scratchMap(entries)).content);
+    const direct: ReturnType<typeof verifyReport> = verifyReport(site, entries, region);
+    assert(direct.verdict === "PASS", `one external hop must pass: ${JSON.stringify(direct.errors)}`);
+    const report: ReturnType<typeof verifyReport> = verifyReport(site, entries, region + "/incoming /legacy.pdf 302\n");
+    assert(report.errors.some((error: string): boolean => error.includes("chain") && error.includes("/incoming") && error.includes("https://archive.example.com/legacy.pdf")), `terminal external hop must reveal the chain: ${JSON.stringify(report.errors)}`);
+  } finally {
+    cleanupSite(site);
+  }
+});
+
 for (const asyncTest of asyncTests) {
   try {
     await asyncTest.run();
