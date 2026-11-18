@@ -9,7 +9,9 @@
  * Post-cutover (renderer-package-cutover): renderSiteDist only serves package
  * sites, so rendered assertions run against the committed homepage-chain
  * site-1 package copied into each temp root (plus generic {{{items}}}
- * templates for any sitemap kind it does not declare). Hero placements are
+ * templates for any sitemap kind it does not declare). `sizes` pins hold the
+ * property (largest px slot equals the width attribute, lazy keeps `auto`
+ * first), not a literal value (hero-photo-width criterion 2). Hero placements are
  * leading photo-hero figures now, so the section-background hero slot and
  * its srcset derivative coverage stay dropped. The pooled bootstrap stamp,
  * variant-assignment reuse and chrome output the old file covered are gone
@@ -367,6 +369,21 @@ describe("renderSiteDist photos", () => {
 
 /** Committed decodable photo fixtures (generated once by Bun.Image resize). */
 const PHOTO_FIXTURES = join(HERE, "fixtures", "photos");
+
+// hero-photo-width criterion 2: `sizes` states the photo's own display bound
+// — the largest px-valued slot equals the width attribute — and lazy tags
+// keep `auto` first.
+/** Largest px-valued slot of an img tag's sizes attribute; media conditions stripped. */
+const largestPxSlot = (imgTag: string): number | null => {
+	const sizes = imgTag.match(/\bsizes="([^"]*)"/)?.[1];
+	if (sizes === undefined) return null;
+	const slots = sizes.replace(/\([^)]*\)/g, "");
+	const px = [...slots.matchAll(/\b(\d+)px\b/g)].map((match) => Number(match[1]));
+	return px.length === 0 ? null : Math.max(...px);
+};
+
+const widthAttr = (imgTag: string): number =>
+	Number(imgTag.match(/\bwidth="(\d+)"/)?.[1]);
 const largePhotoBytes = (): Uint8Array =>
 	new Uint8Array(readFileSync(join(PHOTO_FIXTURES, "large-1600.jpg")));
 const smallPhotoBytes = (): Uint8Array =>
@@ -402,13 +419,14 @@ describe("responsive photo srcset", () => {
 			const homeHtml = readFileSync(join(siteRoot, "07-build", "dist", "index.html"), "utf8");
 			const heroImg = homeHtml.match(new RegExp(`<img[^>]*src="/assets/${home.slug}\\.[^"]+"[^>]*>`));
 			expect(heroImg?.[0], "hero <img>").toContain(srcset(home.slug, "jpg"));
-			expect(heroImg?.[0]).toContain('sizes="100vw"');
+			expect(largestPxSlot(heroImg?.[0] ?? ""), "hero sizes largest slot").toBe(widthAttr(heroImg?.[0] ?? ""));
 			expect(heroImg?.[0]).toContain('loading="eager"');
 			expect(heroImg?.[0]).toContain('fetchpriority="high"');
 			const otherHtml = readFileSync(join(siteRoot, "07-build", "dist", `${other.url_path.slice(1)}/index.html`), "utf8");
 			const inlineImg = otherHtml.match(new RegExp(`<img[^>]*src="/assets/${other.slug}\\.[^"]+"[^>]*>`));
 			expect(inlineImg?.[0], "inline <img>").toContain(srcset(other.slug, "jpg"));
-			expect(inlineImg?.[0]).toContain('sizes="auto, 100vw"');
+			expect(largestPxSlot(inlineImg?.[0] ?? ""), "inline sizes largest slot").toBe(widthAttr(inlineImg?.[0] ?? ""));
+			expect(inlineImg?.[0], "lazy sizes keeps auto first").toMatch(/\bsizes="auto,/);
 			expect(inlineImg?.[0]).toContain('loading="lazy"');
 			expect(inlineImg?.[0]).not.toContain("fetchpriority");
 			expect(otherHtml).toContain('<figure class="photo-inline">');
