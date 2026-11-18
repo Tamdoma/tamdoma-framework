@@ -285,7 +285,7 @@ export function parseArgs(argv: readonly string[]): { cases: readonly CaseName[]
   const usage = 'usage: capture-stage-4-pitch.ts --case accept|missing-prospect-noun|all [--evidence-root <dir>]';
   const rootIndex = argv.indexOf('--evidence-root');
   const rootArg = rootIndex === -1 ? null : argv[rootIndex + 1];
-  if (rootIndex !== -1 && (rootArg === undefined || rootArg.startsWith('--'))) throw new Error(usage);
+  if (rootIndex !== -1 && (rootArg == null || rootArg.startsWith('--'))) throw new Error(usage);
   const caseArg = argv[argv.indexOf('--case') + 1];
   const cases = caseArg === 'all' ? CASES : CASES.filter((name) => name === caseArg);
   if (cases.length === 0) throw new Error(usage);

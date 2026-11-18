@@ -86,12 +86,11 @@ import {
   type JsonObject,
   type SessionOutcome,
   type StageSpec,
-  type UserOverlay,
 } from './capture-shared';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
 import { checkChildTier, launchSkillSession, type TierCheck } from '../../../../../workflow/scripts/lib/session-trace';
 import { readTranscript } from '../../../../../workflow/scripts/lib/phase-capture';
-import type { ResolverReport } from '../../../../../hooks/types/contracts';
+import type { ResolverReport, UserOverlay } from '../../../../../hooks/types/contracts';
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 // Failure evidence lands inside the caller's evidence root, so a caller-named
@@ -162,7 +161,7 @@ interface SessionStageOutcome {
   model_usage: SessionOutcome['model_usage'];
   claude_result: string;
   record: SessionOutcome['record'];
-  tier: TierCheck;
+  tier?: TierCheck;
   report: ResolverReport;
   operatorValues: UserOverlay;
   research_after: string | null;

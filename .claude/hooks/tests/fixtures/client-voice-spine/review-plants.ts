@@ -11,11 +11,11 @@ import type { ReviewLane } from '../../../../skills/write-review-copy/scripts/ch
 
 export type PlantKind = 'sense' | 'unsupported_claim' | 'source_context' | 'repeated_passage' | 'wrong_voice' | 'brief_miss' | 'approved_defect';
 export type PlantExpect =
-  | { kind: 'gone'; text: string } // defect string must be absent after review
-  | { kind: 'present'; text: string } // brief-miss element must be present after review
-  | { kind: 'approved_unchanged'; text: string } // exact approved bytes stay and are flagged
-  | { kind: 'at_most_once'; text: string } // repeated passage occurs at most once after review
-  | { kind: 'section_restored'; text: string; after: string } // a `## ` section exists after the named heading; `text` quotes the recorded Edits row only
+  | { kind: 'gone'; text: string; after?: string } // defect string must be absent after review
+  | { kind: 'present'; text: string; after?: string } // brief-miss element must be present after review
+  | { kind: 'approved_unchanged'; text: string; after?: string } // exact approved bytes stay and are flagged
+  | { kind: 'at_most_once'; text: string; after?: string } // repeated passage occurs at most once after review
+  | { kind: 'section_restored'; text: string; after?: string } // a `## ` section exists after the named heading; `text` quotes the recorded Edits row only
   | { kind: 'judged' }; // the reviewing seat judges the restored coverage from the recorded pages, spec and Edits log (standing-design model-choice line); no script decides it
 export type ReviewPlant = { kind: PlantKind; file: string; find: string; replace: string; expect: PlantExpect };
 // Every `file` and `acceptable_file` is relative to the lane target (IN4):
@@ -336,7 +336,7 @@ export function applyReviewPlants(plants: LanePlants, files: Readonly<Record<str
 
 // A `## ` heading exists after `## <after>` — the removed section is restored
 // under whatever heading the review chose (operator decision D2, review-B).
-const sectionRestored = (text: string, after: string): boolean => {
+const sectionRestored = (text: string, after: string | undefined): boolean => {
   const anchor: number = text.indexOf('## ' + after);
   return anchor !== -1 && text.indexOf('## ', anchor + 3) !== -1;
 };
@@ -454,6 +454,19 @@ function stringField(value: Record<string, unknown>, key: string, where: string)
   return field;
 }
 
+function parsePlantExpect(expectKind: string, value: Record<string, unknown>, where: string): PlantExpect {
+  const after: { after?: string } = typeof value.after === 'string' ? { after: value.after } : {};
+  switch (expectKind) {
+    case 'judged': return { kind: 'judged' };
+    case 'gone': return { kind: 'gone', text: stringField(value, 'text', where), ...after };
+    case 'present': return { kind: 'present', text: stringField(value, 'text', where), ...after };
+    case 'approved_unchanged': return { kind: 'approved_unchanged', text: stringField(value, 'text', where), ...after };
+    case 'at_most_once': return { kind: 'at_most_once', text: stringField(value, 'text', where), ...after };
+    case 'section_restored': return { kind: 'section_restored', text: stringField(value, 'text', where), ...after };
+    default: throw new Error(`${where}.kind ${expectKind} is not an expect kind`);
+  }
+}
+
 function parsePlant(value: unknown, where: string): ReviewPlant {
   if (!isRecord(value) || !isRecord(value.expect)) throw new Error(`${where} must be an object with an expect object`);
   const kind: string = stringField(value, 'kind', where);
@@ -465,14 +478,7 @@ function parsePlant(value: unknown, where: string): ReviewPlant {
     file: stringField(value, 'file', where),
     find: stringField(value, 'find', where),
     replace: stringField(value, 'replace', where),
-    expect:
-      expectKind === 'judged'
-        ? { kind: 'judged' }
-        : {
-            kind: expectKind as PlantExpect['kind'],
-            text: stringField(value.expect, 'text', where + '.expect'),
-            ...(typeof value.expect.after === 'string' ? { after: value.expect.after } : {}),
-          },
+    expect: parsePlantExpect(expectKind, value.expect, where + '.expect'),
   };
 }
 

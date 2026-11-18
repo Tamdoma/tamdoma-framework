@@ -92,7 +92,7 @@ function writeCitations(): void {
 async function captureCdc(): Promise<void> {
   if (readCaptures(NETWORK_DIR).some((entry) => entry.record.url === CDC_URL)) return;
   const code: number = await runCapture(
-    { mode: 'capture', url: CDC_URL, publisher: CDC_PUBLISHER, outputDir: NETWORK_DIR },
+    { mode: 'capture', url: CDC_URL, publisher: CDC_PUBLISHER, outputDir: NETWORK_DIR, pages: 'recorded' },
     (chunk) => process.stdout.write(chunk)
   );
   if (code !== 0) fail('runCapture returned ' + code + ' for ' + CDC_URL);

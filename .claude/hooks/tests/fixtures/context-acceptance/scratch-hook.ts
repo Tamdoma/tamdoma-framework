@@ -22,8 +22,7 @@ const stateFile = path.join(root, '.spec', 'orchestrator', '.hook-state.json');
 const fixture = path.join(root, '.claude', 'skills', 'test-context-probe', 'subroutines', 'scratch', 'pad.md');
 const logPath = path.join(root, '.temp', 'context-acceptance', 'scratch-hook.log.jsonl');
 
-let raw = '';
-for await (const chunk of Bun.stdin.stream()) raw += new TextDecoder().decode(chunk);
+const raw: string = await Bun.stdin.text();
 
 let args = '';
 try {

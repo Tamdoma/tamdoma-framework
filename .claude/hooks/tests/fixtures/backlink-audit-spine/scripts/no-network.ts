@@ -6,8 +6,13 @@ const fail = (what: string): never => {
   throw new Error(`network access is forbidden in backlink-audit-spine replay: ${what}`);
 };
 
+const failFetch: typeof fetch = Object.assign(
+  (...args: unknown[]): never => fail(`fetch(${String(args[0])})`),
+  { preconnect: (): never => fail('fetch.preconnect') },
+);
+
 // deno-lint-ignore no-global-assign
-globalThis.fetch = ((...args: unknown[]) => fail(`fetch(${String(args[0])})`)) as typeof fetch;
+globalThis.fetch = failFetch;
 
 try {
   const net = await import("node:net");
@@ -31,3 +36,5 @@ try {
 } catch (error) {
   if ((error as Error).message.startsWith("network access is forbidden")) throw error;
 }
+
+export {};

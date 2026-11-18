@@ -16,3 +16,4 @@ Leaf: network-config-load-gate
 ## Learning
 
 A fixture helper whose override types come from the consumer interface under-models the boundary schema the fixture must satisfy. Type fixture inputs against the schema shape (or a permissive record), not the narrowed consumer view — and remember test files may sit outside the typecheck surface, so the mismatch stays silent until a typechecked caller trips it.
+Applied 2026-11-18 by tsconfig.hooks.json: hook tests compile under hooks:typecheck

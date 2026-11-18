@@ -143,7 +143,7 @@ export interface SessionOutcome {
   wall_ms: number;
   total_cost_usd: number | null;
   model_usage: JsonObject | null;
-  tier: TierCheck;
+  tier?: TierCheck;
   claude_result: string;
   record: SessionRecord;
 }
