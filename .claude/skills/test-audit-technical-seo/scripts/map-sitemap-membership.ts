@@ -25,6 +25,8 @@ interface FindingsDocument {
   [key: string]: unknown;
 }
 
+type OrphanCause = "no_inlinks" | "nofollow_only" | "unreachable";
+
 interface MemberFinding {
   address: string;
   facts: string[];
@@ -42,6 +44,7 @@ interface SitemapMembership {
   missing: MemberFinding[];
   orphans: MemberFinding[];
   link_export_incomplete: MemberFinding[];
+  source_robots?: "not_captured";
 }
 
 type MapperSummary =
@@ -104,14 +107,14 @@ const resetMembership = (findings: FindingsDocument): void => {
   findings.findings = findings.findings.filter((finding) => finding.handler !== HANDLER);
 };
 
-const appendGap = (findings: FindingsDocument, sourceFile: string, missing: string[]): void => {
+const appendGap = (findings: FindingsDocument, sourceFile: string, missing: string[], extra?: Record<string, string>): void => {
   findings.findings.push({
     category: "data_not_available",
     handler: HANDLER,
     source_file: sourceFile,
     shape: "site",
     scope: "site",
-    evidence: { missing },
+    evidence: { missing, ...extra },
   });
 };
 
@@ -154,6 +157,33 @@ const isInternalSource = (source: string, destination: string): boolean => {
   }
 };
 
+// Graph identity: only valid http/https values form walk nodes, compared as
+// WHATWG serializations with the fragment removed. Unparseable or non-http(s)
+// values form no edge and never stop the mapper.
+const canonicalKey = (value: string): string | null => {
+  try {
+    const url = new URL(stripFragment(value));
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+};
+
+const ROBOTS_BLOCKED = new Set(["nofollow", "none"]);
+
+// A source page blocks following when any Meta Robots * or X-Robots-Tag *
+// column carries a nofollow or none token. A page with no internal_all.csv
+// row is never blocked.
+const isSourceBlocked = (sourceRow: string[] | undefined, robotsColumns: Map<string, number>): boolean => {
+  if (sourceRow === undefined) return false;
+  for (const index of robotsColumns.values()) {
+    const tokens = (sourceRow[index] ?? "").split(",").map((token) => token.trim().toLowerCase());
+    if (tokens.some((token) => ROBOTS_BLOCKED.has(token))) return true;
+  }
+  return false;
+};
+
 export const mapSitemapMembership = (manifestPath: string, findingsPath: string): MapperSummary => {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as CrawlManifest;
   const findings = readFindings(findingsPath);
@@ -179,6 +209,19 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
   const internalRows = parseCsv(fs.readFileSync(internalPath, "utf8"));
   const internalColumns = resolveColumns(internalRows[0] ?? [], INTERNAL_REQUIRED_COLUMNS);
   if (internalColumns.missing.length > 0) return gap(internalColumns.missing.map((name) => `${path.basename(internalPath)}:${name}`));
+
+  // `Follow` is deliberately not in LINK_REQUIRED_COLUMNS: its absence is a
+  // partial outcome, not a reset — membership facts still write, orphans stay
+  // empty and one data_not_available finding names the column and recovery.
+  const followIndex = (linkRows[0] ?? []).indexOf("Follow");
+
+  // Source-page robots columns (Meta Robots *, X-Robots-Tag *) are optional.
+  // When none exists the section records source_robots: not_captured once and
+  // every source counts as followable on Follow alone.
+  const robotsColumns = new Map<string, number>();
+  (internalRows[0] ?? []).forEach((heading, index) => {
+    if (heading.startsWith("Meta Robots ") || heading.startsWith("X-Robots-Tag ")) robotsColumns.set(heading, index);
+  });
 
   const lc = (row: string[], name: string): string => cell(row, linkColumns.columns.get(name));
   const ic = (row: string[], name: string): string => cell(row, internalColumns.columns.get(name));
@@ -207,6 +250,77 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
     const existing = hyperlinkRowsByDestination.get(destination);
     if (existing === undefined) hyperlinkRowsByDestination.set(destination, [row]);
     else existing.push(row);
+  }
+
+  // Walk graph keyed by canonical URL. internalByKey doubles as the
+  // source-page robots lookup; hyperlinksToDestination holds the raw
+  // Hyperlink row count a destination owns (pre-follow-filter, the same count
+  // link_export_incomplete uses) for the short-export seed; redirectsBySource
+  // maps a reached redirect source straight to its target.
+  const internalByKey = new Map<string, string[]>();
+  for (const row of internalRows.slice(1)) {
+    const key = canonicalKey(ic(row, "Address"));
+    if (key !== null && !internalByKey.has(key)) internalByKey.set(key, row);
+  }
+  const hyperlinksToDestination = new Map<string, number>();
+  const hyperlinkRowsBySource = new Map<string, string[][]>();
+  const redirectsBySource = new Map<string, string>();
+  for (const row of linkRows.slice(1)) {
+    const sourceKey = canonicalKey(lc(row, "Source"));
+    if (lc(row, "Type") === "Hyperlink") {
+      const destinationKey = canonicalKey(lc(row, "Destination"));
+      if (destinationKey !== null) hyperlinksToDestination.set(destinationKey, (hyperlinksToDestination.get(destinationKey) ?? 0) + 1);
+      if (sourceKey === null) continue;
+      const existing = hyperlinkRowsBySource.get(sourceKey);
+      if (existing === undefined) hyperlinkRowsBySource.set(sourceKey, [row]);
+      else existing.push(row);
+    } else if (lc(row, "Type") === "HTTP Redirect") {
+      if (sourceKey === null) continue;
+      const destinationKey = canonicalKey(lc(row, "Destination"));
+      if (destinationKey !== null) redirectsBySource.set(sourceKey, destinationKey);
+    }
+  }
+
+  // A Hyperlink row is followable when Follow is true (case-insensitive) and
+  // the source page's robots columns carry no nofollow or none token.
+  // Self-links never count; unparseable or non-http(s) endpoints form no edge.
+  const followableHyperlink = (row: string[]): boolean => {
+    const sourceKey = canonicalKey(lc(row, "Source"));
+    const destinationKey = canonicalKey(lc(row, "Destination"));
+    if (sourceKey === null || destinationKey === null || sourceKey === destinationKey) return false;
+    if (followIndex === -1 || cell(row, followIndex).toLowerCase() !== "true") return false;
+    return !isSourceBlocked(internalByKey.get(sourceKey), robotsColumns);
+  };
+
+  // The walk starts at the crawl start and at every internal page whose raw
+  // Hyperlink row count as Destination is below its Inlinks (a short export
+  // means its inbound set is unknown, so it counts as reached), then follows
+  // redirects and followable Hyperlink rows.
+  const startKey = canonicalKey(manifest.site);
+  const startMatched = startKey !== null && (internalByKey.has(startKey) || redirectsBySource.has(startKey));
+  const assessOrphans = followIndex !== -1 && startMatched;
+  const reached = new Set<string>();
+  if (assessOrphans) {
+    const queue: string[] = [];
+    const seed = (key: string): void => {
+      if (reached.has(key)) return;
+      reached.add(key);
+      queue.push(key);
+    };
+    seed(startKey!);
+    for (const [key, row] of internalByKey) {
+      const inlinks = Number(ic(row, "Inlinks"));
+      if ((hyperlinksToDestination.get(key) ?? 0) < inlinks) seed(key);
+    }
+    while (queue.length > 0) {
+      const key = queue.shift()!;
+      const redirect = redirectsBySource.get(key);
+      if (redirect !== undefined) seed(redirect);
+      for (const row of hyperlinkRowsBySource.get(key) ?? []) {
+        if (!followableHyperlink(row)) continue;
+        seed(canonicalKey(lc(row, "Destination"))!);
+      }
+    }
   }
 
   const members = [...memberRows.keys()].sort();
@@ -251,21 +365,28 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
       });
       continue;
     }
-    const destination = stripFragment(address);
-    const linkedInternally = hyperlinkRows.some((row) => {
+    if (!assessOrphans) continue;
+    const destinationKey = canonicalKey(address);
+    if (destinationKey !== null && reached.has(destinationKey)) continue;
+    const nonSelfInternal = hyperlinkRows.filter((row) => {
       const source = stripFragment(lc(row, "Source"));
-      return source !== destination && isInternalSource(source, destination);
+      const sourceKey = canonicalKey(source);
+      return sourceKey !== null && sourceKey !== destinationKey && isInternalSource(source, lc(row, "Destination"));
     });
-    if (!linkedInternally) {
-      orphans.push({
-        address,
-        facts: ["sitemap_only_orphan"],
-        in_sitemap: true,
-        indexability,
-        status_code: statusCode,
-        internal_all_inlinks: inlinks,
-      });
-    }
+    const cause: OrphanCause = nonSelfInternal.length === 0
+      ? "no_inlinks"
+      : nonSelfInternal.some(followableHyperlink)
+        ? "unreachable"
+        : "nofollow_only";
+    orphans.push({
+      address,
+      facts: ["sitemap_only_orphan"],
+      cause,
+      in_sitemap: true,
+      indexability,
+      status_code: statusCode,
+      internal_all_inlinks: inlinks,
+    });
   }
 
   const missing: MemberFinding[] = [];
@@ -299,6 +420,7 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
     orphans,
     link_export_incomplete: linkExportIncomplete,
   };
+  if (robotsColumns.size === 0) section.source_robots = "not_captured";
   resetMembership(findings);
   findings.sitemap_membership = section;
   findings.findings.push(
@@ -306,6 +428,11 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
     ...missing.map((m) => toFinding(m, sourceFile)),
     ...orphans.map((m) => toFinding(m, sourceFile)),
   );
+  if (followIndex === -1) {
+    appendGap(findings, sourceFile, ["Follow"], { recovery: "re-export `Links:All Inlinks`" });
+  } else if (!startMatched) {
+    appendGap(findings, sourceFile, [`crawl start ${manifest.site}`], { recovery: "verify the crawl start or internal_all.csv" });
+  }
   writeFindings(findingsPath, findings);
   return { outcome: "merged", findings_path: findingsPath, source_file: sourceFile, members: members.length };
 };
