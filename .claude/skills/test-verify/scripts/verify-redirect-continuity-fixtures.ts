@@ -2151,6 +2151,29 @@ test("the full static and dynamic redirect allowances can coexist", () => {
   }
 });
 
+test("foreign dynamic rules can start region chains with first-match precedence", () => {
+  const site: ScratchSite = scratchSite({ distFiles: { "index.html": "home", "new.html": "new" }, pagesFiles: ["index.astro"] });
+  try {
+    const cases: Array<{ foreign: string; chain: boolean }> = [
+      { foreign: "/legacy/* /old 301\n", chain: true },
+      { foreign: "/legacy/:id /old 302\n", chain: true },
+      { foreign: "/legacy/* /terminal 301\n/legacy/* /old 301\n", chain: false },
+      { foreign: "/legacy/* /terminal 301\n/legacy/:id /old 301\n", chain: false },
+      { foreign: "/legacy/keep /terminal 301\n/legacy/* /old 301\n", chain: true },
+      { foreign: "/legacy/* /old 200\n", chain: false },
+      { foreign: "/legacy/* /new 301\n", chain: false },
+    ];
+    for (const entry of cases) {
+      const report: ReturnType<typeof verifyReport> = verifyReport(site, regionMapEntries(), regionBlock(REGION_LINES) + entry.foreign);
+      const chained: boolean = report.errors.some((error: string): boolean => error.includes("chain") && error.includes("/legacy/") && error.includes("/old"));
+      assert(chained === entry.chain, `${JSON.stringify(entry.foreign)}: ${JSON.stringify(report.errors)}`);
+      if (!entry.chain) assert(report.verdict === "PASS", `non-region, dead or rewrite paths must pass: ${JSON.stringify(report.errors)}`);
+    }
+  } finally {
+    cleanupSite(site);
+  }
+});
+
 for (const asyncTest of asyncTests) {
   try {
     await asyncTest.run();
