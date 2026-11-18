@@ -63,7 +63,7 @@ Self-host all decorative assets. No exceptions for visual effects.
 
 ### Inline Script Requirements
 
-Every `<script>` that touches the DOM must:
+Every `<script>` that touches the DOM must (browsers fire `pageshow` and `pagehide` at `window` only; `DOMContentLoaded` stays on `document`):
 
 1. **Initialize on `DOMContentLoaded`, re-run on `pageshow` when persisted**
    ```javascript
@@ -72,7 +72,7 @@ Every `<script>` that touches the DOM must:
    }
 
    document.addEventListener('DOMContentLoaded', init);
-   document.addEventListener('pageshow', (event) => {
+   window.addEventListener('pageshow', (event) => {
      if (event.persisted) {
        init();
      }
@@ -94,7 +94,7 @@ Every `<script>` that touches the DOM must:
 
 4. **Tear down on `pagehide`**
    ```javascript
-   document.addEventListener('pagehide', teardown);
+   window.addEventListener('pagehide', teardown);
    ```
 
 Scripts that don't access DOM (pure logic, analytics config) are exempt.

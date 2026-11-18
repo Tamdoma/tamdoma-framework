@@ -322,18 +322,20 @@ function classifyLayoutShape(content) {
     routerEmit: /<\s*(ViewTransitions|ClientRouter)\b/.test(content),
     directives: /\btransition:(persist|animate|name)\b/.test(content),
     pageLoad: /astro:page-load/.test(content),
+    documentEvents: /document\.addEventListener\(\s*['"](pageshow|pagehide)['"]/.test(content),
   };
   if (NON_PAGELOAD_ASTRO_EVENTS.test(content)) {
     return { state: 'unrecognized', note: 'non-page-load astro:* lifecycle event' };
   }
-  const legacy = markers.routerImport || markers.routerEmit || markers.directives || markers.pageLoad;
+  const legacy = markers.routerImport || markers.routerEmit || markers.directives || markers.pageLoad || markers.documentEvents;
   if (!legacy) return { state: 'migrated', markers };
   // Verify the transform fully removes every marker; else unrecognized.
   const after = transformLayout(content).text;
   const clean = !/\b(ViewTransitions|ClientRouter)\b/.test(after.replace(/import\s*\{[^}]*\}\s*from\s*['"]astro:transitions['"]/, ''))
     && !/<\s*(ViewTransitions|ClientRouter)\b/.test(after)
     && !/\btransition:(persist|animate|name)\b/.test(after)
-    && !/astro:page-load/.test(after);
+    && !/astro:page-load/.test(after)
+    && !/document\.addEventListener\(\s*['"](pageshow|pagehide)['"]/.test(after);
   if (!clean) return { state: 'unrecognized', note: 'router markers in a shape the transform cannot remove', markers };
   return { state: 'legacy', markers };
 }
@@ -691,20 +693,26 @@ function transformLayout(content) {
     let replacement;
     if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(h)) {
       replacement = 'document.addEventListener(\'DOMContentLoaded\', ' + h + ');\n';
-      replacement += '  document.addEventListener(\'pageshow\', (event) => {\n    if (event.persisted) {\n      ' + h + '();\n    }\n  });';
+      replacement += '  window.addEventListener(\'pageshow\', (event) => {\n    if (event.persisted) {\n      ' + h + '();\n    }\n  });';
     } else {
       mpaInitCount += 1;
       const initName = mpaInitCount === 1 ? '__mpaInit' : '__mpaInit' + mpaInitCount;
       replacement = 'const ' + initName + ' = ' + h + ';\n';
       replacement += '  document.addEventListener(\'DOMContentLoaded\', ' + initName + ');\n';
-      replacement += '  document.addEventListener(\'pageshow\', (event) => {\n    if (event.persisted) {\n      ' + initName + '();\n    }\n  });';
+      replacement += '  window.addEventListener(\'pageshow\', (event) => {\n    if (event.persisted) {\n      ' + initName + '();\n    }\n  });';
     }
-    if (teardown) replacement += "\n  document.addEventListener('pagehide', " + teardown + ');';
+    if (teardown) replacement += "\n  window.addEventListener('pagehide', " + teardown + ');';
     changes.push('page-load bridge rewritten');
     rebuilt += text.slice(cursor, call.index) + replacement;
     cursor = closeParen + 1 + semi[0].length;
   }
   text = rebuilt + text.slice(cursor);
+  // 5. Re-target document-bound pageshow/pagehide listeners to window; every
+  // other document listener stays untouched.
+  text = text.replace(/document\.addEventListener\((\s*['"](?:pageshow|pagehide)['"])/g, (full, head) => {
+    changes.push('pageshow/pagehide listener re-targeted to window');
+    return 'window.addEventListener(' + head;
+  });
   return { text, changes };
 }
 
@@ -1264,6 +1272,8 @@ module.exports = {
   stepScripts: stepScripts,
   stepEnvProduction: stepEnvProduction,
   transformLayout: transformLayout,
+  classifyLayoutShape: classifyLayoutShape,
+  stepRouter: stepRouter,
   classifyContentConfig: classifyContentConfig,
   classifyCspShape: classifyCspShape,
   classifySitemapShape: classifySitemapShape,
