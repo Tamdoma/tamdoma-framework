@@ -86,7 +86,7 @@
     "test:file-route": "bun test --isolate ./.claude/skills/_shared/libraries/file-route/",
     "test:landing-census": "bun test --isolate ./.claude/skills/_shared/libraries/landing-census.test.ts",
     "test:wireframe-reader": "bun test --isolate ./.claude/skills/_shared/libraries/wireframe/wireframe.test.ts",
-    "test:nav-closure": "node .claude/skills/dev-build-astro/scripts/verify-nav-closure.js --self-test",
+    "test:nav-closure": "node .claude/skills/dev-build-astro/scripts/verify-nav-closure.js --self-test && bun test --isolate ./.claude/skills/dev-build-astro/test/nav-closure-cli.test.ts ./.claude/skills/dev-build-astro/test/nav-closure-resolution.test.ts",
     "test:href-gate": "node .claude/skills/dev-build-astro/scripts/verify-href-gate.js --self-test",
     "test:nonindexable-archetypes": "node .claude/skills/dev-build-astro/scripts/verify-nonindexable-archetypes.js --self-test",
     "test:image-prop-wiring": "node .claude/skills/dev-build-astro/scripts/verify-image-prop-wiring-fixtures.js",
