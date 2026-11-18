@@ -781,9 +781,10 @@ function runSourceChecksSelfTest() {
     fs.writeFileSync(abs, content);
   };
 
-  const runCli = (projectPath, extra) => {
+  const runCli = (projectPath, extra, opts = {}) => {
+    const distArgs = opts.noDistRoot ? [] : ['--dist-root', path.join(projectPath, 'dist')];
     const result = spawnSync(process.execPath, [
-      __filename, projectPath, '--dist-root', path.join(projectPath, 'dist'), ...extra,
+      __filename, projectPath, ...distArgs, ...extra,
     ], { encoding: 'utf8' });
     const output = `${result.stdout || ''}${result.stderr || ''}`;
     const blockOf = (header) => {
@@ -793,7 +794,28 @@ function runSourceChecksSelfTest() {
       const end = tail.indexOf('\n--- ');
       return end < 0 ? tail : tail.slice(0, end);
     };
-    return { status: result.status, output, blockOf };
+    return { status: result.status, stderr: result.stderr, output, blockOf };
+  };
+
+  // Pre-page mode: same fixture minus its built output. The pre-page gate runs
+  // before any dist exists, so the documented command carries no --dist-root.
+  const materializePrePage = (name) => {
+    const projectPath = materialize('pre-page-' + name);
+    fs.rmSync(path.join(projectPath, 'dist'), { recursive: true, force: true });
+    fs.rmSync(path.join(projectPath, '.build-published.json'), { force: true });
+    return projectPath;
+  };
+
+  const withComponentLib = (projectPath) => {
+    const lib = path.join(projectPath, 'component-library');
+    write(lib, '_component-map.json', '{"$schema":"component-map-v1","components":{}}');
+    return lib;
+  };
+
+  const mockupDir = (projectPath) => {
+    const mockups = path.join(projectPath, 'mockups');
+    write(mockups, 'one.html', '<html><body><section>a</section></body></html>');
+    return mockups;
   };
 
   const componentLib = JSON.stringify({
@@ -968,6 +990,90 @@ function runSourceChecksSelfTest() {
       `exit ${run.status}; check2: ${run.blockOf('Check 2').slice(0, 120)} | check3: ${run.blockOf('Check 3').slice(0, 120)}`);
   }
 
+  // Pre-page mode (#647): the pre-page-gate documented command carries no
+  // --dist-root and no --strict. Source checks must run; the dist assertion and
+  // Checks 21/29 must print skip lines counted in the summary.
+  {
+    const project = materializePrePage('skip-mode');
+    const lib = withComponentLib(project);
+    const run = runCli(project, ['--mockup-path', mockupDir(project), '--component-library-path', lib], { noDistRoot: true });
+    const skipLines = (run.output.match(/\[SKIP\]/g) || []).length;
+    const skipped = run.output.match(/^\s+(\d+) check\(s\) skipped\b/m);
+    report('pre-page-skip-mode', run.status === 0
+      && run.blockOf('Check 21').includes('[SKIP]')
+      && run.blockOf('Check 29').includes('[SKIP]')
+      && skipLines === 3
+      && skipped !== null && Number(skipped[1]) === 3,
+      `exit ${run.status}; skips=${skipLines}; summary=${skipped}; check21: ${run.blockOf('Check 21').slice(0, 160)}; check29: ${run.blockOf('Check 29').slice(0, 160)}`);
+  }
+
+  // Skip mode must not gate the source checks: a planted pages.json still fails.
+  {
+    const project = materializePrePage('source-still-run');
+    const lib = withComponentLib(project);
+    write(project, 'src/data/pages.json', '[]');
+    const run = runCli(project, ['--mockup-path', mockupDir(project), '--component-library-path', lib], { noDistRoot: true });
+    report('pre-page-source-checks-still-run', run.status === 1
+      && run.blockOf('Check 1').includes('[FAIL]'),
+      `exit ${run.status}; check1: ${run.blockOf('Check 1').slice(0, 160)}`);
+  }
+
+  {
+    const project = materializePrePage('failure-summary');
+    const lib = withComponentLib(project);
+    write(project, 'src/data/pages.json', '[]');
+    const run = runCli(project, ['--mockup-path', mockupDir(project), '--component-library-path', lib], { noDistRoot: true });
+    const skipped = run.output.match(/^\s+(\d+) check\(s\) skipped\b/m);
+    report('pre-page-source-failure-summary', run.status === 1
+      && run.stderr === ''
+      && skipped !== null && Number(skipped[1]) === 3,
+      `exit ${run.status}; summary=${skipped}; stderr: ${run.stderr.slice(0, 300)}`);
+  }
+
+  // A bare --dist-root flag (no value) is malformed, not absent: hard error in
+  // every mode, never a silent skip.
+  {
+    const project = materializePrePage('bare-flag');
+    const run = runCli(project, ['--dist-root'], { noDistRoot: true });
+    report('pre-page-bare-flag-fails', run.status === 1 && run.output.includes('DIST_ROOT_MISSING'),
+      `exit ${run.status}; out: ${run.output.slice(0, 160)}`);
+  }
+
+  // --strict without --dist-root stays a named failure.
+  {
+    const project = materializePrePage('strict-no-dist');
+    const run = runCli(project, ['--strict'], { noDistRoot: true });
+    report('strict-still-requires-dist-root', run.status === 1 && run.output.includes('DIST_ROOT_MISSING'),
+      `exit ${run.status}; out: ${run.output.slice(0, 160)}`);
+  }
+
+  // Legacy --dist-dir keeps its named rejection with and without --strict.
+  {
+    const project = materializePrePage('legacy-flag');
+    for (const [mode, extra] of [['normal', []], ['strict', ['--strict']]]) {
+      const run = runCli(project, ['--dist-dir', path.join(project, 'dist'), ...extra], { noDistRoot: true });
+      report(`legacy-dist-dir-${mode}`, run.status === 1 && run.output.includes('DIST_ROOT_LEGACY_FLAG'),
+        `exit ${run.status}; out: ${run.output.slice(0, 160)}`);
+    }
+  }
+
+  // Criterion 4: the documented post-build command in whole-skill-default.md
+  // carries --dist-root and reaches the checks on a built fixture.
+  {
+    const docText = fs.readFileSync(
+      path.join(__dirname, '..', 'subroutines', 'phases', 'whole-skill-default.md'), 'utf-8'
+    );
+    const strictLine = (docText.split('\n').find(
+      (l) => l.includes('verify-astro-architecture.js') && l.includes('--strict')
+    ) || '');
+    const hasDistRoot = strictLine.includes('--dist-root');
+    const project = materialize('postbuild-doc');
+    const lib = withComponentLib(project);
+    const run = runCli(project, ['--strict', '--mockup-path', mockupDir(project), '--component-library-path', lib]);
+    report('doc-postbuild-command-carries-dist-root', hasDistRoot && run.status === 0,
+      `doc has --dist-root: ${hasDistRoot}; replay exit ${run.status}`);
+  }
+
   // The generated default 404 satisfies the page contract the verifier
   // enforces: one JSON import, components-only body, noIndex on the layout.
   {
@@ -1077,17 +1183,26 @@ function main() {
   const offerSlug = offerIdx >= 0 ? args[offerIdx + 1] : null;
   const strict = args.includes('--strict');
   const skipRenderReportCheck = args.includes('--skip-render-report-check');
+  // Built-output evidence is required only under --strict. Without a
+  // --dist-root flag at all (pre-page mode), the dist assertion and the two
+  // dist-dependent checks (21, 29) skip with counted [SKIP] lines.
+  let distRoot = null;
+  let skips = 0;
   const distRootArg = parseDistRoot(args);
-  if (distRootArg.error) {
+  if (!strict && distRootArg.error && distRootArg.error.code === 'DIST_ROOT_MISSING' && !args.includes('--dist-root')) {
+    console.log('[SKIP] no --dist-root supplied — dist assertion not run');
+    skips++;
+  } else if (distRootArg.error) {
     console.error(distRootArg.error.code + ': ' + distRootArg.error.message);
     return 1;
+  } else {
+    const distRootAssert = assertDistRoot(projectPath, distRootArg.distRoot);
+    if (distRootAssert.error) {
+      console.error(distRootAssert.error.code + ': ' + distRootAssert.error.message);
+      return 1;
+    }
+    distRoot = distRootAssert.distRoot;
   }
-  const distRootAssert = assertDistRoot(projectPath, distRootArg.distRoot);
-  if (distRootAssert.error) {
-    console.error(distRootAssert.error.code + ': ' + distRootAssert.error.message);
-    return 1;
-  }
-  const distRoot = distRootAssert.distRoot;
 
   console.log('================================================================');
   console.log('       ASTRO ARCHITECTURE COMPLIANCE VERIFICATION');
@@ -1381,8 +1496,11 @@ function main() {
 
   // Check 21: Font delivery evidence in built output (BLOCKING)
   console.log('--- Check 21: Font Delivery Evidence in Built Output ---');
-  const fontDeliveryCheck = checkFontDeliveryEvidence(projectPath, distRoot, { offerSlug });
-  if (!fontDeliveryCheck.ok) {
+  const fontDeliveryCheck = distRoot === null ? null : checkFontDeliveryEvidence(projectPath, distRoot, { offerSlug });
+  if (fontDeliveryCheck === null) {
+    console.log('[SKIP] no --dist-root supplied — built-output font evidence not checked');
+    skips++;
+  } else if (!fontDeliveryCheck.ok) {
     console.log(`[FAIL] ${fontDeliveryCheck.message}`);
     failures++;
   } else {
@@ -1452,8 +1570,11 @@ function main() {
 
   // Check 29: Same-site raster URLs in built HTML (BLOCKING)
   console.log('--- Check 29: Same-Site Raster URLs in Built HTML ---');
-  const rasterCheck = checkRasterImages(projectPath, distRoot, { offerSlug });
-  if (!rasterCheck.ok) {
+  const rasterCheck = distRoot === null ? null : checkRasterImages(projectPath, distRoot, { offerSlug });
+  if (rasterCheck === null) {
+    console.log('[SKIP] no --dist-root supplied — built-output raster evidence not checked');
+    skips++;
+  } else if (!rasterCheck.ok) {
     console.log(`[FAIL] ${rasterCheck.message}`);
     for (const v of rasterCheck.files) {
       console.log(`   - ${v.file}:${v.line} - ${v.detail}`);
@@ -1466,6 +1587,9 @@ function main() {
 
   // Summary
   console.log('================================================================');
+  if (skips > 0) {
+    console.log(`   ${skips} check(s) skipped (no --dist-root)`);
+  }
   if (failures > 0) {
     console.log(`\n[FAILED] Architecture verification failed`);
     console.log(`   ${failures} blocking error(s), ${warnings} warning(s)`);
@@ -1483,13 +1607,13 @@ function main() {
     if (!customFileCheck.ok) console.log('   - CUSTOM page file strategy violations (CUSTOM pages served by dynamic routes instead of dedicated files)');
     if (!layerCheck.ok) console.log('   - Unlayered CSS selectors in Tailwind v4 stylesheet (cascade layer discipline violation)');
     if (!externalFontImportCheck.ok) console.log('   - External font stylesheet @import url() found in source CSS');
-    if (!fontDeliveryCheck.ok) console.log('   - Font delivery evidence missing or mismatched in built output');
+    if (fontDeliveryCheck !== null && !fontDeliveryCheck.ok) console.log('   - Font delivery evidence missing or mismatched in built output');
     if (!globalCssImportCheck.ok) console.log('   - BaseLayout.astro imports global CSS incorrectly');
     if (!motionMountCheck.ok) console.log('   - Motion observer mount contract violation');
     if (!headSlotCarrierCheck.ok) console.log('   - BaseLayout.astro dropped the page-specific head slot carrier');
     if (!sitemapFinalizerCheck.ok) console.log('   - Sitemap finalizer config/helper pair is missing or stale');
     if (!siteUrlCheck.ok) console.log('   - Site URL config/helper pair is missing or stale');
-    if (!rasterCheck.ok) console.log('   - Same-site raster URLs in built HTML are not map urls or build-emitted webp/avif');
+    if (rasterCheck !== null && !rasterCheck.ok) console.log('   - Same-site raster URLs in built HTML are not map urls or build-emitted webp/avif');
     console.log('\nRefer to skill specification for correction guidance.');
     return 1;
   } else {

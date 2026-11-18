@@ -131,7 +131,7 @@ Scripts that don't access DOM (pure logic, analytics config) are exempt.
 ls src/data/pages.json src/data/services.{ts,json} public/data/services.json 2>/dev/null
 ```
 
-**Auto-enforcement:** Run `verify-astro-architecture.js` before Phase 10 and after Phase 15
+**Auto-enforcement:** Run the non-strict `verify-astro-architecture.js` command before Phase 10 (page assembly) and the strict command with `--dist-root` after Phase 15 (the build)
 
 ### Prohibition 5: Inline HTML in Page Files (CRITICAL)
 **NEVER write `<section>` tags directly in `.astro` page files.**
@@ -180,7 +180,7 @@ grep -rn "<p.*set:html={md(" src/components/
 
 ### Prohibition Enforcement Script
 
-Run the strict `verify-astro-architecture.js` command from the Gate 3 Commands block above, before Phase 10 and after Phase 15.
+Run the non-strict `verify-astro-architecture.js` command before Phase 10 (page assembly, no `dist/` exists yet) and the strict command with `--dist-root` after Phase 15, as the Gate 3 Commands block shows.
 
 **Exit code 0 = PASS, Exit code 1 = BLOCK (do not proceed)**
 

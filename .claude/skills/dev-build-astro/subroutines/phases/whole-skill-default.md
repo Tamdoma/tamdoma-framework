@@ -1203,7 +1203,7 @@ This phase runs the full architecture compliance check to ensure no violations w
 
 **Run verification:**
 ```bash
-bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --mockup-path <mockup-path> --component-library-path <library-path> --strict
+bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --mockup-path <mockup-path> --component-library-path <library-path> --strict --dist-root <dist-path>
 ```
 
 **Also run data granularity check:**
