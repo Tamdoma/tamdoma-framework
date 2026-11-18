@@ -2,6 +2,8 @@
 
 declare const Bun: { argv: string[] };
 
+import { PROBE_REQUEST_HEADERS } from '../../../workspaces/seo/satellite-network/lib/probe-request-headers';
+
 interface ProbeResult {
   url: string;
   http_status: number;
@@ -22,7 +24,7 @@ export async function main(argv: string[], stdout: (chunk: string) => void, stde
   }
   let response: Response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
+    response = await fetch(url, { headers: PROBE_REQUEST_HEADERS, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
   } catch (error) {
     stderr(`HALT: PROBE_TRANSPORT_FAILED: ${(error as Error).message}\n`);
     return 1;
