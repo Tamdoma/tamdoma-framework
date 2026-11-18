@@ -48,9 +48,7 @@ bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
 
 Invoke the deterministic resolver before writing the handoff. The resolver drafts fields only; it does not load the receiving skill's outside inputs, ask the user for authority, write handoff JSON, spawn skills, or override user-supplied overlay values.
 
-```bash
-bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
-```
+The resolver command is synopsized in [handoff-drafting.md](./handoff-drafting.md) `## Resolver Command`.
 
 The handoff carries no `subroutines` field; the `--subroutines` flag is removed and errors when passed. Subroutine selection comes from the blueprint phase `route:` key, or from `route` in the overlay JSON for a targeted dispatch that overrides the phase route.
 

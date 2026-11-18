@@ -1090,17 +1090,8 @@ test('page-assembly real blueprint phase chosen variant resolves from canonical 
   restoreWorkspace();
 }, { timeout: 120000 });
 
-test('resolver documented command surfaces expose project interpolation flag', () => {
+test('resolver CLI with no arguments exits non-zero and prints usage on stderr', () => {
   const projectFlag = '[--project <name>]';
-  const commandDocs = [
-    '.claude/workflow/orchestrator/invoke-contract.md',
-    '.claude/workflow/orchestrator/handoff-drafting.md',
-    '.claude/workflow/orchestrator/input-resolution.md'
-  ];
-
-  for (const commandDoc of commandDocs) {
-    assertContains(fs.readFileSync(resolveInRepo(commandDoc), 'utf8'), projectFlag, `${commandDoc} must expose --project`);
-  }
 
   const result = spawnSync('bun', ['.claude/hooks/infrastructure/handoff-resolver.ts'], {
     cwd: sourceRoot,

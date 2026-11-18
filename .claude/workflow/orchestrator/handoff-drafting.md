@@ -8,7 +8,7 @@
 ## Resolver Command
 
 ```bash
-bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
+bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--workspace <name>] [--project <name>] [--overlay <json-file>] [--existing-handoff <json-file>] [--delta-scope <json-file>] [--state <json-file>]
 ```
 
 The resolver is an internal drafting tool. It emits one `ResolverReport` JSON document on stdout. Malformed args, unknown overlay top-level keys, and path-security-invalid overlay output paths exit non-zero and emit no stdout JSON.
