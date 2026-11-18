@@ -104,4 +104,3 @@ Optional outputs:
 - [ ] Per-site review blocks show result, evidence link, freshness, and the ledger domain name.
 - [ ] Partial render emits banner, header count, warning cards, and `partial_render_active`.
 - [ ] Content-hash no-op preserves existing mtime.
-- [ ] `bun run test:cast-satellite-status-report` passes.

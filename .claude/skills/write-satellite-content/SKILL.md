@@ -145,18 +145,4 @@ For page kinds that can name people or providers (`home`, `about`, `service`, `p
 
 ## Verification
 
-Run the skill-local tests first:
-
-```bash
-bun .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts
-```
-
-Then run:
-
-```bash
-bun run skills:scan --json
-bun run hooks:typecheck
-bun run framework:verify
-```
-
 Last step, run gates: `bun .claude/hooks/scripts/run-verification-gates.ts --handoff $ARGUMENTS`; repeat until it reports the complete set.

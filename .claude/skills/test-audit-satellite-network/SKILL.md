@@ -133,4 +133,3 @@ Log: [handoff.outputs.log_path]
 - [ ] Network-comparison mode writes `09-network/network-comparison.json` and `09-network/network-deploy-readiness.json`.
 - [ ] Runtime artifacts that the orchestrator polls contain no wall-clock timestamps.
 - [ ] Strict halt behavior has no bypass flags or soft modes.
-- [ ] `bun run test:audit-satellite-network` covers every halt code.

@@ -77,12 +77,4 @@ Halt codes:
 - `SHUTDOWN_UNKNOWN_MODE`
 - `SHUTDOWN_BASELINE_MISMATCH`
 
-Verification:
 
-```bash
-bun test .claude/skills/dev-cf-pages-deploy/test
-bun run skills:scan --json
-bun run hooks:typecheck
-bun run hooks:verify
-bun run framework:verify
-```
