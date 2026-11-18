@@ -7,7 +7,11 @@
  * entry ended with stop_reason end_turn. Inline intervals run from the
  * tool_result of the dispatch's Skill call to the next Skill tool_use or a
  * real operator prompt; user tool_result records never close them.
- * Classification itself lives in effort-guard.ts (classifyEvidence).
+ * Assistant entries the host writes with model "<synthetic>" (no effort,
+ * zero usage) are not model requests: collectObserved skips them, so
+ * models, efforts, host versions and the message count describe real
+ * requests only. Classification itself lives in effort-guard.ts
+ * (classifyEvidence).
  */
 
 import * as crypto from 'crypto';
@@ -286,10 +290,15 @@ function isOperatorPrompt(entry: TranscriptEntry): boolean {
 }
 
 function collectObserved(entries: TranscriptEntry[], hookEffortLevel: string | null, complete: boolean): EvidenceObserved {
+  const real = entries.filter((entry) => {
+    const message = entry.message;
+    return !(message !== null && typeof message === 'object'
+      && (message as { model?: unknown }).model === '<synthetic>');
+  });
   const models: string[] = [];
   const efforts: string[] = [];
   const hostVersions: string[] = [];
-  for (const entry of entries) {
+  for (const entry of real) {
     const message = entry.message;
     const model = message !== null && typeof message === 'object'
       ? (message as { model?: unknown }).model
@@ -304,7 +313,7 @@ function collectObserved(entries: TranscriptEntry[], hookEffortLevel: string | n
     hookEffortLevel,
     hostVersions,
     complete,
-    assistantMessages: entries.length,
+    assistantMessages: real.length,
   };
 }
 
