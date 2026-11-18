@@ -5,6 +5,7 @@
  * machinery deletion list and the verdict record.
  */
 import { describe, expect, test } from 'bun:test';
+import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -128,11 +129,21 @@ test('shared exclusion list covers capture machinery and exists in repo', () => 
 	for (const rel of verbatim) {
 		expect(CONSUMER_EXCLUDED_RELS, 'machinery file not excluded verbatim: ' + rel).toContain(rel);
 	}
+	// Leaf worktrees are sparse (issues/ is not checked out), so membership
+	// is read from HEAD, not the working tree.
+	const inRepo = (rel: string): boolean => {
+		try {
+			execFileSync('git', ['cat-file', '-e', 'HEAD:' + rel], { cwd: REPO, stdio: 'ignore' });
+			return true;
+		} catch {
+			return false;
+		}
+	};
 	for (const rel of CONSUMER_EXCLUDED_DIRS) {
-		expect(fs.existsSync(path.join(REPO, rel)), 'excluded dir missing in repo: ' + rel).toBe(true);
+		expect(inRepo(rel), 'excluded dir missing in repo: ' + rel).toBe(true);
 	}
 	for (const rel of CONSUMER_EXCLUDED_RELS) {
-		expect(fs.existsSync(path.join(REPO, rel)), 'excluded file missing in repo: ' + rel).toBe(true);
+		expect(inRepo(rel), 'excluded file missing in repo: ' + rel).toBe(true);
 	}
 	expect(CONSUMER_EXCLUDED_GLOBS).toContain('**/*.test.*');
 	expect(CONSUMER_EXCLUDED_DIRS).toContain('.claude/workflow/scripts/fixtures');
