@@ -1,0 +1,17 @@
+{
+  "session_id": "53d41a89-3d18-4e31-8d5c-7caa0972d009",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-f3f7123b-run-CgxhFJ-ia-spine-reads-NnXjUH-reads-buffalo-consumer/53d41a89-3d18-4e31-8d5c-7caa0972d009.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "c5a50f32-3b9b-464b-9a9d-9bb7a5748fb7",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-extract-competition-data",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/competition-research.json"
+  },
+  "tool_use_id": "toolu_01Ws6CFQ584TxisVHbEDY5vX"
+}

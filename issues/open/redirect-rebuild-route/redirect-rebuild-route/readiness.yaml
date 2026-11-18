@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test --isolate ./.claude/hooks/tests/validate-orchestrator-work.test.ts ./.claude/hooks/tests/declared-output-window.test.ts ./.claude/hooks/tests/promotion-recheck.test.ts ./.claude/hooks/tests/phase-advance-replays.test.ts ./.claude/hooks/tests/validate-phase-sequence.test.ts ./.claude/hooks/tests/verification-gates.test.ts ./.claude/hooks/tests/producer-consumer-bindings.test.ts ./.claude/workflow/scripts/check-residue-acceptance.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: c80cc28166
+    date: '2026-11-18'
+    result: "205 pass, 0 fail across 8 files; producer-consumer-bindings operatorFindings list PRODUCER_PHASE_MISSING for technical-seo-fix redirect-rebuild"
+    cleanup: none, read-only run
+    limits: "proves the suite's state at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/installed-site-recovery/forks/recovery-shape.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun run skills:scan"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: c80cc28166
+    date: '2026-11-18'
+    result: "exit 0; compliant=98 failures=0 shape_findings=0; dev-build-astro COMPLIANT at 498 lines"
+    cleanup: none, read-only run
+    limits: "proves the suite's state at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/installed-site-recovery/forks/recovery-shape.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun run contracts:verify"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: c80cc28166
+    date: '2026-11-18'
+    result: "exit 0; contracts: ok, warnings only on a backlink-portfolio test fixture"
+    cleanup: none, read-only run
+    limits: "proves the suite's state at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/installed-site-recovery/forks/recovery-shape.md

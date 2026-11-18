@@ -37,6 +37,27 @@ Q2:
 - A lock's omission needs a record; `hasConsensusWaiver` accepts only `consensus`, so extending the Omission Waiver Contract is named work in serp-wireframing (C RB5). Trust facts are not locks here; trust-factors fork decides (B RB3, C P10).
 - Single-location homepage has no wireframe today (`arch-create-wireframe/kit/contracts.md` Template-to-Wireframe Mapping) and its H1 is the business name (`write-content/kit/contracts.md` Hero H1 canonical sources): both readers change in serp-wireframing W8/W12 (C,D).
 
+Partial answers (operator 2026-11-15, verbatim reply "1a | 2a | 3 - I don't understand, elid |"): Q1 1a, plan beside the five-column tree, both written by IA, blocking check refuses drift; Q2 2a, IA owns no sections, only named locks. Round Q3 (lock heading word for word vs writer's wording) asked again in simpler words; Taken waits on it. Operator 2026-11-15 asked "Where did you get this rule from? What linking?". A's correction: the up-link is the intake's Rule 2 "Upward Parent Category Link"; the anchor rule is `design-create-compositions/scripts/check-candidate-bindings.js` header ("Fragment anchors resolve against writer heading slugs per page route plus bound mockup ids or bound mounted-component ids"). The earlier 3b cost "needs a new mechanism" was overstated: a fixed `id` in the approved mockup already works on single-page compositions (homepage); template pages (branch location pages) get only heading slugs or shared component ids. Q3 re-asked with a third option, up-link to the parent page without a jump.
+
 Carried to other forks or charts: city-less SERVICE pages (C Q-C) to locations; nav placement field (D Q1c) to support-hub; location string vs provider code (D Q1e), H1 owner (D Q1f), per-page scrape count at the IA checkpoint (D Q1b), lock inside a differently named section and the landing page's child list (C Q6) to serp-wireframing.
 
 ## Taken
+
+Operator 2026-11-15, verbatim: "1a | 2a | 3 - I don't understand, elid |", then after the re-asked Q3: "3a".
+
+- Q1 1a. IA writes a page plan YAML beside the IA markdown, declared as a second `produces` key; the five-column tree stays unchanged and stays the page list. The plan holds one entry per expanded route and only facts the tree lacks: `page_role` (closed enum in `arch-create-ia/kit/contracts.md`; optional outside local scope), locks on `gbp_landing_page`, the upward link as parent route plus lock key (never a `#fragment` string), and an optional `serp` object (`query`, `location`) whose presence marks the paid scrape (S2). A blocking check in the existing "Keyword Duplicate Check (BLOCKING, every route)" step, reusing `parseIaRows`, refuses: tree route without plan entry or the reverse; a leftover placeholder route; `serp.query` that is not one of the row's keyword phrases; a role impossible for the row's TYPE and route; an upward link whose parent is not a `gbp_landing_page` or whose lock key is not one of that parent's locks. A finished IA with no plan gets its plan once through the `targeted` route. Reason: every part already exists in the framework (operator's no-new-mechanism rule). Foreclosed: plan as sole source with a rendered tree (new mechanism, D's preference), sixth column, role derived from TYPE.
+- Q2 2a. IA owns no sections, only named locks: one per secondary GBP category on each `gbp_landing_page`. Wireframing owns every section and keeps each lock unless the S1 page-2 test shows the topic punished, recording the omission. Removed in this chart: the `process-local.md` checklist line "Every page has sections listed" and the "page detail tables" note. Handed to serp-wireframing: Sections extraction, `ia-sections.yaml` and `ia_extraction` removal; `ia_gap` redefined or deleted (W6); the lock omission record (Omission Waiver Contract is consensus-only today); a wireframe and "category + city" H1 for a single-location homepage (W8, W12). Trust facts are not locks here. Foreclosed: IA section lists.
+- Q3 3a. The upward link jumps to the lock's H2, and the H2 text is the GBP category name word for word as saved in the business record; the check compares lock labels to the record. The existing fragment check in `check-candidate-bindings.js` proves the jump on the homepage and every branch page. A dropped lock sends its links to the parent page with no fragment. Foreclosed: writer-worded H2 (branch pages lose the jump), link to page top only (does not meet intake Rule 2).
+
+Chosen drawing (Q1), verbatim:
+
+```text
+1a                          1b
++-------------+ +-------+   +-------+  script  +-------------+
+| tree (.md)  | | data  |   | data  | -------> | tree (.md)  |
+| 5 columns   |=| file  |   | file  |  draws   | 5 columns   |
++-------------+ +-------+   +-------+          +-------------+
+   a script checks they match      one source, nothing to match
+```
+
+Correction 2026-11-15 (operator, business-facts follow-up 1a, verbatim in forks/business-facts.md): the lock is a topic, not a fixed label. Each secondary category's topic must appear on its GBP landing page; heading wording, placement and the S1 drop are the wireframing agent's judgment from the top-10 SERP classification, "inserted organically and not forced". Replaces "word for word" in 3a. The up-link still targets that section and the existing fragment check proves the anchor resolves.

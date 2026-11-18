@@ -1,0 +1,92 @@
+id: hamburg-new-york-united-states--pest-control
+query: pest control
+place: Hamburg,New York,United States
+uule: w+CAIQICIeSGFtYnVyZyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Hamburg, New York
+status: ok
+read_at: '2026-11-16T03:36:08.612Z'
+pages:
+  - town/buffalo-ny/hamburg
+results:
+  - position: 1
+    page: 1
+    host: yelp.com
+    path: /search
+  - position: 2
+    page: 1
+    host: ecoservepest.com
+    path: /pest-control-hamburg
+  - position: 3
+    page: 1
+    host: aptivepestcontrol.com
+    path: /locations/new-york-ny/hamburg-pest-control/
+  - position: 4
+    page: 1
+    host: certifiedpestsolutionsinc.com
+    path: /locations/hamburg
+  - position: 5
+    page: 1
+    host: mosquitojoe.com
+    path: /locations/new-york/hamburg/
+  - position: 6
+    page: 1
+    host: fox-pest.com
+    path: /locations/new-york/hamburg/
+  - position: 7
+    page: 1
+    host: mosquitosquad.com
+    path: /buffalo/areas-we-service/hamburg/
+  - position: 8
+    page: 1
+    host: bugcontrolreviews.com
+    path: /states/ny/hamburg
+  - position: 9
+    page: 1
+    host: orkin.com
+    path: /ask-orkin/choosing-pest-control-company
+  - position: 10
+    page: 1
+    host: gorilladesk.com
+    path: /learn/types-of-pest-control-services/
+  - position: 11
+    page: 2
+    host: reddit.com
+    path: /r/Buffalo/comments/1wmd5xu/pest_control_recs/
+  - position: 12
+    page: 2
+    host: gernattpestsolutions.com
+    path: /service-areas/hamburg-ny/
+  - position: 13
+    page: 2
+    host: amherstexterminators.com
+    path: /office-locations/hamburg/
+  - position: 14
+    page: 2
+    host: todayshomeowner.com
+    path: /near-me/new-york/hamburg/pest-control/
+  - position: 15
+    page: 2
+    host: epa.gov
+    path: /safepestcontrol/tips-selecting-pest-control-service
+  - position: 16
+    page: 2
+    host: suburbanpestcontrolllc.com
+    path: /
+  - position: 17
+    page: 2
+    host: orkin.com
+    path: /locations/new-york-ny/buffalo-pest-control
+  - position: 18
+    page: 2
+    host: en.wikipedia.org
+    path: /wiki/Pest_control
+  - position: 19
+    page: 2
+    host: terminix.com
+    path: /exterminators/ny/buffalo-pest-control/
+  - position: 20
+    page: 2
+    host: reddit.com
+    path: /r/Buffalo/comments/1jo0cmi/pestmice_remediation_recommendations/

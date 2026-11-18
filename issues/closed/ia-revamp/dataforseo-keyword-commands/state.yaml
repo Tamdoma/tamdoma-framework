@@ -1,0 +1,32 @@
+slug: dataforseo-keyword-commands
+phase: merged
+created: 2026-11-15
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak4555b80c77ec107b39f8a53db39ef2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1x3
+  B:
+    session: infra
+    address: t1x4
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-15T19:39:59.542Z
+frozen:
+  integrations/tests/dataforseo.test.ts: cdc9c2bcdc72b6d47d0c58fb3255b75dffd90f15
+frozen_cited: []

@@ -1,0 +1,77 @@
+id: buffalo-new-york-united-states--mosquito-mosquito-control
+query: mosquito mosquito control
+place: Buffalo,New York,United States
+uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Buffalo, New York
+status: ok
+read_at: '2026-11-16T08:36:46.724Z'
+pages:
+  - city/buffalo/mosquitoes
+  - service/mosquitoes
+results:
+  - position: 1
+    page: 1
+    host: cdc.gov
+    path: /mosquitoes/mosquito-control/mosquito-control-at-home.html
+  - position: 2
+    page: 1
+    host: mosquito.org
+    path: /mosquito-control/
+  - position: 3
+    page: 1
+    host: dec.ny.gov
+    path: /environmental-protection/pesticides/special-initiatives/mosquito-control
+  - position: 4
+    page: 1
+    host: epa.gov
+    path: /mosquitocontrol
+  - position: 5
+    page: 1
+    host: diypestcontrol.com
+    path: /flying-insect-control-products/how-get-rid-mosquitoes
+  - position: 6
+    page: 1
+    host: extension.umd.edu
+    path: /resource/controlling-mosquitoes
+  - position: 7
+    page: 1
+    host: homedepot.com
+    path: /b/Outdoors-Garden-Center-Pest-Control-Insect-Control/Mosquito/N-5yc1vZcaloZ1z1t
+  - position: 8
+    page: 2
+    host: calloways.com
+    path: /products/mosquito-control-solutions/
+  - position: 9
+    page: 2
+    host: en.wikipedia.org
+    path: /wiki/Mosquito_control
+  - position: 10
+    page: 2
+    host: foxnews.com
+    path: /tech/ai-mosquito-trap-targets-deadly-dengue-outbreak
+  - position: 11
+    page: 2
+    host: reddit.com
+    path: /r/Buffalo/comments/13o1sgw/mosquito_abatement/
+  - position: 12
+    page: 2
+    host: solutionsstores.com
+    path: /mosquitoes
+  - position: 13
+    page: 2
+    host: mosquitocontrolequipment.com
+    path: /
+  - position: 14
+    page: 2
+    host: entomology.ces.ncsu.edu
+    path: /mosquito-control-around-homes-and-in-communities/
+  - position: 15
+    page: 2
+    host: cdph.ca.gov
+    path: /Programs/CID/DCDC/CDPH%20Document%20Library/MosquitoControlandPesticides.pdf
+  - position: 16
+    page: 2
+    host: mosquito.org
+    path: /

@@ -1,0 +1,42 @@
+inputs:
+- kind: file
+  name: issues/chart/ia-revamp/approvals/n11b.md
+  holder: framework
+  purpose: operator approval of 2 recorded runs beyond N11 (test-audit-deliverable audit run, keyword-intent re-record), late row N11b
+  consumers:
+  - ia-skill-revamp
+  steps: 'Operator answers N11b in the chart door: "yes 12" approves the 2 runs; "keep 10" asks the door to narrow criteria 9 and 10 before dispatch. The door writes the verbatim answer, date and row id
+    to this file.'
+  source: operator reply in the chart door terminal
+  done: the file exists, is non-empty and quotes the operator answer
+produces: []
+grants:
+- approved:
+    by: operator
+    date: '2026-11-15'
+    answer: 'signposts N11 "do 10, it doesn''t matter" (at most 10 recorded skill test runs across the ia-revamp leaves: keyword 3, competition 4, IA 3; N4 "n4 yes" replaced); N11b "yes 12" 2026-11-15T19:59:09Z (2 more IA runs, total 12), recorded in issues/chart/ia-revamp/approvals/n11b.md; operator doubled every bound on 2026-11-15T22:08:32Z, typed in watch tab t6: "Its fine, let them spend as much as needed, double the limits" (issues/chart/ia-revamp/approvals/limits-x2.md)'
+  principal: lifecycle implementer seat in the framework repo
+  account: operator Claude subscription used by the seat harness
+  credential:
+    name: none (harness login)
+    holder: framework
+  targets:
+  - arch-create-ia skill runs on Buffalo and the two synthetic fixtures
+  fixtures: []
+  operations:
+  - recorded skill test run
+  effects: model usage cost only
+  bounds: at most 10 recorded skill test runs (5 under N11 and N11b, doubled 2026-11-15), counting every invocation of the leaf's skill that reaches a paid model session, whatever its outcome
+  stop_line: no run against a client project other than the named fixtures; no run outside the leaf done-criteria
+retained: []
+proofs:
+- operation: Buffalo client facts/local.md holds sourced entries for every geo-areas place
+  command: read of /home/ivan/Work/personal/Net Reach Consulting/Buffalo Exterminators/.spec/shared/business/facts/local.md (no API call)
+  identity: none (local file)
+  target: Buffalo Exterminators client project facts/local.md
+  version: file as of 2026-11-16
+  date: '2026-11-16'
+  result: 120 sourced entries, 6-12 per geo-areas place, 3990 non-empty lines
+  cleanup: none
+  limits: count only, not fact quality; the fixture copy must keep place names matching the fixture's geo rows
+  record: issues/chart/ia-revamp/forks/read-scope.md (HP4)

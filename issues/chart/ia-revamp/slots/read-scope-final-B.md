@@ -1,0 +1,5 @@
+# Slot B: final-shape findings
+
+- F2 omits the volume check from consult round 4's proposed title-based 1j path. Without it, adopting a title-derived phrase can contradict F1's highest-volume selection and the operator's round 2 requirement. The same consult says a changed target requires a fresh read, but F2 does not say to update the page target and affected IA marks and merge decisions. Otherwise F1's same-target-and-read rule can remain false after the re-read.
+- F2 treats `targeted` as an existing way to replace a completed read. The current route only clears a CAPTCHA stop and plans missing reads, keeping saved reads unchanged (`.claude/skills/arch-extract-competition-data/subroutines/targeted/resume-reads.md`, Purpose, in the competition-read-skill worktree). The replacement behavior must be specified as a change, not assumed to exist.
+- F8 calls the brief facts-only while also giving it a borrowed SERP-derived ban. The existing facts-only contract has no such borrowed-ban behavior (`issues/open/serp-wireframing/wireframe-skill-revamp/brief.md`, What). The accepted 3c ban needs to be reflected in that contract and distinguished from client facts.

@@ -1,0 +1,44 @@
+slug: bfcache-window-events
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#657"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak021bc889dde4655447a2f73a4ae04f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t24v
+  B:
+    session: infra
+    address: t25d
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T08:25:02.161Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js: 923c9c6be25169f86d2470b54d29a91d9e9f387e
+  .claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js: 74020c6c0b39f06b2aa419da4489751fb003990d
+  .claude/skills/dev-build-astro/test/mpa-navigation/drift-meta.test.mjs: 46a9eef204bbc9d8c019535a51dee795907c7f22
+  .claude/skills/dev-build-astro/test/mpa-navigation/e2e-shared.mjs: e485c0c1fa5a3c61d0256a957b89f7b0bad26f4c
+  .claude/skills/dev-build-astro/test/mpa-navigation/e2e/mpa.spec.ts: fc7229f983a949835cd144a7277e99777a8b72ed
+  .claude/skills/dev-build-astro/test/mpa-navigation/run-e2e.mjs: 2e21cf3d79f9549d74242e69111e554bad1c86e2
+  .claude/skills/dev-build-astro/test/mpa-navigation/run.js: 39ac8310594a1b5daa2ef7e5f8e107d6a00ad3e1
+  .claude/skills/dev-build-astro/test/version-migration/lifecycle-events.test.mjs: 2e9f9c274095a0e1d5658230c02a34781fd6e92e
+frozen_cited: []

@@ -1,0 +1,85 @@
+id: buffalo-new-york-united-states--flea-exterminator
+query: flea exterminator
+place: Buffalo,New York,United States
+uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Buffalo, New York
+status: ok
+read_at: '2026-11-16T03:33:15.232Z'
+pages:
+  - city/buffalo/fleas
+  - service/fleas
+results:
+  - position: 1
+    page: 1
+    host: amherstexterminators.com
+    path: /pest-services/fleas-extermination/
+  - position: 2
+    page: 1
+    host: orkin.com
+    path: /pest-control/fleas
+  - position: 3
+    page: 1
+    host: amherstexterminators.com
+    path: /flea-exterminators-in-buffalo/
+  - position: 4
+    page: 1
+    host: reddit.com
+    path: /r/homeowners/comments/1m6a3rz/flea_infestation_that_exterminators_cant_get_rid/
+  - position: 5
+    page: 1
+    host: terminix.com
+    path: /flea-control/
+  - position: 6
+    page: 1
+    host: cdc.gov
+    path: /fleas/getting-rid/index.html
+  - position: 7
+    page: 1
+    host: homeadvisor.com
+    path: /tloc/Buffalo-NY/Flea-Control-and-Removal/
+  - position: 8
+    page: 1
+    host: yelp.com
+    path: /search
+  - position: 9
+    page: 1
+    host: angi.com
+    path: /articles/how-much-flea-exterminator-cost.htm
+  - position: 10
+    page: 2
+    host: reddit.com
+    path: /r/CleaningTips/comments/vdxp35/dealing_with_fleas_for_about_6_months_total_6/
+  - position: 11
+    page: 2
+    host: angi.com
+    path: /articles/how-much-flea-exterminator-cost.htm
+  - position: 12
+    page: 2
+    host: entomology.mgcafe.uky.edu
+    path: /ef602
+  - position: 13
+    page: 2
+    host: orkin.com
+    path: /ask-orkin/how-do-i-prepare-for-flea-extermination
+  - position: 14
+    page: 2
+    host: quora.com
+    path: /What-is-the-best-flea-treatment-for-a-house
+  - position: 15
+    page: 2
+    host: youtube.com
+    path: /watch
+  - position: 16
+    page: 2
+    host: homedepot.com
+    path: /b/Outdoors-Garden-Center-Pest-Control/Flea/N-5yc1vZbx4wZ1z1tsem
+  - position: 17
+    page: 2
+    host: epestsupply.answerbase.com
+    path: /1639582/how-do-I-get-rid-of-fleas-in-house
+  - position: 18
+    page: 2
+    host: epa.gov
+    path: /pets/controlling-fleas-and-ticks-around-your-home

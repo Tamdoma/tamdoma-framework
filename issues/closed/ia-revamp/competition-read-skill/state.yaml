@@ -1,0 +1,117 @@
+slug: competition-read-skill
+phase: merged
+created: 2026-11-15
+repo: framework
+blocked-by:
+  - keyword-research-skill
+  - keyword-intent-geo
+  - provider-marking
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: akf8dd86a9e8ecb9f591b91b368108f8
+env_names: []
+env_generation: 7
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1xv
+  B:
+    session: infra
+    address: t1zs
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T01:49:05.228Z
+frozen:
+  .claude/agents/arch-competition-reader/agent.md: 8a4bcd7512d87cb700df6a0fb91513688e5d1e0a
+  .claude/docs/browser-default.md: 0768ecb6295c50642e20ef081e257e7ddccbd007
+  .claude/hooks/pretool/pretool-personal-browser.ts: 367c27ed83f8037c68dc22f1892d9f211c0aede2
+  .claude/hooks/tests/context-loading-coverage.md: fec9ad1cdc86c396059edcaf2a21bb76a1ae0ac8
+  .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-shared.ts: c36bbf0b1633cc61442a505b6213add2c44b8e28
+  .claude/hooks/tests/fixtures/ia-spine/README.md: ec219ed1b5ea53dc9f7ea4d2870e19c57bb1cd76
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/meta.json: 4e7b3c46ad5383709370a83f139811e93348d395
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/run/log.md: cedc0c247a925f3b880302fd4f94647a588b9747
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/run/reads-plan.yaml: 0e95513ddfb1f412639aef227bf17c8746ff1826
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/run/reads/united-states--assam.yaml: 08441a238c6f504414a95c931e18a347f8db9285
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/run/reads/united-states--black-tea.yaml: 4153b59e1f97b137f3a546b0025b708ff166e384
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/run/reads/united-states--earl-gray-black-tea.yaml: 0f3ef38bcc134ba21cc3ef6fab2c6a1e1dce2a5a
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/run/reads/united-states--green-tea.yaml: b2d9e9e19c62345c5e61e724ad99359adb24fb72
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/run/reads/united-states--matcha.yaml: f977e79f5fd7c57867c4f1c5d6c6b722cb935a3a
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/run/reads/united-states--sencha-green-tea.yaml: d8060564d148216f326234a50b54a4ace39c8a7a
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/run/report.yaml: 49cccdfb071262e1ce52a0890027cde92146d09c
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/session/captures/posttool-toolu_01CuSwFNJt6qStuFwLizqbCF.json: dc07a2eea65d27965e0b293cf780ff879c97417d
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/session/captures/pretool-browser.json: 56d2e965579b8a6e980cb0a285cf0af4b33344df
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/session/captures/pretool-toolu_01CuSwFNJt6qStuFwLizqbCF.json: 569aeb0f3684b5ca51ce144d86a42676cc526408
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/session/captures/subagentstop-a4a70628e4f7a0de7.json: 01617ef73fa19b5c9d9ed557537e609923ad29df
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/session/claude-result.json: eb66fc3bd67114a325149741e2a46cdc01bc379b
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/session/draft-report.json: b840b00a0d0e122c09de81d9cc87d3532e05440c
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/session/handoff.json: c934ee0a283b41974e7ca4a1cac04e768d967dd6
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/session/operator-values.json: fe97aba98f2cc0a0edd4ba2aadacfb4a411773e3
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/session/session.json: ba6e1718b62c44b6e0515035d0a83dd33bd54063
+  .claude/hooks/tests/fixtures/ia-spine/reads/ecommerce/session/transcript-child.jsonl: 5d78fc40a898e63f857549fcd5cb0184639290c6
+  .claude/hooks/tests/fixtures/ia-spine/reads/fbb9743a0c/united-states--payroll-tax-filing.yaml: a90073612af00542b9e7359bf3b17066cf793ef8
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/meta.json: d73da33c776cbe8db4ca789b3837bde2b9b4ec80
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/run/log.md: 403f5a4323ff8972917176840114e0c3008a1acd
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/run/reads-plan.yaml: bf5672b147a73b6465c43edb0ba86086fdeffaac
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/run/reads/united-states--construction-payroll-services.yaml: 111805eeaf51897074a464a97464134b2ddcbb67
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/run/reads/united-states--employee-onboarding.yaml: 039ff23e55f95b6c89860b8f06891aa213843be4
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/run/reads/united-states--payroll-processing-for-restaurants.yaml: 7a3820e60113473bb910b6d62113cf482843a467
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/run/reads/united-states--payroll-services-for-small-business.yaml: 03e3c09428a064af445827279a8c41b7eff585b9
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/run/reads/united-states--payroll-tax-filing.yaml: a90073612af00542b9e7359bf3b17066cf793ef8
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/run/report.yaml: dcf83bb8017c051a37f69402d77397c70b8765b9
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/session/captures/posttool-toolu_01UVfF1vFypp14mTJdVWurpA.json: 11d9403babe909542eb986ce11b13abba3368782
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/session/captures/pretool-browser.json: 138867033929771ccd7b5ccc4559cc82f43e9e48
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/session/captures/pretool-toolu_01UVfF1vFypp14mTJdVWurpA.json: 57f7bfa20ef28a4d6367beb01a3b9b689e646e33
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/session/captures/subagentstop-a9bb50c6411a8df7e.json: 3fe2edbe95837b666834d4d63a68ade333ac9c2b
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/session/claude-result.json: 05c2585720b2d2850b0c1a8f8e73a4ee12b19460
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/session/draft-report.json: a99ba87be0e88d9c9483103e55394ca53518d041
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/session/handoff.json: 073f65f3b3e5aafca5a7c59b2f72defb5f6665d8
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/session/operator-values.json: d65175914e6e91641aeb5461c1a3517dd5c1f36e
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/session/session.json: 421dbee025d6de67d935cdef6e3175ba2dde700f
+  .claude/hooks/tests/fixtures/ia-spine/reads/national/session/transcript-child.jsonl: 4d444d670f407bea3316be59479d8fc30a3dc481
+  .claude/hooks/tests/fixtures/ia-spine/scripts/capture-reads.ts: 21a8865742d4522cf7313c13204b1e0fb85b18ef
+  .claude/hooks/tests/fixtures/ia-spine/stages.json: 0b1f90de255c2b9f809a01e48ed00b1ec32f84e8
+  .claude/hooks/tests/ia-spine.test.ts: 6bfb5a2357394f8493616df1c88255e20fb133c7
+  .claude/hooks/tests/pretool-personal-browser.test.ts: 52752b543a0466739652b0221db29877359d2330
+  .claude/schemas/agent.schema.yaml: 7e791cd2814205c69495ccd738f087c9f5d4d95e
+  .claude/skills/arch-extract-competition-data/SKILL.md: 08cb89425b5cfe36d522849388e4622ee8ed1e5b
+  .claude/skills/arch-extract-competition-data/pin-record.md: d30f7878b3f119431d2d85bb558eb829da8e3759
+  .claude/skills/arch-extract-competition-data/scripts/clear-stop.ts: abf0a62c349e502bd3830fe414fbcb2a80ecfd4c
+  .claude/skills/arch-extract-competition-data/scripts/competition-reads.ts: 903a588ea7cae8586f26be509585a092c5668fb3
+  .claude/skills/arch-extract-competition-data/scripts/next-read.ts: a123dab0947f500075f56b4122a10a63b0bca4b8
+  .claude/skills/arch-extract-competition-data/scripts/plan-reads.ts: 0056131054c066cdf214a482d73b79ee42ffc8bb
+  .claude/skills/arch-extract-competition-data/scripts/report-reads.ts: 3f50011ff2d9bc7378c028c3901f01adcaaacc46
+  .claude/skills/arch-extract-competition-data/scripts/save-page.ts: 85c62f5199ac9051fb8993af537fa2206b5fba9f
+  .claude/skills/arch-extract-competition-data/scripts/serp-js.ts: 853ed42c1733c1e391d443c6d7c1504933fa7cfb
+  .claude/skills/arch-extract-competition-data/scripts/wait-next.ts: eeade69d337c78a57cf35756813ca4d4fb2145bd
+  .claude/skills/arch-extract-competition-data/subroutines/output/write-report.md: ee0f24c7693141dcd0466bbca11218dbdaaaffe0
+  .claude/skills/arch-extract-competition-data/subroutines/prep/area-reads.md: 1baa7fd8d52c7ada8db066ade7bf21a2778532c2
+  .claude/skills/arch-extract-competition-data/subroutines/prep/city-reads.md: b8a62469b793b6666f26b8a9770c3f23f35d9db0
+  .claude/skills/arch-extract-competition-data/subroutines/search/read-google.md: 0aefdc2893623a144a15a0210174d141e2d8b40e
+  .claude/skills/arch-extract-competition-data/subroutines/targeted/resume-reads.md: 77272fbca1574da53e5921182561315327e534d3
+  .claude/skills/arch-research-keywords/data/settings.yaml: 333d199e2cf12aa954c3252f0a577c50d0fc1b99
+  .claude/skills/arch-research-keywords/scripts/keyword-research.ts: 8fe7aae32af364f9e5752b71581f8f81ad7e8dcb
+  .claude/workflow/orchestrator.md: dd2c5ffd17a61307dd113ddf63223565e220ae38
+  .claude/workflow/orchestrator/domain-routing.md: 43ca8f2d1174a3712f5512a705a4756e14965d7e
+  .claude/workflow/scripts/contracts-verify.ts: 38eeac4c71c05fa714507c801f2a0ff4b3a14e21
+  .claude/workflow/scripts/lib/session-trace.ts: b2c1e3944d28d90de16af357a4db6d0ded054231
+  .claude/workflow/skill-dependencies.yaml: cfc8c8027183103ab983500e308a5ee2fd7fc93a
+  .claude/workspaces/website/blueprints/ecommerce-website.md: b0ab14cbb41f807c0fa74da4380d40ec5b090f63
+  .claude/workspaces/website/blueprints/local-business-website.md: f931b55d46fb3b3c9a55fb869206cefafc292a4b
+  .claude/workspaces/website/blueprints/national-brand-website.md: 75a09a14f9a0f957930f188d9b21e64ccc7a390c
+frozen_cited:
+  - ".claude/hooks/tests/fixtures/ia-spine/reads/fbb9743a0c/united-states--payroll-tax-filing.yaml new old-shape input for criterion 10, copied byte for byte from fbb9743a0c (saved read without titles)"
+  - ".claude/hooks/tests/fixtures/ia-spine/scripts/capture-reads.ts recording driver added in 10a7480a94 (first plan U5, D15); no proof expectation in it"
+  - ".claude/hooks/tests/context-loading-coverage.md one row added for the new arch-extract-competition-data skill, regenerated by scan-context-loading.ts in ad17346ebf (first plan U3); no existing row changed"

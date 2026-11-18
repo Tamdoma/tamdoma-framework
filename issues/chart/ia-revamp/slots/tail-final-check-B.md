@@ -1,0 +1,9 @@
+# Tail final check: B
+
+1. **Trust factors: agree.**
+
+2. **Support hub: defect.** The targeted IA step can add article and hub rows, but the shape does not say that the article itself must already exist or be created before the hub and footer are published. A tree row alone does not meet S14's “first article exists” condition. Source: `.claude/skills/arch-create-ia/subroutines/targeted/apply-change.md`, Domain Notes; `forks/signposts.md`, S14.
+
+3. **IA speed: defect.** A final heading grep alone does not establish that a model-driven reader does not use an output under another name. The proposed rule may drop the `content_hub_map` or another field without tracing its prose consumer. Audit the named reader and handoff before deleting each output; use grep to find candidates. Source: `.claude/skills/test-audit-technical-seo/subroutines/validation/content-cluster-validation.md`, Input, consumes a planned pillar/spoke map; `forks/signposts.md`, S15 drops steps whose outputs no reader uses.
+
+4. **Non-local location correction: defect.** The operator asked for the widest served area inferred from records; choosing the “main market country” for a multi-country business narrows that without defining how the main market is identified or how other served countries are represented. Escalate ambiguity instead of inventing a main market. Also the existing DataForSEO `locations` command reads the SERP locations list; a SERP canonical name is not proof the Google Ads keyword endpoint accepts the same target. Verify both location lists before relying on one value. Sources: `forks/page-selection.md`, last correction; `integrations/dataforseo/commands/locations.ts`, `locations`; [DataForSEO Keywords for Keywords](https://docs.dataforseo.com/v3/keywords_data/google_ads/keywords_for_keywords/live/), location fields.

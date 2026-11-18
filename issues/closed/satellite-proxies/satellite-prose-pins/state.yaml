@@ -1,0 +1,35 @@
+slug: satellite-prose-pins
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak66722650d17c03a9c4f7a8856fdb7e
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t222
+  B:
+    session: infra
+    address: t22g
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T17:57:59.006Z
+frozen: {}
+frozen_cited: []

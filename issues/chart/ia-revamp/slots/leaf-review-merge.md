@@ -1,0 +1,18 @@
+# Leaf review merge: A
+
+2026-11-15. Sources: leaf-review-B.md, leaf-review-C.md, leaf-review-D.md. Tags name the slots that raised each point. Applied to the handoff drafts.
+
+## Applied
+1. Records home (B1, C3, D-B1): in `info-gathering`, a user phase where no skill runs, the main session follows record steps in the three blueprints' info-gathering section and runs `admin-add-business-records/scripts/check-business-facts.ts`. Projects past `info-gathering` get the same files through `admin-add-business-records` after a `MISSING_BUSINESS_DATA` halt (`workflow/orchestrator/halt.md`), running the same check. (A,B,C,D)
+2. Market record (B3, D-B2, C5): new optional create-only `facts/market.yaml` `{read_place, business_model, ecommerce_model}` replaces `business/info.md` frontmatter, which the create-only lane cannot update. Several countries, or an unresolved model, halt for a missing `facts/market.yaml`. (A,B,C,D)
+3. `read_place` checked against both saved location lists (D-B3, B tail 4). (A,B,D)
+4. Buffalo fixture (C1, C2, D-X1): a repo fixture holding only Buffalo's public facts (the committed `business-info` recordings of its three offices, precedent `integrations/tests/fixtures/dataforseo/serp-live.json`, plus its record service names and office towns) and a hand-written confirmation input for Buffalo and Sanborn, which share phone 716-800-2847. Criterion 3 runs without that input. Operator can veto the copy (final report). (A,C,D)
+5. Categories as in the `business-info` response (B2). (A,B)
+6. Commands use the existing `--input <tasks.json> --out <dir> --max-cost <usd>` contract; `integrations/tests/dataforseo.test.ts` owned; criteria functional (B4, C4, D-C1). (A,B,C,D)
+7. Keyword seeds from record offerings per route (B5); e-commerce criterion (D-X3); towns from `locations/<office>/geo-areas.md` with a criterion (D-X4); outputs in the phase's `outputs.deliverable_dir` with fixed keys including a page-to-query map for the S21 report (B6); P35 reference replaced by the commands leaf's committed recording (D-K2). (A,B,D)
+8. Competition: P36 (2026-11-15) proves a forked skill's `agent:` reaches the hook as `agent_type` equal to the agent's `name`, in a session started after the agent file exists (B8, D-R1). `agent:` frontmatter has precedent (`agent: general-purpose` in design-variant-batch), so D-R2 is rejected. Hostname+pathname kept: the URL stays fetchable and query strings are mostly tracking, so B7 is rejected. The operator's single Chrome is the shared resource, reads run one at a time, and a CAPTCHA ends the attempt (B9, D-R5). A google.com grant is added (D-R3). Chrome connected is an operator prerequisite, observed 2026-11-15 (D-R4). Reads for Buffalo and both synthetic fixtures are committed outputs IA consumes (C8, D-R6). (A,B,C,D)
+9. IA: criterion 5 scoped (B10); criterion 6 functional with recorded transcripts excluded and owned scope widened (B11, C7, D-I1); criterion 9 functional (B11, D-I3); frontmatter `business-type` keeps values the old reader accepts until the wireframing leaf (D-I2); second town case hand-written (D-I4); criterion 8 keeps only the stop content (D-I5); `keyword-intent` re-record criterion (D-X6). (A,B,C,D)
+10. Spine: new `.claude/hooks/tests/ia-spine.test.ts`, following the existing `*-spine.test.ts` files. Stages records, phrases, reads, IA tree and plan. Each leaf adds its stage (B12). (A,B)
+
+## Run count (D-X2, C6)
+Needed: keyword 3, competition 4, IA 5 = 12. N11 approved 10. Allocation inside the 10: keyword 3, competition 4, IA 3. IA's `test-audit-deliverable` run and `keyword-intent` re-record (2 runs) wait on late row N11b. Competition has no retry run: a CAPTCHA-ended attempt waits for the operator.

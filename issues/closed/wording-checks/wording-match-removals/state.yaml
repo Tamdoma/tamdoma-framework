@@ -1,0 +1,49 @@
+slug: wording-match-removals
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak80a1f9e0011bbbe0a65fcbfb4d95e1
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t238
+  B:
+    session: infra
+    address: t23c
+prompted:
+  B:
+    turn: 5
+    address: t23c
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T22:02:27.733Z
+broadcast:
+  kind: issue
+  name: wording-checks
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/wording-checks
+  pushed: ec13eefd1071347367e9db1b876a97b7ce31874e
+  sources: []
+frozen:
+  .claude/hooks/tests/validate-body-blocks.test.ts: 0754178a6ee42ed2a0d8f820f422438dbe678a13
+  .claude/hooks/tests/variant-count-proofs.test.ts: 328420b00f15eeeedc510f4ec736b114624387a0
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/validation/INDEX.md: 8246a2eb41a2ef65a1a79d26118a347bc31b7fe2
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/validation/source-citation-check/06-unsupported-target-range/INDEX.md: dc6ed51bfef1f24b2d590e574cd1d2708f028287
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/validation/source-citation-check/06-unsupported-target-range/expected.json: 366249d167454d2ad3ebfaa6e9ab5e6e95eb1b78
+frozen_cited: []

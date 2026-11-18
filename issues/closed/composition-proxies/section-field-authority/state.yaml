@@ -1,0 +1,64 @@
+slug: section-field-authority
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by:
+  - extraction-coverage-evidence
+sources:
+  - "Tamdoma/tamdoma-framework#643"
+  - "Tamdoma/tamdoma-framework#644"
+  - "Tamdoma/tamdoma-framework#645"
+  - "Tamdoma/tamdoma-framework#658"
+  - "Tamdoma/tamdoma-framework#659"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak705059b0f017ddd1b118f02bbcdc18
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t22t
+  B:
+    session: infra
+    address: t22v
+prompted:
+  B:
+    turn: 1
+    address: t22v
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T18:36:16.693Z
+broadcast:
+  kind: issue
+  name: composition-proxies
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/composition-proxies
+  pushed: 10f779e460dbc9a04eb805a68627de8c2f8f88d1
+  sources:
+    - "Tamdoma/tamdoma-framework#643"
+    - "Tamdoma/tamdoma-framework#644"
+    - "Tamdoma/tamdoma-framework#645"
+    - "Tamdoma/tamdoma-framework#658"
+    - "Tamdoma/tamdoma-framework#659"
+frozen:
+  .claude/skills/dev-build-astro/scripts/verify-section-required-fields-fixtures.js: 7b83dcf671be11650307b8e3f567c9a47ccaf6b3
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-outside-malformed-empty/fixture.json: ab78d739cb50c63c7efb0a29833c4cb189e864c2
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-outside-undeclared-empty/fixture.json: 654c49a68373e913b9f57db6036460542d2ca4db
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-shown-props-authority-missing/fixture.json: 5d2cad462b1dcf2e0b41ce6604da859ea59205ad
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-alias-fallback/fixture.json: e8894914d09a0d1cf84623c71ddde51aec926235
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-hero-eyebrow-prefix/fixture.json: 0564532749c0ed7c32f564aead440ca67d1c93be
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-outside-empty-list/fixture.json: 903ccaf88f84641813b8101a9776c99319d89f92
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-outside-ref-empty/fixture.json: e60e9f22374ff0faa8495f3ff2a15c2cc6162db8
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-shown-props-authority/fixture.json: 04fe253b22911c5aa65bd93d10825903aff306ef
+frozen_cited: []

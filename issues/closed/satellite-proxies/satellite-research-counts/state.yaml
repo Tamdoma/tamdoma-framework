@@ -1,0 +1,39 @@
+slug: satellite-research-counts
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: akce6b5a96684e4b391f1c02d40121e5
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t236
+  B:
+    session: infra
+    address: t23d
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T22:41:34.024Z
+frozen:
+  .claude/skills/_shared/scripts/pool-smell.test.ts: 79b13fe3a1a9018caa3b86953d74a37fd761855e
+  .claude/skills/arch-discover-providers/test/build-pools.test.ts: 01012cd9a11a76e210b56f26cee9fda3c8d9fc64
+  .claude/skills/arch-discover-providers/test/build-providers.test.ts: f78c24e85fa96041a5801f24278a6f9f3c612f6f
+  .claude/workspaces/seo/satellite-network/test/page-records.test.ts: 2d6c777565b2fcc7088a77e0af7e8807ae6629a4
+frozen_cited: []

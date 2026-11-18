@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"arch-extract-competition-data\" and args \"/.spec/workspaces/website/orchestrator/handoffs/competition-research.json\". Then stop.",
+    "--chrome",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "53d41a89-3d18-4e31-8d5c-7caa0972d009",
+  "dispatches": [
+    {
+      "session_id": "53d41a89-3d18-4e31-8d5c-7caa0972d009",
+      "skill": "arch-extract-competition-data",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/competition-research.json",
+      "tool_use_id": "toolu_01Ws6CFQ584TxisVHbEDY5vX",
+      "agent_id": "aa9ad8bf446f4a9c5",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-11-16T08:29:54.319Z",
+      "stopped_at": "2026-11-16T08:43:09.395Z"
+    }
+  ]
+}

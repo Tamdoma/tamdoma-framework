@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun run test:nav-closure"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: def6a2465a
+    date: '2026-11-18'
+    result: "exit 0"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/built-output-gates/forks/gate-evidence.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun run test:href-gate"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: def6a2465a
+    date: '2026-11-18'
+    result: "exit 0"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/built-output-gates/forks/gate-evidence.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/skills/test-audit-technical-seo/test/sitemap-membership.test.ts ./.claude/skills/test-audit-technical-seo/test/ingest-recording.test.ts ./.claude/hooks/tests/internal-gate-function.test.ts ./.claude/hooks/tests/schema-spine.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: def6a2465a
+    date: '2026-11-18'
+    result: "75 pass 0 fail across the four files"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/built-output-gates/forks/gate-evidence.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun run test:mpa-navigation"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: def6a2465a
+    date: '2026-11-18'
+    result: "gate line nav-closure=pass; suite exits 1 on pre-existing Check 26 SITEMAP_FINALIZER_STALE"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/built-output-gates/forks/gate-evidence.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/skills/dev-build-emdash/test/route-fidelity.test.ts ./.claude/skills/dev-build-emdash/test/spine.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: def6a2465a
+    date: '2026-11-18'
+    result: "5 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite's state at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/built-output-gates/forks/gate-evidence.md

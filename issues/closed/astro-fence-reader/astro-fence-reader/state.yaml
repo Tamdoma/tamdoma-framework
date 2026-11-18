@@ -1,0 +1,60 @@
+slug: astro-fence-reader
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#654"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb0664ada450810cb4f444a671abaae
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t24t
+  B:
+    session: infra
+    address: t259
+prompted:
+  B:
+    turn: 1
+    address: t259
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T08:10:11.426Z
+broadcast:
+  kind: issue
+  name: astro-fence-reader
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/astro-fence-reader
+  pushed: c80cc28166353a43d0b7027b8f3e78bbcb2e8bad
+  sources:
+    - "Tamdoma/tamdoma-framework#654"
+frozen:
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fence-eof/project/.build-published.json: 3c155917ddc6d222269917179a2a55ad2750ce23
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fence-eof/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fence-eof/project/dist/.build-origin.json: 3c155917ddc6d222269917179a2a55ad2750ce23
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fence-eof/project/dist/index.html: 64860db7a8d14b6f733121a082427ea0158108f0
+  ".claude/skills/dev-build-astro/scripts/fixtures/href-gate/fence-eof/project/src/pages/locations/[slug].astro": 17e402a98c05769bd780b8dacca1d3aed8c6c40d
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fence-string/project/.build-published.json: b4a2b50f1d242f0ea069a0696a212976b954baac
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fence-string/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fence-string/project/dist/.build-origin.json: b4a2b50f1d242f0ea069a0696a212976b954baac
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fence-string/project/dist/index.html: 3dc613c9ebfd855fd9cc0034ac1a6ceb3387e9de
+  ".claude/skills/dev-build-astro/scripts/fixtures/href-gate/fence-string/project/src/pages/locations/[slug].astro": 8a0bd6f5c6676eb4952d6f5b05033e0fbacd2fac
+  .claude/skills/dev-build-astro/scripts/verify-href-gate.js: 05b5097bd3241d81ac251d365e7d6b13b79202ee
+  .claude/skills/dev-build-astro/test/composition-page-map.test.ts: 8705bb2193dd5ebf62b879812d68e31fc43cae12
+  .claude/skills/dev-build-astro/test/scan-helpers-frontmatter.test.js: fb1589703efc47a25a89463b51d9ad7fd4789428
+  package.json: df2ff295156a6f70c1a85591fa21ba4e041a6f3a
+frozen_cited: []

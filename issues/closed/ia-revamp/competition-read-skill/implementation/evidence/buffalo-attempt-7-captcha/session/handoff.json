@@ -1,0 +1,18 @@
+{
+  "$schema": "handoff-v1",
+  "id": "5907d14a-47ca-4126-8029-e725f8a11926",
+  "mode": "blueprint",
+  "skill": "arch-extract-competition-data",
+  "inputs": {
+    "workspace": "website",
+    "phrases_path": "/.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/competition/",
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-extract-competition-data/2026-11-16-buffalo-competition-research.md"
+  },
+  "blueprint": "local-business-website",
+  "phase": "competition-research",
+  "objective": "Read Google result pages 1 and 2 for every page head term of this local business website in phrases_path, in the operator's Chrome. Write reads-plan.yaml, reads/ and report.yaml under deliverable_dir and the execution log at log_path.",
+  "route": "default"
+}

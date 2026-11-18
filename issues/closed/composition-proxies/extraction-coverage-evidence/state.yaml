@@ -1,0 +1,107 @@
+slug: extraction-coverage-evidence
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#643"
+  - "Tamdoma/tamdoma-framework#644"
+  - "Tamdoma/tamdoma-framework#645"
+  - "Tamdoma/tamdoma-framework#658"
+  - "Tamdoma/tamdoma-framework#659"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akc4ccf0a4fae975d3b8cedc0d11fd40
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t220
+  B:
+    session: infra
+    address: t22k
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T18:01:43.802Z
+frozen:
+  .claude/hooks/tests/composition-spine.test.ts: 0cdcdfa791272e13bd6a678978e49fae3b9535d9
+  .claude/hooks/tests/extracted-entries-regressions.test.ts: 278b6d95d8246ca82d6a9970250fa2e48bd522c2
+  .claude/hooks/tests/joint-step-order.test.ts: 1e7c366395d70af4691474e4af008c29e22308a4
+  .claude/hooks/tests/landing-label-coverage.test.ts: 998086d4322f28afef4035a5ece6bd9cac1b27b1
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/action-literal-link/case.json: 0b466de76e2876487f59417acedbffda661b2f29
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/action-literal-link/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/action-literal-link/composition.json: 1408e2d76b773e6a454208bf768dbe1d5d9195cf
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/action-literal-link/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/action-literal-nonlink/case.json: aeb503b8b92564e4ee7864647cd5c74ff6264a2a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/action-literal-nonlink/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/action-literal-nonlink/composition.json: 7b156a89f608dfc31e929bda1e11ba0ecf360e4c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/action-literal-nonlink/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unknown-provider/case.json: 3d7160aac7290910449248b6ff5d40d5a2d58975
+  .claude/skills/design-create-compositions/test/verify-action-check-fixtures.js: f23f3f2b8a95ce07cd77b61288a4d17bce20fd94
+  .claude/skills/dev-build-astro/scripts/verify-check-extracted-entries-fixtures.ts: fc1134d801c9ee23557ef8e80314f1ff83b16e17
+  .claude/skills/dev-build-astro/test/check-extracted-entries/165-anchor-comment/fixture.json: d05ecdb411a7b234fd866442fcffc633c4dcbb35
+  .claude/skills/dev-build-astro/test/check-extracted-entries/165-h1-subheadline/fixture.json: e13bdc2d50c5130d87d3e11582bdbdad4a0f4f0c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/165-h2-kept/fixture.json: ba36cab728bb70a9a4499c161ac5ee54d6531212
+  .claude/skills/dev-build-astro/test/check-extracted-entries/165-hero-role/fixture.json: c492c121230a6abe7c637537c966b737b3741647
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-action-link/component-map.json: face09a895955fd69789c18991cc0ca344404f7f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-action-link/components/comp-section-form.astro: 183fd7a48c7a1bc4c909d72b3fa8f91dd030f0e6
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-action-link/composition.json: 6a9bc664b438e406ddb9850f8cef7f63494dd663
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-action-link/data/page.json: 058f0468613a241eef3f75a79989c59a583402b2
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-action-link/fixture.json: aedc51bbb851cd3f89f1fa2212d2f9dcd94125fa
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-action-link/ia.md: 13e45cf63818e485e1ed0ed510e64c08217ed3fc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-action-link/log.md: d664d9085558d670c614341529d9e2854bd92a2e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-action-link/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-action-link/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-action-link/writer/plumbing.md: 5eb4ceddea614074041b79eda3142fcfe0fae527
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown/fixture.json: c1929659814d2b37fadbeb30eab7df609c711dcc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-crossed-caption/fixture.json: 2fe765129b0cc60e30288e86bb21aef12a8f1a5e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-dropped-block/fixture.json: 54534429b4abd1ae5dba82e212aa564d86e67104
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/fixture.json: 1de198ad57a87a29f76b01ff363043c126ac1d19
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/fixture.json: 9f714b854f47767ef878389567f0365dbbda1f60
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/fixture.json: 6e0a8f8bd82070dfc7cf95a8f09bdaf03d466d05
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-lost-link-target/fixture.json: 0fd0553e77032128f1365706b71784540d6bd0f1
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-n1-missing/fixture.json: 559667f809b077573d3695bff2073692d32e23e6
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/fixture.json: ae4a1b850aaea06034dc039b60d44237035e8258
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-action-literal/component-map.json: face09a895955fd69789c18991cc0ca344404f7f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-action-literal/components/comp-section-form.astro: 183fd7a48c7a1bc4c909d72b3fa8f91dd030f0e6
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-action-literal/composition.json: 6a9bc664b438e406ddb9850f8cef7f63494dd663
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-action-literal/data/page.json: 3222608702c0e00aa57476315c052154e0743060
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-action-literal/fixture.json: d0058aec517edb60f00ae742d73964c7512b781e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-action-literal/ia.md: 13e45cf63818e485e1ed0ed510e64c08217ed3fc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-action-literal/log.md: d664d9085558d670c614341529d9e2854bd92a2e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-action-literal/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-action-literal/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-action-literal/writer/plumbing.md: 5eb4ceddea614074041b79eda3142fcfe0fae527
+frozen_cited:
+  - .claude/hooks/tests/composition-spine.test.ts brief criterion 1/3/4 + V11 P18; new fail-first cases and suffix-arm flips
+  - .claude/hooks/tests/extracted-entries-regressions.test.ts brief criterion 2; unbound-unit demotes to EVIDENCE
+  - ".claude/hooks/tests/joint-step-order.test.ts brief criterion 2/3; EVIDENCE needle added, broken-relation kept"
+  - .claude/hooks/tests/landing-label-coverage.test.ts brief criterion 2; detections become EVIDENCE + exit 0
+  - .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unknown-provider/case.json design D1; non-marker literal is UNVERIFIED-only
+  - .claude/skills/design-create-compositions/test/verify-action-check-fixtures.js design D2; expectEvidence support
+  - .claude/skills/dev-build-astro/test/check-extracted-entries/165-anchor-comment/fixture.json brief criterion 2; unbound-unit is evidence
+  - .claude/skills/dev-build-astro/test/check-extracted-entries/165-h1-subheadline/fixture.json brief criterion 2; unbound-unit is evidence
+  - .claude/skills/dev-build-astro/test/check-extracted-entries/165-h2-kept/fixture.json brief criterion 2; unbound-unit is evidence
+  - .claude/skills/dev-build-astro/test/check-extracted-entries/165-hero-role/fixture.json brief criterion 2; unbound-unit is evidence
+  - ".claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown/fixture.json brief criterion 2; unbound line demotes, blank-shown kept"
+  - .claude/skills/dev-build-astro/test/check-extracted-entries/fail-crossed-caption/fixture.json V11 P18; caption pairing arm removed
+  - .claude/skills/dev-build-astro/test/check-extracted-entries/fail-dropped-block/fixture.json brief criterion 2; unbound-unit is evidence
+  - .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-symbol/fixture.json brief criterion 2; unbound-unit is evidence
+  - .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph-words/fixture.json brief criterion 2; unbound-unit is evidence
+  - .claude/skills/dev-build-astro/test/check-extracted-entries/fail-link-paragraph/fixture.json brief criterion 2; unbound-unit is evidence
+  - ".claude/skills/dev-build-astro/test/check-extracted-entries/fail-lost-link-target/fixture.json brief criterion 2; unbound line demotes, blank-shown kept"
+  - .claude/skills/dev-build-astro/test/check-extracted-entries/fail-n1-missing/fixture.json brief criterion 2; unbound-unit is evidence
+  - .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/fixture.json brief criterion 2; unbound-unit is evidence

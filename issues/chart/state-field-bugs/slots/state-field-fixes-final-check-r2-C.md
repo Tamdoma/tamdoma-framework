@@ -1,0 +1,11 @@
+# Final-shape check (Slot C): state-field-fixes, round 2
+
+Two conflicts in Q2 (`finalize-single-writer`) `[r2]` lines:
+
+1. **Q2 `[r2, C]` ("They come from the dispatched `work.items[]` entry") conflicts with `.claude/hooks/tests/unit-path-authority.test.ts`:**
+   In `unit-path-authority.test.ts`, test `T4` poisons `work.items[0].path` and `work.items[0].spec_path` with `'no/such/decoy-output.json'` / `'no/such/decoy-spec.yaml'` and asserts `record.artifact_revision` contains no `'no/such/'` key; test `unitPathOf carries no absoluteness heuristic and no item overlay` also asserts `unitPathOf` in `.claude/skills/_shared/scripts/unit-outcomes.ts` never references `item` and `unit-outcomes.ts` never merges `item` over `manifestUnit` (#429/#439 single-authority rule). Reading `path` and `evidence_path` from `work.items[]` breaks both tests.
+   *Fix*: Keep the manifest file as sole authority by having `manifestUnitIndex` in `unit-outcomes.ts` index `manifest.units ?? manifest.repairs`—on repair handoffs, `inputs.manifest_path` is `repairs.json`, whose `repairs[]` entries (`mapFindings` in `.claude/skills/_shared/scripts/gate-repairs.ts` and findings in `verify-network.ts`) already carry authoritative `unit_id`, `unit_type`, `kind`, `path`, `spec_path`, and `evidence_path`.
+
+2. **Q2 `[r2, E]` ("re-enter content-writing and re-dispatch them with `batch-lane.ts rewrite`; the leaf's test runs that route on the fixture to green") conflicts with `satellite-network-v2.md` `entry_phases`:**
+   Frontmatter `entry_phases` in `.claude/workspaces/seo/blueprints/satellite-network-v2.md` lists `[network-plan, content-review, network-photo-gate, network-homepage-design, network-build, review-prep]`—`content-writing` is absent. Running `enter-blueprint.ts satellite-network-v2 --bind network_id=<id> --at content-writing` hits `resolveBlueprintEntryIndex` in `.claude/hooks/infrastructure/phase-actor.ts` (`status: 'undeclared'`) and fails `ENTRY_PHASE_NOT_DECLARED`.
+   *Fix*: Have `finalize-single-writer` also add `content-writing` to `entry_phases` in `.claude/workspaces/seo/blueprints/satellite-network-v2.md` (`validateEntryPhases` in `.claude/workflow/scripts/test-satellite-network-blueprint.ts` permits any phase declared in frontmatter).

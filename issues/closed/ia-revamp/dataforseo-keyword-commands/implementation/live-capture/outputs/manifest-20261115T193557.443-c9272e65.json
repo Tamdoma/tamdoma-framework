@@ -1,0 +1,39 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-15T19:35:57.443Z",
+  "totals": {
+    "spent": 0.09,
+    "highest_single_cost": 0.09,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "bed bug exterminator",
+          "mouse exterminator",
+          "pest control"
+        ],
+        "location_code": 1022764,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/keywords_for_keywords/live",
+      "fingerprint": "af94937de7f7f55c",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-15T19:36:04.452Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "keyword-ideas-af94937de7f7f55c.json",
+      "time": "2026-11-15T19:36:04.455Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

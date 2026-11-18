@@ -1,0 +1,85 @@
+id: buffalo-new-york-united-states--tick-exterminator
+query: tick exterminator
+place: Buffalo,New York,United States
+uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Buffalo, New York
+status: ok
+read_at: '2026-11-16T08:41:41.850Z'
+pages:
+  - city/buffalo/ticks
+  - service/ticks
+results:
+  - position: 1
+    page: 1
+    host: mosquitojoe.com
+    path: /locations/buffalo/tick-control/
+  - position: 2
+    page: 1
+    host: terminix.com
+    path: /exterminators/ny/buffalo-mosquito-tick-control/
+  - position: 3
+    page: 1
+    host: moshield.com
+    path: /buffalo-ny/
+  - position: 4
+    page: 1
+    host: yelp.com
+    path: /search
+  - position: 5
+    page: 1
+    host: mosquitosquad.com
+    path: /buffalo/
+  - position: 6
+    page: 1
+    host: lawndoctor.com
+    path: /central-south-erie-county-ny/tick-control/
+  - position: 7
+    page: 1
+    host: buffalopestcontrolco.com
+    path: /flea-control/
+  - position: 8
+    page: 1
+    host: orkin.com
+    path: /locations/new-york-ny/buffalo-pest-control
+  - position: 9
+    page: 1
+    host: ecoservepest.com
+    path: /services/tick-and-mosquito-control
+  - position: 10
+    page: 2
+    host: mosquitohunters.com
+    path: /buffalo-ny/services/tick-flea-control/
+  - position: 11
+    page: 2
+    host: pestcontrol-buffalony.com
+    path: /index.cfm
+  - position: 12
+    page: 2
+    host: fox-pest.com
+    path: /locations/new-york/buffalo/
+  - position: 13
+    page: 2
+    host: moshield.com
+    path: /buffalo-ny/tick-control/
+  - position: 14
+    page: 2
+    host: buffalopestpros.com
+    path: /tick-control/
+  - position: 15
+    page: 2
+    host: orkin.com
+    path: /pests/ticks
+  - position: 16
+    page: 2
+    host: trugreen.com
+    path: /products-and-services/flea-tick-outdoor-nuisance-pest-control
+  - position: 17
+    page: 2
+    host: jcehrlich.com
+    path: /about/our-brands/buffalo-exterminating
+  - position: 18
+    page: 2
+    host: terminix.com
+    path: /tick-control/

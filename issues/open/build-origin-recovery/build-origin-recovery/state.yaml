@@ -1,0 +1,37 @@
+slug: build-origin-recovery
+phase: merge
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak96a8d6e0f4f0f14e663cfee5049f32
+worktree: /home/ivan/.akrogon/worktrees/framework/build-origin-recovery
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t25s
+  B:
+    session: infra
+    address: t26p
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T10:03:37.806Z
+frozen:
+  .claude/hooks/tests/verification-gates.test.ts: a58ebbcac1195bde4ac6bdad2ac4f3c2c63cc86e
+frozen_cited: []

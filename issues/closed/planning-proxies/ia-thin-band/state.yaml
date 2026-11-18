@@ -1,0 +1,36 @@
+slug: ia-thin-band
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak098379c730c24035acd72b18e57db5
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t237
+  B:
+    session: infra
+    address: t23b
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T22:05:01.911Z
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 6c9651bdff2e779fa9d49e550554828399ad0055
+frozen_cited: []

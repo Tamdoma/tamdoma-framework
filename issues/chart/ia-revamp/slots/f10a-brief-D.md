@@ -1,0 +1,2 @@
+# F10 amendment check (slot D)
+Read issues/chart/ia-revamp/forks/read-scope.md "Operator round 7" and "F10 amended". The operator's words are final. Check only that F10a-F10d apply them and name every contract line (issues/open/ia-revamp/{keyword-intent-geo,ia-skill-revamp,competition-read-skill}, issues/open/serp-wireframing/*) that must change, file:line. Max 12 lines. Write issues/chart/ia-revamp/slots/f10a-D.md, then: hc send t1xr "done D: f10a-D.md"

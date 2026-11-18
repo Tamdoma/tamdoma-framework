@@ -1,0 +1,41 @@
+slug: main-session-writes
+phase: merge
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#661"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akfb02bf915a26fb95eb57e5dc734b0f
+worktree: /home/ivan/.akrogon/worktrees/framework/main-session-writes
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t25x
+  B:
+    session: infra
+    address: t262
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T09:33:57.916Z
+frozen:
+  .claude/hooks/tests/blueprint-checkpoint-cadence.test.ts: 7bf5318ba4e683fcf2eb5b0b046f103d0ed80250
+  .claude/hooks/tests/declared-output-window.test.ts: 93c4116c87e9507acdf2fd2a7d823b4153925f65
+  .claude/hooks/tests/validate-orchestrator-work.test.ts: 705279f9e3571b7edc6fb9829161ffb532124290
+  .claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts: d6818f7403b7113429479bc116d2c4fe9111a837
+frozen_cited: []

@@ -1,0 +1,37 @@
+slug: serp-wireframe-e2e
+phase: merged
+created: 2026-11-15
+repo: framework
+blocked-by:
+  - wireframe-readers-move
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak19e5b7a0712f331f70a23c151b62cc
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t234
+  B:
+    session: infra
+    address: t235
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T20:24:15.612Z
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 1c317234baab25866393cb64c7e072252ad9f3ad
+frozen_cited: []

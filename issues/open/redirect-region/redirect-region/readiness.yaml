@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun run test:redirect-continuity:fixtures"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: c80cc28166
+    date: '2026-11-18'
+    result: "exit 0; 62 passed, 0 failed"
+    cleanup: none, read-only run
+    limits: "proves the suite's state at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/installed-site-recovery/forks/recovery-shape.md

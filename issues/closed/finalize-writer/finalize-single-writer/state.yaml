@@ -1,0 +1,48 @@
+slug: finalize-single-writer
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#634"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akd0748afb5ef253f08383fe9da42dd0
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t24b
+  B:
+    session: infra
+    address: t24h
+prompted:
+  B:
+    turn: 3
+    address: t24h
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T23:59:07.014Z
+broadcast:
+  kind: issue
+  name: finalize-writer
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/finalize-writer
+  pushed: 4b73c2f02e387ac2b7421a5ecf24d8cf45ffcfcb
+  sources:
+    - "Tamdoma/tamdoma-framework#634"
+frozen:
+  .claude/skills/write-satellite-content/test/finalize-network.test.ts: 3db344bbaa6cbe9e2398d23d00b260eeeaa865bd
+  .claude/workspaces/seo/satellite-network/test/v2-entry-phases.test.ts: 0a7f7c09caab2353e391ff038999236db2a84a92
+frozen_cited: []

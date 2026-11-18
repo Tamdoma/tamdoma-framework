@@ -1,0 +1,57 @@
+inputs:
+- kind: env
+  name: DATAFORSEO_LOGIN
+  holder: framework
+  purpose: DataForSEO API credential for keyword research runs
+  consumers:
+  - provider-marking
+  steps: Operator adds DATAFORSEO_LOGIN to the framework repo .env (supplied 2026-11-14, signposts N1).
+  source: DataForSEO dashboard, API Access
+  done: doctor shows the name present; free GET /v3/appendix/user_data returns status 20000
+- kind: env
+  name: DATAFORSEO_PASSWORD
+  holder: framework
+  purpose: DataForSEO API credential for keyword research runs
+  consumers:
+  - provider-marking
+  steps: Operator adds DATAFORSEO_PASSWORD to the framework repo .env (supplied 2026-11-14, signposts N1).
+  source: DataForSEO dashboard, API Access
+  done: doctor shows the name present; free GET /v3/appendix/user_data returns status 20000
+produces: []
+grants:
+- approved:
+    by: operator
+    date: '2026-11-16'
+    answer: 'typed in chart door t1xr 2026-11-16: "yes" (to: up to 3 recorded keyword runs and a $1.00 DataForSEO ceiling; issues/chart/ia-revamp/approvals/provider-marking.md)'
+  principal: lifecycle implementer seat in the framework repo
+  account: operator DataForSEO account
+  credential:
+    name: DATAFORSEO_LOGIN, DATAFORSEO_PASSWORD
+    holder: framework
+  targets:
+  - api.dataforseo.com
+  fixtures: []
+  operations:
+  - keyword-ideas, search-volume and locations via integrations/dataforseo
+  effects: billing only; read-only API calls, no account changes
+  bounds: at most $1.00 total DataForSEO spend for this leaf, expected $0 because the saved Buffalo answers are seeded before the run (provider-marking PM6); every request that reaches a paid endpoint counts whatever its outcome
+  stop_line: no account, limit or billing setting changes; no endpoint outside the listed operations
+- approved:
+    by: operator
+    date: '2026-11-16'
+    answer: 'typed in chart door t1xr 2026-11-16: "yes" (to: up to 3 recorded keyword runs and a $1.00 DataForSEO ceiling; issues/chart/ia-revamp/approvals/provider-marking.md)'
+  principal: lifecycle implementer seat in the framework repo
+  account: operator Claude subscription used by the seat harness
+  credential:
+    name: none (harness login)
+    holder: framework
+  targets:
+  - claude-opus-5-5 arch-research-keywords runs on the Buffalo fixture
+  fixtures: []
+  operations:
+  - recorded skill test run
+  effects: model usage cost only (about $0.86 per run, phrases/buffalo/meta.json)
+  bounds: at most 3 recorded skill test runs, counting every invocation of the leaf's skill that reaches a paid model session, whatever its outcome (provider-marking PM6)
+  stop_line: no run against a client project other than the Buffalo fixture; no national or e-commerce re-record; no run outside the leaf done-criteria
+retained: []
+proofs: []

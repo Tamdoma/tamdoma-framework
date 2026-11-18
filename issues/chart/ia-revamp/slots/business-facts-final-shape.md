@@ -1,0 +1,12 @@
+# Business facts: proposed final shape, 2026-11-15
+
+From the operator's business-facts round and follow-up round. The verbatim operator replies are at the end of `/home/ivan/Work/infra/tamdoma/framework/issues/chart/ia-revamp/forks/business-facts.md`. Corrections are marked [C1] to [C5].
+
+1. Source (1a): the existing `business-info` command proposes and the operator confirms against the GBP dashboard. The first read uses "<brand> <city>" with that office's location, later reads use `place_id:<id>`, one batch per client. The identity guard checks every identifier the listing has (website path, phone, address) against the record and stops for operator confirmation when they do not single out the office. A null stays unconfirmed until the operator checks. The read is a main-session step in `info-gathering` and needs both DataForSEO names in the project `.env` (`doctor` first).
+2. [C1] At confirmation, the main session warns about any category that looks like nonsense for this business. This is agent judgment with no word list. The operator and the client decide, the client fixes the profile, and the office is re-read.
+3. Storage (2a): two standalone YAML files in the business folder, `facts/gbp-profiles.yaml` (per office: place id, primary, secondaries) and a services file. Retrofits like Buffalo get them as new files through the create-only record lane.
+4. [C2] The services file holds only the operator's exceptions ("always a page", "never a page") and is empty by default. Its final content waits on the page-selection fork.
+5. [C3] The old Q3 option (operator marks every service before IA, IA halts on unmarked ones) is withdrawn. Which services get pages moves to the page-selection fork (search volume plus SERP overlap).
+6. Empty or junk (4a): the saved list mirrors the profile, and zero secondaries means zero category sections.
+7. [C4] Correction to page-plan Taken 3a: the lock is a topic, not a fixed label. Each secondary category's topic must appear on its GBP landing page. Heading wording, placement and the S1 drop are the wireframing agent's judgment from the top-10 SERP classification ("inserted organically and not forced"). The up-link still targets that section, and the existing fragment check proves the anchor resolves.
+8. [C5] S1 stands unchanged: a category section drops only when the SERP shows the topic punished, and that judgment belongs to the agent.

@@ -1,0 +1,128 @@
+slug: page-map-data-pairing
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#651"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd7175865e571596843ff818de61730
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t24x
+  B:
+    session: infra
+    address: t25c
+prompted:
+  B:
+    turn: 1
+    address: t25c
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T08:17:10.778Z
+broadcast:
+  kind: issue
+  name: page-map-data-pairing
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/page-map-data-pairing
+  pushed: 5dd899868d339802c8699d38607e74ff25155d41
+  sources:
+    - "Tamdoma/tamdoma-framework#651"
+frozen:
+  .claude/hooks/tests/analytics-sink-skip.test.ts: null
+  .claude/hooks/tests/approved-render-coverage.test.ts: 3d15e8464b581620f7eea487076affed0b1d34f7
+  .claude/hooks/tests/page-map-data-pairing.test.ts: a4e382bb2bfac79c1a61c77524640a09fc17d32a
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/composition-maps/templates/home.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/expected.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/.page-bindings.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/dist/index.html: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/src/data/analytics.public.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/src/data/pages/analytics.public.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/src/data/pages/home.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/composition-maps/templates/home.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/expected.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/.page-bindings.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/dist/index.html: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/src/data/a-unmapped.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/src/data/analytics.public.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/src/data/pages/home.json: null
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-missing-file/composition-maps/templates/home.json: fcad023919c7a4d94edd8c8047432af9c78422ba
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-missing-file/expected.json: c508f49c810252655181792009885ef6327e8e0f
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-missing-file/project/.page-bindings.json: 18a203c2ef7fda16219ebfa26a45049762a5290d
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-missing-file/project/dist/index.html: 39f63c47efb1832363dea6881db6db9530d9fbaa
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-missing-file/project/src/data/pages/home.json: a05c6f3c9b9ba4d6ffe8de7b94abc6783f56ffc0
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/composition-maps/templates/family.json: 811fcd53e4061d2169e0174ffba4b45a3cb1408f
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/expected.json: c508f49c810252655181792009885ef6327e8e0f
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/project/.page-bindings.json: eac6e3687ad642bc6cf6ddedd07fc3363d2b2c69
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/project/dist/index.html: 39f63c47efb1832363dea6881db6db9530d9fbaa
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/project/src/data/pages/ghost.json: aa46dd14549dae2df8a9cab1e4d32692d257ec81
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/project/src/data/pages/home.json: a05c6f3c9b9ba4d6ffe8de7b94abc6783f56ffc0
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-analytics-sink-skipped/expected.json: aa68fcd56c95c23ef2d569d187dafab88680b24b
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/composition-maps/templates/family.json: 7ae689299bfe759c88d191d55c564b2fa3b7dc95
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/expected.json: 3da30c7ea7c5bf29fcd3ae5c86dc41e230b55eb7
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/.page-bindings.json: 50c654ed7972fd4fdba36eda93ead7cc6e786fbd
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/dist/about/index.html: deee9a441ee1ec446d5a86cf3876d6408a3e63af
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/dist/index.html: ea055b7c1d02e5fce0c27f972d8452c4c816392b
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/_approved/analytics.public.json: b5c0bb8f0dd3b93d22b96f69dfa4e1080c657da5
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/_approved/pages/about.json: 618fc6e8101d01cefdd2080ba5152c3f45e073ad
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/_approved/pages/home.json: cdad6fdaa4e83b0e7d3ab0e3a05a54f7f209d9f9
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/_approved/ui/menu.json: 2feb21015d1cf419bfcead749b36612d224fac02
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/pages/about.json: 618fc6e8101d01cefdd2080ba5152c3f45e073ad
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/pages/home.json: cdad6fdaa4e83b0e7d3ab0e3a05a54f7f209d9f9
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/expected.json: 4ee3908d994b4ca02bff38106ade70800cdf7081
+frozen_cited:
+  - ".claude/hooks/tests/analytics-sink-skip.test.ts deleted; sink skip, unmapped-file halt and same-name cases obsolete under map-driven pairing, replaced by page-map-data-pairing.test.ts"
+  - .claude/hooks/tests/approved-render-coverage.test.ts adds the plain-spelling _approved resolution case; no existing expectation changed
+  - ".claude/hooks/tests/page-map-data-pairing.test.ts new file: mapped-missing halt, no-built-page halt, _approved resolution both spellings, no-fallback halt, spelling ambiguity, null and .ts skips, unmapped never read"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/composition-maps/templates/home.json deleted with its fixture; asserted a same-name file demands a map claim, moot under map-driven pairing"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/expected.json deleted with its fixture; asserted a same-name file demands a map claim, moot under map-driven pairing"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/.page-bindings.json deleted with its fixture; asserted a same-name file demands a map claim, moot under map-driven pairing"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/dist/index.html deleted with its fixture; asserted a same-name file demands a map claim, moot under map-driven pairing"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/src/data/analytics.public.json deleted with its fixture; asserted a same-name file demands a map claim, moot under map-driven pairing"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/src/data/pages/analytics.public.json deleted with its fixture; asserted a same-name file demands a map claim, moot under map-driven pairing"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-nested-same-name/project/src/data/pages/home.json deleted with its fixture; asserted a same-name file demands a map claim, moot under map-driven pairing"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/composition-maps/templates/home.json deleted with its fixture; asserted an unmapped file halts, the #651 bug this leaf removes"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/expected.json deleted with its fixture; asserted an unmapped file halts, the #651 bug this leaf removes"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/.page-bindings.json deleted with its fixture; asserted an unmapped file halts, the #651 bug this leaf removes"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/dist/index.html deleted with its fixture; asserted an unmapped file halts, the #651 bug this leaf removes"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/src/data/a-unmapped.json deleted with its fixture; asserted an unmapped file halts, the #651 bug this leaf removes"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/src/data/analytics.public.json deleted with its fixture; asserted an unmapped file halts, the #651 bug this leaf removes"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-analytics-sink-unmapped-json/project/src/data/pages/home.json deleted with its fixture; asserted an unmapped file halts, the #651 bug this leaf removes"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-analytics-sink-skipped/expected.json skipped_files 1 -> 0; the sink file is unmapped now, not skipped"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/expected.json skipped_files 2 -> 0; shared/nav.json and _draft.ts are unmapped files, no longer discovered"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/composition-maps/templates/family.json new fixture file: _approved/ holds analytics.public.json and ui/menu.json beside page data (#651)"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/expected.json new fixture file: _approved/ holds analytics.public.json and ui/menu.json beside page data (#651)"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/.page-bindings.json new fixture file: map entries with and without the _approved segment both resolve (#651)"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/dist/about/index.html new fixture file: second mapped route for the mirror boundary (#651)"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/dist/index.html new fixture file: mapped home route for the mirror boundary (#651)"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/_approved/analytics.public.json new fixture file: mirrored analytics sink no longer skipped or halted (#651)"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/_approved/pages/about.json new fixture file: mirrored page data claimed with the _approved segment (#651)"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/_approved/pages/home.json new fixture file: mirrored page data claimed without the _approved segment (#651)"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/_approved/ui/menu.json new fixture file: mirrored ui JSON no longer walked (#651)"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/pages/about.json new fixture file: working copy beside the mirror (#651)"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-approved-mirror-boundary/project/src/data/pages/home.json new fixture file: working copy beside the mirror (#651)"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-missing-file/composition-maps/templates/home.json new fixture file: mapped missing data_file halts PAIRING_UNMATCHED_FILE"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-missing-file/expected.json new fixture file: mapped missing data_file halts PAIRING_UNMATCHED_FILE"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-missing-file/project/.page-bindings.json new fixture file: mapped missing data_file halts PAIRING_UNMATCHED_FILE"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-missing-file/project/dist/index.html new fixture file: mapped missing data_file halts PAIRING_UNMATCHED_FILE"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-missing-file/project/src/data/pages/home.json new fixture file: mapped missing data_file halts PAIRING_UNMATCHED_FILE"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/composition-maps/templates/family.json new fixture file: mapped route without built page halts PAIRING_UNMATCHED_FILE"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/expected.json new fixture file: mapped route without built page halts PAIRING_UNMATCHED_FILE"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/project/.page-bindings.json new fixture file: mapped route without built page halts PAIRING_UNMATCHED_FILE"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/project/dist/index.html new fixture file: mapped route without built page halts PAIRING_UNMATCHED_FILE"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/project/src/data/pages/ghost.json new fixture file: mapped route without built page halts PAIRING_UNMATCHED_FILE"
+  - ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/halt-pairing-no-built-page/project/src/data/pages/home.json new fixture file: mapped route without built page halts PAIRING_UNMATCHED_FILE"

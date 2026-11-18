@@ -1,0 +1,52 @@
+slug: ia-skill-revamp
+phase: merged
+created: 2026-11-15
+repo: framework
+blocked-by:
+  - competition-read-skill
+  - keyword-research-skill
+  - business-facts-records
+  - keyword-intent-geo
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akea13ac70124a985f8e0151fe0b283d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t208
+  B:
+    session: infra
+    address: t20d
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T04:55:07.084Z
+frozen:
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/facts/local.md: 73d9d9fb9a2b95249f4c10962e66fa5f5508559e
+  .claude/hooks/tests/fixtures/ia-spine/ia-hand/titles/business/facts/gbp-profiles.yaml: a36fa0ebbafc047920e4bef14ec594a325ef5237
+  .claude/hooks/tests/fixtures/ia-spine/ia-hand/titles/competition/reads-plan.yaml: fea024af6167497b6fe8f0a613792141e13682a1
+  .claude/hooks/tests/fixtures/ia-spine/ia-hand/titles/competition/reads/buffalo-new-york-united-states--ant-control-near-me.yaml: 193289838701041bedcfa378457ee985f854d95c
+  .claude/hooks/tests/fixtures/ia-spine/ia-hand/titles/competition/reads/buffalo-new-york-united-states--bed-bug-exterminator.yaml: 8bfb2c98e22bfe2c8a25265678c24332e12ce75b
+  .claude/hooks/tests/fixtures/ia-spine/ia-hand/titles/competition/reads/buffalo-new-york-united-states--flea-control-near-me.yaml: 13f0c7e9da3a6dfb46c64687544181b36479082d
+  .claude/hooks/tests/fixtures/ia-spine/ia-hand/titles/competition/reads/buffalo-new-york-united-states--general-pest-control.yaml: 7c86332bcd8cf108be170b422f1e6b92f71cd5bd
+  .claude/hooks/tests/fixtures/ia-spine/ia-hand/titles/competition/reads/buffalo-new-york-united-states--wasp-removal-near-me.yaml: f210a6a94bbe9247d1808ef1abc68969f8ec9f2a
+  .claude/hooks/tests/fixtures/ia-spine/ia-hand/titles/competition/report.yaml: 07936d9850e6368993c9060e636a2346f8463d4f
+  .claude/hooks/tests/fixtures/ia-spine/ia-hand/titles/phrases.yaml: 521d4de9d091068339d686562cca93a239df3d94
+  .claude/hooks/tests/ia-spine.test.ts: fcc8ebbcb22b48c04f5c5514f86ce29007f6f177
+  .claude/hooks/tests/keyword-intent.test.ts: 8051941e386df903bf3c1b443f4e4f585712f4ed
+  .claude/hooks/tests/map-unit-types.test.ts: a2a817bf43ca66bdfd02de6b889e32fdeb470892
+frozen_cited: []

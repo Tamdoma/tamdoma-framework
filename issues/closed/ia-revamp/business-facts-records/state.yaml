@@ -1,0 +1,73 @@
+slug: business-facts-records
+phase: merged
+created: 2026-11-15
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akfbaffd1b7abce30285e1331b4943fb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1x2
+  B:
+    session: infra
+    address: t1x6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-15T20:08:40.722Z
+frozen:
+  .claude/hooks/tests/business-facts-check.test.ts: 2fd4e58518ec42c5206ec515a1c04149f364d1de
+  .claude/hooks/tests/business-record-lane.test.ts: 62eea3add6d89e4a9da743ec3542eadaba3a5b22
+  .claude/hooks/tests/fixtures/ia-spine/README.md: 2f8dc75715bbb19080601e29c42addc3a984dcc9
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/facts/gbp-profiles.yaml: 30952230e9b3dab4d78513aaa2244e6be09e85c2
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/locations/buffalo-ny/info.md: 2b2bbb06c753c05558ef9e821b00fc0c7362be52
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/locations/niagara-falls-ny/info.md: 9ca5849654cd8a994888cf6066cae5be07186c47
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/locations/sanborn-ny/info.md: 6b10b573d09d7c5b98e8f421d90385cfa609477e
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/ants.md: c89c4c61d9e8ff15bd58e56ccfe623eac8077da8
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/bed-bugs.md: 81eef99d989f8345cab38a275c632c0177b16c2a
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/bees.md: 01fd75bf84d8dfc172b7c812e3d3686452edffde
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/cockroaches.md: 8231a22c76919b321cb1018639fc4de6d419b575
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/fleas.md: 9fec61b6c40a6dac4ada2f4c1e244c7647258388
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/flies.md: 4556932192f0bda7417783590efaa678234db171
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/mice.md: bef9ce99dae6e93d49bd119de153c4d3b705b4e4
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/mosquitoes.md: ea5a61170c665c175c4548b54968567ceca07ced
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/rats.md: 56fe8d9c42d99cbd5de9a82e2227889ce6608c94
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/rodents.md: f4da833b31dd8f510d33104bc988698c9c75bcde
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/ticks.md: 299240274af2d814d7ffe9d3ee73e71de035fab0
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/services/wasps.md: ea305694574bdc9525c4ace5cb9ed4f5c2838af7
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/confirmation.yaml: 43f6b8efadc297b91b418b1dc65ca11308e99e7b
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/offices.yaml: d5eb1090a282f47b8bd8850163a8830d1267c60d
+  .claude/hooks/tests/fixtures/ia-spine/ecommerce/business/business/info.md: 730de67db3be86c10af514ec952a8c07c8ef1ba0
+  .claude/hooks/tests/fixtures/ia-spine/ecommerce/business/facts/market.yaml: be6dbe63c77e25515666b49d82e9a07b006afd16
+  .claude/hooks/tests/fixtures/ia-spine/ecommerce/business/policies/shipping.md: 0a169ebb289cd8d9e8adbfe4109cc590ee5a1c05
+  .claude/hooks/tests/fixtures/ia-spine/ecommerce/business/products/catalog-overview.md: 5bf2ed668cb9cc3cdd3f1a4db816ab980d05426e
+  .claude/hooks/tests/fixtures/ia-spine/ecommerce/business/products/departments/black-tea.md: cc9509979f56ac35ae007393ec895cfe564ae102
+  .claude/hooks/tests/fixtures/ia-spine/ecommerce/business/products/departments/green-tea.md: 63542cd38def6f39b3008514a317e7c07db79b3a
+  .claude/hooks/tests/fixtures/ia-spine/ecommerce/business/products/sample-products/assam-100g.md: f7b41852e06e83ff8e4f959e347187773d74b3cb
+  .claude/hooks/tests/fixtures/ia-spine/ecommerce/business/products/sample-products/sencha-100g.md: 7332d8b7dd18ec059751dff89a5a7ee7a383320d
+  .claude/hooks/tests/fixtures/ia-spine/national/business/business/info.md: 2dfaf7900a168e6e4ea3bfe62c92a4163ff55800
+  .claude/hooks/tests/fixtures/ia-spine/national/business/facts/market.yaml: 660020102ffa7c9a083f534943f8f6c3bff6f7dc
+  .claude/hooks/tests/fixtures/ia-spine/national/business/industries/overview.md: cbb64d89758e4337c2c2aad21193b631321946f9
+  .claude/hooks/tests/fixtures/ia-spine/national/business/industries/restaurants.md: 6167389cf973dd32502072e20cac0ef941159e0b
+  .claude/hooks/tests/fixtures/ia-spine/national/business/solutions/categories.md: b888ec85dbed767bb56f8d2b4d78814ec291ee8f
+  .claude/hooks/tests/fixtures/ia-spine/national/business/solutions/payroll-processing.md: 8a4a5f811e05697f4072c30be1adf262978861d7
+  .claude/hooks/tests/fixtures/ia-spine/national/business/solutions/payroll-tax-filing.md: 35602297cd9791771fccebbe4392dc11e1d08a6c
+  .claude/hooks/tests/fixtures/ia-spine/recordings/locations-ads-us.json: 5a30eb31aae5ca2c067891eec7c4a8be59665e53
+  .claude/hooks/tests/fixtures/ia-spine/stages.json: 126c563ab1f26deeb49f2a9887ac5b44fbbbecb0
+  .claude/hooks/tests/ia-spine.test.ts: 70e6d0f7916e28302774aca6b13c96f84bb9aad7
+  integrations/tests/fixtures/dataforseo/business-info-buffalo-exterminators-buffalo-ny.json: 13383bd28226d7828be7593ceb9281ffb308af53
+  integrations/tests/fixtures/dataforseo/business-info-buffalo-exterminators-niagara-falls-ny.json: 1c72613a099808adf825a7de214e6d61ac93f9a1
+  integrations/tests/fixtures/dataforseo/business-info-buffalo-exterminators-sanborn-ny.json: 14653142eedecd24716105e5074025cce5fca557
+frozen_cited: []

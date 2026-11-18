@@ -1,0 +1,42 @@
+slug: wireframe-readers-move
+phase: merged
+created: 2026-11-15
+repo: framework
+blocked-by:
+  - seo-planning-narrow
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak6c7634d8fab5d46fc88a3686ba986c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t22j
+  B:
+    session: infra
+    address: t22x
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T19:43:48.522Z
+frozen:
+  .claude/hooks/tests/check-writing-pages.test.ts: 467639cfb44c6836e2e8e841ad591b8db5695c6f
+  .claude/hooks/tests/client-voice-spine.test.ts: 544193dfa5a3744769131900f1427a251ab3abb6
+  .claude/hooks/tests/family-membership-spine.test.ts: 1667a47078a61e711c28739e6498ceef424d5b41
+  .claude/hooks/tests/harness/carried-spec.ts: 567731fa2e6268540e32a4493d61fef8e5e858af
+  .claude/hooks/tests/ia-spine.test.ts: 9e8282a5b7f42758a736cdcc402d25da7f95a206
+  .claude/hooks/tests/wireframe-readers-move.test.ts: ea2940c206f5a9baa6001c35ca108d20b74a3fb2
+frozen_cited: []

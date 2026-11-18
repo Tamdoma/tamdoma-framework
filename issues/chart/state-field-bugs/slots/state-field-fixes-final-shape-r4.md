@@ -1,0 +1,15 @@
+# Proposed final shape: state-field-fixes, round 4 (Q2 only)
+
+Q1, Q3, Q4 and Q5 stand as in slots/state-field-fixes-final-shape-r3.md, with the round-3 checks adding no conflict there (B's `checkManifestRule` line held, D). This round replaces the whole Q2 section. Reason (A, autopilot): rounds 2 and 3 showed that a completion-side stamp check needs a new record kind, a page and evidence path source on repair attempts that `gate-repairs.ts` `Envelope` does not carry, chrome and display exemptions, and a parser move (B,C,D,E). Finalize already reads every keep-set evidence file and computes `hashOf`, so the failure is caught there with no new completion machinery (core rule: name what already catches the failure).
+
+## Q2 · #634 (leaf finalize-single-writer) [r4]
+
+- Remove finalize's recovery assembly block (`assembleMain` call and its `EVIDENCE_UNCOMMITTED` / `ASSEMBLY_FINDINGS` branch). Finalize writes no page, body or evidence file.
+- Before any write, finalize collects every keep-set slug whose evidence has no `generation` stamp and refuses with one named halt listing them, split in two groups:
+  - slugs that are units of the cycle's content manifest: recovery is to re-enter at content-writing and re-dispatch them with `batch-lane.ts rewrite` on those unit ids;
+  - keep-set slugs outside that manifest (retained pages with no unit record): recovery is to run `assemble-page.ts <spec> <body>` on each before rerunning finalize; no unit record exists, so nothing goes stale.
+- After `batchLaneMain(['sync', manifestPath])`, finalize refuses before publishing when `unfinishedUnits` reports any unit of the manifest, naming the units and the same rewrite recovery. Today it checks only sync's exit code and exits 0 with units pending.
+- `content-writing` joins `entry_phases` in `satellite-network-v2.md`: the frontmatter and the prose paragraph that restates the list change together (D,E). The `toEqual(EXPECTED_ENTRIES)` pin in `v2-entry-phases.test.ts` is deleted as a hand-copied list (standing design; signpost 4a); the same file still exercises every declared entry and rejects an undeclared one (B).
+- Proof on fixtures: a keep-set unit with unstamped evidence halts with its slug and the rewrite recovery, and running that recovery (re-entry plus rewrite) turns finalize green; a retained unstamped page outside the manifest halts and the assemble recovery turns it green; a page edited after its unit closed halts on `unfinishedUnits` instead of exiting 0; a two-page update with one dispatched member names only the dispatched one for rewrite (B). The 15 `writeContentManifest` fixtures in `finalize-network.test.ts` get matching `unit-outcomes.json` records from one shared test helper (C).
+- Excluded: no completion-side stamp check, no change to `unit-outcomes.ts` `kindFor`/`domainCheck`/`manifestUnitIndex`, `gate-repairs.ts` or `artifact_revision` paths; no shared body-hash helper move. Off `verify-network.ts`, `SKILL.md`, `kit/quickref.md` and `context-build.ts` (open `satellite-spread-copy`).
+- Kept against E's standing dissent (refresh in finalize): one writer per recorded file.

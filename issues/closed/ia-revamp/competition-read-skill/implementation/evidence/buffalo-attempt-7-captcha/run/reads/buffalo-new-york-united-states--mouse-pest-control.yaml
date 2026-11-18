@@ -1,0 +1,77 @@
+id: buffalo-new-york-united-states--mouse-pest-control
+query: mouse pest control
+place: Buffalo,New York,United States
+uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Buffalo, New York
+status: ok
+read_at: '2026-11-16T08:35:09.036Z'
+pages:
+  - city/buffalo/mice
+  - service/mice
+results:
+  - position: 1
+    page: 1
+    host: yelp.com
+    path: /search
+  - position: 2
+    page: 1
+    host: pestcontrol-buffalony.com
+    path: /index.cfm
+  - position: 3
+    page: 1
+    host: reddit.com
+    path: /r/Buffalo/comments/1jo0cmi/pestmice_remediation_recommendations/
+  - position: 4
+    page: 1
+    host: prostarpest.com
+    path: /buffalo-rodent-control
+  - position: 5
+    page: 1
+    host: buffalorodentcontrolco.com
+    path: /mice-control-service/
+  - position: 6
+    page: 1
+    host: thumbtack.com
+    path: /ny/buffalo/rodent-control
+  - position: 7
+    page: 2
+    host: orkin.com
+    path: /pests/rodents/mouse-control
+  - position: 8
+    page: 2
+    host: buffaloexterminators.com
+    path: /
+  - position: 9
+    page: 2
+    host: ecoservepest.com
+    path: /services/rodent-control/buffalo-ny
+  - position: 10
+    page: 2
+    host: cdc.gov
+    path: /healthy-pets/rodent-control/index.html
+  - position: 11
+    page: 2
+    host: buffalorodent.com
+    path: /
+  - position: 12
+    page: 2
+    host: mousecontrol.org
+    path: /Buffalo-NY.html
+  - position: 13
+    page: 2
+    host: homedepot.com
+    path: /c/ab/how-to-get-rid-of-mice/9ba683603be9fa5395fab9056b8cac2
+  - position: 14
+    page: 2
+    host: health.ny.gov
+    path: /publications/3206/
+  - position: 15
+    page: 2
+    host: quora.com
+    path: /What-do-exterminators-do-to-keep-mice-away
+  - position: 16
+    page: 2
+    host: realsimple.com
+    path: /how-to-keep-mice-out-of-attics-according-to-pest-control-experts-october-2026-1

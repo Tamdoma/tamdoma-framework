@@ -1,0 +1,45 @@
+slug: judgment-unit-close
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akaab811ac10a55c64719dafd06fc9aa
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t224
+  B:
+    session: infra
+    address: t228
+prompted:
+  B:
+    turn: 3
+    address: t228
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T17:32:10.190Z
+broadcast:
+  kind: issue
+  name: framework-model-judgment
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/framework-model-judgment
+  pushed: 93c15086d7d79605590b456ca42343bf0a435dee
+  sources: []
+frozen:
+  .claude/hooks/tests/phase-close-obligations.test.ts: 699274ca432fd37641f2a9ad6f1883e049e8f3e7
+frozen_cited: []

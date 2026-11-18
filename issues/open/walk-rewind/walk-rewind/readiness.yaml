@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test --isolate ./.claude/hooks/tests/validate-orchestrator-work.test.ts ./.claude/hooks/tests/declared-output-window.test.ts ./.claude/hooks/tests/promotion-recheck.test.ts ./.claude/hooks/tests/phase-advance-replays.test.ts ./.claude/hooks/tests/validate-phase-sequence.test.ts ./.claude/hooks/tests/verification-gates.test.ts ./.claude/hooks/tests/producer-consumer-bindings.test.ts ./.claude/workflow/scripts/check-residue-acceptance.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: c80cc28166
+    date: '2026-11-18'
+    result: "205 pass, 0 fail across 8 files, including phase-advance-replays.test.ts and validate-phase-sequence.test.ts"
+    cleanup: none, read-only run
+    limits: "proves the suite's state at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/installed-site-recovery/forks/recovery-shape.md

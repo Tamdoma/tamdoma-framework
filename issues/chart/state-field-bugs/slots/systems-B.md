@@ -1,0 +1,31 @@
+## Stocks and flows
+
+| Stock | Measured change | What fills or drains it |
+|---|---|---|
+| S1. Verification code | Between `d41fd0ce3f` (last commit before Nov 11 UTC) and `84fd038548` (Nov 17), tracked `.claude/**/*.test.ts` grew from 740 to 791: 53 added, 2 deleted, 212 existing files modified. Command: `git diff --no-renames --name-status d41fd0ce3f 84fd038548 -- '.claude/**/*.test.ts' \| cut -f1 \| sort \| uniq -c`. | New proof cases add files; consolidation or retirement drains them. This measures files, not tests executed, runtime or quality. #633 reports 17 concurrent top-level jobs on a 22 GB host. |
+| S2. Delivered work | Archived leaf briefs grew from 613 to 693 over the same window. At each revision: `git ls-tree -r --name-only REV issues/closed \| grep -Ec '^issues/closed/[^/]+/[^/]+/brief.md$'`. | Merged work enters the archive. This is net archive growth, not 80 distinct consumer failures prevented. There are 43 seeds in this intake; one pull is not an arrival rate. |
+| S3. Duplicated contracts | #667 reports 45 skills carrying key-input tables, including a row naming three inputs its subroutine no longer takes. #672 has a second representation of recorded argv. | Each copied description creates another item to update. Drift leaves only when a copy is corrected, derived or removed. No drift rate measured. |
+| S4. Installed state without current evidence | At least one older blueprint build lacks origin evidence (#677) and one existing pack lacks a promotion record (#684). A hand-built site (#676) is **not** an older blueprint build. | New requirements make previously usable installs ineligible. A supported migration drains that stock; a release to new installs alone does not. Fleet size unknown. |
+
+## Feedback and root mechanisms
+
+The following loop directions are inferences. The seeds establish individual links, not the frequency or strength of each loop.
+
+- **R1. Copies become authorities.** A convenient summary becomes a decision input. Once it diverges, another check or exception looks necessary, leaving more representations to reconcile. Symptoms: env examples and names (#636–639), role vocabulary (#642), URL/token handling (#655/#660), template and catalog drift (#663/#664/#666/#667), replay argv (#672). The balancing loop is authoring or contract verification; it is late when a legal authoring example first fails in a consumer. It is absent for some catalog rows.
+- **R2. Wrong evidence increases verification work.** Reusing a gate outside its evidence boundary produces false failures or false success. Consumers rerun or work around it; more checks on the same input cannot distinguish the cases. Examples: page rules before pages exist (#647), page versus non-page records (#651), spec versus actual links (#646/#662), wrong event target (#657), missing diagnostics or graph edges (#679/#682/#683). Tests should balance this loop. A command selecting no tests (#669), a capture child seeing its assertions (#670), and parallel jobs competing for memory (#633) weaken that signal in different ways. A red suite is not evidence for weakening its individual assertions.
+- **R3. Blocked recovery produces more untracked state.** A framework operation refuses progress; the operator completes work outside the walk (#676/#677). The next phase trusts framework evidence, not that outside work. More installed state then needs reconciliation. Related failures: refusal to write a declared output (#661), no supported rewind (#678), acceptance without advance (#680), promotion without an adoption path (#684). The balancing loop is controlled retry or migration. Retry cannot manufacture missing historical inputs, and must not fabricate provenance.
+
+Do not force all 43 into these categories. Double-charging anchors (#631), limited image resolution (#632), and adding an optional ad-consent choice (#648) have different remedies.
+
+## Cuts, costs and remaining protection
+
+- **C1. Remove hand-maintained catalog input lists where the manifest owns the interface.** Link to or render the inputs from the manifest; keep human guidance about *when* to choose the route. Authors lose a convenient editable summary, not validation: admission still checks actual inputs. Likewise, use the existing Lens command list rather than testing that a second comment repeats it (#638).
+- **C2. Stop running whole-site architecture checks before page assembly.** Keep only prerequisites actually consumed by the next operation. Some page errors surface later; the final architecture-compliance gate already runs on the completed build, and markdown-leak-dist observes rendered output. Do not delete a unique early prerequisite without naming its consumer. Prior chart `framework-proxy-gates/forks/handoff-review.md` already assigns part of #647; re-test the remaining checks rather than issuing them twice.
+- **C3. Remove the full website-blueprint prerequisite from redirect-only maintenance (#676).** This forfeits certification of unrelated composition and analytics properties; do not claim those passed. The existing redirect-continuity verification is the relevant check. It cannot protect redirects absent from the approved inventory: prove preservation and precedence of existing rules (#675) before enabling emission.
+- **C4. Remove unbounded aggregate fan-out, not tests (#633).** Bounded execution costs wall time. The existing aggregate exit status still catches failed members if every member runs; verify actual member completion on the constrained host. Dividing a large parallel command into concurrently running subgroups is not a concurrency bound.
+
+## Session decision
+
+Keep the nine charts as intake indexes. Recut leaves around removable obligations, not a single framework-wide gate rewrite. Join #646/#662 as opposite cases of the same verifier. Order #675 before #676, and keep #677/#684 separate migrations with separate evidence. A prior chart already owns batch judgment; #634 still needs producer-level proof that finalize cannot advance with its own units pending.
+
+**Signpost:** When a consumer fails a check, must this route certify that property at all, and is another stage already responsible for it? Default to deleting the duplicate obligation. Add a blocking check only where the owner, available evidence, meaningful failure and supported recovery can all be named.

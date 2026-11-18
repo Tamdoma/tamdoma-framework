@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/hooks/tests/handoff-resolver.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f6d78babaa
+    date: '2026-11-18'
+    result: "125 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/state-field-bugs/forks/state-field-fixes.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/hooks/tests/handoff.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f6d78babaa
+    date: '2026-11-18'
+    result: "7 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/state-field-bugs/forks/state-field-fixes.md

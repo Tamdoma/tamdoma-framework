@@ -1,0 +1,61 @@
+inputs:
+- kind: env
+  name: DATAFORSEO_LOGIN
+  holder: framework
+  purpose: DataForSEO API credential for business-info and locations reads
+  consumers:
+  - business-facts-records
+  steps: Operator adds DATAFORSEO_LOGIN to the framework repo .env (supplied 2026-11-14, signposts N1).
+  source: DataForSEO dashboard, API Access
+  done: doctor shows the name present; free GET /v3/appendix/user_data returns status 20000
+- kind: env
+  name: DATAFORSEO_PASSWORD
+  holder: framework
+  purpose: DataForSEO API credential for business-info and locations reads
+  consumers:
+  - business-facts-records
+  steps: Operator adds DATAFORSEO_PASSWORD to the framework repo .env (supplied 2026-11-14, signposts N1).
+  source: DataForSEO dashboard, API Access
+  done: doctor shows the name present; free GET /v3/appendix/user_data returns status 20000
+produces: []
+grants:
+- approved:
+    by: operator
+    date: '2026-11-15'
+    answer: signposts N3 "n3 yes" ($10 and 500 DataForSEO calls across the epic leaf runs)
+  principal: lifecycle implementer seat in the framework repo
+  account: operator DataForSEO account
+  credential:
+    name: DATAFORSEO_LOGIN, DATAFORSEO_PASSWORD
+    holder: framework
+  targets:
+  - api.dataforseo.com
+  fixtures: []
+  operations:
+  - business-info (business_data/google/my_business_info/live)
+  - locations (GET serp/google/locations, GET keywords_data/google_ads/locations)
+  effects: billing only; read-only API calls, no account changes
+  bounds: at most $0.10 total DataForSEO spend and at most 5 API requests for this leaf, counting every request that reaches a paid endpoint whatever its outcome
+  stop_line: no account, limit or billing setting changes; no endpoint outside the listed operations
+retained: []
+proofs:
+- operation: GET keywords_data/google_ads/locations/us and GET serp/google/locations/us
+  command: bun scratchpad/kw-proof/loc.ts
+  identity: framework repo .env DataForSEO names (values not printed)
+  target: api.dataforseo.com
+  version: DataForSEO v3
+  date: '2026-11-15'
+  result: both 200/20000, cost 0; same names and codes for Buffalo, Niagara Falls, Sanborn, Lockport, New York state, United States
+  cleanup: none, read-only
+  limits: other place names may exist in one list only
+  record: issues/chart/ia-revamp/forks/page-selection.md (P31)
+- operation: POST business_data/google/my_business_info/live
+  command: integrations/dataforseo business-info
+  identity: framework repo .env DataForSEO names (values not printed)
+  target: api.dataforseo.com
+  version: DataForSEO v3
+  date: '2026-11-15'
+  result: Buffalo Exterminators offices read; Sanborn address hidden
+  cleanup: none, read-only
+  limits: earlier session proof P16; recorded responses reused
+  record: issues/chart/ia-revamp/forks/business-facts.md

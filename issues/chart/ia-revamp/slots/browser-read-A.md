@@ -1,0 +1,8 @@
+# Browser-read process design, slot A (written before reading B, C, D)
+
+1. Stages: (a) Haiku copies the located SERPs in one batch; (b) the IA model marks competitor pages from host, path, title and map pack (tiny input); (c) Haiku copies content for marked pages only; (d) the IA model classifies overlap and sections. Haiku never judges.
+2. Retyping is the main cost and time. Remove it by having the JS return one compact line per page and the agent write that string unchanged, or by having one Haiku agent hold the whole run so the batch result is written once. Fixed JS lives in a script file in the skill, not in the brief.
+3. Content stage shrinks from 60 to about 30-40 pages once directories are dropped; run it in one agent, sequential, not parallel: parallel agents broke each other's tabs and parallel load is what looks like bot traffic.
+4. IP standing: about 12-16 Google searches per client, once per project, sequential in one sitting, stop the whole run at the first /sorry or CAPTCHA and hand to the operator. Reuse the saved SERP file on reruns instead of searching again. No number source found for safe Google rates; today 50 located searches in one hour raised nothing.
+5. Framework fit: the hook forbids claude-in-chrome in subagents and forks, and IA is a forked skill. Either the hook gains a narrow allow for this subroutine, or the subroutine uses blepsis like arch-discover-providers. Operator said ignore blepsis for now, so this is an operator decision.
+6. Proof: 3 phrases, subroutine output vs a person's normal Chrome at the office, same hour, pass at 7 of 8 competitor pages.

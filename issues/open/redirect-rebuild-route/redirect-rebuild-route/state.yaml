@@ -1,0 +1,40 @@
+slug: redirect-rebuild-route
+phase: merge
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#676"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2f15f9cf5d3d2fd56c21da3d6c1652
+worktree: /home/ivan/.akrogon/worktrees/framework/redirect-rebuild-route
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t25r
+  B:
+    session: infra
+    address: t263
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T09:30:20.027Z
+frozen:
+  .claude/hooks/tests/extension-verify-gates.test.ts: a91a8f47238495913bd5c12f6816d4a65fde74e4
+  .claude/hooks/tests/gate-route-binding-live-list.test.ts: c160b1dc8cfd6bca6efbb249a5b40a561e89f293
+  .claude/hooks/tests/producer-consumer-bindings.test.ts: 6cf24d052a3f2d97d03883f6fa8c3d4a9fd9332e
+frozen_cited: []

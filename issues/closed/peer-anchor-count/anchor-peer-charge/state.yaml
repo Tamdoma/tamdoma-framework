@@ -1,0 +1,49 @@
+slug: anchor-peer-charge
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#631"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak8bb434ab6029f6e55be1d691be5039
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t249
+  B:
+    session: infra
+    address: t24j
+prompted:
+  B:
+    turn: 3
+    address: t24j
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T00:07:13.602Z
+broadcast:
+  kind: issue
+  name: peer-anchor-count
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/peer-anchor-count
+  pushed: def6a2465a33cdb69451fb8209fbc2a269073b07
+  sources:
+    - "Tamdoma/tamdoma-framework#631"
+frozen:
+  .claude/skills/arch-plan-satellite-network/anchor-allocation.md: 312eaa01087428eb4ea49b84260a8823d51b235f
+  .claude/skills/arch-plan-satellite-network/scripts/network-plan.ts: 8ce00bcdf9b40aad5b966bb4de28b472e62f5e3f
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 643bbc9704bfe5eedb6df4e43393995ae348213e
+frozen_cited: []

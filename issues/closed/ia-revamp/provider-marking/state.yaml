@@ -1,0 +1,36 @@
+slug: provider-marking
+phase: merged
+created: 2026-11-16
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak374b79b630840d4843f4a2505018f0
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1zm
+  B:
+    session: infra
+    address: t1zp
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-16T20:56:53.749Z
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 6059c237b1705f5cc1f8022d669a83b71fe55132
+frozen_cited: []

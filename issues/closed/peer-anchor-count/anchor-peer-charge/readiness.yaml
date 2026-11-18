@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/skills/arch-plan-satellite-network/test/network-plan.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f6d78babaa
+    date: '2026-11-18'
+    result: "109 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/state-field-bugs/forks/state-field-fixes.md

@@ -1,0 +1,112 @@
+slug: keyword-intent-geo
+phase: merged
+created: 2026-11-16
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akd605b81d1ffb476d93eda68e2bea34
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1yc
+  B:
+    session: infra
+    address: t1z2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-16T17:37:43.380Z
+frozen:
+  .claude/hooks/tests/fixtures/ia-spine/README.md: 76ce8cfa3c313e4eda89ec987058005ffa5fb7aa
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/answers/manifest-20261116T160954.676-78df845c.json: 22fb27f6fa34d44eed1dbca5bb8088396d1d9852
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/answers/manifest-20261116T161004.072-a4759b23.json: 4f2ee40a91dcbcf95be2c37c08637515ac9ad4bf
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/answers/search-volume-61e8e8d7ca663a80.json: ed01dafa20c2e4f3789d740bae3895a5c5de76a3
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/answers/search-volume-79b8486b8d41cdd2.json: e954e825e9e873959af8466c8446fab0298c9701
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/answers/search-volume-7ee3093af3e6998f.json: 026fd6e0568b9184107a823227b83d4265b7c127
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/meta.json: 528273a885f69a2721a183f81bc1801391249b43
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/run/groups.yaml: 62e92f50ef0a94bc166cf0f489e48131acc65d9a
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/run/log.md: cea82ce4f7f0173240faea218cdca4192cf8a72f
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/run/phrases.yaml: 32352982be192cd60e69013b66c538375a29494c
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/run/plan.yaml: 89e11c24c2a9ed438409f7bae5280b6a6908ccc9
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/captures/posttool-toolu_0119EnKhbjxWkt2RLorWCDEV.json: null
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/captures/posttool-toolu_01TxX1gohfYYyqJZkv5tAUGv.json: f2465443b9bdde28458fef2d6d84b63626ca030a
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/captures/pretool-toolu_0119EnKhbjxWkt2RLorWCDEV.json: null
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/captures/pretool-toolu_01TxX1gohfYYyqJZkv5tAUGv.json: ea5f91ef577785c9bc6ec0c059f1c4d3735c1424
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/captures/subagentstop-a4940542993cc877e.json: null
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/captures/subagentstop-a5421051492f15621.json: ae8eb10bca73af67838fabe9eb708eced28cdaf3
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/claude-result.json: 43c7ae0b1f297a7ccf718354c7aebd131e1dc37a
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/draft-report.json: c539800013a16e0018c90e456b1ba4b76dcf576e
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/handoff.json: 8fbd84abd90e0afead4e807576e87bd588c90b1e
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/operator-values.json: 4bf3c9987ba85a3c698b78487a9bb257b1e2207e
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/session.json: 7acac3742dc2c2b0777ec7f85efac833a1672abf
+  .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/session/transcript-child.jsonl: cb0db132bd7e82233393a8dc1af148cee208c24e
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/answers/manifest-20261116T163100.968-9903b5e7.json: 956fb19fed7563413027871ef876fcfd4d693349
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/meta.json: 05f1bea418c652d4c2459bc83a5e2b0e4da590e0
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/run/groups.yaml: 59d748e94ca758cf66685cf082651cb99c30dd60
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/run/log.md: 6929efd3801d33ae3777a83fe8f562cdd3a51994
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/run/phrases.yaml: d25808ff0eb8b6a9659de5d0a620f34e4c118085
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/run/plan.yaml: 4d44c80f607ff6b331a6fef48e7d641810b6d771
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/captures/posttool-toolu_01PEC2zrdbcfmMrM5dt5qNW7.json: null
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/captures/posttool-toolu_01RyT3pWLYrgr4tyHce7pscq.json: 6437b85d0e8355e22bc8e882fc0e80c705366329
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/captures/pretool-toolu_01PEC2zrdbcfmMrM5dt5qNW7.json: null
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/captures/pretool-toolu_01RyT3pWLYrgr4tyHce7pscq.json: e7f49e12949c1db698b40b9804141b2bbafe17d2
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/captures/subagentstop-a0b4f5ea98bfe0d2e.json: 4f6e72fd8b9cfba3c0aeedeb6f000462a96e0305
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/captures/subagentstop-a5ac21c245446db55.json: null
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/claude-result.json: a757439d43038730a9d32189ec9aac0c5cd4c96f
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/draft-report.json: 461c531a13e2053bc43f465502aa81319412a883
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/handoff.json: 63dad6e05a27bf363f36ef7f9d4d30e88dd829c7
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/operator-values.json: 689669ac45be9cbf529c17e09cff9b9286ba61eb
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/session.json: 7cf20550c75548fb79b3750ccb4130a63c12aea2
+  .claude/hooks/tests/fixtures/ia-spine/phrases/ecommerce/session/transcript-child.jsonl: 25564257982ca4e881228e469f098845915f081b
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/answers/manifest-20261116T162824.556-01de0c8c.json: 8fb5b6d4392c7b475467f9d81d2d452753e8966d
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/meta.json: a190be582c15ddaa7edd717cadede2be15fda77e
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/run/groups.yaml: 83247d0a9c33e1eb77451e41da70121249080800
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/run/log.md: a83de29ee19072c2f025bd853d314ab3b0606f4e
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/run/phrases.yaml: ff5f248efa2c65109519bcc7c6ec14825193775f
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/run/plan.yaml: 3cf4bb89273112753da76583cb90cb5cf58cdf7e
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/captures/posttool-toolu_01PzoNFBhdiGdPVgCR86nLHT.json: null
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/captures/posttool-toolu_01Q8Mor6HouuWSmVeFbSY9dQ.json: 262ffd4546f39868663cb50ed49ea1ea76c06703
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/captures/pretool-toolu_01PzoNFBhdiGdPVgCR86nLHT.json: null
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/captures/pretool-toolu_01Q8Mor6HouuWSmVeFbSY9dQ.json: 23559e0fa39b537dabd1fea7a8176c47324fe86a
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/captures/subagentstop-a314f601237aeb1e2.json: 8aa5c8fe43ecee917c19f9757a78ec2007a209ec
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/captures/subagentstop-a8ae4e8dc3ef8033e.json: null
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/claude-result.json: e5a1d121558806f6aa9c35c0859feb7997aa020a
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/draft-report.json: 244c613d0b679f718fb3417756251196a8c9c720
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/handoff.json: 230b3873e82b53e6bdeaa30ba606ac046bbb3fb4
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/operator-values.json: 42fe028c3e67753ee19a81b10e42e5b785d0aa5f
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/session.json: 20bb1ded4ef2f514a4f2548e35f31808261bb12a
+  .claude/hooks/tests/fixtures/ia-spine/phrases/national/session/transcript-child.jsonl: 645531e43fd85b092c4268f69775a79b57ac8af8
+  .claude/hooks/tests/ia-spine.test.ts: ff7dbc1df0f7c07c8710dbd18ea65b8a17e4f531
+  .claude/skills/arch-research-keywords/SKILL.md: 459dd052b7335083b8dfacef264b29e893fb691f
+  .claude/skills/arch-research-keywords/data/settings.yaml: 837e8d763034a27cb7afdc10db2f4e1c897152e1
+  .claude/skills/arch-research-keywords/scripts/build-phrases.ts: 8a565a34d49a7cf2e67305c7fb160958a174b9f9
+  .claude/skills/arch-research-keywords/scripts/check-groups.ts: d0a435fbbc095b1b8649751170d1739c90cee343
+  .claude/skills/arch-research-keywords/scripts/cut-ideas.ts: 51e858c17de3aca4868d0937c3ba031de29acd9b
+  .claude/skills/arch-research-keywords/scripts/keyword-research.ts: 0df38ce77ced25ea69f0ed567648acdac23af90c
+  .claude/skills/arch-research-keywords/scripts/merge-office.ts: 020e75252317556f55b342dd14b4124d0877c885
+  .claude/skills/arch-research-keywords/scripts/plan-keywords.ts: a7499a1f14a5a71ae406ce42a3de0badab764a01
+  .claude/skills/arch-research-keywords/subroutines/discovery/keyword-volume.md: f2416c6c48103ca09be96fce45d188de98c02d25
+  .claude/skills/arch-research-keywords/subroutines/mapping/group-terms.md: 8bb66fbeeff0a8a4caef597d128be1f0ed12e909
+  .claude/skills/arch-research-keywords/subroutines/output/write-phrases.md: 74ca7d3c1f3dd083230d3ea62f37b08f25118d94
+  .claude/skills/arch-research-keywords/subroutines/prep/local-offerings.md: 93a102bba5e8641f9a2e1756686526679cf38933
+  .claude/skills/arch-research-keywords/subroutines/targeted/apply-change.md: f9a2385f398bb03a28baefb3fe2c3af17fd1c4c4
+  .claude/skills/arch-research-keywords/subroutines/targeted/select-office.md: 27669d8db15de1a05c63b6e2afda054fd65f9166
+  .claude/workflow/skill-dependencies.yaml: 9fd37da4c34a89df93096aaf474d67922c80154b
+  .claude/workspaces/website/blueprints/local-business-website.md: f24952a45d91c33e341b095ceebc4c85b3199605
+frozen_cited:
+  - ".claude/hooks/tests/fixtures/ia-spine/README.md stage 2 text updated in 393b9e61e7 for geo areas replacing towns and the new geo-area and city-phrase search-volume answers; plan U2, no test expectation changed"

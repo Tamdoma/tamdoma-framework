@@ -1,0 +1,7 @@
+# Rebuttal: tail forks, slot C
+
+1. **Misattribution, Support hub.** The merged line credits C with "first article arrives via IA `targeted/apply-change`, which adds hub + article + footer link together". My point 8 said the targeted IA change adds the hub page and article to tree and plan, and the footer link itself is a design/dev chrome change, not IA output. IA produces the architecture and navigation files (`arch-create-ia/SKILL.md`, Step 4); nothing in `targeted/apply-change` writes site chrome. Record the footer link as a downstream step triggered by the targeted change, not part of it.
+
+2. **Missing point, IA speed.** My Step 1 / Step 2 merge is not in the merged notes. Today Step 1 validates "type/scope" inputs before Step 2 detects scope (`arch-create-ia/SKILL.md`, Step 1 and Step 2) — that ordering is the scope-check conflict named in the fork question. Dropping detection (merged) only resolves it if validation reads scope and type from the blueprint route and records in one merged step. The merged lines drop detection without stating where validation gets scope, so an implementer can rebuild the same conflict.
+
+3. **Misleading attribution, output fields.** "Business Context type+name" under keep is not my line. I marked the whole Business Context table drop and kept only the frontmatter, which already carries `business-type` and `project` (`kit/architecture-template-physical-location-business.md`, frontmatter). Keeping a type+name fragment of the table duplicates frontmatter for no named reader.

@@ -1,0 +1,107 @@
+inputs:
+- kind: env
+  name: DATAFORSEO_LOGIN
+  holder: framework
+  purpose: DataForSEO API credential for keyword research runs
+  consumers:
+  - keyword-intent-geo
+  steps: Operator adds DATAFORSEO_LOGIN to the framework repo .env (supplied 2026-11-14, signposts N1).
+  source: DataForSEO dashboard, API Access
+  done: doctor shows the name present; free GET /v3/appendix/user_data returns status 20000
+- kind: env
+  name: DATAFORSEO_PASSWORD
+  holder: framework
+  purpose: DataForSEO API credential for keyword research runs
+  consumers:
+  - keyword-intent-geo
+  steps: Operator adds DATAFORSEO_PASSWORD to the framework repo .env (supplied 2026-11-14, signposts N1).
+  source: DataForSEO dashboard, API Access
+  done: doctor shows the name present; free GET /v3/appendix/user_data returns status 20000
+produces: []
+grants:
+- approved:
+    by: operator
+    date: '2026-11-16'
+    answer: 'typed in chart door t1xr 2026-11-16: "Yes, approved. If you need to modify the merged code, create new leafs to overwrite or just discard the leafs that were merged, whatever is better, faster and cheaper." then "and then go" (about $5 of DataForSEO calls over at most 6 test runs; issues/chart/ia-revamp/approvals/read-scope-plan.md)'
+  principal: lifecycle implementer seat in the framework repo
+  account: operator DataForSEO account
+  credential:
+    name: DATAFORSEO_LOGIN, DATAFORSEO_PASSWORD
+    holder: framework
+  targets:
+  - api.dataforseo.com
+  fixtures: []
+  operations:
+  - keyword-ideas, search-volume and locations via integrations/dataforseo
+  effects: billing only; read-only API calls, no account changes
+  bounds: at most $5.00 total DataForSEO spend for this leaf, and at most 80 API requests, counting every request that reaches a paid endpoint whatever its outcome ($0.18 and 2 requests used by HP1; $2.43 and 32 requests, 27 of them paid search-volume tasks and 5 free rate-limit failures, used by the first Buffalo recording, implementation/report.md L1; $2.61 and 34 requests used in all; the Buffalo re-record of read-scope J6 reuses the saved office answers at about $0)
+  stop_line: no account, limit or billing setting changes; no endpoint outside the listed operations
+- approved:
+    by: operator
+    date: '2026-11-16'
+    answer: 'typed in chart door t1xr 2026-11-16: "Yes, approved. ..." then "and then go" (at most 6 test runs; issues/chart/ia-revamp/approvals/read-scope-plan.md)'
+  principal: lifecycle implementer seat in the framework repo
+  account: operator Claude subscription used by the seat harness
+  credential:
+    name: none (harness login)
+    holder: framework
+  targets:
+  - claude-opus-5-5 arch-research-keywords runs on Buffalo and the two synthetic fixtures
+  fixtures: []
+  operations:
+  - recorded skill test run
+  effects: model usage cost only
+  bounds: at most 6 recorded skill test runs, counting every invocation of the leaf's skill that reaches a paid model session, whatever its outcome (1 used by the first Buffalo recording, implementation/report.md L1; the read-scope J6 Buffalo re-record takes one more)
+  stop_line: no run against a client project other than the named fixtures; no run outside the leaf done-criteria
+retained: []
+proofs:
+- operation: POST keywords_data/google_ads/keywords_for_keywords/live
+  command: bun scratchpad/bi-proof/probe.ts, 3 seeds, location_code 1022764
+  identity: framework repo .env DataForSEO names (values not printed)
+  target: api.dataforseo.com
+  version: DataForSEO v3
+  date: '2026-11-15'
+  result: 200/20000, cost 0.09, 1636 ideas with search_volume, 162 null, informational terms included
+  cleanup: none, read-only
+  limits: one metro; town-level volume unproven
+  record: issues/chart/ia-revamp/forks/page-selection.md (P34)
+- operation: POST keywords_data/google_ads/search_volume/live
+  command: bun scratchpad/bi-proof/probe.ts, 3 phrases, location_code 21167
+  identity: framework repo .env DataForSEO names (values not printed)
+  target: api.dataforseo.com
+  version: DataForSEO v3
+  date: '2026-11-15'
+  result: 200/20000, cost 0.09, all three null
+  cleanup: none, read-only
+  limits: does not show ranking among non-null volumes; does not show non-null volume at a geo-area code
+  record: issues/chart/ia-revamp/forks/page-selection.md (P35)
+- operation: GET keywords_data/google_ads/locations/us and GET serp/google/locations/us
+  command: bun scratchpad/kw-proof/loc.ts
+  identity: framework repo .env DataForSEO names (values not printed)
+  target: api.dataforseo.com
+  version: DataForSEO v3
+  date: '2026-11-15'
+  result: both 200/20000, cost 0; same names and codes for Buffalo, Niagara Falls, Sanborn, Lockport, New York state, United States
+  cleanup: none, read-only
+  limits: other place names may exist in one list only
+  record: issues/chart/ia-revamp/forks/page-selection.md (P31)
+- operation: Ads location list location_type field for Buffalo geo areas
+  command: python3 read of the committed recording .claude/hooks/tests/fixtures/ia-spine/recordings/locations-ads-us.json (no API call)
+  identity: none (committed file)
+  target: committed DataForSEO Ads location list recording
+  version: recording in the framework repo at 69d408c764
+  date: '2026-11-16'
+  result: 3355 rows with location_type; Kaisertown,New York,United States 9213458 Neighborhood; Amherst 9199127 Municipality; Cheektowaga 9051720 City; Williamsville 9053167 City; Alden 1022675 City and 9222454 Municipality
+  cleanup: none
+  limits: recording date, not a live list read; does not show volume at these codes
+  record: issues/chart/ia-revamp/forks/read-scope.md (HP3); spend history only, backs no criterion (read-scope F10c, J5)
+- operation: POST keywords_data/google_ads/search_volume/live at geo-area Ads codes
+  command: bun run integration dataforseo search-volume --input <scratchpad>/hp1/tasks.json --out <scratchpad>/hp1/out --max-cost 0.50
+  identity: framework repo .env DataForSEO names (values not printed)
+  target: api.dataforseo.com
+  version: DataForSEO v3
+  date: '2026-11-16'
+  result: keyword "pest control", language en; Amherst 9199127 (Municipality) 50, Cheektowaga 9051720 (City) 90; $0.09 per task, $0.18 total
+  cleanup: none, read-only
+  limits: one keyword, two codes; does not show volume at Neighborhood codes
+  record: issues/chart/ia-revamp/forks/read-scope.md (HP1); spend history only, backs no criterion (read-scope F10c, J5)

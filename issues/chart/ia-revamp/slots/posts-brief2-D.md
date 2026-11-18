@@ -1,0 +1,19 @@
+# Social posts, round 2: builders audience (slot D)
+
+Same platform research and rules as slots/posts-brief-D.md, with these changes.
+- Audience: other agencies, freelancers and people building agentic workflows who want theirs to work reliably. Goal: the operator's personal brand and Tamdoma (https://tamdoma.ai: "Machines do the work. 50+ years do the thinking."; AI factory named Akrogon; founder-led; CTA "Get a founder's first take", a written first take within one working day). The operator offers consulting on agentic processes.
+- All posts are TEXT ONLY. No carousels, no threads unless one X thread is clearly better (say why). 7 angles x Facebook, X, LinkedIn = 21 posts.
+- Voice: first person ("I"), a practitioner showing real work from today. Specific, surprising, useful on its own (a reader can apply one thing without hiring anyone). No hype, no "game-changer", no emoji, no "AI-powered". Never name the client (at most "a local service business"). Model names may be described by maker type ("three models from three different companies") unless a name helps; check facts in the files.
+
+Angles (read issues/chart/ia-revamp/forks/*.md, slots/*, and issues/open/ia-revamp/*/implementation/report.md for specifics; pick the strongest 7, merge or swap freely):
+- B1 One model agrees with itself: three consultant models from different makers map, rebut and final-check every fork in writing; a lead picks with reasons, disagreements are kept as "held"; one consultant is weighted for creativity. Example: a fixed hiring-word list rejected because it breaks outside pest control.
+- B2 Our agent retyped data instead of passing it through: 3 of 88 saves changed, 2 looked normal. Fix: the page script prints a checksum, the save step recomputes and refuses; check results, not file shape. Lesson: models paraphrase by default; design pass-through steps so a paraphrase cannot be saved.
+- B3 Approvals cannot be relayed: when one agent tells another "the human approved", the receiving agent opens the human's own transcript and checks the words were typed by the human. Every paid step has a written grant with a bound (dollars, requests, runs); missing approval is a literal PENDING value so the tool refuses to start.
+- B4 Test agents by recording real runs: real model sessions and real paid API answers are recorded once, replayed in tests; when instructions change the run is re-recorded; saved answers make a re-record cost about $0 of API spend (one model run about $0.86).
+- B5 Scripts check function, a thinking agent judges quality: a regex for "good keyword" fails real trades; instead a reviewer agent records a verdict per item against written tests. Strict format only where text runs as written.
+- B6 Silent failure: tied numbers broken alphabetically produced "mosquito mosquito control" as a main keyword; every check passed; only reading the output caught it.
+- B7 Cost follows tasks, not items: a vendor charging per task, not per keyword, turned one feature into a 9x cost jump ($0.27 to $2.43); we cut the feature because its numbers could not change a decision.
+- B8 The pipeline: notes become a chart of open questions, settled questions become leaf contracts (brief, design, readiness with grants), then plan, implement, review, merge by separate seats; a watcher on a 20-minute timer keeps leaves moving and never restarts a leaf stopped for a human decision.
+- B9 Shell timeouts break agents: a wait chained after a save hit the 120 s tool limit, got backgrounded, and a planned 4-minute pause became 10. Fix: waits sleep under 100 s per call and print the same command until done.
+
+Deliver issues/chart/ia-revamp/slots/posts2-D.md in the same structure as posts-D.md (Hook, body in > lines, CTA, posting note; no visuals needed beyond an optional one-line idea). Add a short "Check before posting" list for any claim not yet true. Then: hc send t1xr "done D: posts2-D.md"

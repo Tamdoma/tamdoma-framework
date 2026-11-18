@@ -1,0 +1,47 @@
+slug: absolute-handoff-path
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#673"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak48bbba5500e3df80b5d40b1b4c5ecf
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t24d
+  B:
+    session: infra
+    address: t24f
+prompted:
+  B:
+    turn: 2
+    address: t24f
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T23:52:37.752Z
+broadcast:
+  kind: issue
+  name: absolute-handoff
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/absolute-handoff
+  pushed: 68239a054751208a6735a6fef3d61bc86f607040
+  sources:
+    - "Tamdoma/tamdoma-framework#673"
+frozen:
+  .claude/hooks/tests/handoff.test.ts: 0e775b20070f16909f903a46018c4cded056f138
+frozen_cited: []

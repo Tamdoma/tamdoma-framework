@@ -1,0 +1,47 @@
+slug: pre-page-evidence
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#647"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak2f528feeb22862fc7bb74e66e0ccda
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t24z
+  B:
+    session: infra
+    address: t257
+prompted:
+  B:
+    turn: 5
+    address: t257
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T08:41:36.919Z
+broadcast:
+  kind: issue
+  name: pre-page-architecture
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/pre-page-architecture
+  pushed: d5f0d61912e57cb0bae0419b0f3802f0bcc23345
+  sources:
+    - "Tamdoma/tamdoma-framework#647"
+frozen:
+  .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js: 4c3b1231dd6a9f38ddfeb2594b65033346f5dfab
+frozen_cited: []

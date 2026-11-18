@@ -1,0 +1,99 @@
+inputs: []
+produces: []
+grants:
+- approved:
+    by: operator
+    date: '2026-11-15'
+    answer: 'signposts N11 "do 10, it doesn''t matter" (at most 10 recorded skill test runs across the ia-revamp leaves: keyword 3, competition 4, IA 3; N4 "n4 yes" replaced); 2 more IA runs pending as late row N11b; operator doubled every bound on 2026-11-15T22:08:32Z, typed in watch tab t6: "Its fine, let them spend as much as needed, double the limits" (issues/chart/ia-revamp/approvals/limits-x2.md); N14 2026-11-16T08:13:20Z operator typed in watch tab t6: "Yes, allow it. 20-30 is okay, we need to get it done." Bound raised to 30 (issues/chart/ia-revamp/approvals/n14.md)'
+  principal: lifecycle implementer seat in the framework repo
+  account: operator Claude subscription used by the seat harness
+  credential:
+    name: none (harness login)
+    holder: framework
+  targets:
+  - claude-haiku-5-5 skill runs in the operator's Chrome on Buffalo and the two synthetic fixtures
+  fixtures: []
+  operations:
+  - recorded skill test run
+  effects: model usage cost only
+  bounds: at most 30 recorded skill test runs, counting every invocation of the leaf's skill that reaches a paid model session, whatever its outcome
+  stop_line: no run against a client project other than the named fixtures; no run outside the leaf done-criteria
+- approved:
+    by: operator
+    date: '2026-11-15'
+    answer: 'page-selection E6 "we need to automate this. This isn''t doing anything bad, just automating repeated process that a human would have to do anyways"; signposts N10 "yes, but not just haiku, any model"; S18 (11a) search limits; S21 (14b) CAPTCHA rule; operator doubled every bound on 2026-11-15T22:08:32Z, typed in watch tab t6: "Its fine, let them spend as much as needed, double the limits" (issues/chart/ia-revamp/approvals/limits-x2.md); read-scope F4/F5/F13 2026-11-16, operator round 6 "q1 - yes | no that was it." and handoff approval typed in chart door t1xr "Yes, approved. ..." (issues/chart/ia-revamp/forks/read-scope.md, approvals/read-scope-plan.md)'
+  principal: arch-competition-reader agent in the lifecycle implementer's Claude Code session
+  account: operator's own Chrome profile and Google session, operator present
+  credential:
+    name: none (operator browser session, never read)
+    holder: framework
+  targets:
+  - www.google.com
+  fixtures: []
+  operations:
+  - Google web search result pages 1 and 2 through claude-in-chrome navigation and page reads, including the page-1 title script on the loaded page
+  effects: searches appear in the operator's Google activity; no account or browser setting changes
+  bounds: at most 22 result-page loads per office per run (the home read plus up to 10 service reads, page 1 and page 2 counting separately), one search at a time; at most 1200 result-page loads for this leaf, counting every page load that reaches www.google.com whatever its outcome (183 used by 2026-11-16, after HP2 and HP5)
+  stop_line: stop at the first CAPTCHA or unusual-traffic page with no retry, solve or bypass; no proxies, IP rotation or fingerprint changes; no reading of browser profile files; no site other than www.google.com
+retained: []
+proofs:
+- operation: PreToolUse hook input agent_type for a subagent
+  command: deny reason edited to print agentType; general-purpose subagent called tabs_context_mcp
+  identity: door session t1tm
+  target: local Claude Code hooks
+  version: Claude Code 2.1.325
+  date: '2026-11-15'
+  result: denied with type general-purpose
+  cleanup: hook file restored with git checkout; git status clean
+  limits: value for a context fork skill naming a custom agent unproven
+  record: issues/chart/ia-revamp/forks/page-selection.md (P30)
+- operation: PreToolUse hook input agent_type for a context fork skill naming a custom agent
+  command: claude -p --chrome --model claude-haiku-5-5 "/zz-probe-skill" (throwaway agent zz-probe, deny reason edited to print agentType)
+  identity: fresh headless Claude Code session in the framework repo
+  target: local Claude Code hooks
+  version: Claude Code 2.1.325
+  date: '2026-11-15'
+  result: denied with type zz-probe; a session started before the agent file existed gave general-purpose
+  cleanup: hook file restored with git checkout; throwaway agent and skill removed; git status clean
+  limits: headless --chrome path only; does not prove the allowed agent's browser calls succeed
+  record: issues/chart/ia-revamp/forks/page-selection.md (P36)
+- operation: Google search, city place-name uule with pws=0
+  command: operator Chrome, main session
+  identity: operator Chrome profile
+  target: www.google.com
+  version: 2026-11-15 live Google
+  date: '2026-11-15'
+  result: city results; footer names the place
+  cleanup: tabs closed
+  limits: six searches, two cities
+  record: issues/chart/ia-revamp/forks/page-selection.md (P29)
+- operation: Google search, state and country place-name uule
+  command: operator Chrome, main session
+  identity: operator Chrome profile
+  target: www.google.com
+  version: 2026-11-15 live Google
+  date: '2026-11-15'
+  result: ignored; footer named the browser location (not recorded)
+  cleanup: tabs closed
+  limits: one phrase
+  record: issues/chart/ia-revamp/forks/page-selection.md (P32/P33)
+- operation: Google search, city phrase with place-name uule and pws=0, page-1 links and titles
+  command: operator Chrome via claude-in-chrome from chart door t1xr; CITY_JS (serp-js.ts at fbb9743a0c) plus a throwaway title script on the same loaded page
+  identity: operator Chrome profile
+  target: www.google.com
+  version: 2026-11-16 live Google
+  date: '2026-11-16'
+  result: query "bed bug exterminator buffalo" at Buffalo,New York,United States; 9 links, no block, footer "Buffalo, New York - From your IP address"; 9 titles in link order, about 600 characters; 1 load (grants[1] 182 of 1200)
+  cleanup: tab closed
+  limits: one query, one time; the footer proves the city, not the source of the location; 9 of 10 titles does not prove 10 always fit
+  record: issues/chart/ia-revamp/forks/read-scope.md (HP2)
+- operation: Google search, chunked link and title extraction on one loaded page
+  command: operator Chrome via claude-in-chrome from chart door t1xr; two javascript_tool calls, one shared selection (#rso a h3, google hosts excluded, dedupe on full host+path, first 10), index ranges 0-4 and 5-9
+  identity: operator Chrome profile
+  target: www.google.com
+  version: 2026-11-16 live Google
+  date: '2026-11-16'
+  result: same query and URL as HP2; both calls returned whole, 9 results, titles aligned with links, no block; full path lengths 18,15,63,13,52,25,33,145,52; 1 load (grants[1] 183 of 1200)
+  cleanup: tab closed
+  limits: one query; output size at 3 per call with a 200-character path cut not observed directly (worst case about 900 characters, under the 1,000-1,300 ceiling)
+  record: issues/chart/ia-revamp/forks/read-scope.md (HP5)

@@ -1,0 +1,40 @@
+slug: publisher-natural-names
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#635"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak31d00cedc81fbfd115866a87960772
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t22c
+  B:
+    session: infra
+    address: t22h
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T17:48:12.027Z
+frozen:
+  .claude/skills/arch-discover-providers/scripts/build-pools.ts: 71c649e24fa6e4e73459c7bd7a91635a862db262
+  .claude/skills/arch-discover-providers/scripts/topic-facts.ts: ea0df53ddb4916f48ce1c4db11edeb494fe7876a
+  .claude/skills/arch-discover-providers/test/topic-facts.test.ts: 5f46a47325b08c497bf917bc32309a9381a059d9
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 5a6b07bec3a7e3c94dd07023decc4a661c1f1f5a
+frozen_cited: []

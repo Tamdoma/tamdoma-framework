@@ -1,0 +1,16 @@
+# Page selection: slot A notes, 2026-11-15
+
+## Q1. Services
+Pick: candidates are the services in the business records (GBP never returns services, business-facts P8-P16). Volume comes from one Google Ads search-volume task per office area (location_code of the office city, bare service terms, P17 $0.09 a task). Overlap comes from one organic SERP per candidate in "<service> <office city> <state>" form, searched from the office coordinates, because bare terms return non-local organic results in API data even at the office coordinates (P18-P21). Two candidates are one page when they share 3 or more of the top 10 pages (by breadcrumb host and path), or 2 of the top 3. The page is owned by the higher-volume term and the other becomes a section or a keyword variant. Each borderline pair (1-2 shared) goes to the agent's judgment, shown at the page-plan review. A service with no reported volume keeps a page unless it merges by overlap (operator: "everything the client does needs to be its own service page if it's distinct enough"). Measured: mouse/mice merge (5/8). Mouse vs rodent control 1/8 means separate pages, which runs against the operator's example and must be shown to them.
+Cost: about 1 SERP per candidate at $0.002 live ($0.0006 standard queue) plus $0.09 per office area.
+Rejected: volume threshold (Ads hides small numbers); semantic or model judgment alone (operator asked for SERP comparisons); bare-term SERPs (not local, P18-P21).
+Pattern: a new thin command `search-volume` in integrations/dataforseo, copying `business-info.ts` (`ALLOWED_FIELDS`, `runPaidBatch`, manifest); the existing `serp` command for SERPs; a pure script in arch-create-ia/scripts that reads saved SERP answers and prints shared-page counts per pair, like `check-keyword-duplicates.ts`. Skills run integrations through `bun run integration <x> <cmd>` (dev-build-astro `prep/forms-provision`, dev-lens-connector).
+Pitfalls: goto URLs (P18): compare breadcrumbs, or use the standard queue, which resolves URLs (P21). Directory-heavy low-volume SERPs over-merge: count only non-directory pages? Needs evidence. Truncated breadcrumbs can split one page.
+
+## Q2. Geo and location-service pages
+Pick: the same overlap test. A city without an office gets a geo page only when its "<service> <city>" SERP does not overlap the nearest office's SERP (P18: exterminator Buffalo vs Cheektowaga 0/8, Amherst 0/8, so those would be separate geo pages; this needs the city-in-phrase form from the office side, not measured cleanly). A location-service page ("ant exterminator niagara falls") exists only when it does not overlap the office's main service page SERP. Which cities are candidates comes from the locations fork (service area in the records).
+Cost: candidates x cities SERPs, which grows fast; cap at the cities in the record's service area.
+
+## Q3. Mechanism
+An IA step before the tree, writing the volume and overlap answers to the IA folder (research, not client facts, so not the business folder per S4) and reading them into page plan entries. The paid calls carry `--max-cost`. S3 holds: a candidate without SERP data stops.
+Question not asked: does the goto change break serp-wireframing's content-parsing of competitor URLs (P18 every live URL is goto)?

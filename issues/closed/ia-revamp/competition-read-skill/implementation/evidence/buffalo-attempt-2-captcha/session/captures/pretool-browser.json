@@ -1,0 +1,22 @@
+{
+  "session_id": "6da3130c-4edf-46d1-9b0f-10bfd7868b06",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-f3f7123b-run-wgE9WH-ia-spine-reads-iXIsWQ-reads-buffalo-consumer/6da3130c-4edf-46d1-9b0f-10bfd7868b06.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "dd3079dd-626b-4c98-9f69-c6c364279f85",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a72b9e39f7eef4bf3",
+  "agent_type": "arch-competition-reader",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "mcp__claude-in-chrome__tabs_context_mcp",
+  "tool_input": {
+    "createIfEmpty": true
+  },
+  "tool_use_id": "toolu_01HjRTpbrpH5UXn3AVcarL7k",
+  "mcp_server": {
+    "name": "claude-in-chrome",
+    "source": "dynamic"
+  }
+}

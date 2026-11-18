@@ -1,0 +1,92 @@
+id: alden-new-york-united-states--pest-control
+query: pest control
+place: Alden,New York,United States
+uule: w+CAIQICIcQWxkZW4sTmV3IFlvcmssVW5pdGVkIFN0YXRlcw==
+kind: city
+location_honored: true
+footer: Alden, New York
+status: ok
+read_at: '2026-11-16T03:33:57.685Z'
+pages:
+  - town/buffalo-ny/alden
+results:
+  - position: 1
+    page: 1
+    host: m.yelp.com
+    path: /search
+  - position: 2
+    page: 1
+    host: fox-pest.com
+    path: /locations/new-york/alden/
+  - position: 3
+    page: 1
+    host: orkin.com
+    path: /locations/new-york-ny/buffalo-pest-control
+  - position: 4
+    page: 1
+    host: terminix.com
+    path: /pest-control/
+  - position: 5
+    page: 1
+    host: pestcontrolbuffalony.com
+    path: /rural-erie-county/alden/
+  - position: 6
+    page: 1
+    host: homeadvisor.com
+    path: /c.Pest-Control.Buffalo.NY.-12057.html
+  - position: 7
+    page: 1
+    host: certifiedpestsolutionsinc.com
+    path: /
+  - position: 8
+    page: 1
+    host: epa.gov
+    path: /safepestcontrol/dos-and-donts-pest-control
+  - position: 9
+    page: 1
+    host: orkin.com
+    path: /ask-orkin/choosing-pest-control-company
+  - position: 10
+    page: 1
+    host: gorilladesk.com
+    path: /learn/types-of-pest-control-services/
+  - position: 11
+    page: 2
+    host: reddit.com
+    path: /r/Buffalo/comments/1wmd5xu/pest_control_recs/
+  - position: 12
+    page: 2
+    host: homeadvisor.com
+    path: /c.Pest-Control.Buffalo.NY.-12057.html
+  - position: 13
+    page: 2
+    host: en.wikipedia.org
+    path: /wiki/Pest_control
+  - position: 14
+    page: 2
+    host: aptivepestcontrol.com
+    path: /locations/new-york-ny/alden-pest-control/
+  - position: 15
+    page: 2
+    host: reddit.com
+    path: /r/Buffalo/comments/1jo0cmi/pestmice_remediation_recommendations/
+  - position: 16
+    page: 2
+    host: orkin.com
+    path: /
+  - position: 17
+    page: 2
+    host: yellowpages.com
+    path: /buffalo-ny/pest-control-services
+  - position: 18
+    page: 2
+    host: yelp.com
+    path: /questions/loc/buffalo-ny/rental-units-buffalo-ny-recurring-ant-flea-problems-ne
+  - position: 19
+    page: 2
+    host: homedepot.com
+    path: /b/Outdoors-Garden-Center-Pest-Control/N-5yc1vZbx4w
+  - position: 20
+    page: 2
+    host: epa.gov
+    path: /safepestcontrol/tips-selecting-pest-control-service

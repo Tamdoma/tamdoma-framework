@@ -1,0 +1,2 @@
+# Provider marking map (slot C)
+Read issues/chart/ia-revamp/forks/provider-marking.md. Read the cited code and fixtures (main checkout). Answer Q1-Q4 with your pick for each, file:line evidence, and risks (e.g. services with no hiring-word term, a word list being pest-specific, function-over-form: scripts check function, the agent judges form). Follow framework patterns; invent no new mechanism. Max 25 lines. Write issues/chart/ia-revamp/slots/provider-marking-C.md, then: hc send t1xr "done C: provider-marking-C.md"

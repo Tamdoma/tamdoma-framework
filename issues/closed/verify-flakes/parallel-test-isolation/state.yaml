@@ -1,0 +1,38 @@
+slug: parallel-test-isolation
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ake64f49687be7ca82162b14f6207040
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t201
+  B:
+    session: infra
+    address: t203
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T02:04:11.580Z
+frozen:
+  .claude/skills/_shared/libraries/form-delivery/verify-form-delivery.test.ts: 2236b38cd2d539c558a8a814d3981b71023974f2
+  .claude/skills/dev-render-satellite/test/dilutor-liveness-prepass.test.ts: a7c100184e391d522823443ffff166bf58ac935c
+  package.json: 92ff86d540062b15bfc1858ae5829d62e3db8b24
+frozen_cited: []

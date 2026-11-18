@@ -1,0 +1,1061 @@
+/**
+ * promotion-recheck Test (promotion-without-git)
+ *
+ * Shared promotion is filesystem-only under the shipped `.spec/` ignore rule,
+ * and a step whose completion failed or was cut off at promotion is finished
+ * by `recheck-completion.ts --step <phase>` through the shared completer —
+ * never by re-running the worker or a manual advance.
+ *
+ * Fixture: each test builds a fresh temp git repo whose .gitignore carries
+ * the shipped `.spec/` block, a `site` workspace blueprint with phases
+ * `promote` -> `finish`, a shared-output fixture skill, one handoff, a log
+ * and a canonical deliverable root. Completion runs through the real
+ * posttool-skill hook process; recovery runs the real recheck script.
+ */
+
+import { spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { afterEach, expect, test } from 'bun:test';
+
+const SOURCE_ROOT = process.cwd();
+const RECHECK_SCRIPT = path.join('.claude', 'hooks', 'scripts', 'recheck-completion.ts');
+const SKILL = 'test-promote';
+const WORKSPACE = 'site';
+const BLUEPRINT = 'promotion-recheck-bp';
+const LOCAL_ROOT = `.spec/workspaces/${WORKSPACE}/deliverables/design/tokens`;
+const SHARED_ROOT = '.spec/shared/deliverables/design/tokens';
+const HANDOFF = `.spec/workspaces/${WORKSPACE}/orchestrator/handoffs/promote.json`;
+const LOG_PATH = `.spec/workspaces/${WORKSPACE}/logs/testing/${SKILL}/2026-11-12-run.md`;
+
+interface Fixture {
+  root: string;
+  localRoot: string;
+  sharedRoot: string;
+  rel: string;
+  write(relativePath: string, content: string): void;
+  runPosttoolSync(toolOutput: string): ReturnType<typeof spawnSync>;
+  runRecheck(step: string): ReturnType<typeof spawnSync>;
+  gitStatus(): string;
+  gitLsFiles(): string;
+  phase(): string | null;
+  dispatchRecord(): Record<string, unknown> | null;
+  setDispatch(patch: Record<string, unknown>): void;
+  promotionYaml(): Record<string, unknown> | null;
+  cleanup(): void;
+}
+
+const created: string[] = [];
+afterEach(() => {
+  while (created.length > 0) {
+    fs.rmSync(created.pop()!, { recursive: true, force: true });
+  }
+});
+
+function writeIn(root: string, relativePath: string, content: string): void {
+  const full = path.join(root, relativePath);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, content, 'utf8');
+}
+
+// Hook state lives under the workspace spec dir once a workspace is active;
+// the session lease lives under the root spec dir.
+function stateFile(root: string): string {
+  return path.join(root, '.spec', 'workspaces', WORKSPACE, 'orchestrator', '.hook-state.json');
+}
+
+function leaseFile(root: string): string {
+  return path.join(root, '.spec', 'orchestrator', 'session-lease.json');
+}
+
+function seedLease(root: string, sessionId: string): void {
+  writeIn(root, '.spec/orchestrator/session-lease.json',
+    JSON.stringify({ session_id: sessionId, last_seen: Date.now() }) + '\n');
+}
+
+function readState(root: string): Record<string, any> {
+  return JSON.parse(fs.readFileSync(stateFile(root), 'utf8'));
+}
+
+function workspaceState(root: string): string {
+  return fs.readFileSync(path.join(root, '.spec', 'workspaces', WORKSPACE, 'orchestrator', 'state.md'), 'utf8');
+}
+
+function phaseOf(root: string): string | null {
+  const content = workspaceState(root);
+  const match = content.match(/^phase: (.*)$/m);
+  return match ? match[1].trim() : null;
+}
+
+function seedDispatchRecord(root: string, overrides: Record<string, unknown> = {}): void {
+  const record = {
+    session_id: 'recheck-session',
+    skill: SKILL,
+    handoff_path: HANDOFF,
+    log_path: LOG_PATH,
+    window_key: HANDOFF,
+    opened_at: 2_000,
+    ...overrides
+  };
+  const statePath = stateFile(root);
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  const state = fs.existsSync(statePath) ? readState(root) : {};
+  state.skill_dispatches = { ...(state.skill_dispatches ?? {}), [HANDOFF]: record };
+  fs.writeFileSync(statePath, JSON.stringify(state, null, 2), 'utf8');
+  seedLease(root, 'recheck-session');
+}
+
+function fixtureEnv(root: string): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    CLAUDE_PROJECT_DIR: root,
+    TAMDOMA_TEST_MODE: 'true',
+    // The test preload binds a throwaway .spec; children must see this root's.
+    TAMDOMA_TEST_SPEC_ROOT: path.join(root, '.spec')
+  };
+}
+
+function buildFixture(options: { rel?: string; tokenFile?: string } = {}): Fixture {
+  const rel = options.rel ?? '';
+  const tokenFile = options.tokenFile ?? 'tokens.yaml';
+  const deliverableDir = rel === '' ? LOCAL_ROOT : `${LOCAL_ROOT}/${rel}`;
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'promotion-recheck-'));
+  created.push(root);
+  const env = fixtureEnv(root);
+
+  spawnSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root, stdio: 'ignore' });
+  spawnSync('git', ['config', 'user.name', 'Test'], { cwd: root, stdio: 'ignore' });
+
+  writeIn(root, '.gitignore', '# >>> tamdoma-framework >>>\n.spec/\n.temp/\n# <<< tamdoma-framework <<<\n');
+  writeIn(root, '.claude/workflow/orchestrator.md', '# orchestrator\n');
+  writeIn(
+    root,
+    `.claude/skills/${SKILL}/SKILL.md`,
+    [
+      '---',
+      `name: ${SKILL}`,
+      'version: "1.0.0"',
+      'description: Fixture shared-output skill for promotion recheck',
+      'model: claude-opus-5-5',
+      'effort: medium',
+      'context: fork',
+      'argument-kind: handoff',
+      'output-type: log',
+      'output_scope: shared',
+      '---',
+      '',
+      `# ${SKILL}`,
+      ''
+    ].join('\n')
+  );
+  writeIn(
+    root,
+    `.claude/workspaces/${WORKSPACE}/manifest.yaml`,
+    `name: ${WORKSPACE}\nscope: named\ndefault_artifact_root: ${WORKSPACE}/\ndefault_planning_root: .spec/workspaces/${WORKSPACE}/\n`
+  );
+  writeIn(
+    root,
+    `.claude/workspaces/${WORKSPACE}/blueprints/${BLUEPRINT}.md`,
+    [
+      '---',
+      `name: ${BLUEPRINT}`,
+      'version: "1.0.0"',
+      'type: blueprint',
+      `workspace_package: ${WORKSPACE}`,
+      'workspace_scope: named',
+      `artifact_root: ${WORKSPACE}/`,
+      `planning_root: .spec/workspaces/${WORKSPACE}/`,
+      'phases:',
+      '  - name: promote',
+      `    skill: ${SKILL}`,
+      '    checkpoint: false',
+      '  - name: finish',
+      `    skill: ${SKILL}`,
+      '    checkpoint: false',
+      '---',
+      ''
+    ].join('\n')
+  );
+  writeIn(root, '.spec/orchestrator/state.md', `---\nworkspace: ${WORKSPACE}\n---\n`);
+  writeIn(
+    root,
+    `.spec/workspaces/${WORKSPACE}/orchestrator/state.md`,
+    `---\nmode: blueprint\nblueprint: ${BLUEPRINT}\nworkflow_state: ready\nphase: promote\ncurrent_phase_index: 0\nphase_entered_at: 1000\nblueprint_bindings: {}\nselected_extension_ids: []\n---\n\n# state\n`
+  );
+  writeIn(
+    root,
+    HANDOFF,
+    JSON.stringify(
+      {
+        $schema: 'handoff-v1',
+        id: 'promotion-recheck',
+        skill: SKILL,
+        mode: 'blueprint',
+        blueprint: BLUEPRINT,
+        phase: 'promote',
+        inputs: {},
+        outputs: {
+          deliverable_dir: `${deliverableDir}/`,
+          tokens_file: `${deliverableDir}/${tokenFile}`,
+          log_path: LOG_PATH
+        },
+        user_confirmation: { proceed: true }
+      },
+      null,
+      2
+    ) + '\n'
+  );
+  writeIn(root, LOG_PATH, `---\nskill: ${SKILL}\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\nlocal_plans: []\nstatus: success\n---\n`);
+  writeIn(root, `${deliverableDir}/${tokenFile}`, 'meta:\n  project: fixture\n');
+  seedDispatchRecord(root);
+  seedLease(root, 'recheck-session');
+
+  spawnSync('git', ['add', '.gitignore', '.claude'], { cwd: root, stdio: 'ignore' });
+  spawnSync('git', ['commit', '-qm', 'fixture'], { cwd: root, stdio: 'ignore' });
+
+  const fixture: Fixture = {
+    root,
+    localRoot: LOCAL_ROOT,
+    sharedRoot: SHARED_ROOT,
+    rel,
+    write: (relativePath, content) => writeIn(root, relativePath, content),
+    runPosttoolSync(toolOutput) {
+      return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'posttool-skill.ts')], {
+        cwd: root,
+        input: JSON.stringify({
+          tool_name: 'Skill',
+          tool_input: { skill: SKILL, args: HANDOFF },
+          tool_output: toolOutput,
+          session_id: 'recheck-session',
+          tool_use_id: 'toolu_recheck'
+        }),
+        encoding: 'utf8',
+        timeout: 15000,
+        env
+      });
+    },
+    runRecheck(step) {
+      return spawnSync('bun', [path.join(SOURCE_ROOT, RECHECK_SCRIPT), '--step', step], {
+        cwd: root,
+        encoding: 'utf8',
+        timeout: 15000,
+        env
+      });
+    },
+    gitStatus() {
+      return spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+    },
+    gitLsFiles() {
+      return spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+    },
+    phase: () => phaseOf(root),
+    dispatchRecord() {
+      const state = fs.existsSync(stateFile(root)) ? readState(root) : {};
+      return state.skill_dispatches?.[HANDOFF] ?? null;
+    },
+    setDispatch(patch) {
+      const statePath = stateFile(root);
+      const state = fs.existsSync(statePath) ? readState(root) : {};
+      const record = state.skill_dispatches?.[HANDOFF];
+      if (record === undefined) {
+        seedDispatchRecord(root, patch);
+        return;
+      }
+      state.skill_dispatches[HANDOFF] = { ...record, ...patch };
+      fs.writeFileSync(statePath, JSON.stringify(state, null, 2), 'utf8');
+    },
+    promotionYaml() {
+      const file = path.join(root, SHARED_ROOT, 'promotion.yaml');
+      if (!fs.existsSync(file)) return null;
+      const content = fs.readFileSync(file, 'utf8');
+      const out: Record<string, unknown> = {};
+      for (const line of content.split('\n')) {
+        const m = line.match(/^(\w+):\s*(.*)$/);
+        if (m) out[m[1]] = m[2];
+      }
+      return out;
+    },
+    cleanup() {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  };
+  return fixture;
+}
+
+function promotionYamlText(originalPath: string, consumers = '[]'): string {
+  return [
+    `promoted_from: ${WORKSPACE}`,
+    `promoted_at: 2026-01-01T00:00:00.000Z`,
+    'promoted_by: shared-promotion-automation',
+    'artifact_kind: directory',
+    `original_path: ${originalPath}`,
+    `consumers: ${consumers}`,
+    ''
+  ].join('\n');
+}
+
+const SUCCESS_OUTPUT = `Log: ${LOG_PATH}\n\nDone.`;
+
+// Simulate the post-rename cut-off state: shared root holds the folder, local
+// root is gone. mkdirs the shared parent first (rename requires it).
+function moveToShared(root: string): void {
+  const shared = path.join(root, SHARED_ROOT);
+  fs.mkdirSync(path.dirname(shared), { recursive: true });
+  fs.renameSync(path.join(root, LOCAL_ROOT), shared);
+}
+
+// ── Criterion 1: promoted completion under .spec/ ignore leaves git untouched ──
+
+test('completion promotes shared deliverable with the git index and status unchanged', () => {
+  const f = buildFixture();
+  const statusBefore = f.gitStatus();
+  const filesBefore = f.gitLsFiles();
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+
+  // Promotion finished the step instead of blocking with
+  // shared-promotion-failed, and it never touched the index.
+  expect(f.phase(), 'phase advanced past promote').toBe('finish');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml')), 'artifact at shared root').toBe(true);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml')), 'promotion.yaml at shared root').toBe(true);
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'forwarding marker at local root').toBe(true);
+  expect(f.gitStatus(), 'git status unchanged by promotion').toBe(statusBefore);
+  expect(f.gitLsFiles(), 'git index unchanged by promotion').toBe(filesBefore);
+});
+
+test('promotion failure notice names the recheck command for the step', () => {
+  const f = buildFixture();
+  // A foreign record at the shared root makes promotion refuse with paths.
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText('.spec/workspaces/other/deliverables/design/tokens/'));
+  writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  foreign: true\n');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(output, 'failure notice').toContain('shared-promotion-failed');
+  expect(output, 'notice names the recheck command for this step').toContain('recheck-completion.ts --step promote');
+});
+
+// ── Criterion 2: cut-off promotion is finished by the recheck ──
+
+test('recheck repairs a cut-off promotion (renamed, marker missing) and advances the phase', () => {
+  const f = buildFixture();
+  // Simulate a completer cut off after the rename: shared root holds the
+  // deliverable plus its record, local root is gone, no marker.
+  moveToShared(f.root);
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'marker repaired').toBe(true);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml')), 'artifact checked at shared root').toBe(true);
+  expect(f.phase(), 'phase advanced by the recheck').toBe('finish');
+  // No worker and no re-admission: the departed phase's record is pruned by
+  // the advance and nothing new is admitted under the handoff key.
+  const record = f.dispatchRecord();
+  expect(record === null || record.opened_at === 2_000, 'no fresh dispatch record was admitted').toBe(true);
+});
+
+test('recheck finishes a cut-off promotion with an empty local root and partial marker', () => {
+  const f = buildFixture();
+  moveToShared(f.root);
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  fs.mkdirSync(path.join(f.root, LOCAL_ROOT), { recursive: true });
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, 'promoted-to:\n');
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt'), 'utf8')).toContain(`promoted-to: ${SHARED_ROOT}/`);
+  expect(f.phase()).toBe('finish');
+});
+
+// ── Criterion 3: foreign or missing record / missing artifact refuses ──
+
+test('shared root with a record naming another local root refuses with paths and changes nothing', () => {
+  const f = buildFixture();
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText('.spec/workspaces/other/deliverables/design/tokens/'));
+  writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  foreign: true\n');
+  const stateBefore = fs.existsSync(stateFile(f.root)) ? fs.readFileSync(stateFile(f.root), 'utf8') : '';
+  // The completion runs on the seeded unclaimed record (claimed_at absent:
+  // the completer claims it itself).
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(output).toContain('shared-promotion-failed');
+  expect(output, 'refusal names the conflicting shared root').toContain(SHARED_ROOT);
+  expect(f.phase(), 'phase unchanged').toBe('promote');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8'), 'foreign record untouched')
+    .toContain('other/deliverables');
+  expect(fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'), 'utf8'), 'local root untouched').toContain('fixture');
+  const stateAfter = fs.existsSync(stateFile(f.root)) ? fs.readFileSync(stateFile(f.root), 'utf8') : '';
+  expect(stateAfter === stateBefore || JSON.parse(stateAfter).skill_dispatches?.[HANDOFF]?.completed_at === undefined
+    || JSON.parse(stateAfter).skill_dispatches?.[HANDOFF]?.completion_outcome !== 'passed',
+    'completion not recorded as passed').toBe(true);
+});
+
+test('bare shared root folder (no record) is never proof: refusal with paths', () => {
+  const f = buildFixture();
+  fs.mkdirSync(path.join(f.root, SHARED_ROOT), { recursive: true });
+  writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  bare: true\n');
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+
+  const result = f.runRecheck('promote');
+  expect(result.status, 'recheck refuses a bare shared root').toBe(1);
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(output).toContain(SHARED_ROOT);
+  expect(f.phase(), 'phase unchanged').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no marker written').toBe(false);
+});
+
+test('record match with a required artifact missing refuses with paths', () => {
+  const f = buildFixture();
+  moveToShared(f.root);
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  fs.rmSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'));
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+
+  const result = f.runRecheck('promote');
+  expect(result.status, 'recheck refuses a missing required artifact').toBe(1);
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(output).toContain('tokens.yaml');
+  expect(f.phase(), 'phase unchanged').toBe('promote');
+});
+
+// ── Criterion 4: consumers entries survive recheck repair ──
+
+test('recheck over a completed promotion keeps consumers entries unchanged', () => {
+  const f = buildFixture();
+  moveToShared(f.root);
+  const consumers = '\n  - workspace: shop\n    consumed_at: 2026-01-02T00:00:00.000Z';
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`, consumers));
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+
+  const before = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8');
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}`).toBe(0);
+  const after = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8');
+  expect(after, 'promotion.yaml consumers preserved byte-for-byte').toBe(before);
+  expect(after).toContain('workspace: shop');
+});
+
+// ── Criterion 5: old staging failure finishes through recheck ──
+
+test('step blocked by the old staging failure completes on recheck', () => {
+  const f = buildFixture();
+  // The #217 state: the old writer moved the folder, wrote promotion.yaml
+  // after the move, wrote the marker, then died at `git add` on ignored
+  // paths. Its completion record is finalized but the phase never left.
+  moveToShared(f.root);
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+  seedDispatchRecord(f.root, { claimed_at: 1_500, completed_at: 1_600 });
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase(), 'phase advanced after required artifacts checked').toBe('finish');
+});
+
+// Criterion 2 through the real boundary: the first completion fails at
+// promotion, then the recheck finishes the same record after the obstruction
+// clears — no re-dispatch, no manual advance.
+test('a completion blocked at promotion finishes through recheck once the shared root clears', () => {
+  const f = buildFixture();
+  // A bare folder occupies the shared destination, so the first completion
+  // fails at promotion the way the old staging failure did.
+  writeIn(f.root, `${SHARED_ROOT}/stray.txt`, 'occupied\n');
+  const first = f.runPosttoolSync('done');
+  const firstOut = `${first.stdout}\n${first.stderr}`;
+  expect(firstOut, 'first completion failed at promotion').toContain('shared-promotion-failed');
+  expect(f.phase()).toBe('promote');
+  expect(f.dispatchRecord()?.completion_outcome, 'blocked stamp targets the recheck').toBe('blocked');
+
+  fs.rmSync(path.join(f.root, SHARED_ROOT), { recursive: true, force: true });
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'))).toBe(true);
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt'))).toBe(true);
+});
+
+// ── Criterion 6: refusal rules ──
+
+test('recheck refuses a step whose completion already passed', () => {
+  const f = buildFixture();
+  // A passing completion: promoted, phase at finish, outcome recorded.
+  moveToShared(f.root);
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+  seedDispatchRecord(f.root, { claimed_at: 1_500, completed_at: 1_600, completion_outcome: 'passed' });
+  const stateBefore = fs.readFileSync(stateFile(f.root), 'utf8');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, 'recheck refuses a passed completion').toBe(1);
+  expect(fs.readFileSync(stateFile(f.root), 'utf8'), 'state unchanged').toBe(stateBefore);
+});
+
+test('recheck refuses an unknown step', () => {
+  const f = buildFixture();
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+  const result = f.runRecheck('no-such-step');
+  expect(result.status).toBe(1);
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(output.toLowerCase()).toContain('no-such-step');
+});
+
+test('recheck refuses a completion still running (fresh claim)', () => {
+  const f = buildFixture();
+  seedDispatchRecord(f.root, { claimed_at: Date.now() });
+  const stateBefore = fs.readFileSync(stateFile(f.root), 'utf8');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, 'fresh claim reads as still running').toBe(1);
+  expect(f.phase(), 'phase unchanged').toBe('promote');
+  expect(f.dispatchRecord()?.claimed_at, 'claim untouched').not.toBe(undefined);
+});
+
+test('recheck never progresses a phase whose completion checks fail', () => {
+  const f = buildFixture();
+  // Eligible record, but the log the completion checks need is gone.
+  moveToShared(f.root);
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+  fs.rmSync(path.join(f.root, LOG_PATH));
+
+  const result = f.runRecheck('promote');
+  expect(result.status, 'failed checks refuse progression').toBe(1);
+  expect(f.phase(), 'phase unchanged').toBe('promote');
+});
+
+// F1: interruption after metadata creation must preserve that record on replay.
+test('recheck preserves a promotion record written before the rename', () => {
+  const f: Fixture = buildFixture();
+  const original: string = promotionYamlText(`${LOCAL_ROOT}/`, '\n  - workspace: shop');
+  writeIn(f.root, `${LOCAL_ROOT}/promotion.yaml`, original);
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+  const result: ReturnType<typeof spawnSync> = f.runRecheck('promote');
+  expect(result.status).toBe(0);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8')).toBe(original);
+  expect(f.phase()).toBe('finish');
+});
+
+// F2: verification must identify the shared conflict when local artifacts moved.
+test('recheck reports both conflicting roots when a moved destination lacks its record', () => {
+  const f: Fixture = buildFixture();
+  moveToShared(f.root);
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+  const artifactsBefore: string = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8');
+  const result: ReturnType<typeof spawnSync> = f.runRecheck('promote');
+  const output: string = `${result.stdout}\n${result.stderr}`;
+  expect(result.status).toBe(1);
+  expect(output).toContain(LOCAL_ROOT);
+  expect(output).toContain(SHARED_ROOT);
+  expect(f.phase()).toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT))).toBe(false);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8')).toBe(artifactsBefore);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'))).toBe(false);
+});
+
+// F3: concurrent operator commands must decide eligibility under the lease lock.
+test('concurrent rechecks complete once and refuse the second replay', async () => {
+  const f: Fixture = buildFixture();
+  moveToShared(f.root);
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+  const lock: string = leaseFile(f.root) + '.lock';
+  fs.writeFileSync(lock, String(process.pid));
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    CLAUDE_PROJECT_DIR: f.root,
+    TAMDOMA_TEST_MODE: 'true',
+    TAMDOMA_TEST_SPEC_ROOT: path.join(f.root, '.spec')
+  };
+  const args: string[] = ['bun', path.join(SOURCE_ROOT, RECHECK_SCRIPT), '--step', 'promote'];
+  const first: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn(args, { cwd: f.root, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+  const second: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn(args, { cwd: f.root, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+  await Bun.sleep(400);
+  fs.unlinkSync(lock);
+  const statuses: number[] = await Promise.all([first.exited, second.exited]);
+  const outputs: string[] = await Promise.all([new Response(first.stdout).text(), new Response(second.stdout).text()]);
+  expect(statuses.sort()).toEqual([0, 1]);
+  expect(outputs.filter((output: string) => output.includes('step \'promote\' completed'))).toHaveLength(1);
+  expect(f.phase()).toBe('finish');
+}, 10000);
+
+// ── Subtree re-publication (rerun-subtree-publish) ──
+// A passing re-run of a shared-owned phase publishes the handoff's subtree
+// inside the matching shared root. Fixtures use rel='site-b' below the
+// promotion root; `seedSiteARerun` stages the same-origin state (record with
+// consumers naming this local root, a sibling site, the stale marker).
+
+function seedSameOriginShared(f: Fixture, options: { siteB?: 'old' | 'absent'; consumers?: boolean } = {}): void {
+  const consumers = options.consumers === false
+    ? '[]'
+    : '\n  - workspace: shop\n    consumed_at: 2026-01-02T00:00:00.000Z';
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`, consumers));
+  writeIn(f.root, `${SHARED_ROOT}/site-a/pack.json`, '{"site":"a"}\n');
+  if (options.siteB !== 'absent') {
+    writeIn(f.root, `${SHARED_ROOT}/site-b/tokens.yaml`, 'meta:\n  project: old\n');
+  }
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+}
+
+function overwriteLocalPayload(f: Fixture, rel: string, name: string = 'tokens.yaml'): void {
+  writeIn(f.root, `${LOCAL_ROOT}/${rel}/${name}`, 'meta:\n  project: rerun\n');
+}
+
+function sharedRecordText(f: Fixture): string {
+  return fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8');
+}
+
+test('a passing re-run replaces only its subtree in the shared root', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f);
+  overwriteLocalPayload(f, 'site-b');
+  const recordBefore = sharedRecordText(f);
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase(), 'phase advanced past promote').toBe('finish');
+  expect(fs.readdirSync(path.join(f.root, SHARED_ROOT, 'site-b')), 'shared site-b holds exactly the new files').toEqual(['tokens.yaml']);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8')).toContain('rerun');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-a', 'pack.json'), 'utf8'), 'sibling site-a unchanged').toContain('"site":"a"');
+  expect(sharedRecordText(f), 'promotion.yaml with consumers unchanged').toBe(recordBefore);
+  expect(sharedRecordText(f)).toContain('workspace: shop');
+  expect(fs.readdirSync(path.join(f.root, LOCAL_ROOT)), 'local root holds only the forwarding marker').toEqual(['promoted-to.txt']);
+});
+
+test('a first run for a second site publishes its subtree under the promoted root', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f, { siteB: 'absent' });
+  const recordBefore = sharedRecordText(f);
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase(), 'phase advanced past promote').toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8'), 'site-b published').toContain('fixture');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'site-a', 'pack.json')), 'sibling site-a unchanged').toBe(true);
+  expect(sharedRecordText(f), 'promotion.yaml unchanged').toBe(recordBefore);
+});
+
+test('a root-level re-run replaces every shared entry except the carried record', () => {
+  const f = buildFixture();
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`, '\n  - workspace: shop\n    consumed_at: 2026-01-02T00:00:00.000Z'));
+  writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  project: old\n');
+  writeIn(f.root, `${SHARED_ROOT}/stale.txt`, 'stale\n');
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+  writeIn(f.root, `${LOCAL_ROOT}/tokens.yaml`, 'meta:\n  project: rerun\n');
+  const recordBefore = sharedRecordText(f);
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase(), 'phase advanced past promote').toBe('finish');
+  expect(fs.readdirSync(path.join(f.root, SHARED_ROOT)).sort(), 'shared holds exactly the new files plus promotion.yaml').toEqual(['promotion.yaml', 'tokens.yaml']);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8')).toContain('rerun');
+  expect(sharedRecordText(f), 'consumers survive the replace').toBe(recordBefore);
+  expect(fs.readdirSync(path.join(f.root, LOCAL_ROOT)), 'local holds only the marker').toEqual(['promoted-to.txt']);
+});
+
+test('recheck finishes a root-level re-run cut off after the shared root was removed', () => {
+  const f = buildFixture();
+  const record = promotionYamlText(`${LOCAL_ROOT}/`, '\n  - workspace: shop\n    consumed_at: 2026-01-02T00:00:00.000Z');
+  writeIn(f.root, `${LOCAL_ROOT}/promotion.yaml`, record);
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+  writeIn(f.root, `${LOCAL_ROOT}/tokens.yaml`, 'meta:\n  project: rerun\n');
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8'), 'carried record kept').toBe(record);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8')).toContain('rerun');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promoted-to.txt')), 'marker never reaches shared').toBe(false);
+});
+
+test('a record-less partial shared root stays refused with the local payload kept', () => {
+  const f = buildFixture();
+  fs.mkdirSync(path.join(f.root, SHARED_ROOT), { recursive: true });
+  writeIn(f.root, `${SHARED_ROOT}/stale.txt`, 'partial-removal\n');
+  writeIn(f.root, `${LOCAL_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  writeIn(f.root, `${LOCAL_ROOT}/promoted-to.txt`, `promoted-to: ${SHARED_ROOT}/\n`);
+  writeIn(f.root, `${LOCAL_ROOT}/tokens.yaml`, 'meta:\n  project: rerun\n');
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+  const localRecordBefore = fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'promotion.yaml'), 'utf8');
+
+  const result = f.runRecheck('promote');
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(result.status, 'recheck refuses a record-less shared root').toBe(1);
+  expect(output, 'refusal names the shared root').toContain(SHARED_ROOT);
+  expect(f.phase(), 'phase unchanged').toBe('promote');
+  expect(fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'promotion.yaml'), 'utf8'), 'carried record kept').toBe(localRecordBefore);
+  expect(fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'), 'utf8'), 'local payload kept').toContain('rerun');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml')), 'no record fabricated').toBe(false);
+});
+
+test('recheck finishes a nested re-run cut off after shared subtree removal', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  writeIn(f.root, `${SHARED_ROOT}/site-a/pack.json`, '{"site":"a"}\n');
+  overwriteLocalPayload(f, 'site-b');
+  seedDispatchRecord(f.root, { claimed_at: 1_500 });
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8')).toContain('rerun');
+});
+
+test('a re-run missing a required file locally blocks without a record-mismatch claim', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f);
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'site-b', 'tokens.yaml'));
+  writeIn(f.root, `${LOCAL_ROOT}/site-b/notes.md`, '# rerun notes\n');
+  const recordBefore = sharedRecordText(f);
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(f.phase(), 'completion blocked').toBe('promote');
+  expect(output, 'block names the missing file').toContain('tokens.yaml');
+  expect(output, 'no record-mismatch diagnostic on a same-origin record').not.toContain('shared-promotion-conflict');
+  expect(sharedRecordText(f), 'shared record untouched').toBe(recordBefore);
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'site-b', 'notes.md')), 'local output kept').toBe(true);
+});
+
+test('a local entry outside the deliverable subtree blocks naming it and moves nothing', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f);
+  overwriteLocalPayload(f, 'site-b');
+  writeIn(f.root, `${LOCAL_ROOT}/stray-dir/payload.txt`, 'stray\n');
+  const recordBefore = sharedRecordText(f);
+  const siteBBefore = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(f.phase(), 'completion blocked').toBe('promote');
+  expect(output, 'block names the stray entry').toContain('stray-dir');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'site-b', 'tokens.yaml')), 'local subtree not moved').toBe(true);
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'stray-dir', 'payload.txt')), 'stray kept').toBe(true);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8'), 'old shared subtree untouched').toBe(siteBBefore);
+  expect(sharedRecordText(f), 'shared record untouched').toBe(recordBefore);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'site-a', 'pack.json')), 'sibling untouched').toBe(true);
+});
+
+test('stray output blocks completion with an absent or empty local subtree', () => {
+  for (const state of ['absent', 'empty'] as const) {
+    const f: Fixture = buildFixture({ rel: 'site-b' });
+    seedSameOriginShared(f);
+    const localSubtree: string = path.join(f.root, LOCAL_ROOT, 'site-b');
+    fs.rmSync(localSubtree, { recursive: true });
+    if (state === 'empty') fs.mkdirSync(localSubtree);
+    writeIn(f.root, `${LOCAL_ROOT}/stray-dir/payload.txt`, 'stray\n');
+    const recordBefore: string = sharedRecordText(f);
+    const siteBBefore: string = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8');
+    const markerBefore: string = fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt'), 'utf8');
+
+    const result: ReturnType<typeof spawnSync> = f.runPosttoolSync(SUCCESS_OUTPUT);
+    const output: string = `${result.stdout}\n${result.stderr}`;
+    expect(f.phase(), `${state} subtree with stray output blocks completion`).toBe('promote');
+    expect(output).toContain('stray-dir');
+    expect(fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'stray-dir', 'payload.txt'), 'utf8')).toBe('stray\n');
+    expect(fs.existsSync(localSubtree)).toBe(state === 'empty');
+    expect(fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt'), 'utf8')).toBe(markerBefore);
+    expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8')).toBe(siteBBefore);
+    expect(sharedRecordText(f)).toBe(recordBefore);
+    expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-a', 'pack.json'), 'utf8')).toBe('{"site":"a"}\n');
+  }
+});
+
+test('a marker-only local root takes the repair path for a nested deliverable', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f);
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'site-b'), { recursive: true, force: true });
+  const recordBefore = sharedRecordText(f);
+  const siteBBefore = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8'), 'shared subtree untouched').toBe(siteBBefore);
+  expect(sharedRecordText(f), 'shared record untouched').toBe(recordBefore);
+});
+
+test('an empty local subtree takes the repair path', () => {
+  const f = buildFixture({ rel: 'site-b' });
+  seedSameOriginShared(f);
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'site-b', 'tokens.yaml'));
+  const siteBBefore = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'tokens.yaml'), 'utf8'), 'shared subtree untouched').toBe(siteBBefore);
+});
+
+test('a root-level local root holding only promotion.yaml takes the repair path', () => {
+  const f = buildFixture();
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  project: shared\n');
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+  writeIn(f.root, `${LOCAL_ROOT}/promotion.yaml`, promotionYamlText(`${LOCAL_ROOT}/`));
+  const tokensBefore = fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8'), 'shared payload untouched').toBe(tokensBefore);
+});
+
+test('a nested subtree holding bookkeeping filenames still counts as payload', () => {
+  const f = buildFixture({ rel: 'site-b', tokenFile: 'promotion.yaml' });
+  seedSameOriginShared(f);
+  writeIn(f.root, `${SHARED_ROOT}/site-b/old.yaml`, 'meta:\n  project: old\n');
+
+  const result = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(result.status, `posttool exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase()).toBe('finish');
+  expect(fs.readdirSync(path.join(f.root, SHARED_ROOT, 'site-b')), 'shared site-b holds exactly the new payload').toEqual(['promotion.yaml']);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'site-b', 'old.yaml')), 'old shared entry removed').toBe(false);
+});
+
+// ── accepted-residue-close: an accepted coverage residue closes through recheck ──
+//
+// A PARTIAL log whose coverage residue the operator accepted is excused by the
+// completer, so the recheck script runs the skipped gates, promotes the shared
+// output, commits the step and advances the walk; the PARTIAL log is evidence,
+// never rewritten. Unaccepted or stale residue, a failed result, a missing
+// required artifact and a gate failing during the recheck all keep blocking.
+
+const ACCEPT_SCRIPT = path.join('.claude', 'workflow', 'scripts', 'record-residue-acceptance.ts');
+const GATE_FAIL_SCRIPT = ['process.exit(1);', ''].join('\n');
+const GATE_PASS_SCRIPT = ['process.exit(0);', ''].join('\n');
+
+function residueLog(obligations: string[]): string {
+  const lines = [
+    '---',
+    `skill: ${SKILL}`,
+    'result: PARTIAL',
+    'coverage:',
+    '  residue:',
+    ...obligations.map((obligation) => `    - ${obligation}`),
+    'units: []',
+    'inventory: []',
+    'local_plans: []',
+    'status: partial',
+    '---',
+    ''
+  ];
+  return lines.join('\n');
+}
+
+function failedLog(): string {
+  return [
+    '---',
+    `skill: ${SKILL}`,
+    'result: FAILED',
+    'coverage: complete',
+    'units: []',
+    'inventory: []',
+    'local_plans: []',
+    'status: failed',
+    '---',
+    ''
+  ].join('\n');
+}
+
+function writeGate(f: Fixture, content: string = GATE_PASS_SCRIPT): void {
+  writeIn(f.root, `.claude/skills/${SKILL}/scripts/route-gate.ts`, content);
+  writeIn(f.root, `.claude/skills/${SKILL}/verification-gates.json`,
+    JSON.stringify({ gates: [{ id: 'route-gate', type: 'script', script: 'scripts/route-gate.ts', blocking: true }] }));
+}
+
+function runAccept(f: Fixture, args: string[]): { status: number; stdout: string; stderr: string } {
+  const run = spawnSync('bun', [path.join(SOURCE_ROOT, ACCEPT_SCRIPT), ...args], {
+    cwd: f.root, encoding: 'utf8', timeout: 15000, env: fixtureEnv(f.root)
+  });
+  return { status: run.status ?? -1, stdout: run.stdout ?? '', stderr: run.stderr ?? '' };
+}
+
+interface ReportProblem { problem_id: string; kind: string; obligation: string }
+
+function blockingProblems(f: Fixture): ReportProblem[] {
+  const report = runAccept(f, ['--print-report']);
+  expect(report.status, `--print-report exited ${report.status}: ${report.stderr}`).toBe(0);
+  return JSON.parse(report.stdout) as ReportProblem[];
+}
+
+// Records 'good enough' for the problems the keep predicate selects and
+// returns the parsed acceptance summary; the printed report itself is the
+// --report input, so every answer lands.
+function acceptProblems(f: Fixture, keep: (problem: ReportProblem) => boolean): Record<string, unknown> {
+  const problems = blockingProblems(f);
+  const accepted = problems.filter(keep);
+  const reportPath = path.join(f.root, 'report.json');
+  const answersPath = path.join(f.root, 'answers.txt');
+  fs.writeFileSync(reportPath, JSON.stringify(problems));
+  fs.writeFileSync(answersPath, accepted.map((problem) => `${problem.problem_id}: good enough`).join('\n') + '\n');
+  const accept = runAccept(f, ['--report', 'report.json', '--answers', 'answers.txt', '--operator', 'ivan']);
+  expect(accept.status, `acceptance exited ${accept.status}: ${accept.stderr}`).toBe(0);
+  return JSON.parse(accept.stdout) as Record<string, unknown>;
+}
+
+// Replays the command the acceptance printed: its relative script path is
+// rewritten to the source checkout, the flags pass through untouched.
+function runPrintedCommand(f: Fixture, command: string): ReturnType<typeof spawnSync> {
+  const tokens = command.trim().split(/\s+/);
+  expect(tokens[0], `printed command ${command}`).toBe('bun');
+  const script = tokens[1];
+  return spawnSync('bun', [path.join(SOURCE_ROOT, script), ...tokens.slice(2)], {
+    cwd: f.root, encoding: 'utf8', timeout: 15000, env: fixtureEnv(f.root)
+  });
+}
+
+function stateProblems(f: Fixture): Array<Record<string, unknown>> {
+  const state = JSON.parse(fs.readFileSync(stateFile(f.root), 'utf8')) as Record<string, any>;
+  return Object.values(state.triage_problems ?? {}) as Array<Record<string, unknown>>;
+}
+
+function bumpEnteredAt(f: Fixture, enteredAt: number): void {
+  const statePath = path.join(f.root, '.spec', 'workspaces', WORKSPACE, 'orchestrator', 'state.md');
+  const content = fs.readFileSync(statePath, 'utf8').replace(/phase_entered_at: \d+/, `phase_entered_at: ${enteredAt}`);
+  fs.writeFileSync(statePath, content, 'utf8');
+}
+
+test('the printed recheck command closes an accepted residue: gates run, the shared root is promoted, the phase advances and the PARTIAL log is unchanged', () => {
+  const f = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, residueLog(['C3 page speed collection (PAGESPEED_API_KEY missing)']));
+
+  const first = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const firstOut = `${first.stdout}\n${first.stderr}`;
+  expect(firstOut, 'first completion blocked on the residue log').toContain('LOG_RESIDUE');
+  expect(f.dispatchRecord()?.completion_outcome, 'blocked record targets the recheck').toBe('blocked');
+  expect(f.phase()).toBe('promote');
+  const skippedProblem = stateProblems(f).find((problem) => problem.kind === 'unknown');
+  expect(skippedProblem, 'the skipped gate was recorded as an unrun check').toBeDefined();
+  const logBefore = fs.readFileSync(path.join(f.root, LOG_PATH), 'utf8');
+
+  const summary = acceptProblems(f, (problem) => problem.kind === 'leftover');
+  const command = summary.recheck_command;
+  expect(command, 'acceptance prints the recheck command for this attempt').toBe(
+    `bun .claude/hooks/scripts/recheck-completion.ts --step promote --session recheck-session --window ${HANDOFF} --opened_at 2000`);
+
+  const filesBefore = f.gitLsFiles();
+  const statusBefore = f.gitStatus();
+  const result = runPrintedCommand(f, command as string);
+  expect(result.status, `printed recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  const out = `${result.stdout}\n${result.stderr}`;
+  expect(out).toContain("step 'promote' completed");
+
+  expect(f.phase(), 'phase advanced by the excused residue close').toBe('finish');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml')), 'shared deliverable promoted').toBe(true);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml')), 'promotion record written').toBe(true);
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'forwarding marker written').toBe(true);
+  expect(fs.readFileSync(path.join(f.root, LOG_PATH), 'utf8'), 'PARTIAL log unchanged').toBe(logBefore);
+  expect(f.gitStatus(), 'git status unchanged by the close').toBe(statusBefore);
+  expect(f.gitLsFiles(), 'git index unchanged by the close').toBe(filesBefore);
+  const skippedAfter = stateProblems(f).find((problem) => problem.kind === 'unknown'
+    && problem.location === `unknown:${SKILL}:route-gate:promote`);
+  expect(skippedAfter, 'the gate run cleared the unrun-check problem').toBeUndefined();
+});
+
+test('recheck keeps blocking while any residue obligation is unaccepted', () => {
+  const f = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, residueLog(['obligation-a', 'obligation-b']));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => problem.kind === 'leftover' && problem.obligation === 'obligation-a');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  expect(f.phase(), 'phase unchanged while an obligation stays open').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('recheck keeps blocking on a stale acceptance', () => {
+  const f = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, residueLog(['obligation-a']));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => problem.kind === 'leftover');
+  // The phase re-entered after the acceptance: the stamp no longer binds this
+  // entry, but the dispatch still opened strictly after the new entry time.
+  bumpEnteredAt(f, 1500);
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  expect(f.phase(), 'phase unchanged on a voided acceptance').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('recheck keeps blocking a failed result', () => {
+  const f = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, failedLog());
+
+  const first = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const firstOut = `${first.stdout}\n${first.stderr}`;
+  expect(firstOut, 'first completion blocked on the failed log').toContain('LOG_RESULT_FAILED');
+  acceptProblems(f, () => false);
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  const out = `${result.stdout}\n${result.stderr}`;
+  expect(out).toContain('LOG_RESULT_FAILED');
+  expect(f.phase(), 'phase unchanged on a failed result').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('recheck keeps blocking when a required artifact is missing', () => {
+  const f = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, residueLog(['obligation-a']));
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => problem.kind === 'leftover');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  const out = `${result.stdout}\n${result.stderr}`;
+  expect(out, 'the missing artifact blocks the excused close').toContain('tokens.yaml');
+  expect(f.phase(), 'phase unchanged on a missing required artifact').toBe('promote');
+});
+
+test('a gate failing during the recheck still blocks the close', () => {
+  const f = buildFixture();
+  writeGate(f, GATE_FAIL_SCRIPT);
+  writeIn(f.root, LOG_PATH, residueLog(['obligation-a']));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => problem.kind === 'leftover');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  const out = `${result.stdout}\n${result.stderr}`;
+  expect(out, 'the failing gate blocks despite the accepted residue').toContain('verification gate failed');
+  expect(f.phase(), 'phase unchanged on a failing gate').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('B-F1 another attempt cannot inherit an earlier attempt residue acceptance', () => {
+  const f = buildFixture();
+  writeGate(f);
+  writeIn(f.root, LOG_PATH, residueLog(['obligation-a']));
+  const first = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(`${first.stdout}\n${first.stderr}`).toContain('LOG_RESIDUE');
+  acceptProblems(f, (problem) => problem.kind === 'leftover');
+  seedDispatchRecord(f.root, { opened_at: 3000 });
+  const second = f.runPosttoolSync(SUCCESS_OUTPUT);
+  console.log('B-F1 replacement completion:', String(second.stdout), String(second.stderr));
+  const recheck = f.runRecheck('promote');
+  console.log('B-F1 replacement recheck:', recheck.status, String(recheck.stdout), String(recheck.stderr));
+  console.log('B-F1 state:', JSON.stringify({phase:f.phase(), record:f.dispatchRecord(), acceptances:readState(f.root).residue_acceptances}));
+  expect(recheck.status, 'acceptance from opened_at=2000 must not close opened_at=3000').toBe(1);
+  expect(f.phase()).toBe('promote');
+});

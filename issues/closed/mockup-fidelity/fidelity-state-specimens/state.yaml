@@ -1,0 +1,51 @@
+slug: fidelity-state-specimens
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#641"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak32380f6e10687e1f4c8c2e2b119e08
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t225
+  B:
+    session: infra
+    address: t229
+prompted:
+  B:
+    turn: 3
+    address: t229
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T17:33:46.161Z
+broadcast:
+  kind: issue
+  name: mockup-fidelity
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/mockup-fidelity
+  pushed: 1dfe200688a039a1d2886e6bce6d40b6abb9db53
+  sources:
+    - "Tamdoma/tamdoma-framework#641"
+frozen:
+  .claude/hooks/tests/internal-gate-function.test.ts: 6d121e9fbaacfb06818af6d5c9d32f2a7d5cb6d7
+  .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js: a0db0ef14bd1ae40886ac0c0370929a6cd74b1ad
+  .claude/skills/dev-build-astro/test/internal-gate-function/fidelity-library-multi-specimen/fixture.json: 2c2c9e9624012803363e1993b96773e7eb471cf2
+  .claude/skills/dev-build-astro/test/internal-gate-function/fidelity-library-wrap-synth/fixture.json: 98e77e083b7350cfe47dde512cb6664fb54afbfa
+  .claude/skills/dev-build-astro/test/internal-gate-function/fidelity-pass-multi-section-file/fixture.json: 209a722533069bf2f48de0f4756195720bbdf8a0
+frozen_cited: []

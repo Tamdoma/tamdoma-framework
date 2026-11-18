@@ -1,0 +1,89 @@
+id: buffalo-new-york-united-states--bee-exterminator-near-me
+query: bee exterminator near me
+place: Buffalo,New York,United States
+uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Buffalo, New York
+status: ok
+read_at: '2026-11-16T08:35:56.928Z'
+pages:
+  - city/buffalo/bees
+  - service/bees
+results:
+  - position: 1
+    page: 1
+    host: yelp.com
+    path: /search
+  - position: 2
+    page: 1
+    host: bugbusterswny.com
+    path: /wasp-bee-control/
+  - position: 3
+    page: 1
+    host: beeremoval.wixsite.com
+    path: /beekeeper-buffalo
+  - position: 4
+    page: 1
+    host: thumbtack.com
+    path: /ny/buffalo/bee-removal
+  - position: 5
+    page: 1
+    host: facebook.com
+    path: /groups/1254979707869481/posts/8042249655809085/
+  - position: 6
+    page: 1
+    host: prostarpest.com
+    path: /bee-removal
+  - position: 7
+    page: 1
+    host: amherstexterminators.com
+    path: /pest-services/bee-extermination/
+  - position: 8
+    page: 1
+    host: homeadvisor.com
+    path: /tloc/Buffalo-NY/Bee-And-Wasp-Removal/
+  - position: 9
+    page: 1
+    host: fox-pest.com
+    path: /locations/new-york/buffalo/
+  - position: 10
+    page: 2
+    host: reddit.com
+    path: /r/Buffalo/comments/1lvoj0c/expert_exterminator_needed/
+  - position: 11
+    page: 2
+    host: advancedexterminatingwny.com
+    path: /bee-and-wasp-control
+  - position: 12
+    page: 2
+    host: nearbyhunt.com
+    path: /ny/buffalo/bee-removal
+  - position: 13
+    page: 2
+    host: buffaloexterminators.com
+    path: /
+  - position: 14
+    page: 2
+    host: reddit.com
+    path: /r/Buffalo/comments/12mdkrv/bees/
+  - position: 15
+    page: 2
+    host: yelp.com
+    path: /biz/buffalo-exterminators-buffalo
+  - position: 16
+    page: 2
+    host: facebook.com
+    path: /BuffaloExterminators/posts/buzzing-problem-well-remove-it-safelyprotect-your-ho
+  - position: 17
+    page: 2
+    host: gravionpestcontrol.us
+    path: /wasp-bee-removal/
+  - position: 18
+    page: 2
+    host: bugbusterswny.com
+    path: /
+  - position: 19
+    page: 2
+    host: orkin.com
+    path: /locations/new-york-ny/buffalo-pest-control

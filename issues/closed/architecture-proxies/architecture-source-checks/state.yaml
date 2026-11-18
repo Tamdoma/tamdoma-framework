@@ -1,0 +1,54 @@
+slug: architecture-source-checks
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by:
+  - extraction-coverage-evidence
+  - section-field-authority
+sources:
+  - "Tamdoma/tamdoma-framework#656"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak3a067ecc566454837551535ab9ed9c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t22y
+  B:
+    session: infra
+    address: t233
+prompted:
+  B:
+    turn: 6
+    address: t233
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T20:49:43.062Z
+broadcast:
+  kind: issue
+  name: architecture-proxies
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/architecture-proxies
+  pushed: eaf6376278879dbb78c80da6b19a0794fc026a32
+  sources:
+    - "Tamdoma/tamdoma-framework#656"
+frozen:
+  .claude/hooks/tests/deferred-gates-enable.test.ts: 46a75db2c7c3d96141abdf9d4d4b06799d1c3c4c
+  .claude/skills/dev-build-astro/scripts/generate-status-pages.mjs: d29f22fe4b9e73106990a46cda884f319a44b7f7
+  .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js: e58070ee06f4d0ce856de3808f6f3749facc52d0
+  .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js: 345ce3bc1c91c0bd406857195c1148b81bc6d274
+  .claude/skills/dev-build-astro/test/composition-page-map.test.ts: b497ee11243271d1bb6f5b9b3c23f8d5d85e09ea
+  package.json: 649d77f7946c1e33be5588a2be6e0f8ca5350961
+frozen_cited: []

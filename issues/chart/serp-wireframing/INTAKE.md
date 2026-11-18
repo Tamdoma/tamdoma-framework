@@ -147,3 +147,11 @@ When I say technical aspects, I mean subroutines, scripts, how the skills are bu
 - Current wireframing skill: `.claude/skills/arch-create-wireframe/` with kit (contracts, process-wireframing, quickref, wireframe-template), libraries (section-patterns, national-, ecommerce-), subroutines (prep, research, patterns, extraction, definition, finalize, targeted) and scripts (verify-section-traceability). SEO planning lives in `test-audit-technical-seo` (planning mode). Related: `arch-create-ia`, `arch-design-landing-wireframe`, `write-content`, `design-create-compositions`.
 - Lessons relevant to subroutine/manifest edits: LESSONS.md:67, :69, :89, :105 (stale kit docs, routed manifest replacement, dead variant conditions, stale catalog rows) and :291 (new skill `.ts` scripts are not type-checked by any configured check).
 - URL slugs: the brief's section 4 flat `/botox-summit-nj/` slugs conflict with the landed URL Rule (`issues/chart/website-url-rule`, #620: at most 2 segments, service in town at `/<service>/<town>/`). Operator mid-turn message 3 (ia-revamp intake) says the URL structure is already resolved; A applies that here too, so SEO Planning keeps the URL Rule and owns no slug design. Confirm in signposts.
+
+## Autopilot switch 2026-11-15 (operator, verbatim)
+
+"autopilot, but give me the signposts for both first, and then you do full autopilot. I want to steer in the right direction. The signposts can be detailed, so the steering is where I want it to go."
+
+## Source: operator (relayed by watch t1xw, 2026-11-17)
+
+"f3, f4 and f5 -> these need to be fixed. There should be no slop checks and tests." and "Everything that the model needs to decide should be loose, and not suffocated by endless tests."

@@ -1,0 +1,85 @@
+id: buffalo-new-york-united-states--wasp-nest-disposal
+query: wasp nest disposal
+place: Buffalo,New York,United States
+uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Buffalo, New York
+status: ok
+read_at: '2026-11-16T03:32:46.987Z'
+pages:
+  - city/buffalo/wasps
+  - service/wasps
+results:
+  - position: 1
+    page: 1
+    host: pestcontrol-buffalony.com
+    path: /index.cfm
+  - position: 2
+    page: 1
+    host: yelp.com
+    path: /search
+  - position: 3
+    page: 1
+    host: bugbusterswny.com
+    path: /wasp-bee-control/
+  - position: 4
+    page: 1
+    host: reddit.com
+    path: /r/homeowners/comments/prou57/safest_way_to_get_rid_of_a_wasps_nest_2_without/
+  - position: 5
+    page: 1
+    host: cooperpest.com
+    path: /wasps/how-to-get-rid-of-wasps-nests-safely
+  - position: 6
+    page: 1
+    host: facebook.com
+    path: /groups/1591344537789320/posts/3941260882797662/
+  - position: 7
+    page: 1
+    host: masseyservices.com
+    path: /dealing-with-wasp-nests-diy-removal-techniques-and-safety-tips/
+  - position: 8
+    page: 1
+    host: terminix.com
+    path: /blog/home-garden/how-to-remove-a-wasp-nest/
+  - position: 9
+    page: 2
+    host: terro.com
+    path: /battling-hornets-and-wasps-in-home
+  - position: 10
+    page: 2
+    host: guardianpestsolutions.us
+    path: /stinging-insect-and-wasp-nest-removal/
+  - position: 11
+    page: 2
+    host: trutechinc.com
+    path: /expert-tips-on-wasp-nest-removal/
+  - position: 12
+    page: 2
+    host: quora.com
+    path: /What-are-some-ways-to-remove-a-wasp-nest-without-using-chemicals-or-hiring-an-e
+  - position: 13
+    page: 2
+    host: canr.msu.edu
+    path: /news/getting_rid_of_wasps_nests
+  - position: 14
+    page: 2
+    host: forums.thanoshome.com
+    path: /t/best-tips-for-wasp-nest-removal-without-getting-stung/5896
+  - position: 15
+    page: 2
+    host: hannasbees.ie
+    path: /wasp-nests-to-remove-or-not-to-remove/
+  - position: 16
+    page: 2
+    host: thespruce.com
+    path: /how-to-get-rid-of-wasp-nest-5521781
+  - position: 17
+    page: 2
+    host: youtube.com
+    path: /shorts/sqTyqCMkXMo
+  - position: 18
+    page: 2
+    host: diy.stackexchange.com
+    path: /questions/97436/how-to-remove-wasp-nest-and-let-them-leave

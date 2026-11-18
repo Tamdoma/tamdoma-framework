@@ -1,0 +1,47 @@
+slug: wireframe-punished-evidence
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by:
+  - wireframe-readers-move
+  - ia-thin-band
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akbf5bf2d1ca9f8a5d42e46c74fab674
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t23q
+  B:
+    session: infra
+    address: t240
+prompted:
+  B:
+    turn: 4
+    address: t240
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T23:37:17.575Z
+broadcast:
+  kind: issue
+  name: planning-proxies
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/planning-proxies
+  pushed: ecebee3d873be59c1542ba46a43f401183b338dc
+  sources: []
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 1ba52b35f3d1bf6d2156d6c94ba8e5cfb9bc967b
+frozen_cited: []

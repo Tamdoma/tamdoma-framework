@@ -1,0 +1,39 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-15T19:36:12.946Z",
+  "totals": {
+    "spent": 0.09,
+    "highest_single_cost": 0.09,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "pest control western new york",
+          "pest control buffalo niagara",
+          "exterminator sanborn ny"
+        ],
+        "location_code": 21167,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "1da777debb6d0e1d",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-15T19:36:15.585Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "search-volume-1da777debb6d0e1d.json",
+      "time": "2026-11-15T19:36:15.586Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

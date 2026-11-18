@@ -1,0 +1,85 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/skills/write-satellite-content/test/finalize-network.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f6d78babaa
+    date: '2026-11-18'
+    result: "18 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/state-field-bugs/forks/state-field-fixes.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/workspaces/seo/satellite-network/test/v2-entry-phases.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f6d78babaa
+    date: '2026-11-18'
+    result: "6 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/state-field-bugs/forks/state-field-fixes.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun ./.claude/workflow/scripts/test-satellite-network-blueprint.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f6d78babaa
+    date: '2026-11-18'
+    result: "exit 0"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/state-field-bugs/forks/state-field-fixes.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/workspaces/seo/satellite-network/test/rework-content-review.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f6d78babaa
+    date: '2026-11-18'
+    result: "3 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/state-field-bugs/forks/state-field-fixes.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/hooks/tests/client-voice-spine.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f6d78babaa
+    date: '2026-11-18'
+    result: "188 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/state-field-bugs/forks/state-field-fixes.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/skills/write-satellite-content/test/expected-work.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f6d78babaa
+    date: '2026-11-18'
+    result: "7 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/state-field-bugs/forks/state-field-fixes.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/skills/write-satellite-content/test/content-batch-negative.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f6d78babaa
+    date: '2026-11-18'
+    result: "5 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/state-field-bugs/forks/state-field-fixes.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/hooks/tests/batch-lane-rewrite.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f6d78babaa
+    date: '2026-11-18'
+    result: "8 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/state-field-bugs/forks/state-field-fixes.md

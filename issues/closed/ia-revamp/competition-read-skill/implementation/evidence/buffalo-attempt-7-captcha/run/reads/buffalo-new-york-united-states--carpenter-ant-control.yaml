@@ -1,0 +1,73 @@
+id: buffalo-new-york-united-states--carpenter-ant-control
+query: carpenter ant control
+place: Buffalo,New York,United States
+uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Buffalo, New York
+status: ok
+read_at: '2026-11-16T08:34:19.087Z'
+pages:
+  - city/buffalo/ants
+  - service/ants
+results:
+  - position: 1
+    page: 1
+    host: reddit.com
+    path: /r/pestcontrol/comments/1d50ze4/what_do_the_professionals_actually_do_for/
+  - position: 2
+    page: 1
+    host: terro.com
+    path: /store/crawling-insects/carpenter-ants
+  - position: 3
+    page: 1
+    host: orkin.com
+    path: /pests/ants/carpenter-ants
+  - position: 4
+    page: 1
+    host: extensionpublications.unl.edu
+    path: /assets/html/g1738/build/g1738.htm
+  - position: 5
+    page: 1
+    host: loghelp.com
+    path: /categories/carpenter-ants.asp
+  - position: 6
+    page: 1
+    host: idph.state.il.us
+    path: /envhealth/pccarpenterants.htm
+  - position: 7
+    page: 2
+    host: amazon.com
+    path: /clp/B0F67H1XNW
+  - position: 8
+    page: 2
+    host: schoolipm.tamu.edu
+    path: /forms/pest-management-plans/ipm-action-plan-for-carpenter-ants/
+  - position: 9
+    page: 2
+    host: ask.extension.org
+    path: /kb/faq.php
+  - position: 10
+    page: 2
+    host: diypestcontrol.com
+    path: /crawling-insects/ant-control-products/kill-carpenter-ants
+  - position: 11
+    page: 2
+    host: extension.rutgers.edu
+    path: /fs1101
+  - position: 12
+    page: 2
+    host: gardentech.com
+    path: /insects/carpenter-ants
+  - position: 13
+    page: 2
+    host: epestsupply.answerbase.com
+    path: /377000/how-do-you-get-rid-of-carpenter-ants-from-in-side-the-house
+  - position: 14
+    page: 2
+    host: extension.psu.edu
+    path: /carpenter-ants/
+  - position: 15
+    page: 2
+    host: domyown.com
+    path: /carpenter-ant-control-c-1_177.html

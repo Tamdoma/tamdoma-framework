@@ -1,0 +1,87 @@
+slug: satellite-spread-copy
+phase: merged
+created: 2026-11-17
+repo: framework
+blocked-by:
+  - satellite-prose-pins
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akf2edb6332ad5efdf277062ea5de918
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t239
+  B:
+    session: infra
+    address: t23z
+prompted:
+  B:
+    turn: 6
+    address: t23z
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-17T23:51:47.180Z
+broadcast:
+  kind: issue
+  name: satellite-proxies
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-proxies
+  pushed: 9086e79770c19c28e3c5ba8c408a35db697bbf6b
+  sources: []
+frozen:
+  .claude/skills/_shared/libraries/chrome-copy.test.ts: f5e1401f7d1168f171cb1ffb8d9e9abbd25b4925
+  .claude/skills/_shared/libraries/chrome-copy.ts: bd11d5addb1dd64bc35c6a2667ade97f16216f1b
+  .claude/skills/_shared/libraries/site-design-constraint.ts: aa116eaa6d71d9dcbee895992e5e197a20f61442
+  .claude/skills/_shared/scripts/context-build.ts: 043181d2895b358d2569e91ca689b51d752b48a9
+  .claude/skills/design-satellite-homepage/scripts/check-design-instructions.ts: 85ee9becf73fafd6223322673cb957ae7759f1b6
+  .claude/skills/design-satellite-homepage/scripts/check-homepage-directions.ts: 1ad8428836e090c1449f655394c802bfa6698236
+  .claude/skills/design-satellite-homepage/subroutines/units/network-plan.md: b9ffe8f0df9048619733604e69d4a1ee8d681e1c
+  .claude/skills/design-satellite-homepage/subroutines/units/site-design.md: b52914568e6d9c64ba3685d6a4e2f2983e80a285
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: 2de2c9e32acada53e79dfc54ac4948f4b84178c5
+  .claude/skills/design-satellite-homepage/test/homepage-directions.test.ts: e4b71b61d38b0986a1798894b1df9dff95b6b367
+  .claude/skills/dev-render-satellite/SKILL.md: 38722ad147086ba059b386c2d328b9d19c3db893
+  .claude/skills/dev-render-satellite/renderers/1.18.0/assets/.claude/skills/arch-define-entity/data/persona.schema.json: 14bb34b311ddc8c942e2bf240dca515a7f09f806
+  .claude/skills/dev-render-satellite/renderers/1.18.0/assets/.claude/skills/arch-discover-page-schema/schema.schema.json: 8bfdaf0478a455581bba07a832e53de3988f0f70
+  .claude/skills/dev-render-satellite/renderers/1.18.0/assets/.claude/skills/dev-render-satellite/schemas/photos.schema.json: e4c431d5bfe660e9f9b29bab4dfc35eafa321845
+  .claude/skills/dev-render-satellite/renderers/1.18.0/assets/.claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json: 37a5315d318bc0a75bdb54f376dd8f65297c4520
+  .claude/skills/dev-render-satellite/renderers/1.18.0/closure.json: 9e0c93e7ceb193368be27ec5635c88bceee35afc
+  .claude/skills/dev-render-satellite/renderers/1.18.0/render.js: b35e39cb018458167241b822054499e73953eeca
+  .claude/skills/dev-render-satellite/renderers/1.18.0/runtimes.json: 5b019488d39d3d7dafb3d2f1715850cc87dce686
+  .claude/skills/dev-render-satellite/scripts/render-sites.ts: e973ce7a50de8f8ecabec05ef7872e0c4b864f99
+  .claude/skills/dev-render-satellite/test/fixture-ctx.ts: 1a64aefc167053932eac4a5c393b4863e1dbe6f5
+  .claude/skills/dev-render-satellite/test/fixtures/renderer-expectations/1.18.0.json: e7036e9c81e0439eb4969c853aad0c218f383c87
+  .claude/skills/dev-render-satellite/test/home-display-render.test.ts: 8744a256cb8f2a3bcf129c429472b03c2241815f
+  .claude/skills/dev-render-satellite/test/package-nav-groups.test.ts: 64fa635c0ff452d1ca4ed8094a0043bcc050e826
+  .claude/skills/write-satellite-content/SKILL.md: bfad76818ed593b63b7d5e59a7270e4d9625af82
+  .claude/skills/write-satellite-content/data/chrome.schema.json: 1e5637ceb2223dcd9e3c13b4fe26d9656fbe1bf3
+  .claude/skills/write-satellite-content/kit/quickref.md: 717d9c772c4ac2aa2e1532cd59865b35269b9877
+  .claude/skills/write-satellite-content/scripts/home-display-contract.ts: 7a1922430c6f1ea23b9d9c669ed18a6594d3a3ed
+  .claude/skills/write-satellite-content/scripts/verify-network.ts: a8930ed5a92ad7f0942342ab2a017fefb800f428
+  .claude/skills/write-satellite-content/subroutines/phases/verify.md: 143978e37065b9ea8c203d0ae778d142680507f2
+  .claude/skills/write-satellite-content/subroutines/shared/chrome-copy-instruction.md: 9e69934fcf7aa11bd6c4e1c5305896fd5473af85
+  .claude/skills/write-satellite-content/subroutines/targeted/display-copy.md: 1c569cdf462e8c4869675558929594d6f2baece8
+  .claude/skills/write-satellite-content/subroutines/targeted/repair-chrome.md: a13325f76cee0a1ba1ef5768b1173ca52752413b
+  .claude/skills/write-satellite-content/subroutines/targeted/repair-display.md: e72ded831a5b234b61ca716fb0fa0858da7058fa
+  .claude/skills/write-satellite-content/test/chrome-gate.test.ts: b85510e08d6d85f33611ecf4c19b39fdf994aafc
+  .claude/skills/write-satellite-content/test/chrome-label-context.test.ts: 89b7f73421f1ec7fdbaa108261554a6d87300b47
+  .claude/skills/write-satellite-content/test/home-display.test.ts: db7436afba881a49fb7cce0ae184704d12ec171c
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 0136b1b57c4531d9c40368ea490f4f5bba4004c8
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/audit-evidence/manifest.json: 35561fa0c92771587c2a3142ef1f891c149f90a8
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/audit-evidence/v1/site-1/contrast.json: 523d9dd20a7f503ea5f768d1a507f4b652724c7e
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/audit-evidence/v2/site-1/contrast.json: 523d9dd20a7f503ea5f768d1a507f4b652724c7e
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1/04-content/chrome.json: f38c7ce771e9033ff783ccf862f6d18ee63cc0e0
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1/chrome-pre-cap.json: b428ea2013768051c94a170aa7de793f6a8f8b49
+frozen_cited: []

@@ -85,3 +85,9 @@ From my previous prompt, ignore the URL structure. We already resolved the URL s
 - Conflict with a landed operator decision: chart `issues/chart/website-url-rule` (#620, handed off 2026-11-14) locked "URLs of at most 2 path segments and no `/services/` prefix, a service in a town at `/<service>/<town>/`", with the rule home in `arch-create-ia` `kit/contracts.md` (URL Rule section). This spec's Rule 2 asks for flat `/[service]-[city]/`. The `serp-wireframing` brief (section 4) asks for the same flat slugs from SEO Planning. Recent commits c511720e62..bec2209396 re-recorded keyword-intent and arch-create-ia on the URL Rule. Resolved by operator mid-turn message 3: the URL Rule stands, the spec's URL parts are ignored, every other principle stays.
 - `arch-create-ia` routes today: `default` (local: detection/business-type, mapping/plb-locations, mapping/sab-service-areas, structure/url-design, output/site-tree-diagram), `ecommerce`, `national-brand`, `targeted`. Kit holds per-scope process files (process-local, process-national, process-ecommerce, process-ecommerce-addon) and five architecture templates (PLB, SAB, B2B, B2C, e-commerce). Script: `scripts/check-keyword-duplicates.ts`.
 - The spec calls monthly SEO "Charting"; in this framework "chart" also names this issue door. The two are unrelated.
+
+## Autopilot switch 2026-11-15 (operator, verbatim)
+
+"autopilot, but give me the signposts for both first, and then you do full autopilot. I want to steer in the right direction. The signposts can be detailed, so the steering is where I want it to go."
+
+Operator 2026-11-15 (door t1tm, mid-turn), verbatim: "One more addition, for non local website projects, the location should be their widest coverage area, based on infering it from the shared business folder. Is that clear?"

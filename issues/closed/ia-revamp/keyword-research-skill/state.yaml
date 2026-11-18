@@ -1,0 +1,39 @@
+slug: keyword-research-skill
+phase: merged
+created: 2026-11-15
+repo: framework
+blocked-by:
+  - business-facts-records
+  - dataforseo-keyword-commands
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak4929e2c9308c3e71af74ce5dccc905
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1xd
+  B:
+    session: infra
+    address: t1xk
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-15T22:12:43.683Z
+frozen:
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/facts/market.yaml: 67369ed1a6be77b95b1b20c006f4264eb8d6b0e4
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/locations/buffalo-ny/geo-areas.md: 88d1dfbd47280ce8b9074e51fa1f7204e71265e2
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/locations/niagara-falls-ny/geo-areas.md: a15a84067d4c3f461812111ff957e96ac9164b37
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/business/locations/sanborn-ny/geo-areas.md: 43d6104469cf18a95b4f67dba7fafdb7d51c26fb
+  .claude/hooks/tests/fixtures/ia-spine/stages.json: 551739730433c121f59248ca207f62f45b7ddfa5
+  .claude/hooks/tests/ia-spine.test.ts: cd49e4740c3f86e832ee2ef24610b0e0e39c1e49
+frozen_cited: []

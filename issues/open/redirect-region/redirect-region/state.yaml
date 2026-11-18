@@ -1,0 +1,38 @@
+slug: redirect-region
+phase: merge
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#675"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd72940e45141b90709afbbdc554801
+worktree: /home/ivan/.akrogon/worktrees/framework/redirect-region
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t25p
+  B:
+    session: infra
+    address: t264
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T09:57:26.399Z
+frozen:
+  .claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts: 56f178201eed05a8debf2063811653c0b6cb1f14
+frozen_cited: []

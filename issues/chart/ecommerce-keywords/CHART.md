@@ -19,6 +19,8 @@ none
 
 ## Fog
 
+- Side find from ia-revamp page-selection (slot D, 2026-11-15): `.claude/skills/arch-create-ia/kit/process-ecommerce-addon.md` still creates categories by product count, against keyword-ownership Taken Q3 (a category exists only for a query distinct from its products). Unchecked by A.
+
 ## Off route
 
 - Report #603 item 3 (meta planning flags titles or descriptions sharing a keyword stem): a word-list judgment, rejected under signpost 4a; intent overlap stays with the producer rule (forks/keyword-ownership.md 2a). Exact title and description dedupe in meta-plan-summary.js and render verify stay as they are.

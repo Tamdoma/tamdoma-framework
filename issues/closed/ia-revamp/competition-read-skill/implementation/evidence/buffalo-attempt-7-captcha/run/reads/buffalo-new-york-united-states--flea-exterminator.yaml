@@ -1,0 +1,81 @@
+id: buffalo-new-york-united-states--flea-exterminator
+query: flea exterminator
+place: Buffalo,New York,United States
+uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Buffalo, New York
+status: ok
+read_at: '2026-11-16T08:40:00.002Z'
+pages:
+  - city/buffalo/fleas
+  - service/fleas
+results:
+  - position: 1
+    page: 1
+    host: orkin.com
+    path: /pest-control/fleas
+  - position: 2
+    page: 1
+    host: terminix.com
+    path: /flea-control/
+  - position: 3
+    page: 1
+    host: cdc.gov
+    path: /fleas/getting-rid/index.html
+  - position: 4
+    page: 1
+    host: reddit.com
+    path: /r/homeowners/comments/1m6a3rz/flea_infestation_that_exterminators_cant_get_rid/
+  - position: 5
+    page: 1
+    host: amherstexterminators.com
+    path: /pest-services/fleas-extermination/
+  - position: 6
+    page: 1
+    host: homeadvisor.com
+    path: /tloc/Buffalo-NY/Flea-Control-and-Removal/
+  - position: 7
+    page: 1
+    host: entomology.mgcafe.uky.edu
+    path: /ef602
+  - position: 8
+    page: 1
+    host: yelp.com
+    path: /search
+  - position: 9
+    page: 1
+    host: youtube.com
+    path: /watch
+  - position: 10
+    page: 2
+    host: reddit.com
+    path: /r/CleaningTips/comments/vdxp35/dealing_with_fleas_for_about_6_months_total_6/
+  - position: 11
+    page: 2
+    host: youtube.com
+    path: /watch
+  - position: 12
+    page: 2
+    host: amazon.com
+    path: /Flea-Exterminator/s
+  - position: 13
+    page: 2
+    host: orkin.com
+    path: /ask-orkin/how-do-i-prepare-for-flea-extermination
+  - position: 14
+    page: 2
+    host: quora.com
+    path: /Hello-everyone-I-have-a-pest-control-question-and-I-hope-that-those-who-work-in
+  - position: 15
+    page: 2
+    host: doityourself.com
+    path: /forum/indoor-outdoor-insect-pest-control/214159-flea-control-fail-proof-eradica
+  - position: 16
+    page: 2
+    host: domyown.com
+    path: /indoor-flea-control-c-24_382.html
+  - position: 17
+    page: 2
+    host: mosquitohunters.com
+    path: /buffalo-ny/5-reasons-to-consider-professional-flea-prevention-in-buffalo/

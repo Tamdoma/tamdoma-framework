@@ -1,0 +1,65 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun run test:mpa-navigation"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: def6a2465a
+    date: '2026-11-18'
+    result: "Playwright e2e 10 passed incl. bfcache back/forward; suite exits 1 on pre-existing Check 26 SITEMAP_FINALIZER_STALE"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/built-output-gates/forks/gate-evidence.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun run test:mockup-prefix"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: def6a2465a
+    date: '2026-11-18'
+    result: "exit 0"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/built-output-gates/forks/gate-evidence.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun run test:version-migration"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: def6a2465a
+    date: '2026-11-18'
+    result: "exit 1 at head on origin-half-upgraded, origin-unrecognized-config, origin-bare-require (stale sitemap-finalizer.cjs); other cases pass"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/built-output-gates/forks/gate-evidence.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun run test:sb-arch-selftests"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: def6a2465a
+    date: '2026-11-18'
+    result: "exit 0"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/built-output-gates/forks/gate-evidence.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun test ./.claude/hooks/tests/deferred-gates-enable.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: def6a2465a
+    date: '2026-11-18'
+    result: "10 pass 6 fail at head, all 6 on pre-existing Check 26 SITEMAP_FINALIZER_STALE"
+    cleanup: none, read-only run
+    limits: "proves the suite's state at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/built-output-gates/forks/gate-evidence.md
+  - operation: baseline of an existing checker the leaf's criteria keep green
+    command: "bun run test:emdash-kit"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: def6a2465a
+    date: '2026-11-18'
+    result: "141 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite's state at head before the leaf; does not prove the leaf's new behavior"
+    record: issues/chart/built-output-gates/forks/gate-evidence.md

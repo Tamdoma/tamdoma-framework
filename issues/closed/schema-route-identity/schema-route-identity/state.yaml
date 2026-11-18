@@ -1,0 +1,166 @@
+slug: schema-route-identity
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#655"
+  - "Tamdoma/tamdoma-framework#660"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd7c381417ca8d43ad933192e0e0ad2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t250
+  B:
+    session: infra
+    address: t258
+prompted:
+  B:
+    turn: 2
+    address: t258
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T08:09:09.847Z
+broadcast:
+  kind: issue
+  name: schema-route-identity
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/schema-route-identity
+  pushed: aa3f822732b23bce49c2cdbc2954b1ca5d306631
+  sources:
+    - "Tamdoma/tamdoma-framework#655"
+    - "Tamdoma/tamdoma-framework#660"
+frozen:
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/dangling-id/.build-published.json: f443510975f61a0ef50b508dfa06cc25f51ceba0
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/dangling-id/dist/.build-origin.json: f443510975f61a0ef50b508dfa06cc25f51ceba0
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/double-jsonld/.build-published.json: eabad3545acd9f464cc7333ad929ffbfc9190e79
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/double-jsonld/dist/.build-origin.json: eabad3545acd9f464cc7333ad929ffbfc9190e79
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/.build-published.json: 682a4bb26b0da5e390c2378e5e09c7a98a166492
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/dist/.build-origin.json: 682a4bb26b0da5e390c2378e5e09c7a98a166492
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/dist/cart.html: f0afbeb8d32ed4cd444fb6881ec0aa22b89f59d8
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/dist/cart/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/dist/category/widgets.html: 84d4f0af7d8297c49123d3ebd6794b21b16ad61f
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/dist/category/widgets/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/dist/products/widget.html: 2a76ffad3dbdb3003e3bd0f0d20aeaedcacf96e9
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/dist/products/widget/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/local/.build-published.json: cc7f256126ac77f6435b10f638fa2f4b794702ab
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/local/dist/.build-origin.json: cc7f256126ac77f6435b10f638fa2f4b794702ab
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/local/dist/locations/austin.html: 95209d955b97cecb8e5e058a3d9c6fd3b73f1c50
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/local/dist/locations/austin/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/local/dist/services.html: b04bf813c30f2145ddd37b73bb575750b5ea5b02
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/local/dist/services/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/missing-entity/.build-published.json: a19d6702717e53ce582ad498f54795f6f4fadb67
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/missing-entity/dist/.build-origin.json: a19d6702717e53ce582ad498f54795f6f4fadb67
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/missing-entity/dist/products/widget.html: a84d01f6ee69a444f0d8eb6a2f31150f069323f9
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/missing-entity/dist/products/widget/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/missing-id/.build-published.json: 711ae9ac5390a488bae372fb94555567e1e8f3a4
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/missing-id/dist/.build-origin.json: 711ae9ac5390a488bae372fb94555567e1e8f3a4
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/national/.build-published.json: 8b72fb3014f406e78543b0bb46c4445e34a79df2
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/national/dist/.build-origin.json: 8b72fb3014f406e78543b0bb46c4445e34a79df2
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/national/dist/solutions/platform.html: aa9a75c5799a3ca1e09367d5546c7755b0170a91
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/national/dist/solutions/platform/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/national/schema-recommendations.md: 0dc0d969094a72cfeaf43a5756b2a91a8a666a35
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/no-marker/.build-published.json: 9e8660ed3dc60b863e660b0ec2c73eaf4c667277
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/no-marker/dist/.build-origin.json: 9e8660ed3dc60b863e660b0ec2c73eaf4c667277
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/noindex-planned/.build-published.json: f37f0b6ddf82f6297f841621ea6594b6d0f3e9a7
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/noindex-planned/dist/.build-origin.json: f37f0b6ddf82f6297f841621ea6594b6d0f3e9a7
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/noindex-planned/dist/cart.html: f0afbeb8d32ed4cd444fb6881ec0aa22b89f59d8
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/noindex-planned/dist/cart/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/origin-missing/.build-published.json: 72adcfc7f36fab6106709ff7330591a376526509
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/origin-missing/dist/index.html: 3ef264921b0db237b1aa257985d1466aec4c8f22
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/origin-missing/schema-recommendations.md: 2326fcf7548349ee8f93b89a1f628af5047c30a6
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-content-missing/.build-published.json: 3fc09eb493c9b2b2e10ae27ef316d6b6a04db769
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-content-missing/dist/.build-origin.json: 3fc09eb493c9b2b2e10ae27ef316d6b6a04db769
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-content-missing/dist/products/widget.html: cc9973662eb46655e6c166b10541e54a5355b2a1
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-content-missing/dist/products/widget/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-route-missing/.build-published.json: 8d7ea5ba8bd66fa4f478365604a0ad6b2a4fec23
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-route-missing/dist/.build-origin.json: 8d7ea5ba8bd66fa4f478365604a0ad6b2a4fec23
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-route-missing/dist/locations/austin.html: 95209d955b97cecb8e5e058a3d9c6fd3b73f1c50
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-route-missing/dist/locations/austin/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-route-missing/dist/services.html: b04bf813c30f2145ddd37b73bb575750b5ea5b02
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-route-missing/dist/services/index.html: null
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/residual-token/.build-published.json: c214f51dd3e2fa93c15b0c4c75319fde39167e91
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/residual-token/dist/.build-origin.json: c214f51dd3e2fa93c15b0c4c75319fde39167e91
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-no-slash/.build-published.json: 55a978f1973d4b91bcc6478dbe3a667942124d7a
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-no-slash/dist/.build-origin.json: 55a978f1973d4b91bcc6478dbe3a667942124d7a
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-no-slash/dist/index.html: fb4e3b8c79852bf3d8812cc3a81c05f18176a068
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-no-slash/schema-recommendations.md: 3ebcd14648b93a79c853473686a37cc57f43689e
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-url-override-record/.build-published.json: f2b54ae2351ef262b5550a33633634f235527e21
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-url-override-record/dist/.build-origin.json: f2b54ae2351ef262b5550a33633634f235527e21
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-url-override-record/dist/index.html: ea6ee0892ae4b306f8be3525c356e820a63c62d7
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-url-override-record/schema-recommendations.md: a66abf087ff9cc79556dc42c354db02a947f3cd5
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-url-override/.build-published.json: 3e1728f91ae5668d898ac27548df371bd22a7d74
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-url-override/dist/.build-origin.json: 3e1728f91ae5668d898ac27548df371bd22a7d74
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-url-override/dist/index.html: 6cc9cccaf7af6b32beab6258a387344b7b035e8e
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/site-url-override/schema-recommendations.md: f3287b56aadc6cf4770720e6e05910dcb704ccfc
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/unbound-token/.build-published.json: d506d74c6790cf41384c2529a49c9fce83b8cf8a
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/unbound-token/dist/.build-origin.json: d506d74c6790cf41384c2529a49c9fce83b8cf8a
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/unbound-token/dist/index.html: c4586369a602590b951be5a0dc3bc4cb86b72fc4
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/unbound-token/schema-recommendations.md: 6b11191300197e81a85bc7f765c1e8227b962894
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/unreadable-binding/.build-published.json: 22f2d2a6dd6fcf113c304c57b4b8f2190f3afb08
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/unreadable-binding/dist/.build-origin.json: 22f2d2a6dd6fcf113c304c57b4b8f2190f3afb08
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/wildcard-id/.build-published.json: eff63b24acc54060c8108b286a3d48842417adf6
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/wildcard-id/dist/.build-origin.json: eff63b24acc54060c8108b286a3d48842417adf6
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/wildcard-id/dist/index.html: 590c8b1a5ec60f3dba00bea89e3d6d2714c2a5f2
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/wildcard-id/schema-recommendations.md: 56ac41432887708567ce0a9a5778f99ca73f3153
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/wrong-scope/.build-published.json: e2c03c939f87799f5d42d1727d2798b79ad24820
+  .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/wrong-scope/dist/.build-origin.json: e2c03c939f87799f5d42d1727d2798b79ad24820
+  .claude/skills/dev-build-astro/scripts/verify-schema-conformance.js: 27a889703c8c8fdd1559a221dc1d1674f42ca88f
+  .claude/skills/dev-build-astro/subroutines/phases/post-build-gate.md: f374396aef98168d0f6b24fd387c5536ab7bcbe1
+  .claude/skills/dev-build-astro/verification-gates.json: cbb6c5fc85c036e2a7703814a2061ef1f45b0e29
+frozen_cited:
+  - ".claude/skills/dev-build-astro/scripts/verify-schema-conformance.js self-test rows and skipped channel added for #655/#660; product rewrite landed in b058d29bd"
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/dangling-id/.build-published.json record site set to emitted origin (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/dangling-id/dist/.build-origin.json record site set to emitted origin (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/double-jsonld/.build-published.json record site set to emitted origin (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/double-jsonld/dist/.build-origin.json record site set to emitted origin (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/.build-published.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/dist/.build-origin.json record site/format set to emitted origin and file/never (C rebuild)
+  - ".claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/dist/cart/index.html flattened to cart.html, the file file/never emits (C rebuild)"
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/dist/category/widgets/index.html flattened to widgets.html (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/ecommerce/dist/products/widget/index.html flattened to widget.html (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/local/.build-published.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/local/dist/.build-origin.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/local/dist/locations/austin/index.html flattened to austin.html (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/local/dist/services/index.html flattened to services.html (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/missing-entity/.build-published.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/missing-entity/dist/.build-origin.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/missing-entity/dist/products/widget/index.html flattened to widget.html (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/missing-id/.build-published.json record site set to emitted origin (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/missing-id/dist/.build-origin.json record site set to emitted origin (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/national/.build-published.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/national/dist/.build-origin.json record site/format set to emitted origin and file/never (C rebuild)
+  - ".claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/national/dist/solutions/platform/index.html flattened to platform.html with no-slash #organization emit (C rebuild + #660 form)"
+  - ".claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/national/schema-recommendations.md site-url bindings dropped to exercise the record-site default (#660)"
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/no-marker/.build-published.json format/trailing_slash fields added (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/no-marker/dist/.build-origin.json format/trailing_slash fields added (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/noindex-planned/.build-published.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/noindex-planned/dist/.build-origin.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/noindex-planned/dist/cart/index.html flattened to cart.html (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-content-missing/.build-published.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-content-missing/dist/.build-origin.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-content-missing/dist/products/widget/index.html flattened to widget.html (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-route-missing/.build-published.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-route-missing/dist/.build-origin.json record site/format set to emitted origin and file/never (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-route-missing/dist/locations/austin/index.html flattened to austin.html (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/planned-route-missing/dist/services/index.html flattened to services.html (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/residual-token/.build-published.json record site set to emitted origin (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/residual-token/dist/.build-origin.json record site set to emitted origin (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/unreadable-binding/.build-published.json record site set to emitted origin (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/unreadable-binding/dist/.build-origin.json record site set to emitted origin (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/wrong-scope/.build-published.json record site set to emitted origin (C rebuild)
+  - .claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/wrong-scope/dist/.build-origin.json record site set to emitted origin (C rebuild)

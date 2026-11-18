@@ -1,0 +1,23 @@
+# Provider marking map: slot D
+
+2026-11-16. Main checkout, read only. `KW` = `.claude/skills/arch-research-keywords`. `KR` = `KW/scripts/keyword-research.ts`. `GT` = `KW/subroutines/mapping/group-terms.md`. `FX` = `.claude/hooks/tests/fixtures/ia-spine`. Counts are from `FX/phrases/buffalo/run/{groups,phrases}.yaml`, main office.
+
+## Findings
+- F1 The instruction teaches the broad marking. Its test is "a searcher types to hire a provider" (`GT:28`) and its example marks "ant control" (`GT:40`). The model marked 55 of 82 bed-bug terms and 28 of 28 rodent terms.
+- F2 A hiring-word list alone does not fix the heads. I applied "exterminator, company, service, near me" to the recorded marks. The best marked term is still odd for 5 of 12 services: "pest and rodent control near me" (320), "yellow jacket exterminator" (70), "exterminator and fleas" (30), "exterminators near me for rats" (20) and "exterminator for house flies" (10). The last two win an equal-volume tie on text order (`KR:667`), so rats does not get "rat exterminator".
+- F3 The odd heads are four kinds. No hiring word ("pest control for rats"). A subtype or a wider trade ("carpenter ant control", "pest and rodent control near me"). An extra word ("best", "in house", "backyard"). Broken wording ("mosquito mosquito control", "exterminator and fleas").
+- F4 A service with no marked term is already handled. The head becomes the script's city phrase with the flag `city_only` (`KR:667-670, 728`). On Buffalo no service ends up empty under the strict list.
+- F5 Service and office order use grouped volume over the whole group (`KR:735`). Marking fewer terms changes the head and the read query only.
+- F6 A keyword re-record costs one model run, about $0.86 last time (`FX/phrases/buffalo/meta.json`). Saved answers are seeded first, so DataForSEO is $0 (`FX/scripts/capture-phrases.ts:18-19`).
+
+## Picks
+- Q1 Rule in `GT` text and example only. No settings word list, no word check in `check-groups.ts`. A marked term passes four tests, judged by the model. T1: it names a provider of this trade, or "company", "service" or "near me". T2: it names the whole service, no subtype and no wider trade. T3: it has no extra word (best, cheap, 24 hour, a place in the home or yard). T4: normal words in normal order, none repeated. A failing term stays in its group and keeps its volume. The example drops "ant control" and shows one rejected term per test. The model takes the trade's provider words from the business records, so the rule fits a plumber or a roofer.
+- Q2 Re-record the Buffalo keyword run only. National and e-commerce mark nothing and their plan and candidates do not change, so their replay passes. `FX/README.md:41` asks for a re-record on any subroutine change, so the leaf adds the exception for a local-only bullet. Proof is a judged review, not a word match: the check slot reads every Buffalo head in the new recording against T1-T4 and records a verdict per head, and any fail sends the text back. The existing test already proves each head is a marked term or the city phrase (`ia-spine.test.ts:846`). A hiring-word regex in a test would fail "wasp removal", which the script tests use as a provider term (`ia-spine.test.ts:905`).
+- Q3 One new leaf, `provider-marking`, in `issues/open/ia-revamp`. It owns `GT`, the Buffalo recording and `FX/README.md:41`. competition-read-skill gains blocked-by `provider-marking` for its final Buffalo capture, and redoes only the reads whose query changed. The old-term reads stay as its superseded-read fixture. ia-skill-revamp and the serp-wireframing leaves are in `plan.synthesis`, cite no head, and build on the redone capture. No line changes there.
+- Q4 Ask the operator for the new leaf: 3 recorded keyword runs (one expected, two for a text fix after review) and $1.00 of DataForSEO (expected $0). competition-read-skill needs no new grant. A full Buffalo redo is at most 66 loads of its 1200, 183 used (`competition-read-skill/readiness.yaml:36`).
+
+## Risks
+- R1 Model marking varies per run and the fixture holds one run. On a real project a wrong head is fixed by a pin in `overrides.yaml` after the IA stop.
+- R2 Head volume drops: rats 50 to 20, ants 170 to 90, mosquitoes 70 to 40. More heads become the city phrase, often with unknown volume.
+- R3 "Near me" terms stay eligible as heads ("bee exterminator near me", 70). The tie rule prefers the bare term only for the city name (`KR:667`).
+- R4 A hiring word is wrong for trades where the hired job has its own name, such as bee removal or mosquito control. T1 lets the model accept the trade's own job name with "service" or "near me".

@@ -1,0 +1,81 @@
+id: buffalo-new-york-united-states--rodent-control
+query: rodent control
+place: Buffalo,New York,United States
+uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+kind: city
+location_honored: true
+footer: Buffalo, New York
+status: ok
+read_at: '2026-11-16T08:33:30.806Z'
+pages:
+  - city/buffalo/rodents
+  - service/rodents
+results:
+  - position: 1
+    page: 1
+    host: www3.erie.gov
+    path: /envhealth/rats-and-rodent-control
+  - position: 2
+    page: 1
+    host: pestcontrol-buffalony.com
+    path: /index.cfm
+  - position: 3
+    page: 1
+    host: yelp.com
+    path: /search
+  - position: 4
+    page: 1
+    host: buffalorodentcontrolco.com
+    path: /
+  - position: 5
+    page: 1
+    host: freedomforcepest.com
+    path: /mice-and-rats-pest-control-service/
+  - position: 6
+    page: 1
+    host: www3.erie.gov
+    path: /health/form/online-service-request-complaint
+  - position: 7
+    page: 1
+    host: mouseblocker.com
+    path: /best-mouse-traps/
+  - position: 8
+    page: 1
+    host: seventhgeneration.com
+    path: /blog/natural-mouse-repellents-work
+  - position: 9
+    page: 2
+    host: rodentcontrolbuffalony.com
+    path: /contact/
+  - position: 10
+    page: 2
+    host: ecoservepest.com
+    path: /services/rodent-control/buffalo-ny
+  - position: 11
+    page: 2
+    host: cdc.gov
+    path: /healthy-pets/rodent-control/index.html
+  - position: 12
+    page: 2
+    host: biologicaldiversity.org
+    path: /campaigns/Safe-Rodent-Control/rodent-control-solutions.html
+  - position: 13
+    page: 2
+    host: pestcontrolbuffalony.com
+    path: /blog/how-to-get-rid-of-rats-buffalo/
+  - position: 14
+    page: 2
+    host: diypestcontrol.com
+    path: /rodent-control-products
+  - position: 15
+    page: 2
+    host: epa.gov
+    path: /rodenticides
+  - position: 16
+    page: 2
+    host: buffalopestcontrolco.com
+    path: /rodent-control/
+  - position: 17
+    page: 2
+    host: attic-rat.com
+    path: /Buffalo-NY.php
