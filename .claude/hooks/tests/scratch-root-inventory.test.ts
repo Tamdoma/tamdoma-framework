@@ -149,6 +149,10 @@ const classify = (raw: string, ctx: BindCtx, cwd: AnchorClass, line: number, sta
   const e = raw.trim().replace(/^await\s+/, '').replace(/\s+as\s+[\w.]+$/, '').replace(/[;,]$/, '');
   if (/\?\?|\|\||\?\s|\s:\s/.test(e)) return 'review'; // fallbacks and ternaries: the base is caller-chosen.
   if (TEMP_BASE.test(e)) return 'sanctioned';
+  // A file that defines repoRoot to honor an env pin (CLAUDE_PROJECT_DIR) binds
+  // its anchor at runtime, so the same call is temp-based under a pinned test
+  // and checkout-based unpinned: judged like an opaque helper, not a literal.
+  if (e === 'repoRoot()' && ctx.envPinnedRoot) return 'review';
   if (CHECKOUT_BASE.test(e) || /^resolveIn(?:Repo|Claude)\(/.test(e)) return 'checkout';
   const call = e.match(/^(?:path\.|fs\.|fsp\.|os\.)?(?:join|resolve|mkdtempSync|mkdtemp|realpathSync|dirname)\(([\s\S]*)$/);
   if (call) {
@@ -167,6 +171,10 @@ const classify = (raw: string, ctx: BindCtx, cwd: AnchorClass, line: number, sta
 // visible declaration wins, and nothing outside the use's scope path applies.
 interface BindCtx {
   resolve: (name: string, line: number, stack: number[]) => AnchorClass | undefined;
+  // True when the file declares a `function repoRoot` whose body reads
+  // process.env: an env-pinned root resolver, so `repoRoot()` is not a fixed
+  // checkout anchor (it binds under os.tmpdir() when the test pins the env).
+  envPinnedRoot?: boolean;
 }
 
 // The initializer from line i, extended over following lines only while the
@@ -283,12 +291,12 @@ const scopeStackAt = (scan: ScopeScan, line: number, col: number): number[] => {
 // scopes. A name reassigned anywhere is review, never a guess. When the
 // scope scan cannot balance (unterminated quote/comment or braces), fall
 // back to the historical file-wide map rather than judging blind.
-const bindingContext = (lines: string[], cwd: AnchorClass): BindCtx => {
+const bindingContext = (lines: string[], cwd: AnchorClass, envPinnedRoot = false): BindCtx => {
   const reassigned = new Set(lines.flatMap((line) => line.match(/^\s*([A-Za-z_$][\w$]*)\s*=(?!=)/)?.[1] ?? []));
   const scan = scanScopes(lines);
   if (!scan.balanced) {
     const flat = new Map<string, AnchorClass>();
-    const flatCtx: BindCtx = { resolve: (name) => flat.get(name) };
+    const flatCtx: BindCtx = { resolve: (name) => flat.get(name), envPinnedRoot };
     lines.forEach((line, i) => {
       const m = line.match(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(.+)/);
       if (!m) return;
@@ -301,6 +309,7 @@ const bindingContext = (lines: string[], cwd: AnchorClass): BindCtx => {
 
   const bindings: ScopedBinding[] = [];
   const ctx: BindCtx = {
+    envPinnedRoot,
     resolve: (name, line, stack) => {
       const visible = bindings.filter((b) => b.name === name && b.line <= line && stack.includes(b.stack[b.stack.length - 1]));
       if (visible.length === 0) return undefined;
@@ -349,7 +358,15 @@ const scanSource = (file: string, src: string): Finding[] => {
   const findings: Finding[] = [];
   const lines = src.split('\n');
   const cwd: AnchorClass = /\bprocess\.chdir\(/.test(src) ? 'review' : 'checkout';
-  const ctx = bindingContext(lines, cwd);
+  // A `function repoRoot` declaration whose body (up to its top-level close)
+  // reads process.env is an env-pinned resolver: repoRoot() calls in this file
+  // classify as review instead of checkout. Files importing repoRoot get no
+  // such exemption, keeping the checkout verdict where no pin exists.
+  const repoRootDecl = src.search(/function\s+repoRoot\s*\(/);
+  const repoRootBodyEnd = repoRootDecl === -1 ? -1 : src.indexOf('\n}', repoRootDecl);
+  const envPinnedRoot =
+    repoRootBodyEnd !== -1 && /process\.env\./.test(src.slice(repoRootDecl, repoRootBodyEnd));
+  const ctx = bindingContext(lines, cwd, envPinnedRoot);
   const scan = scanScopes(lines);
   const stackAt = (i: number): number[] => (scan.balanced ? (scan.endStacks[i] ?? [0]) : [0]);
   const inTemplate = templateSpans(lines);
@@ -441,6 +458,34 @@ describe('scratch-root inventory', () => {
       '      rmSync(path.join(SOURCE, ".wrangler"), { recursive: true, force: true });',
     ].join('\n');
     expect(scanSource('e2e.spec.ts', src).map((f) => `${f.kind}:${f.line}`)).toEqual(['checkout-write:9']);
+  });
+
+  test('a file-defined env-pinned repoRoot is not judged a checkout anchor', () => {
+    // Merge F1: integrations/seo-spider/shared.ts writes scratch under
+    // repoRoot()/.temp; its own repoRoot() honors CLAUDE_PROJECT_DIR, which the
+    // pull tests pin under os.tmpdir(). A file whose repoRoot has no env read
+    // keeps the checkout verdict.
+    const pinned = [
+      'export function repoRoot(): string {',
+      '  const fromEnv = process.env.CLAUDE_PROJECT_DIR?.trim();',
+      '  if (fromEnv) {',
+      '    return path.resolve(fromEnv);',
+      '  }',
+      '  return process.cwd();',
+      '}',
+      'const scratchRoot = path.join(repoRoot(), ".temp", "x");',
+      'await fsp.mkdir(scratchRoot, { recursive: true });',
+    ].join('\n');
+    expect(scanSource('shared.ts', pinned).map((f) => `${f.kind}:${f.line}`)).toEqual([]);
+
+    const unpinned = [
+      'export function repoRoot(): string {',
+      '  return process.cwd();',
+      '}',
+      'const scratchRoot = path.join(repoRoot(), ".temp", "x");',
+      'await fsp.mkdir(scratchRoot, { recursive: true });',
+    ].join('\n');
+    expect(scanSource('shared.ts', unpinned).map((f) => `${f.kind}:${f.line}`)).toEqual(['checkout-write:5']);
   });
 
   test('a same-name const in a sibling function does not judge a parameter write', () => {
