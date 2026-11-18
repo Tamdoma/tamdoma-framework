@@ -17,12 +17,13 @@ import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
 import { getSkillByName, getSkillEffortPin, isInlineSkill } from '../infrastructure/skill-registry';
-import { bindDispatchAgent, isSlotSkillName, noStartAfterStop, readLedgerEntry, openPendingInlineCompletion, persistForkedSkillReceipt, readHookState, recordSuspendedStop, releaseSlotDispatch, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
+import { bindDispatchAgent, isSlotSkillName, lifecycleEventPosition, noStartAfterStop, queueSuspensionNotice, readLedgerEntry, openPendingInlineCompletion, persistForkedSkillReceipt, readHookState, recordSuspendedStop, releaseSlotDispatch, replayCommand, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
+import { rejudgeSuspendedWorkerStop } from '../infrastructure/absent-child-proof';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseOwner } from '../infrastructure/session-lease';
 import { completeDispatch } from './skill-completion';
-import type { GateAttempt } from '../infrastructure/hook-state';
+import type { GateAttempt, StopCondition } from '../infrastructure/hook-state';
 import type { ParsedHandoff } from '../types';
 
 function parseHandoff(argsPath: string): ParsedHandoff | null {
@@ -204,15 +205,81 @@ async function main(): Promise<void> {
               evidenceSource: 'early-stop'
             });
           } else {
-            recordSuspendedStop(bind.record.window_key, {
-              at: held.received_at,
-              agent_transcript_path: held.agent_transcript_path,
-              last_assistant_message: held.last_assistant_message,
-              background_tasks: held.background_tasks,
-              permission_mode: held.permission_mode,
-              effort_level: held.effort_level,
-              conditions: held.conditions ?? (stillLatest ? [] : [{ kind: 'child-not-terminal', detail: 'held stop superseded by a later SubagentStart' }])
-            });
+            // A held stop that suspended on children alone earns one
+            // re-judge at receipt: the same absent-child transcript proof
+            // the replay runs, frozen at the held stop's own ledger event
+            // so a transcript that grew since the stop never changes the
+            // judgment. Any other suspension shape keeps its recorded
+            // conditions.
+            const childOnly = held.rule_outcome === 'suspended' && stillLatest
+              && held.conditions !== undefined
+              && held.conditions.every((condition) => condition.kind === 'child-not-terminal')
+              && !held.conditions.some((condition) =>
+                (held.background_tasks ?? []).some((task) => task.id === condition.id));
+            const stopEvent = childOnly
+              ? ledgerEntry?.events.find((event, index) =>
+                  event.kind === 'stop' && lifecycleEventPosition(ledgerEntry, index) === held.stop_event_index)
+              : undefined;
+            const verdict = stopEvent !== undefined && freshState !== null && sessionId !== null
+              ? rejudgeSuspendedWorkerStop(freshState, sessionId, forkedReceipt.agentId, {
+                  offer: stopEvent.offer,
+                  background_tasks: held.background_tasks,
+                  at: stopEvent.at
+                }, held.agent_transcript_path ?? null)
+              : null;
+            if (verdict !== null && verdict.outcome === 'terminal') {
+              const recovered = verdict.recovered_children ?? [];
+              if (held.agent_transcript_path && sessionId) {
+                try {
+                  waitForForkComplete(held.agent_transcript_path, forkedReceipt.agentId, sessionId, held.last_assistant_message ?? null);
+                } catch (waitError) {
+                  emit('WARN', 'early-stop-evidence-wait', 'Fork completion wait failed; proceeding with drained evidence', {
+                    error: (waitError as Error).message
+                  });
+                }
+              }
+              completeDispatch(bind.record, {
+                skillName,
+                argsPath,
+                handoff,
+                terminalEvidence: ledgerEntry?.handback?.message ?? held.last_assistant_message,
+                effortEvidence: {
+                  kind: 'fork',
+                  transcriptPath: held.agent_transcript_path ?? null,
+                  agentId: forkedReceipt.agentId,
+                  sessionId: sessionId ?? '',
+                  hookEffortLevel: held.effort_level ?? null,
+                  lastAssistantMessage: held.last_assistant_message ?? null
+                },
+                evidenceSource: 'early-stop',
+                ...(recovered.length > 0 ? { recovered_children: recovered } : {})
+              });
+            } else {
+              const conditions: StopCondition[] = verdict !== null
+                ? verdict.conditions
+                : held.conditions ?? (stillLatest ? [] : [{ kind: 'child-not-terminal', detail: 'held stop superseded by a later SubagentStart' }]);
+              recordSuspendedStop(bind.record.window_key, {
+                at: held.received_at,
+                agent_transcript_path: held.agent_transcript_path,
+                last_assistant_message: held.last_assistant_message,
+                background_tasks: held.background_tasks,
+                permission_mode: held.permission_mode,
+                effort_level: held.effort_level,
+                conditions
+              });
+              // Only a re-judged suspension that still stands on children
+              // alone notifies the orchestrator — and not when the child's
+              // own transcript owes an Agent launch (live work).
+              if (verdict !== null
+                && verdict.conditions.every((condition) => condition.kind === 'child-not-terminal'
+                  && !condition.detail.includes('Agent child'))) {
+                queueSuspensionNotice(
+                  bind.record.window_key,
+                  'Skill ' + skillName + ' stop suspended: ' + verdict.conditions.map((condition) => condition.detail).join('; ') + '; recheck with ' + replayCommand(bind.record),
+                  JSON.stringify(verdict.conditions.map((condition) => [condition.kind, condition.id ?? '', condition.detail]))
+                );
+              }
+            }
           }
         }
       }
