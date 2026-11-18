@@ -687,10 +687,12 @@ function mergeHeaders(existing: string, regionText: string, filePath: string, se
   const signatureSpans: Array<{ start: number; end: number }> = [];
   const seenPaths = new Set<string>();
   for (const block of blocks) {
-    if (seenPaths.has(block.path)) {
-      fail(filePath, 'line ' + (block.start + 1) + ': a second ' + block.path + ' rule — keep one rule per path and re-run');
+    if (block.path === '/*' || block.path === WORKERS_DEV_RULE) {
+      if (seenPaths.has(block.path)) {
+        fail(filePath, 'line ' + (block.start + 1) + ': a second ' + block.path + ' rule — keep one rule per path and re-run');
+      }
+      seenPaths.add(block.path);
     }
-    seenPaths.add(block.path);
     if (block.path === '/*') {
       if (starBlockIsSignature(block, filePath, securityNames)) signatureSpans.push({ start: block.start, end: block.spanEnd });
     } else if (block.path === WORKERS_DEV_RULE) {
