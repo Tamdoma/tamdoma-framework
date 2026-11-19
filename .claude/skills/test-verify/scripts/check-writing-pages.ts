@@ -44,7 +44,9 @@ type WriteHandoff = {
 type ManifestUnit = { unit_id: string; path: string; spec_path: string; route: string };
 type UnitSpecYaml = { content_origin?: string; inputs?: { sections?: string[] | null; reviews?: unknown } };
 type WritingSpec = { content_origin: ProperNounSpec['content_origin']; sections: string[]; carried: string[] };
-type CarriedReview = { reviewer: string; stars: number; quote: string; source: string };
+type PageReview = { reviewer: string; stars: number; quote: string } & (
+  { source: string } | { source?: undefined; age: string; topic: string }
+);
 type PageFrontmatter = { page_type?: string; slug?: string; route?: string };
 type PageIssue = { check: WritingPageCheck; kind: 'missing_sections' | 'violations'; detail: string };
 type LandingSection = { name: string; line: number; body: string };
@@ -331,15 +333,17 @@ function carriedReviews(reviews: unknown, specPath: string): string[] {
   if (reviews === undefined) return [];
   if (!Array.isArray(reviews)) throw new WritingPagesInputError('inputs.reviews', specPath, 'must be a list of {reviewer, stars, quote, source}');
   return reviews.flatMap((row: unknown, index) => {
-    if (!isCarriedReview(row)) throw new WritingPagesInputError('inputs.reviews', specPath, `row ${index} must have string reviewer, quote, source and numeric stars`);
-    return [row.quote, row.reviewer];
+    if (!isPageReview(row)) throw new WritingPagesInputError('inputs.reviews', specPath, `row ${index} must have string reviewer and quote, numeric stars, and a string source or legacy age and topic`);
+    // Older specs carry age and topic instead of a source. Keep scanning their text as before.
+    return row.source === undefined ? [] : [row.quote, row.reviewer];
   });
 }
 
-function isCarriedReview(row: unknown): row is CarriedReview {
+function isPageReview(row: unknown): row is PageReview {
   if (typeof row !== 'object' || row === null) return false;
   const fields = row as Record<string, unknown>;
-  return typeof fields.reviewer === 'string' && typeof fields.quote === 'string' && typeof fields.source === 'string' && typeof fields.stars === 'number';
+  return typeof fields.reviewer === 'string' && typeof fields.quote === 'string' && typeof fields.stars === 'number'
+    && (typeof fields.source === 'string' || (fields.source === undefined && typeof fields.age === 'string' && typeof fields.topic === 'string'));
 }
 
 function existingPath(field: string, value: string | undefined, source: string): string {
