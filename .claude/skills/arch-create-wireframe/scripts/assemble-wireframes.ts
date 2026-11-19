@@ -76,7 +76,7 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
   const sidecars = readSidecars(args.wireframes);
   const overrides = readOverrides(layout.overrides);
   const patterns = sectionPatterns();
-  const stale = staleOverrides(overrides, new Set([...pages.map((page: RouteFactsPage) => page.stem), ...sidecars.keys()]), new Set(patterns.keys()));
+  const stale = staleOverrides(overrides, pages, sidecars);
   if (stale.length > 0) throw new WireframeScriptError('OVERRIDE_STALE', `${layout.overrides}: ${stale.join(', ')}`);
   const operatorTopicsByRoute = operatorTopicsOf(overrides, sidecars);
   const candidates = borrowCandidates(pages, countsData, operatorTopicsByRoute);

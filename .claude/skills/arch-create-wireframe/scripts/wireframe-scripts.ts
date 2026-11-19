@@ -134,18 +134,22 @@ export const sectionPatterns = (): Map<string, string> =>
 
 export const OVERRIDES_REF = 'overrides.yaml#';
 
-// Override keys naming no stem or no vocabulary section id (D20), as `<stem>` or `<stem>.<field>.<id>`.
-export function staleOverrides(overrides: Overrides, stems: ReadonlySet<string>, ids: ReadonlySet<string>): string[] {
-  return Object.entries(overrides).flatMap(([stem, entry]) => [
-    ...(stems.has(stem) ? [] : [stem]),
-    ...[
-      ...(entry.required_sections ?? []).map((id: string) => ['required_sections', id]),
-      ...(entry.prohibited_sections ?? []).map((id: string) => ['prohibited_sections', id]),
-      ...Object.keys(entry.required_topics ?? {}).map((id: string) => ['required_topics', id])
-    ]
-      .filter(([, id]) => !ids.has(id!))
-      .map(([field, id]) => `${stem}.${field}.${id}`)
-  ]);
+// Override keys naming no stem or no section id the field may name (D20), as `<stem>` or `<stem>.<field>.<id>`.
+// required_sections takes library ids only. prohibited_sections and required_topics also take the section ids of the
+// stem's sidecar and of every split sidecar whose base_stem is the stem. An unknown stem reports the stem alone.
+export function staleOverrides(overrides: Overrides, pages: readonly RouteFactsPage[], sidecars: ReadonlyMap<string, Sidecar>): string[] {
+  const library = new Set(sectionPatterns().keys());
+  const stems = new Set([...pages.map((page: RouteFactsPage) => page.stem), ...sidecars.keys()]);
+  return Object.entries(overrides).flatMap(([stem, entry]): string[] => {
+    if (!stems.has(stem)) return [stem];
+    const own = new Set([...sidecars.values()].filter((sidecar: Sidecar) => sidecar.stem === stem || sidecar.base_stem === stem).flatMap((sidecar: Sidecar) => sidecar.sections.map((section) => section.id)));
+    const named = (id: string): boolean => library.has(id) || own.has(id);
+    return [
+      ...(entry.required_sections ?? []).filter((id: string) => !library.has(id)).map((id: string) => `${stem}.required_sections.${id}`),
+      ...(entry.prohibited_sections ?? []).filter((id: string) => !named(id)).map((id: string) => `${stem}.prohibited_sections.${id}`),
+      ...Object.keys(entry.required_topics ?? {}).filter((id: string) => !named(id)).map((id: string) => `${stem}.required_topics.${id}`)
+    ];
+  });
 }
 
 export type StemOverrides = {

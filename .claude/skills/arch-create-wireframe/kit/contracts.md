@@ -32,7 +32,7 @@ Section identifiers are **kebab-case** (`hero`, `service-intro`, `faq`, `cta-ban
 
 `assemble-wireframes.ts` renders the stem list from the stem brief's `required_sections`, so the two never disagree. Traceability metadata never enters the public file.
 
-The section id vocabulary is the first-column backticked ids of the tables in the three `libraries/*-patterns.md` files.
+Section ids come from two vocabularies. The library ids are the first-column backticked ids of the tables in the three `libraries/*-patterns.md` files, and they are needed only for a section the operator adds through `required_sections`. A stem's sidecar section ids are the ids in its sidecar `sections`, and in the sidecar of every split stem whose `base_stem` it is.
 
 ## What Wireframes Do Not Contain
 
@@ -289,7 +289,7 @@ Waivers are omission only. They clear a card topic or lock that the stem does no
 
 Operator entries win over evidence and land in the brief with source kind `operator` and `ref` `overrides.yaml#<stem>.<field>[.<section_id>]`. A required section absent from the evidence is added with facts-only content. A prohibited topic has `reason: operator` and no evidence fields. A split stem inherits its base stem's entries. Topics are free text and not checked.
 
-The prep gate and `assemble-wireframes.ts` check keys before any entry applies: stem keys against the route-facts stems plus the sidecar stems, section ids against the section id vocabulary. A failed key halts `OVERRIDE_STALE: <file>: <key>`, exit 1, nothing written.
+The prep gate (`check-prep.ts`), `assemble-wireframes.ts` and `verify-section-traceability.ts` make the same key check before any entry applies. Stem keys are checked against the route-facts stems plus the sidecar stems. `required_sections` ids must be library ids. `prohibited_sections` and `required_topics` keys may name a library id or any section id of the stem's sidecars. An unknown stem key is reported alone, without its section ids. A failed key halts `OVERRIDE_STALE: <file>: <key>`, exit 1, nothing written.
 
 ## Strict Keys
 

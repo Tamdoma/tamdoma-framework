@@ -234,8 +234,7 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
     }
   }
 
-  const stems = new Set([...pages.map((page: RouteFactsPage) => page.stem), ...sidecars.keys()]);
-  for (const key of staleOverrides(overrides, stems, new Set(patterns.keys()))) add('OVERRIDE_STALE', key.split('.')[0]!, 'overrides', `${layout.overrides}: ${key} names no stem or section id`);
+  for (const key of staleOverrides(overrides, pages, sidecars)) add('OVERRIDE_STALE', key.split('.')[0]!, 'overrides', `${layout.overrides}: ${key} names no stem or section id`);
 
   return result(TRUST_KEYS.filter((key: TrustKey) => trustMissing(trust, key) && !cited.has(key)).map((key: TrustKey) => `TRUST_FACT_GAP ${key}`));
 }
