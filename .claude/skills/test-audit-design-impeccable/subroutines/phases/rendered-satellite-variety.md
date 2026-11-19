@@ -1,7 +1,7 @@
 ---
 name: phases/rendered-satellite-variety
 parent_skill: test-audit-design-impeccable
-version: "1.0.0"
+version: "1.1.0"
 description: |
   Kind/state variety judgment for one satellite network when it arrives as a
   batch unit. Views every listed site's rendered captures and decides, for
@@ -24,7 +24,7 @@ outputs:
 
 ## Purpose
 
-Compare the rendered pages of every site in one satellite network. The unit's `spec_path` is the variety spec the prep route wrote; the unit writes one `variety-findings.json` for the whole network. The unit only names kind/state pairs: it emits no repair requests and no per-site verdicts — verify turns same-design pairs into design-review requests or blocked rows. A pair that looks like the same site fails on the renders alone; no recorded ids decide likeness. The review never edits an assignment, a page, or a dist.
+Compare the rendered pages of every site in one satellite network. The unit's `spec_path` is the variety spec the prep route wrote; the unit writes one `variety-findings.json` for the whole network. The unit names kind/state pairs and makes one network call on whether the sites' home photos converge on one subject: it emits no repair requests and no per-site verdicts — verify turns same-design pairs into design-review requests or blocked rows and routes a converged home-photo group to photo repair. A pair that looks like the same site fails on the renders alone; no recorded ids decide likeness. The review never edits an assignment, a page, or a dist.
 
 ## Inputs Resolved From the Unit
 
@@ -71,7 +71,13 @@ Record `same_design` plus a non-empty reason for each aspect:
 
 A reason names what the captures show on both `same_design: true` and `same_design: false`. Same-look is decided on the renders: when the compared pages read as the same design, `same_design` is true regardless of what either site's records claim. When `sites` holds one member, `pairs` is `[]`.
 
-### Step 4: Write the findings
+### Step 4: Make the network home-photo call
+
+View every site's home captures and list, per site, what each photo visible on the home page shows. A site whose home page shows no photo lists `[]`.
+
+Then make one call for the whole set: `converged` when two or more sites' home pages show the same subject, `not_converged` otherwise. The reason names what the captures show. When the call is `converged`, name each group of two or more sites that share a subject, with that subject. Make the call even when fewer than two sites carry home photos. It is your judgment from the captures: no count, score or similarity threshold decides it.
+
+### Step 5: Write the findings
 
 Write the findings JSON to a scratch file under the network's review directory (for example `08-review/.variety-findings.pending.json`), then:
 
@@ -83,7 +89,7 @@ The recorded file is written by `writeVarietyFindings` (the parser `parseVariety
 
 ```json
 {
-  "_schema_version": "1.0.0",
+  "_schema_version": "1.1.0",
   "review_session_id": "<handoff.id>/<unit_id>",
   "sites": ["<site>", "..."],
   "capture_manifest_hashes": { "<site>": "<sha256 of that site's capture manifest>" },
@@ -101,7 +107,13 @@ The recorded file is written by `writeVarietyFindings` (the parser `parseVariety
       "same_design": false,
       "reasons": { "composition": "...", "type": "...", "colour": "...", "imagery": "..." }
     }
-  ]
+  ],
+  "homepage_photos": {
+    "sites": [{ "site": "<site>", "photos": ["<what the photo shows>"] }],
+    "call": "converged",
+    "reason": "...",
+    "groups": [{ "sites": ["<a>", "<b>"], "subject": "..." }]
+  }
 }
 ```
 
@@ -113,3 +125,8 @@ Rules the record must satisfy:
 - `capture_manifest_hashes` values are the lowercase sha256 hex of each listed site's capture manifest, keyed only by listed sites.
 - When `sites` has one member, `pairs` is `[]`.
 - `review_session_id` is the running handoff `id` joined to the `unit_id`.
+- `homepage_photos.sites` holds one entry per listed site, and `photos` is `[]` when that home page shows no photo.
+- `homepage_photos.call` is `converged` or `not_converged`, and `reason` is non-blank.
+- A `converged` call carries at least one group. A `not_converged` call carries `groups: []`.
+- Each group names two or more distinct listed sites and a non-blank `subject`.
+- The parser refuses any other shape, and it refuses a `1.0.0` file.
