@@ -85,14 +85,17 @@ Write the findings JSON to a scratch file under the network's review directory (
 bun -e 'import { readFileSync } from "node:fs"; import { writeVarietyFindings } from "./.claude/skills/_shared/libraries/satellite-review-records.ts"; const [root, file] = process.argv.slice(-2); await writeVarietyFindings(root, JSON.parse(readFileSync(file, "utf8")))' <network_root> <scratch-file>
 ```
 
-The recorded file is written by `writeVarietyFindings` (the parser `parseVarietyFindings` in `_shared/libraries/satellite-review-records.ts` rejects anything else). A non-zero exit means the findings violated the record schema: fix the record and retry; never hand-edit `variety-findings.json` directly. Delete the scratch file afterward. The findings object is:
+`writeVarietyFindings` runs `parseVarietyFindings` before replacing the recorded file. If the write rejects the findings, correct the scratch file and retry with the same command. Delete the scratch file after a successful write. This example assumes two sites whose only shared page kind is `home`.
 
 ```json
 {
   "_schema_version": "1.1.0",
   "review_session_id": "<handoff.id>/<unit_id>",
-  "sites": ["<site>", "..."],
-  "capture_manifest_hashes": { "<site>": "<sha256 of that site's capture manifest>" },
+  "sites": ["<a>", "<b>"],
+  "capture_manifest_hashes": {
+    "<a>": "<sha256 of site a's capture manifest>",
+    "<b>": "<sha256 of site b's capture manifest>"
+  },
   "pairs": [
     {
       "sites": ["<a>", "<b>"],
@@ -106,13 +109,22 @@ The recorded file is written by `writeVarietyFindings` (the parser `parseVariety
       "state": "desktop-chrome",
       "same_design": false,
       "reasons": { "composition": "...", "type": "...", "colour": "...", "imagery": "..." }
+    },
+    {
+      "sites": ["<a>", "<b>"],
+      "state": "phone-menu-open",
+      "same_design": false,
+      "reasons": { "composition": "...", "type": "...", "colour": "...", "imagery": "..." }
     }
   ],
   "homepage_photos": {
-    "sites": [{ "site": "<site>", "photos": ["<what the photo shows>"] }],
+    "sites": [
+      { "site": "<a>", "photos": ["A consultation at a desk"] },
+      { "site": "<b>", "photos": ["A consultation in a treatment room"] }
+    ],
     "call": "converged",
-    "reason": "...",
-    "groups": [{ "sites": ["<a>", "<b>"], "subject": "..." }]
+    "reason": "Both home photos show a consultation.",
+    "groups": [{ "sites": ["<a>", "<b>"], "subject": "Consultation" }]
   }
 }
 ```
