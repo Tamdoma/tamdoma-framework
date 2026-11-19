@@ -1417,6 +1417,8 @@ export async function writeVarietyFindings(
   networkRoot: string,
   findings: VarietyFindings,
 ): Promise<void> {
+  // Check site coverage and group consistency before replacing the canonical file.
+  parseVarietyFindings(findings);
   // Canonical top-level key order is part of the record contract; the
   // literal is written sorted so the file stays stable across writers.
   await writeJsonAtomic(
