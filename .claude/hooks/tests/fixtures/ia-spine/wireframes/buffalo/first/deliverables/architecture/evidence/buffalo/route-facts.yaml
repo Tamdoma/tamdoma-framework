@@ -34,6 +34,7 @@ pages:
       - ants
     locks: []
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: read
       read:
@@ -62,6 +63,7 @@ pages:
       - bed-bugs
     locks: []
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: read
       read:
@@ -90,6 +92,7 @@ pages:
       - bees
     locks: []
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: read
       read:
@@ -118,6 +121,7 @@ pages:
       - fleas
     locks: []
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: read
       read:
@@ -143,6 +147,7 @@ pages:
       - flies
     locks: []
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: facts_only
       reason: unread
@@ -157,6 +162,7 @@ pages:
       - key: Termite control service
         offered: false
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: read
       read:
@@ -441,6 +447,7 @@ pages:
       - mice
     locks: []
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: read
       read:
@@ -469,6 +476,7 @@ pages:
       - mosquitoes
     locks: []
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: read
       read:
@@ -497,6 +505,7 @@ pages:
       - rats
     locks: []
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: read
       read:
@@ -525,6 +534,7 @@ pages:
       - rodents
     locks: []
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: read
       read:
@@ -550,6 +560,7 @@ pages:
       - ticks
     locks: []
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: facts_only
       reason: unread
@@ -575,6 +586,7 @@ pages:
       - wasps
     locks: []
     disclosures: []
+    office: buffalo-ny
     evidence:
       kind: read
       read:

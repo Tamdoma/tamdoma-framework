@@ -20,7 +20,7 @@ required_sections:
   - section_id: service-intro
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+      ref: buffalo-new-york-united-states--wasp-exterminator#Stinging insects removed
     required_topics:
       - topic: Stinging insects removed
         source:
@@ -47,7 +47,7 @@ required_sections:
   - section_id: signs-of-infestation
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+      ref: buffalo-new-york-united-states--wasp-exterminator#When to call a wasp exterminator
     required_topics:
       - topic: When to call a wasp exterminator
         source:
@@ -71,7 +71,7 @@ required_sections:
   - section_id: pest-causes
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+      ref: buffalo-new-york-united-states--wasp-exterminator#Buffalo climate and pests
     required_topics:
       - topic: Buffalo climate and pests
         source:
@@ -90,7 +90,7 @@ required_sections:
   - section_id: pest-risks
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+      ref: buffalo-new-york-united-states--wasp-exterminator#Why wasp control matters
     required_topics:
       - topic: Why wasp control matters
         source:
@@ -112,15 +112,15 @@ required_sections:
     word_ceiling: 80
   - section_id: treatment-options
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+      kind: default
+      ref: treatment-options
     required_topics: []
     resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
     word_ceiling: null
   - section_id: process-steps
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+      ref: buffalo-new-york-united-states--wasp-exterminator#What wasp removal includes
     required_topics:
       - topic: What wasp removal includes
         source:
@@ -143,7 +143,7 @@ required_sections:
   - section_id: treatment-safety
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+      ref: buffalo-new-york-united-states--wasp-exterminator#Family and pet safety
     required_topics:
       - topic: Family and pet safety
         source:
@@ -162,7 +162,7 @@ required_sections:
   - section_id: prevention
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+      ref: buffalo-new-york-united-states--wasp-exterminator#Permanent nest removal and prevention
     required_topics:
       - topic: Permanent nest removal and prevention
         source:
@@ -200,15 +200,15 @@ required_sections:
     word_ceiling: 40
   - section_id: service-cost
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+      kind: default
+      ref: service-cost
     required_topics: []
     resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
     word_ceiling: null
   - section_id: commercial-service
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+      ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control for businesses and rentals
     required_topics:
       - topic: Wasp control for businesses and rentals
         source:
@@ -231,7 +231,7 @@ required_sections:
   - section_id: trust-signals
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+      ref: buffalo-new-york-united-states--wasp-exterminator#Why customers choose this service
     required_topics:
       - topic: Why customers choose this service
         source:
@@ -253,15 +253,15 @@ required_sections:
     word_ceiling: 20
   - section_id: testimonials
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+      kind: default
+      ref: testimonials
     required_topics: []
     resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
     word_ceiling: null
   - section_id: services-grid
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+      ref: buffalo-new-york-united-states--wasp-exterminator#Other pests treated
     required_topics:
       - topic: Other pests treated
         source:
@@ -276,7 +276,7 @@ required_sections:
   - section_id: service-area-map
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control service area
+      ref: buffalo-new-york-united-states--wasp-exterminator#Service area
     required_topics:
       - topic: Service area
         source:
@@ -295,7 +295,7 @@ required_sections:
   - section_id: faq
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+      ref: buffalo-new-york-united-states--wasp-exterminator#Wasp control questions
     required_topics:
       - topic: Wasp control questions
         source:
@@ -318,7 +318,7 @@ required_sections:
   - section_id: cta-banner
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+      ref: buffalo-new-york-united-states--wasp-exterminator#Urgent and same-day wasp removal
     required_topics:
       - topic: Urgent and same-day wasp removal
         source:
