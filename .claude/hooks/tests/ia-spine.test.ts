@@ -3469,6 +3469,18 @@ describe('[gsp-c1] check-page-plan borrows a geo_service entry from its office c
     expect(codesAt(result, route), result.stderr).toEqual(['GEO_SERVICE_AREA']);
   });
 
+  test('requires a town page to name its own office landing as parent', () => {
+    const route = '/bed-bugs/alden';
+    const wrongOffice = geoService({ route, parent: { route: '/locations/niagara-falls-ny' } });
+    const missingParent = geoService({ route, parent: undefined });
+    const results = [
+      checked(withRow('buffalo', 'gsp-wrong-parent', row(route), wrongOffice)),
+      checked(withRow('buffalo', 'gsp-missing-parent', row(route), missingParent))
+    ];
+    expect(results.map((result: Run) => result.status)).toEqual([1, 1]);
+    for (const result of results) expect(codesAt(result, route), result.stderr).toContain('GEO_ROUTE');
+  });
+
   test('fails a borrows that differs from the recomputed route, naming the stamp', () => {
     const dir = withRow('buffalo', 'gsp-borrows', row(GEO_SERVICE), geoService());
     fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: planIn(dir).map((entry: PlanEntry): PlanEntry => (entry.route === GEO_SERVICE ? { ...entry, borrows: '/bed-bugs/sanborn-ny' } : entry)) }));
