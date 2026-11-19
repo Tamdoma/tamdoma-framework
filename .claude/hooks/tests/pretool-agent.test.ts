@@ -192,6 +192,20 @@ test('several unbound open fork dispatches are refused naming each', () => {
   expectRefused(runAgentHook(root, CALLER), 'ambiguous', ['write-review-copy', 'test-other-fork-fixture']);
 });
 
+test('a lookup that throws refuses the launch from the hook itself, not only through onFailure', () => {
+  const root: string = makeRoot([{ key: 'review', skill: 'write-review-copy', session_id: SESSION }]);
+  const otherCheckout: string = fs.mkdtempSync(path.join(os.tmpdir(), 'pretool-agent-other-checkout-'));
+  try {
+    for (const dir of [root, otherCheckout]) {
+      expect(spawnSync('git', ['init', '-q', dir], { encoding: 'utf8' }).status, `git init ${dir}`).toBe(0);
+    }
+    expectRefused(runAgentHook(root, CALLER, { CLAUDE_PROJECT_DIR: otherCheckout }), 'session cwd in another checkout', ['agent-lookup-failed']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(otherCheckout, { recursive: true, force: true });
+  }
+});
+
 test('completed, other-session and inline dispatches are not the running skill', () => {
   const root: string = makeRoot([
     { key: 'done', skill: 'write-review-copy', session_id: SESSION, completed_at: 2000 },
