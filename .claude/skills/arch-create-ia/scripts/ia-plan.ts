@@ -221,8 +221,8 @@ export function borrowOf<E extends BorrowEntry>(entry: BorrowEntry, plan: readon
   const key = isGeoService ? `city/${officeCity(office)}/${services[0]}` : `city/${officeCity(office)}`;
   const lender = plan.find((item: E) => (item.pages ?? []).includes(key));
   if (lender === undefined) return { refused: `no page-plan entry holds ${key}` };
-  const lenderRole = isGeoService ? 'city_service' : 'gbp_landing_page';
-  return lender.page_role === lenderRole ? { lender } : { refused: `${lender.route} holds ${key} but does not have role ${lenderRole}` };
+  const invalidRole = isGeoService ? lender.page_role !== 'city_service' : BORROWING_ROLES.some((role: string) => role === lender.page_role);
+  return invalidRole ? { refused: `${lender.route} holds ${key} with role ${lender.page_role ?? 'absent'}, which cannot lend to ${entry.page_role}` } : { lender };
 }
 
 const readHolding = (inputs: Inputs, page: string): SavedRead | undefined => inputs.okReads.find((read: SavedRead) => read.pages.includes(page));
