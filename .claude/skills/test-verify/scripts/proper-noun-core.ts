@@ -5,7 +5,7 @@ import { extractMarkdownBody } from '../../_shared/libraries/humanizer-validator
 import { splitParagraphs } from '../../_shared/libraries/humanizer-validator/scripts/lib/paragraph-splitter';
 import { ValidatorHalt, type Violation } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
 
-export type ProperNounSpec = { content_origin: 'authored' | 'preserved' | 'unknown' };
+export type ProperNounSpec = { content_origin: 'authored' | 'preserved' | 'unknown'; carried: readonly string[] };
 
 const TITLE_PREFIXES = ['Dr.', 'Prof.', 'Mr.', 'Ms.', 'Mrs.'];
 const CREDENTIAL_SUFFIXES = ['MD', 'DDS', 'PhD', 'JD', 'RN', 'Esq.'];
@@ -98,8 +98,12 @@ export function generateAllowedSurfaceForms(record: EvidenceRecord): string[] {
   return Array.from(forms).sort((left, right) => left.localeCompare(right));
 }
 
-export function extractCandidatesFromMarkdown(filePath: string): ProperNounCandidate[] {
-  const source = readFileSync(filePath, 'utf8');
+// Carried text (the page's own spec reviews) is blanked to equal-length spaces, so line numbers and paragraph breaks stay.
+export function extractCandidatesFromMarkdown(filePath: string, carried: readonly string[]): ProperNounCandidate[] {
+  const source = carried
+    .filter((text) => text.length > 0)
+    .toSorted((left, right) => right.length - left.length)
+    .reduce((result, text) => result.replaceAll(text, ' '.repeat(text.length)), readFileSync(filePath, 'utf8'));
   const body = extractMarkdownBody(source);
   const split = splitParagraphs(body.body, body.line_offset, filePath);
   return split.paragraphs
@@ -122,7 +126,7 @@ export function extractCandidatesFromMarkdown(filePath: string): ProperNounCandi
 export function validateProperNounSources(filePath: string, contentRoot: string, allowlist: ProperNounAllowlistEntry[], specIndex: ReadonlyMap<string, ProperNounSpec>): Violation[] {
   if (!isAuthoredInScope(filePath, contentRoot, specIndex)) return [];
   const allowed = new Map(allowlist.flatMap((entry) => entry.allowed_surface_forms.map((form) => [canonicalSurface(form), entry.source_record_key] as const)));
-  return extractCandidatesFromMarkdown(filePath)
+  return extractCandidatesFromMarkdown(filePath, carriedFor(filePath, contentRoot, specIndex))
     .filter((candidate) => !allowed.has(canonicalSurface(candidate.surface)))
     .map((candidate) => ({
       file: filePath,
@@ -142,7 +146,7 @@ export function buildProperNounAllowlist(evidencePath: string): ProperNounAllowl
 }
 
 export function requiresProperNounEvidence(markdownFiles: string[], contentRoot: string, specIndex: ReadonlyMap<string, ProperNounSpec>): boolean {
-  return markdownFiles.some((file) => isAuthoredInScope(file, contentRoot, specIndex) && extractCandidatesFromMarkdown(file).length > 0);
+  return markdownFiles.some((file) => isAuthoredInScope(file, contentRoot, specIndex) && extractCandidatesFromMarkdown(file, carriedFor(file, contentRoot, specIndex)).length > 0);
 }
 
 function recordsFromMarkdown(filePath: string, root: string): EvidenceRecord[] {
@@ -361,6 +365,10 @@ function isAuthoredInScope(filePath: string, contentRoot: string, specIndex: Rea
   if (spec.content_origin === 'authored') return true;
   if (spec.content_origin === 'preserved') return false;
   return isInScope(filePath, contentRoot);
+}
+
+function carriedFor(filePath: string, contentRoot: string, specIndex: ReadonlyMap<string, ProperNounSpec>): readonly string[] {
+  return specIndex.get(normalizeRelpath(relative(contentRoot, filePath)))?.carried ?? [];
 }
 
 function isInScope(filePath: string, contentRoot: string): boolean {
