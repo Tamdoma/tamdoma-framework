@@ -30,6 +30,7 @@ class ReviewsError extends Error {
 
 const ROW = /^- (.+?): (.*)$/;
 const BODY = /^(.+?), ([1-5]) stars: "(.+)" \(source: (.+)\)$/;
+const POOL = /^Pool \s*\S/;
 
 const mapping: Shape<YamlRecord> = (value, where, bad) => (isRecord(value) ? value : bad(where, 'must be a mapping'));
 
@@ -48,7 +49,7 @@ function parseRecord(content: string): RouteRow[] {
     const [, label, body] = match;
     if (label === 'Note') return [];
     if (label.startsWith('/')) return [{ route: label, review: parseReview(label, body) }];
-    if (label.startsWith('Pool ')) {
+    if (POOL.test(label)) {
       parseReview(label, body);
       return [];
     }
