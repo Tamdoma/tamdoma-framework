@@ -908,6 +908,56 @@ result: FAILED
     expect(slots[sessionId + ':' + SLOT_SKILL] !== undefined, 'slot record written').toBe(true);
   });
 
+  // The committed pool, generated slot files and worker pin, not fixtures.
+  function copyCommittedSlotPins(slot: string): void {
+    for (const rel of [
+      '.claude/skills/_shared/constants/batch-slot-pool.json',
+      '.claude/skills/' + slot + '/SKILL.md',
+      '.claude/skills/design-variant-batch/SKILL.md'
+    ]) {
+      fs.mkdirSync(path.dirname(path.join(tempRoot, rel)), { recursive: true });
+      fs.copyFileSync(path.join(sourceRoot, rel), path.join(tempRoot, rel));
+    }
+  }
+
+  test('design-variant-batch dispatches on the committed fable slot meta-batch-slot-11', () => {
+    const sessionId = 'sess-guard-fable-slot';
+    const toolUseId = 'tu-guard-fable-slot';
+    const transcript = '.temp/transcripts/guard-fable-slot.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    copyCommittedSlotPins('meta-batch-slot-11');
+    writeSlotHandoff('design-variant-batch');
+    const result = runGuardedSkill('meta-batch-slot-11', SLOT_HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript)
+    });
+    expect(result.stderr).not.toContain('slot-worker-pin-mismatch');
+    const decisions = readGuardDecisions();
+    expect(decisions.length, 'one decision record for the fable slot dispatch').toBe(1);
+    expect(decisions[0].decision).toBe('allow');
+    expect(decisions[0].skill).toBe('meta-batch-slot-11');
+    expect(decisions[0].worker).toBe('design-variant-batch');
+    expect(decisions[0].detail).toBe('claude-fable-5-2/medium');
+  });
+
+  test('design-variant-batch is refused on the committed opus slot meta-batch-slot-1', () => {
+    const sessionId = 'sess-guard-fable-opus';
+    const toolUseId = 'tu-guard-fable-opus';
+    const transcript = '.temp/transcripts/guard-fable-opus.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    copyCommittedSlotPins('meta-batch-slot-1');
+    writeSlotHandoff('design-variant-batch');
+    const result = runGuardedSkill('meta-batch-slot-1', SLOT_HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript)
+    });
+    expectGuardBlock(result, 'slot-worker-pin-mismatch', sessionId, toolUseId);
+    expect(result.stderr).toContain('claude-fable-5-2/medium');
+    expect(result.stderr).toContain('claude-opus-5-5/medium');
+  });
+
   function shippedInlineSkill(): string {
     return fs.readFileSync(path.join(sourceRoot, '.claude', 'skills', 'admin-factory-update', 'SKILL.md'), 'utf8');
   }
