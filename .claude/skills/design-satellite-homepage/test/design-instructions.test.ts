@@ -258,6 +258,23 @@ describe("check-design-instructions", () => {
 		expect(rejected.stdout + rejected.stderr).toContain("note");
 	});
 
+	test("a redesign spec carrying declared redesign keys passes and an undeclared redesign key fails (redesign-carries-reason)", () => {
+		const dir = mkdtempSync(join(tmpdir(), "design-spec-redesign-"));
+		try {
+			const spec = join(dir, "site-1-spec.yaml");
+			writeFileSync(spec, VALID_SPEC + "redesign:\n  replaced_revision: 3\n  operator_reason: draw a new logo\n  gate_reasons:\n    - logo mirrors site-2\n");
+			const result = run(["--spec", spec]);
+			expect(result.status, result.stdout + result.stderr).toBe(0);
+			const bad = join(dir, "site-2-spec.yaml");
+			writeFileSync(bad, VALID_SPEC + "redesign:\n  operator_reason: draw a new logo\n  gate_reasons: []\n  note: stray\n");
+			const rejected = run(["--spec", bad]);
+			expect(rejected.status).toBe(1);
+			expect(rejected.stdout + rejected.stderr).toContain("note");
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
 	test("the instruction files teach the home hero shape and the rebind scope", () => {
 		// home-rebind-repair criterion 4: the unit text teaches new designs the
 		// bound hero; the repair text scopes a rebind to that hero only. These

@@ -158,7 +158,7 @@ function seedNetwork(net: string): { netRel: string } {
     templates: { home: 'templates/home.html' },
   });
   writeText(netRel + '/' + SITE + '/05-design-system/site-design/templates/home.html', '<main><h1>{{page.title}}</h1>{{{display.lines}}}{{{body}}}</main>');
-  writeJson(netRel + '/00-network/homepage-design-request.json', { operator_named_sites: [SITE] });
+  writeJson(netRel + '/00-network/homepage-design-request.json', { operator_named_sites: [SITE], operator_reasons: { [SITE]: 'operator reason for ' + SITE } });
   // The directions gate requires a non-empty idea for every page kind the
   // sitemap fixture uses (home, about, article, contact) and no extras.
   writeJson(netRel + '/00-network/homepage-directions.json', [

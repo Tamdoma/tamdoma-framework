@@ -142,7 +142,7 @@ test('F5: operator redesign supersedes the exhausted review request in a new cyc
 	withNetwork((root: string): void => {
 		writePackage(root, { cycle: 1, revision: 2, repairs_used: 1 });
 		writeJson(root, 'site-1/05-design-system/design-review-request.json', { reasons: ['still matches site-2'] });
-		writeJson(root, '00-network/homepage-design-request.json', { operator_named_sites: ['site-1'] });
+		writeJson(root, '00-network/homepage-design-request.json', { operator_named_sites: ['site-1'], operator_reasons: { 'site-1': 'operator reason for site-1' } });
 		expect(prep(root).blocked).toEqual([]);
 		expect(prep(root).design_handoffs).toEqual(['site-1.json']);
 		expect(spec(root).repair).toBeUndefined();
