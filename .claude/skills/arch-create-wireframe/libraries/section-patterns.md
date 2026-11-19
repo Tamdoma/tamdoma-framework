@@ -56,6 +56,12 @@ Common section names for physical location businesses (PLB) and service area bus
 |------------|----------|---------|
 | `faq` | Service pages, dedicated FAQ page | Address common questions, SEO benefit |
 
+## Child Pages
+
+| Section ID | Best For | Purpose |
+|------------|----------|---------|
+| `child-links` | Parent pages in the IA tree, enabled per stem by the operator | Link every child page of this page in the IA tree, or its parent page when it has no children. Rows: one row per `inputs.internal_links` entry tagged `section: child-links`, in that order, and no other link. Form: a two-column table with a header row, each row the page name linked to its href, then one line on what that page covers. The heading names what the children are: "Bed bug treatment in the towns around Buffalo" for areas, "Pests we treat" or "Industries we serve" for other lists. When `inputs.office_type` is `plb` the heading may name the office as the base, but never says customers come to the office: in field service the technician goes to the customer. When it is `sab` nothing implies a place to visit, e.g. "We also serve customers in these areas". When it is absent the heading names the children only. A row tagged `rel: parent` links the parent page under a different heading that names that page. pool-stems never adds this section on its own: it comes only from an operator `required_sections` entry. |
+
 ## Footer
 
 | Section ID | Best For | Purpose |
