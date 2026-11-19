@@ -450,8 +450,9 @@ type Plan = {
   refused_regions: { region: string; office_city: string }[];
   geo_areas: PlanGeo[];
   pins: Pin[];
+  main_keyword_pins?: ServiceTerm[];
 };
-type Overrides = { pins: Record<string, Record<string, string>> };
+type Overrides = { pins: Record<string, Record<string, string>>; main_keyword?: Record<string, string> };
 type IdeasTask = { keywords: string[]; location_code: number; language_code: string };
 type Candidates = { terms: string[] };
 type Groups = { assignments: Record<string, string[]>; unfit: { term: string; reason: string }[]; provider?: Record<string, string[]> };
@@ -468,7 +469,7 @@ type ServicePhrase = {
 };
 type OfficePhrases = { office: string; read_place: string; uule?: string; services: ServicePhrase[] };
 type Page = { page: string; queries: string[] };
-type Phrases = { area: Area; offices: OfficePhrases[]; homepage: { term: string; region: string | null }; geo_areas: PlanGeo[]; pages: Page[] };
+type Phrases = { area: Area; offices: OfficePhrases[]; homepage: { term: string; region: string | null }; main_keywords?: ServiceTerm[]; geo_areas: PlanGeo[]; pages: Page[] };
 type Monthly = { year: number; month: number; search_volume: number | null };
 type VolumeRow = {
   keyword: string;
@@ -785,9 +786,9 @@ async function handRun(groups: Groups, spec: HandVolumes, business: string = CAS
   const groupsFile = path.join(planned.out, 'groups.yaml');
   fs.writeFileSync(candidates, JSON.stringify({ terms }), 'utf8');
   fs.writeFileSync(groupsFile, JSON.stringify(groups), 'utf8');
-  const cities = Object.keys(OFFICE_CODE).flatMap((office: string) => Object.values(BUFFALO_RECORDS).map((record: string) => cityPhrase(record, office)));
-  const answers = writeHandAnswers(spec, unique([...terms, ...cities, REGION_PHRASE, MAIN_TERM]));
   const planFile = path.join(planned.out, 'plan.yaml');
+  const cities = readYaml<Plan>(planFile).offices.flatMap((office: PlanOffice) => office.city_phrases.map((entry: ServiceTerm) => entry.term));
+  const answers = writeHandAnswers(spec, unique([...terms, ...cities, REGION_PHRASE, MAIN_TERM]));
   return {
     out: planned.out,
     answers,
@@ -808,6 +809,90 @@ const orderRun = (): Promise<HandRun> => (hand.order = hand.order ?? handRun(HAN
 
 const serviceAt = (phrases: Phrases, office: string, service: string): ServicePhrase =>
   phrases.offices.find((entry: OfficePhrases) => entry.office === office)!.services.find((entry: ServicePhrase) => entry.service === service)!;
+
+// ---------- one main keyword (one-main-keyword) ----------
+
+const NEAR_ME = /(?<![\p{L}\p{N}])near me(?![\p{L}\p{N}])/iu;
+const namesOfficeCity = (term: string, offices: readonly string[]): boolean => offices.some((office: string) => cityWord(office).test(term));
+
+// Worked by hand from the saved Buffalo answers summed over the three office codes: cockroaches (290/290),
+// fleas (50/50) and mice (40/40) are exact ties, so the first provider term in groups.yaml order wins.
+const BUFFALO_MAIN_KEYWORDS: ServiceTerm[] = [
+  { service: 'ants', term: 'ant exterminator' },
+  { service: 'bed-bugs', term: 'bed bug exterminator' },
+  { service: 'bees', term: 'bee exterminator' },
+  { service: 'cockroaches', term: 'cockroach exterminator' },
+  { service: 'fleas', term: 'flea exterminator' },
+  { service: 'flies', term: 'fly exterminator' },
+  { service: 'mice', term: 'mouse exterminator' },
+  { service: 'mosquitoes', term: 'mosquito exterminator' },
+  { service: 'rats', term: 'rat exterminator' },
+  { service: 'rodents', term: 'rodent exterminator' },
+  { service: 'ticks', term: 'tick exterminator' },
+  { service: 'wasps', term: 'wasp exterminator' }
+];
+
+// HAND_GROUPS with near-me and office-city provider terms for ants and wasps.
+const MAIN_GROUPS: Groups = {
+  ...HAND_GROUPS,
+  assignments: {
+    ...HAND_GROUPS.assignments,
+    ants: ['ant control', 'ant exterminator near me', 'ant exterminator buffalo', 'ant exterminator', 'ant removal'],
+    wasps: ['wasp removal', 'wasp removal niagara falls', 'wasp exterminator near me']
+  },
+  provider: {
+    ...HAND_GROUPS.provider,
+    ants: ['ant exterminator near me', 'ant exterminator buffalo', 'ant exterminator', 'ant removal'],
+    wasps: ['wasp removal niagara falls', 'wasp exterminator near me']
+  }
+};
+
+// The same at every office code, except "bee removal service" (100 at Buffalo only). Every other term is null.
+const MAIN_VOLUMES: Record<string, number> = {
+  'ant exterminator near me': 900,
+  'ant exterminator buffalo': 800,
+  'ant exterminator': 50,
+  'ant removal': 50,
+  'bee exterminator': 60,
+  'wasp exterminator near me': 500,
+  'wasp removal niagara falls': 400
+};
+const mainVolume: HandVolumes = (code: number, term: string): HandSpec => {
+  if (officeAt(code) === undefined) return { volume: null };
+  if (term === 'bee removal service') return { volume: code === OFFICE_CODE['buffalo-ny'] ? 100 : null };
+  return { volume: MAIN_VOLUMES[term] ?? null };
+};
+
+// Expected main keywords on MAIN_GROUPS at the three Buffalo offices; `changed` holds the services that differ.
+// ants: near me (900) and the Buffalo term (800) are banned, then a 50/50 tie keeps group order. bees: 60 x 3 beats 100 at one office.
+// mice, cockroaches and the rest: every volume null, so the first provider term. ticks: no provider term, so the record phrase.
+// wasps: both provider terms banned, so the record phrase.
+const mainKeywords = (changed: Record<string, string>): ServiceTerm[] =>
+  Object.entries({
+    ants: 'ant exterminator',
+    'bed-bugs': 'bed bug exterminator',
+    bees: 'bee exterminator',
+    cockroaches: 'cockroach exterminator',
+    fleas: 'flea exterminator',
+    flies: 'fly exterminator',
+    mice: 'mouse control',
+    mosquitoes: 'mosquito exterminator',
+    rats: 'rat exterminator',
+    rodents: 'rodent control',
+    ticks: 'tick exterminator',
+    wasps: 'wasp removal',
+    ...changed
+  }).map(([service, term]: [string, string]): ServiceTerm => ({ service, term }));
+
+// A copy of the Buffalo business whose GBP record holds only the named office.
+function oneOfficeBusiness(office: string): string {
+  const business = path.join(tempDir('one-office'), 'business');
+  fs.cpSync(CASES.buffalo.business, business, { recursive: true });
+  const file = path.join(business, 'facts', 'gbp-profiles.yaml');
+  const profiles = readYaml<GbpProfiles>(file);
+  fs.writeFileSync(file, dump({ ...profiles, offices: profiles.offices.filter((entry: GbpOffice) => entry.name === office) }), 'utf8');
+  return business;
+}
 
 // ---------- targeted and full runs on one deliverable folder ----------
 
@@ -1616,6 +1701,86 @@ describe('stage 2: phrases', () => {
     const tasks = JSON.parse(fs.readFileSync(path.join(out, 'ideas-tasks.json'), 'utf8')) as IdeasTask[];
     expect(tasks.map((task: IdeasTask) => task.location_code)).toEqual([1023197]);
   });
+
+  test('[omk-c1] Buffalo recording: one main keyword per service, never near me or an office city, the highest volume summed over office codes with ties in group order', async () => {
+    const built = await replayCase('buffalo');
+    expect(built.phrases.main_keywords).toEqual(BUFFALO_MAIN_KEYWORDS);
+    for (const entry of built.phrases.main_keywords ?? []) {
+      expect(NEAR_ME.test(entry.term), `${entry.service}: ${entry.term}`).toBe(false);
+      expect(namesOfficeCity(entry.term, Object.keys(OFFICE_CITY)), `${entry.service}: ${entry.term}`).toBe(false);
+    }
+  });
+
+  test('[omk-c1] hand groups: near-me and office-city terms never win, the sum over office codes decides, ties go to group order, no survivor falls back to the record phrase, at three offices and at one', async () => {
+    expect(handPhrases(await handRun(MAIN_GROUPS, mainVolume)).main_keywords).toEqual(mainKeywords({}));
+    const single = oneOfficeBusiness('buffalo-ny');
+    expect(handPhrases(await handRun(MAIN_GROUPS, mainVolume, single)).main_keywords).toEqual(
+      mainKeywords({ bees: 'bee removal service', wasps: 'wasp removal niagara falls' })
+    );
+  });
+
+  test('[omk-c1] a banned record phrase with no surviving provider term fails, naming the service and the main_keyword pin, and writes no phrases.yaml', async () => {
+    for (const [service, heading, record] of [
+      ['ticks', 'Tick Exterminator Near Me', 'tick exterminator near me'],
+      ['wasps', 'Wasp Removal Sanborn', 'wasp removal sanborn']
+    ] as const) {
+      const business = path.join(tempDir('records'), 'business');
+      fs.cpSync(CASES.buffalo.business, business, { recursive: true });
+      const file = path.join(business, 'services', `${service}.md`);
+      fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^# .*$/m, `# ${heading}`), 'utf8');
+      const groups: Groups = {
+        ...MAIN_GROUPS,
+        assignments: { ...MAIN_GROUPS.assignments, [service]: [record, ...MAIN_GROUPS.assignments[service]!.filter((term: string) => term !== BUFFALO_RECORDS[service])] }
+      };
+      const result = await handRun(groups, mainVolume, business);
+      expect(result.checked.status, result.checked.stderr).toBe(0);
+      expect(result.built.status, service).toBe(1);
+      expect(result.built.stderr).toContain('MAIN_KEYWORD_MISSING');
+      expect(result.built.stderr).toContain(service);
+      expect(result.built.stderr).toContain(`main_keyword.${service}`);
+      expect(fs.existsSync(path.join(result.out, 'phrases.yaml')), `${service}: no phrases.yaml`).toBe(false);
+    }
+  });
+
+  test('[omk-c2] a main_keyword pin in overrides.yaml sets that main keyword; near me, an office city word or an unknown service halts plan-keywords before any write; a targeted run keeps the pin and the full-run main keywords', async () => {
+    const deliverable = tempDir('deliverable');
+    const pinned = { pins: {}, main_keyword: { bees: 'bee removal' } };
+    writeJson(overridesOf(deliverable), pinned);
+    const base = await fullRun(deliverable);
+    expect(base.plan.main_keyword_pins).toEqual([{ service: 'bees', term: 'bee removal' }]);
+    expect(base.phrases.main_keywords).toEqual(BUFFALO_MAIN_KEYWORDS.map((entry: ServiceTerm) => (entry.service === 'bees' ? { service: 'bees', term: 'bee removal' } : entry)));
+
+    // A targeted head-terms run writes overrides.yaml back with the main_keyword pin kept; the merge keeps the full-run main keywords.
+    const office = 'sanborn-ny';
+    const headTerms = writeJson(path.join(tempDir('pins'), 'head-terms.yaml'), { wasps: 'wasp sanborn pin' });
+    const run = await targetedRun(deliverable, office, headTerms);
+    expect(readYaml<Overrides>(overridesOf(deliverable))).toEqual({ pins: { wasps: { [office]: 'wasp sanborn pin' } }, main_keyword: { bees: 'bee removal' } });
+    const phrasesFile = path.join(deliverable, 'phrases.yaml');
+    const merged = kw('merge-office.ts', ['--phrases', phrasesFile, '--office', office, '--entries', path.join(run.built.out, 'phrases.yaml'), '--head-terms', headTerms]);
+    expect(merged.status, merged.stderr).toBe(0);
+    expect(base.phrases.main_keywords).toBeDefined();
+    expect(readYaml<Phrases>(phrasesFile).main_keywords).toEqual(base.phrases.main_keywords);
+
+    const lists = await saveLists();
+    for (const [overrides, code, where] of [
+      [{ pins: {}, main_keyword: { bees: 'bee removal near me' } }, 'MAIN_KEYWORD_REFUSED', 'main_keyword.bees'],
+      [{ pins: {}, main_keyword: { bees: 'Sanborn bee removal' } }, 'MAIN_KEYWORD_REFUSED', 'main_keyword.bees'],
+      [{ pins: {}, main_keyword: { termites: 'termite exterminator' } }, 'OVERRIDE_STALE', 'main_keyword.termites']
+    ] as const) {
+      const file = writeJson(path.join(tempDir('refused'), 'overrides.yaml'), overrides);
+      const halted = plan(CASES.buffalo.business, 'local', lists, ['--overrides', file]);
+      expect(halted.run.status, where).toBe(1);
+      expect(halted.run.stderr, where).toContain(code);
+      expect(halted.run.stderr, where).toContain(where);
+      expect(fs.readdirSync(halted.out), where).toEqual([]);
+    }
+  });
+
+  test('[omk-c3] the committed Buffalo phrases.yaml is the current build of the recorded run and carries main_keywords', async () => {
+    const committed = readYaml<Phrases>(recorded('buffalo', 'phrases.yaml'));
+    expect(committed.main_keywords, 'regenerated with main_keywords').toBeDefined();
+    expect((await replayCase('buffalo')).phrases).toEqual(committed);
+  });
 });
 
 const CR_SKILL = path.join(ROOT, '.claude', 'skills', 'arch-extract-competition-data');
@@ -2210,6 +2375,9 @@ type Selection = {
   geo_pages: GeoPage[];
   geo_refused: GeoRefused[];
   suggestions_due: { office: string; service: string; read: string; why: string[] }[];
+  main_keywords?: ServiceTerm[];
+  cells?: { page: string; keyword: string }[];
+  geo_cells?: { office: string; area: string; keyword: string }[];
 };
 type PlanEntry = {
   route: string;
@@ -2283,7 +2451,7 @@ type HandService = { service: string; cityPhrase?: Partial<Record<'alpha-ny' | '
 type HandReadSpec = { office: 'alpha-ny' | 'beta-ny'; service: string; competitors: string[]; state?: 'ok' | 'failed' | 'service_limit' | 'skipped' | 'missing' };
 const HAND_OFFICES = { 'alpha-ny': { city: 'alpha', place: 'Alpha,New York,United States' }, 'beta-ny': { city: 'beta', place: 'Beta,New York,United States' } } as const;
 
-function handInputs(services: HandService[], reads: HandReadSpec[], geo: PlanGeo[] = []): IaInputs {
+function handInputs(services: HandService[], reads: HandReadSpec[], geo: PlanGeo[] = [], homepage: Phrases['homepage'] = { term: MAIN_TERM, region: null }): IaInputs {
   const dir = tempDir('ia-hand');
   const competition = path.join(dir, 'competition');
   fs.mkdirSync(path.join(competition, 'reads'), { recursive: true });
@@ -2301,7 +2469,8 @@ function handInputs(services: HandService[], reads: HandReadSpec[], geo: PlanGeo
         city_phrase: entry.cityPhrase?.[office] ?? false, pinned: false, unsure: [], terms: [{ term: term(entry.service), volume: 100 }]
       }))
     })),
-    homepage: { term: MAIN_TERM, region: null },
+    homepage,
+    main_keywords: services.map((entry: HandService): ServiceTerm => ({ service: entry.service, term: term(entry.service) })),
     geo_areas: geo,
     pages: [
       { page: 'home', queries: [MAIN_TERM] },
@@ -3128,6 +3297,77 @@ describe('stage 4: IA tree and plan', () => {
   test('[ia-c13] stage 4 is listed as real (criterion 13)', () => {
     const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
     expect(table.stages[3]).toMatchObject({ n: 4, name: 'IA tree and plan', mode: 'real' });
+  });
+
+  test('[omk-c4] Buffalo: plan-pages prints the main keywords, one cell per place page in page order and one geo cell per geo page', () => {
+    const phrases = readYaml<Phrases>(phrasesOf('buffalo'));
+    expect(phrases.homepage).toEqual({ term: MAIN_TERM, region: null });
+    const selection = selectionOf(planPages(recordedInputs('buffalo')), 'buffalo');
+    expect(selection.main_keywords).toEqual(BUFFALO_MAIN_KEYWORDS);
+    const main = new Map(BUFFALO_MAIN_KEYWORDS.map((entry: ServiceTerm): [string, string] => [entry.service, entry.term]));
+    const cityOf = new Map(Object.values(OFFICE_CITY).map((city: string): [string, string] => [slug(city), city]));
+    // Three office cities, so `/` is no office landing; homepage.region is null, so `/` and the hubs carry no region.
+    const expected = phrases.pages.map((page: Page) => {
+      const [kind, first, second] = page.page.split('/');
+      const keyword =
+        kind === 'home' ? MAIN_TERM
+        : kind === 'service' ? main.get(first!)!
+        : second === undefined ? `${MAIN_TERM} ${cityOf.get(first!)!}`
+        : `${main.get(second)!} ${cityOf.get(first!)!}`;
+      return { page: page.page, keyword };
+    });
+    expect(selection.cells).toEqual(expected);
+    for (const cell of [
+      { page: 'home', keyword: 'pest control' },
+      { page: 'city/niagara-falls', keyword: 'pest control niagara falls' },
+      { page: 'city/sanborn/rodents', keyword: 'rodent exterminator sanborn' },
+      { page: 'service/bees', keyword: 'bee exterminator' }
+    ]) expect(selection.cells).toContainEqual(cell);
+    expect(selection.geo_cells).toEqual(selection.geo_pages.map((row: GeoPage) => ({ office: row.office, area: row.area, keyword: `${MAIN_TERM} ${row.area.toLowerCase()}` })));
+    expect(selection.geo_cells).toContainEqual({ office: 'buffalo-ny', area: 'North Buffalo', keyword: 'pest control north buffalo' });
+  });
+
+  test('[omk-c4] hand fixture with a region: / and the hubs carry homepage.region, office pages the city; a homepage term naming the region is not doubled; one office city prints no / cell', () => {
+    const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }];
+    const region = 'Western New York';
+    const bare = selectionOf(planPages(handInputs(services, [], [], { term: MAIN_TERM, region })), 'bare term with region');
+    expect(bare.main_keywords).toEqual([{ service: 'ants', term: 'ants exterminator' }, { service: 'bees', term: 'bees exterminator' }]);
+    expect(bare.cells).toEqual([
+      { page: 'home', keyword: 'pest control western new york' },
+      { page: 'city/alpha', keyword: 'pest control alpha' },
+      { page: 'city/alpha/ants', keyword: 'ants exterminator alpha' },
+      { page: 'city/alpha/bees', keyword: 'bees exterminator alpha' },
+      { page: 'city/beta', keyword: 'pest control beta' },
+      { page: 'city/beta/ants', keyword: 'ants exterminator beta' },
+      { page: 'city/beta/bees', keyword: 'bees exterminator beta' },
+      { page: 'service/ants', keyword: 'ants exterminator western new york' },
+      { page: 'service/bees', keyword: 'bees exterminator western new york' }
+    ]);
+    expect(bare.geo_cells).toEqual([]);
+
+    // build-phrases writes the region phrase as homepage.term when a region has volume.
+    const phrased = selectionOf(planPages(handInputs(services, [], [], { term: REGION_PHRASE, region })), 'region phrase');
+    expect(phrased.cells).toContainEqual({ page: 'home', keyword: REGION_PHRASE });
+    expect(phrased.cells).toContainEqual({ page: 'service/ants', keyword: 'ants exterminator western new york' });
+
+    // One office city: `/` is the office landing, so only the city/<city> cell is printed for it.
+    const source: IaInputs = recordedInputs('buffalo');
+    const phrases: Phrases = readYaml<Phrases>(source.phrases);
+    const office: OfficePhrases = phrases.offices.find((entry: OfficePhrases) => entry.office === 'buffalo-ny')!;
+    const pages: string[] = ['home', 'city/buffalo', 'city/buffalo/ants'];
+    const inputs: IaInputs = { ...source, phrases: path.join(tempDir('omk-single-city'), 'phrases.yaml') };
+    fs.writeFileSync(inputs.phrases, dump({
+      ...phrases,
+      offices: [{ ...office, services: office.services.filter((entry: ServicePhrase) => entry.service === 'ants') }],
+      main_keywords: (phrases.main_keywords ?? []).filter((entry: ServiceTerm) => entry.service === 'ants'),
+      pages: phrases.pages.filter((entry: Page) => pages.includes(entry.page)),
+      geo_areas: phrases.geo_areas.filter((entry: PlanGeo) => entry.office === office.office)
+    }));
+    const single = selectionOf(planPages(inputs), 'one office city');
+    expect(single.cells).toEqual([
+      { page: 'city/buffalo', keyword: 'pest control buffalo' },
+      { page: 'city/buffalo/ants', keyword: 'ant exterminator buffalo' }
+    ]);
   });
 });
 
