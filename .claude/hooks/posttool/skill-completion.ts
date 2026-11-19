@@ -80,7 +80,7 @@ import { evaluateVerificationDisposition, processProgression, analyzeToolOutput 
 import type { DeliverableVerificationResult } from '../infrastructure/deliverable-verification';
 import { isLeaseScoped } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
-import type { ProgressionLeaseScope, VerificationDisposition } from './posttool-core';
+import type { ProgressionContext, ProgressionLeaseScope, VerificationDisposition } from './posttool-core';
 import { contextFromHandoff, readLogFacts, UnresolvedLogFacts } from '../infrastructure/log-facts';
 import { commitStepOutputs, freezeStepOutputs, resolveStepOutputs } from '../infrastructure/step-commit';
 import { captureTerminalSnapshot, commitSourcesFor } from '../infrastructure/step-baseline';
@@ -402,20 +402,9 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   }
   const effortEligible = effort === null || !effort.guarded || effort.status === 'verified' || effort.status === 'no-model-request';
 
-  let completion: VerifiedCompletion | null = null;
-  if (logPath && (failureEvidence === null || gateExcused)) {
-    if (effortEligible) {
-      const leaseScope: ProgressionLeaseScope | undefined = dispatch
-        ? { sessionId: dispatch.session_id, leaseScoped: ctx.recheck === true ? false : isLeaseScoped(dispatch.skill, dispatch.handoff_path !== ''), held: held ?? null }
-        : undefined;
-      // Coverage the verified run proves, stamped before the freeze inside
-      // the completion commit reads it; finalize keeps it only on a pass.
-      if (dispatch !== null) {
-        stampVerifiedUnits(dispatch.window_key, doneUnits);
-      }
-      completion = processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt, commitDispatch: dispatch, commitArgsPath: argsPath }, leaseScope);
-    }
-  }
+  const completion: VerifiedCompletion | null = logPath && (failureEvidence === null || gateExcused) && effortEligible
+    ? evaluateSkillCompletion(skillName, logPath, handoff, isHandoffSkill ? argsPath : null, openedAt)
+    : null;
 
   const haltMissingInputs = recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName);
 
@@ -438,10 +427,32 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     : completion.disposition === 'blocked'
       ? blockedResult(skillName, 'PROGRESSION_BLOCKED', null, completion.blockedReason?.startsWith('handoff-blueprint-mismatch') ? 'handoff.blueprint' : null, completion.blockedReason ?? 'progression blocked', logPath)
     : { outcome: 'passed', skill: skillName, log: logPath };
-  const result: CompletionResult = verdict.outcome === 'passed' && skillName === 'write-review-copy' && handoff
+  const supersedeFailure: CompletionResult | null = verdict.outcome === 'passed' && skillName === 'write-review-copy' && handoff
     ? supersedeReviewedPages(dispatch, skillName, handoff, verdict.log)
-    : verdict;
-  return finalizeDispatchRecord(dispatch, skillName, result, doneUnits);
+    : null;
+  if (supersedeFailure !== null) {
+    return finalizeDispatchRecord(dispatch, skillName, supersedeFailure);
+  }
+  if (completion !== null) {
+    // The step commit freezes outputs using the verified-unit coverage.
+    if (dispatch !== null) {
+      stampVerifiedUnits(dispatch.window_key, doneUnits);
+    }
+    if (completion.disposition !== 'blocked' && completion.commitPosition !== null) {
+      try {
+        commitVerifiedStepOutputs(dispatch, skillName, argsPath, handoff, openedAt, completion.commitPosition);
+      } catch (error) {
+        console.error(`[skill-completion] step commit warning: ${(error as Error).message}`);
+      }
+    }
+    if (completion.progression !== null) {
+      const leaseScope: ProgressionLeaseScope | undefined = dispatch
+        ? { sessionId: dispatch.session_id, leaseScoped: ctx.recheck !== true && isLeaseScoped(dispatch.skill, dispatch.handoff_path !== ''), held: held ?? null }
+        : undefined;
+      processProgression(completion.progression, leaseScope);
+    }
+  }
+  return finalizeDispatchRecord(dispatch, skillName, verdict, doneUnits);
 }
 
 interface ReviewBeforeRecord {
@@ -453,13 +464,12 @@ interface ReviewBeforeRecord {
 // current: each page's pre-review sha256 from the review's before file lets
 // the unit-outcome store supersede records whose revision the review moved.
 // Any error blocks the pass instead of hiding behind it.
-function supersedeReviewedPages(dispatch: SkillDispatch | null, skillName: string, handoff: ParsedHandoff, logPath: string): CompletionResult {
-  const passed: CompletionResult = { outcome: 'passed', skill: skillName, log: logPath };
+function supersedeReviewedPages(dispatch: SkillDispatch | null, skillName: string, handoff: ParsedHandoff, logPath: string): CompletionResult | null {
   const resolvedLog: string = resolveRepoPathField(logPath);
   const beforePath: string = resolvedLog.slice(0, resolvedLog.length - path.extname(resolvedLog).length) + '.before.json';
   try {
     const before: ReviewBeforeRecord = JSON.parse(fs.readFileSync(beforePath, 'utf8')) as ReviewBeforeRecord;
-    if (before.lane !== 'website') return passed;
+    if (before.lane !== 'website') return null;
     const deliverableDir: string | undefined = handoff.outputs.deliverable_dir;
     if (deliverableDir === undefined) throw new Error('website review handoff ' + handoff.id + ' names no outputs.deliverable_dir');
     const pagesDir: string = resolveRepoPathField(deliverableDir);
@@ -468,7 +478,7 @@ function supersedeReviewedPages(dispatch: SkillDispatch | null, skillName: strin
         entry.kind === 'website' && typeof entry.sha256 === 'string' ? [[path.join(pagesDir, page), entry.sha256]] : []),
     );
     supersedeReviewedArtifacts(pagesDir, preReview, { attempt_id: String(handoff.id), log_path: logPath });
-    return passed;
+    return null;
   } catch (error) {
     const detail: string = 'review supersede error: ' + (error instanceof Error ? error.message : String(error));
     recordDispatchSkillFailure(dispatch, detail, true);
@@ -480,6 +490,8 @@ interface VerifiedCompletion {
   verification: DeliverableVerificationResult | null;
   disposition: VerificationDisposition;
   blockedReason: string | null;
+  commitPosition: CommitPosition | null;
+  progression: ProgressionContext | null;
 }
 
 function verificationFailedResult(skillName: string, phase: string, verification: DeliverableVerificationResult, logPath: string): CompletionResult {
@@ -831,88 +843,53 @@ function resolveSkillLogPath(handoff: ParsedHandoff | null, toolOutput: string |
     || (typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null);
 }
 
-interface SkillCompletionInput {
-  skillName: string;
-  logPath: string;
-  handoff: ParsedHandoff | null;
-  handoffPath: string | null;
-  // Admission time of the dispatch record; null when no record existed.
-  // Copied nowhere else; the checked progression path consumes it.
-  opened_at: number | null;
-  commitDispatch: SkillDispatch | null;
-  commitArgsPath: string;
-}
-
-function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): VerifiedCompletion {
+function evaluateSkillCompletion(
+  skillName: string,
+  logPath: string,
+  handoff: ParsedHandoff | null,
+  handoffPath: string | null,
+  openedAt: number | null
+): VerifiedCompletion {
+  const phaseRead = handoff?.mode === 'blueprint' ? readEffectivePhaseSnapshot() : null;
   const verificationResult = evaluateVerificationDisposition({
-    skillName: input.skillName.toLowerCase(),
-    logPath: input.logPath,
-    handoff: input.handoff,
-    handoffPath: input.handoffPath || null
+    skillName: skillName.toLowerCase(),
+    logPath,
+    handoff,
+    handoffPath: handoffPath || null,
+    phaseResolution: phaseRead?.resolution
   });
-  // F1: a blocked disposition commits nothing; the commit key stays unmarked.
-  if (verificationResult.disposition !== 'blocked') {
-    try {
-      commitVerifiedStepOutputs(input.commitDispatch, input.skillName, input.commitArgsPath, input.handoff, input.opened_at, {
-        blueprint: null,
-        step: input.skillName,
-        index: 0,
-        total: 0
-      });
-    } catch (error) {
-      console.error(`[skill-completion] step commit warning: ${(error as Error).message}`);
-    }
+  const completion: VerifiedCompletion = {
+    verification: verificationResult.verification ?? null,
+    disposition: verificationResult.disposition,
+    blockedReason: verificationResult.blockedReason ?? null,
+    commitPosition: null,
+    progression: null
+  };
+  if (phaseRead === null) {
+    return { ...completion, commitPosition: { blueprint: null, step: skillName, index: 0, total: 0 } };
   }
-  processProgression({
-    skillName: input.skillName.toLowerCase(),
-    logPath: input.logPath,
-    mode: 'direct',
-    opened_at: input.opened_at,
-    verificationDisposition: verificationResult.disposition
-  }, leaseScope);
-  return { verification: verificationResult.verification ?? null, disposition: verificationResult.disposition, blockedReason: verificationResult.blockedReason ?? null };
-}
-
-function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): VerifiedCompletion {
-  if (input.handoff?.mode !== 'blueprint') {
-    return processDirectSkillCompletion(input, leaseScope);
-  }
-  const phaseRead = readEffectivePhaseSnapshot();
-  const verificationResult = evaluateVerificationDisposition({
-    skillName: input.skillName.toLowerCase(),
-    logPath: input.logPath,
-    handoff: input.handoff,
-    handoffPath: input.handoffPath || null,
-    phaseResolution: phaseRead.resolution
-  });
   if (phaseRead.kind === 'missing-state' || phaseRead.resolution.status !== 'resolved') {
-    return { verification: verificationResult.verification ?? null, disposition: verificationResult.disposition, blockedReason: verificationResult.blockedReason ?? null };
+    return completion;
   }
-  // F1: a blocked disposition commits nothing and leaves the key unmarked;
-  // position resolves from the same snapshot inside the fail-open boundary.
-  if (verificationResult.disposition !== 'blocked') {
-    try {
-      commitVerifiedStepOutputs(input.commitDispatch, input.skillName, input.commitArgsPath, input.handoff, input.opened_at, blueprintCommitPosition(input.handoff, phaseRead.resolution));
-    } catch (error) {
-      console.error(`[skill-completion] step commit warning: ${(error as Error).message}`);
+  return {
+    ...completion,
+    commitPosition: blueprintCommitPosition(handoff, phaseRead.resolution),
+    progression: {
+      skillName: skillName.toLowerCase(),
+      logPath,
+      mode: 'blueprint',
+      blueprintName: phaseRead.resolution.blueprint,
+      phaseName: typeof handoff?.phase === 'string' ? handoff.phase : undefined,
+      scope: typeof handoff?.scope === 'string' ? handoff.scope : undefined,
+      blueprintPhases: verificationResult.blueprintPhases,
+      phaseResolution: phaseRead.resolution,
+      phaseSnapshot: phaseRead.snapshot,
+      phaseStateContent: phaseRead.content,
+      opened_at: openedAt,
+      verificationDisposition: verificationResult.disposition,
+      verificationFailed: verificationResult.verification !== undefined && !verificationResult.verification.passed
     }
-  }
-  processProgression({
-    skillName: input.skillName.toLowerCase(),
-    logPath: input.logPath,
-    mode: 'blueprint',
-    blueprintName: phaseRead.resolution.blueprint,
-    phaseName: typeof input.handoff?.phase === 'string' ? input.handoff.phase : undefined,
-    scope: typeof input.handoff?.scope === 'string' ? input.handoff.scope : undefined,
-    blueprintPhases: verificationResult.blueprintPhases,
-    phaseResolution: phaseRead.resolution,
-    phaseSnapshot: phaseRead.snapshot,
-    phaseStateContent: phaseRead.content,
-    opened_at: input.opened_at,
-    verificationDisposition: verificationResult.disposition,
-    verificationFailed: verificationResult.verification !== undefined && !verificationResult.verification.passed
-  }, leaseScope);
-  return { verification: verificationResult.verification ?? null, disposition: verificationResult.disposition, blockedReason: verificationResult.blockedReason ?? null };
+  };
 }
 
 function blueprintCommitPosition(handoff: ParsedHandoff | null, resolution: EffectivePhasesResult): CommitPosition | null {
