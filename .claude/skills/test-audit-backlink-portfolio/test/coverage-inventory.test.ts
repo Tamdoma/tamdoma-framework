@@ -22,6 +22,10 @@ const inventoryMapper = join(
   dirname(fileURLToPath(import.meta.url)),
   "..", "..", "test-audit-technical-seo", "scripts", "build-page-inventory.ts",
 );
+const ingestScript = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..", "..", "test-audit-technical-seo", "scripts", "ingest-spider-findings.ts",
+);
 const noNetworkPreload = join(dirname(fileURLToPath(import.meta.url)), "_helpers", "no-network.ts");
 
 const SLICE_SITE = "fixture-heating.test";
@@ -558,6 +562,48 @@ describe("service-page-coverage inventory rule", () => {
     const hvac = readFindings(runRoot).find((f) => f.cluster_id === "hvac")!;
     expect(hvac.coverage_status).toBe("covered");
     expect(hvac.service_page_count).toBe(2);
+  });
+
+  // ingest-runner criterion 4: service-page-coverage reads the page_inventory
+  // merged into the pack the new ingest script writes for the Robert bundle.
+  test("the ingest script's pack feeds coverage counts identical to the mapper path", () => {
+    const { cluster_taxonomy, service_tokens } = readRobertTaxonomy();
+    const root = mkdtempSync(join(tmpdir(), "coverage-inventory-"));
+    tempRoots.push(root);
+    const packDir = join(root, ".spec", "shared", "deliverables", "seo", "technical-seo-audit", ROBERT_SITE);
+    mkdirSync(packDir, { recursive: true });
+    const findingsPath = join(packDir, "findings.json");
+    const ingested = spawn(["bun", ingestScript, "--manifest-path", join(robertExport, "manifest.json"), "--findings-path", findingsPath]);
+    expect(`${ingested.status}: ${ingested.stderr.trim()}`).toBe("0: ");
+    const pack = JSON.parse(readFileSync(findingsPath, "utf8")) as { page_inventory?: { pages: unknown[] } };
+    expect(pack.page_inventory?.pages.length).toBe(425);
+    const packRel = relative(root, packDir).replaceAll("\\", "/");
+    const { runRoot, manifestPath } = makeRun({
+      // The script's provenance.target_host is the manifest host.
+      site: "page-inventory.ref.test",
+      root,
+      taxonomy: cluster_taxonomy,
+      serviceTokens: service_tokens,
+      taxonomySource: "analyst",
+      packRel,
+      packSha: createHash("sha256").update(readFileSync(findingsPath)).digest("hex"),
+      extraAnchors: ["fuel oil delivery slots", "indoor air quality duct sealing service"],
+    });
+    const result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
+    expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+    const findings = readFindings(runRoot);
+    for (const [label, count] of Object.entries({
+      "air conditioning": 7,
+      heating: 17,
+      "water heaters": 2,
+      "oil delivery": 2,
+      "indoor air quality": 5,
+    })) {
+      const finding = findings.find((f) => f.cluster_id === label);
+      expect(finding, `cluster ${label}`).toBeDefined();
+      expect(finding!.coverage_status).toBe("covered");
+      expect(finding!.service_page_count).toBe(count);
+    }
   });
 
   // Criterion 6, entry side: findings record crawl_date; the diff-side

@@ -15,9 +15,13 @@ These files co-promote as one shared deliverable pack.
 
 `findings.json` carries a root object `provenance`. Its first member is `provenance.target_host`: the lowercase host of the crawl manifest `site` URL, with one leading `www.` stripped and any trailing dot stripped (e.g. `https://mdconsultingny.com` → `mdconsultingny.com`). It is never a folder slug. The object stays open for later members.
 
+The root object carries exactly `provenance` and `findings`, plus `page_inventory` and `sitemap_membership` once the two mappers merge them.
+
 Packs written before this contract carry no `provenance` and are legacy: do not identify their host by folder spelling.
 
 ## Finding Schema
+
+Findings carry no `id`.
 
 Required fields:
 - URL-scoped: `address`, `category`, `evidence`, `source_file`

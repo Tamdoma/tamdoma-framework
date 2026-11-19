@@ -52,7 +52,7 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 
 ## Governing Rules
 
-- Severity and fixability must be traceable to evidence already present in `findings.json`, from the bound run's CSV exports or the JSON files in ingest's Run Artifacts table.
+- Severity and fixability must be traceable to evidence already present in `findings.json`, from the bound run's CSV exports or the JSON files in ingest's Run Artifacts table. Ingest emits literal facts only; judgments — placeholder text, thin content, dead-end candidates, AMP patterns, length verdicts — are this subroutine's own reading of those facts.
 - If a decision requires missing context such as redirect age, page traffic, business priority, canonical winner choice, or site-specific CSP values, classify it as `review-needed`.
 - Preserve current severity expectations for the already-handled core finding families.
 - Treat runtime classification gaps as visible defects, not quiet downgrades.
@@ -118,8 +118,8 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 | `structured-data-detail` | row `Issue Severity` is `Warning`, needing a non-mechanical schema modeling choice | `info` | `review-needed` | Non-blocking schema improvement. Needs judgment. |
 | `sitemap-membership` | non-indexable, redirected, or broken URL is in sitemap | `error` | `auto-fixable` | Sitemap should not advertise bad URLs. Deterministic sitemap generation/config removal. |
 | `sitemap-membership` | indexable URL missing from sitemap | `warning` | `auto-fixable` | Discoverability problem. Deterministic sitemap generation/config fix. |
-| `sitemap-membership` | orphan URL only found in sitemap (indexable URL in the sitemap export whose `Internal:All` `Inlinks` is 0) when the linking destination is already known | `warning` | `auto-fixable` | Add an internal link from a relevant page and keep the URL in the sitemap; remove it only when the page is unwanted. |
-| `sitemap-membership` | orphan URL only found in sitemap (indexable URL in the sitemap export whose `Internal:All` `Inlinks` is 0) and the linking strategy needs deciding | `warning` | `review-needed` | Add an internal link from a relevant page and keep the URL in the sitemap; remove it only when the page is unwanted. Where the new link belongs is an information-architecture call. |
+| `sitemap-membership` | `sitemap_only_orphan` fact (emitted by `map-sitemap-membership.ts`) when the linking destination is already known | `warning` | `auto-fixable` | Add an internal link from a relevant page and keep the URL in the sitemap; remove it only when the page is unwanted. |
+| `sitemap-membership` | `sitemap_only_orphan` fact (emitted by `map-sitemap-membership.ts`) and the linking strategy needs deciding | `warning` | `review-needed` | Add an internal link from a relevant page and keep the URL in the sitemap; remove it only when the page is unwanted. Where the new link belongs is an information-architecture call. |
 | `security-header` | explicit mixed-content evidence on an HTTPS page | `error` | `review-needed` | Security-critical issue with SEO trust implications. The crawl proves the mixed reference, not the right replacement. |
 | `security-header` | explicit missing HSTS on an HTTPS page | `error` | `auto-fixable` | Security-critical issue with SEO trust implications. Use the exact framework/config value given explicit missing-header evidence. |
 | `security-header` | explicit missing CSP | `warning` | `review-needed` | Important hardening still needed. Site-specific scripts and origins make CSP non-mechanical. |

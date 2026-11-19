@@ -2,12 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Pre-spine agent-stage proof (standing design): a leaf that changes
-// spider-findings-ingest's instructions runs one real claude -p session of
-// that stage through a consumer of this lane's committed tree and commits
-// the session record plus stage outputs. The capture script is
-// scripts/capture-page-inventory-ingest.ts; the recording lands at
-// kit/fixtures/recordings/technical-page-inventory/.
+// Triage and stop-behavior evidence taken under the earlier ingest
+// instructions (recorded before ingest-spider-findings.ts existed). The
+// sessions replay what the agent did under prose steps; they are not ingest
+// proof for the scripted runner. A re-record under the new instructions
+// needs an operator paid-recording grant.
 
 const RECORDING = join(import.meta.dir, "..", "kit", "fixtures", "recordings", "technical-page-inventory");
 const G2B_RECORDING = join(import.meta.dir, "..", "kit", "fixtures", "recordings", "modernmedicalfl-g2b-full");

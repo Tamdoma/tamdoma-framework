@@ -44,12 +44,8 @@ Invoke after `bun run integration seo-spider pull` or `bun run integration seo-s
 
 ## Finding Model
 
-- Preserve the current handled facts for HTTP status, title, meta description, H1, canonicals, directives, missing alt text, and inlink counts.
-- Extend that model with additive findings grouped by `category`.
-- Use one of three normalized shapes:
-  - URL-scoped findings: `address`, `category`, `evidence`, `source_file`, optional metrics
-  - Relationship findings: `source_address`, `destination_address`, `category`, `evidence`, `source_file`
-  - Site findings: `category`, `scope: site`, `evidence`, `source_file`
+The one shape definition is `docs/consumer-design-notes.md` Finding Shapes; this subroutine adds only ingest-specific rules.
+
 - Write a root object `provenance` on `findings.json` with `target_host`: the lowercase host of the crawl manifest `site` URL (e.g. `https://mdconsultingny.com`), with one leading `www.` stripped and any trailing dot stripped. Never derive it from the folder slug. Leave the object open for later members.
 - Do not assign severity or fixability in this subroutine.
 
@@ -69,27 +65,21 @@ Invoke after `bun run integration seo-spider pull` or `bun run integration seo-s
    - manifest-declared inventory
    - explicit pattern family from the registry
    - warn instead of guessing when multiple files could satisfy one handler
-8. If a file matches no handler, emit `category: "unrecognized-export"` with the filename and reason.
+8. If a file matches no handler, emit `category: "unrecognized-export"` with the filename and reason. `sitemaps` and `schema-values-input` are recognized rows whose handlers emit nothing of their own, so their files are never `unrecognized-export` or `data_not_available` targets.
 
 ## Process
 
-1. Read `manifest_path`, verify `manifest.status` is `complete`, and read `manifest.structured_data_extraction`; treat absent or unknown values as `not_captured` at this external-data boundary.
-2. Run `bun .claude/skills/test-audit-technical-seo/scripts/check-ingest-input-completeness.ts --manifest-path <manifest_path>` before reading any export. For `export_tier: full`, the script compares every promised selector against the bundle's files and required columns. Core and extended tiers bypass the completeness stop and keep partial ingest with the existing gap rules. Exit 0 prints `{"complete":true}`; continue. Exit 1 prints an `incomplete` list naming the absent files and required columns: report that output verbatim to the caller, publish no findings pack and stop this subroutine without running triage — a full-tier bundle missing a promised export or required column is an incomplete input, not a `data_not_available` gap. Exit 2 is a usage or IO error; report it and stop.
-3. Build the discovered artifact inventory from `manifest.json` plus `raw/`.
-3. Load `Internal:All` first when present and use `Address` as the master URL inventory and join key.
-4. Execute matched handlers in the registry order below.
-5. For each handler:
-   - require the columns listed in `Required Columns`
-   - treat `Optional Columns` as enrichment only
-   - if required columns are missing, emit `category: "data_not_available"` with the handler name and missing columns
-   - when both `Internal:All` and a dedicated export describe the same fact surface, prefer the dedicated export and use `Internal:All` only as join enrichment or fallback context
-6. For conditional handlers, if the export is absent, emit one `category: "data_not_available"` finding naming the missing handler.
-7. Write `findings.json` to `[deliverable_dir]/findings.json`.
-8. Include in `findings.json` the required root `provenance` object with `target_host` derived from `manifest.site` per Finding Model.
-9. Merge the page inventory by running `bun .claude/skills/test-audit-technical-seo/scripts/build-page-inventory.ts --manifest-path <manifest_path> --findings-path [deliverable_dir]/findings.json`. The mapper owns the merge and exits 0 on data gaps; see Page inventory below.
-10. Merge sitemap membership by running `bun .claude/skills/test-audit-technical-seo/scripts/map-sitemap-membership.ts --manifest-path <manifest_path> --findings-path [deliverable_dir]/findings.json`. The mapper is the sole producer of `sitemap-membership` findings and the `sitemap_membership` section, and exits 0 on data gaps; see Sitemap membership below.
+Run the ingest script once; it performs the completeness preflight, discovery, every registry handler, and both mappers:
 
-If a `structured-data` or `structured-data-detail` export is present and `manifest.structured_data_extraction` is `not_captured`, emit one `category: "data_not_available"` finding per gated file with that file's handler, reason `structured-data extraction not captured`, and the export's `source_file` — for a `structured_data_all` export that is handler `structured-data`, reason `structured-data extraction not captured`; a `structured_data_error_report` export uses handler `structured-data-detail` the same way — then skip the `structured-data` summary handler for that file and skip the `structured-data-detail` handler likewise. When `manifest.structured_data_extraction` is `enabled`, preserve the existing summary behavior: populated rows emit `structured-data-summary`, while a genuinely empty export may emit the legitimate confirmed-zero coverage note. The confirmed-zero case also covers an export whose rows all carry `Total Types` 0 — a schema-free page still produces a summary row with zero types, so zero-populated types is not the same as a missing file.
+```
+bun .claude/skills/test-audit-technical-seo/scripts/ingest-spider-findings.ts --manifest-path <manifest_path> --findings-path [deliverable_dir]/findings.json
+```
+
+The script verifies `manifest.status` is `complete` and reads `manifest.structured_data_extraction` (`not_captured` when absent or unknown), runs `check-ingest-input-completeness.ts` first, then discovers exports under the Discovery Rules, runs every registry handler in registry order, writes `findings.json` with the `provenance` root object per Finding Model, and merges `page_inventory` and `sitemap_membership` through `build-page-inventory.ts` and `map-sitemap-membership.ts`.
+
+On a preflight exit 1 the script prints the `incomplete` report verbatim, writes no findings pack and exits non-zero — a full-tier bundle missing a promised export or required column is an incomplete input, not a `data_not_available` gap. On exit 2 it reports the usage or IO error and exits non-zero. Report either to the caller and stop this subroutine without running triage.
+
+Handler extraction rules the script carries are the Conditional Handler Rules below and each registry row's declared columns; every emitted finding is literal facts — cell values, lengths, counts, duplicates by exact value — never a judgment such as placeholder text, thin content, dead-end candidates or AMP-pattern calls, which stay triage's own reading.
 
 ## Handler Registry
 
@@ -101,50 +91,50 @@ Join on `Address` against `Internal:All` when possible.
 
 Every handler declares the literal Screaming Frog selector(s) it consumes in the `Export Selector` column as `` `selector`@`tier` `` — the drift check in `integrations/tests/seo-spider-shared.test.ts` and the completeness preflight read these declarations. `—` means the row consumes no crawl selector (run artifacts and mapper rows keep their own conditional rules).
 
-| Handler | Pattern Family | Export Selector | Required Columns | Optional Columns | Output Categories | Extraction Notes |
+| Handler | Pattern Family | Export Selector | Required Columns | Optional Columns | Output Categories |
 |---------|----------------|-----------------|------------------|------------------|------------------|------------------|
-| `internal-all` | `internal_all` | `Internal:All`@`core` | `Address`, `Status Code`, `Indexability` | `Indexability Status`, `Title 1`, `Meta Description 1`, `Canonical Link Element 1`, `Meta Robots 1`, `Crawl Depth`, `Inlinks`, `Response Time`, `Redirect URL`, `Redirect Type`, `Word Count`, `Size (Bytes)` | `http-status`, `indexability`, `crawl-depth`, `inlinks`, `redirect` | Master URL inventory. Preserve the current 8 handled surfaces and use this file to enrich other handlers. |
-| `response-codes-4xx` | `response_codes_client_error_4xx` | `Response Codes:Client Error (4xx)`@`core` | `Address`, `Status Code` | `Status`, `Inlinks` | `http-status` | Emit per-URL 4xx findings with exact status-code evidence. |
-| `response-codes-5xx` | `response_codes_server_error_5xx` | `Response Codes:Server Error (5xx)`@`extended` | `Address`, `Status Code` | `Status` | `http-status` | Emit per-URL 5xx findings with exact status-code evidence. |
-| `page-titles` | `page_titles_all` | `Page Titles:All`@`extended` | `Address`, `Title 1` | `Title 1 Length`, `Title 1 Pixel Width`, `Occurrences`, `Indexability`, `Indexability Status` | `page-title` | Emit title presence, placeholder text, duplication, and length facts. Detect duplicates from repeated title values across the export rather than assuming a dedicated duplicate-group column. |
-| `meta-description` | `meta_description_all` | `Meta Description:All`@`extended` | `Address`, `Meta Description 1` | `Meta Description 1 Length`, `Meta Description 1 Pixel Width`, `Occurrences`, `Indexability`, `Indexability Status` | `meta-description` | Emit description presence, placeholder text, duplication, and the raw `Meta Description 1 Length` and `Meta Description 1 Pixel Width` values as facts, never a too-long or too-short verdict — length judgment belongs to triage. Detect duplicates from repeated description values across the export rather than assuming a dedicated duplicate-group column. |
-| `h1` | `h1_all` | `H1:All`@`extended` | `Address`, `H1-1` | `H1-1 Length`, `Occurrences` | `h1` | Emit H1 presence, duplicate/multiple H1 facts, and placeholder text facts. |
-| `h2` | `h2_all` | `H2:All`@`full` | `Address`, `H2-1` | `H2-1 Length`, `Occurrences` | `h2` | Emit H2 presence, heading-count, and hierarchy facts. |
-| `canonicals` | `canonicals_all` | `Canonicals:All`@`extended` | `Address`, `Canonical Link Element 1` | `Occurrences`, `HTTP Canonical`, `Meta Robots 1`, `X-Robots-Tag 1`, `Indexability`, `Indexability Status` | `canonical`, `amp` | Emit canonical target, missing canonical, canonical mismatch, non-indexable target, and AMP relationship facts. Join to `Internal:All` when status context is needed. |
-| `directives` | `directives_all` | `Directives:All`@`extended` | `Address`, `Meta Robots 1` | `X-Robots-Tag 1`, `Indexability`, `Indexability Status` | `directives` | Emit `noindex`, `nofollow`, conflicting directives, and directive-location facts. |
-| `images-missing-alt` | `images_missing_alt_text` | `Images:Missing Alt Text`@`extended` | `Address` | `Content Type`, `Size (Bytes)`, `IMG Inlinks`, `Indexability`, `Indexability Status`, `Dimensions` | `image-alt` | Preserve current missing-alt handling. This export identifies the affected image URL and crawl context, but not the exact source page using the image, so do not invent page-level placement evidence. |
-| `images-all` | `images_all` | `Images:All`@`full` | `Address`, `Dimensions` | `Content Type`, `Size (Bytes)`, `IMG Inlinks`, `Indexability`, `Indexability Status` | `image-asset` | Emit image asset inventory and dimension facts from the real 24.3 columns. Draw no alt-text conclusion here — missing-alt stays with `images-missing-alt`. |
-| `structured-data` | `structured_data_all` | `Structured Data:All`@`full` | `Address`, `Errors`, `Warnings` | `Rich Result Errors`, `Rich Result Warnings`, `Rich Result Features`, `Feature-1`, `Total Types`, `Unique Types`, `Type-1`, `Indexability`, `Indexability Status` | `structured-data-summary`, `data_not_available` | Gate this handler on `manifest.structured_data_extraction` before summary extraction. Emit schema presence, validation summary counts, and type inventory from the summary export only when extraction is `enabled`. Do not invent field-level fixes without a detail export. |
-| `sitemaps` | `sitemaps_all` | `Sitemaps:All`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `Indexability`, `Indexability Status` | `sitemap-membership` | This export lists every URL the crawl discovered in sitemap position — presence is not membership evidence, so this handler emits no `sitemap-membership` facts. Membership, bad members, missing-from-sitemap, and the orphan rule (indexable sitemap member whose `Internal:All` `Inlinks` is 0) come only from `map-sitemap-membership.ts` reading the link export; see Sitemap membership below. |
-| `security` | `security_all` | `Security:All`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `HTTP Version`, `Indexability`, `Indexability Status`, `Canonical Link Element 1`, `Meta Robots 1`, `X-Robots-Tag 1` | `security-header`, `data_not_available` | Current `Security:All` CSVs may be inventory-thin. Emit security-header findings only when explicit header-evidence columns are present in the export; otherwise emit `data_not_available` for missing header-detail coverage instead of inventing HSTS, CSP, or similar values. |
-| `security-missing-header` | `security_missing_*_header` | `Security:Missing HSTS Header`@`full`, `Security:Missing X-Content-Type-Options Header`@`full`, `Security:Missing X-Frame-Options Header`@`full`, `Security:Missing Content-Security-Policy Header`@`full`, `Security:Missing Secure Referrer-Policy Header`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `HTTP Version`, `Indexability`, `Indexability Status`, `Canonical Link Element 1`, `Meta Robots 1`, `X-Robots-Tag 1` | `security-header` | One row covers every `security_missing_*_header.csv` file. Match it by the `security_missing_` prefix and `_header` suffix so it never collides with `security_all`. Each data row maps `Address` plus the filter identity to one `security-header` finding carrying the selector name in evidence and the file in `source_file`. Reads no header values and judges no policy quality. A header-only file is a valid zero-match export: emit no findings and no gap. |
-| `url` | `url_all` | `URL:All`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `Indexability`, `Indexability Status`, `Hash`, `Length`, `Canonical Link Element 1`, `URL Encoded Address` | `url-hygiene`, `amp` | Emit URL-length and encoding facts directly from the CSV. Derive simple hygiene checks such as uppercase letters, underscores, parameters, and obvious AMP URL patterns from `Address` itself rather than assuming dedicated columns. |
-| `content` | `content_all` | `Content:All`@`full` | `Address` | `Word Count`, `Sentence Count`, `Average Words Per Sentence`, `Flesch Reading Ease Score`, `Readability`, `Closest Near Duplicate Match`, `No. Near Duplicates`, `Closest Semantically Similar Address`, `Semantic Similarity Score`, `No. Semantically Similar`, `Semantic Relevance Score`, `Total Language Errors`, `Spelling Errors`, `Grammar Errors`, `Language`, `Hash`, `Indexability`, `Indexability Status` | `content-quality` | Conditional. Emit duplicate, thin-content, readability, and language-error facts from present columns. Empty post-analysis cells (for example `No. Near Duplicates` when the crawl ran no post-crawl analysis) are unavailable measurements — note them as unavailable, never as zero defects. |
-| `pagination` | `pagination_all` | `Pagination:All`@`full` | `Address` | `rel="next" 1`, `HTTP rel="next" 1`, `rel="prev" 1`, `HTTP rel="prev" 1`, `Canonical Link Element 1`, `HTTP Canonical`, `Meta Robots 1`, `X-Robots-Tag 1`, `Indexability`, `Indexability Status` | `pagination` | Conditional. Emit pagination chain membership and relationship facts from the quoted `rel` columns exactly as named. |
-| `hreflang` | `hreflang_all` | `Hreflang:All`@`full` | `Address` | `Title 1`, `Occurrences`, `HTML hreflang 1`, `HTML hreflang 1 URL`, `HTTP hreflang 1`, `HTTP hreflang 1 URL`, `Sitemap hreflang 1`, `Sitemap hreflang 1 URL`, `Indexability`, `Indexability Status` | `hreflang` | Conditional. Emit syntax and declaration-channel facts only when these columns contain actual hreflang values. Do not claim return-link validation, target-status validation, or x-default coverage from this CSV alone. |
-| `javascript` | `javascript_all` | `JavaScript:All`@`full` | `Address` | `Status Code`, `Status`, `HTML Title`, `Rendered HTML Title`, `HTML H1`, `Rendered HTML H1`, `HTML Meta Description`, `Rendered HTML Meta Description`, `HTML Canonical`, `Rendered HTML Canonical`, `HTML Meta Robots 1`, `Rendered HTML Meta Robots 1`, `HTML Word Count`, `Rendered HTML Word Count`, `Word Count Change`, `Unique Inlinks`, `Unique JS Inlinks`, `Unique Outlinks`, `Unique JS Outlinks`, `JS Error`, `JS Warning`, `JS Info`, `JS Debug`, `JS Issue`, `Pretty URL`, `Ugly URL` | `javascript-rendering` | Conditional. Emit rendered-vs-source mismatches from the HTML/Rendered metadata pairs, rendered noindex, and canonical conflicts. |
+| `internal-all` | `internal_all` | `Internal:All`@`core` | `Address`, `Status Code`, `Indexability` | `Indexability Status`, `Title 1`, `Meta Description 1`, `Canonical Link Element 1`, `Meta Robots 1`, `Crawl Depth`, `Inlinks`, `Response Time`, `Redirect URL`, `Redirect Type`, `Word Count`, `Size (Bytes)` | `http-status`, `indexability`, `crawl-depth`, `inlinks`, `redirect` |
+| `response-codes-4xx` | `response_codes_client_error_4xx` | `Response Codes:Client Error (4xx)`@`core` | `Address`, `Status Code` | `Status`, `Inlinks` | `http-status` |
+| `response-codes-5xx` | `response_codes_server_error_5xx` | `Response Codes:Server Error (5xx)`@`extended` | `Address`, `Status Code` | `Status` | `http-status` |
+| `page-titles` | `page_titles_all` | `Page Titles:All`@`extended` | `Address`, `Title 1` | `Title 1 Length`, `Title 1 Pixel Width`, `Occurrences`, `Indexability`, `Indexability Status` | `page-title` |
+| `meta-description` | `meta_description_all` | `Meta Description:All`@`extended` | `Address`, `Meta Description 1` | `Meta Description 1 Length`, `Meta Description 1 Pixel Width`, `Occurrences`, `Indexability`, `Indexability Status` | `meta-description` |
+| `h1` | `h1_all` | `H1:All`@`extended` | `Address`, `H1-1` | `H1-1 Length`, `Occurrences` | `h1` |
+| `h2` | `h2_all` | `H2:All`@`full` | `Address`, `H2-1` | `H2-1 Length`, `Occurrences` | `h2` |
+| `canonicals` | `canonicals_all` | `Canonicals:All`@`extended` | `Address`, `Canonical Link Element 1` | `Occurrences`, `HTTP Canonical`, `Meta Robots 1`, `X-Robots-Tag 1`, `Indexability`, `Indexability Status` | `canonical`, `amp` |
+| `directives` | `directives_all` | `Directives:All`@`extended` | `Address`, `Meta Robots 1` | `X-Robots-Tag 1`, `Indexability`, `Indexability Status` | `directives` |
+| `images-missing-alt` | `images_missing_alt_text` | `Images:Missing Alt Text`@`extended` | `Address` | `Content Type`, `Size (Bytes)`, `IMG Inlinks`, `Indexability`, `Indexability Status`, `Dimensions` | `image-alt` |
+| `images-all` | `images_all` | `Images:All`@`full` | `Address`, `Dimensions` | `Content Type`, `Size (Bytes)`, `IMG Inlinks`, `Indexability`, `Indexability Status` | `image-asset` |
+| `structured-data` | `structured_data_all` | `Structured Data:All`@`full` | `Address`, `Errors`, `Warnings` | `Rich Result Errors`, `Rich Result Warnings`, `Rich Result Features`, `Feature-1`, `Total Types`, `Unique Types`, `Type-1`, `Indexability`, `Indexability Status` | `structured-data-summary`, `data_not_available` |
+| `sitemaps` | `sitemaps_all` | `Sitemaps:All`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `Indexability`, `Indexability Status` | `none` |
+| `security` | `security_all` | `Security:All`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `HTTP Version`, `Indexability`, `Indexability Status`, `Canonical Link Element 1`, `Meta Robots 1`, `X-Robots-Tag 1` | `security-header`, `data_not_available` |
+| `security-missing-header` | `security_missing_*_header` | `Security:Missing HSTS Header`@`full`, `Security:Missing X-Content-Type-Options Header`@`full`, `Security:Missing X-Frame-Options Header`@`full`, `Security:Missing Content-Security-Policy Header`@`full`, `Security:Missing Secure Referrer-Policy Header`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `HTTP Version`, `Indexability`, `Indexability Status`, `Canonical Link Element 1`, `Meta Robots 1`, `X-Robots-Tag 1` | `security-header` |
+| `url` | `url_all` | `URL:All`@`full` | `Address` | `Content Type`, `Status Code`, `Status`, `Indexability`, `Indexability Status`, `Hash`, `Length`, `Canonical Link Element 1`, `URL Encoded Address` | `url-hygiene`, `amp` |
+| `content` | `content_all` | `Content:All`@`full` | `Address` | `Word Count`, `Sentence Count`, `Average Words Per Sentence`, `Flesch Reading Ease Score`, `Readability`, `Closest Near Duplicate Match`, `No. Near Duplicates`, `Closest Semantically Similar Address`, `Semantic Similarity Score`, `No. Semantically Similar`, `Semantic Relevance Score`, `Total Language Errors`, `Spelling Errors`, `Grammar Errors`, `Language`, `Hash`, `Indexability`, `Indexability Status` | `content-quality` |
+| `pagination` | `pagination_all` | `Pagination:All`@`full` | `Address` | `rel="next" 1`, `HTTP rel="next" 1`, `rel="prev" 1`, `HTTP rel="prev" 1`, `Canonical Link Element 1`, `HTTP Canonical`, `Meta Robots 1`, `X-Robots-Tag 1`, `Indexability`, `Indexability Status` | `pagination` |
+| `hreflang` | `hreflang_all` | `Hreflang:All`@`full` | `Address` | `Title 1`, `Occurrences`, `HTML hreflang 1`, `HTML hreflang 1 URL`, `HTTP hreflang 1`, `HTTP hreflang 1 URL`, `Sitemap hreflang 1`, `Sitemap hreflang 1 URL`, `Indexability`, `Indexability Status` | `hreflang` |
+| `javascript` | `javascript_all` | `JavaScript:All`@`full` | `Address` | `Status Code`, `Status`, `HTML Title`, `Rendered HTML Title`, `HTML H1`, `Rendered HTML H1`, `HTML Meta Description`, `Rendered HTML Meta Description`, `HTML Canonical`, `Rendered HTML Canonical`, `HTML Meta Robots 1`, `Rendered HTML Meta Robots 1`, `HTML Word Count`, `Rendered HTML Word Count`, `Word Count Change`, `Unique Inlinks`, `Unique JS Inlinks`, `Unique Outlinks`, `Unique JS Outlinks`, `JS Error`, `JS Warning`, `JS Info`, `JS Debug`, `JS Issue`, `Pretty URL`, `Ugly URL` | `javascript-rendering` |
 
 ### Bulk Exports
 
 Relationship and multi-row exports. Do not flatten away source-destination context.
 
-| Handler | Pattern Family | Export Selector | Required Columns | Optional Columns | Output Categories | Extraction Notes |
+| Handler | Pattern Family | Export Selector | Required Columns | Optional Columns | Output Categories |
 |---------|----------------|-----------------|------------------|------------------|------------------|------------------|
-| `links-inlinks` | `all_inlinks`, `links_all_inlinks` | `Links:All Inlinks`@`extended` | `Source`, `Destination` | `Anchor`, `Type`, `Status Code`, `Status`, `Follow`, `Target`, `Link Position`, `Link Origin` | `internal-link` | Emit internal-link graph facts, redirected inlinks, dead-end candidates, and non-indexable-only inlinks. |
-| `links-outlinks` | `all_outlinks`, `links_all_outlinks` | `Links:All Outlinks`@`full` | `Source`, `Destination` | `Anchor`, `Type`, `Status Code`, `Status`, `Follow`, `Target`, `Link Position`, `Link Origin` | `external-link` | Emit external link health, localhost/staging outlinks, and destination-status facts. |
-| `redirects-3xx-inlinks` | `redirection_3xx_inlinks`, `response_codes_redirection_3xx_inlinks` | `Response Codes:Redirection (3xx) Inlinks`@`full` | `Source`, `Destination` | `Status Code`, `Status`, `Anchor`, `Target`, `Link Position`, `Link Origin` | `redirected-inlink` | Emit pages still linking to redirected URLs. Match the actual full-tier export filename `redirection_(3xx)_inlinks.csv` after normalization. |
-| `schema-values-input` | `contains_structured_data_detailed_report` | `Structured Data:Contains Structured Data`@`full` | `URL`, `Subject`, `Predicate`, `Object` | — | none | Input to `bun .claude/skills/test-audit-technical-seo/scripts/extract-schema-values.ts`, not a findings handler: emit no findings of its own. The file's presence in `raw/` or `manifest.files` is recognized, so it is never an `unrecognized-export` and never a `data_not_available` target. |
+| `links-inlinks` | `all_inlinks`, `links_all_inlinks` | `Links:All Inlinks`@`extended` | `Source`, `Destination` | `Anchor`, `Type`, `Status Code`, `Status`, `Follow`, `Target`, `Link Position`, `Link Origin` | `internal-link` |
+| `links-outlinks` | `all_outlinks`, `links_all_outlinks` | `Links:All Outlinks`@`full` | `Source`, `Destination` | `Anchor`, `Type`, `Status Code`, `Status`, `Follow`, `Target`, `Link Position`, `Link Origin` | `external-link` |
+| `redirects-3xx-inlinks` | `redirection_3xx_inlinks`, `response_codes_redirection_3xx_inlinks` | `Response Codes:Redirection (3xx) Inlinks`@`full` | `Source`, `Destination` | `Status Code`, `Status`, `Anchor`, `Target`, `Link Position`, `Link Origin` | `redirected-inlink` |
+| `schema-values-input` | `contains_structured_data_detailed_report` | `Structured Data:Contains Structured Data`@`full` | `URL`, `Subject`, `Predicate`, `Object` | — | none |
 
 ### Saved Reports
 
 These are not ordinary per-URL tables. Keep their aggregate or chain shape visible in the finding.
 
-| Handler | Pattern Family | Export Selector | Shape | Output Categories | Extraction Notes |
-|---------|----------------|-----------------|-------|------------------|------------------|
-| `crawl-overview` | `crawl_overview` | `Crawl Overview`@`core` | site aggregate | `site-overview` | Emit one site-scoped overview finding used for remediation-plan summary context. |
-| `redirect-all` | `redirects`, `redirects_all_redirects` | `Redirects:All Redirects`@`full` | relationship rows | `redirect` | Emit redirect inventory facts, preserving source and destination. Match the actual saved-report filename `redirects.csv` when present. |
-| `redirect-chains` | `redirect_chains`, `redirects_redirect_chains` | `Redirects:Redirect Chains`@`full` | chain rows | `redirect-chain` | Emit chain length, loops, and final-target facts without collapsing the chain. Match the actual saved-report filename `redirect_chains.csv` when present. |
-| `structured-data-detail` | `structured_data_error_report` | `Structured Data:Validation Errors & Warnings`@`full` | one finding per validation row | `structured-data-detail` | Written by the `Structured Data:Validation Errors & Warnings` saved report. Required columns `Address`, `Issue Severity`, `Issue Message`; optional `Name`, `Format`, `Validation Type` kept as enrichment. Emit one URL-scoped finding per data row using `Address` as the URL and carrying the `Issue Severity` text as written. Gate on `manifest.structured_data_extraction` like the summary handler. |
+| Handler | Pattern Family | Export Selector | Required Columns | Optional Columns | Shape | Output Categories |
+|---------|----------------|-----------------|------------------|------------------|-------|------------------|
+| `crawl-overview` | `crawl_overview` | `Crawl Overview`@`core` | — | — | site aggregate | `site-overview` |
+| `redirect-all` | `redirects`, `redirects_all_redirects` | `Redirects:All Redirects`@`full` | — | — | relationship rows | `redirect` |
+| `redirect-chains` | `redirect_chains`, `redirects_redirect_chains` | `Redirects:Redirect Chains`@`full` | — | — | chain rows | `redirect-chain` |
+| `structured-data-detail` | `structured_data_error_report` | `Structured Data:Validation Errors & Warnings`@`full` | `Address`, `Issue Severity`, `Issue Message` | `Name`, `Format`, `Validation Type` | one finding per validation row | `structured-data-detail` |
 
 ### Page inventory
 
@@ -175,11 +165,11 @@ Inputs and columns:
 - Link export (required columns `Type`, `Destination`, `Status Code`, `Crawlability`): members are the distinct `Destination` values of rows whose `Type` is exactly `XML Sitemap`; `source_file` is the resolved file's actual basename.
 - `internal_all.csv` (required columns `Address`, `Status Code`, `Content Type`, `Indexability`, `Inlinks`): the page inventory joined on `Address`.
 
-Classification, members before any indexability filter:
+Classification, members before any indexability filter — the mapper owns every fact; this subroutine restates none of its rules:
 
 - A member with no `Internal:All` row is a bad member (`member_without_internal_row`) carrying the link row's `Status Code` and `Crawlability` verbatim; it is never a missing or orphan candidate.
 - A member whose `Internal:All` row is non-indexable (`non_indexable_member`) or non-200 (`non_200_member`) is a bad member.
-- An indexable member whose `Internal:All` `Inlinks` is 0 is an orphan (`sitemap_only_orphan`) — the sitemap-only orphan rule.
+- Read the mapper's `sitemap_only_orphan` fact for orphan findings.
 - An `Internal:All` row absent from members whose media type (before any `;`) is `text/html` and whose `Indexability` is `Indexable` is missing-from-sitemap (`missing_from_sitemap`). Non-indexable pages and non-HTML assets are never missing candidates.
 
 Section fields: `crawl_root`, `site`, `crawl_date`, `manifest_status`, `source_file`, `members` (sorted), `bad_members`, `missing`, `orphans`. One URL-scoped `sitemap-membership` finding is emitted per bad member, missing address, and orphan, each citing the link export as `source_file`. The mapper drops its own prior `sitemap-membership` findings and replaces `sitemap_membership` on every run, so reruns are idempotent.
@@ -190,10 +180,10 @@ A missing link export, a missing `internal_all.csv`, a missing required column, 
 
 Crawl-root JSON files written beside `raw/` by the pull; `provenance.json` and `manifest.json` are run metadata and are never handler candidates.
 
-| Handler | File | Export Selector | Shape | Output Categories | Extraction Notes |
-|---------|------|-----------------|-------|-------------------|------------------|
-| `pagespeed` | `pagespeed-ranked.json` | — | per-URL lab and field results plus site-wide origin field data, each measured Core Web Vitals value carrying `band` and `source` | `pagespeed`, `data_not_available` | File written by `bun .claude/skills/test-audit-technical-seo/scripts/rank-pagespeed.ts <run folder>` after `bun run integration pagespeed collect`; emit `data_not_available` when the file is absent. Carry `band`, `source`, `metric`, `value`, `unit` into each finding's metrics. Label lab (`mobile`/`desktop`) and field (`PHONE`/`DESKTOP`) values separately. Show origin entries once as site-wide and only beside pages whose own record is `no_data`. Report the coverage counts and every slot not `measured` with its status. |
-| `schema-values` | `schema-values.json` | — | `run_id`, `rules`, `pages` entities, `unplaced`, `flags` | `schema-review`, `data_not_available` | Written by `extract-schema-values.ts` on `enabled` runs. Emit one site-scoped `schema-review` finding per `flags[]` entry carrying `rule`, `pages` and `evidence` verbatim, and one `schema-review` site finding listing `unplaced` rows when any exist. Emit `data_not_available` with handler `schema-values` only when `manifest.structured_data_extraction` is `enabled` and the file is absent; when the manifest is `not_captured` an absent file emits nothing. |
+| Handler | File | Export Selector | Shape | Output Categories |
+|---------|------|-----------------|-------|-------------------|
+| `pagespeed` | `pagespeed-ranked.json` | — | per-URL lab and field results plus site-wide origin field data, each measured Core Web Vitals value carrying `band` and `source` | `pagespeed`, `data_not_available` |
+| `schema-values` | `schema-values.json` | — | `run_id`, `rules`, `pages` entities, `unplaced`, `flags` | `schema-review`, `data_not_available` |
 
 ## Conditional Handler Rules
 
@@ -201,6 +191,9 @@ Crawl-root JSON files written beside `raw/` by the pull; `provenance.json` and `
 - `data_not_available` is a factual data-gap finding, not an error and not a substitute for a real export.
 - Do not emit `data_not_available` for optional enrichment columns inside a present file.
 - A header-only `security_missing_*_header` file is a valid zero-match export, never a `data_not_available` gap.
+- `security`: `Security:All` CSVs may carry no per-URL header-evidence columns. Emit `security-header` findings only when explicit header-evidence columns are present; otherwise emit one `data_not_available` for missing header-detail coverage instead of inventing HSTS, CSP, or similar values.
+- `content`: empty post-analysis cells (for example `No. Near Duplicates` when the crawl ran no post-crawl analysis) are unavailable measurements — list them in `unavailable_columns`, never as zero defects.
+- `structured-data` / `structured-data-detail` gating on `manifest.structured_data_extraction`: when the manifest is `not_captured`, a present `structured_data_all` or `structured_data_error_report` export emits one `data_not_available` per file with that file's handler, reason `structured-data extraction not captured`, and the export's `source_file`, and the handler is skipped. When the manifest is `enabled`, populated rows emit `structured-data-summary`/`structured-data-detail` as normal, while a genuinely empty summary export may emit the legitimate confirmed-zero coverage note — a schema-free page still produces a summary row with `Total Types` 0, so zero-populated types is not the same as a missing file.
 
 ## Output Coverage Rules
 
@@ -242,13 +235,13 @@ Crawl-root JSON files written beside `raw/` by the pull; `provenance.json` and `
 
 ## Output
 
-Returns `findings_path`, pointing at the normalized factual findings JSON.
+Returns `findings_path`, pointing at the normalized factual findings JSON. The pack's root object carries exactly `provenance` (with `target_host`) and `findings`, plus `page_inventory` and `sitemap_membership` once the two mappers merge them; findings carry no `id`. `docs/consumer-design-notes.md` is the one shape definition.
 
 ## Validation
 
 - [ ] `manifest_path` exists and points at a crawl manifest
 - [ ] `manifest.status` is `complete`
-- [ ] `check-ingest-input-completeness.ts` ran; on its exit-1 incomplete report the subroutine stopped with the named files/columns and published no findings pack
+- [ ] `ingest-spider-findings.ts` ran; on its preflight exit-1 incomplete report the subroutine stopped with the named files/columns and published no findings pack
 - [ ] `findings.json` exists in `deliverable_dir` when input is complete
 - [ ] `findings.json` carries root `provenance.target_host` derived from `manifest.site`
 - [ ] Findings stay factual and do not assign severity or fixability
