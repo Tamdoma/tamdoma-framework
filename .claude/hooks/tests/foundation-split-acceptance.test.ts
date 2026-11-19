@@ -450,6 +450,11 @@ test('each split check is accepted only by its own empty-envelope run, in sequen
     blueprintState(DATA, 0);
 
     const gData = completeDispatch(DATA);
+    // Kernel mtimes come from a coarse clock that can lag Date.now() by one
+    // tick (10 ms at CONFIG_HZ=100); force that lag on the data handoff so the
+    // DONE-log allowance must count a handoff written right after entry.
+    const dataWrittenAt = fs.statSync(gData.abs).mtimeMs;
+    fs.utimesSync(gData.abs, new Date(dataWrittenAt), new Date(dataWrittenAt - 10));
     const gCompEarly = completeDispatch(COMPONENT);
     const logsDir = path.dirname(specRel(gData.handoff.outputs.log_path));
     expect(path.dirname(specRel(gCompEarly.handoff.outputs.log_path)) === logsDir, 'both runs share one logs folder').toBe(true);
