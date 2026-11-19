@@ -1,6 +1,6 @@
 ---
 name: meta-batch-slot-2
-description: Pooled batch slot 2 of 10 (opus group). Renders the worker named in the handoff via inject-context --render.
+description: Pooled batch slot 2 of 11 (opus group). Renders the worker named in the handoff via inject-context --render.
 context: fork
 agent: general-purpose
 background: true

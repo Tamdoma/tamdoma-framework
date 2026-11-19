@@ -1,6 +1,6 @@
 ---
 name: meta-batch-slot-8
-description: Pooled batch slot 8 of 10 (sonnet group). Renders the worker named in the handoff via inject-context --render.
+description: Pooled batch slot 8 of 11 (sonnet group). Renders the worker named in the handoff via inject-context --render.
 context: fork
 agent: general-purpose
 background: true

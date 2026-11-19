@@ -72,6 +72,7 @@
 | humanizer-validator | no_libraries | 0 | 0 | - |
 | meta-batch-slot-1 | no_libraries | 0 | 0 | - |
 | meta-batch-slot-10 | no_libraries | 0 | 0 | - |
+| meta-batch-slot-11 | no_libraries | 0 | 0 | - |
 | meta-batch-slot-2 | no_libraries | 0 | 0 | - |
 | meta-batch-slot-3 | no_libraries | 0 | 0 | - |
 | meta-batch-slot-4 | no_libraries | 0 | 0 | - |

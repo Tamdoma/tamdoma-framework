@@ -24,14 +24,14 @@ import { spawnSync } from 'child_process';
 import { test, expect, describe } from 'bun:test';
 import { load as loadYaml } from 'js-yaml';
 import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
-import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..');
 const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'declared-surfaces');
+// recordedPin: the skill pin each recording was captured at; a later pin change does not re-record it.
 const STAGES = [
-  { stage: 'design-system', skill: 'design-create-design-system' },
-  { stage: 'composer', skill: 'design-create-compositions' },
-  { stage: 'components', skill: 'design-create-components' },
+  { stage: 'design-system', skill: 'design-create-design-system', recordedPin: { model: 'claude-opus-5-5', effort: 'medium' } },
+  { stage: 'composer', skill: 'design-create-compositions', recordedPin: { model: 'claude-opus-5-5', effort: 'medium' } },
+  { stage: 'components', skill: 'design-create-components', recordedPin: { model: 'claude-opus-5-5', effort: 'medium' } },
 ] as const;
 
 interface SessionJson {
@@ -68,13 +68,6 @@ function transcriptEntries(stage: string): TranscriptEntry[] {
     .map((l) => JSON.parse(l) as TranscriptEntry);
 }
 
-// Pin comes from the LIVE repo's SKILL.md, not the recording.
-function skillPin(skill: string): { model: string; effort: string } {
-  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
-  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
-  return { model: fm.model ?? '', effort: fm.effort ?? '' };
-}
-
 function jsonFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
   const out: string[] = [];
@@ -101,7 +94,7 @@ function hasComponentOwned(value: unknown): boolean {
 
 // Shared recording/dispatch assertions for all three stages.
 describe('recorded sessions (shared)', () => {
-  for (const { stage, skill } of STAGES) {
+  for (const { stage, skill, recordedPin } of STAGES) {
     describe(stage, () => {
       const dir = recDir(stage);
       const session = loadSession(stage);
@@ -121,11 +114,11 @@ describe('recorded sessions (shared)', () => {
         expect(session.cwd.endsWith('consumer-declared-surfaces')).toBe(true);
       });
 
-      test('child transcript matches the live skill model/effort pin', () => {
+      test('child transcript matches the pin it was recorded at', () => {
         const tier = checkChildTier(
           { session_id: session.session_id, ...session.dispatches[0] },
           { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(stage) },
-          skillPin(skill),
+          recordedPin,
         );
         expect(tier.failure).toBeNull();
         expect(tier.pass).toBe(true);

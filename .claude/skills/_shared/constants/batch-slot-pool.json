@@ -14,6 +14,13 @@
       "effort": "high",
       "members": ["meta-batch-slot-6", "meta-batch-slot-7", "meta-batch-slot-8", "meta-batch-slot-9", "meta-batch-slot-10"],
       "capacity": 5
+    },
+    {
+      "name": "fable",
+      "model": "claude-fable-5-2",
+      "effort": "medium",
+      "members": ["meta-batch-slot-11"],
+      "capacity": 1
     }
   ]
 }

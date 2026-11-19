@@ -4,7 +4,7 @@ description: Forked batch writer for design-create-mockup. Builds every variant 
 context: fork
 agent: general-purpose
 background: true
-model: claude-opus-5-5
+model: claude-fable-5-2
 effort: medium
 allowed-tools: [Read, Write]
 argument-hint: "[handoff-json-path]"
