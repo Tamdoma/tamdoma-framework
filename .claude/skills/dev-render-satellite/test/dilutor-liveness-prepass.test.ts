@@ -466,6 +466,8 @@ describe("dilutor liveness pre-pass with attestations", () => {
 		activateRunRoot(ctx);
 		restoreLedgerForRender();
 		const ledgerBefore = readFileSync(ledgerPath(), "utf8");
+		const faviconRecord = join(siteRoot("site-1"), "07-build", "favicon-assignment.json");
+		const faviconBefore = existsSync(faviconRecord) ? readFileSync(faviconRecord, "utf8") : null;
 		try {
 			writeAttestations([{ route: "/challenge", attested_at: beforeFrozen(DAY_MS) }]);
 			writeDilutors("site-1", ["/challenge", "/live"]);
@@ -504,6 +506,8 @@ describe("dilutor liveness pre-pass with attestations", () => {
 		} finally {
 			restoreDilutors(saved);
 			writeFileSync(ledgerPath(), ledgerBefore);
+			if (faviconBefore === null) rmSync(faviconRecord, { force: true });
+			else writeFileSync(faviconRecord, faviconBefore);
 			rmSync(join(siteRoot("site-1"), "05-design-system", "site-design"), { recursive: true, force: true });
 			rmSync(join(ctx.runRoot, ".fixture-evidence"), { recursive: true, force: true });
 			pinSeededSites();
