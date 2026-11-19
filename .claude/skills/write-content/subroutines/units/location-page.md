@@ -172,7 +172,7 @@ Apply the files in `inputs.voice.sources` (the first entries of the unit's `sour
 
 ## Serving [Location] and Surrounding Areas
 
-[Area context from `inputs.area_facts`]
+[Area facts from `inputs.area_facts` tied to the page subject, per writer-brief § 5]
 
 [Service area boundaries - what's included]
 
