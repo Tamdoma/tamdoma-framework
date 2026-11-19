@@ -1,0 +1,24 @@
+routes:
+  - route: /
+    name: Home
+    type: CORE
+    page_type: CUSTOM
+    keyword: plumber harrison
+  - route: /services/plumbing/
+    name: Plumbing
+    type: SERVICE
+    page_type: SERVICE
+    keyword: plumbing services harrison
+    tree_parent: /
+  - route: /services/drain-cleaning/
+    name: Drain Cleaning
+    type: SERVICE
+    page_type: SERVICE
+    keyword: drain cleaning harrison
+    tree_parent: /
+  - route: /contact/
+    name: Contact
+    type: CONTACT
+    page_type: SECONDARY
+    keyword: contact plumber harrison
+    tree_parent: /

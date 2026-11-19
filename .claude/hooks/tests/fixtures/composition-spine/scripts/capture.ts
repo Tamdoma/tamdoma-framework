@@ -235,10 +235,11 @@ async function stage2(): Promise<void> {
         component_map: FAMILY_REL + '/component-library/_component-map.json',
         content_path: FAMILY_REL + '/content',
         ia_path: FAMILY_REL + '/ia/architecture.md',
+        page_plan_path: FAMILY_REL + '/ia/page-plan.yaml',
         ia_pages: FAMILY_REL + '/ia/architecture.md',
         design_system_path: FAMILY_REL + '/design-system',
       },
-      verified_inputs: ['output_path', 'component_library_path', 'component_map', 'content_path', 'ia_path', 'ia_pages', 'design_system_path'],
+      verified_inputs: ['output_path', 'component_library_path', 'component_map', 'content_path', 'ia_path', 'page_plan_path', 'ia_pages', 'design_system_path'],
       outputs: { deliverable_dir: outDirRel + '/', log_path: SPINE_TMP + '/logs/composer.log.md' },
       user_confirmation: { proceed: true },
     };

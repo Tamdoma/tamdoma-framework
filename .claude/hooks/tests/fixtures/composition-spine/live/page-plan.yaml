@@ -1,25 +1,53 @@
 routes:
   - route: /plumbing-repair/
+    name: Plumbing Repair
+    type: SERVICE
+    page_type: SERVICE
+    keyword: plumbing repair
     page_role: service
     services:
       - plumbing-repair
   - route: /drain-cleaning/
+    name: Drain Cleaning
+    type: SERVICE
+    page_type: SERVICE
+    keyword: drain cleaning
     page_role: service
     services:
       - drain-cleaning
   - route: /water-heaters/
+    name: Water Heaters
+    type: SERVICE
+    page_type: SERVICE
+    keyword: water heater service
     page_role: service
     services:
       - water-heater-service
   - route: /leak-detection/
+    name: Leak Detection
+    type: SERVICE
+    page_type: SERVICE
+    keyword: leak detection
     page_role: service
     services:
       - leak-detection
   - route: /sewer-repair/
+    name: Sewer Repair
+    type: SERVICE
+    page_type: SERVICE
+    keyword: sewer repair
     page_role: service
     services:
       - sewer-repair
   - route: /about/
+    name: About
+    type: CUSTOM
+    page_type: CUSTOM
+    keyword: '-'
     page_role: utility
   - route: /privacy/
+    name: Privacy Policy
+    type: SECONDARY
+    page_type: SECONDARY
+    keyword: '-'
     page_role: utility
