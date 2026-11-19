@@ -2413,6 +2413,23 @@ const droppedSections = (file: string): string[] => {
 const IA_TEMPLATES = ['physical-location-business', 'service-area-business', 'b2b', 'b2c', 'ecommerce'].map((name: string) => path.join(IA_SKILL, 'kit', `architecture-template-${name}.md`));
 const IA_CASE_NAMES: readonly IaCase[] = ['buffalo', 'national', 'ecommerce'];
 
+// segment-pages-are-services: a recorded run copied to scratch with one tree row appended to its Page Hierarchy
+// block and its page-plan entry appended to the routes.
+const MAP_UNIT_TYPES = path.join(ROOT, '.claude', 'skills', 'write-content', 'scripts', 'map-unit-types.ts');
+type MappedRow = { route: string; unit_type: string | null };
+function withRow(name: IaCase, label: string, row: string, entry: PlanEntry): string {
+  const dir = tempDir(`ia-row-${label}`);
+  fs.copyFileSync(path.join(iaRun(name), 'navigation.md'), path.join(dir, 'navigation.md'));
+  const text = fs.readFileSync(path.join(iaRun(name), 'ia.md'), 'utf8');
+  const open = text.indexOf('```', text.search(/^## Page Hierarchy\s*$/m));
+  const close = text.indexOf('\n```', open + 3);
+  fs.writeFileSync(path.join(dir, 'ia.md'), `${text.slice(0, close)}\n${row}${text.slice(close)}`);
+  const plan = readYaml<PagePlan>(path.join(iaRun(name), 'page-plan.yaml'));
+  fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: [...plan.routes, entry] }));
+  return dir;
+}
+const problemLines = (result: Run): string[] => result.stderr.split('\n').filter((line: string) => line !== '');
+
 describe('stage 4: IA tree and plan', () => {
   test('[ia-c3] a refused city keeps the pair whatever the other city says; a city-phrase refusal needs both reads (criterion 3)', () => {
     const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }];
@@ -3029,6 +3046,61 @@ describe('stage 4: IA tree and plan', () => {
     expect(Date.parse(audit.recorded_at) >= Date.parse(buffalo.recorded_at), `audit ${audit.recorded_at} ran on the current Buffalo recording ${buffalo.recorded_at}`).toBe(true);
     const report = fs.readFileSync(path.join(AUDIT_REC, 'accept', 'report.md'), 'utf8');
     expect(String((load(report.match(/^---\n([\s\S]*?)\n---/)![1]!) as { verdict: string }).verdict)).toBe('pass');
+  });
+
+  test('[spas-c1] a local segment row typed INDUSTRY fails check-page-plan with UNMAPPED_IA_PAGE; typed SERVICE it passes and the writer maps it to service-page (segment-pages-are-services criterion 1)', () => {
+    const route = '/commercial/restaurants';
+    const segment = (type: string, role: string): string =>
+      withRow('buffalo', `segment-${type}`, `├── 🔧 Restaurant Pest Control | ${route} | ${type} | ${type} | "restaurant pest control"`, { route, page_role: role });
+    const service = segment('SERVICE', 'service');
+    const passed = checkPlan(service, recordedInputs('buffalo'));
+    expect(passed.status, passed.stderr).toBe(0);
+    const mapped = run(MAP_UNIT_TYPES, [path.join(service, 'ia.md'), 'LOCAL']);
+    expect(mapped.status, mapped.stderr).toBe(0);
+    expect((load(mapped.stdout) as { pages: MappedRow[] }).pages.find((page: MappedRow) => page.route === route)?.unit_type).toBe('service-page');
+    const industry = checkPlan(segment('INDUSTRY', 'offering'), recordedInputs('buffalo'));
+    expect(industry.status, industry.stderr).toBe(1);
+    const lines = problemLines(industry);
+    expect(lines, industry.stderr).toHaveLength(1);
+    expect(lines[0]).toMatch(/^UNMAPPED_IA_PAGE /);
+    expect(lines[0]).toContain(`| INDUSTRY | ${route} | LOCAL`);
+  });
+
+  test('[spas-c1] a national plan with an INDUSTRY row passes check-page-plan (segment-pages-are-services criterion 1)', () => {
+    const dir = withRow('national', 'industry', '├── 🏭 Schools | /industries/schools | INDUSTRY | INDUSTRY | "payroll for schools"', { route: '/industries/schools', page_role: 'offering' });
+    const checked = checkPlan(dir, recordedInputs('national'));
+    expect(checked.status, checked.stderr).toBe(0);
+  });
+
+  test('[spas-c2] check-page-plan takes e-commerce scope from facts/market.yaml ecommerce_model: an INDUSTRY row is refused, a COLLECTION row passes (segment-pages-are-services criterion 2)', () => {
+    const route = '/for/restaurants';
+    const row = (type: string): string =>
+      withRow('ecommerce', `segment-${type}`, `├── 📦 Tea for Restaurants | ${route} | ${type} | ${type} | "tea for restaurants"`, { route, page_role: 'offering' });
+    const collection = checkPlan(row('COLLECTION'), recordedInputs('ecommerce'));
+    expect(collection.status, collection.stderr).toBe(0);
+    const industry = checkPlan(row('INDUSTRY'), recordedInputs('ecommerce'));
+    expect(industry.status, industry.stderr).toBe(1);
+    const lines = problemLines(industry);
+    expect(lines, industry.stderr).toHaveLength(1);
+    expect(lines[0]).toMatch(/^UNMAPPED_IA_PAGE /);
+    expect(lines[0]).toContain(`| INDUSTRY | ${route} | ECOMMERCE`);
+  });
+
+  test('[spas-c2] a local plan reads ecommerce_model presence as the e-commerce addon: a PRODUCT row passes with the key and is refused without it (segment-pages-are-services criterion 2)', () => {
+    const route = '/products/bait-station-kit';
+    const dir = withRow('buffalo', 'product', `├── 🛒 Bait Station Kit | ${route} | PRODUCT | PRODUCT | "bait station kit"`, { route, page_role: 'offering' });
+    const business = tempDir('ia-business-ecommerce');
+    fs.cpSync(CASES.buffalo.business, business, { recursive: true });
+    const marketFile = path.join(business, 'facts', 'market.yaml');
+    fs.writeFileSync(marketFile, dump({ ...readYaml<{ regions: string[] }>(marketFile), ecommerce_model: 'DTC' }));
+    const withKey = checkPlan(dir, { ...recordedInputs('buffalo'), business });
+    expect(withKey.status, withKey.stderr).toBe(0);
+    const withoutKey = checkPlan(dir, recordedInputs('buffalo'));
+    expect(withoutKey.status, withoutKey.stderr).toBe(1);
+    const lines = problemLines(withoutKey);
+    expect(lines, withoutKey.stderr).toHaveLength(1);
+    expect(lines[0]).toMatch(/^UNMAPPED_IA_PAGE /);
+    expect(lines[0]).toContain(`| PRODUCT | ${route} | LOCAL`);
   });
 
   test('[ia-c13] stage 4 is listed as real (criterion 13)', () => {
