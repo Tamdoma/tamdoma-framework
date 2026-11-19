@@ -66,7 +66,6 @@ Name every geo service page under Handoff Notes **Decisions** with its route and
 | LOCATION | Office landing page | /locations/buffalo | LOCATION |
 | SERVICE-LOCATION | Service in one office city | /bed-bugs/amherst-ny | SERVICE-LOCATION |
 | SERVICE-AREA | Geo area page (one office city, landing at `/`) | /locations/buffalo-ny/kenmore | SERVICE-AREA |
-| SERVICE-AREA-COMBO | One service in one geo area, asked for by a business record | /locations/buffalo-ny/kenmore/bed-bugs | SERVICE-AREA-COMBO |
 
 A one-city landing page at `/` is TYPE HOME. A `/<service>` hub is TYPE SERVICE.
 
