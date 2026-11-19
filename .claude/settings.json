@@ -153,6 +153,17 @@
             "onFailure": "block"
           }
         ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-agent.ts\"",
+            "timeout": 8,
+            "onFailure": "block"
+          }
+        ]
       }
     ],
     "PostToolUse": [
