@@ -12,7 +12,6 @@ import {
   type Settings,
   type Shape,
   cityOf,
-  fieldInvalid,
   hasWord,
   list,
   num,
@@ -21,6 +20,7 @@ import {
   readPhrases,
   readSettings,
   readYamlFile,
+  requireMainKeywords,
   runCli,
   slugify,
   str,
@@ -330,8 +330,8 @@ const placed = (term: string, place: string | null): string => (place === null |
 // Local route only: one cell per place page in page order and one per geo page. `/` holds its own cell only beside several office
 // landings; with one office city `/` is that landing and takes the city/<c> cell.
 export function placeCells(inputs: Inputs, geo: readonly GeoPage[], phrasesFile: string): PlaceCells {
-  const { homepage, main_keywords: mains, offices, pages } = inputs.phrases;
-  if (mains === undefined) return fieldInvalid(phrasesFile)('main_keywords', 'must be a list on the local route');
+  const { homepage, offices, pages } = inputs.phrases;
+  const mains = requireMainKeywords(inputs.phrases, phrasesFile);
   const main = new Map(mains.map((entry: ServiceTerm): [string, string] => [entry.service, entry.term]));
   const cities = new Map(offices.map((office: OfficePhrases): [string, string] => [officeCity(office), cityOf(office.read_place)]));
   const landings = pages.filter((page) => /^city\/[^/]+$/.test(page.page)).length;

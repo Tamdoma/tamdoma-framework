@@ -4,12 +4,13 @@
 //   [--office <name>] [--overrides <file>] [--head-terms <file>]
 // --overrides needs --route local: overrides.yaml {pins: {<service>: {<office>: <term>}}, main_keyword?: {<service>: <term>}}; an absent file means no pins.
 // plan.yaml carries main_keyword_pins only when overrides.yaml pins a main keyword.
+// With --office and --overrides, an existing phrases.yaml beside overrides.yaml must have the full run's main_keywords.
 // --head-terms needs --office and --overrides: a YAML mapping of service to term, merged into the pins at --office and written back to --overrides.
 // Every check runs before any write: overrides.yaml (only with --head-terms), then <out>/plan.yaml, then <out>/ideas-tasks.json. A halt writes nothing.
 // Exit 0 printing `area: <name> <code>` first. Exit 1 printing `plan-keywords: <CODE>: <detail>` (ENTRIES_INVALID for a head-terms service
 // that is not an offering or a blank term, OVERRIDE_STALE for a pin naming no offering or no GBP office, MAIN_KEYWORD_REFUSED for a
 // main_keyword pin holding "near me" or a GBP office city). Exit 2 on bad usage.
-import { mkdirSync } from 'fs';
+import { existsSync, mkdirSync } from 'fs';
 import * as path from 'path';
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { readLocationRows } from '../../admin-add-business-records/scripts/business-facts';
@@ -24,7 +25,9 @@ import {
   planMainKeywordPins,
   planPins,
   readOverrides,
+  readPhrases,
   readSettings,
+  requireMainKeywords,
   runCli,
   toYaml,
   writeAtomic
@@ -46,6 +49,10 @@ if (import.meta.main) {
       office: args.office
     });
     const overridesFile = args.overrides === undefined ? undefined : resolveRepoPathField(args.overrides);
+    if (args.office !== undefined && overridesFile !== undefined) {
+      const phrasesFile = path.join(path.dirname(overridesFile), 'phrases.yaml');
+      if (existsSync(phrasesFile)) requireMainKeywords(readPhrases(phrasesFile), phrasesFile);
+    }
     const headTerms = args['head-terms'] === undefined ? undefined : resolveRepoPathField(args['head-terms']);
     const pinned =
       overridesFile === undefined

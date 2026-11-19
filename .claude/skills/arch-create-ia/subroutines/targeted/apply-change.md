@@ -30,6 +30,10 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 - Do not write page content; IA remains structural authority only.
 - Edit `ia/[project].md`, `navigation.md` and `page-plan.yaml` together, so every tree row keeps one page plan entry.
 
+## Local Preflight
+
+Before editing IA or starting the accepted-title workflow for a local project, run the Page Plan Check's selection command from SKILL.md without `--suggestions`, using the existing phrases, competition report and competitor marks. If it reports `FIELD_INVALID` for missing `main_keywords`, halt and have the full local keyword research route rebuild `phrases.yaml` before retrying the targeted edit. A one-office run keeps the existing site-wide list.
+
 ## Accepted Title Suggestion
 
 The operator picks a suggestion at the information-architecture checkpoint. The chain runs in this order:

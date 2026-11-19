@@ -838,6 +838,13 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
 
 export const readPhrases = (file: string): Phrases => PHRASES_SHAPE(readYamlFile(file), '', fieldInvalid(file));
 
+export function requireMainKeywords(phrases: Phrases, file: string): ServiceTerm[] {
+  if (phrases.main_keywords === undefined) {
+    throw new BusinessFactsError('FIELD_INVALID', `${file}: main_keywords: missing from local phrases; rerun full local keyword research`);
+  }
+  return phrases.main_keywords;
+}
+
 // Lines the skill copies into its log.
 export function noteLines(plan: Plan, groups: Groups | null): string[] {
   return [
