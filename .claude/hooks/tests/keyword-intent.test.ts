@@ -175,7 +175,7 @@ describe('criterion 2: the spine e-commerce IA fixture', () => {
     const entries: { route: string; keyword: string }[] = (yaml.load(read(plan)) as { routes: { route: string; keyword: string }[] }).routes;
     expect(entries.length).toBeGreaterThan(0);
     for (const entry of entries) {
-      expect(entry.keyword, 'stamped keyword for ' + entry.route).toBe(keywords.get(routeKey(entry.route)));
+      expect(keywords.get(routeKey(entry.route)), 'tree keyword for ' + entry.route).toBe(entry.keyword);
     }
   });
 });
