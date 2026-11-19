@@ -87,7 +87,16 @@ export interface NetworkLedger {
   // Dead dilutor URLs recorded by predeploy-dilutor-swap; optional so ledgers
   // written before the record stay valid.
   withdrawn_dilutors?: WithdrawnDilutor[];
+  // Operator attestations written by attest-dilutor; optional so ledgers
+  // written before the record stay valid.
+  dilutor_attestations?: DilutorAttestation[];
   [key: string]: string | number | boolean | null | object | undefined;
+}
+
+export interface DilutorAttestation {
+  url: string;
+  attested_at: string;
+  note: string;
 }
 
 export interface DeployReadiness {
@@ -203,17 +212,57 @@ async function withLedgerLock<T>(ledgerPath: string, work: () => Promise<T>): Pr
 
 type LedgerValidator = ((data: unknown) => boolean) & { errors?: { instancePath: string; message?: string }[] | null };
 
+const LEDGER_SCHEMA_ID = 'https://tamdoma.local/schemas/seo/satellite-network/ledger.schema.json';
+
+let ledgerAjv: Ajv2020 | null = null;
 let ledgerValidate: LedgerValidator | null = null;
+let attestationsValidate: LedgerValidator | null = null;
+
+function ledgerSchemaAjv(): Ajv2020 {
+  if (!ledgerAjv) {
+    const schemaPath = fileURLToPath(new URL('../schemas/ledger.schema.json', import.meta.url));
+    const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as object;
+    ledgerAjv = new Ajv2020({ strict: false, allErrors: true });
+    addFormats(ledgerAjv);
+    ledgerAjv.addSchema(schema);
+  }
+  return ledgerAjv;
+}
 
 function ledgerValidator(): LedgerValidator {
   if (!ledgerValidate) {
-    const schemaPath = fileURLToPath(new URL('../schemas/ledger.schema.json', import.meta.url));
-    const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as object;
-    const ajv = new Ajv2020({ strict: false, allErrors: true });
-    addFormats(ajv);
-    ledgerValidate = ajv.compile(schema) as LedgerValidator;
+    ledgerValidate = ledgerSchemaAjv().compile({ $ref: LEDGER_SCHEMA_ID }) as LedgerValidator;
   }
   return ledgerValidate;
+}
+
+function attestationsValidator(): LedgerValidator {
+  if (!attestationsValidate) {
+    attestationsValidate = ledgerSchemaAjv().compile({
+      type: 'array',
+      items: { $ref: `${LEDGER_SCHEMA_ID}#/$defs/dilutor_attestation` }
+    }) as LedgerValidator;
+  }
+  return attestationsValidate;
+}
+
+export function parseDilutorAttestations(value: unknown, ledgerPath: string): DilutorAttestation[] {
+  const rows = value ?? [];
+  const validate = attestationsValidator();
+  if (!validate(rows)) {
+    const firstError = validate.errors?.[0];
+    const failingPath = firstError?.instancePath || '(root)';
+    const message = firstError?.message ?? 'unknown schema violation';
+    throw new Error(`HALT: DILUTOR_ATTESTATION_INVALID: ${ledgerPath}: ${failingPath}: ${message}`);
+  }
+  const attestations = rows as DilutorAttestation[];
+  const duplicate = attestations.findIndex((row, index) => attestations.findIndex((other) => other.url === row.url) !== index);
+  if (duplicate !== -1) {
+    throw new Error(
+      `HALT: DILUTOR_ATTESTATION_INVALID: ${ledgerPath}: /${duplicate}/url: duplicate attestation for ${attestations[duplicate].url}`
+    );
+  }
+  return attestations;
 }
 
 function assertLedgerSchemaValid(ledger: unknown, ledgerPath: string): void {

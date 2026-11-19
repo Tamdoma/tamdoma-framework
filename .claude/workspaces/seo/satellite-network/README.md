@@ -47,7 +47,7 @@ Foundation schema versions are migration boundaries. Current versions:
 - `schemas/page-inventory.schema.json`: `_schema_version: "1.0.0"`
 - `schemas/site-domains.schema.json`: `_schema_version: "1.0.0"`
 
-The ledger root also accepts optional `withdrawn_dilutors` entries (`url`, `withdrawn_at`, `cycle_id` or `null`), written only by `predeploy-dilutor-swap`.
+The ledger root also accepts optional `withdrawn_dilutors` entries (`url`, `withdrawn_at`, `cycle_id` or `null`), written only by `predeploy-dilutor-swap`. It also accepts optional `dilutor_attestations` rows (`url`, `attested_at`, `note`), written only by `attest-dilutor.ts` and removed by `predeploy-dilutor-swap` when it withdraws the URL. A row records the operator's claim.
 
 Downstream leaves must treat each schema version as a migration boundary: changes that reshape field names, enums, path semantics, or required fields require an explicit version bump and a migration note in the owning issue.
 
