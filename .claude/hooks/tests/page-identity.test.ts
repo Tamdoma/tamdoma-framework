@@ -11,6 +11,8 @@
  *   seeds carry a tree and a stamped plan that map-unit-types maps.
  * - [pci-c4] the stamp refuses the flat `## Page Inventory` form, an IA with no `## Page Hierarchy`, an unparseable tree
  *   prefix and a nested row with no parent; a pipe row outside `## Page Hierarchy` is no tree row.
+ * - [gsp-c3] geo-service-pages: the stamp writes `borrows` on every geo_area entry, the route holding its office landing
+ *   key, and the Buffalo plan copies carry it.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'child_process';
@@ -73,16 +75,18 @@ function treeRows(text: string): Row[] {
   });
 }
 
+const STAMPED_KEYS: readonly string[] = [...IDENTITY, 'borrows'];
 const unstamped = (plan: Plan): Plan => ({
-  routes: plan.routes.map((entry: Entry): Entry => Object.fromEntries(Object.entries(entry).filter(([key]) => !(IDENTITY as readonly string[]).includes(key))) as Entry)
+  routes: plan.routes.map((entry: Entry): Entry => Object.fromEntries(Object.entries(entry).filter(([key]) => !STAMPED_KEYS.includes(key))) as Entry)
 });
+const phrasesOf = (name: Case): string => path.join(SPINE, 'phrases', name, 'run', 'phrases.yaml');
 
 // A copy of a recorded IA run with its plan as the model wrote it (no identity keys), stamped by the CLI.
 function stampedCopy(name: Case, label: string): { dir: string; stamp: Run } {
   const dir = tempDir(`${name}-${label}`);
   for (const file of ['ia.md', 'navigation.md', 'competitors.yaml']) fs.copyFileSync(path.join(iaRun(name), file), path.join(dir, file));
   fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump(unstamped(readYaml<Plan>(path.join(iaRun(name), 'page-plan.yaml'))), YAML_OPTS));
-  return { dir, stamp: run(STAMP, ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml')]) };
+  return { dir, stamp: run(STAMP, ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml'), '--phrases', phrasesOf(name)]) };
 }
 
 const checkArgs = (name: Case, dir: string): string[] => [
@@ -135,13 +139,13 @@ describe('[pci-c1] the stamp writes each recorded plan from its tree (criterion 
     });
   }
 
-  test('identity keys a model wrote into the plan are replaced by the tree values', () => {
+  test('identity keys and a borrows a model wrote into the plan are replaced by the stamped values', () => {
     const dir = tempDir('c1-overwrite');
     fs.copyFileSync(path.join(iaRun('buffalo'), 'ia.md'), path.join(dir, 'ia.md'));
     const committed = readYaml<Plan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
-    const written = { routes: committed.routes.map((entry: Entry): Entry => (entry.route === '/' ? { ...entry, name: 'Start', tree_parent: '/services' } : entry.route === '/bed-bugs' ? { ...entry, page_type: 'CUSTOM', keyword: 'bedbugs' } : entry)) };
+    const written = { routes: committed.routes.map((entry: Entry): Entry => (entry.route === '/' ? { ...entry, name: 'Start', tree_parent: '/services' } : entry.route === '/bed-bugs' ? { ...entry, page_type: 'CUSTOM', keyword: 'bedbugs' } : entry.route === '/locations/buffalo-ny/alden' ? { ...entry, borrows: '/' } : entry)) };
     fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump(written, YAML_OPTS));
-    const stamp = run(STAMP, ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml')]);
+    const stamp = run(STAMP, ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml'), '--phrases', phrasesOf('buffalo')]);
     expect(stamp.status, stamp.stderr).toBe(0);
     expect(fs.readFileSync(path.join(dir, 'page-plan.yaml'), 'utf8')).toBe(fs.readFileSync(path.join(iaRun('buffalo'), 'page-plan.yaml'), 'utf8'));
   });
@@ -175,6 +179,40 @@ describe('[pci-c1] the stamp writes each recorded plan from its tree (criterion 
     expect(readYaml<Plan>(path.join(inputs, 'scope-first.yaml')), 'scope-first.yaml: scope.yaml without the cockroach hub and city page').toEqual({
       routes: scope.routes.filter((entry: Entry) => entry.route !== '/cockroaches' && entry.route !== '/cockroaches/buffalo-ny')
     });
+  });
+});
+
+describe('[gsp-c3] the stamp writes borrows on every geo_area entry: the route holding its office landing key (geo-service-pages criterion 3)', () => {
+  type Office = { office: string; read_place: string };
+  const offices = (name: Case): Office[] => readYaml<{ offices: Office[] }>(phrasesOf(name)).offices;
+  // The test's own reading: the office city is the first read_place segment, lower-cased with runs of other characters as '-'.
+  const landingKey = (office: Office): string => `city/${office.read_place.split(',')[0]!.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
+  test('buffalo: each of the 25 geo_area entries borrows the route holding city/<office city>, and no other entry carries borrows', () => {
+    const plan = readYaml<Plan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes;
+    const geo = plan.filter((entry: Entry) => entry.page_role === 'geo_area');
+    expect(geo.length).toBe(25);
+    for (const entry of geo) {
+      const key = landingKey(offices('buffalo').find((office: Office) => office.office === entry.office)!);
+      const holder = plan.filter((candidate: Entry) => ((candidate.pages ?? []) as string[]).includes(key));
+      expect(holder.length, `${entry.route}: one route holds ${key}`).toBe(1);
+      expect(entry.borrows, entry.route).toBe(holder[0]!.route);
+    }
+    expect(plan.filter((entry: Entry) => entry.page_role !== 'geo_area' && entry.borrows !== undefined).map((entry: Entry) => entry.route)).toEqual([]);
+  });
+
+  test('national and ecommerce plans carry no borrows, and the Buffalo plan copies carry the stamped borrows', () => {
+    for (const name of ['national', 'ecommerce'] as const) expect(readYaml<Plan>(path.join(iaRun(name), 'page-plan.yaml')).routes.filter((entry: Entry) => entry.borrows !== undefined), name).toEqual([]);
+    const stamped = new Map(readYaml<Plan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes.map((entry: Entry) => [entry.route, entry.borrows]));
+    const inputs = path.join(SPINE, 'wireframes', 'buffalo', 'inputs');
+    for (const copy of [scopeFile('buffalo'), path.join(inputs, 'scope.yaml'), path.join(inputs, 'scope-first.yaml')]) {
+      const geo = readYaml<Plan>(copy).routes.filter((entry: Entry) => entry.page_role === 'geo_area');
+      expect(geo.length, copy).toBeGreaterThan(0);
+      for (const entry of geo) {
+        expect(typeof entry.borrows, `${copy}: ${entry.route} carries borrows`).toBe('string');
+        expect(entry.borrows, `${copy}: ${entry.route}`).toBe(stamped.get(entry.route));
+      }
+    }
   });
 });
 
@@ -237,7 +275,7 @@ describe('[pci-c2] check-page-plan refuses a stamped field that differs from the
     const ia = path.join(dir, 'ia.md');
     fs.writeFileSync(ia, fs.readFileSync(ia, 'utf8').replace('| /bed-bugs | SERVICE | SERVICE | "bed bug exterminator"', '| /bed-bugs | SERVICE | SERVICE | "bed bug treatment"'));
     expectRefused(dir, 'keyword edited in the tree');
-    const restamp = run(STAMP, ['--ia', ia, '--plan', path.join(dir, 'page-plan.yaml')]);
+    const restamp = run(STAMP, ['--ia', ia, '--plan', path.join(dir, 'page-plan.yaml'), '--phrases', phrasesOf('buffalo')]);
     expect(restamp.status, restamp.stderr).toBe(0);
     const result = run(CHECK, checkArgs('buffalo', dir));
     expect(result.status, result.stderr).toBe(0);
@@ -330,7 +368,7 @@ describe('[pci-c3] later phases read the plan, not the tree rows (criterion 3)',
     fs.writeFileSync(plan, seeds.files[planKey!]!);
     const restamped = path.join(dir, 'restamped.yaml');
     fs.writeFileSync(restamped, dump(unstamped(readYaml<Plan>(plan)), YAML_OPTS));
-    const stamp = run(STAMP, ['--ia', ia, '--plan', restamped]);
+    const stamp = run(STAMP, ['--ia', ia, '--plan', restamped, '--phrases', phrasesOf('national')]);
     expect(stamp.status, stamp.stderr).toBe(0);
     expect(readYaml<Plan>(restamped), 'the seeded plan is the stamp output').toEqual(readYaml<Plan>(plan));
     const result = run(MAP, [plan, 'LOCAL']);
@@ -361,7 +399,7 @@ describe('[pci-c4] the stamp reads only the tree under ## Page Hierarchy (criter
     fs.writeFileSync(path.join(dir, 'ia.md'), ia);
     const plan = path.join(dir, 'page-plan.yaml');
     fs.writeFileSync(plan, dump({ routes: routes.map((route: string) => ({ route, page_role: 'utility' })) }, YAML_OPTS));
-    return { result: run(STAMP, ['--ia', path.join(dir, 'ia.md'), '--plan', plan]), plan };
+    return { result: run(STAMP, ['--ia', path.join(dir, 'ia.md'), '--plan', plan, '--phrases', phrasesOf('national')]), plan };
   };
   const tree = (rows: readonly string[]): string => `## Page Hierarchy\n\n\`\`\`\n${rows.join('\n')}\n\`\`\`\n`;
   const expectRefusal = (result: Run, label: string, ...parts: string[]): void => {

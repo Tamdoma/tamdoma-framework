@@ -1,0 +1,36 @@
+UNIT buffalo-new-york-united-states--ant-exterminator /ants /ants/buffalo-ny
+UNIT buffalo-new-york-united-states--bed-bug-exterminator /bed-bugs /bed-bugs/buffalo-ny
+UNIT buffalo-new-york-united-states--bee-removal-near-me /bees /bees/buffalo-ny
+UNIT buffalo-new-york-united-states--flea-exterminator /fleas /fleas/buffalo-ny
+UNIT buffalo-new-york-united-states--mosquito-control-near-me /mosquitoes /mosquitoes/buffalo-ny
+UNIT buffalo-new-york-united-states--mouse-exterminator-near-me /mice /mice/buffalo-ny
+UNIT buffalo-new-york-united-states--pest-control / /locations/buffalo-ny
+UNIT buffalo-new-york-united-states--rat-exterminator /rats /rats/buffalo-ny
+UNIT buffalo-new-york-united-states--rodent-exterminator /rodents /rodents/buffalo-ny
+UNIT buffalo-new-york-united-states--wasp-exterminator /wasps /wasps/buffalo-ny
+READ_NOTE / buffalo-new-york-united-states--pest-control usable_page1 5
+READ_NOTE /ants buffalo-new-york-united-states--ant-exterminator usable_page1 4
+READ_NOTE /ants/buffalo-ny buffalo-new-york-united-states--ant-exterminator usable_page1 4
+READ_NOTE /bed-bugs buffalo-new-york-united-states--bed-bug-exterminator usable_page1 2
+READ_NOTE /bed-bugs/buffalo-ny buffalo-new-york-united-states--bed-bug-exterminator usable_page1 2
+READ_NOTE /bees buffalo-new-york-united-states--bee-removal-near-me usable_page1 5
+READ_NOTE /bees/buffalo-ny buffalo-new-york-united-states--bee-removal-near-me usable_page1 5
+READ_NOTE /fleas buffalo-new-york-united-states--flea-exterminator usable_page1 3
+READ_NOTE /fleas/buffalo-ny buffalo-new-york-united-states--flea-exterminator usable_page1 3
+READ_NOTE /locations/buffalo-ny buffalo-new-york-united-states--pest-control usable_page1 5
+READ_NOTE /mice buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 4
+READ_NOTE /mice/buffalo-ny buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 4
+READ_NOTE /mosquitoes buffalo-new-york-united-states--mosquito-control-near-me usable_page1 5
+READ_NOTE /mosquitoes/buffalo-ny buffalo-new-york-united-states--mosquito-control-near-me usable_page1 5
+READ_NOTE /rats buffalo-new-york-united-states--rat-exterminator usable_page1 3
+READ_NOTE /rats/buffalo-ny buffalo-new-york-united-states--rat-exterminator usable_page1 3
+READ_NOTE /rodents buffalo-new-york-united-states--rodent-exterminator usable_page1 4
+READ_NOTE /rodents/buffalo-ny buffalo-new-york-united-states--rodent-exterminator usable_page1 4
+READ_NOTE /wasps buffalo-new-york-united-states--wasp-exterminator usable_page1 3
+READ_NOTE /wasps/buffalo-ny buffalo-new-york-united-states--wasp-exterminator usable_page1 3
+FACTS_ONLY /flies unread
+FACTS_ONLY /flies/buffalo-ny unread
+FACTS_ONLY /ticks unread
+FACTS_ONLY /ticks/buffalo-ny unread
+LOCK_NOT_OFFERED /locations/buffalo-ny Termite control service
+ROUTE_FACTS 40 pages, 10 units: <root>/deliverables/architecture/evidence/buffalo

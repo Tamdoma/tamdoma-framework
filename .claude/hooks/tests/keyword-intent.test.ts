@@ -169,7 +169,7 @@ describe('criterion 2: the spine e-commerce IA fixture', () => {
     const iaFile: string = path.join(REC, 'output', 'ia.md');
     const plan: string = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'keyword-intent-plan-')), 'page-plan.yaml');
     fs.copyFileSync(path.join(REC, 'output', 'page-plan.yaml'), plan);
-    const stamp = Bun.spawnSync(['bun', path.join(IA_SKILL, 'scripts', 'stamp-page-plan.ts'), '--ia', iaFile, '--plan', plan], { stdout: 'pipe', stderr: 'pipe' });
+    const stamp = Bun.spawnSync(['bun', path.join(IA_SKILL, 'scripts', 'stamp-page-plan.ts'), '--ia', iaFile, '--plan', plan, '--phrases', SPINE_PHRASES], { stdout: 'pipe', stderr: 'pipe' });
     expect(stamp.exitCode, stamp.stderr.toString()).toBe(0);
     const keywords: Map<string, string> = new Map(treeRows(read(iaFile)).map((row: TreeRow): [string, string] => [routeKey(row.url), row.keyword]));
     const entries: { route: string; keyword: string }[] = (yaml.load(read(plan)) as { routes: { route: string; keyword: string }[] }).routes;

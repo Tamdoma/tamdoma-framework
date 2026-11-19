@@ -392,13 +392,10 @@ export const BASE_STEMS: Record<'local' | 'national' | 'ecommerce', Record<strin
 };
 const ALL_BASE_STEMS: Record<string, string> = { ...BASE_STEMS.local, ...BASE_STEMS.national, ...BASE_STEMS.ecommerce };
 
-export function resolveStem(entry: { route: string; page_role?: string; type: string; parent?: { route: string } }, stemOfRoute: (route: string) => string): string {
+export function resolveStem(entry: { route: string; type: string; borrows?: string }, stemOfRoute: (route: string) => string): string {
   if (entry.route === '/') return 'home';
+  if (entry.borrows !== undefined) return stemOfRoute(entry.borrows);
   if (entry.type === 'CUSTOM') return routeKey(entry.route).replaceAll('/', '-');
-  if (entry.page_role === 'geo_area') {
-    if (entry.parent === undefined) throw new WireframeError('ROUTE_STEM_MISSING', entry.route, 'geo_area page has no parent route');
-    return stemOfRoute(entry.parent.route);
-  }
   const stem = ALL_BASE_STEMS[entry.type];
   if (stem === undefined) throw new WireframeError('ROUTE_STEM_MISSING', entry.route, `no base stem for type ${entry.type}`);
   return stem;

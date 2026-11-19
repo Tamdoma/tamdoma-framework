@@ -63,7 +63,7 @@ One function, `resolveStem` in the shared reader, maps a page to its stem:
 
 - `/` is `home`. Home always gets a stem.
 - A CUSTOM page uses its route key with `/` replaced by `-` (`/about` is `about`).
-- A `geo_area` page uses the stem of its parent route.
+- A page with `borrows` (`geo_area`, `geo_service`) uses the stem of its `borrows` route.
 - Every other template type uses `BASE_STEMS` in the shared reader, the type-to-base-stem table for the local, national and e-commerce scopes.
 
 A split stem is `<base>-<suffix>`. Its sidecar declares `base_stem: <base>` and inherits the base stem's override entries.
@@ -201,7 +201,7 @@ Pattern `local-area` asks for nearby towns, neighbourhoods, landmarks and local 
 
 ## Geo Pages
 
-A geo page resolves to its parent landing page's stem and borrows that page's read. Its brief `evidence` is `{kind: read, read: {id, query, place} of the parent's read, call: <the parent read's call>, borrowed_from: <parent route>}`. It is never a unit.
+A geo page or geo service page resolves to the stem of its `borrows` route and borrows that route's read: the office landing page for a geo page, the office city service page for a geo service page. Its brief `evidence` is `{kind: read, read: {id, query, place} of the lender's read, call: <the lender read's call>, borrowed_from: <borrows route>}`, or the lender's facts-only evidence when the lender has no read. It is never a unit.
 
 ## Briefs
 

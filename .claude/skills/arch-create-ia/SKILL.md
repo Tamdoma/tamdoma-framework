@@ -326,10 +326,10 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/chec
 Runs on every route (`default`, `ecommerce`, `national-brand`, `targeted`) after the Keyword Duplicate Check passes and before the Page Plan Check:
 
 ```bash
-bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/stamp-page-plan.ts" --ia <[project].md> --plan <page-plan.yaml>
+bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/stamp-page-plan.ts" --ia <[project].md> --plan <page-plan.yaml> --phrases <phrases>
 ```
 
-It copies `name`, `type`, `page_type`, `keyword` and `tree_parent` from each `## Page Hierarchy` row into its `page-plan.yaml` entry (see Page Plan in `kit/contracts.md`). Exit 0 prints `STAMPED <n> entries <plan>`. Exit 1 prints `stamp-page-plan: <CODE>: <detail>`: fix the tree for `IA_TREE_INVALID`, or the plan route for `STAMP_ROUTE_UNKNOWN` and `PAGE_PLAN_INVALID`, and rerun. Exit 2 (usage): `HALT: <CODE>: <detail>`. Rerun the stamp after every tree or plan edit. Do not return DONE until it exits 0.
+`<phrases>` is `phrases_path`. It copies `name`, `type`, `page_type`, `keyword` and `tree_parent` from each `## Page Hierarchy` row into its `page-plan.yaml` entry, and writes `borrows` on each `geo_area` and `geo_service` entry (see Page Plan in `kit/contracts.md`). Exit 0 prints `STAMPED <n> entries <plan>`. Exit 1 prints `stamp-page-plan: <CODE>: <detail>`: fix the tree for `IA_TREE_INVALID`, or the plan route for `STAMP_ROUTE_UNKNOWN` and `PAGE_PLAN_INVALID`, or the entry's `office`, `services` or its lender's `pages` for `BORROW_UNKNOWN`, and rerun. Exit 2 (usage): `HALT: <CODE>: <detail>`. Rerun the stamp after every tree or plan edit. Do not return DONE until it exits 0.
 
 ### Page Plan Check (BLOCKING, every route)
 
@@ -349,7 +349,7 @@ Prints the selection YAML on stdout: `pairs` (merge, keep or model per service p
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/check-page-plan.ts" --ia <[project].md> --plan <page-plan.yaml> --nav <navigation.md> --phrases <phrases> --competition <competition> --marks <competitors.yaml> --business <business>
 ```
 
-Exit 1 prints one `<CODE> <detail>` line per problem. Codes: `PAGE_PLAN_INVALID`, `ROUTE_UNPLANNED`, `PLAN_ROUTE_UNKNOWN`, `PLACEHOLDER_ROUTE`, `PAGE_KEY_UNKNOWN`, `PAGE_UNCOVERED`, `PAGE_TWICE`, `SERVICES_MISMATCH`, `READS_MISMATCH`, `ROLE_MISSING`, `ROLE_TYPE_MISMATCH`, `IDENTITY_MISMATCH`, `PARENT_INVALID`, `LOCK_MISMATCH`, `OFFICE_TYPE_MISMATCH`, `MERGE_MISSING`, `MERGE_REFUSED`, `GEO_MISMATCH`, `GEO_ROUTE`, `HUB_WITHOUT_ARTICLE`, `FRONTMATTER_MISMATCH`, `UNMAPPED_IA_PAGE`, `MARKS_INVALID`, `IA_TREE_INVALID`. On `IDENTITY_MISMATCH`, rerun the Page Identity Stamp.
+Exit 1 prints one `<CODE> <detail>` line per problem. Codes: `PAGE_PLAN_INVALID`, `ROUTE_UNPLANNED`, `PLAN_ROUTE_UNKNOWN`, `PLACEHOLDER_ROUTE`, `PAGE_KEY_UNKNOWN`, `PAGE_UNCOVERED`, `PAGE_TWICE`, `SERVICES_MISMATCH`, `READS_MISMATCH`, `ROLE_MISSING`, `ROLE_TYPE_MISMATCH`, `IDENTITY_MISMATCH`, `PARENT_INVALID`, `LOCK_MISMATCH`, `OFFICE_TYPE_MISMATCH`, `MERGE_MISSING`, `MERGE_REFUSED`, `GEO_MISMATCH`, `GEO_ROUTE`, `GEO_SERVICE_AREA`, `ROUTE_TWICE`, `BORROWS_MISMATCH`, `HUB_WITHOUT_ARTICLE`, `FRONTMATTER_MISMATCH`, `UNMAPPED_IA_PAGE`, `MARKS_INVALID`, `IA_TREE_INVALID`. On `IDENTITY_MISMATCH` or `BORROWS_MISMATCH`, rerun the Page Identity Stamp.
 
 Fix the deliverable and repeat the checks until both commands exit 0. After any tree or plan edit, run the Keyword Duplicate Check and Page Identity Stamp again before the Page Plan Check. Return DONE only once all three steps pass on the final files.
 

@@ -80,7 +80,7 @@ Inputs:
 - `ia-hand/titles/`: hand-written title-suggestion inputs (`phrases.yaml`, `competition/`, `business/`), one office with due services for every suggestion outcome.
 - The keyword settings `merge_bands` in `arch-research-keywords/data/settings.yaml`.
 
-Recordings, each from one real session. Run files are byte for byte, except `run/page-plan.yaml`, which is the session's plan stamped by `.claude/skills/arch-create-ia/scripts/stamp-page-plan.ts`. Only `session/` files replace the consumer path with `<consumer>`. A change to the stamp alone needs no re-record: rerun the stamp on the three plans and `scripts/cut-scope.ts` for the three cases, then reapply the `wireframes/buffalo/inputs/` edits.
+Recordings, each from one real session. Run files are byte for byte, except `run/page-plan.yaml`, which is the session's plan stamped by `.claude/skills/arch-create-ia/scripts/stamp-page-plan.ts`. Only `session/` files replace the consumer path with `<consumer>`. A change to the stamp alone needs no re-record: rerun the stamp on the three plans with `--phrases phrases/<case>/run/phrases.yaml` and `scripts/cut-scope.ts` for the three cases, then reapply the `wireframes/buffalo/inputs/` edits.
 
 - `ia/<case>/` for `buffalo`, `national` and `ecommerce`: one `arch-create-ia` run on the blueprint route (`default`, `national-brand`, `ecommerce`).
   - `run/`: `ia.md` (the session's `[project].md` saved under a fixed name), `navigation.md`, `page-plan.yaml`, `competitors.yaml`, `suggestions.yaml` when written, and the execution log `log.md`.
@@ -165,6 +165,8 @@ akrogon run-check --name wf-rec-<case> -- bun .claude/hooks/tests/fixtures/ia-sp
 The driver seeds a consumer from committed HEAD, runs the three phases with dummy DataForSEO credentials (a page with no saved response fails instead of spending), advances on exit codes, files and phase state only, and keeps a failed case's partial workspace under `--evidence-root`.
 
 Restart boundary: a case. Re-record a case when its model-facing inputs change: the `arch-create-wireframe` or `arch-template-build-batch` prose, the stage 4 IA or stage 5 evidence of that case, the Buffalo inputs, or a script whose output a session reads (`plan-units.ts`, `check-prep.ts`, `pool-cards.ts`, `count-topics.ts`, `borrow-candidates.ts`). A change to `assemble-wireframes.ts` or the gate alone needs no re-record: the replay reruns them on the recorded cards and sidecars.
+
+`plan-units-before/<label>/` holds the `plan-units.ts` stdout, `manifest.yaml` and `_batch-assignments.yaml` written at framework 682e96b9e on the four replay scopes (`buffalo` and `buffalo-first` on `wireframes/buffalo/inputs/scope.yaml` and `scope-first.yaml`, `national` and `ecommerce` on `evidence/<case>/scope.yaml`), with the run root written as `<root>`. Their `route-facts.yaml` and `units/` at that revision are the recorded ones byte for byte. The test holds later `plan-units.ts` output byte-equal to both. These files are never re-recorded.
 
 ## Stage 7: SEO planning
 

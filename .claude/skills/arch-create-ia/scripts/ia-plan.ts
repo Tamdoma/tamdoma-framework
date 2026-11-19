@@ -42,7 +42,7 @@ import { type LocalFacts, LocalFactsError, parseLocalFacts } from '../../write-r
 import { classify } from '../../write-content/scripts/unit-type-rules';
 import { type IaRow, IaTreeError, pageIdentities, parseIaRows } from './ia-tree';
 
-export type IaPlanCode = 'MARKS_INVALID' | 'SUGGESTIONS_INVALID' | 'GEO_AREA_SHARED' | 'GEO_READ_MISSING' | 'PAGE_PLAN_INVALID' | 'PAGE_PLAN_UNSTAMPED' | 'STAMP_ROUTE_UNKNOWN';
+export type IaPlanCode = 'MARKS_INVALID' | 'SUGGESTIONS_INVALID' | 'GEO_AREA_SHARED' | 'GEO_READ_MISSING' | 'PAGE_PLAN_INVALID' | 'PAGE_PLAN_UNSTAMPED' | 'STAMP_ROUTE_UNKNOWN' | 'BORROW_UNKNOWN';
 
 export class IaPlanError extends Error {
   constructor(
@@ -89,6 +89,7 @@ const ROLE_TYPES = {
   service: ['SERVICE'],
   city_service: ['SERVICE', 'SERVICE-LOCATION'],
   geo_area: ['SERVICE-AREA'],
+  geo_service: ['SERVICE-AREA-COMBO'],
   hub: ['CUSTOM'],
   utility: ['CUSTOM', 'SECONDARY'],
   offering: ['SOLUTION', 'INDUSTRY', 'CATEGORY', 'PRODUCT', 'COLLECTION'],
@@ -98,6 +99,8 @@ const ROLE_TYPES = {
 type PageRole = keyof typeof ROLE_TYPES;
 const PAGE_ROLES = Object.keys(ROLE_TYPES) as PageRole[];
 const IDENTITY_KEYS = ['name', 'type', 'page_type', 'keyword', 'tree_parent'] as const;
+// Roles that borrow another route's read and stem through the stamped `borrows`.
+export const BORROWING_ROLES: readonly string[] = ['geo_area', 'geo_service'];
 
 const PLAN_ENTRY_SHAPE = object({
   route: text,
@@ -114,7 +117,8 @@ const PLAN_ENTRY_SHAPE = object({
   type: optional(text),
   page_type: optional(text),
   keyword: optional(text),
-  tree_parent: optional(text)
+  tree_parent: optional(text),
+  borrows: optional(text)
 });
 const PAGE_PLAN_SHAPE = object({ routes: list(PLAN_ENTRY_SHAPE) });
 export type PlanEntry = ReturnType<typeof PLAN_ENTRY_SHAPE>;
@@ -122,19 +126,20 @@ export type PlanEntry = ReturnType<typeof PLAN_ENTRY_SHAPE>;
 export const readPagePlan = (file: string): PlanEntry[] =>
   PAGE_PLAN_SHAPE(readYamlFile(file), '', (where, detail) => {
     const field: string | undefined = /^routes\[\d+\]\.(\w+)$/.exec(where)?.[1];
-    const recovery: string = IDENTITY_KEYS.some((key) => field === key) ? RERUN_STAMP : RERUN;
+    const recovery: string = [...IDENTITY_KEYS, 'borrows'].some((key) => field === key) ? RERUN_STAMP : RERUN;
     throw new IaPlanError('PAGE_PLAN_INVALID', `${file}: ${where}: ${detail}; ${recovery}`);
   }).routes;
 
-export type StampedEntry = PlanEntry & { name: string; type: string; page_type: string; keyword: string; tree_parent?: string };
+export type StampedEntry = PlanEntry & { name: string; type: string; page_type: string; keyword: string; tree_parent?: string; borrows?: string };
 
-// The plan with the identity stamp-page-plan.ts writes; the first entry missing a stamped key is refused.
+// The plan with the identity and borrows stamp-page-plan.ts writes; the first entry missing a stamped key is refused.
 export function readStampedPlan(file: string): StampedEntry[] {
   return readPagePlan(file).map((entry: PlanEntry): StampedEntry => {
     const unstamped = (key: string): never => {
       throw new IaPlanError('PAGE_PLAN_UNSTAMPED', `${file}: ${entry.route} has no ${key}; run arch-create-ia/scripts/stamp-page-plan.ts`);
     };
     const stamped = (key: 'name' | 'type' | 'page_type' | 'keyword'): string => entry[key] ?? unstamped(key);
+    if (entry.page_role !== undefined && BORROWING_ROLES.includes(entry.page_role) && entry.borrows === undefined) unstamped('borrows');
     return { ...entry, name: stamped('name'), type: stamped('type'), page_type: stamped('page_type'), keyword: stamped('keyword') };
   });
 }
@@ -202,6 +207,23 @@ const servicesOfPage = (page: string): string[] => {
 };
 // Pages that may share a route when their services merge: the same city, or the same hub level.
 const levelOf = (page: string): string => (servicesOfPage(page).length === 0 ? page : page.slice(0, page.lastIndexOf('/')));
+
+// The lender a borrowing entry borrows from: for geo_area the route holding its office landing key city/<city>, for
+// geo_service the route holding city/<city>/<its one service>. The stamp writes its route as `borrows`; the check recomputes it.
+export type BorrowEntry = { route: string; page_role?: string; office?: string; services?: readonly string[]; pages?: readonly string[] };
+export type Borrow<E extends BorrowEntry> = { lender: E } | { refused: string };
+export function borrowOf<E extends BorrowEntry>(entry: BorrowEntry, plan: readonly E[], offices: readonly OfficePhrases[]): Borrow<E> {
+  const office = offices.find((item: OfficePhrases) => item.office === entry.office);
+  if (office === undefined) return { refused: `office ${entry.office ?? 'absent'} is not an office in phrases.yaml` };
+  const isGeoService = entry.page_role === 'geo_service';
+  const services = entry.services ?? [];
+  if (isGeoService && services.length !== 1) return { refused: `a geo_service entry holds one service, not [${services.join(', ')}]` };
+  const key = isGeoService ? `city/${officeCity(office)}/${services[0]}` : `city/${officeCity(office)}`;
+  const lender = plan.find((item: E) => (item.pages ?? []).includes(key));
+  if (lender === undefined) return { refused: `no page-plan entry holds ${key}` };
+  const invalidRole = isGeoService ? lender.page_role !== 'city_service' : BORROWING_ROLES.some((role: string) => role === lender.page_role);
+  return invalidRole ? { refused: `${lender.route} holds ${key} with role ${lender.page_role ?? 'absent'}, which cannot lend to ${entry.page_role}` } : { lender };
+}
 
 const readHolding = (inputs: Inputs, page: string): SavedRead | undefined => inputs.okReads.find((read: SavedRead) => read.pages.includes(page));
 const homeReads = (inputs: Inputs, office: string): string[] =>
@@ -411,13 +433,21 @@ const landingOf = (plan: readonly PlanEntry[], office: string): PlanEntry | unde
   plan.find((entry: PlanEntry) => isLanding(entry) && (entry.offices ?? []).some((item) => item.office === office));
 const childRoute = (parent: string, office: string, area: string): string => `${routeKey(parent) === '/' ? `/locations/${slugify(office)}` : routeKey(parent)}/${slugify(area)}`;
 
+// Each value listed more than once, with its count.
+const twice = (values: readonly string[]): [string, number][] =>
+  unique(values)
+    .map((value: string): [string, number] => [value, values.filter((item: string) => item === value).length])
+    .filter(([, count]: [string, number]) => count > 1);
+
 function routeProblems({ plan, rows }: Context): Problem[] {
   const treeRoutes = unique(rows.map((row: IaRow) => routeKey(row.route)));
   const planRoutes = plan.map((entry: PlanEntry) => routeKey(entry.route));
   return [
     ...unique([...planRoutes, ...treeRoutes]).filter((route: string) => PLACEHOLDER.test(route)).map((route: string) => problem('PLACEHOLDER_ROUTE', `${route} holds a placeholder`)),
     ...treeRoutes.filter((route: string) => !planRoutes.includes(route)).map((route: string) => problem('ROUTE_UNPLANNED', `${route} is in ia.md but not in page-plan.yaml`)),
-    ...planRoutes.filter((route: string) => !treeRoutes.includes(route)).map((route: string) => problem('PLAN_ROUTE_UNKNOWN', `${route} is in page-plan.yaml but not in the ia.md tree`))
+    ...planRoutes.filter((route: string) => !treeRoutes.includes(route)).map((route: string) => problem('PLAN_ROUTE_UNKNOWN', `${route} is in page-plan.yaml but not in the ia.md tree`)),
+    ...twice(planRoutes).map(([route, count]: [string, number]) => problem('ROUTE_TWICE', `${route} is on ${count} page-plan.yaml entries`)),
+    ...twice(rows.map((row: IaRow) => routeKey(row.route))).map(([route, count]: [string, number]) => problem('ROUTE_TWICE', `${route} has ${count} ia.md tree rows`))
   ];
 }
 
@@ -453,17 +483,29 @@ function entryProblems({ inputs, plan, rows }: Context): Problem[] {
   const local = inputs.kind === 'city';
   const typeOf = (route: string): string | undefined => rows.find((row: IaRow) => routeKey(row.route) === routeKey(route))?.type;
   const byRoute = (route: string): PlanEntry | undefined => plan.find((entry: PlanEntry) => routeKey(entry.route) === routeKey(route));
+  const readsOf = (pages: readonly string[]): string[] =>
+    unique(inputs.okReads.filter((read: SavedRead) => pages.some((page: string) => read.pages.includes(page))).map((read: SavedRead) => read.id));
   return plan.flatMap((entry: PlanEntry): Problem[] => {
-    const services = unique((entry.pages ?? []).flatMap(servicesOfPage));
-    const reads =
-      entry.page_role === 'geo_area'
-        ? homeReads(inputs, entry.office ?? '')
-        : unique(inputs.okReads.filter((read: SavedRead) => (entry.pages ?? []).some((page: string) => read.pages.includes(page))).map((read: SavedRead) => read.id));
+    const borrowing = entry.page_role !== undefined && BORROWING_ROLES.includes(entry.page_role);
+    const borrow = borrowing ? borrowOf(entry, plan, inputs.phrases.offices) : undefined;
+    const lender = borrow !== undefined && 'lender' in borrow ? borrow.lender : undefined;
+    const lent = unique((lender?.pages ?? []).flatMap(servicesOfPage));
+    const ownServices = unique((entry.pages ?? []).flatMap(servicesOfPage));
+    const services = entry.services ?? [];
+    const servicesHold = entry.page_role === 'geo_service' ? services.length === 1 && services.every((service: string) => lent.includes(service)) : sameSet(services, ownServices);
+    const reads = readsOf((borrowing ? lender?.pages : entry.pages) ?? []);
     const type = typeOf(entry.route);
     const parent = entry.parent === undefined ? undefined : byRoute(entry.parent.route);
+    const borrowsHold = borrow === undefined ? entry.borrows === undefined : 'lender' in borrow && entry.borrows === borrow.lender.route;
+    const borrowsMust = borrow === undefined ? 'absent' : 'lender' in borrow ? borrow.lender.route : `unresolved (${borrow.refused})`;
     return [
-      ...(sameSet(entry.services ?? [], services) ? [] : [problem('SERVICES_MISMATCH', `${entry.route}: services must be [${services.join(', ')}]`)]),
+      ...(servicesHold
+        ? []
+        : [problem('SERVICES_MISMATCH', `${entry.route}: services must be ${entry.page_role === 'geo_service' ? `one of [${lent.join(', ')}]` : `[${ownServices.join(', ')}]`}`)]),
       ...(sameSet(entry.reads ?? [], reads) ? [] : [problem('READS_MISMATCH', `${entry.route}: reads must be [${reads.join(', ')}]`)]),
+      ...(borrowsHold
+        ? []
+        : [problem('BORROWS_MISMATCH', `${entry.route}: borrows is ${entry.borrows ?? 'absent'}, must be ${borrowsMust}; ${RERUN_STAMP}`)]),
       ...(entry.page_role === undefined && local ? [problem('ROLE_MISSING', `${entry.route} has no page_role`)] : []),
       ...(entry.page_role !== undefined && type !== undefined && !(ROLE_TYPES[entry.page_role] as readonly string[]).includes(type)
         ? [problem('ROLE_TYPE_MISMATCH', `${entry.route}: page_role ${entry.page_role} allows ${ROLE_TYPES[entry.page_role].join('|')}, the tree says ${type}`)]
@@ -548,12 +590,15 @@ function geoProblems({ selection, plan }: Context): Problem[] {
   const expected = selection.geo_pages.map((row: GeoPage) => `${row.office}|${row.area}`).join('\n');
   return [
     ...(actual === expected ? [] : [problem('GEO_MISMATCH', `geo_area entries must be, in order: ${selection.geo_pages.map((row: GeoPage) => `${row.office}/${row.area}`).join(', ')}`)]),
-    ...geo.flatMap((entry: PlanEntry): Problem[] => {
+    ...plan.flatMap((entry: PlanEntry): Problem[] => {
+      if (entry.page_role !== 'geo_area' && entry.page_role !== 'geo_service') return [];
+      if (entry.page_role === 'geo_service' && !geo.some((area: PlanEntry) => area.office === entry.office && area.area === entry.area))
+        return [problem('GEO_SERVICE_AREA', `${entry.route}: office ${entry.office ?? 'absent'} area ${entry.area ?? 'absent'} match no geo_area entry`)];
       const landing = landingOf(plan, entry.office ?? '');
       if (landing === undefined) return [problem('GEO_ROUTE', `${entry.route}: office ${entry.office} has no gbp_landing_page entry`)];
-      const route = childRoute(landing.route, entry.office ?? '', entry.area ?? '');
+      const areaRoute = entry.page_role === 'geo_area' ? childRoute(landing.route, entry.office ?? '', entry.area ?? '') : undefined;
       return [
-        ...(routeKey(entry.route) === route ? [] : [problem('GEO_ROUTE', `${entry.route} must be ${route}`)]),
+        ...(areaRoute !== undefined && routeKey(entry.route) !== areaRoute ? [problem('GEO_ROUTE', `${entry.route} must be ${areaRoute}`)] : []),
         ...(entry.parent !== undefined && routeKey(entry.parent.route) === routeKey(landing.route) ? [] : [problem('GEO_ROUTE', `${entry.route}: parent must be ${landing.route}`)])
       ];
     })

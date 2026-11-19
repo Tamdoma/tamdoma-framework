@@ -16,6 +16,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 | CUSTOM | 📂 | Hub pages, About, Contact (5-7 max; exception: may exceed if `category_hub_pages = true`) |
 | LOCATION | 📍 | Office landing page (GBP landing page) |
 | SERVICE-AREA | 📍 | Geo area page under its office landing page |
+| SERVICE-AREA-COMBO | 🔧 | One service in one geo area, under its geo area page, only when a business record asks for it |
 | SERVICE | 🔧 | Service page, including a service sold to one customer segment, with `page_role: service` |
 | SERVICE-LOCATION | 🔧 | Service in one office city |
 | SECONDARY | 📄 | Utility pages (privacy, terms) |
@@ -52,7 +53,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 | 🏠 | HOME | All |
 | 📂 | CUSTOM | All |
 | 📍 | LOCATION, SERVICE-AREA | Local |
-| 🔧 | SERVICE, SERVICE-LOCATION | Local |
+| 🔧 | SERVICE, SERVICE-LOCATION, SERVICE-AREA-COMBO | Local |
 | 💡 | SOLUTION | National |
 | 🏭 | INDUSTRY | National |
 | 📚 | RESOURCE | National |
@@ -282,15 +283,18 @@ Each service has one main keyword across all offices, `phrases.yaml` `main_keywo
 | `reads` | Competition read ids behind the route | Routes with a read |
 | `offices` | `[{office, office_type}]`, `office_type` from `facts/gbp-profiles.yaml` | `gbp_landing_page` only |
 | `locks` | `[topic]`: the offices' secondary GBP categories in record order | `gbp_landing_page` only |
-| `office`, `area` | Parent office and geo area | `geo_area` only |
+| `office`, `area` | Parent office and geo area | `geo_area` and `geo_service` only |
 | `parent` | `{route, lock?}`: a `gbp_landing_page` route, and one of its locks | Entries linked up to a landing page |
 | `name` | Tree column 1, emoji removed. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
 | `type` | Tree TYPE column. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
 | `page_type` | Tree pageType column. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
 | `keyword` | Tree keyword column, quotes removed, `-` kept. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
 | `tree_parent` | The nearest ancestor row's route, as the tree writes it. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry but root rows |
+| `borrows` | The route whose read and stem the page borrows (below). Stamped by `scripts/stamp-page-plan.ts`, never written by the model | `geo_area` and `geo_service` only |
 
 `pages`, `services` and `reads` are always lists, written only where they apply. There is no `serp`, `geo_areas`, singular `service`, `read` or `page`, or version field.
+
+A `geo_area` or `geo_service` entry borrows from its lender, the route whose `pages` hold its office key: `city/<office city>` for `geo_area`, `city/<office city>/<service>` for `geo_service`. The office city is the city of the office's `phrases.yaml` `read_place`. Its `reads` are the lender's reads. A `geo_area` holds no `services`; a `geo_service` holds one service, one of the lender's `services`. A `geo_service` holds `office` and `area` of a planned `geo_area` entry and `parent` that office's landing page.
 
 | page_role | Allowed TYPE |
 |-----------|--------------|
@@ -299,6 +303,7 @@ Each service has one main keyword across all offices, `phrases.yaml` `main_keywo
 | `service` | SERVICE |
 | `city_service` | SERVICE, SERVICE-LOCATION |
 | `geo_area` | SERVICE-AREA |
+| `geo_service` | SERVICE-AREA-COMBO |
 | `hub` | CUSTOM |
 | `utility` | CUSTOM, SECONDARY |
 | `offering` | SOLUTION, INDUSTRY, CATEGORY, PRODUCT, COLLECTION |
