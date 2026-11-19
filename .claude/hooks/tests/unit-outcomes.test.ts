@@ -623,6 +623,54 @@ describe('criterion 6: evaluator freshness checks live peer captures through the
   });
 });
 
+// homepage-photo-subjects-vary criterion 1: parseVarietyArtifact reads an old
+// 1.0.0 file or a malformed homepage_photos block as not current, so the
+// variety unit reruns; a valid 1.1.0 file stays current.
+describe('homepage-photo-subjects-vary: variety findings 1.1.0 currency', () => {
+  const homepagePhotos = {
+    sites: [{ site: 'site-a', photos: ['front desk'] }, { site: 'site-b', photos: ['staff at work'] }],
+    call: 'not_converged',
+    reason: 'the two home pages show different business scenes',
+    groups: [],
+  };
+  const variants: Array<[string, Record<string, unknown>, string]> = [
+    ['a valid 1.1.0 file stays complete', { _schema_version: '1.1.0', homepage_photos: homepagePhotos }, 'complete'],
+    ['an old 1.0.0 file reads as pending', { _schema_version: '1.0.0' }, 'pending'],
+    ['a malformed homepage_photos block reads as pending', { _schema_version: '1.1.0', homepage_photos: { ...homepagePhotos, reason: '' } }, 'pending'],
+  ];
+  test.each(variants)('%s', (label: string, fields: Record<string, unknown>, expected: string) => {
+    const dir: string = scenarioDir('variety-currency-' + label.replace(/[^a-z0-9]+/gi, '-'));
+    const findingsFile: string = path.join(dir, 'out', 'net-1', '08-review', 'variety-findings.json');
+    const ownFile: string = path.join(dir, 'out', 'net-1', 'site-a', '08-review', 'capture', 'manifest.json');
+    const peerFile: string = path.join(dir, 'out', 'net-1', 'site-b', '08-review', 'capture', 'manifest.json');
+    writeFile(ownFile, 'own');
+    writeFile(peerFile, 'peer');
+    writeFile(findingsFile, JSON.stringify({
+      review_session_id: 'sess-1',
+      sites: ['site-a', 'site-b'],
+      capture_manifest_hashes: {
+        'site-a': sha(fs.readFileSync(ownFile, 'utf8')),
+        'site-b': sha(fs.readFileSync(peerFile, 'utf8')),
+      },
+      pairs: [],
+      ...fields,
+    }, null, 2) + '\n');
+    const units: UnitSpec[] = [{ unit_id: 'network-variety', unit_type: 'network-variety', path: 'net-1/08-review/variety-findings.json' }];
+    const manifest: string = writeManifest(dir, units);
+    const handoff: string = writeHandoff(dir, {
+      id: 'currency-r1-b1', skill: 'test-rendered-satellite-batch', manifestPath: manifest,
+      unitIds: ['network-variety'], itemPaths: { 'network-variety': findingsFile },
+    });
+    const log: string = writeLog(dir, 'test-rendered-satellite-batch', [
+      { unit_id: 'network-variety', result: 'done', outputs: [findingsFile] },
+    ], 'currency.md');
+    evaluateAttempt(handoff, log);
+    expect(unitStatus(dir, { unit_id: 'network-variety' })).toBe(expected);
+    expect([...unfinishedUnits(dir, { blueprint: 'test-blueprint', output_dir: dir + '/out', units })])
+      .toEqual(expected === 'pending' ? ['network-variety'] : []);
+  });
+});
+
 describe('output_dir identity: one canonical folder per spelling (#390)', () => {
   // The id literal is the value requestIdFor returns for this manifest on
   // the pre-fix head; the slash-spelled manifest must hash to it unchanged.

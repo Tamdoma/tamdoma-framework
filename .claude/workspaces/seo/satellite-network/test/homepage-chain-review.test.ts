@@ -57,6 +57,18 @@ describe('homepage-chain review fixtures', () => {
         expect(keys.has('|desktop-chrome')).toBe(true);
         expect(keys.has('|phone-menu-open')).toBe(true);
       });
+
+      // homepage-photo-subjects-vary criterion 2: every hand leg carries the
+      // 1.1.0 homepage_photos block, one entry per chain site, and calls the
+      // chain's home photos not converged so the legs keep their design routing.
+      test('carries a not-converged homepage_photos block naming every chain site', () => {
+        const findings = parseVarietyFindings(
+          JSON.parse(readFileSync(join(legDir, 'variety-findings.json'), 'utf8')),
+        );
+        expect(findings._schema_version).toBe('1.1.0');
+        expect(findings.homepage_photos.call).toBe('not_converged');
+        expect(findings.homepage_photos.sites.map((entry) => entry.site).sort()).toEqual(CHAIN_SITES);
+      });
     });
   }
 
