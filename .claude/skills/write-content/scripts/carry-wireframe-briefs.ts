@@ -1,6 +1,12 @@
 #!/usr/bin/env bun
 // Carries each unit spec's wireframe section list, section briefs, page brief, meta-mapping H1 and
 // parent lock link into the spec. Prep runs it after Step 5b.
+// A route whose sections hold child-links gets one inputs.internal_links row per page-plan entry whose tree_parent is the
+// route, in plan order: {to_route, href, anchor_text: <name>, keyword, section: child-links}. A route with no children gets
+// its tree parent's row instead, also tagged rel: parent, with the lock fragment when the lock parent is that route; a
+// root with no children gets none. Rows to those targets or tagged section: child-links are dropped first.
+// inputs.office_type is the office_type of the gbp_landing_page offices[] entry naming the page brief's office, absent
+// when the page brief holds no office.
 //
 // Usage: bun carry-wireframe-briefs.ts --wireframes <W> --meta-mapping <meta-mapping.md> --page-plan <page-plan.yaml> --specs <dir> [unit_id ...]
 // With no unit ids it carries every <dir>/*.yaml except `_`-prefixed files and internal-links.yaml.
@@ -10,14 +16,17 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { type Yaml, type YamlRecord, isRecord } from '../../admin-add-business-records/scripts/business-facts';
-import { IaPlanError, readPagePlan } from '../../arch-create-ia/scripts/ia-plan';
+import { type YamlRecord, isRecord } from '../../admin-add-business-records/scripts/business-facts';
+import { IaPlanError, type StampedEntry, readStampedPlan } from '../../arch-create-ia/scripts/ia-plan';
 import { type Bad, type Shape, list, readYamlFile, text, toYaml, writeAtomic } from '../../arch-research-keywords/scripts/keyword-research';
 import { type RouteView, type Wireframes, WireframeError, joinRoute, readWireframes, sectionBriefs } from '../../_shared/libraries/wireframe/wireframe';
 
-type CarryCode = 'SPEC_INVALID' | 'H1_MISSING' | 'LOCK_UNKNOWN';
+type CarryCode = 'SPEC_INVALID' | 'H1_MISSING' | 'LOCK_UNKNOWN' | 'TREE_PARENT_UNKNOWN' | 'OFFICE_UNKNOWN';
 type MetaRecord = { route: string; h1: string };
-type PlanParent = { route: string; lock?: string };
+type OfficeType = 'plb' | 'sab';
+type Plan = { entries: Map<string, StampedEntry>; children: Map<string, StampedEntry[]>; officeTypes: Map<string, OfficeType> };
+
+const CHILD_LINKS = 'child-links';
 
 class CarryError extends Error {
   constructor(code: CarryCode, detail: string) {
@@ -34,7 +43,7 @@ const metaMapping = requireJs('../../_shared/libraries/meta-slice/meta-mapping.j
 
 const mapping: Shape<YamlRecord> = (value, where, bad) => (isRecord(value) ? value : bad(where, 'must be a mapping'));
 
-function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>, parents: Map<string, PlanParent>): YamlRecord {
+function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>, plan: Plan): YamlRecord {
   const bad: Bad = (where, detail) => {
     throw new CarryError('SPEC_INVALID', `${file}: ${where}: ${detail}`);
   };
@@ -42,21 +51,47 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
   const route = text(spec.route, 'route', bad);
   const inputs = mapping(spec.inputs, 'inputs', bad);
   const seo = mapping(inputs.seo, 'inputs.seo', bad);
-  const links = list(mapping)(inputs.internal_links, 'inputs.internal_links', bad);
-  const framing = spec.sections === undefined ? {} : mapping(spec.sections, 'sections', bad);
+  const links: YamlRecord[] = list(mapping)(inputs.internal_links, 'inputs.internal_links', bad).filter((link: YamlRecord) => link.section !== CHILD_LINKS);
+  const framing: YamlRecord = spec.sections === undefined ? {} : mapping(spec.sections, 'sections', bad);
+  const { [CHILD_LINKS]: _childLinksFraming, ...otherFraming }: YamlRecord = framing;
 
   const view: RouteView = joinRoute(set, route);
   const h1 = rows.get(metaMapping.normalizeRouteKey(route))?.h1 ?? '';
   if (h1.trim() === '') throw new CarryError('H1_MISSING', `${route}: meta-mapping has no H1 for the route`);
 
-  const parent = parents.get(route);
-  const lockLinks = ((): Yaml[] => {
-    if (parent?.lock === undefined) return links;
+  const planEntry = plan.entries.get(route);
+  const parent = planEntry?.parent;
+  const lockLink = ((): { to_route: string; href: string; anchor_text: string } | null => {
+    if (parent?.lock === undefined) return null;
     const lock = joinRoute(set, parent.route).locks.find((entry) => entry.key === parent.lock);
     if (lock === undefined) throw new CarryError('LOCK_UNKNOWN', `${route} ${parent.lock}: not a lock of ${parent.route}`);
     const old = links.find((link: YamlRecord) => link.to_route === parent.route);
     const anchor = old === undefined ? lock.key : text(old.anchor_text, 'inputs.internal_links.anchor_text', bad);
-    return [...links.filter((link: YamlRecord) => link.to_route !== parent.route), { to_route: parent.route, href: parent.route + (lock.fragment ?? ''), anchor_text: anchor }];
+    return { to_route: parent.route, href: parent.route + (lock.fragment ?? ''), anchor_text: anchor };
+  })();
+  const lockLinks: YamlRecord[] = lockLink === null ? links : [...links.filter((link: YamlRecord) => link.to_route !== lockLink.to_route), lockLink];
+
+  const childLinks = ((): YamlRecord[] => {
+    if (!view.sections.includes(CHILD_LINKS)) return lockLinks;
+    const row = (target: StampedEntry, href: string): YamlRecord => ({ to_route: target.route, href, anchor_text: target.name, keyword: target.keyword, section: CHILD_LINKS });
+    const treeParent = planEntry?.tree_parent;
+    const parentRow = (parentRoute: string): YamlRecord => {
+      const target = plan.entries.get(parentRoute);
+      if (target === undefined) throw new CarryError('TREE_PARENT_UNKNOWN', `${route}: tree_parent ${parentRoute} is not in the page plan`);
+      return { ...row(target, lockLink?.to_route === parentRoute ? lockLink.href : parentRoute), rel: 'parent' };
+    };
+    const children = plan.children.get(route) ?? [];
+    const added = children.length > 0 ? children.map((child: StampedEntry) => row(child, child.route)) : treeParent === undefined ? [] : [parentRow(treeParent)];
+    const targets = new Set(added.map((link: YamlRecord) => link.to_route));
+    return [...lockLinks.filter((link: YamlRecord) => !targets.has(link.to_route)), ...added];
+  })();
+
+  const office = view.page_brief?.office;
+  const officeType = ((): { office_type?: OfficeType } => {
+    if (office === undefined) return {};
+    const type = plan.officeTypes.get(office);
+    if (type === undefined) throw new CarryError('OFFICE_UNKNOWN', `${route}: no gbp_landing_page offices[] entry in the page plan names office ${office}`);
+    return { office_type: type };
   })();
 
   const briefs = sectionBriefs(view);
@@ -73,10 +108,11 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
         prohibited_topics: view.page_brief?.prohibited_topics ?? [],
         prohibited_sections: (view.page_brief ?? view.stem_brief).prohibited_sections
       },
-      internal_links: lockLinks
+      internal_links: childLinks,
+      ...officeType
     },
     sections: {
-      ...framing,
+      ...otherFraming,
       ...Object.fromEntries(view.sections.map((id: string): [string, YamlRecord] => [id, { ...(isRecord(framing[id]) ? framing[id] : {}), brief: briefs[id] }]))
     }
   };
@@ -96,14 +132,28 @@ if (import.meta.main) {
   try {
     const set = readWireframes(wireframes);
     const rows = metaMapping.parseMetaMapping(readFileSync(meta, 'utf8'));
-    const parents = new Map(readPagePlan(plan).flatMap((entry): [string, PlanParent][] => (entry.parent === undefined ? [] : [[entry.route, entry.parent]])));
+    const entries = readStampedPlan(plan);
+    const pagePlan: Plan = {
+      entries: new Map(entries.map((entry: StampedEntry): [string, StampedEntry] => [entry.route, entry])),
+      children: new Map(
+        [...new Set(entries.flatMap((entry: StampedEntry) => (entry.tree_parent === undefined ? [] : [entry.tree_parent])))].map((route: string): [string, StampedEntry[]] => [
+          route,
+          entries.filter((entry: StampedEntry) => entry.tree_parent === route)
+        ])
+      ),
+      officeTypes: new Map(
+        entries
+          .filter((entry: StampedEntry) => entry.page_role === 'gbp_landing_page')
+          .flatMap((entry: StampedEntry) => (entry.offices ?? []).map((item): [string, OfficeType] => [item.office, item.office_type]))
+      )
+    };
     const files =
       positionals.length > 0
         ? positionals.map((unit: string) => join(specs, `${unit}.yaml`))
         : readdirSync(specs)
             .filter((name: string) => name.endsWith('.yaml') && !name.startsWith('_') && name !== 'internal-links.yaml')
             .map((name: string) => join(specs, name));
-    const carried = files.map((file: string): [string, YamlRecord] => [file, carrySpec(file, set, rows, parents)]);
+    const carried = files.map((file: string): [string, YamlRecord] => [file, carrySpec(file, set, rows, pagePlan)]);
     for (const [file, spec] of carried) writeAtomic(file, toYaml(spec));
     console.log(carried.map(([file]) => `CARRIED ${file}`).join('\n'));
   } catch (error) {

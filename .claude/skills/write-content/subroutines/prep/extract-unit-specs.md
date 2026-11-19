@@ -788,9 +788,9 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/carry
 
 Rewrite Mode passes the selected unit ids. Otherwise it carries every spec in `spec_output_path`.
 
-For each spec route the script writes `inputs.sections`, `inputs.page_brief`, `inputs.seo.h1` (meta-mapping H1), `inputs.target_word_count: null`, and `sections.<id>.brief` for every section id, keeping other `sections.<id>` keys. When the route's page-plan entry has `parent: {route, lock}`, it writes one parent link with `href` = parent route plus the lock's section fragment (none for a dropped lock).
+For each spec route the script writes `inputs.sections`, `inputs.page_brief`, `inputs.seo.h1` (meta-mapping H1), `inputs.target_word_count: null`, and `sections.<id>.brief` for every section id, keeping other `sections.<id>` keys. When the route's page-plan entry has `parent: {route, lock}`, it writes one parent link with `href` = parent route plus the lock's section fragment (none for a dropped lock). When the route's sections hold `child-links`, it writes the `section: child-links` link rows, and it writes `inputs.office_type` for a page whose brief holds an office; the script header states both.
 
-Exit 1 (`ROUTE_STEM_MISSING`, `ROUTE_STEM_AMBIGUOUS`, `H1_MISSING`, `LOCK_UNKNOWN`): it wrote no spec. HALT with its message.
+Exit 1 (`ROUTE_STEM_MISSING`, `ROUTE_STEM_AMBIGUOUS`, `H1_MISSING`, `LOCK_UNKNOWN`, `TREE_PARENT_UNKNOWN`, `OFFICE_UNKNOWN`, `PAGE_PLAN_UNSTAMPED`): it wrote no spec. HALT with its message.
 
 ### Step 5d: Carry Page Reviews
 
