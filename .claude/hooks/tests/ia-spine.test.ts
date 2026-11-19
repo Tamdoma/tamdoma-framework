@@ -2655,6 +2655,58 @@ describe('stage 4: IA tree and plan', () => {
     expect(rootGeo.stderr).toContain('GEO_ROUTE');
   });
 
+  test('[mo-c1] three-office Buffalo: / holds home + the Buffalo landing; two cities on /, home + city off /, and a non-landing role on / stay MERGE_REFUSED (multi-office-home criterion 1)', () => {
+    const inputs: IaInputs = recordedInputs('buffalo');
+    const dir: string = tempDir('ia-multi-office-home');
+    const landingRoute = '/locations/buffalo-ny';
+    const original: PlanEntry[] = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes;
+    const home: PlanEntry = original.find((entry: PlanEntry) => entry.route === '/')!;
+    const landing: PlanEntry = original.find((entry: PlanEntry) => entry.route === landingRoute)!;
+    const root: PlanEntry = {
+      ...home, page_role: 'gbp_landing_page', pages: ['home', 'city/buffalo'],
+      reads: [...new Set([...home.reads!, ...landing.reads!])], offices: landing.offices, locks: landing.locks
+    };
+    const merged: PlanEntry[] = original
+      .filter((entry: PlanEntry) => entry.route !== landingRoute)
+      .map((entry: PlanEntry): PlanEntry => entry.route === '/' ? root : entry.parent?.route === landingRoute ? { ...entry, parent: { ...entry.parent, route: '/' } } : entry);
+    const sourceText: string = fs.readFileSync(path.join(iaRun('buffalo'), 'ia.md'), 'utf8');
+    const landingKeyword: string = treeRowsOf(sourceText).find((row: TreeRow) => row.route === landingRoute)!.keyword;
+    const mergedText: string = sourceText
+      .split('\n')
+      .filter((line: string) => !line.includes(`| ${landingRoute} |`))
+      .map((line: string) => line.startsWith('🏠 Home | / |') ? line.replace(/"[^"]*"$/, `"${landingKeyword}"`) : line)
+      .join('\n')
+      .replace('### Decisions\n\n', '### Decisions\n\n- `/` holds the Buffalo office landing page (buffalo-ny): operator decision, Tamdoma/tamdoma-framework#704.\n');
+    const write = (text: string, routes: PlanEntry[]): Run => {
+      fs.writeFileSync(path.join(dir, 'ia.md'), text);
+      fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+      fs.copyFileSync(path.join(iaRun('buffalo'), 'navigation.md'), path.join(dir, 'navigation.md'));
+      return checkPlan(dir, inputs);
+    };
+    const refusedAt = (result: Run, route: string): boolean => result.stderr.split('\n').some((line: string) => line.startsWith(`MERGE_REFUSED ${route}: `));
+
+    const valid: Run = write(mergedText, merged);
+    expect(valid.status, valid.stderr).toBe(0);
+    expect(merged.filter((entry: PlanEntry) => entry.page_role === 'gbp_landing_page').length, 'three offices, three landing entries').toBe(3);
+
+    const twoCities: Run = write(mergedText, merged.map((entry: PlanEntry): PlanEntry => entry.route === '/' ? { ...entry, pages: ['home', 'city/buffalo', 'city/niagara-falls'] } : entry));
+    expect(twoCities.status, 'home + two cities on /').toBe(1);
+    expect(refusedAt(twoCities, '/'), twoCities.stderr).toBe(true);
+
+    const offRoot: Run = write(sourceText, original.map((entry: PlanEntry): PlanEntry =>
+      entry.route === '/' ? { ...entry, pages: [] } : entry.route === landingRoute ? { ...entry, pages: ['home', 'city/buffalo'] } : entry));
+    expect(offRoot.status, 'home + one city off /').toBe(1);
+    expect(refusedAt(offRoot, landingRoute), offRoot.stderr).toBe(true);
+
+    const homeRole: Run = write(mergedText, merged.map((entry: PlanEntry): PlanEntry => entry.route === '/' ? { ...entry, page_role: 'home' } : entry));
+    expect(homeRole.status, 'home + one city on / with page_role home').toBe(1);
+    expect(refusedAt(homeRole, '/'), homeRole.stderr).toBe(true);
+
+    const noHome: Run = write(mergedText, merged.map((entry: PlanEntry): PlanEntry => entry.route === '/' ? { ...entry, pages: ['city/buffalo', 'service/ants'] } : entry));
+    expect(noHome.status, 'one city + a non-home page on /').toBe(1);
+    expect(refusedAt(noHome, '/'), noHome.stderr).toBe(true);
+  });
+
   test('[ia-c1] Buffalo: merges follow the bands, every merge is named with its reason, and the plan, page-plan and duplicate checks pass on the recording (criterion 1)', () => {
     const selection = selectionOf(planPages(recordedInputs('buffalo')), 'buffalo');
     const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
