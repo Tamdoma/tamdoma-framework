@@ -324,6 +324,14 @@ interface SiteUnit {
 	cycle: number;
 	repairsUsed: number;
 	repair: { kind?: 'rebind'; reasons: string[]; revision: number; repairs_used: number } | null;
+	redesign: Redesign | null;
+}
+
+// Keys are absent, never undefined, when they do not apply.
+interface Redesign {
+	replaced_revision?: number;
+	operator_reason?: string;
+	gate_reasons: string[];
 }
 
 function siteHandoff(unit: SiteUnit): Handoff {
@@ -350,7 +358,10 @@ function siteHandoff(unit: SiteUnit): Handoff {
 		blueprint: BLUEPRINT,
 		phase: PHASE,
 		route: 'default',
-		objective: 'Design the homepage for site ' + unit.siteId + ' of network ' + networkId + '.',
+		objective: unit.redesign?.replaced_revision !== undefined
+			? 'Redesign the homepage for site ' + unit.siteId + ' of network ' + networkId + ', replacing saved revision '
+				+ unit.redesign.replaced_revision + '; spec.redesign lists the reasons the new package resolves.'
+			: 'Design the homepage for site ' + unit.siteId + ' of network ' + networkId + '.',
 		inputs: { ...inputs, network_config_path: netConfigInputPath },
 		verified_inputs: ['manifest_path', 'directions_path', 'network_config_path'],
 		outputs: {
@@ -512,8 +523,35 @@ const validated = validation.valid
 const directionBySiteId: Map<string, ValidatedDirection> = new Map(
 	validated.map((entry) => [entry.site_id, entry])
 );
-const designRequest = readJsonIf<{ operator_named_sites?: string[] } & RequestFile>(join(networkRel, 'homepage-design-request.json'));
-const operatorNamed = new Set(designRequest?.operator_named_sites ?? []);
+// The operator request is parsed once, before any site write or consume: a
+// named site still pending at its package revision must carry a non-blank
+// operator_reasons entry, and every entry must name a named site.
+const designRequestPath = join(networkRel, 'homepage-design-request.json');
+function refuseDesignRequest(subject: string, problem: string): never {
+	process.stderr.write('DESIGN_REQUEST_INVALID: ' + designRequestPath + ': ' + subject + ': ' + problem + '\n');
+	process.exit(1);
+}
+function parseDesignRequest(): { named: Set<string>; reasons: Record<string, string>; record: RequestFile | null } {
+	const record = readJsonIf<{ operator_named_sites?: string[] } & RequestFile>(designRequestPath);
+	const named = new Set(record?.operator_named_sites ?? []);
+	const raw = record?.operator_reasons ?? {};
+	if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+		refuseDesignRequest('operator_reasons', 'expected an object keyed by site id');
+	}
+	const reasons: Record<string, string> = {};
+	for (const [siteId, reason] of Object.entries(raw as Record<string, unknown>)) {
+		if (!named.has(siteId)) refuseDesignRequest(siteId, 'operator_reasons key not in operator_named_sites');
+		if (typeof reason !== 'string' || reason.trim().length === 0) refuseDesignRequest(siteId, 'operator reason must be a non-blank string');
+		reasons[siteId] = reason;
+	}
+	for (const siteId of named) {
+		if (!(siteId in reasons) && !isDesignRequestConsumed(record, siteId, readPackage(join(artifactRoot, siteId))?.revision ?? 0)) {
+			refuseDesignRequest(siteId, 'named site has no operator_reasons entry');
+		}
+	}
+	return { named, reasons, record };
+}
+const designRequest = parseDesignRequest();
 const designUnits: SiteUnit[] = [];
 
 // D5's frozen set: every site this phase entry owes a design, in config
@@ -599,6 +637,16 @@ const currentGateReasons = async (siteId: string): Promise<string[] | null> => {
 	return designReasonsForSite(gate, siteId);
 };
 
+// A review request's reasons minus the gate reasons the collector no longer
+// sees; shared by the repair branch and a redesign's gate_reasons.
+const liveReviewReasons = async (reviewRequest: { reasons?: string[] }, siteId: string): Promise<string[]> => {
+	const current = await currentGateReasons(siteId);
+	return (reviewRequest.reasons ?? []).filter(
+		(reason) => !GATE_REASON.test(reason) || current === null || current.includes(reason)
+	);
+};
+const savedBlockedRows: BlockedVarietyRow[] = readJsonIf<BlockedVarietyRow[]>(blockedVarietyPath) ?? [];
+
 const affectedSiteIds: Set<string> = new Set(siteIds);
 for (const { site_id: siteId } of config.sites) {
 	const siteRoot = join(artifactRoot, siteId);
@@ -609,7 +657,7 @@ for (const { site_id: siteId } of config.sites) {
 	const bindingRepair = readJsonIf<{ missing?: string; binding?: string; evidence?: string; photo_gate_completed_at?: string } & RequestFile>(bindingRepairPath);
 	const reviewRequest = readJsonIf<{ reasons?: string[] } & RequestFile>(reviewRequestPath);
 	const hasDisplayCopy = existsSync(join(siteRoot, '04-content', 'home-display.json'));
-	const operatorRedesign: boolean = operatorNamed.has(siteId) && !isDesignRequestConsumed(designRequest, siteId, currentRevision);
+	const operatorRedesign: boolean = designRequest.named.has(siteId) && !isDesignRequestConsumed(designRequest.record, siteId, currentRevision);
 
 	// Repair units require a package: a package-less site with a pending
 	// request falls through to create/skip by the D5 rule. repairCycle
@@ -710,10 +758,7 @@ for (const { site_id: siteId } of config.sites) {
 		repairCycle = pkg.cycle;
 		requestPath = bindingRepairPath;
 	} else if (repair === 'not-repair' && pkg !== null && reviewRequest !== null && !isDesignRequestConsumed(reviewRequest, siteId, currentRevision)) {
-		const current = await currentGateReasons(siteId);
-		reasons = (reviewRequest.reasons ?? []).filter(
-			(reason) => !GATE_REASON.test(reason) || current === null || current.includes(reason)
-		);
+		reasons = await liveReviewReasons(reviewRequest, siteId);
 		// A request holding only dead gate reasons leaves repair as
 		// 'not-repair': no repair unit, no blocked row, no consumption.
 		if (reasons.length > 0) {
@@ -725,7 +770,7 @@ for (const { site_id: siteId } of config.sites) {
 
 	if (operatorRedesign && (repair === 'not-repair' || repair.kind !== 'rebind')) {
 		repair = null;
-		requestPath = join(networkRel, 'homepage-design-request.json');
+		requestPath = designRequestPath;
 	}
 
 	// replan-walk D8: a packaged site whose recorded plan inputs moved is a
@@ -776,6 +821,23 @@ for (const { site_id: siteId } of config.sites) {
 		// the manifest's spent count verbatim for a rebind (D4).
 		repairsUsed: repair === null ? 0 : repair.repairs_used,
 		repair: repair,
+		// A unit replacing a package or answering the operator is a redesign:
+		// gate_reasons are the pending review reasons still alive, then this
+		// site's blocked rows against the replaced revision, first copy kept.
+		redesign: repair === null && (operatorRedesign || pkg !== null)
+			? {
+				...(pkg !== null ? { replaced_revision: pkg.revision } : {}),
+				...(operatorRedesign ? { operator_reason: designRequest.reasons[siteId] } : {}),
+				gate_reasons: [...new Set([
+					...(reviewRequest !== null && !isDesignRequestConsumed(reviewRequest, siteId, currentRevision)
+						? await liveReviewReasons(reviewRequest, siteId)
+						: []),
+					...savedBlockedRows
+						.filter((row) => pkg !== null && row.site === siteId && row.revision === pkg.revision)
+						.flatMap((row) => row.reasons),
+				])],
+			}
+			: null,
 	};
 	const handoff: Handoff = siteHandoff(unit);
 	const handoffPath: string = join(handoffsDir, siteId + '.json');
@@ -838,10 +900,17 @@ for (const { site_id: siteId } of config.sites) {
 			: { field_profile: pair.field_profile, layout: pair.layout, fields: profile.fields },
 	};
 	if (unit.repair !== null) spec.repair = unit.repair;
-	// The spec rewrites only with the handoff (D5): a rebind sharing the
+	if (unit.redesign !== null) spec.redesign = unit.redesign;
+	// The spec rewrites with the handoff (D5): a rebind sharing the
 	// c<cycle>-r<rev> id of an outstanding ordinary handoff must not re-task
-	// that dispatch's spec, and a byte-identical rerun touches neither file.
-	if (handoffRewritten) writeSpec(siteId, spec);
+	// that dispatch's spec. A redesign spec also rewrites alone when its
+	// content changed (an edited reason) while the handoff's log is not done;
+	// a byte-identical rerun touches neither file.
+	const specFile = join(specsDir, siteId + '.yaml');
+	const redesignSpecChanged: boolean = unit.redesign !== null
+		&& (existsSync(specFile) ? readFileSync(specFile, 'utf8') : null) !== yaml.dump(spec)
+		&& !logIsDone(handoff.outputs.log_path);
+	if (handoffRewritten || redesignSpecChanged) writeSpec(siteId, spec);
 	prep.design_handoffs.push(siteId + '.json');
 	if (requestPath !== null) consume(requestPath, now, siteId, unit.revision);
 	if (operatorRedesign && repair === null) {
