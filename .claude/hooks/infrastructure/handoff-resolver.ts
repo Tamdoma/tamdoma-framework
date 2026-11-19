@@ -143,7 +143,7 @@ function hasValue(value: unknown): boolean {
 }
 
 function requiresVerification(entry: ManifestEntry): boolean {
-  return entry.type === 'path' || entry.source === 'deliverable';
+  return entry.path_class !== 'write-destination' && (entry.type === 'path' || entry.source === 'deliverable');
 }
 
 function activeRequiredEntries(manifest: InputManifest | null | undefined, draft: HandoffObject): ManifestEntry[] {
@@ -823,7 +823,7 @@ function checkOverlayEntryPath(entry: ManifestEntry, value: unknown, context: Dr
     addOverlayPathSecurityAmbiguity(context.ambiguousFields, context.nextSteps, entry, value, verificationRequired, pathError);
     return false;
   }
-  if (entry.type === 'path' && typeof value === 'string' && !context.fileExists(repoRelative(value))) {
+  if (entry.type === 'path' && entry.path_class !== 'write-destination' && typeof value === 'string' && !context.fileExists(repoRelative(value))) {
     addOverlayMissingAmbiguity(
       context.ambiguousFields,
       context.verificationActions,

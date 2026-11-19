@@ -48,7 +48,7 @@ This field is resolver-owned. Do not put `operator_invariant_refs` in `user_over
 | Level | Source | v1 behavior |
 |-------|--------|-------------|
 | 1 | `--existing-handoff` | Preserved first. Delta excluded items are not re-resolved. |
-| 2 | `user_overlay` | Preserved verbatim when valid. Missing overlay paths become `AMBIGUOUS`; defaults are not substituted. |
+| 2 | `user_overlay` | Preserved verbatim when valid. Missing overlay paths become `AMBIGUOUS`, except a `path_class: write-destination` input, which is kept when it does not exist yet; defaults are not substituted. |
 | 3 | Prior-log inspection | v1 pass-through through existing handoff or overlay. |
 | 4 | Rich blueprint phase contract parsing | v1 pass-through through existing handoff or overlay. |
 | 5 | Skill manifest and `skill-dependencies.yaml` | Required inputs, producer-skill next steps, and candidate paths. |
@@ -71,7 +71,7 @@ Allowed top-level keys:
 - `options`
 - `delta`
 
-Overlay values are user intent. Do not rewrite them from blueprint defaults. If an overlay path passes path security but is missing on disk, ask the user to fix the overlay or provide the intended path.
+Overlay values are user intent. Do not rewrite them from blueprint defaults. If an overlay path other than a `write-destination` input passes path security but is missing on disk, ask the user to fix the overlay or provide the intended path.
 
 ## Shared Business
 
