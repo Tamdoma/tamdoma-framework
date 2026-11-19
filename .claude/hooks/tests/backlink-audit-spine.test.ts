@@ -24,7 +24,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkChildTier } from "../../workflow/scripts/lib/session-trace";
-import { extractFrontmatter } from "../infrastructure/frontmatter-utils";
 import {
   BUILDER_INPUTS,
   DETERMINISTIC_OWNED,
@@ -189,25 +188,18 @@ describe("backlink-audit-spine recording provenance", () => {
   });
 
   // Prevents the replay from standing on a session that ran the audit skill at
-  // a tier other than its SKILL.md pin, or dispatched it more than once.
-  // Accepts a changed model or effort pin once the recording is re-captured
-  // under it.
-  test("the recorded session dispatched the audit skill once under its pinned tier", () => {
+  // a tier other than the pin meta.json records it was captured at, or
+  // dispatched it more than once. A later live pin change does not re-record it.
+  test("the recorded session dispatched the audit skill once at the pin it was recorded at", () => {
     const s = session();
     expect(s.dispatches.length).toBe(1);
     const dispatch = s.dispatches[0];
     expect(dispatch.skill).toBe(SKILL);
-    const fm = extractFrontmatter(readFileSync(join(skillRoot, "SKILL.md"), "utf8")) as {
-      model?: unknown;
-      effort?: unknown;
-    };
-    expect(typeof fm.model).toBe("string");
-    expect(typeof fm.effort).toBe("string");
     const transcriptPath = join(RECORDING_ROOT, "transcript-child.jsonl");
     const tier = checkChildTier(
       { ...dispatch, child_transcript_path: transcriptPath },
       { path: transcriptPath, entries: childEntries() },
-      { model: String(fm.model), effort: String(fm.effort) },
+      meta().expected_child,
     );
     expect(tier.pass).toBe(true);
     expect(tier.failure).toBeNull();
