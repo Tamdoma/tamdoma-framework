@@ -13,11 +13,11 @@ bun .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-cover
 `--handoff` accepts either handoff shape:
 
 - **Producer handoff** (`design-create-mockup`): detected by `inputs.content_path` + `outputs.deliverable_dir`. Used directly.
-- **Test-verify handoff**: detected by `inputs.phase_handoff_path` + `outputs.log_path`. The runner follows `phase_handoff_path` to the producer handoff.
+- **Test-verify handoff**: detected by `inputs.phase_handoff_path` + `outputs.log_path`. The runner follows `phase_handoff_path` to the mockups-prep `design-create-mockup` handoff and halts `MISSING_INPUT` when that handoff lacks the producer shape.
 
 `--pages` is a comma-separated page-id filter. When omitted, the runner falls back to `inputs.pages` on the producer handoff, then to all manifest units. In `per-page-mockup` mode the filter scopes both sides: HTML files outside the filter are skipped, and only in-filter writers must have a matching `<page-id>.html`. In `variant-fan-out` mode it filters writers only.
 
-The producer handoff may also carry `inputs.assignments_path` and `inputs.state_path`; when present they override the default assignments/state resolution described below.
+The test-verify handoff may also carry `inputs.assignments_path` and `inputs.state_path`; when present they override the default assignments/state resolution described below. The producer handoff does not supply them.
 
 The runner writes the JSON report to `<deliverable_dir>/_coverage-report.json` and prints exactly one stdout line:
 

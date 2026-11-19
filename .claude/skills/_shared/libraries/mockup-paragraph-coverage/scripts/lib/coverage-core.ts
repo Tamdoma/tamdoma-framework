@@ -19,7 +19,10 @@ export function runCoverage(handoffPath: string, pages?: string[]): CoverageRepo
   const testVerifyHandoff = isTestVerifyHandoff(handoff) ? handoff : undefined;
   const producerHandoff = testVerifyHandoff === undefined
     ? readDesignMockupHandoff(handoff, resolveRepoPathField(handoffPath))
-    : readDesignMockupHandoff(readJson(resolveRepoPathField(testVerifyHandoff.inputs.phase_handoff_path)), resolveRepoPathField(testVerifyHandoff.inputs.phase_handoff_path));
+    : readPrepHandoff(resolveRepoPathField(testVerifyHandoff.inputs.phase_handoff_path));
+  const declaredPaths = testVerifyHandoff === undefined
+    ? { assignmentsPath: undefined, statePath: undefined }
+    : { assignmentsPath: testVerifyHandoff.inputs.assignments_path, statePath: testVerifyHandoff.inputs.state_path };
   const mode = detectMockupMode(producerHandoff);
   const contentPath = resolveRepoPathField(producerHandoff.inputs.content_path);
   const deliverableDir = resolveRepoPathField(producerHandoff.outputs.deliverable_dir);
@@ -29,8 +32,7 @@ export function runCoverage(handoffPath: string, pages?: string[]): CoverageRepo
   const activeSet = mode === 'variant-fan-out'
     ? readActiveSet({
       variantsDir: deliverableDir,
-      assignmentsPath: producerHandoff.inputs.assignments_path,
-      statePath: producerHandoff.inputs.state_path,
+      ...declaredPaths,
     }).artifacts
     : undefined;
   if (activeSet !== undefined && activeSet.length === 0) {
@@ -80,10 +82,20 @@ function readDesignMockupHandoff(value: unknown, path: string): DesignMockupHand
   return value;
 }
 
+function readPrepHandoff(path: string): DesignMockupHandoff {
+  const value = readJson(path);
+  if (!isDesignMockupHandoff(value)) {
+    throw new CoverageHalt('MISSING_INPUT', `${path} is not the mockups-prep handoff: phase_handoff_path must name the mockups-prep design-create-mockup handoff (inputs.content_path, inputs.output_path, outputs.deliverable_dir)`);
+  }
+  return value;
+}
+
 function isTestVerifyHandoff(value: unknown): value is TestVerifyHandoff {
   if (typeof value !== 'object' || value === null || !('inputs' in value) || !('outputs' in value)) return false;
   const candidate = value as { inputs: unknown; outputs: unknown };
-  return hasStringField(candidate.inputs, 'phase_handoff_path') && hasStringField(candidate.outputs, 'log_path');
+  return hasStringField(candidate.inputs, 'phase_handoff_path') && hasStringField(candidate.outputs, 'log_path')
+    && hasOptionalStringField(candidate.inputs, 'assignments_path')
+    && hasOptionalStringField(candidate.inputs, 'state_path');
 }
 
 function isDesignMockupHandoff(value: unknown): value is DesignMockupHandoff {
@@ -94,8 +106,6 @@ function isDesignMockupHandoff(value: unknown): value is DesignMockupHandoff {
   return hasOptionalStringArrayField(candidate, 'subroutines')
     && hasOptionalStringField(candidate.inputs, 'chosen_variant_path')
     && hasOptionalStringField(candidate.inputs, 'composition_maps_path')
-    && hasOptionalStringField(candidate.inputs, 'assignments_path')
-    && hasOptionalStringField(candidate.inputs, 'state_path')
     && hasOptionalStringArrayField(candidate.inputs, 'pages')
     && hasOptionalStringField(candidate.outputs, 'log_path');
 }

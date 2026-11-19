@@ -77,6 +77,8 @@ export interface CoveragePair {
 export interface TestVerifyHandoff {
   inputs: {
     phase_handoff_path: string;
+    assignments_path?: string;
+    state_path?: string;
   };
   outputs: {
     log_path: string;
@@ -92,8 +94,6 @@ export interface DesignMockupHandoff {
     composition_maps_path?: string;
     annotations_path?: string;
     pages?: string[];
-    assignments_path?: string;
-    state_path?: string;
   };
   outputs: {
     deliverable_dir: string;
