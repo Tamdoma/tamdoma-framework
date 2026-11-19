@@ -82,6 +82,9 @@ inputs:
         - key: wireframes_path
           type: path
           description: "Wireframe set root; the page planner names each unit's stem list through read-wireframes.ts."
+        - key: page_plan_path
+          type: path
+          description: "Stamped page plan (page-plan.yaml); its entries carry each page's type and page_type."
 
 produces:
   - key: composition_maps_path
