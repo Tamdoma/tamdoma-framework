@@ -213,6 +213,14 @@ describe('[pci-c2] check-page-plan refuses a stamped field that differs from the
     });
   }
 
+  test('a blank keyword in the recorded plan is refused, naming the stamp script', () => {
+    const dir = edited('blank-keyword', (entry: Entry) => ({ ...entry, keyword: '' }));
+    const result = run(CHECK, checkArgs('buffalo', dir));
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('.keyword');
+    expect(result.stderr).toContain('stamp-page-plan.ts');
+  });
+
   test('a tree_parent on a root row is refused', () => {
     const dir = tempDir('c2-root-parent');
     for (const file of ['ia.md', 'navigation.md', 'competitors.yaml']) fs.copyFileSync(path.join(iaRun('buffalo'), file), path.join(dir, file));
