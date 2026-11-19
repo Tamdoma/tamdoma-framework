@@ -932,6 +932,7 @@ result: FAILED
       toolUseId,
       transcriptPath: path.join(tempRoot, transcript)
     });
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
     expect(result.stderr).not.toContain('slot-worker-pin-mismatch');
     const decisions = readGuardDecisions();
     expect(decisions.length, 'one decision record for the fable slot dispatch').toBe(1);
