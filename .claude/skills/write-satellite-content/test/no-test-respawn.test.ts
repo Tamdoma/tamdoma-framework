@@ -21,6 +21,8 @@ const EXCLUDED = new Set([
   '.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts',
   // kit-fixture-dispose owns this file.
   '.claude/skills/dev-build-astro/test/emdash-kit/fixture-dispose.test.ts',
+  // timed-out-case-keeps-its-root owns this file: its locked proof runs a child bun test over an undiscovered fixture.
+  '.claude/skills/admin-satellite-discard/test/late-case.test.ts',
 ]);
 
 // Banned spellings are concatenated so this file never matches its own scan.

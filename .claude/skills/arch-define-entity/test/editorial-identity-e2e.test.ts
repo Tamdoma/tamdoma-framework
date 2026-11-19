@@ -5,7 +5,7 @@
 // affected site-3 in config so its identity must be pre-reserved.
 //
 //   bun test ./.claude/skills/arch-define-entity/test/editorial-identity-e2e.test.ts
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, readdirSync } from 'node:fs';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { tmpdir } from 'node:os';
@@ -152,6 +152,8 @@ async function hostingDeps(configPath: string): Promise<InitDeps> {
 }
 
 describe('editorial identity end-to-end', () => {
+  beforeAll(() => { ensureRunRoot(); });
+
   test('real generator, planner, prep and repeat check over a mixed peer network', async () => {
     const root = ensureRunRoot();
     const net = seedRoot(root, NETWORK_ID);

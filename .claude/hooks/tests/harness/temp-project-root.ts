@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { resetWorkspaceCache } from '../../infrastructure/paths';
 
 const TEST_SPEC_ROOT_ENV = 'TAMDOMA_TEST_SPEC_ROOT';
 
@@ -9,15 +10,15 @@ export interface TempProjectRoot {
   cleanup(): void;
 }
 
-type SavedVariable = { kind: 'present'; value: string } | { kind: 'absent' };
+export type SavedVariable = { kind: 'present'; value: string } | { kind: 'absent' };
 
-function saveVariable(name: string): SavedVariable {
+export function saveVariable(name: string): SavedVariable {
   return Object.prototype.hasOwnProperty.call(process.env, name)
     ? { kind: 'present', value: process.env[name]! }
     : { kind: 'absent' };
 }
 
-function restoreVariable(name: string, saved: SavedVariable): void {
+export function restoreVariable(name: string, saved: SavedVariable): void {
   if (saved.kind === 'present') {
     process.env[name] = saved.value;
   } else {
@@ -33,6 +34,7 @@ export function createTempProjectRoot(prefix: string): TempProjectRoot {
   // The per-command sandbox preload points this at its own throwaway .spec;
   // rebind it so hooks resolve .spec inside this owned root instead.
   process.env[TEST_SPEC_ROOT_ENV] = path.join(root, '.spec');
+  resetWorkspaceCache();
   let completed = false;
 
   return Object.freeze({
@@ -40,8 +42,12 @@ export function createTempProjectRoot(prefix: string): TempProjectRoot {
     cleanup(): void {
       if (completed) return;
 
-      restoreVariable('CLAUDE_PROJECT_DIR', previousProjectDir);
-      restoreVariable(TEST_SPEC_ROOT_ENV, previousSpecRoot);
+      // Restore only while this root is still bound, so a late cleanup leaves a newer root alone.
+      if (process.env.CLAUDE_PROJECT_DIR === root && process.env[TEST_SPEC_ROOT_ENV] === path.join(root, '.spec')) {
+        restoreVariable('CLAUDE_PROJECT_DIR', previousProjectDir);
+        restoreVariable(TEST_SPEC_ROOT_ENV, previousSpecRoot);
+        resetWorkspaceCache();
+      }
       fs.rmSync(root, { recursive: true, force: true });
       completed = true;
     }

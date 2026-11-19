@@ -2135,6 +2135,7 @@ describe('ecommerce product lane (replayed)', () => {
   for (const caseName of ECOM_CASES) {
     describe(caseName, () => {
       const consumerOf = memoized(() => ecomConsumer(caseName));
+      beforeAll(() => { consumerOf(); });
       afterAll(() => consumerOf().cleanup());
 
       test('meta.json records the head revision and every session ran at its recorded tier', () => {

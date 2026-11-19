@@ -20,7 +20,7 @@
 - Termination records in `hook-state-tracking.ts` are bound to the confirmed attempt (`{session_id, opened_at, tool_use_id}`); all readers go through `terminationForAttempt`, and a pre-binding record matches only an attempt opened before it was written.
 - `.claude/hooks/infrastructure/paths.ts` and `.claude/hooks/infrastructure/path-security.ts` define repository and workspace path rules.
 - `.claude/hooks/validation/` holds validators invoked by pretool and posttool adapters.
-- `.claude/hooks/tests/harness/spec-sandbox-preload.ts` sandboxes `.spec/` for every test.
+- `.claude/hooks/tests/harness/spec-sandbox-preload.ts` sandboxes `.spec/` for every test and, after every case, restores `CLAUDE_PROJECT_DIR` and `TAMDOMA_TEST_SPEC_ROOT` and resets the workspace cache.
 
 ## Non-obvious patterns
 

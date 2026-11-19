@@ -30,7 +30,6 @@ import { setTestSpecRoot } from '../infrastructure/paths';
 const repoRoot = path.resolve(__dirname, '../../..');
 const filesDir = fs.mkdtempSync(path.join(os.tmpdir(), 'paging-walk-files-'));
 const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'paging-walk-spec-'));
-let restoreSpecRoot: (() => void) | undefined;
 
 type PhaseRecord = {
   name: string;
@@ -266,8 +265,8 @@ test('route cases: every handoff skill route paginates within the page budget', 
 
 test('blueprint cases: every dispatchable blueprint-phase binding paginates within the page budget', () => {
   expect(blueprintCases.length > 0).toBe(true);
+  setTestSpecRoot(specRoot);
   for (const { qualified, phase } of blueprintCases) {
-    restoreSpecRoot ??= setTestSpecRoot(specRoot);
     writeBlueprintState(specRoot, qualified);
     const items = skillFm(phase.skill).batch ? [batchItem(phase.skill, specStubFor(phase.skill))] : undefined;
     checkBuild(qualified + '/' + phase.name + ' (' + phase.skill + ')', buildContext({
@@ -279,8 +278,8 @@ test('blueprint cases: every dispatchable blueprint-phase binding paginates with
 
 test('extension bindings: every extension-inserted phase paginates within the page budget', () => {
   expect(extensionCases.length > 0).toBe(true);
+  setTestSpecRoot(specRoot);
   for (const { qualified, extensionId, phase } of extensionCases) {
-    restoreSpecRoot ??= setTestSpecRoot(specRoot);
     writeBlueprintState(specRoot, qualified, [extensionId]);
     checkBuild(qualified + '+' + extensionId + '/' + phase.name + ' (' + phase.skill + ')', buildContext({
       skillName: phase.skill,
@@ -338,7 +337,6 @@ test('source-line walk: no line a builder may inject exceeds PAGE_USABLE', () =>
 });
 
 afterAll(() => {
-  restoreSpecRoot?.();
   fs.rmSync(filesDir, { recursive: true, force: true });
   fs.rmSync(specRoot, { recursive: true, force: true });
 });
