@@ -1,6 +1,6 @@
 ---
 name: design-satellite-homepage
-description: Writes the network homepage directions file and each site's saved homepage design. The renderer enforces bindings and owns head/chrome; instructions carry industry, copy, sidecar, photos and direction only.
+description: Writes the network homepage directions file and each site's saved homepage design. The renderer enforces bindings and owns head/chrome; instructions carry industry, copy, sidecar, photos, direction and any redesign reasons.
 context: fork
 agent: general-purpose
 background: true

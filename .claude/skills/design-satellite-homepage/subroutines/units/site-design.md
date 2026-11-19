@@ -2,7 +2,7 @@
 name: site-design
 parent_skill: design-satellite-homepage
 version: "1.0.0"
-description: Write one site's whole-site design package under 05-design-system/site-design/ from industry, direction and per-kind ideas only.
+description: Write one site's whole-site design package under 05-design-system/site-design/, using industry, direction, per-kind ideas and any redesign reasons.
 inputs:
   required:
     - key: spec_path
@@ -29,7 +29,7 @@ Whenever the spec carries `redesign`, the new package resolves every listed reas
 
 Read `.claude/skills/_shared/libraries/frontend-design/SKILL.md` before designing — the vendored skill supplies the design judgment.
 
-The steering inputs are `industry`, `direction` and the per-kind `kinds` ideas only. Never hand the designer a wireframe, a house style, a fixed set of sections, or a reference catalog (style_hints, section_list, layout_catalog).
+The steering inputs are `industry`, `direction`, the per-kind `kinds` ideas, and any `redesign` reasons. Never hand the designer a wireframe, a house style, a fixed set of sections, or a reference catalog (style_hints, section_list, layout_catalog).
 
 ## Reading inputs
 
