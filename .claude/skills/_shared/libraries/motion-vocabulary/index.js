@@ -402,21 +402,22 @@ function literalValue(node, bindings, referenceBindings) {
   return null;
 }
 
-function unwrapQuery(node, referenceBindings) {
+function unwrapQuery(node, referenceBindings, documentAliases) {
   if (node?.type === 'CallExpression'
     && node.callee?.type === 'MemberExpression'
     && node.callee.object?.type === 'Identifier'
     && node.callee.object.name === 'Array'
     && !referenceBindings.has(node.callee.object)
     && node.callee.property?.name === 'from') {
-    return unwrapQuery(node.arguments[0], referenceBindings);
+    return unwrapQuery(node.arguments[0], referenceBindings, documentAliases);
   }
   if (node?.type !== 'CallExpression' || node.callee?.type !== 'MemberExpression') return null;
-  if (node.callee.property?.name !== 'querySelectorAll'
-    || node.callee.object?.type !== 'Identifier'
-    || node.callee.object.name !== 'document'
-    || referenceBindings.has(node.callee.object)) return null;
-  return node;
+  const target = node.callee.object;
+  if (node.callee.property?.name !== 'querySelectorAll' || target?.type !== 'Identifier') return null;
+  const isDocument = target.name === 'document'
+    ? !referenceBindings.has(target)
+    : documentAliases.has(referenceBindings.get(target));
+  return isDocument ? node : null;
 }
 
 function mutationTargetMatches(node, targetBindings, referenceBindings) {
@@ -521,7 +522,17 @@ function collectBindingContext(ast) {
       if (binding.constant) constantBindings.add(binding.identifier);
     }
   });
-  return { referenceBindings, constantBindings };
+  const documentAliases = new Set();
+  traverse(ast, {
+    VariableDeclarator(pathRef) {
+      const { node } = pathRef;
+      if (node.id.type !== 'Identifier' || pathRef.parentPath.node.kind !== 'const') return;
+      if (node.init?.type === 'Identifier' && node.init.name === 'document' && !referenceBindings.has(node.init)) {
+        documentAliases.add(referenceBindings.get(node.id));
+      }
+    }
+  });
+  return { referenceBindings, constantBindings, documentAliases };
 }
 
 function collectLiteralBindings(ast, referenceBindings) {
@@ -583,7 +594,7 @@ function collectObserverCallbackMutations(callback, bindings, helpers, reference
   return observerMutations;
 }
 
-function collectVariableEvidence(ast, bindings, helpers, referenceBindings, constantBindings) {
+function collectVariableEvidence(ast, bindings, helpers, referenceBindings, constantBindings, documentAliases) {
   const collections = new Map();
   const observers = new Map();
   traverse(ast, {
@@ -591,7 +602,7 @@ function collectVariableEvidence(ast, bindings, helpers, referenceBindings, cons
       const { node } = pathRef;
       if (node.id.type !== 'Identifier') return;
       const declarationBinding = referenceBindings.get(node.id);
-      const query = unwrapQuery(node.init, referenceBindings);
+      const query = unwrapQuery(node.init, referenceBindings, documentAliases);
       if (query && constantBindings.has(declarationBinding)) {
         collections.set(declarationBinding, {
           selector: literalValue(query.arguments[0], bindings, referenceBindings),
@@ -610,8 +621,8 @@ function collectVariableEvidence(ast, bindings, helpers, referenceBindings, cons
   return { collections, observers };
 }
 
-function resolveCollectionSelector(source, pathRef, ast, bindings, referenceBindings, collections) {
-  const inlineQuery = unwrapQuery(source, referenceBindings);
+function resolveCollectionSelector(source, pathRef, ast, bindings, referenceBindings, collections, documentAliases) {
+  const inlineQuery = unwrapQuery(source, referenceBindings, documentAliases);
   if (inlineQuery) return { selector: literalValue(inlineQuery.arguments[0], bindings, referenceBindings) };
   const collectionBinding = source?.type === 'Identifier' ? referenceBindings.get(source) : null;
   const collection = collections.get(collectionBinding);
@@ -651,7 +662,8 @@ function collectRecordDrivers(ast, recordPath, context) {
         ast,
         context.bindings,
         context.referenceBindings,
-        context.collections
+        context.collections,
+        context.documentAliases
       );
       if (!collection) return;
       appendEvidence(buildDriverEvidence(
@@ -670,7 +682,8 @@ function collectRecordDrivers(ast, recordPath, context) {
         ast,
         context.bindings,
         context.referenceBindings,
-        context.collections
+        context.collections,
+        context.documentAliases
       );
       if (!collection) return;
       const declaration = node.left?.type === 'VariableDeclaration' ? node.left.declarations[0]?.id : node.left;
@@ -689,17 +702,25 @@ function collectRecordDrivers(ast, recordPath, context) {
 
 function extractJsRecordEvidence(record) {
   const ast = parseJsRecord(record);
-  const { referenceBindings, constantBindings } = collectBindingContext(ast);
+  const { referenceBindings, constantBindings, documentAliases } = collectBindingContext(ast);
   const bindings = collectLiteralBindings(ast, referenceBindings);
   const helpers = collectHelperMutations(ast, bindings, referenceBindings, constantBindings);
-  const { collections, observers } = collectVariableEvidence(ast, bindings, helpers, referenceBindings, constantBindings);
+  const { collections, observers } = collectVariableEvidence(
+    ast,
+    bindings,
+    helpers,
+    referenceBindings,
+    constantBindings,
+    documentAliases
+  );
   return collectRecordDrivers(ast, record.path, {
     referenceBindings,
     constantBindings,
     bindings,
     helpers,
     collections,
-    observers
+    observers,
+    documentAliases
   });
 }
 
@@ -828,7 +849,7 @@ function datasetAttribute(member) {
 function extractObserverContract(observerSource) {
   const record = { path: '<observer>', kind: 'js', content: observerSource, baseLine: 1, baseColumn: 1 };
   const ast = parseJsRecord(record);
-  const { referenceBindings } = collectBindingContext(ast);
+  const { referenceBindings, documentAliases } = collectBindingContext(ast);
   const bindings = collectLiteralBindings(ast, referenceBindings);
   const selectors = new Set();
   const visibleClasses = new Set();
@@ -837,7 +858,7 @@ function extractObserverContract(observerSource) {
   traverse(ast, {
     CallExpression(pathRef) {
       const { node } = pathRef;
-      const query = unwrapQuery(node, referenceBindings);
+      const query = unwrapQuery(node, referenceBindings, documentAliases);
       const selector = query ? literalValue(query.arguments[0], bindings, referenceBindings) : null;
       if (selector) selectors.add(selector);
       if (node.callee?.type !== 'MemberExpression') return;
