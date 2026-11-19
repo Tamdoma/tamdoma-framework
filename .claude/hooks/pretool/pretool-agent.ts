@@ -13,15 +13,18 @@
  */
 
 import { readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
-import { readHookState, type HookStateData, type SkillDispatch } from '../infrastructure/hook-state-core';
-import { resolveDispatchByAgent } from '../infrastructure/hook-state-tracking';
-import { getSkillDeclaredTools, isInlineSkill } from '../infrastructure/skill-registry';
+import type { HookStateData, SkillDispatch } from '../infrastructure/hook-state-core';
 
 function refuse(code: string, message: string, skill: string | null, session: string | null): never {
   exitBlock({ rule: 'agent-launch', code, skill, session, attempt: null, file: null, diagnostic: message }, message);
 }
 
-function runningDispatches(sessionId: string, agentId: string): SkillDispatch[] {
+// The lookup modules load here, inside main, so a load failure (for example a
+// missing dependency) reaches the refusal in main's catch.
+async function runningDispatches(sessionId: string, agentId: string): Promise<SkillDispatch[]> {
+  const { readHookState } = await import('../infrastructure/hook-state-core');
+  const { resolveDispatchByAgent } = await import('../infrastructure/hook-state-tracking');
+  const { isInlineSkill } = await import('../infrastructure/skill-registry');
   const state: HookStateData = readHookState(true);
   const bound: SkillDispatch | null = resolveDispatchByAgent(sessionId, agentId, state);
   if (bound !== null) return [bound];
@@ -43,7 +46,7 @@ async function main(): Promise<void> {
     refuse('agent-lookup-failed', `[tamdoma][BLOCK][agent-lookup-failed] Agent launch refused: caller ${data.agentId} has no session_id, so the running skill cannot be found.`, null, null);
   }
 
-  const running: SkillDispatch[] = runningDispatches(data.sessionId, data.agentId);
+  const running: SkillDispatch[] = await runningDispatches(data.sessionId, data.agentId);
   if (running.length === 0) exitAllow();
   if (running.length > 1) {
     const names: string = running.map((dispatch: SkillDispatch) => dispatch.skill).join(', ');
@@ -51,6 +54,7 @@ async function main(): Promise<void> {
   }
 
   const skill: string = running[0].skill;
+  const { getSkillDeclaredTools } = await import('../infrastructure/skill-registry');
   const tools: string[] | null = getSkillDeclaredTools(skill);
   if (tools === null || !tools.includes(data.toolName)) {
     const declared: string = tools === null ? 'unreadable SKILL.md frontmatter' : tools.length === 0 ? 'none' : tools.join(', ');
@@ -59,4 +63,8 @@ async function main(): Promise<void> {
   exitAllow();
 }
 
-main();
+// Hosts below 2.1.295 ignore `onFailure: "block"` and treat exit 1 as allow,
+// so a throwing lookup refuses here instead of crashing.
+main().catch((error: Error) => {
+  refuse('agent-lookup-failed', `[tamdoma][BLOCK][agent-lookup-failed] Agent launch refused: running-skill lookup failed: ${error.message}`, null, null);
+});
