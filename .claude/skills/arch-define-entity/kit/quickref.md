@@ -20,6 +20,10 @@ Default-loaded context for `arch-define-entity`. The skill produces one determin
 
 The core seed is `sha256(niche|geography|site_type|seed|canonical_blacklist)`. The identity seed is `sha256(niche|geography|site_type|seed|canonical_identity_blacklist)` and draws one record from `data/editorial-identities.json` (20 records, `ed-NN` ids). The persona id is `sha256(niche|geography|site_type|seed|brand_archetype|temperament).slice(0,16)`, deliberately excluding both blacklists. Output is `_schema_version` 1.1.0; keys are written in fixed order through one object literal and `JSON.stringify(persona, null, 2)`, ending with the required `editorial_identity` record (`identity_id`, `site_reason`, `topic_focus`, `research_method`, `voice`).
 
+## About Title
+
+`about_title` is an optional handoff input: a non-blank string. `network-plan` passes the network's frozen title for every fresh draw, and the persona's `editorial_identity.about_title` is that value. Without it the persona carries no `about_title`. The identity catalog `data/editorial-identities.json` carries no `about_title`.
+
 ## Override Semantics
 
 `archetype_blacklist` is an array of `{brand_archetype, temperament}` cells. Automatic selection excludes blacklisted cells and halts with `all_cells_blacklisted` when no cell remains. `identity_blacklist` is an array of pool ids (`ed-NN`); the draw excludes blacklisted records and halts `identity_pool_exhausted` when none remain. A full or partial `archetype_override` bypasses the persona blacklist; partial override picks one of all three temperaments for that base archetype deterministically.
