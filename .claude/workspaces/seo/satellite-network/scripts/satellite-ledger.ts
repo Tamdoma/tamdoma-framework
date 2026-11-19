@@ -256,6 +256,12 @@ export function parseDilutorAttestations(value: unknown, ledgerPath: string): Di
     throw new Error(`HALT: DILUTOR_ATTESTATION_INVALID: ${ledgerPath}: ${failingPath}: ${message}`);
   }
   const attestations = rows as DilutorAttestation[];
+  const invalidTimestampIndex = attestations.findIndex((row) => Number.isNaN(Date.parse(row.attested_at)));
+  if (invalidTimestampIndex !== -1) {
+    throw new Error(
+      `HALT: DILUTOR_ATTESTATION_INVALID: ${ledgerPath}: /${invalidTimestampIndex}/attested_at: timestamp cannot be parsed`
+    );
+  }
   const duplicate = attestations.findIndex((row, index) => attestations.findIndex((other) => other.url === row.url) !== index);
   if (duplicate !== -1) {
     throw new Error(
