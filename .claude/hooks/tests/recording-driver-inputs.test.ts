@@ -6,6 +6,7 @@ import { stage10Inputs, seedStage10Consumer, seedFamilyConsumer, seedStage6Consu
 
 const REC_REL = '.claude/hooks/tests/fixtures/composition-spine/recordings';
 const FAMILY_REL = '.claude/hooks/tests/fixtures/composition-spine/family';
+const LIVE_REL = '.claude/hooks/tests/fixtures/composition-spine/live';
 
 const scratch: string = fs.mkdtempSync(path.join(os.tmpdir(), 'recording-driver-inputs-'));
 afterAll((): void => {
@@ -107,4 +108,17 @@ test('seedStage6Consumer lands the stage-2 composition beside the family tree', 
   expect(fs.readFileSync(
     path.join(consumer, REC_REL, 'stage-2', 'output', 'templates', 'service.json'), 'utf8',
   )).toBe('{"template":"service"}\n');
+});
+
+test('composition capture inputs supply stamped plans for the live and family seeds', (): void => {
+  const root: string = path.resolve(import.meta.dir, '../../..');
+  const consumer: string = path.join(scratch, 'composition-plans-consumer');
+  seedFamilyConsumer(root, consumer);
+  const mapper: string = path.join(root, '.claude/skills/write-content/scripts/map-unit-types.ts');
+  const plans: string[] = [
+    path.join(root, LIVE_REL, 'page-plan.yaml'),
+    path.join(consumer, FAMILY_REL, 'ia', 'page-plan.yaml'),
+  ];
+  const results = plans.map((plan: string) => Bun.spawnSync(['bun', mapper, plan, 'LOCAL']));
+  expect(results.map((result) => result.exitCode), results.map((result) => result.stderr.toString()).join('')).toEqual([0, 0]);
 });
