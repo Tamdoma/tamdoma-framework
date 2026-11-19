@@ -88,5 +88,6 @@ describe('criterion 2: provision.md states the pause log shape', () => {
     expect(blocks).toContainEqual(['DONE', 'Log: [handoff.outputs.log_path]']);
     expect(blocks).toContainEqual(['HALT: <CODE>', 'Log: [handoff.outputs.log_path]']);
     expect(section(/^## Return/)).toContain('PARTIAL');
+    expect(section(/^## Return/), 'Return pause log must name the residue').toContain('coverage: { residue: [...] }');
   });
 });
