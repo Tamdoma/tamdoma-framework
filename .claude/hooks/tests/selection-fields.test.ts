@@ -343,3 +343,20 @@ test('publication: evidence accepts the real selection writer path and unchanged
   const result: ReturnType<typeof spawnSync> = runScript(path.join(SOURCE_ROOT, '.claude/skills/dev-lens-connector/scripts/check-review-evidence.ts'), ['--variants-dir', MOCKUPS_DIR, '--publish-dir', published, '--summary', summary, '--round', '1', '--state', WS_STATE]);
   expect(result.status).toBe(0);
 });
+
+test('writer: a flat-placed artifact with no plan halts naming mockups/<project>/ and leaves the selection unchanged', (): void => {
+  const flatDir: string = path.dirname(MOCKUPS_DIR);
+  const flatArtifact: string = path.join(flatDir, 'flat-pick.html');
+  fs.writeFileSync(flatArtifact, '<html><body>flat</body></html>');
+  try {
+    for (const extra of [[], ['--source', 'operator']]) {
+      const before: string = fs.readFileSync(WS_STATE, 'utf8');
+      const result: ReturnType<typeof spawnSync> = runScript(SELECT_CLI, ['select', 'flat-pick.html', '--words', 'flat pick', '--variants-dir', flatDir, ...extra]);
+      expect(result.status).not.toBe(0);
+      expect(String(result.stderr)).toContain('deliverables/design/mockups/<project>/');
+      expect(fs.readFileSync(WS_STATE, 'utf8')).toBe(before);
+    }
+  } finally {
+    fs.rmSync(flatArtifact, { force: true });
+  }
+});

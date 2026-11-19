@@ -72,7 +72,7 @@ function writeHandoffs(path: string, expected: ExpectedFixture): { producerHando
     seededAssignments = true;
   }
 
-  const extraInputs: Record<string, unknown> = {};
+  const gateInputs: Record<string, unknown> = {};
   if (expected.selection !== undefined) {
     const statePath = join(path, '.tmp', 'state.md');
     const selectedAbs = join(mockupsDir, expected.selection.file);
@@ -90,7 +90,7 @@ function writeHandoffs(path: string, expected: ExpectedFixture): { producerHando
       '---',
       '',
     ].join('\n'));
-    extraInputs.state_path = statePath;
+    gateInputs.state_path = statePath;
   }
 
   writeFileSync(producerHandoffPath, JSON.stringify({
@@ -98,7 +98,6 @@ function writeHandoffs(path: string, expected: ExpectedFixture): { producerHando
     inputs: {
       content_path: join(path, 'content'),
       output_path: join(path, 'mockups'),
-      ...extraInputs,
       ...(expected.producer_inputs ?? {}),
     },
     outputs: {
@@ -109,6 +108,7 @@ function writeHandoffs(path: string, expected: ExpectedFixture): { producerHando
   writeFileSync(testVerifyHandoffPath, JSON.stringify({
     inputs: {
       phase_handoff_path: producerHandoffPath,
+      ...gateInputs,
     },
     outputs: {
       log_path: logPath,
@@ -241,4 +241,100 @@ test('cli prints one-line coverage summary and writes report under deliverable d
   } finally {
     rmSync(scratch, { force: true, recursive: true });
   }
+});
+
+// Gate inputs: assignments_path and state_path are read from the test-verify
+// (gate) handoff, never from the producer handoff; the gate names the
+// mockups-prep handoff.
+const fanOutFixture = join(fixtureRoot, 'edge', 'variant-fan-out');
+
+function withFanOutCopy(run: (path: string, plan: string) => void): void {
+  const scratch = mkdtempSync(join(tmpdir(), 'mockup-coverage-gate-'));
+  const path = join(scratch, 'fixture');
+  try {
+    cpSync(fanOutFixture, path, { recursive: true });
+    const plan = join(path, 'plan', '_variant-assignments.yaml');
+    mkdirSync(dirname(plan), { recursive: true });
+    writeFileSync(plan, 'variants:\n  - id: variant-01\n    path: variant-01-clean.html\n');
+    run(path, plan);
+  } finally {
+    rmSync(scratch, { force: true, recursive: true });
+  }
+}
+
+function writeJson(path: string, value: unknown): string {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(value, null, 2));
+  return path;
+}
+
+function prepHandoff(path: string, extraInputs: Record<string, unknown>): string {
+  return writeJson(join(path, '.tmp', 'prep-handoff.json'), {
+    subroutines: ['prep/variant-planner'],
+    inputs: { content_path: join(path, 'content'), output_path: join(path, 'mockups'), ...extraInputs },
+    outputs: { deliverable_dir: join(path, 'mockups') },
+  });
+}
+
+function finalizeHandoff(path: string, plan: string): string {
+  return writeJson(join(path, '.tmp', 'finalize-handoff.json'), {
+    phase: 'mockups-finalize',
+    scope: 'finalize',
+    inputs: { assignments_path: plan, output_path: join(path, 'mockups'), master_handoff_path: join(path, '.tmp', 'prep-handoff.json'), design_system_path: join(path, 'tokens') },
+    outputs: { deliverable_dir: join(path, 'mockups'), log_path: join(path, '.tmp', 'finalize.log') },
+  });
+}
+
+function gateHandoff(path: string, phaseHandoffPath: string, extraInputs: Record<string, unknown>): string {
+  return writeJson(join(path, '.tmp', 'gate-handoff.json'), {
+    inputs: { phase_handoff_path: phaseHandoffPath, ...extraInputs },
+    outputs: { log_path: join(path, '.tmp', 'gate.log') },
+  });
+}
+
+function coverageHalt(run: () => unknown): CoverageHalt {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof CoverageHalt) return error;
+    throw error;
+  }
+  throw new Error('expected a CoverageHalt; coverage returned a report');
+}
+
+test('gate assignments_path declares the active set the gate checks', () => {
+  withFanOutCopy((path, plan) => {
+    const report = runCoverage(gateHandoff(path, prepHandoff(path, {}), { assignments_path: plan }));
+    const checked = report.checked_files.map((file) => file.replace(/\\/g, '/').split('/').pop());
+    if (JSON.stringify(checked) !== JSON.stringify(['variant-01-clean.html'])) {
+      throw new Error(`checked_files [${checked.join(', ')}] != expected [variant-01-clean.html]`);
+    }
+  });
+});
+
+test('a producer-handoff assignments_path is not a coverage input', () => {
+  withFanOutCopy((path, plan) => {
+    const halt = coverageHalt(() => runCoverage(gateHandoff(path, prepHandoff(path, { assignments_path: plan }), {})));
+    if (halt.code !== 'MISSING_INPUT' || !halt.message.includes('no declared active set')) {
+      throw new Error(`halt ${halt.code} (${halt.message}) != MISSING_INPUT no declared active set`);
+    }
+  });
+});
+
+test('a gate handoff naming the finalize handoff halts MISSING_INPUT naming the mockups-prep handoff', () => {
+  withFanOutCopy((path, plan) => {
+    const halt = coverageHalt(() => runCoverage(gateHandoff(path, finalizeHandoff(path, plan), {})));
+    if (halt.code !== 'MISSING_INPUT' || !halt.message.includes('mockups-prep')) {
+      throw new Error(`halt ${halt.code} (${halt.message}) != MISSING_INPUT naming mockups-prep`);
+    }
+  });
+});
+
+test('a finalize handoff passed directly halts MISSING_INPUT without the gate-only mockups-prep message', () => {
+  withFanOutCopy((path, plan) => {
+    const halt = coverageHalt(() => runCoverage(finalizeHandoff(path, plan)));
+    if (halt.code !== 'MISSING_INPUT' || halt.message.includes('mockups-prep')) {
+      throw new Error(`halt ${halt.code} (${halt.message}) != MISSING_INPUT without mockups-prep`);
+    }
+  });
 });
