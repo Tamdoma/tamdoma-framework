@@ -166,7 +166,7 @@ test('make-batch-slots.sh regenerates the committed slots byte-identically', () 
   }
   fs.chmodSync(path.join(temp, scriptRel), 0o755);
 
-  const slotNames = Array.from({ length: 10 }, (_, i) => 'meta-batch-slot-' + (i + 1));
+  const slotNames = Array.from({ length: 11 }, (_, i) => 'meta-batch-slot-' + (i + 1));
   for (const name of slotNames) {
     const dir = path.join(temp, '.claude', 'skills', name);
     fs.mkdirSync(dir, { recursive: true });
