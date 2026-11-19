@@ -28,6 +28,8 @@ Do what the unit spec says this page is for. The spec names the page's audience,
 
 Every number, name, credential, price, result and claim comes from the business records or the unit spec. No record, no claim. When the records are silent, leave the claim out.
 
+**Area rows tie to the page topic (lock #724).** Use an `inputs.area_facts` row only where it bears on the page's main topic: what it tells a reader with this page's problem, or about doing this work in this place. A sentence that only sets the service name beside a founding date or a name origin is not a tie. The tie adds no claim about the place beyond the row and the records. Whether a fact flatters the place is not the test. When a row cannot be tied truthfully, leave it out and put its id and a short reason under Open in the Handoff Notes. A folder row has no id, so its entry names its place and `source_path`. This binds research and folder rows in every section and unit type. A folder row's text is still used as written, and this rule decides only whether and where it sits. When every row for a section is left out, write that section from what the records give, with no invented local fact.
+
 ## 6. Clear sentences
 
 Write sentences a busy reader understands on first pass.
