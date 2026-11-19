@@ -82,7 +82,7 @@ interface AntiAiDesignSmellFailure {
 3. Load all pass-1 rule files and validate their shape.
 4. Load the phase handoff and resolve artifact paths from declared outputs.
 5. Run pass 1 over each artifact.
-6. Capture 1440px desktop and 390px mobile evidence through `connectors/browser-automation`, or through an existing `browser_packs:` recipe when the blueprint already references one, for audit artifacts written under the run directory.
+6. Capture 1440px desktop and 390px mobile evidence of each audited HTML artifact through `connectors/browser-automation`, or through an existing `browser_packs:` recipe when the blueprint already references one, for audit artifacts written under the run directory. When no audited artifact is HTML (a design system's Markdown and YAML), capture nothing; this is complete coverage, not residue.
 7. Write `<run_dir>/impeccable-audit.json` and `<run_dir>/impeccable-audit.md`. A blocked artifact write ends `VALIDATION_BLOCKED: anti-ai-design-smell: <reason>` and is never `VALIDATION_OK` with JSON embedded in the log.
 8. Apply waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced so waived findings remain visible under `waivers`. Then consult the sanctions register for each remaining hard-fail finding: run `node .claude/skills/_shared/libraries/sanctions-register/index.js check --rule-id <impeccable-rule-id> --scope <artifact-path>`; a matched finding downgrades to WARN and is recorded under a `sanctions` array in `impeccable-audit.json` beside `waivers`, staying visible in both JSON and Markdown. `RULE_SCHEMA_MISMATCH` and `MISSING_INPUT` are hard contract errors and are never downgraded. A malformed register (exit 2) halts `VALIDATION_BLOCKED: anti-ai-design-smell: sanctions register invalid`.
 9. HALT `VALIDATION_FAIL: anti-ai-design-smell` when any unwaived, unsanctioned blocking pass-1 finding exists.
@@ -115,7 +115,7 @@ Run directory convention: `<deliverable_dir>/<phase>-<YYYY-MM-DD>-<attempt>/`.
 - [ ] Pass 1 loads only rules where `binds_to_pass == 1`.
 - [ ] `hard-fail` rules block on any unwaived match.
 - [ ] `requires-calibration` density rules emit non-blocking calibration findings.
-- [ ] Browser evidence routes through `connectors/browser-automation` or an existing matching `browser_packs:` entry.
+- [ ] Browser evidence of each audited HTML artifact routes through `connectors/browser-automation` or an existing matching `browser_packs:` entry.
 - [ ] Waived findings remain visible in `impeccable-audit.json` and `impeccable-audit.md`.
 - [ ] Sanctioned findings downgrade to WARN and remain visible under `sanctions` in `impeccable-audit.json`.
 - [ ] `impeccable-audit.json`, `impeccable-audit.md`, and the execution log are written.
