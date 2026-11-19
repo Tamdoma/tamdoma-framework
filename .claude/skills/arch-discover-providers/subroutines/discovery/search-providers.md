@@ -32,6 +32,8 @@ Every other result halts `PROVIDER_MAPS_READ_FAILED` naming the provider, city, 
 
 On a provider-check `MISSING providers <city>` verdict, keep every recorded observation in `provider-observations.json` and add providers for the named city only. Count only providers that pass the exclusion rule toward `min_providers`.
 
+A ranking override needs an evidence row for each new provider. If the provider preflight halts `CLIENT_NOT_RANKABLE` for missing `operator_ranking` evidence, name the missing providers from the diagnostic and ask the operator to add their evidence to the effective override. Use the handoff's `operator_ranking` when supplied or `<output_path>/operator-ranking.json` when it is the default. Keep the saved observations and resume at the provider preflight once the operator supplies the updated override.
+
 ## Output
 
 Return the observations file path, the per-city provider counts, and the list of cities searched. The read procedure halts `PROVIDER_MAPS_READ_FAILED` on any failed or unreadable listing; the build step owns the remaining halts — `PROVIDER_SEARCH_INSUFFICIENT` when a city lands below `min_providers`, `EXCLUDED_PROVIDER_IS_CLIENT` when an exclusion entry matches the client, and `PROVIDER_MAPS_READ_MISSING` or `PROVIDER_MAPS_READ_INVALID` on an absent or field-contradicting read record.
