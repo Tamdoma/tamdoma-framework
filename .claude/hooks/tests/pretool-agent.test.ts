@@ -199,7 +199,8 @@ test('a lookup that throws refuses the launch from the hook itself, not only thr
     for (const dir of [root, otherCheckout]) {
       expect(spawnSync('git', ['init', '-q', dir], { encoding: 'utf8' }).status, `git init ${dir}`).toBe(0);
     }
-    expectRefused(runAgentHook(root, CALLER, { CLAUDE_PROJECT_DIR: otherCheckout }), 'session cwd in another checkout', ['agent-lookup-failed']);
+    const otherCheckoutEnv: NodeJS.ProcessEnv = { CLAUDE_PROJECT_DIR: otherCheckout, TAMDOMA_TEST_SPEC_ROOT: path.join(root, '.spec') };
+    expectRefused(runAgentHook(root, CALLER, otherCheckoutEnv), 'session cwd in another checkout', ['agent-lookup-failed']);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
     fs.rmSync(otherCheckout, { recursive: true, force: true });
