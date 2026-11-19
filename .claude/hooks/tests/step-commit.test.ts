@@ -81,6 +81,10 @@ fs.writeFileSync(path.join(u4SkillDir, 'SKILL.md'), U4_SKILL_MD);
 execFileSync('git', ['init', tmpDir], { stdio: 'pipe' });
 execFileSync('git', ['config', 'user.email', 'test@test.com'], { cwd: tmpDir, stdio: 'pipe' });
 execFileSync('git', ['config', 'user.name', 'Test'], { cwd: tmpDir, stdio: 'pipe' });
+// No detached maintenance/gc child may write into the gitdir while the
+// forced-failure case has .git renamed away.
+execFileSync('git', ['config', 'maintenance.auto', 'false'], { cwd: tmpDir, stdio: 'pipe' });
+execFileSync('git', ['config', 'gc.auto', '0'], { cwd: tmpDir, stdio: 'pipe' });
 
 // Create initial commit
 fs.writeFileSync(path.join(tmpDir, 'README.md'), '# Test\n');
