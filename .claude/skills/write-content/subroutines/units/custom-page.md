@@ -101,7 +101,7 @@ This surfaces the problem to prep phase where it belongs.
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description (from meta-mapping)
-- `inputs.seo.keywords`: Target keywords
+- `inputs.seo.keywords`: Target keywords, used when present; `[]` or no key is valid
 - `inputs.business.name`: Business name
 - `inputs.seo.h1`: Hero H1 (meta-mapping)
 - `inputs.page_title`: Render-ready display label
@@ -111,6 +111,7 @@ This surfaces the problem to prep phase where it belongs.
 - `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
+- `inputs.offices` (optional): `[{label, phone}]` office phones, present only when prep found `facts/gbp-profiles.yaml`
 
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
@@ -130,7 +131,6 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` input (direc
 required:
   - inputs.seo.title
   - inputs.seo.description
-  - inputs.seo.keywords
   - inputs.seo.h1
   - inputs.sections
   - inputs.business.name
@@ -138,6 +138,8 @@ required:
   - inputs.has_child_pages
   - inputs.internal_links
 ```
+
+`inputs.seo.keywords` is used when present. `[]` or no key passes.
 
 **If any required field is missing or null:**
 1. Update manifest (direct dispatch only): `status: failed`, `reason: "Missing [field]"`
@@ -177,6 +179,16 @@ The hero section opens with the H1, then the hook, the value proposition and the
 **Render-ready interpolation rule:** The hero H1 is `inputs.seo.h1` verbatim, the canonical source per `kit/contracts.md` §Render-Ready Field Contract. Never derive the H1 from `route`, `unit_id`, or any slug; never title-case.
 
 **Display-line mapping:** the hook paragraph is the display line, the value-proposition paragraph the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. Never fill a missing line from props; report it missing.
+
+**Status pages.** This block applies when the section briefs ask the page to report an outcome: a form confirmation, a form error, a 404 or an unsubscribe. It holds over the hero template and the display-line mapping above for these pages.
+
+- Write 40-80 words for the page. No hook, no sales copy.
+- The hero is the H1 (`inputs.seo.h1` verbatim) and the outcome lines only, whatever the hero id. It has no hook, no value proposition and no CTA button line. These lines are absent by design, so do not report them missing.
+- The title tag and H1 state the outcome, because a form redirect loads a new page. Both come from the SEO plan. Keep `inputs.seo.h1` verbatim, and name an H1 that does not state the outcome under Handoff Notes `Open`. `noindex` stays with the SEO plan.
+- Confirmation (e.g. `/thank-you`): the H1 says the request arrived. Say what happens next and when. Give a time only when a spec field or a `source_paths` file states one, else give no time. Give the office phone numbers for an urgent need and one link onward.
+- Error (e.g. `/form-error`): the H1 says the form did not send and the request did not reach the business. No blame and no error codes. Give a link back to the form to retry, from `inputs.internal_links`, and the office phone numbers as the sure route.
+- Other (404, unsubscribe): say what happened and give one way forward.
+- Phones come only from `inputs.offices`. Write each `phone` with its `label` when present, and write a number several offices share once. When `inputs.offices` is absent or `[]`, write no phone and invent none.
 
 When `inputs.has_child_pages` is true, framing copy may say what the pages under this one cover and how they group. Never list child pages: child-page enumeration is a canonical source violation, and composition owns child listings.
 
