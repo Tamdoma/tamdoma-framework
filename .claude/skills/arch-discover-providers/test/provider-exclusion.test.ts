@@ -2,11 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
-import { buildProviders, main, type NetworkConfig, type ObservationsFile, type ProvidersFile } from "../scripts/build-providers";
-
-type JsonScalar = string | number | boolean | null;
-type JsonValue = JsonScalar | JsonValue[] | { [key: string]: JsonValue };
+import { main, type NetworkConfig, type ObservationsFile, type ProvidersFile } from "../scripts/build-providers";
 
 interface ExclusionEntry {
   domain?: string;
@@ -233,9 +229,9 @@ describe("criterion 4: client-listed and unparsable-website halts", () => {
 });
 
 describe("criterion 5: no list, or a config outside the canonical layout, builds as on main", () => {
-  function expectedBytes(observations: ObservationsFile, config: NetworkConfig): string {
-    return stableJsonForHash(buildProviders(observations, config, { minProviders: 12 }) as unknown as JsonValue);
-  }
+  // providers.json written by main (f491e9678) build-providers.ts for
+  // syntheticObservations() + config-two-review-cities.json at --min-providers 12.
+  const MAIN_BASELINE: string = readFileSync(join(FIXTURES, "providers-exclusion-main-baseline.json"), "utf8");
 
   test("a canonical-layout network with no list file writes the no-list build and prints only the write line", () => {
     withDir((dir) => {
@@ -246,7 +242,7 @@ describe("criterion 5: no list, or a config outside the canonical layout, builds
       expect(result.code, result.stderr).toBe(0);
       const outputPath: string = join(paths.outDir, "providers.json");
       expect(result.stdout).toBe(`wrote ${outputPath}\n`);
-      expect(readFileSync(outputPath, "utf8")).toBe(expectedBytes(observations, config));
+      expect(readFileSync(outputPath, "utf8")).toBe(MAIN_BASELINE);
     });
   });
 
@@ -263,7 +259,7 @@ describe("criterion 5: no list, or a config outside the canonical layout, builds
       const outDir: string = join(dir, "out");
       const result: CliResult = runCli(["--network-config", configPath, "--observations", obsPath, "--output-dir", outDir, "--min-providers", "12"]);
       expect(result.code, result.stderr).toBe(0);
-      expect(readFileSync(join(outDir, "providers.json"), "utf8")).toBe(expectedBytes(observations, config));
+      expect(readFileSync(join(outDir, "providers.json"), "utf8")).toBe(MAIN_BASELINE);
     });
   });
 
@@ -280,7 +276,7 @@ describe("criterion 5: no list, or a config outside the canonical layout, builds
       const outDir: string = join(dir, "out");
       const result: CliResult = runCli(["--network-config", configPath, "--observations", obsPath, "--output-dir", outDir, "--min-providers", "12"]);
       expect(result.code, result.stderr).toBe(0);
-      expect(readFileSync(join(outDir, "providers.json"), "utf8")).toBe(expectedBytes(observations, config));
+      expect(readFileSync(join(outDir, "providers.json"), "utf8")).toBe(MAIN_BASELINE);
     });
   });
 });

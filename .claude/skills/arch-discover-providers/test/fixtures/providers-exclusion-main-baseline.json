@@ -1,0 +1,1149 @@
+{
+  "_schema_version": "1.0.0",
+  "active": true,
+  "client": {
+    "name": "Acme Plumbing",
+    "website": "https://www.acme-plumbing.example.com"
+  },
+  "geographies": [
+    {
+      "providers": [
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/acme-plumbing",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "Acme Plumbing offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.acme-plumbing.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+            "value": 4.9
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+            "value": 412
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin"
+          },
+          "name": "Acme Plumbing",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/acme-plumbing",
+            "value": "https://www.acme-plumbing.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/austin-pro-plumbers",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "Austin Pro Plumbers offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.austin-pro-plumbers.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+            "value": 4.8
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+            "value": 388
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin"
+          },
+          "name": "Austin Pro Plumbers",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/austin-pro-plumbers",
+            "value": "https://www.austin-pro-plumbers.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/capital-city-plumbing",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "Capital City Plumbing offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.capital-city-plumbing.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+            "value": 4.7
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+            "value": 301
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin"
+          },
+          "name": "Capital City Plumbing",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/capital-city-plumbing",
+            "value": "https://booking.capital-city-plumbing.example.com/schedule"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/hill-country-rooter",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "Hill Country Rooter offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.hill-country-rooter.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-hill-country-rooter-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-hill-country-rooter-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-hill-country-rooter-austin",
+            "value": 4.6
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-hill-country-rooter-austin",
+            "value": 265
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-hill-country-rooter-austin"
+          },
+          "name": "Hill Country Rooter",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/hill-country-rooter",
+            "value": "https://www.hill-country-rooter.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/lone-star-plumbing-co",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "Lone Star Plumbing Co offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.lone-star-plumbing-co.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-lone-star-plumbing-co-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-lone-star-plumbing-co-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-lone-star-plumbing-co-austin",
+            "value": 4.5
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-lone-star-plumbing-co-austin",
+            "value": 240
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-lone-star-plumbing-co-austin"
+          },
+          "name": "Lone Star Plumbing Co",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/lone-star-plumbing-co",
+            "value": "https://www.lone-star-plumbing-co.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/river-city-pipeworks",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "River City Pipeworks offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.river-city-pipeworks.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-river-city-pipeworks-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-river-city-pipeworks-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-river-city-pipeworks-austin",
+            "value": 4.4
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-river-city-pipeworks-austin",
+            "value": 210
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-river-city-pipeworks-austin"
+          },
+          "name": "River City Pipeworks",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/river-city-pipeworks",
+            "value": "https://www.river-city-pipeworks.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/south-congress-plumbing",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "South Congress Plumbing offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.south-congress-plumbing.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-south-congress-plumbing-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-south-congress-plumbing-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-south-congress-plumbing-austin",
+            "value": 4.3
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-south-congress-plumbing-austin",
+            "value": 188
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-south-congress-plumbing-austin"
+          },
+          "name": "South Congress Plumbing",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/south-congress-plumbing",
+            "value": "https://www.south-congress-plumbing.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/travis-county-plumbers",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "Travis County Plumbers offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.travis-county-plumbers.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-travis-county-plumbers-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-travis-county-plumbers-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-travis-county-plumbers-austin",
+            "value": 4.2
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-travis-county-plumbers-austin",
+            "value": 160
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-travis-county-plumbers-austin"
+          },
+          "name": "Travis County Plumbers",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/travis-county-plumbers",
+            "value": "https://www.travis-county-plumbers.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/zilker-drain-and-pipe",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "Zilker Drain and Pipe offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.zilker-drain-and-pipe.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-zilker-drain-and-pipe-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-zilker-drain-and-pipe-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-zilker-drain-and-pipe-austin",
+            "value": 4.1
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-zilker-drain-and-pipe-austin",
+            "value": 132
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-zilker-drain-and-pipe-austin"
+          },
+          "name": "Zilker Drain and Pipe",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/zilker-drain-and-pipe",
+            "value": "https://www.zilker-drain-and-pipe.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/barton-springs-plumbing",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "Barton Springs Plumbing offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.barton-springs-plumbing.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-barton-springs-plumbing-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-barton-springs-plumbing-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-barton-springs-plumbing-austin",
+            "value": 4
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-barton-springs-plumbing-austin",
+            "value": 110
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-barton-springs-plumbing-austin"
+          },
+          "name": "Barton Springs Plumbing",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/barton-springs-plumbing",
+            "value": "https://www.barton-springs-plumbing.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/mueller-plumbing-services",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "Mueller Plumbing Services offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.mueller-plumbing-services.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-mueller-plumbing-services-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-mueller-plumbing-services-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-mueller-plumbing-services-austin",
+            "value": 3.9
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-mueller-plumbing-services-austin",
+            "value": 96
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-mueller-plumbing-services-austin"
+          },
+          "name": "Mueller Plumbing Services",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/mueller-plumbing-services",
+            "value": "https://www.mueller-plumbing-services.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/eastside-rapid-rooter",
+            "value": "Austin"
+          },
+          "facts": [
+            {
+              "claim": "Eastside Rapid Rooter offers same-day service in Austin.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.eastside-rapid-rooter.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-eastside-rapid-rooter-austin",
+            "value": "https://www.google.com/maps/place/Synthetic-eastside-rapid-rooter-austin"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-eastside-rapid-rooter-austin",
+            "value": 3.8
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-eastside-rapid-rooter-austin",
+            "value": 74
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-eastside-rapid-rooter-austin"
+          },
+          "name": "Eastside Rapid Rooter",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/eastside-rapid-rooter",
+            "value": "https://www.eastside-rapid-rooter.example.com"
+          }
+        }
+      ],
+      "ranking": {
+        "criterion": "google_rating",
+        "direction": "desc",
+        "evidence": [
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Acme Plumbing",
+            "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-austin",
+            "value": 4.9
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Austin Pro Plumbers",
+            "source_url": "https://www.google.com/maps/place/Synthetic-austin-pro-plumbers-austin",
+            "value": 4.8
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Capital City Plumbing",
+            "source_url": "https://www.google.com/maps/place/Synthetic-capital-city-plumbing-austin",
+            "value": 4.7
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Hill Country Rooter",
+            "source_url": "https://www.google.com/maps/place/Synthetic-hill-country-rooter-austin",
+            "value": 4.6
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Lone Star Plumbing Co",
+            "source_url": "https://www.google.com/maps/place/Synthetic-lone-star-plumbing-co-austin",
+            "value": 4.5
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "River City Pipeworks",
+            "source_url": "https://www.google.com/maps/place/Synthetic-river-city-pipeworks-austin",
+            "value": 4.4
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "South Congress Plumbing",
+            "source_url": "https://www.google.com/maps/place/Synthetic-south-congress-plumbing-austin",
+            "value": 4.3
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Travis County Plumbers",
+            "source_url": "https://www.google.com/maps/place/Synthetic-travis-county-plumbers-austin",
+            "value": 4.2
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Zilker Drain and Pipe",
+            "source_url": "https://www.google.com/maps/place/Synthetic-zilker-drain-and-pipe-austin",
+            "value": 4.1
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Barton Springs Plumbing",
+            "source_url": "https://www.google.com/maps/place/Synthetic-barton-springs-plumbing-austin",
+            "value": 4
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Mueller Plumbing Services",
+            "source_url": "https://www.google.com/maps/place/Synthetic-mueller-plumbing-services-austin",
+            "value": 3.9
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Eastside Rapid Rooter",
+            "source_url": "https://www.google.com/maps/place/Synthetic-eastside-rapid-rooter-austin",
+            "value": 3.8
+          }
+        ],
+        "label": "Google rating",
+        "order": [
+          "Acme Plumbing",
+          "Austin Pro Plumbers",
+          "Capital City Plumbing",
+          "Hill Country Rooter",
+          "Lone Star Plumbing Co",
+          "River City Pipeworks",
+          "South Congress Plumbing",
+          "Travis County Plumbers",
+          "Zilker Drain and Pipe",
+          "Barton Springs Plumbing",
+          "Mueller Plumbing Services",
+          "Eastside Rapid Rooter"
+        ]
+      },
+      "target_city": "Austin"
+    },
+    {
+      "providers": [
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/acme-plumbing",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "Acme Plumbing offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.acme-plumbing.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+            "value": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+            "value": 4.9
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+            "value": 356
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver"
+          },
+          "name": "Acme Plumbing",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/acme-plumbing",
+            "value": "https://www.acme-plumbing.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/mile-high-plumbing",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "Mile High Plumbing offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.mile-high-plumbing.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-mile-high-plumbing-denver",
+            "value": "https://www.google.com/maps/place/Synthetic-mile-high-plumbing-denver"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-mile-high-plumbing-denver",
+            "value": 4.8
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-mile-high-plumbing-denver",
+            "value": 402
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-mile-high-plumbing-denver"
+          },
+          "name": "Mile High Plumbing",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/mile-high-plumbing",
+            "value": "https://www.mile-high-plumbing.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/front-range-rooter",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "Front Range Rooter offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.front-range-rooter.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-front-range-rooter-denver",
+            "value": "https://www.google.com/maps/place/Synthetic-front-range-rooter-denver"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-front-range-rooter-denver",
+            "value": 4.7
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-front-range-rooter-denver",
+            "value": 289
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-front-range-rooter-denver"
+          },
+          "name": "Front Range Rooter",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/front-range-rooter",
+            "value": "https://www.front-range-rooter.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/rocky-mountain-pipe-co",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "Rocky Mountain Pipe Co offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.rocky-mountain-pipe-co.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-rocky-mountain-pipe-co-denver",
+            "value": "https://www.google.com/maps/place/Synthetic-rocky-mountain-pipe-co-denver"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-rocky-mountain-pipe-co-denver",
+            "value": 4.6
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-rocky-mountain-pipe-co-denver",
+            "value": 250
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-rocky-mountain-pipe-co-denver"
+          },
+          "name": "Rocky Mountain Pipe Co",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/rocky-mountain-pipe-co",
+            "value": "https://www.rocky-mountain-pipe-co.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/denver-drain-masters",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "Denver Drain Masters offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.denver-drain-masters.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-denver-drain-masters-denver",
+            "value": "https://www.google.com/maps/place/Synthetic-denver-drain-masters-denver"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-denver-drain-masters-denver",
+            "value": 4.5
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-denver-drain-masters-denver",
+            "value": 221
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-denver-drain-masters-denver"
+          },
+          "name": "Denver Drain Masters",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/denver-drain-masters",
+            "value": "https://www.denver-drain-masters.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/cherry-creek-plumbing",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "Cherry Creek Plumbing offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.cherry-creek-plumbing.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-cherry-creek-plumbing-denver",
+            "value": "https://www.google.com/maps/place/Synthetic-cherry-creek-plumbing-denver"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-cherry-creek-plumbing-denver",
+            "value": 4.4
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-cherry-creek-plumbing-denver",
+            "value": 198
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-cherry-creek-plumbing-denver"
+          },
+          "name": "Cherry Creek Plumbing",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/cherry-creek-plumbing",
+            "value": "https://www.cherry-creek-plumbing.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/lodo-pipeworks",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "LoDo Pipeworks offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.lodo-pipeworks.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-lodo-pipeworks-denver",
+            "value": "https://www.google.com/maps/place/Synthetic-lodo-pipeworks-denver"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-lodo-pipeworks-denver",
+            "value": 4.3
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-lodo-pipeworks-denver",
+            "value": 175
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-lodo-pipeworks-denver"
+          },
+          "name": "LoDo Pipeworks",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/lodo-pipeworks",
+            "value": "https://www.lodo-pipeworks.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/highland-plumbing-pros",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "Highland Plumbing Pros offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.highland-plumbing-pros.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-highland-plumbing-pros-denver",
+            "value": "https://www.google.com/maps/place/Synthetic-highland-plumbing-pros-denver"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-highland-plumbing-pros-denver",
+            "value": 4.2
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-highland-plumbing-pros-denver",
+            "value": 149
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-highland-plumbing-pros-denver"
+          },
+          "name": "Highland Plumbing Pros",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/highland-plumbing-pros",
+            "value": "https://www.highland-plumbing-pros.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/capitol-hill-rooter",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "Capitol Hill Rooter offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.capitol-hill-rooter.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-capitol-hill-rooter-denver",
+            "value": "https://www.google.com/maps/place/Synthetic-capitol-hill-rooter-denver"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-capitol-hill-rooter-denver",
+            "value": 4.1
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-capitol-hill-rooter-denver",
+            "value": 121
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-capitol-hill-rooter-denver"
+          },
+          "name": "Hill Country Rooter Pros",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/capitol-hill-rooter",
+            "value": "https://www.capitol-hill-rooter.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/wash-park-plumbing",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "Wash Park Plumbing offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.wash-park-plumbing.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-wash-park-plumbing-denver",
+            "value": "https://www.google.com/maps/place/Synthetic-wash-park-plumbing-denver"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-wash-park-plumbing-denver",
+            "value": 4
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-wash-park-plumbing-denver",
+            "value": 98
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-wash-park-plumbing-denver"
+          },
+          "name": "Wash Park Plumbing",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/wash-park-plumbing",
+            "value": "https://www.xcapital-city-plumbing.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/five-points-plumbing",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "Five Points Plumbing offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.five-points-plumbing.example.com/services"
+            }
+          ],
+          "google_business_profile": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-five-points-plumbing-denver",
+            "value": "https://www.google.com/maps/place/Synthetic-five-points-plumbing-denver"
+          },
+          "google_rating": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-five-points-plumbing-denver",
+            "value": 3.9
+          },
+          "google_review_count": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://www.google.com/maps/place/Synthetic-five-points-plumbing-denver",
+            "value": 77
+          },
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "profile",
+            "url": "https://www.google.com/maps/place/Synthetic-five-points-plumbing-denver"
+          },
+          "name": "Five Points Plumbing",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/five-points-plumbing",
+            "value": "https://www.five-points-plumbing.example.com"
+          }
+        },
+        {
+          "city": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/aurora-budget-plumbing",
+            "value": "Denver"
+          },
+          "facts": [
+            {
+              "claim": "Aurora Budget Plumbing offers same-day service in Denver.",
+              "observed_at": "2026-09-22",
+              "source_url": "https://www.aurora-budget-plumbing.example.com/services"
+            }
+          ],
+          "google_business_profile": null,
+          "google_rating": null,
+          "google_review_count": null,
+          "maps_read": {
+            "observed_at": "2026-09-22",
+            "outcome": "no_listing",
+            "url": "https://www.google.com/maps/search/?api=1&query=synthetic-aurora-budget-plumbing-denver"
+          },
+          "name": "Aurora Budget Plumbing",
+          "website": {
+            "observed_at": "2026-09-22",
+            "source_url": "https://maps.example.com/aurora-budget-plumbing",
+            "value": "https://www.aurora-budget-plumbing.example.com"
+          }
+        }
+      ],
+      "ranking": {
+        "criterion": "google_rating",
+        "direction": "desc",
+        "evidence": [
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Acme Plumbing",
+            "source_url": "https://www.google.com/maps/place/Synthetic-acme-plumbing-denver",
+            "value": 4.9
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Mile High Plumbing",
+            "source_url": "https://www.google.com/maps/place/Synthetic-mile-high-plumbing-denver",
+            "value": 4.8
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Front Range Rooter",
+            "source_url": "https://www.google.com/maps/place/Synthetic-front-range-rooter-denver",
+            "value": 4.7
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Rocky Mountain Pipe Co",
+            "source_url": "https://www.google.com/maps/place/Synthetic-rocky-mountain-pipe-co-denver",
+            "value": 4.6
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Denver Drain Masters",
+            "source_url": "https://www.google.com/maps/place/Synthetic-denver-drain-masters-denver",
+            "value": 4.5
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Cherry Creek Plumbing",
+            "source_url": "https://www.google.com/maps/place/Synthetic-cherry-creek-plumbing-denver",
+            "value": 4.4
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "LoDo Pipeworks",
+            "source_url": "https://www.google.com/maps/place/Synthetic-lodo-pipeworks-denver",
+            "value": 4.3
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Highland Plumbing Pros",
+            "source_url": "https://www.google.com/maps/place/Synthetic-highland-plumbing-pros-denver",
+            "value": 4.2
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Hill Country Rooter Pros",
+            "source_url": "https://www.google.com/maps/place/Synthetic-capitol-hill-rooter-denver",
+            "value": 4.1
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Wash Park Plumbing",
+            "source_url": "https://www.google.com/maps/place/Synthetic-wash-park-plumbing-denver",
+            "value": 4
+          },
+          {
+            "observed_at": "2026-09-22",
+            "provider": "Five Points Plumbing",
+            "source_url": "https://www.google.com/maps/place/Synthetic-five-points-plumbing-denver",
+            "value": 3.9
+          }
+        ],
+        "label": "Google rating",
+        "order": [
+          "Acme Plumbing",
+          "Mile High Plumbing",
+          "Front Range Rooter",
+          "Rocky Mountain Pipe Co",
+          "Denver Drain Masters",
+          "Cherry Creek Plumbing",
+          "LoDo Pipeworks",
+          "Highland Plumbing Pros",
+          "Hill Country Rooter Pros",
+          "Wash Park Plumbing",
+          "Five Points Plumbing",
+          "Aurora Budget Plumbing"
+        ]
+      },
+      "target_city": "Denver"
+    }
+  ],
+  "network_id": "acme-plumbing-2026-q3"
+}
