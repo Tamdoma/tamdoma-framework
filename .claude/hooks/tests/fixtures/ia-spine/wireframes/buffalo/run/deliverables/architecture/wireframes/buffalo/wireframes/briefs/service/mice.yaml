@@ -34,7 +34,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Identifying the mouse or rodent
-    resolution_brief: Most Buffalo homes deal with house mice or deer mice, and telling them from rats changes the treatment. Help the searcher identify what they have.
+    resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
     word_ceiling: 120
   - section_id: signs-of-infestation
     source:
@@ -61,7 +61,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Signs of mice in the house
-    resolution_brief: Droppings, scratching in walls at night and gnaw marks are the first signs of mice. List the signs and when to call.
+    resolution_brief: These signs mean it is time to call. List the visible signs and the point where a homeowner should stop waiting.
     word_ceiling: 90
   - section_id: pest-causes
     source:
@@ -109,7 +109,7 @@ required_sections:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Where mice live in a Buffalo house
     heading_directive: Go room by room.
-    resolution_brief: Mice move indoors in fall when Buffalo turns cold. Explain the seasonal pattern and the best time to act.
+    resolution_brief: The pest comes in because of local housing, moisture and season. Explain why Buffalo properties attract it, where it hides and when activity peaks.
     word_ceiling: 100
   - section_id: pest-risks
     source:
@@ -144,7 +144,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Why DIY mouse traps fail
-    resolution_brief: Mouse droppings and urine can spread disease, so cleanup needs care. Explain the risks and how to clean garages, sheds and cottages safely.
+    resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
     word_ceiling: 130
   - section_id: treatment-options
     source:
@@ -187,7 +187,7 @@ required_sections:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Preparing for mouse control
     heading_directive: Describe the process visit by visit.
-    resolution_brief: Removal takes a few visits to find and trap the mice, seal the house, then check, clean and confirm they are gone. Walk through each visit.
+    resolution_brief: Treatment follows a set order from inspection to follow-up. Walk through each step, including what the household does to prepare.
     word_ceiling: 80
   - section_id: treatment-safety
     source:
@@ -206,7 +206,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Safe methods for families and pets
-    resolution_brief: Methods are chosen to protect kids and pets, with limited use of rodenticides. Explain what is used and why.
+    resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
     word_ceiling: 50
   - section_id: prevention
     source:
@@ -241,7 +241,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Ongoing rodent prevention plans
-    resolution_brief: Mice squeeze through gaps the width of a pencil, so sealing entry points is what stops repeat problems. Show where to check and how sealing works.
+    resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
     word_ceiling: 50
   - section_id: service-cost
     source:
@@ -264,7 +264,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Mouse removal cost
-    resolution_brief: Cost depends on home size, activity and how much sealing is needed. Explain the price factors with typical home examples and why professional removal is worth it.
+    resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
     word_ceiling: 70
   - section_id: commercial-service
     source:
@@ -283,7 +283,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Mouse control for rentals and businesses
-    resolution_brief: Mouse control covers doubles, rentals and small businesses as well as single homes. Say how service works for these properties.
+    resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
     word_ceiling: 80
   - section_id: trust-signals
     source:
@@ -306,7 +306,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Why choose a local mouse exterminator
-    resolution_brief: A local team knows Buffalo's older homes and stands behind its work. List the reasons to trust the business, backed by facts.
+    resolution_brief: A local, licensed team stands behind the work with a guarantee. State the real credentials, local experience and what the guarantee covers.
     word_ceiling: 70
   - section_id: testimonials
     source:
@@ -321,7 +321,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Customer reviews
-    resolution_brief: Past customers describe getting mice out for good. Show real reviews from mouse jobs.
+    resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
     word_ceiling: 330
   - section_id: services-grid
     source:
@@ -343,7 +343,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Mouse control service area
-    resolution_brief: Mouse control is available across Buffalo and the surrounding suburbs. Name the areas served.
+    resolution_brief: The service covers Buffalo and the surrounding communities. Name the areas served.
     word_ceiling: 60
   - section_id: faq
     source:
@@ -366,7 +366,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Mouse control questions
-    resolution_brief: Answer the questions homeowners ask most about mice in short direct answers.
+    resolution_brief: Answer the questions people ask most about this service in short, direct answers.
     word_ceiling: 290
   - section_id: cta-banner
     source:
@@ -389,7 +389,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Calling a mouse exterminator
-    resolution_brief: If you just saw a mouse, call for an inspection before the problem grows. Explain what to do next and how to book.
+    resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
     word_ceiling: 70
 prohibited_topics: []
 prohibited_sections: []

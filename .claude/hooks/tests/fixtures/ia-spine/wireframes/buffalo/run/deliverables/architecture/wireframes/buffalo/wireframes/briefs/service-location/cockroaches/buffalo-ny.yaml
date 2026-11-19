@@ -62,7 +62,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach types and health risks
-    resolution_brief: Yes, we find and remove cockroaches from Buffalo homes and keep them from coming back. Resolve what the service covers, who it is for and why a professional treatment beats living with the problem.
+    resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
     word_ceiling: 40
   - section_id: signs-of-infestation
     source:
@@ -94,7 +94,7 @@ required_sections:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Signs of a cockroach problem
     heading_directive: Name the warning signs directly.
-    resolution_brief: If you see droppings, egg cases, a musty smell or live roaches at night, you likely have an infestation. Resolve how to recognise the signs and when they mean it is time to call.
+    resolution_brief: These signs mean it is time to call. List the visible signs and the point where a homeowner should stop waiting.
     word_ceiling: 290
   - section_id: pest-causes
     source:
@@ -121,7 +121,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#How cockroaches get in and local conditions
-    resolution_brief: Roaches usually enter through gaps around pipes, doors and utility lines, and Buffalo's cold winters push them indoors toward warmth and water. Resolve the common entry points and how local weather and housing raise the risk.
+    resolution_brief: The pest comes in because of local housing, moisture and season. Explain why Buffalo properties attract it, where it hides and when activity peaks.
     word_ceiling: 90
   - section_id: pest-risks
     source:
@@ -148,7 +148,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#DIY roach products versus professional treatment
-    resolution_brief: Store-bought powders, gels and electric devices can kill some roaches but rarely end an infestation. Resolve how each DIY option works, where it falls short and when to call a professional.
+    resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
     word_ceiling: 40
   - section_id: treatment-options
     source:
@@ -175,7 +175,7 @@ required_sections:
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--cockroach-exterminator#One-time and ongoing protection plans
-    resolution_brief: You can book a one-time treatment or a recurring plan that keeps roaches and other pests out year-round. Resolve the difference between the options and who each suits.
+    resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
     word_ceiling: 40
   - section_id: process-steps
     source:
@@ -231,7 +231,7 @@ required_sections:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Preparing your home for treatment
     heading_directive: Lay the process out as clear steps.
-    resolution_brief: Treatment starts with an inspection, then targeted treatment where roaches hide, followed by monitoring and follow-up visits until activity stops. Resolve what happens at each step and what the first visit checks.
+    resolution_brief: Treatment follows a set order from inspection to follow-up. Walk through each step, including what the household does to prepare.
     word_ceiling: 40
   - section_id: treatment-safety
     source:
@@ -254,7 +254,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Pet-friendly and family-safe treatment
-    resolution_brief: Treatment can be done safely around children and pets when products are chosen and placed with care. Resolve what precautions are taken and what the household needs to do.
+    resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
     word_ceiling: 40
   - section_id: prevention
     source:
@@ -295,7 +295,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Commercial cockroach control
-    resolution_brief: We also treat cockroaches in businesses such as restaurants, apartments and healthcare facilities. Resolve which property types are served and how commercial service differs.
+    resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
     word_ceiling: 70
   - section_id: trust-signals
     source:
@@ -338,7 +338,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Satisfaction guarantee
-    resolution_brief: 'A local team knows Buffalo housing and pest pressure and can respond fast. Resolve what sets the business apart: local office, experience, response time and what customers say.'
+    resolution_brief: A local, licensed team stands behind the work with a guarantee. State the real credentials, local experience and what the guarantee covers.
     word_ceiling: 80
   - section_id: testimonials
     source:
@@ -357,7 +357,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Customer reviews
-    resolution_brief: Customers report kitchens and homes free of roaches after treatment. Resolve proof of results through real customer feedback.
+    resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
     word_ceiling: 50
   - section_id: services-grid
     source:
@@ -388,7 +388,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Other pests treated
-    resolution_brief: Beyond cockroaches, we handle the other common pests in Buffalo homes. Resolve which other pests are treated so the searcher knows where to go next.
+    resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
     word_ceiling: 110
   - section_id: local-area
     source:
@@ -426,7 +426,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach control FAQ
-    resolution_brief: Most cockroach problems clear within a few weeks of treatment and follow-up. Resolve the common questions Buffalo residents ask before booking.
+    resolution_brief: Answer the questions people ask most about this service in short, direct answers.
     word_ceiling: 230
   - section_id: cta-banner
     source:
@@ -453,7 +453,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Contact and booking
-    resolution_brief: Call or book online to get a cockroach inspection in Buffalo, often the same day. Resolve how to reach the business, where it is and what happens after contact.
+    resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
     word_ceiling: 20
 prohibited_topics: []
 prohibited_sections: []

@@ -43,7 +43,7 @@ required_sections:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
     heading_directive: Name the ants a Buffalo homeowner is likely seeing, with carpenter ants called out.
-    resolution_brief: Most indoor ants around Buffalo are carpenter ants or pantry-raiding ants that nest outside, and the two need different treatment. Explain how to tell them apart and why carpenter ants are the bigger risk to wood.
+    resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
     word_ceiling: 60
   - section_id: signs-of-infestation
     source:
@@ -70,7 +70,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
-    resolution_brief: Call a professional when ants keep coming back, trail from a wall or floor, or you see sawdust near wood. Say which signs point to a hidden nest and why acting early costs less.
+    resolution_brief: These signs mean it is time to call. List the visible signs and the point where a homeowner should stop waiting.
     word_ceiling: 50
   - section_id: pest-causes
     source:
@@ -97,7 +97,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
-    resolution_brief: Damp wood and Buffalo's warm months drive most ant activity, so fixing moisture and timing treatment matter. Explain how moisture, older homes, basements and the season affect ant problems.
+    resolution_brief: The pest comes in because of local housing, moisture and season. Explain why Buffalo properties attract it, where it hides and when activity peaks.
     word_ceiling: 40
   - section_id: pest-risks
     source:
@@ -120,7 +120,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
-    resolution_brief: Store-bought sprays kill the ants you see but usually miss the colony, so problems return. Compare DIY methods with professional treatment and say when DIY stops working.
+    resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
     word_ceiling: 50
   - section_id: treatment-options
     source:
@@ -163,7 +163,7 @@ required_sections:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
     heading_directive: Describe the service as steps, from inspection to follow-up.
-    resolution_brief: Treatment starts with an inspection to find the nest and the species, then a targeted plan that removes the whole colony and seals entry points. Walk through each step and what every job includes.
+    resolution_brief: Treatment follows a set order from inspection to follow-up. Walk through each step, including what the household does to prepare.
     word_ceiling: 40
   - section_id: treatment-safety
     source:
@@ -186,7 +186,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
-    resolution_brief: Treatments use registered products applied with kids and pets in mind, and work is backed by a service guarantee. State the safety approach, how scheduling works and what the guarantee covers.
+    resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
     word_ceiling: 40
   - section_id: prevention
     source:
@@ -213,7 +213,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
-    resolution_brief: Keeping ants out comes down to removing food, water and entry points, plus ongoing protection where needed. Give practical prevention steps and describe ongoing protection options.
+    resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
     word_ceiling: 80
   - section_id: service-cost
     source:
@@ -243,7 +243,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
-    resolution_brief: Ant control covers apartments, rentals, landlords and food businesses as well as homes. Say how the service adapts for these properties.
+    resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
     word_ceiling: 70
   - section_id: trust-signals
     source:
@@ -270,7 +270,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
-    resolution_brief: A local team knows Buffalo's ant species and housing and treats the source without pressure. List the reasons a searcher should trust the business, backed by facts.
+    resolution_brief: A local, licensed team stands behind the work with a guarantee. State the real credentials, local experience and what the guarantee covers.
     word_ceiling: 30
   - section_id: testimonials
     source:
@@ -320,7 +320,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
-    resolution_brief: The same team handles other common household pests. Point to the other pests covered so the searcher knows where to go next.
+    resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
     word_ceiling: 110
   - section_id: local-area
     source:
@@ -339,7 +339,7 @@ required_sections:
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--ant-exterminator#Ant control service area
-    resolution_brief: Ant control is available across Buffalo and nearby communities. Name the areas served and how to confirm coverage.
+    resolution_brief: The service reaches this city and the towns and neighbourhoods around it. Name the nearby areas, landmarks and local conditions from the office geo-area records.
     word_ceiling: 100
   - section_id: faq
     source:
@@ -362,7 +362,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
-    resolution_brief: Answer the questions searchers ask most about ants in short direct answers. Cover colony removal, kitchen ants, timing and what treatment involves.
+    resolution_brief: Answer the questions people ask most about this service in short, direct answers.
     word_ceiling: 250
   - section_id: cta-banner
     source:
@@ -385,7 +385,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
-    resolution_brief: Booking starts with a call or form for a free estimate and inspection. Explain how booking works and what happens next.
+    resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
     word_ceiling: 20
 prohibited_topics: []
 prohibited_sections: []

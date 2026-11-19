@@ -4908,6 +4908,89 @@ describe('stage 6: wireframes', () => {
     expectOk(gateRun(set), 'traceability');
   });
 
+  test('[psb-c1] every page brief section takes its sidecar section brief, and a sidecar brief edit reaches every page brief of that stem', () => {
+    const split: WfSplit = { route: '/mosquitoes/buffalo-ny', suffix: 'seasonal' };
+    const geo = '/locations/buffalo-ny/amherst';
+    const set: WfSet = handSet(['ants', 'mosquitoes']);
+    expectOk(planUnits(set), 'plan-units');
+    writeCards(set);
+    pool(set);
+    writeSidecars(set, split);
+    const w = wfPaths(set.wireframes);
+    // The split sidecar resolves service-intro in its own words, so a page reading its base stem's text shows.
+    const splitStem = `${factOf(set, split.route).stem}-${split.suffix}`;
+    const splitText = 'Say what changes for this pest in the warm months first.';
+    editYaml<WfSidecar>(w.sidecar(splitStem), (sidecar) => ({ ...sidecar, sections: sidecar.sections.map((section) => (section.id === 'service-intro' ? { ...section, resolution_brief: splitText } : section)) }));
+    const baseIntro = readYaml<WfSidecar>(w.sidecar(factOf(set, split.route).stem)).sections.find((section: WfSidecarSection) => section.id === 'service-intro')!;
+    expect(baseIntro.resolution_brief, 'the base stem keeps its own service-intro text').not.toBe(splitText);
+    expectOk(assemble(set), 'assemble');
+    expect(readYaml<WfPageBrief>(w.pageBrief(splitStem, split.route)).required_sections.find((section) => section.section_id === 'service-intro')?.resolution_brief, `${split.route} takes its own sidecar`).toBe(splitText);
+    const stems: string[] = fs.readdirSync(path.join(set.wireframes, '_section-source-map')).map((file: string) => file.replace(/\.yaml$/, ''));
+    const briefedRoutes = (stem: string): string[] => readYaml<WfSidecar>(w.sidecar(stem)).routes.filter((route: string) => fs.existsSync(w.pageBrief(stem, route))).sort();
+    // A section is live on a page when a card topic of the page's read lands in it.
+    const live = (section: WfSection): boolean => section.required_topics.some((topic) => topic.source.kind === 'consensus' || topic.source.kind === 'rare');
+    const liveRoutes: string[] = [];
+    for (const stem of stems) {
+      const sidecar: WfSidecar = readYaml<WfSidecar>(w.sidecar(stem));
+      for (const route of briefedRoutes(stem)) {
+        const brief: WfPageBrief = readYaml<WfPageBrief>(w.pageBrief(stem, route));
+        for (const section of brief.required_sections) {
+          const own: WfSidecarSection | undefined = sidecar.sections.find((entry: WfSidecarSection) => entry.id === section.section_id);
+          expect(own, `${route} ${section.section_id} sidecar section`).toBeDefined();
+          expect(section.resolution_brief, `${route} ${section.section_id}`).toBe(own!.resolution_brief);
+          if (live(section)) liveRoutes.push(route);
+        }
+      }
+    }
+    for (const route of [split.route, geo, '/ants/buffalo-ny', '/ants', '/mosquitoes']) expect(liveRoutes, `${route} has a live card section`).toContain(route);
+
+    const stem: string = factOf(set, '/ants').stem;
+    const routes: string[] = briefedRoutes(stem);
+    expect(routes.filter((route: string) => liveRoutes.includes(route)).length, `${stem} has several pages with live cards`).toBeGreaterThan(1);
+    const text = 'Settle what the visitor came to check before anything else.';
+    editYaml<WfSidecar>(w.sidecar(stem), (sidecar) => ({ ...sidecar, sections: sidecar.sections.map((section) => (section.id === 'service-intro' ? { ...section, resolution_brief: text } : section)) }));
+    const rerun: Run = assemble(set);
+    expectOk(rerun, 'assemble after the sidecar edit');
+    expect(tagged(rerun.stdout, 'CHANGED')).toEqual(routes);
+    for (const route of routes) expect(readYaml<WfPageBrief>(w.pageBrief(stem, route)).required_sections.find((section) => section.section_id === 'service-intro')?.resolution_brief, route).toBe(text);
+  });
+
+  test('[psb-c2] a card sub-point equal to a page ban or a stem operator topic is not emitted from the card, and the other sub-points stay', () => {
+    const set: WfSet = handSet(['ants']);
+    expectOk(planUnits(set), 'plan-units');
+    writeCards(set);
+    const antsRead: string = READ_OF.ants!;
+    editYaml<WfCard>(cardFile(set, antsRead), (card) => ({
+      ...card,
+      topics: card.topics.map((topic) => (topic.topic === 'treatment cost' ? { ...topic, required_topics: ['inspection visit', 'follow-up visit', 'safety for pets', 'standing water'] } : topic))
+    }));
+    pool(set);
+    // The evidence ban: the ants read's counts row for 'safety for pets' says not offered.
+    editYaml<CountsFile>(path.join(set.evidence, 'counts.yaml'), (counts) => ({
+      reads: counts.reads.map((entry) => (entry.read === antsRead ? { ...entry, topics: entry.topics.map((row: TopicCounts) => (row.topic === 'safety for pets' ? { ...row, not_offered: true } : row)) } : entry))
+    }));
+    writeSidecars(set);
+    const cityStem: string = factOf(set, '/ants/buffalo-ny').stem;
+    expect(factOf(set, '/ants').stem, 'the hub sits on another stem').not.toBe(cityStem);
+    writeYaml(wfPaths(set.wireframes).overrides, { [cityStem]: { prohibited_topics: ['follow-up visit'], required_topics: { faq: ['inspection visit'] } } });
+    expectOk(assemble(set), 'assemble');
+
+    const topicsOf = (brief: WfPageBrief): { section: string; topic: string; kind: string }[] =>
+      brief.required_sections.flatMap((section: WfSection) => section.required_topics.map((topic) => ({ section: section.section_id, topic: topic.topic, kind: topic.source.kind })));
+    const city: WfPageBrief = pageBrief(set, '/ants/buffalo-ny');
+    expect(city.prohibited_topics.map((topic) => topic.topic)).toEqual(expect.arrayContaining(['follow-up visit', 'safety for pets']));
+    const cityTopics = topicsOf(city);
+    for (const banned of ['follow-up visit', 'safety for pets']) expect(cityTopics.filter((entry) => entry.topic === banned), `${banned} on the city page`).toEqual([]);
+    expect(cityTopics.filter((entry) => entry.topic === 'inspection visit'), 'the operator entry once, in faq').toEqual([{ section: 'faq', topic: 'inspection visit', kind: 'operator' }]);
+    for (const kept of ['treatment cost', 'standing water']) expect(cityTopics.filter((entry) => entry.topic === kept), `${kept} on the city page`).toEqual([{ section: 'service-intro', topic: kept, kind: 'consensus' }]);
+
+    // The hub shares the read but not the city stem's overrides: only its own evidence ban leaves its sub-points.
+    const hubTopics = topicsOf(pageBrief(set, '/ants'));
+    expect(hubTopics.filter((entry) => entry.topic === 'safety for pets'), 'safety for pets on the hub').toEqual([]);
+    for (const kept of ['treatment cost', 'inspection visit', 'follow-up visit', 'standing water']) expect(hubTopics.filter((entry) => entry.topic === kept), `${kept} on the hub`).toEqual([{ section: 'service-intro', topic: kept, kind: 'consensus' }]);
+    expectOk(gateRun(set), 'traceability');
+  });
+
   test('[wf-c12] a card with an unknown key stops assembly naming wireframing, and no product file names the old brief keys', () => {
     const set = handSet(['ants']);
     expectOk(planUnits(set), 'plan-units');
@@ -5070,6 +5153,28 @@ describe('stage 6: wireframes', () => {
 
   test('[wf-c8] the recorded national and e-commerce runs replay to stem lists and briefs the gate passes', () => {
     for (const name of ['national', 'ecommerce'] as WfCase[]) expectReplayPasses(name);
+  });
+
+  test('[psb-c3] on the recorded replays and the recorded Buffalo first round, every page brief section takes its sidecar section brief', () => {
+    const sets: { label: string; wireframes: string }[] = [
+      ...WF_CASES.map((name: WfCase) => ({ label: name, wireframes: replayOf(name).set.wireframes })),
+      { label: 'buffalo first', wireframes: recDeliverable(path.join(wfRec('buffalo'), 'first'), 'wireframes', 'buffalo') }
+    ];
+    for (const { label, wireframes } of sets) {
+      const w = wfPaths(wireframes);
+      const briefs: string = path.join(wireframes, 'wireframes', 'briefs');
+      const files: string[] = filesUnder(briefs).filter((file: string) => path.dirname(file) !== briefs);
+      expect(files.length, `${label} page briefs`).toBeGreaterThan(0);
+      const differs: string[] = files.flatMap((file: string) => {
+        const brief: WfPageBrief = readYaml<WfPageBrief>(file);
+        const sidecar: WfSidecar = readYaml<WfSidecar>(w.sidecar(brief.stem));
+        return brief.required_sections
+          .filter((section: WfSection) => section.source.kind !== 'operator')
+          .filter((section: WfSection) => section.resolution_brief !== sidecar.sections.find((entry: WfSidecarSection) => entry.id === section.section_id)?.resolution_brief)
+          .map((section: WfSection) => `${brief.route} ${section.section_id}`);
+      });
+      expect(differs, `${label}: page brief sections whose brief is not the sidecar's`).toEqual([]);
+    }
   });
 
   test('[wf-c10] stages.json lists stage 6 wireframes as real and every case is recorded', () => {

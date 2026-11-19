@@ -38,7 +38,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug facts
-    resolution_brief: Bed bugs travel on luggage, clothing and used furniture and hide in seams and frames, which makes them hard to remove alone. Give the key facts a homeowner needs.
+    resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
     word_ceiling: 80
   - section_id: signs-of-infestation
     source:
@@ -65,7 +65,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of a bed bug infestation
-    resolution_brief: Bites in lines, small blood spots and dark specks on mattress seams are the main signs of bed bugs. List the signs and say what to do right away if you suspect them.
+    resolution_brief: These signs mean it is time to call. List the visible signs and the point where a homeowner should stop waiting.
     word_ceiling: 40
   - section_id: pest-causes
     source:
@@ -107,7 +107,7 @@ required_sections:
           kind: consensus
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
     heading_directive: Compare the treatment types side by side.
-    resolution_brief: Heat, pesticide and low-chemical treatments all work, and the right one depends on the home and the infestation. Explain each option and why heat reaches every life stage.
+    resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
     word_ceiling: 20
   - section_id: process-steps
     source:
@@ -135,7 +135,7 @@ required_sections:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment process
     heading_directive: Lay the process out as numbered steps.
-    resolution_brief: Treatment starts with an inspection, followed by targeted treatment and a follow-up to confirm the bugs are gone. Walk through each step and what every job includes.
+    resolution_brief: Treatment follows a set order from inspection to follow-up. Walk through each step, including what the household does to prepare.
     word_ceiling: 90
   - section_id: treatment-safety
     source:
@@ -154,7 +154,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Safety for kids and pets
-    resolution_brief: Treatments are chosen and applied to be safe for children and pets. Explain the safety approach and any steps the family should take.
+    resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
     word_ceiling: 20
   - section_id: prevention
     source:
@@ -177,7 +177,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Preventing bed bugs
-    resolution_brief: Inspecting luggage and used furniture and reducing clutter keep bed bugs from coming back. Give practical prevention steps.
+    resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
     word_ceiling: 30
   - section_id: service-cost
     source:
@@ -207,7 +207,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment for apartments, hotels and businesses
-    resolution_brief: Bed bug service covers apartments, rentals, hotels, dorms and food businesses as well as houses. Say how service works for each property type.
+    resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
     word_ceiling: 40
   - section_id: trust-signals
     source:
@@ -234,7 +234,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Why choose a local bed bug specialist
-    resolution_brief: A licensed local specialist with experience and discreet service gets bed bugs out the first time. List the reasons to trust the business, backed by facts.
+    resolution_brief: A local, licensed team stands behind the work with a guarantee. State the real credentials, local experience and what the guarantee covers.
     word_ceiling: 60
   - section_id: testimonials
     source:
@@ -273,7 +273,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
-    resolution_brief: Customers who had bed bugs describe the results in their own words. Show real reviews from past bed bug jobs.
+    resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
     word_ceiling: 390
   - section_id: services-grid
     source:
@@ -299,7 +299,7 @@ required_sections:
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug service area
-    resolution_brief: Bed bug treatment is available across Buffalo and the surrounding area. Name the areas served and the local address.
+    resolution_brief: The service reaches this city and the towns and neighbourhoods around it. Name the nearby areas, landmarks and local conditions from the office geo-area records.
     word_ceiling: 70
   - section_id: faq
     source:
@@ -322,7 +322,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug questions
-    resolution_brief: Answer the questions searchers ask most about bed bug treatment in short direct answers.
+    resolution_brief: Answer the questions people ask most about this service in short, direct answers.
     word_ceiling: 140
   - section_id: cta-banner
     source:
@@ -353,7 +353,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Free bed bug quote
-    resolution_brief: Fast scheduling matters because infestations grow quickly. Say how quickly the team responds and how to reach them for urgent problems.
+    resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
     word_ceiling: 40
 prohibited_topics: []
 prohibited_sections: []

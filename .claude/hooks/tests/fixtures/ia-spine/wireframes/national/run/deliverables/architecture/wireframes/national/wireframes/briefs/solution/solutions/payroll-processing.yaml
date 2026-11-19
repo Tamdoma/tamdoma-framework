@@ -31,7 +31,7 @@ required_sections:
         source:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Payroll service overview
-    resolution_brief: We run payroll for small businesses so owners pay their people on time without doing the math or the filings. Resolve who the service is for, what it takes off the owner's plate and why it is reliable.
+    resolution_brief: This service runs payroll end to end so the owner pays people accurately and on time. State who it is for, what the owner stops doing and why it is reliable.
     word_ceiling: 40
   - section_id: feature-grid
     source:
@@ -143,7 +143,7 @@ required_sections:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Payroll reports and dashboard
     heading_directive: Lead with how little time a payroll run takes.
-    resolution_brief: Payroll runs in a few clicks once it is set up, and repeat runs happen automatically. Resolve how long a run takes, what is automated and whether it works from a phone.
+    resolution_brief: Each payroll run takes minutes, taxes are calculated, paid and filed, and every plan covers the core features. Detail what the service does on every run and what support stands behind it.
     word_ceiling: 40
   - section_id: integration-grid
     source:
@@ -186,7 +186,7 @@ required_sections:
         source:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#HR, time tracking and benefits add-ons
-    resolution_brief: Payroll connects to the accounting and time tools you already use, and your accountant can get access. Resolve which tools connect and how data syncs.
+    resolution_brief: Payroll syncs with accounting and time tools, and HR and benefits add-ons plug in. Show which tools connect, how data flows and which add-ons exist.
     word_ceiling: 30
   - section_id: process-steps
     source:
@@ -214,7 +214,7 @@ required_sections:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Getting started and switching
     heading_directive: Show setup as a short sequence of steps.
-    resolution_brief: Setup takes a few steps and can be done in a day, including moving over from another provider. Resolve the setup steps, what information is needed and how switching mid-year works.
+    resolution_brief: Setup is a short ordered sequence, and switching mid-year is handled for the owner. Show the steps, the information needed and the time to first payroll.
     word_ceiling: 30
   - section_id: pricing-tiers
     source:
@@ -270,7 +270,7 @@ required_sections:
           kind: rare
           ref: united-states--payroll-services-for-small-business#Solo and micro businesses
     heading_directive: State the price plainly and say there are no hidden fees.
-    resolution_brief: Payroll costs a base monthly fee plus a per-person fee, with no hidden charges. Resolve the price structure, what drives cost, contract terms and any trial or offer.
+    resolution_brief: The price is a monthly base fee plus a per-person fee with no hidden charges. Show the plan structure, what drives cost, how plans grow with the team and what a one-person business pays.
     word_ceiling: 50
   - section_id: case-study-cards
     source:
@@ -289,7 +289,7 @@ required_sections:
         source:
           kind: rare
           ref: united-states--payroll-services-for-small-business#Customer results and recognition
-    resolution_brief: Small business owners say payroll became simpler and faster after switching. Resolve proof through customer stories, ratings and awards.
+    resolution_brief: Owners who switched say payroll became simpler and faster. Prove it with customer stories, ratings and recognition.
     word_ceiling: 50
   - section_id: faq
     source:
@@ -337,7 +337,7 @@ required_sections:
           kind: client_fact
           ref: facts/trust.yaml#disclosures
     heading_directive: Phrase as the owner's own questions.
-    resolution_brief: You can do payroll yourself, but a service saves time and cuts tax penalty risk, even with one employee. Resolve DIY versus a service, the steps of doing payroll and whether it saves money.
+    resolution_brief: A service saves time and cuts tax penalty risk compared with doing payroll alone, even for one employee. Answer the owner's questions on doing it yourself, choosing a service and cost, and carry the required disclosure.
     word_ceiling: 60
   - section_id: demo-cta
     source:

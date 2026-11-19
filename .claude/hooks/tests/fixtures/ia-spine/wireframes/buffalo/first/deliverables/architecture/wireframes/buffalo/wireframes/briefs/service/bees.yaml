@@ -43,7 +43,7 @@ required_sections:
           kind: rare
           ref: buffalo-new-york-united-states--bee-removal-near-me#Bees and stinging insects removed
     heading_directive: Name each insect type the service handles.
-    resolution_brief: The service handles honeybees, carpenter bees, wasps, hornets and yellow jackets, and each needs a different approach. Help the searcher identify what they have.
+    resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
     word_ceiling: 170
   - section_id: signs-of-infestation
     source:
@@ -66,7 +66,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bee-removal-near-me#When to call for bee removal
-    resolution_brief: Call a professional when a nest is near doors, play areas or inside a wall, or when anyone in the home is allergic. Explain the risks and what to do until help arrives.
+    resolution_brief: These signs mean it is time to call. List the visible signs and the point where a homeowner should stop waiting.
     word_ceiling: 200
   - section_id: pest-causes
     source:
@@ -85,7 +85,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bee-removal-near-me#Seasonal and local stinging insect patterns
-    resolution_brief: Stinging insects return each spring and Buffalo's older wood-frame homes give them places to nest. Explain the seasonal pattern and why local homes are vulnerable.
+    resolution_brief: The pest comes in because of local housing, moisture and season. Explain why Buffalo properties attract it, where it hides and when activity peaks.
     word_ceiling: 240
   - section_id: pest-risks
     source:
@@ -108,7 +108,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bee-removal-near-me#Benefits of professional bee control
-    resolution_brief: Professionals remove nests safely and completely, which DIY attempts often do not. List the benefits over handling it yourself.
+    resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
     word_ceiling: 300
   - section_id: treatment-options
     source:
@@ -127,7 +127,7 @@ required_sections:
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--bee-removal-near-me#Honeybee colony removal
-    resolution_brief: Honeybee colonies can be removed from buildings rather than simply killed. Explain how honeybee removal differs from wasp treatment.
+    resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
     word_ceiling: 40
   - section_id: process-steps
     source:
@@ -150,7 +150,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bee-removal-near-me#Nest and hive removal method
-    resolution_brief: Removal targets the nest or hive itself so the insects do not return. Describe the steps from identification to nest removal and follow-up.
+    resolution_brief: Treatment follows a set order from inspection to follow-up. Walk through each step, including what the household does to prepare.
     word_ceiling: 140
   - section_id: treatment-safety
     source:
@@ -183,7 +183,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
-    resolution_brief: Cost depends on the insect, nest size and location. Explain what drives the price and what is included.
+    resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
     word_ceiling: 20
   - section_id: commercial-service
     source:
@@ -202,7 +202,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bee-removal-near-me#Commercial stinging insect control
-    resolution_brief: Stinging insect control is available for businesses and managed properties as well as homes. Say how service works for these properties.
+    resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
     word_ceiling: 80
   - section_id: trust-signals
     source:
@@ -221,7 +221,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bee-removal-near-me#Why choose a local bee removal team
-    resolution_brief: A local team responds quickly and knows the area's stinging insects. List the reasons to trust the business, backed by facts.
+    resolution_brief: A local, licensed team stands behind the work with a guarantee. State the real credentials, local experience and what the guarantee covers.
     word_ceiling: 40
   - section_id: testimonials
     source:
@@ -260,7 +260,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bee-removal-near-me#Customer reviews
-    resolution_brief: Past customers describe how bee problems were solved. Show real reviews from bee and wasp jobs.
+    resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
     word_ceiling: 30
   - section_id: services-grid
     source:
@@ -297,7 +297,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal questions
-    resolution_brief: Answer the questions searchers ask most about bee and wasp removal in short direct answers.
+    resolution_brief: Answer the questions people ask most about this service in short, direct answers.
     word_ceiling: 390
   - section_id: cta-banner
     source:
@@ -316,7 +316,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bee-removal-near-me#Request bee removal
-    resolution_brief: Getting help starts with a call or free quote request. Explain how to book and how fast service can start.
+    resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
     word_ceiling: 50
 prohibited_topics: []
 prohibited_sections: []

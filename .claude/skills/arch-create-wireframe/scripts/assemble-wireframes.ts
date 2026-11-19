@@ -141,7 +141,7 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
         .flatMap((topic: string): Required[] => {
           if (view.disclosures.has(topic)) return [{ topic, source: { kind: 'client_fact', ref: DISCLOSURE_REF } }];
           const source: Source = view.locks.has(topic) ? { kind: 'lock', ref: topic } : { kind: tier, ref: `${view.read}#${topic}` };
-          return [topic, ...(view.card.get(topic)?.required_topics ?? [])].map((text: string) => ({ topic: text, source }));
+          return [topic, ...(view.card.get(topic)?.required_topics ?? []).filter((text: string) => !view.banned.has(text) && !operatorRequired.has(text))].map((text: string) => ({ topic: text, source }));
         });
       const directive = liveCards.find((topic: CardTopic) => topic.heading_directive !== undefined)?.heading_directive;
       return {
@@ -149,7 +149,7 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
         source: { kind: section.source_tier, ref: section.source_name },
         required_topics: [...required, ...operatorTopics(section.id)],
         ...(directive === undefined ? {} : { heading_directive: directive }),
-        resolution_brief: liveCards[0]?.resolution_brief ?? section.resolution_brief,
+        resolution_brief: section.resolution_brief,
         word_ceiling: wordCeiling(liveCards.flatMap((topic: CardTopic) => topic.heading_ids))
       };
     };
