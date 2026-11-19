@@ -256,7 +256,7 @@ export function generateTraceSeeds(nowIso: string): TraceSeeds {
   files[WS_REL + '/deliverables/architecture/local-business-ia/ia.md'] = iaText;
   files[WS_REL + '/deliverables/architecture/local-business-ia/page-plan.yaml'] = toYaml(stampPlan(iaText, {
     routes: unitIds.map((unitId: string) => ({ route: '/services/' + unitId })),
-  }));
+  }, []));
 
   files[WS_REL + '/deliverables/testing/meta-mapping.md'] = [
     '# Meta Mapping - ' + BUSINESS,
