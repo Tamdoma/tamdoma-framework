@@ -90,9 +90,10 @@ import type { ParsedHandoff } from '../types';
 // the hooks tsconfig's checked set; a static import would pull that module's
 // pending type errors into this program. Same precedent as
 // validate-handoff-schema.ts and context-delivery.ts.
-const { evaluateAttempt, isUnitDispatch } = require('../../skills/_shared/scripts/unit-outcomes') as {
+const { evaluateAttempt, isUnitDispatch, supersedeReviewedArtifacts } = require('../../skills/_shared/scripts/unit-outcomes') as {
   evaluateAttempt: (handoffPath: string, logPath: string | null) => unknown[];
   isUnitDispatch: (handoff: Record<string, unknown> | null | undefined) => boolean;
+  supersedeReviewedArtifacts: (manifestDir: string, preReview: ReadonlyMap<string, string>, review: { attempt_id: string; log_path: string }) => string[];
 };
 
 // Untyped require: active-set sits under skills/_shared/scripts, outside the
@@ -418,7 +419,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
 
   const haltMissingInputs = recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName);
 
-  const result: CompletionResult = deliveryEvidence !== null ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, logPath)
+  const verdict: CompletionResult = deliveryEvidence !== null ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, logPath)
     : ctx.skillFailure !== undefined ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, logPath)
     : logFailure !== null && !(logFailure.code === 'LOG_RESIDUE' && (residueExcused || haltOutranksResidue)) ? blockedResult(skillName, logFailure.code, logPath, logFailure.field, logFailure.detail, logPath)
     : signal !== null && signal.kind === 'halt'
@@ -437,7 +438,42 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     : completion.disposition === 'blocked'
       ? blockedResult(skillName, 'PROGRESSION_BLOCKED', null, completion.blockedReason?.startsWith('handoff-blueprint-mismatch') ? 'handoff.blueprint' : null, completion.blockedReason ?? 'progression blocked', logPath)
     : { outcome: 'passed', skill: skillName, log: logPath };
+  const result: CompletionResult = verdict.outcome === 'passed' && skillName === 'write-review-copy' && handoff
+    ? supersedeReviewedPages(dispatch, skillName, handoff, verdict.log)
+    : verdict;
   return finalizeDispatchRecord(dispatch, skillName, result, doneUnits);
+}
+
+interface ReviewBeforeRecord {
+  lane: string;
+  pages: Record<string, { kind: string; sha256?: unknown }>;
+}
+
+// A passing website review keeps the writer records of the pages it edited
+// current: each page's pre-review sha256 from the review's before file lets
+// the unit-outcome store supersede records whose revision the review moved.
+// Any error blocks the pass instead of hiding behind it.
+function supersedeReviewedPages(dispatch: SkillDispatch | null, skillName: string, handoff: ParsedHandoff, logPath: string): CompletionResult {
+  const passed: CompletionResult = { outcome: 'passed', skill: skillName, log: logPath };
+  const resolvedLog: string = resolveRepoPathField(logPath);
+  const beforePath: string = resolvedLog.slice(0, resolvedLog.length - path.extname(resolvedLog).length) + '.before.json';
+  try {
+    const before: ReviewBeforeRecord = JSON.parse(fs.readFileSync(beforePath, 'utf8')) as ReviewBeforeRecord;
+    if (before.lane !== 'website') return passed;
+    const deliverableDir: string | undefined = handoff.outputs.deliverable_dir;
+    if (deliverableDir === undefined) throw new Error('website review handoff ' + handoff.id + ' names no outputs.deliverable_dir');
+    const pagesDir: string = resolveRepoPathField(deliverableDir);
+    const preReview: Map<string, string> = new Map(
+      Object.entries(before.pages).flatMap(([page, entry]): [string, string][] =>
+        entry.kind === 'website' && typeof entry.sha256 === 'string' ? [[path.join(pagesDir, page), entry.sha256]] : []),
+    );
+    supersedeReviewedArtifacts(pagesDir, preReview, { attempt_id: String(handoff.id), log_path: logPath });
+    return passed;
+  } catch (error) {
+    const detail: string = 'review supersede error: ' + (error instanceof Error ? error.message : String(error));
+    recordDispatchSkillFailure(dispatch, detail, true);
+    return blockedResult(skillName, 'SKILL_FAILURE', beforePath, null, detail, logPath);
+  }
 }
 
 interface VerifiedCompletion {
