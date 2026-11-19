@@ -3,7 +3,7 @@ name: prep/page-planner
 parent_skill: design-create-compositions
 version: "1.0.0"
 description: |
-  Classify all pages from the IA by pageType and plan the composition strategy. Determines
+  Classify all pages from the page plan by page_type and plan the composition strategy. Determines
   which pages get bespoke compositions, which share template compositions, and which use
   simple prose wrappers.
 inputs:
@@ -45,6 +45,9 @@ inputs:
         - key: wireframes_path
           type: path
           description: "Wireframe set root; each unit's stem list is named per route by read-wireframes.ts"
+        - key: page_plan_path
+          type: path
+          description: "Stamped page plan (page-plan.yaml); its entries carry name, route, type, page_type and keyword per page"
 outputs:
   - key: plan
     type: object
@@ -58,7 +61,7 @@ outputs:
 
 ## Purpose
 
-Classify all pages from the IA by their pageType and plan the composition strategy. Determines which pages get bespoke compositions, which share template compositions, and which use simple prose wrappers.
+Classify all pages from the page plan by their page_type and plan the composition strategy. Determines which pages get bespoke compositions, which share template compositions, and which use simple prose wrappers.
 
 ## When to Use
 
@@ -75,16 +78,17 @@ Invoke during Step 3 of design-create-compositions (Round 1, sequential).
 | `ia_path` | path | Yes on the website blueprints | Path to IA deliverable |
 | `content_path` | path | Yes on the website blueprints | Path to content deliverables |
 | `wireframes_path` | path | Yes on the website blueprints | Wireframe set root `W`; each unit's stem list is named per route by the shared reader |
+| `page_plan_path` | path | Yes on the website blueprints | Stamped page plan (`page-plan.yaml`); its entries carry `name`, `route`, `type`, `page_type` and `keyword` per page |
 
 ## Process
 
-### Step 1: Parse IA Page List
+### Step 1: Read the Page List
 
-Read the IA deliverable and extract the complete page list with:
-- Page name and URL
-- TYPE column (template type)
-- pageType column (CUSTOM, SECONDARY, or named template type)
-- Target keyword
+**Website path:** read the complete page list from the entries of `page_plan_path`, never from the IA tree columns. Each entry gives:
+- `name` and `route`
+- `type` (template type)
+- `page_type` (CUSTOM, SECONDARY, or named template type)
+- `keyword` (`-` for none)
 
 **Landing path (`blueprint: advertising-landing-page`):** there is no IA and no writer manifest. Read the census once with the shared reader and never re-derive its rules:
 
@@ -98,9 +102,9 @@ Section identity for `content_source` and `binding.sources` on this path is the 
 
 ### Step 2: Classify by Composition Strategy
 
-Group pages into three buckets:
+Group pages into three buckets by `page_type`:
 
-| pageType | Strategy | Output |
+| `page_type` | Strategy | Output |
 |----------|----------|--------|
 | `CUSTOM` | Bespoke composition — unique section order per page | `custom/[slug].json` |
 | Named template (SERVICE, LOCATION, PRODUCT, etc.) | Template composition — shared chrome + content area | `templates/[type].json` |

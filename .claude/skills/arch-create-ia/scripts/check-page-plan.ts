@@ -5,10 +5,9 @@
 //   --competition <reads run dir> --marks <competitors.yaml> --business <dir>
 // Exit 0 with no output when the plan holds. Exit 1 with one stderr line `<CODE> <detail>` per problem
 // (PAGE_PLAN_INVALID, ROUTE_UNPLANNED, PLAN_ROUTE_UNKNOWN, PLACEHOLDER_ROUTE, PAGE_KEY_UNKNOWN, PAGE_UNCOVERED, PAGE_TWICE,
-// SERVICES_MISMATCH, READS_MISMATCH, ROLE_MISSING, ROLE_TYPE_MISMATCH, PARENT_INVALID, LOCK_MISMATCH, OFFICE_TYPE_MISMATCH,
-// MERGE_MISSING, MERGE_REFUSED, GEO_MISMATCH, GEO_ROUTE, HUB_WITHOUT_ARTICLE, FRONTMATTER_MISMATCH,
-// UNMAPPED_IA_PAGE), or
-// `check-page-plan: <CODE>: <detail>` when an input does not parse (PAGE_PLAN_INVALID, MARKS_INVALID, ...). Exit 2 on bad usage.
+// SERVICES_MISMATCH, READS_MISMATCH, ROLE_MISSING, ROLE_TYPE_MISMATCH, IDENTITY_MISMATCH, PARENT_INVALID, LOCK_MISMATCH, OFFICE_TYPE_MISMATCH,
+// MERGE_MISSING, MERGE_REFUSED, GEO_MISMATCH, GEO_ROUTE, HUB_WITHOUT_ARTICLE, FRONTMATTER_MISMATCH, UNMAPPED_IA_PAGE), or
+// `check-page-plan: <CODE>: <detail>` when an input does not parse (PAGE_PLAN_INVALID, IA_TREE_INVALID, MARKS_INVALID, ...). Exit 2 on bad usage.
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { checkPagePlan, runIaCli } from './ia-plan';
 

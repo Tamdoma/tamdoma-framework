@@ -2,12 +2,13 @@
 //
 // Usage: bun check-keyword-duplicates.ts <ia_path>
 // Exit 0 with no output when every keyword part belongs to one route. Exit 1 with one
-// stderr line per shared phrase: `KEYWORD_DUPLICATE "<phrase>" | <route> | <route>...`.
+// stderr line per shared phrase: `KEYWORD_DUPLICATE "<phrase>" | <route> | <route>...`, or
+// `check-keyword-duplicates: IA_TREE_INVALID: <detail>` when the ## Page Hierarchy tree does not parse.
 // Exit 2 with usage.
 import { readFileSync } from 'fs';
 import { decodeHtml } from '../../../../shared/html-entities';
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
-import { parseIaRows, type IaRow } from '../../write-content/scripts/map-unit-types';
+import { IaTreeError, parseIaRows, type IaRow } from './ia-tree';
 
 export type KeywordDuplicate = { phrase: string; routes: string[] };
 
@@ -42,7 +43,16 @@ if (import.meta.main) {
     console.error(`check-keyword-duplicates: ${USAGE}`);
     process.exit(2);
   }
-  const duplicates: KeywordDuplicate[] = findKeywordDuplicates(parseIaRows(readFileSync(resolveRepoPathField(iaArg), 'utf8')));
+  const rows: IaRow[] = ((): IaRow[] => {
+    try {
+      return parseIaRows(readFileSync(resolveRepoPathField(iaArg), 'utf8'));
+    } catch (error) {
+      if (!(error instanceof IaTreeError)) throw error;
+      console.error(`check-keyword-duplicates: ${error.message}`);
+      return process.exit(1);
+    }
+  })();
+  const duplicates: KeywordDuplicate[] = findKeywordDuplicates(rows);
   for (const duplicate of duplicates) {
     console.error(`KEYWORD_DUPLICATE "${duplicate.phrase}" | ${duplicate.routes.join(' | ')}`);
   }

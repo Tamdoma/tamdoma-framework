@@ -55,7 +55,7 @@ inputs:
       description: "Path to content deliverable directory (manifest.yaml + page files)"
     - key: ia_path
       type: path
-      description: "Path to IA deliverable (page list, pageType classifications)"
+      description: "Path to the IA deliverable for navigation and validation"
     - key: design_system_path
       type: path
       description: "Path to design system with tokens.yaml"
@@ -82,6 +82,9 @@ inputs:
         - key: wireframes_path
           type: path
           description: "Wireframe set root; the page planner names each unit's stem list through read-wireframes.ts."
+        - key: page_plan_path
+          type: path
+          description: "Stamped page plan (page-plan.yaml); its entries carry each page's type and page_type."
 
 produces:
   - key: composition_maps_path
@@ -122,7 +125,7 @@ routes:
 | `build/page-composition` | Build a bespoke composition JSON for a CUSTOM page by reading its written content and mapping content secti... | Invoke during Step 4 of design-create-compositions (Round 2, parallel). One agent processes a batch of CUST... | yes |
 | `build/template-composition` | Build template composition JSON for named template types (SERVICE, LOCATION, PRODUCT, etc.). Defines shared... | Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside page-composition). | yes |
 | `finalize/composition-validator` | Validate all composition files for correctness, completeness, and safety. Ensures every composition referen... | Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs after all build subroutines... | yes |
-| `prep/page-planner` | Classify all pages from the IA by their pageType and plan the composition strategy. Determines which pages... | Invoke during Step 3 of design-create-compositions (Round 1, sequential). | yes |
+| `prep/page-planner` | Classify pages from the stamped page plan by page_type and plan the composition strategy. | Invoke during Step 3 of design-create-compositions (Round 1, sequential). | yes |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing composition-map edits. | A bounded composition JSON or composition notes change is requested. | yes |
 | `targeted/missing-slots` | Repair a composition map that a gate flagged for missing slots; changes only the flagged parts. | A repair unit carries `repair.kind: missing_slots`. | yes |
 | `targeted/rendered-review` | Repair a composition map that the rendered review flagged for a missing or flattened section action; changes only the flagged parts. | A repair unit carries `repair.kind: rendered_review`. | yes |
@@ -157,12 +160,13 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 **Required:**
 - `component_library_path`: Path to component library (`_component-library.html` + `_component-map.json`)
 - `content_path`: Path to content deliverables (manifest.yaml + page files)
-- `ia_path`: Path to IA deliverable (page list with pageType classifications)
+- `ia_path`: Path to the IA deliverable for navigation and validation
 - `design_system_path`: Path to design system tokens
 - `output_path`: Where to write composition deliverables
 
 **Required on the website blueprints:**
 - `wireframes_path`: Wireframe set root; the page planner names each unit's stem list through `read-wireframes.ts`
+- `page_plan_path`: Stamped page plan with the page list and each page's `type` and `page_type`
 
 **Optional (null if not provided):**
 - `media_path`: Path to user-provided photos directory
@@ -201,6 +205,7 @@ Verify ALL required inputs:
 - [ ] Component library: `_component-library.html` and `_component-map.json` exist
 - [ ] Content deliverables: `manifest.yaml` exists at `content_path`
 - [ ] IA deliverable exists at `ia_path`
+- [ ] When planning website pages, the stamped plan exists at `page_plan_path`
 - [ ] Design system tokens exist at `design_system_path`
 
 If ANY required input is MISSING: `HALT: MISSING_INPUT: [list]`
@@ -208,17 +213,16 @@ If ANY required input is MISSING: `HALT: MISSING_INPUT: [list]`
 ### Step 2: Load Context
 
 1. Read `_component-map.json` to get available components with their properties
-2. Read IA deliverable to get page list with pageType classifications
-3. Read content manifest to get page file paths
-4. Read design system tokens for background/color decisions
-5. **Extract navigation hierarchy from IA** — check for `navigation.md` companion file alongside `ia_path`. If present, parse the navigation specification:
+2. Read content manifest to get page file paths
+3. Read design system tokens for background/color decisions
+4. **Extract navigation hierarchy from IA** — check for `navigation.md` companion file alongside `ia_path`. If present, parse the navigation specification:
    - Desktop items: top-level links, dropdown groups, mega-menu categories, non-clickable headers, CTA buttons
    - Mobile treatment: accordion groupings, drawer structure
    - Footer columns: organized link groups
 
 ### Step 3: Page Planning (prep/page-planner)
 
-Classify all pages by their pageType and plan composition strategy:
+Read the website page list from `page_plan_path` and classify it by `page_type`:
 - **CUSTOM pages** → each gets a bespoke composition JSON
 - **Named template types** (SERVICE, LOCATION, PRODUCT, etc.) → share a template composition
 - **SECONDARY pages** → simple prose wrapper (no composition needed, just a note)

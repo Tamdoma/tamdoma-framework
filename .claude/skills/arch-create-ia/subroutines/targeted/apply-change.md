@@ -39,7 +39,7 @@ The operator picks a suggestion at the information-architecture checkpoint. The 
 3. This route then:
    - marks every result of the new read in `competitors.yaml` per `detection/competitors`,
    - removes every mark of the superseded read (its read file stays in `reads/` as history),
-   - reruns `plan-pages.ts` and `check-page-plan.ts` (SKILL.md Page Plan Check),
+   - reruns `plan-pages.ts` (the selection command in the SKILL.md Page Plan Check),
    - edits only that service's routes, rows and Handoff Notes lines. Every other route stays.
 
 ## First Article
@@ -48,4 +48,4 @@ The first RESOURCE article of a site adds, in one change: the `/resources` or `/
 
 ## Checks
 
-After editing, run the Keyword Duplicate Check and the Page Plan Check from SKILL.md on the edited files. Fix and rerun until both exit 0, before returning.
+After editing, follow SKILL.md in order. Run the Keyword Duplicate Check, then the Page Identity Stamp, then the Page Plan Check. After any tree or plan edit, repeat that sequence before returning.

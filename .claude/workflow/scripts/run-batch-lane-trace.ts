@@ -28,6 +28,8 @@ import {
 } from './lib/session-trace';
 import type { BatchLaneTraceExtension } from './check-batch-lane-trace';
 import { mapFindings } from '../../skills/_shared/scripts/gate-repairs';
+import { stampPlan } from '../../skills/arch-create-ia/scripts/stamp-page-plan';
+import { toYaml } from '../../skills/arch-research-keywords/scripts/keyword-research';
 import type { WritingPageFinding } from '../../skills/test-verify/scripts/check-writing-pages';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -99,9 +101,10 @@ function pageTitle(unitId: string): string {
   return meta.serviceLabel + ' in ' + meta.locationLabel + ' | ' + BUSINESS;
 }
 
-function iaRow(unitId: string): string {
-  const sections = 'hero, service-intro, process-steps, benefits, deliverables, cta';
-  return '| ' + unitId + ' | /services/' + unitId + ' | service-page | SERVICE | ' + pageTitle(unitId) + ' | ' + sections + ' | services, locations, contact |';
+function serviceTreeRow(unitId: string, last: boolean): string {
+  const meta = unitMeta(unitId);
+  const keyword = meta.serviceLabel.toLowerCase() + ' ' + meta.locationLabel.toLowerCase();
+  return (last ? '│   └── ' : '│   ├── ') + '🔧 ' + meta.serviceLabel + ' | /services/' + unitId + ' | SERVICE | SERVICE | "' + keyword + '"';
 }
 
 function metaRow(unitId: string): string {
@@ -215,7 +218,14 @@ export function generateTraceSeeds(nowIso: string): TraceSeeds {
   files['.spec/shared/business/business/word-counts.yaml'] = 'defaults:\n  service-page: 420\n';
   files['.spec/shared/business/business/entity-vectors.yaml'] = 'entities:\n  - ' + BUSINESS + '\n';
 
-  files[WS_REL + '/deliverables/architecture/local-business-ia/ia.md'] = [
+  const treeRows: string[] = [
+    '🏠 Home | / | HOME | CUSTOM | "facility services"',
+    '├── 📂 Services | /services | CUSTOM | CUSTOM | -',
+    ...unitIds.map((unitId: string, index: number): string => serviceTreeRow(unitId, index === unitIds.length - 1)),
+    '├── 📂 Locations | /locations | CUSTOM | CUSTOM | -',
+    '└── 📄 Contact | /contact | SECONDARY | SECONDARY | -',
+  ];
+  const iaText: string = [
     '---',
     'skill: arch-create-ia',
     'project: ' + PROJECT,
@@ -236,16 +246,17 @@ export function generateTraceSeeds(nowIso: string): TraceSeeds {
     '| locations | Locations |',
     '| contact | Contact |',
     '',
-    '## Page Inventory',
+    '## Page Hierarchy',
     '',
-    '| Slug | Route | Unit Type | Template | Title | Sections | Internal Links |',
-    '|------|-------|-----------|----------|-------|----------|----------------|',
-    '| services | /services | section-index | SECTION | Services | hero, service-list, cta | all service pages |',
-    '| locations | /locations | section-index | SECTION | Locations | hero, location-list, cta | all pages |',
-    '| contact | /contact | core-page | CONTACT | Contact | hero, form, hours | - |',
-    ...unitIds.map(iaRow),
+    '```',
+    ...treeRows,
+    '```',
     '',
   ].join('\n');
+  files[WS_REL + '/deliverables/architecture/local-business-ia/ia.md'] = iaText;
+  files[WS_REL + '/deliverables/architecture/local-business-ia/page-plan.yaml'] = toYaml(stampPlan(iaText, {
+    routes: unitIds.map((unitId: string) => ({ route: '/services/' + unitId })),
+  }));
 
   files[WS_REL + '/deliverables/testing/meta-mapping.md'] = [
     '# Meta Mapping - ' + BUSINESS,
@@ -608,6 +619,7 @@ async function main(): Promise<void> {
     inputs: {
       project: PROJECT,
       ia_path: '/' + WS_REL + '/deliverables/architecture/local-business-ia/ia.md',
+      page_plan_path: '/' + WS_REL + '/deliverables/architecture/local-business-ia/page-plan.yaml',
       business_data_path: '/.spec/shared/business',
       spec_output_path: specDirRel,
       spec_path: specDirRel,
@@ -620,7 +632,7 @@ async function main(): Promise<void> {
       business_scope: 'LOCAL',
       brand_voice_path: '/.spec/shared/business/brand/voice.md',
     },
-    verified_inputs: ['ia_path', 'business_data_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'output_path', 'meta_mapping_path', 'wireframes_path', 'brand_voice_path'],
+    verified_inputs: ['ia_path', 'page_plan_path', 'business_data_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'output_path', 'meta_mapping_path', 'wireframes_path', 'brand_voice_path'],
     outputs: {
       deliverable_dir: outputPath,
       log_path: prepLogRel,

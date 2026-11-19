@@ -1,59 +1,173 @@
 routes:
   - route: /
+    name: Home
+    type: HOME
+    page_type: CUSTOM
+    keyword: loose leaf tea
     page_role: home
-    pages: [home]
-    reads: [united-states--matcha]
+    pages:
+      - home
+    reads:
+      - united-states--matcha
   - route: /shop
+    name: Shop
+    type: CUSTOM
+    page_type: CUSTOM
+    keyword: green and black tea
+    tree_parent: /
     page_role: hub
   - route: /shop/green-tea
+    name: Green Tea
+    type: CATEGORY
+    page_type: CATEGORY
+    keyword: green tea
+    tree_parent: /shop
     page_role: offering
-    pages: [offering/green-tea]
-    services: [green-tea]
-    reads: [united-states--green-tea]
+    pages:
+      - offering/green-tea
+    services:
+      - green-tea
+    reads:
+      - united-states--green-tea
   - route: /shop/sencha
+    name: Sencha
+    type: CATEGORY
+    page_type: CATEGORY
+    keyword: sencha green tea
+    tree_parent: /shop/green-tea
     page_role: offering
-    pages: [offering/sencha]
-    services: [sencha]
-    reads: [united-states--sencha-green-tea]
+    pages:
+      - offering/sencha
+    services:
+      - sencha
+    reads:
+      - united-states--sencha-green-tea
   - route: /products/sencha-100g
+    name: Sencha 100 g
+    type: PRODUCT
+    page_type: PRODUCT
+    keyword: sencha 100g
+    tree_parent: /shop/sencha
     page_role: offering
   - route: /shop/matcha
+    name: Matcha
+    type: CATEGORY
+    page_type: CATEGORY
+    keyword: matcha
+    tree_parent: /shop/green-tea
     page_role: offering
-    pages: [offering/matcha]
-    services: [matcha]
-    reads: [united-states--matcha]
+    pages:
+      - offering/matcha
+    services:
+      - matcha
+    reads:
+      - united-states--matcha
   - route: /shop/black-tea
+    name: Black Tea
+    type: CATEGORY
+    page_type: CATEGORY
+    keyword: black tea
+    tree_parent: /shop
     page_role: offering
-    pages: [offering/black-tea]
-    services: [black-tea]
-    reads: [united-states--black-tea]
+    pages:
+      - offering/black-tea
+    services:
+      - black-tea
+    reads:
+      - united-states--black-tea
   - route: /shop/assam
+    name: Assam
+    type: CATEGORY
+    page_type: CATEGORY
+    keyword: assam
+    tree_parent: /shop/black-tea
     page_role: offering
-    pages: [offering/assam]
-    services: [assam]
-    reads: [united-states--assam]
+    pages:
+      - offering/assam
+    services:
+      - assam
+    reads:
+      - united-states--assam
   - route: /products/assam-100g
+    name: Assam 100 g
+    type: PRODUCT
+    page_type: PRODUCT
+    keyword: assam 100g
+    tree_parent: /shop/assam
     page_role: offering
   - route: /shop/earl-grey
+    name: Earl Grey
+    type: CATEGORY
+    page_type: CATEGORY
+    keyword: earl gray black tea
+    tree_parent: /shop/black-tea
     page_role: offering
-    pages: [offering/earl-grey]
-    services: [earl-grey]
-    reads: [united-states--earl-gray-black-tea]
+    pages:
+      - offering/earl-grey
+    services:
+      - earl-grey
+    reads:
+      - united-states--earl-gray-black-tea
   - route: /about
+    name: Our Story
+    type: CUSTOM
+    page_type: CUSTOM
+    keyword: about fernhollow tea
+    tree_parent: /
     page_role: utility
   - route: /cart
+    name: Cart
+    type: FUNCTIONAL
+    page_type: FUNCTIONAL
+    keyword: '-'
+    tree_parent: /
     page_role: functional
   - route: /checkout
+    name: Checkout
+    type: FUNCTIONAL
+    page_type: FUNCTIONAL
+    keyword: '-'
+    tree_parent: /
     page_role: functional
   - route: /order-tracking
+    name: Order Tracking
+    type: FUNCTIONAL
+    page_type: FUNCTIONAL
+    keyword: fernhollow tea order tracking
+    tree_parent: /
     page_role: functional
   - route: /contact
+    name: Contact
+    type: SECONDARY
+    page_type: SECONDARY
+    keyword: contact fernhollow tea
+    tree_parent: /
     page_role: utility
   - route: /shipping
+    name: Shipping
+    type: SECONDARY
+    page_type: SECONDARY
+    keyword: fernhollow tea shipping
+    tree_parent: /
     page_role: utility
   - route: /returns
+    name: Returns
+    type: SECONDARY
+    page_type: SECONDARY
+    keyword: fernhollow tea returns
+    tree_parent: /
     page_role: utility
   - route: /privacy
+    name: Privacy Policy
+    type: SECONDARY
+    page_type: SECONDARY
+    keyword: '-'
+    tree_parent: /
     page_role: utility
   - route: /terms
+    name: Terms of Service
+    type: SECONDARY
+    page_type: SECONDARY
+    keyword: '-'
+    tree_parent: /
     page_role: utility

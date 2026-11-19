@@ -218,6 +218,8 @@ Services (dropdown):
 [emoji] Page Name | /url | TYPE | pageType | "target keyword"
 ```
 
+The `## Page Hierarchy` tree is the only IA form. A flat `## Page Inventory` list is refused (`IA_TREE_INVALID`), as is a row prefix with no `├` or `└` or a nested row with no row above it.
+
 Routes are written in the form the project's URL policy serves (the `fileUrl` form — slash-free for the kit default `never`+`file`, root `/`); for an existing project, read the policy from `<project_root>/.build-published.json`.
 
 ### Keyword Ownership
@@ -277,6 +279,11 @@ Routes are written in the form the project's URL policy serves (the `fileUrl` fo
 | `locks` | `[topic]`: the offices' secondary GBP categories in record order | `gbp_landing_page` only |
 | `office`, `area` | Parent office and geo area | `geo_area` only |
 | `parent` | `{route, lock?}`: a `gbp_landing_page` route, and one of its locks | Entries linked up to a landing page |
+| `name` | Tree column 1, emoji removed. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
+| `type` | Tree TYPE column. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
+| `page_type` | Tree pageType column. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
+| `keyword` | Tree keyword column, quotes removed, `-` kept. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
+| `tree_parent` | The nearest ancestor row's route, as the tree writes it. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry but root rows |
 
 `pages`, `services` and `reads` are always lists, written only where they apply. There is no `serp`, `geo_areas`, singular `service`, `read` or `page`, or version field.
 

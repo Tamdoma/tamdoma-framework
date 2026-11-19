@@ -132,6 +132,8 @@ phases:
     skill: design-create-compositions
     checkpoint: false
     route: prep
+    inputs:
+      page_plan_path: /.spec/workspaces/[workspace]/deliverables/architecture/ia/page-plan.yaml
   - name: composition-maps
     skill: design-compose-batch
     checkpoint: false

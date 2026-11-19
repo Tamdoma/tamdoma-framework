@@ -80,7 +80,7 @@ The fetch exit code alone decides nothing, because `build-digests.ts` refuses a 
 ### Step 2: Plan The Units
 
 ```bash
-bun .claude/skills/arch-create-wireframe/scripts/plan-units.ts --plan <page_plan_path> --ia <ia_path> --competition <competition> --business <business_data_path> --deliverables <deliverables> --project <project> --specs <specs>
+bun .claude/skills/arch-create-wireframe/scripts/plan-units.ts --plan <page_plan_path> --competition <competition> --business <business_data_path> --deliverables <deliverables> --project <project> --specs <specs>
 ```
 
 It writes:

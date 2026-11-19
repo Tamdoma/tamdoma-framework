@@ -8,17 +8,17 @@ business_type: SAB
 
 Business: Spine Fixture Plumbing. Scope: LOCAL. Services operate at client facilities.
 
-## Page Inventory
+## Page Hierarchy
 
-Line format: Page Name | /url/ | TYPE | pageType | "keyword"
-
-- Plumbing Repair | /plumbing-repair/ | SERVICE | SERVICE | "plumbing repair"
-- Drain Cleaning | /drain-cleaning/ | SERVICE | SERVICE | "drain cleaning"
-- Water Heaters | /water-heaters/ | SERVICE | SERVICE | "water heater service"
-- Leak Detection | /leak-detection/ | SERVICE | SERVICE | "leak detection"
-- Sewer Repair | /sewer-repair/ | SERVICE | SERVICE | "sewer repair"
-- About | /about/ | CUSTOM | CUSTOM | -
-- Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -
+```
+🔧 Plumbing Repair | /plumbing-repair/ | SERVICE | SERVICE | "plumbing repair"
+🔧 Drain Cleaning | /drain-cleaning/ | SERVICE | SERVICE | "drain cleaning"
+🔧 Water Heaters | /water-heaters/ | SERVICE | SERVICE | "water heater service"
+🔧 Leak Detection | /leak-detection/ | SERVICE | SERVICE | "leak detection"
+🔧 Sewer Repair | /sewer-repair/ | SERVICE | SERVICE | "sewer repair"
+📂 About | /about/ | CUSTOM | CUSTOM | -
+📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -
+```
 
 ## Template Summary
 

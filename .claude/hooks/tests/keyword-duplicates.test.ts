@@ -8,8 +8,9 @@
  *   bun .claude/skills/arch-create-ia/scripts/check-keyword-duplicates.ts <ia_path>
  * - exit 0 when no two distinct routes hold the same normalized keyword part.
  * - non-zero exit when they do, with stderr naming the shared phrase and both routes.
- * - rows come from parseIaRows (write-content/scripts/map-unit-types.ts); its emitted
- *   YAML stays unchanged by the keyword field it now returns.
+ * - rows come from parseIaRows (arch-create-ia/scripts/ia-tree.ts), which reads only the
+ *   ## Page Hierarchy tree and refuses an IA without one.
+ * - map-unit-types reads the stamped page plan; its emitted YAML keeps the seven mapped keys.
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -17,11 +18,11 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
+import { writeStampedPlan } from './harness/stamped-plan';
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const CHECK: string = path.join(repoRoot, '.claude/skills/arch-create-ia/scripts/check-keyword-duplicates.ts');
 const MAP: string = path.join(repoRoot, '.claude/skills/write-content/scripts/map-unit-types.ts');
-const SPINE_IA: string = path.join(repoRoot, '.claude/hooks/tests/fixtures/schema-spine/family/ia/ecommerce.md');
 const ECOM_TEMPLATE: string = path.join(repoRoot, '.claude/skills/arch-create-ia/kit/architecture-template-ecommerce.md');
 
 interface CliResult { code: number; stdout: string; stderr: string }
@@ -74,10 +75,9 @@ describe('refuses two routes holding the same normalized keyword (criterion 1)',
   });
 });
 
-describe('passes distinct keywords, noindex dashes and repeated routes (criterion 2)', () => {
-  test('diacritic, suffix, dash, empty and repeated-route rows pass', () => {
-    const result: CliResult = check([
-      hierarchy([
+describe('passes distinct keywords and noindex dashes; refuses rows outside a ## Page Hierarchy tree (criterion 2)', () => {
+  test('diacritic, suffix, dash and empty rows pass; the same rows with no ## Page Hierarchy heading are refused', () => {
+    const tree: string = hierarchy([
         HOME,
         '├── 📦 Garage | /shop/garage/ | CATEGORY | CATEGORY | "garažni pod"',
         '│   └── 🛒 Tile | /products/tile/ | PRODUCT | PRODUCT | "garazni pod"',
@@ -87,27 +87,21 @@ describe('passes distinct keywords, noindex dashes and repeated routes (criterio
         '├── ⚙️ Checkout | /checkout/ | FUNCTIONAL | FUNCTIONAL | -',
         '├── 📄 Shipping | /shipping/ | SECONDARY | SECONDARY | ""',
         '└── 📄 Returns | /returns/ | SECONDARY | SECONDARY | ""',
-      ]),
-      '## Page Inventory',
-      '',
-      '- Garage | /shop/garage/ | COLLECTION | COLLECTION | "garažni pod"',
-      '- Tile | /products/tile/ | PRODUCT | PRODUCT | "garazni pod"',
-      '- Floors | /shop/floors/ | CATEGORY | CATEGORY | "pod za garažu"',
-      '',
-    ].join('\n'));
+    ]);
+    const result: CliResult = check(tree);
     expect(result.stderr).toBe('');
     expect(result.code).toBe(0);
+    const flat: CliResult = check(tree.replace('## Page Hierarchy', '## Site Tree'));
+    expect(flat.code).toBe(1);
+    expect(flat.stderr).toContain('check-keyword-duplicates: IA_TREE_INVALID');
+    expect(flat.stderr).toContain('## Page Hierarchy');
   });
 });
 
-describe('parseIaRows keyword field leaves map-unit-types output unchanged (criterion 4)', () => {
-  test('committed spine e-commerce IA fixture prints its base output', () => {
-    const result: CliResult = spawn([MAP, SPINE_IA, 'ECOMMERCE']);
-    expect(result.code).toBe(0);
-    expect(result.stdout).toBe('pages: []\n');
-  });
+describe('the keyword field leaves map-unit-types output unchanged (criterion 4)', () => {
   test('emitted pages keep exactly the seven mapped keys', () => {
-    const result: CliResult = spawn([MAP, ECOM_TEMPLATE, 'ECOMMERCE']);
+    const plan: string = writeStampedPlan(fs.readFileSync(ECOM_TEMPLATE, 'utf8'), path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'keyword-duplicates-plan-')), 'page-plan.yaml'));
+    const result: CliResult = spawn([MAP, plan, 'ECOMMERCE']);
     const pages = (yaml.load(result.stdout) as { pages: Record<string, string | boolean | null>[] }).pages;
     expect(pages.length).toBeGreaterThan(0);
     for (const page of pages) {

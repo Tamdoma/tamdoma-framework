@@ -3,17 +3,18 @@
  *
  * Proves the Step-4 unit-type mapping, which lives in
  * .claude/skills/write-content/scripts/map-unit-types.ts (custom-page-unit
- * leaf, design hub-unit 3a). The tests drive the real CLI over the real
- * arch-create-ia architecture templates and over a scratch IA written to a
- * temp dir.
+ * leaf, design hub-unit 3a). The tests drive the real CLI over page plans
+ * stamped (stamp-page-plan.ts) from the real arch-create-ia architecture
+ * templates and from scratch `## Page Hierarchy` trees written to a temp dir.
  *
  * Contract under test:
- *   bun .claude/skills/write-content/scripts/map-unit-types.ts <ia_path> <LOCAL|NATIONAL|ECOMMERCE> [--has-ecommerce]
- * - stdout: YAML `pages:` with one entry per IA page row
+ *   bun .claude/skills/write-content/scripts/map-unit-types.ts <page_plan_path> <LOCAL|NATIONAL|ECOMMERCE> [--has-ecommerce]
+ * - stdout: YAML `pages:` with one entry per page-plan entry
  *   {unit_id, route, type, unit_type, output_relpath, page_title, has_child_pages};
- *   unmapped rows carry null unit_type/output_relpath/page_title/has_child_pages.
- * - exit 0 when every row maps; exit 1 with one stderr line per unmatched row:
+ *   unmapped entries carry null unit_type/output_relpath/page_title/has_child_pages.
+ * - exit 0 when every entry maps; exit 1 with one stderr line per unmatched entry:
  *   `UNMAPPED_IA_PAGE <page name> | <TYPE> | <route> | <scope>`
+ * - has_child_pages is true when some entry's stamped tree_parent is the page's route.
  * - URL-keyed rows bind before TYPE-keyed rows; --has-ecommerce unions the
  *   Ecommerce TYPE rows onto a LOCAL or NATIONAL scope.
  */
@@ -23,7 +24,9 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
+import { IaTreeError } from '../../skills/arch-create-ia/scripts/ia-tree';
 import { PAGE_TYPES } from '../../skills/write-content/scripts/map-unit-types';
+import { writeStampedPlan } from './harness/stamped-plan';
 
 const repoRoot = path.resolve(import.meta.dir, '../../..');
 const SCRIPT = path.join(repoRoot, '.claude/skills/write-content/scripts/map-unit-types.ts');
@@ -48,6 +51,10 @@ interface MappedPage {
   page_title: string | null;
   has_child_pages: boolean | null;
 }
+// The stamped page plan of an IA tree, in a fresh temp dir.
+const planOf = (iaText: string): string =>
+  writeStampedPlan(iaText, path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-plan-')), 'page-plan.yaml'));
+const tree = (rows: readonly string[]): string => ['# IA', '', '## Page Hierarchy', '', '```', ...rows, '```', ''].join('\n');
 const pages = (r: CliResult): MappedPage[] =>
   ((yaml.load(r.stdout) as { pages?: MappedPage[] } | null)?.pages ?? []);
 
@@ -105,7 +112,7 @@ describe('every page row of the real architecture templates gets exactly one out
     test(`${file} (${scope})`, () => {
       const rows = templateRows(path.join(TEMPLATE_DIR, file));
       expect(rows.length).toBeGreaterThan(0);
-      const r = run(path.join(TEMPLATE_DIR, file), scope);
+      const r = run(planOf(fs.readFileSync(path.join(TEMPLATE_DIR, file), 'utf8')), scope);
       const out = pages(r);
       const byRoute = new Map(out.map((p) => [p.route, p]));
       for (const row of rows) {
@@ -144,7 +151,7 @@ describe('every page row of the real architecture templates gets exactly one out
 
 test('LOCAL templates exit 0: every template row resolves', () => {
   for (const file of ['architecture-template-service-area-business.md', 'architecture-template-physical-location-business.md']) {
-    const r = run(path.join(TEMPLATE_DIR, file), 'LOCAL');
+    const r = run(planOf(fs.readFileSync(path.join(TEMPLATE_DIR, file), 'utf8')), 'LOCAL');
     expect(r.code, `${file} stderr: ${r.stderr}`).toBe(0);
   }
 });
@@ -152,23 +159,15 @@ test('LOCAL templates exit 0: every template row resolves', () => {
 // status-pages-get-a-writer: SECONDARY rows now map to custom-page, so the
 // refusal is proven on a LOCAL SOLUTION row (a National-only TYPE) instead.
 test('an IA row no mapping claims exits non-zero naming each unmatched row; the reported hub resolves at head', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-'));
-  const ia = path.join(dir, 'ia.md');
-  fs.writeFileSync(ia, [
-    '# Information Architecture',
-    '',
-    '## Page Inventory',
-    '',
-    '- Home | / | HOME | HOME | "kw"',
-    '- Injectable Services | /services/injectables/ | CUSTOM | CUSTOM | "kw"',
-    '- Botox | /services/injectables/botox/ | SERVICE | SERVICE | "kw"',
-    '- New Patients | /new-patients/ | CUSTOM | CUSTOM | "kw"',
-    '- Careers | /careers/ | SECONDARY | SECONDARY | "kw"',
-    '- Help Center | /help/ | SECONDARY | SECONDARY | "kw"',
-    '- Fleet Software | /solutions/fleet/ | SOLUTION | SOLUTION | "kw"',
-    '',
-  ].join('\n'));
-  const r = run(ia, 'LOCAL');
+  const r = run(planOf(tree([
+    '🏠 Home | / | HOME | HOME | "kw"',
+    '├── 📂 Injectable Services | /services/injectables/ | CUSTOM | CUSTOM | "kw"',
+    '│   └── 🔧 Botox | /services/injectables/botox/ | SERVICE | SERVICE | "kw"',
+    '├── 📂 New Patients | /new-patients/ | CUSTOM | CUSTOM | "kw"',
+    '├── 📄 Careers | /careers/ | SECONDARY | SECONDARY | "kw"',
+    '├── 📄 Help Center | /help/ | SECONDARY | SECONDARY | "kw"',
+    '└── 💼 Fleet Software | /solutions/fleet/ | SOLUTION | SOLUTION | "kw"',
+  ])), 'LOCAL');
   expect(r.code).toBe(1);
   const refusal = r.stderr;
   expect(refusal).toContain('UNMAPPED_IA_PAGE Fleet Software | SOLUTION | /solutions/fleet/ | LOCAL');
@@ -199,18 +198,11 @@ test('an IA row no mapping claims exits non-zero naming each unmatched row; the 
 // maps to custom-page in every scope, with no route list; URL rules still win.
 describe('SECONDARY rows map to custom-page in every scope (status-pages-get-a-writer criterion 1)', () => {
   const mapIa = (scope: string, rows: readonly string[]): { result: CliResult; types: Record<string, string | null> } => {
-    const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-secondary-'));
-    const ia: string = path.join(dir, 'ia.md');
-    try {
-      fs.writeFileSync(ia, ['# IA', '', '## Page Inventory', '', ...rows, ''].join('\n'));
-      const result: CliResult = run(ia, scope);
-      return { result, types: Object.fromEntries(pages(result).map((page) => [page.route, page.unit_type])) };
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    const result: CliResult = run(planOf(tree(rows)), scope);
+    return { result, types: Object.fromEntries(pages(result).map((page) => [page.route, page.unit_type])) };
   };
-  const HOME_ROW = '- Home | / | HOME | HOME | "kw"';
-  const secondary = (name: string, route: string): string => `- ${name} | ${route} | SECONDARY | SECONDARY | -`;
+  const HOME_ROW = '🏠 Home | / | HOME | HOME | "kw"';
+  const secondary = (name: string, route: string): string => `├── 📄 ${name} | ${route} | SECONDARY | SECONDARY | -`;
 
   test('LOCAL: /thank-you, /form-error and an unlisted status route map to custom-page; /privacy, /terms, /contact keep their URL rules', () => {
     const { result, types } = mapIa('LOCAL', [
@@ -273,14 +265,11 @@ test('PAGE_TYPES keeps the same pageType set (status-pages-get-a-writer criterio
 });
 
 test('has_ecommerce unions ecommerce TYPE rows onto the primary scope', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-hybrid-'));
-  const ia = path.join(dir, 'ia.md');
-  fs.writeFileSync(ia, [
-    '- Home | / | HOME | HOME | "kw"',
-    '- Botox | /services/botox/ | SERVICE | SERVICE | "kw"',
-    '- A Product | /products/widget/ | PRODUCT | PRODUCT | "kw"',
-    '',
-  ].join('\n'));
+  const ia: string = planOf(tree([
+    '🏠 Home | / | HOME | HOME | "kw"',
+    '├── 🔧 Botox | /services/botox/ | SERVICE | SERVICE | "kw"',
+    '└── 🛒 A Product | /products/widget/ | PRODUCT | PRODUCT | "kw"',
+  ]));
   const localOnly = run(ia, 'LOCAL');
   expect(localOnly.code).toBe(1);
   expect(localOnly.stderr).toContain('/products/widget/');
@@ -300,70 +289,51 @@ test('missing arguments exit 2 with usage', () => {
 });
 
 
+// The client-voice-spine fixture keeps its flat list; the case maps a tree copy of the same rows, all roots.
 test('editorial Page Names containing format or legend remain mapped', () => {
-  const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-names-'));
-  const ia: string = path.join(dir, 'ia.md');
-  const source: string = fs.readFileSync(path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md'), 'utf8');
-  try {
-    for (const title of ['Patient Information', 'Legend']) {
-      fs.writeFileSync(ia, source.replace('Patient Resources | /new-patients/', `${title} | /new-patients/`));
-      const result: CliResult = run(ia, 'LOCAL');
-      expect(result.code, result.stderr).toBe(0);
-      expect(pages(result).find((page) => page.route === '/new-patients/')).toEqual(expect.objectContaining({
-        unit_type: 'custom-page', page_title: title, output_relpath: 'custom-pages/new-patients.md',
-      }));
-    }
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+  const source: string = tree(fs.readFileSync(path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md'), 'utf8')
+    .split('\n').filter((line: string) => line.startsWith('- ')).map((line: string) => line.slice(2)));
+  for (const title of ['Patient Information', 'Legend']) {
+    const result: CliResult = run(planOf(source.replace('Patient Resources | /new-patients/', `${title} | /new-patients/`)), 'LOCAL');
+    expect(result.code, result.stderr).toBe(0);
+    expect(pages(result).find((page) => page.route === '/new-patients/')).toEqual(expect.objectContaining({
+      unit_type: 'custom-page', page_title: title, output_relpath: 'custom-pages/new-patients.md',
+    }));
   }
 });
 
 
 test('documented location and combo routes keep distinct spec and output paths', () => {
-  const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-combos-'));
-  const ia: string = path.join(dir, 'ia.md');
-  try {
+  {
     for (const mapping of ['local-pages.md']) {
       const source: string = fs.readFileSync(path.join(repoRoot, '.claude/skills/arch-create-ia/subroutines/mapping', mapping), 'utf8');
       const rows: string[] = source.split('\n')
         .filter((line) => /^\| (LOCATION|SERVICE-LOCATION|SERVICE-AREA|SERVICE-AREA-COMBO) \|/.test(line))
         .map((line) => {
           const fields: string[] = line.split('|').map((field) => field.trim());
-          return `- ${fields[2]} | ${fields[3]} | ${fields[4]} | ${fields[4]} | "kw"`;
+          return `${fields[2]} | ${fields[3]} | ${fields[4]} | ${fields[4]} | "kw"`;
         });
       expect(rows.length).toBe(3);
-      fs.writeFileSync(ia, rows.join('\n'));
-      const result: CliResult = run(ia, 'LOCAL');
+      const result: CliResult = run(planOf(tree(rows)), 'LOCAL');
       expect(result.code, result.stderr).toBe(0);
       const mapped: MappedPage[] = pages(result);
       expect(mapped.length).toBe(rows.length);
       expect(new Set(mapped.map((page) => `unit-specs/${page.unit_id}.yaml`)).size).toBe(rows.length);
       expect(new Set(mapped.map((page) => page.output_relpath)).size).toBe(rows.length);
-      fs.writeFileSync(ia, rows.toReversed().join('\n'));
-      expect(pages(run(ia, 'LOCAL')).toReversed()).toEqual(mapped);
+      expect(pages(run(planOf(tree(rows.toReversed())), 'LOCAL')).toReversed()).toEqual(mapped);
     }
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
-// build-routes criterion 5: when any IA row carries a tree prefix, tree nesting
-// decides has_child_pages for every row (true exactly when the next tree row is
-// deeper, depth read by comparing prefix lengths), whatever heading holds the
-// tree. The inventory hub test above keeps URL descent for IAs with no tree.
+// build-routes criterion 5: tree nesting decides has_child_pages for every row
+// (true exactly when some row's stamped tree_parent is the row, depth read by
+// comparing prefix lengths). Only the ## Page Hierarchy tree is an IA form.
 describe('tree IA: has_child_pages follows tree nesting (build-routes criterion 5)', () => {
   const treeRows = (lines: readonly string[]): string => lines.join('\n');
   const flags = (text: string): Record<string, boolean | null> => {
-    const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-tree-'));
-    const ia: string = path.join(dir, 'ia.md');
-    try {
-      fs.writeFileSync(ia, text);
-      const result: CliResult = run(ia, 'LOCAL');
-      expect(result.code, result.stderr).toBe(0);
-      return Object.fromEntries(pages(result).map((page) => [page.route, page.has_child_pages]));
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    const result: CliResult = run(planOf(text), 'LOCAL');
+    expect(result.code, result.stderr).toBe(0);
+    return Object.fromEntries(pages(result).map((page) => [page.route, page.has_child_pages]));
   };
   const ROWS: readonly string[] = [
     '🏠 Home | / | HOME | HOME | "kw"',
@@ -396,16 +366,16 @@ describe('tree IA: has_child_pages follows tree nesting (build-routes criterion 
     expect(flags(['# IA', '', '## Page Hierarchy', '', '```', treeRows(narrow), '```', ''].join('\n'))).toEqual(EXPECTED);
   });
 
-  test('a tree under any heading decides by nesting', () => {
-    expect(flags(['# IA', '', '## Site Tree Diagram', '', '```', treeRows(ROWS), '```', ''].join('\n'))).toEqual(EXPECTED);
+  test('a tree under any other heading, or under none, is refused', () => {
+    for (const text of [['# IA', '', '## Site Tree Diagram', '', '```', treeRows(ROWS), '```', ''].join('\n'), treeRows(ROWS)]) {
+      expect(() => planOf(text)).toThrow(IaTreeError);
+      expect(() => planOf(text)).toThrow('## Page Hierarchy');
+    }
   });
 
   test('classify is unchanged on a tree IA', () => {
-    const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-tree-classify-'));
-    const ia: string = path.join(dir, 'ia.md');
-    try {
-      fs.writeFileSync(ia, ['## Page Hierarchy', '', '```', treeRows(ROWS), '```', ''].join('\n'));
-      const types: Record<string, string | null> = Object.fromEntries(pages(run(ia, 'LOCAL')).map((page) => [page.route, page.unit_type]));
+    {
+      const types: Record<string, string | null> = Object.fromEntries(pages(run(planOf(tree(ROWS)), 'LOCAL')).map((page) => [page.route, page.unit_type]));
       expect(types).toEqual({
         '/': 'core-homepage',
         '/services': 'custom-page',
@@ -416,8 +386,6 @@ describe('tree IA: has_child_pages follows tree nesting (build-routes criterion 
         '/team': 'custom-page',
         '/contact': 'core-contact',
       });
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 });

@@ -2249,6 +2249,11 @@ const selectionOf = (result: Run, label: string): Selection => {
   expect(result.status, `${label}: ${result.stderr}`).toBe(0);
   return load(result.stdout) as Selection;
 };
+// The stamp writes each plan entry's identity keys from the dir's ia.md tree, as the skill runs it before the check.
+const stampPlanIn = (dir: string): void => {
+  const stamped = ia('stamp-page-plan.ts', ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml')]);
+  expect(stamped.status, `stamp ${dir}: ${stamped.stderr}`).toBe(0);
+};
 const checkPlan = (dir: string, inputs: IaInputs): Run =>
   ia('check-page-plan.ts', ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml'), '--nav', path.join(dir, 'navigation.md'), ...inputArgs(inputs)]);
 const pairOf = (selection: Selection, a: string, b: string): Pair => {
@@ -2393,6 +2398,7 @@ function handNational(): { inputs: IaInputs; write: (label: string, extra: HandN
       { route: '/contact', page_role: 'utility' }
     ];
     fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+    stampPlanIn(dir);
     return dir;
   };
   return { inputs: { ...recordedInputs('national'), marks }, write };
@@ -2426,6 +2432,7 @@ function withRow(name: IaCase, label: string, row: string, entry: PlanEntry): st
   fs.writeFileSync(path.join(dir, 'ia.md'), `${text.slice(0, close)}\n${row}${text.slice(close)}`);
   const plan = readYaml<PagePlan>(path.join(iaRun(name), 'page-plan.yaml'));
   fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: [...plan.routes, entry] }));
+  stampPlanIn(dir);
   return dir;
 }
 const problemLines = (result: Run): string[] => result.stderr.split('\n').filter((line: string) => line !== '');
@@ -2506,6 +2513,7 @@ describe('stage 4: IA tree and plan', () => {
       fs.writeFileSync(path.join(dir, 'ia.md'), `---\nskill: arch-create-ia\nbusiness-type: PLB\nstatus: draft\nproject: ${label}\n---\n\n# ${label}\n\n## Page Hierarchy\n\n\`\`\`\n${tree.join('\n')}\n\`\`\`\n\n## Handoff Notes\n\n### Decisions\n\n${bullets.map((line) => `- ${line}`).join('\n')}\n\n### Open\n\n- none\n`);
       fs.writeFileSync(path.join(dir, 'navigation.md'), `# ${label} navigation\n\n## Footer Navigation\n\n| Company |\n|---------|\n`);
       fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+      stampPlanIn(dir);
       return dir;
     };
     const recorded = write('recorded', ['ants + bees\n  Decision: keep\n  Reason: the model band with 2 shared real-competitor pages is too weak to merge']);
@@ -2661,6 +2669,7 @@ describe('stage 4: IA tree and plan', () => {
       });
       fs.writeFileSync(path.join(dir, 'ia.md'), `${sourceText.slice(0, sourceText.indexOf('\n---', 4) + 4)}\n\n## Page Hierarchy\n\n\`\`\`\n${rows.join('\n')}\n\`\`\`\n`);
       fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: entries }));
+      stampPlanIn(dir);
       fs.writeFileSync(path.join(dir, 'navigation.md'), '# Navigation\n');
     };
     write(routes);
@@ -2697,6 +2706,7 @@ describe('stage 4: IA tree and plan', () => {
     const write = (text: string, routes: PlanEntry[]): Run => {
       fs.writeFileSync(path.join(dir, 'ia.md'), text);
       fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+      stampPlanIn(dir);
       fs.copyFileSync(path.join(iaRun('buffalo'), 'navigation.md'), path.join(dir, 'navigation.md'));
       return checkPlan(dir, inputs);
     };
@@ -3055,7 +3065,7 @@ describe('stage 4: IA tree and plan', () => {
     const service = segment('SERVICE', 'service');
     const passed = checkPlan(service, recordedInputs('buffalo'));
     expect(passed.status, passed.stderr).toBe(0);
-    const mapped = run(MAP_UNIT_TYPES, [path.join(service, 'ia.md'), 'LOCAL']);
+    const mapped = run(MAP_UNIT_TYPES, [path.join(service, 'page-plan.yaml'), 'LOCAL']);
     expect(mapped.status, mapped.stderr).toBe(0);
     expect((load(mapped.stdout) as { pages: MappedRow[] }).pages.find((page: MappedRow) => page.route === route)?.unit_type).toBe('service-page');
     const industry = checkPlan(segment('INDUSTRY', 'offering'), recordedInputs('buffalo'));
@@ -3805,7 +3815,7 @@ const productHits = (roots: string[], names: string[], skip: string[] = []): str
     });
 
 const planUnits = (set: WfSet): Run =>
-  wf('plan-units.ts', ['--plan', set.scope, '--ia', set.ia, '--competition', set.competition, '--business', set.business, ...target(set.deliverables, set.project), '--specs', set.specs]);
+  wf('plan-units.ts', ['--plan', set.scope, '--competition', set.competition, '--business', set.business, ...target(set.deliverables, set.project), '--specs', set.specs]);
 const checkPrep = (set: WfSet): Run => wf('check-prep.ts', ['--evidence', set.evidence, '--business', set.business, '--wireframes', set.wireframes]);
 const poolCards = (set: WfSet): Run => wf('pool-cards.ts', ['--evidence', set.evidence]);
 const borrowCandidates = (set: WfSet): Run => wf('borrow-candidates.ts', ['--evidence', set.evidence]);

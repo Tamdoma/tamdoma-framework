@@ -1,6 +1,6 @@
 # url-rule local recording
 
-One real `arch-create-ia` default-route session over a synthetic local physical location business with live URLs (leaf url-rule, criterion 5). `url-rule.test.ts` replays it offline through the write-content IA reader (`map-unit-types.ts` `parseIaRows`, `mapRows`).
+One real `arch-create-ia` default-route session over a synthetic local physical location business with live URLs (leaf url-rule, criterion 5). `url-rule.test.ts` replays it offline through the arch-create-ia tree parser (`ia-tree.ts` `parseIaRows`) and maps the stamped page plan of its tree with `map-unit-types.ts` `mapEntries`.
 
 ## Files
 
