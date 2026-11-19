@@ -24,7 +24,7 @@ Inputs:
 Recording: one real `arch-research-keywords` run per case, in `phrases/<case>/`:
 
 - `answers/`: every `keyword-ideas-*.json`, `search-volume-*.json` and `manifest-*.json` the run saved, including the keyword-ideas and city-phrase `search-volume` answers, with no geo-area answers.
-- `run/`: `plan.yaml`, `candidates.yaml`, `groups.yaml`, `phrases.yaml` and the execution log `log.md`.
+- `run/`: `plan.yaml`, `candidates.yaml`, `groups.yaml`, `phrases.yaml` and the execution log `log.md`. `phrases.yaml` is the `build-phrases.ts` output on the recorded plan, candidates, groups and answers, rebuilt with no paid call when the build rule changes. A rebuild that keeps every `head_term`, `pages[].queries` and `homepage.term` leaves stage 3 current.
 - `session/`: the child transcript, hook captures, handoff, claude result, resolver draft report and operator values, with the consumer path replaced by `<consumer>`.
 - `meta.json`: capture command, source revision, UTC date, claude version, parent and child pins, model usage, total cost, wall time, and the DataForSEO cost and request count summed from the manifests.
 

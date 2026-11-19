@@ -14,8 +14,8 @@ On the `default` route, after `mapping/title-suggestions`.
 |-------|------|----------|-------------|
 | `facts/gbp-profiles.yaml` | path | Yes | Offices: `name`, `office_type` (`plb` or `sab`), `secondary_categories`, `read_place` |
 | `locations/<office>/info.md` | path | No | Live location page URLs |
-| `phrases_path` | path | Yes | Services, `city_phrase`, page keys, homepage term, `geo_areas` |
-| selection | YAML | Yes | `plan-pages.ts` stdout: `pairs`, `unread`, `geo_pages`, `geo_refused` |
+| `phrases_path` | path | Yes | Services, `main_keywords`, page keys, homepage term, `geo_areas` |
+| selection | YAML | Yes | `plan-pages.ts` stdout: `pairs`, `unread`, `geo_pages`, `geo_refused`, `main_keywords`, `cells`, `geo_cells` |
 
 ## Process
 
@@ -58,7 +58,7 @@ Every geo page goes under Handoff Notes **Open** with its area, parent office an
 
 A one-city landing page at `/` is TYPE HOME. A `/<service>` hub is TYPE SERVICE.
 
-Keywords follow Keyword Cells in `kit/contracts.md`.
+Keywords follow Keyword Cells in `kit/contracts.md`: copy each printed cell, and compose geo service cells from `main_keywords` and the `geo_cells` areas.
 
 ## Output
 

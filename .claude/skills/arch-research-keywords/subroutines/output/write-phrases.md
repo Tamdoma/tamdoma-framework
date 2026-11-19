@@ -13,6 +13,7 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-research-keywords/scri
 ```
 
 2. Exit 0 writes `<run>/phrases.yaml`. Stdout shows `homepage:` and `pages:`, and lines that start with `unfit:` or `refused region:`.
+   Exit 1 `MAIN_KEYWORD_MISSING` writes nothing: return `HALT: MAIN_KEYWORD_MISSING: <detail>` to the operator, who pins `main_keyword.<service>` in `<deliverable_dir>/overrides.yaml`.
 3. Write the execution log at `outputs.log_path`:
    - Frontmatter: `skill: arch-research-keywords`, `result: DONE`, `coverage: complete`.
    - Body: the area line, the DataForSEO cost lines, and the `build-phrases.ts` stdout copied whole (unfit terms with reasons and refused regions).
