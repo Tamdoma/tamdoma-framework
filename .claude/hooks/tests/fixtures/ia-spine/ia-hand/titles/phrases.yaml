@@ -72,6 +72,17 @@ offices:
 homepage:
   term: pest control
   region: null
+main_keywords:
+  - service: ants
+    term: ant exterminator
+  - service: wasps
+    term: wasp nest removal
+  - service: pests
+    term: general pest control
+  - service: bed-bugs
+    term: bed bug exterminator
+  - service: fleas
+    term: flea exterminator
 geo_areas: []
 pages:
   - page: home
