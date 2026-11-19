@@ -945,14 +945,28 @@ function failureText(error: Error): string {
 test('proposal-binding-scope criterion 1: republish and swap entries in an open drip cycle plan unbound while the bound site keeps its recorded fit', async () => {
   await plannedLiveNetwork();
   const article = boundArticle();
-  const sites = proposalSites(article);
+  // site-4 is a refresh-only drip entry as cadence apply writes it: the
+  // proposal row's refresh_without_rewrite idea becomes a refresh idea and the
+  // entry stores that row's hash. The row is then edited on disk, so a reader
+  // that binds refresh-only entries refuses site-4.
+  const refreshPage = siteSitemapSlugs('site-4').find((slug) => slug !== 'home')!;
+  const refreshRow = { idea_id: 'idea-refresh-only', page_id: refreshPage, angle: 'seasonal angle', rationale: 'r' };
+  const sites = proposalSites(article).map((site) => site.site_id !== 'site-4' ? site : { ...site, refresh_without_rewrite: [refreshRow] });
   writeProposal(sites);
   await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
     cycle_id: 'drip-cycle',
     opened_at: NOW_UPDATE,
-    sites: [dripEntry(sites[2], [articleIdea(article)]), dripEntry(sites[3], [])],
+    sites: [
+      dripEntry(sites[2], [articleIdea(article)]),
+      dripEntry(sites[3], [{
+        idea: { kind: 'refresh', idea_id: refreshRow.idea_id, slug: refreshPage, source_body_sha256: sha256('site-4 body ' + refreshPage), angle: refreshRow.angle, rationale: refreshRow.rationale },
+        outcome: { status: 'pending' },
+        planned_slug: null
+      }])
+    ],
     gate_intent: null
   }));
+  writeProposal(sites.map((site) => site.site_id !== 'site-4' ? site : { ...site, refresh_without_rewrite: [{ ...refreshRow, angle: 'edited after apply' }] }));
   const republished = await republishSite(NETWORK_ID, 'site-1', NOW_UPDATE);
   expect(republished, 'republish adds site-1 into the open drip cycle').toEqual({ outcome: 'republished', cycle_id: 'drip-cycle' });
   await swapAddsSite2();
