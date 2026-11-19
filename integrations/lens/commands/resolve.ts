@@ -2,11 +2,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { annotationFingerprint } from '../../../shared/annotation-fingerprint';
 import type { AuthorizedClosureProof } from '../closure-proof';
-import { LensClosureProofError, authorizeClosure, closureEvidencePaths } from '../closure-proof';
+import { LensClosureProofError, authorizeClosure, closureEvidence } from '../closure-proof';
 import type { IntegrationCommand } from '../../_internal/types';
 import { reportServedSurface } from '../served-surface';
 import { getLensProjectId, lensProjectRoute, lensProvisioningRequestJson } from '../shared';
-import { loadClosureProofInput, loadObservedContent, requireDeliverableRoot } from './closure-proof-input';
+import { loadClosureProofInput, loadObservedContent, optionalContentRoot, requireDeliverableRoot } from './closure-proof-input';
 
 async function readAnnotationsSnapshot(
   snapshotArgument: string,
@@ -66,15 +66,17 @@ const resolve: IntegrationCommand = async (ctx) => {
 
   const inputContext = { commandName: 'Resolve', annotationId } as const;
   const { appliedAnnotationsPath, manifest } = await loadClosureProofInput(ctx.args, inputContext);
-  const deliverableRoot = requireDeliverableRoot(ctx.args, inputContext);
+  const roots = { deliverable: requireDeliverableRoot(ctx.args, inputContext), content: optionalContentRoot(ctx.args) };
+  const evidenceToRead = closureEvidence(manifest, annotationId);
   const observedContent = await loadObservedContent(
-    deliverableRoot,
-    closureEvidencePaths(manifest, annotationId),
+    roots,
+    evidenceToRead === null ? [] : [{ annotationId, ...evidenceToRead }],
     inputContext
   );
   const proofReference: AuthorizedClosureProof = authorizeClosure(manifest, annotationId, {
     appliedAnnotationsPath,
-    observedContent
+    observedContent,
+    contentRootSupplied: roots.content !== null
   });
 
   const snapshotArgument = typeof ctx.args['annotations-snapshot'] === 'string'

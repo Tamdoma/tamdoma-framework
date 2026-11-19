@@ -368,6 +368,45 @@ type EvidenceVerdict =
   | { ok: true }
   | { ok: false; code: LensClosureEvidenceErrorCode; detail: string };
 
+/**
+ * Which folder an evidence path is read under. A mockup review keeps the rendered page in the
+ * deliverable root and the writer file in a sibling content root; a built site has one root.
+ */
+export type EvidenceRoot = 'deliverable' | 'content';
+
+export interface LocatedEvidencePath {
+  root: EvidenceRoot;
+  path: string;
+}
+
+/** Observed evidence keyed by root, then by root-relative path, so one relative path never collides across roots. */
+export type ObservedEvidence = ReadonlyMap<EvidenceRoot, ReadonlyMap<string, ObservedFile>>;
+
+/** The mockup content shape: an `applied_content` entry pairing a rendered surface with a writer file. */
+export function isMockupContentEvidence(disposition: ClosureDisposition, evidence: EditEvidence): boolean {
+  return disposition === 'applied_content'
+    && evidence.paths.some((candidate) => RENDERED_SURFACE_PATTERN.test(candidate))
+    && evidence.paths.some((candidate) => !RENDERED_SURFACE_PATTERN.test(candidate));
+}
+
+/**
+ * Routes by disposition and extension: with a content root supplied, an `applied_content` entry's
+ * non-rendered paths read under it; rendered paths and every `applied_design` path read under the
+ * deliverable root.
+ */
+export function locateEvidencePaths(
+  disposition: ClosureDisposition,
+  evidence: EditEvidence,
+  contentRootSupplied: boolean
+): LocatedEvidencePath[] {
+  return evidence.paths.map((evidencePath) => ({
+    root: contentRootSupplied && disposition === 'applied_content' && !RENDERED_SURFACE_PATTERN.test(evidencePath)
+      ? 'content'
+      : 'deliverable',
+    path: evidencePath
+  }));
+}
+
 function occursIn(literal: string, content: ObservedContent): boolean {
   return content.raw.includes(literal) || content.decoded.includes(literal);
 }
@@ -375,31 +414,40 @@ function occursIn(literal: string, content: ObservedContent): boolean {
 /**
  * Pure substance check: no filesystem access, no HTML parse, no quality judgement. It decides only
  * whether the named literals are present in, and the replaced literals gone from, the named files.
- * Unreadable evidence is a refusal, never a silently smaller candidate set.
+ * On a two-root closure each present literal must occur under each root, so a writer file that lost
+ * the sentence cannot pass on the rendered page alone. Unreadable evidence is a refusal, never a
+ * silently smaller candidate set.
  */
 export function verifyEditEvidence(
   evidence: EditEvidence,
-  observed: ReadonlyMap<string, ObservedFile>
+  located: readonly LocatedEvidencePath[],
+  observed: ObservedEvidence
 ): EvidenceVerdict {
-  const views: Array<{ path: string; content: ObservedContent }> = [];
-  for (const evidencePath of evidence.paths) {
-    const file = observed.get(evidencePath) ?? unreadableFile('the boundary observed no content for this path');
+  const views: Array<LocatedEvidencePath & { content: ObservedContent }> = [];
+  for (const location of located) {
+    const file = observed.get(location.root)?.get(location.path) ?? unreadableFile('the boundary observed no content for this path');
     if (!file.readable) {
       return {
         ok: false,
         code: 'LENS_CLOSURE_EVIDENCE_UNREADABLE',
-        detail: `evidence path "${evidencePath}" has no readable UTF-8 content: ${file.reason}`
+        detail: `evidence path "${location.path}" has no readable UTF-8 content: ${file.reason}`
       };
     }
-    views.push({ path: evidencePath, content: file });
+    views.push({ ...location, content: file });
   }
+  const roots = [...new Set(views.map((view) => view.root))];
   for (const literal of evidence.present) {
-    if (!views.some((view) => occursIn(literal, view.content))) {
-      return {
-        ok: false,
-        code: 'LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT',
-        detail: `asserted-present literal ${JSON.stringify(literal)} occurs in none of ${evidence.paths.join(', ')}`
-      };
+    for (const root of roots) {
+      const rootViews = views.filter((view) => view.root === root);
+      if (!rootViews.some((view) => occursIn(literal, view.content))) {
+        return {
+          ok: false,
+          code: 'LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT',
+          detail: roots.length > 1
+            ? `asserted-present literal ${JSON.stringify(literal)} occurs in none of the ${root} root paths ${rootViews.map((view) => view.path).join(', ')}`
+            : `asserted-present literal ${JSON.stringify(literal)} occurs in none of ${evidence.paths.join(', ')}`
+        };
+      }
     }
   }
   for (const literal of evidence.absent) {
@@ -420,18 +468,21 @@ function latestRoundOf(manifest: AppliedAnnotationsManifest): AppliedAnnotations
 }
 
 /**
- * The deliverable-relative files the caller must read before authorization, so the boundary reads
- * exactly the evidence the latest-round entry names and nothing else.
+ * The latest-round entry's evidence the caller must read before authorization, so the boundary
+ * reads exactly the evidence that entry names and nothing else.
  */
-export function closureEvidencePaths(manifest: AppliedAnnotationsManifest, annotationId: string): string[] {
+export function closureEvidence(
+  manifest: AppliedAnnotationsManifest,
+  annotationId: string
+): { disposition: ClosureDisposition; evidence: EditEvidence } | null {
   const entry = latestRoundOf(manifest).entries.find((candidate) => candidate.id === annotationId);
-  return entry?.edit_evidence?.paths ?? [];
+  return entry?.edit_evidence ? { disposition: entry.disposition, evidence: entry.edit_evidence } : null;
 }
 
 export function authorizeClosure(
   manifest: AppliedAnnotationsManifest,
   annotationId: string,
-  proof: { appliedAnnotationsPath: string; observedContent: ReadonlyMap<string, ObservedFile> }
+  proof: { appliedAnnotationsPath: string; observedContent: ObservedEvidence; contentRootSupplied: boolean }
 ): AuthorizedClosureProof {
   const { appliedAnnotationsPath, observedContent } = proof;
   const latestRound = latestRoundOf(manifest);
@@ -463,11 +514,15 @@ export function authorizeClosure(
       disposition: entry.disposition
     });
   }
-  const verdict = verifyEditEvidence(evidence, observedContent);
+  const verdict = verifyEditEvidence(
+    evidence,
+    locateEvidencePaths(entry.disposition, evidence, proof.contentRootSupplied),
+    observedContent
+  );
   if (!verdict.ok) {
     throw new LensClosureProofError({
       code: verdict.code,
-      message: `Annotation "${annotationId}" evidence does not hold against the deliverable: ${verdict.detail}.`,
+      message: `Annotation "${annotationId}" evidence check failed: ${verdict.detail}.`,
       appliedAnnotationsPath,
       annotationId,
       disposition: entry.disposition

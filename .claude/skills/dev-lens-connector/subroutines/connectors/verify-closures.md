@@ -18,6 +18,9 @@ inputs:
     - key: served_url
       type: string
       description: "Built-site review only: the served page URL to report literal presence against. Report-only; never changes a partition."
+    - key: content_dir
+      type: path
+      description: "Mockup review only: the writer folder refine received as `content_path`; required when an `applied_content` entry pairs `final.html` with a writer file."
 outputs:
   - key: closure_audit
     type: path
@@ -44,12 +47,14 @@ bun run integration lens verify-closures --applied-annotations "<applied_annotat
 
 The runner fetches `status=resolved`, sorts by annotation id, and writes `verify-closures.latest.json` under the integration's project-scoped scratch directory. The supplied manifest may come from the mockup refine producer or the built-site Astro producer; both use the same five dispositions and annotation fingerprint contract. It partitions every resolved annotation into exactly one of four sets, each carrying its own fixed `meaning` string:
 
-- `resolvedWithSubstantiatedProof` — evidence supplied and every assertion holds against the deliverable bytes.
+- `resolvedWithSubstantiatedProof` — evidence supplied and every assertion holds against the named local evidence files.
 - `resolvedWithUnsubstantiatedProof` — evidence supplied but an assertion does not hold. This is the finding the audit exists to surface, and each member carries the failing typed code and its detail.
 - `resolvedWithUnverifiableProof` — the proving round predates the `edit_evidence` contract, so it cannot be substantiated either way. A legacy round is not a lie and is never reported as clean.
 - `resolvedWithoutSuppliedProof` — the supplied manifest does not prove that resolved annotation at all; it is not a finding of malicious or improper resolution.
 
-For a built-site review, append `--served-url "<served_url>"` when the handoff supplies it. The audit then carries a `servedSurface` array reporting, per proven annotation, which asserted literals it found on the fetched served page. That report is advisory: partitions are decided by the local deliverable alone, and a served finding never moves an annotation between them.
+For a built-site review, append `--served-url "<served_url>"` when the handoff supplies it. The audit then carries a report-only `servedSurface` array listing which asserted literals it found on the fetched page. The audit assigns annotations to partitions using the named local evidence files.
+
+For a mockup review, append `--content-dir "<content_dir>"` when the handoff sets it. For `applied_content`, the audit checks rendered evidence under `--deliverable-dir` and writer evidence under `--content-dir`. Each asserted-present literal must occur in at least one file under each root. The audit halts with `LENS_CLOSURE_PROOF_REQUIRED` naming `--content-dir` when an entry pairs the rendered mockup with a writer file and the flag is missing. Set `inputs.content_dir` to the folder refine received as `content_path` and re-dispatch.
 
 This subroutine is outside the connector write lane by construction: `verify-closures` is not a member of `LENS_WRITE_COMMANDS`, so it needs no `--agent-acknowledged-write` gate. That asymmetry is deliberate — promoting a read-only audit into the write lane would impose an operator write confirmation on a command that changes nothing.
 

@@ -198,6 +198,18 @@ test('verify-closures reports every partition meaning string with its Resolved-i
   }
 });
 
+test('verify-closures refuses a missing deliverable root when Lens has no resolved annotations', async () => {
+  const root = makeTempDir();
+  const missingDeliverable = path.join(root, 'missing-deliverable');
+  mockResolvedAnnotations([]);
+  const error = await captureVerifyError(createVerifyContext(root, {
+    'applied-annotations': writeVerifyManifest(root),
+    'deliverable-dir': missingDeliverable
+  }));
+  expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_UNREADABLE');
+  expect(error.message).toContain(missingDeliverable);
+});
+
 test('verify-closures evaluates the newest round per id on multi-round work', async () => {
   const root = makeTempDir();
   const roundBlock = (round: number, evidence: object) => ({
@@ -267,4 +279,151 @@ test('verify-closures required and invalid errors route callers to the read-only
   expect(invalid.appliedAnnotationsPath).toBe(path.resolve(invalidPath));
   expect(invalid.message).toContain('dev-lens-connector connectors/verify-closures');
   expect(invalid.message).not.toContain('dev-lens-connector connectors/resolve');
+});
+
+const APPLIED_TEXT = 'We guarantee same-day service for every emergency call placed before noon.';
+const REPLACED_TEXT = 'We aim to offer same-day service when schedules allow.';
+
+/** Sibling `deliverable/` and `content/` folders under one parent, the layout refine produces. */
+function writeSiblingRoots(
+  root: string,
+  deliverableFiles: Record<string, string>,
+  contentFiles: Record<string, string>
+): { 'deliverable-dir': string; 'content-dir': string } {
+  const write = (directory: string, files: Record<string, string>): string => {
+    fs.mkdirSync(directory, { recursive: true });
+    for (const [relativePath, content] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(directory, relativePath)), { recursive: true });
+      fs.writeFileSync(path.join(directory, relativePath), content);
+    }
+    return directory;
+  };
+  return {
+    'deliverable-dir': write(path.join(root, 'deliverable'), deliverableFiles),
+    'content-dir': write(path.join(root, 'content'), contentFiles)
+  };
+}
+
+function mockupContentEntry(id: string, fingerprint: string): object {
+  return {
+    id,
+    fingerprint,
+    disposition: 'applied_content',
+    applied_text: APPLIED_TEXT,
+    edit_evidence: { paths: ['final.html', 'homepage.md'], present: [APPLIED_TEXT], absent: [REPLACED_TEXT] }
+  };
+}
+
+function mockupManifest(root: string, entries: object[], touchedFiles: string[] = ['final.html', 'homepage.md']): string {
+  return writeVerifyManifest(root, {
+    $schema: 'applied-annotations-v1',
+    rounds: [{
+      round: 1,
+      base_file: 'variant.html',
+      snapshot_pulled_at: '2026-07-01T10:00:00.000Z',
+      page_scope: 'home',
+      entries,
+      touched_files: touchedFiles
+    }]
+  });
+}
+
+function mockResolvedAnnotations(ids: string[]): void {
+  globalThis.fetch = mock(() => Promise.resolve(new Response(JSON.stringify({
+    annotations: ids.map(annotation)
+  }), { status: 200 }))) as typeof fetch;
+}
+
+test('verify-closures substantiates a mockup content closure checked under both roots', async () => {
+  const root = makeTempDir();
+  mockResolvedAnnotations(['ann_m']);
+  const result = await verifyClosures(createVerifyContext(root, {
+    'applied-annotations': mockupManifest(root, [mockupContentEntry('ann_m', FINGERPRINT_PROOF_B)]),
+    ...writeSiblingRoots(root, { 'final.html': `<p>${APPLIED_TEXT}</p>` }, { 'homepage.md': `${APPLIED_TEXT}\n` })
+  }));
+  expect(partitionIds(result.resolvedWithSubstantiatedProof)).toEqual(['ann_m']);
+  expect(partitionIds(result.resolvedWithUnsubstantiatedProof)).toEqual([]);
+});
+
+test('verify-closures refuses a mockup content closure without --content-dir, naming the flag', async () => {
+  const root = makeTempDir();
+  mockResolvedAnnotations(['ann_m']);
+  const { 'content-dir': _omitted, ...deliverableOnly } = writeSiblingRoots(
+    root,
+    { 'final.html': `<p>${APPLIED_TEXT}</p>` },
+    { 'homepage.md': `${APPLIED_TEXT}\n` }
+  );
+  const error = await captureVerifyError(createVerifyContext(root, {
+    'applied-annotations': mockupManifest(root, [mockupContentEntry('ann_m', FINGERPRINT_PROOF_B)]),
+    ...deliverableOnly
+  }));
+  expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
+  expect(error.message).toContain('--content-dir');
+  expect(error.message).toContain('dev-lens-connector connectors/verify-closures');
+});
+
+test('verify-closures reports a writer file that lacks the applied text as unsubstantiated', async () => {
+  const root = makeTempDir();
+  mockResolvedAnnotations(['ann_m']);
+  const result = await verifyClosures(createVerifyContext(root, {
+    'applied-annotations': mockupManifest(root, [mockupContentEntry('ann_m', FINGERPRINT_PROOF_B)]),
+    ...writeSiblingRoots(root, { 'final.html': `<p>${APPLIED_TEXT}</p>` }, { 'homepage.md': 'A sentence the writer kept instead.\n' })
+  }));
+  expect(partitionIds(result.resolvedWithUnsubstantiatedProof)).toEqual(['ann_m']);
+  expect((result.resolvedWithUnsubstantiatedProof as Array<{ code: string }>)[0]!.code).toBe('LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT');
+});
+
+test('verify-closures reads one relative path under each root for the entry that routes there', async () => {
+  const root = makeTempDir();
+  mockResolvedAnnotations(['ann_g', 'ann_m']);
+  const designEntry = {
+    id: 'ann_g',
+    fingerprint: FINGERPRINT_PROOF_D,
+    disposition: 'applied_design',
+    edit_evidence: { paths: ['homepage.md'], present: ['design-only-literal'], absent: ['retired-design-literal'] }
+  };
+  const result = await verifyClosures(createVerifyContext(root, {
+    'applied-annotations': mockupManifest(root, [mockupContentEntry('ann_m', FINGERPRINT_PROOF_B), designEntry]),
+    ...writeSiblingRoots(
+      root,
+      { 'final.html': `<p>${APPLIED_TEXT}</p>`, 'homepage.md': 'design-only-literal\n' },
+      { 'homepage.md': `${APPLIED_TEXT}\n` }
+    )
+  }));
+  expect(partitionIds(result.resolvedWithSubstantiatedProof)).toEqual(['ann_g', 'ann_m']);
+  expect(partitionIds(result.resolvedWithUnsubstantiatedProof)).toEqual([]);
+});
+
+test('verify-closures refuses a writer path that escapes the content root before reading it', async () => {
+  const root = makeTempDir();
+  mockResolvedAnnotations(['ann_m']);
+  const roots = writeSiblingRoots(root, { 'final.html': `<p>${APPLIED_TEXT}</p>` }, {});
+  const outsideDir = makeTempDir();
+  fs.writeFileSync(path.join(outsideDir, 'homepage.md'), `${APPLIED_TEXT}\n`);
+  fs.symlinkSync(path.join(outsideDir, 'homepage.md'), path.join(roots['content-dir'], 'homepage.md'), 'file');
+  const error = await captureVerifyError(createVerifyContext(root, {
+    'applied-annotations': mockupManifest(root, [mockupContentEntry('ann_m', FINGERPRINT_PROOF_B)]),
+    ...roots
+  }));
+  expect(error.code).toBe('LENS_CLOSURE_PROOF_INVALID');
+  expect(error.message).toContain('outside the content root');
+});
+
+test('regression: verify-closures substantiates a built-site content closure with no --content-dir', async () => {
+  const root = makeTempDir();
+  mockResolvedAnnotations(['ann_s']);
+  const deliverableDir = path.join(root, 'site');
+  fs.mkdirSync(path.join(deliverableDir, 'src/pages'), { recursive: true });
+  fs.writeFileSync(path.join(deliverableDir, 'src/pages/index.astro'), `<h1>${APPLIED_TEXT}</h1>\n`);
+  const result = await verifyClosures(createVerifyContext(root, {
+    'applied-annotations': mockupManifest(root, [{
+      id: 'ann_s',
+      fingerprint: FINGERPRINT_PROOF_B,
+      disposition: 'applied_content',
+      applied_text: APPLIED_TEXT,
+      edit_evidence: { paths: ['src/pages/index.astro'], present: [APPLIED_TEXT], absent: [REPLACED_TEXT] }
+    }], ['src/pages/index.astro']),
+    'deliverable-dir': deliverableDir
+  }));
+  expect(partitionIds(result.resolvedWithSubstantiatedProof)).toEqual(['ann_s']);
 });
