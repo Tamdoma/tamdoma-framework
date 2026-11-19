@@ -18,6 +18,7 @@ inputs:
       description: "Path to composition maps directory"
     - key: output_path
       type: path
+      path_class: write-destination
       description: "Where to write page mockups"
     - key: design_system_path
       type: path
