@@ -84,7 +84,7 @@ Name every kept route in the IA's Handoff Notes **Decisions**, so a later target
 
 **Local**
 - An office landing page keeps the live URL the business records list, else `/locations/<city-slug>`. A single-city site uses `/` as its landing page.
-- On a site with more than one office city, `/` holds one office's landing page only when that office's live landing URL in the business records is `/` or an operator record says so (for example `goals/homepage-*.md`). The other offices keep their live URL, else `/locations/<city-slug>`. Name that office and the source in Handoff Notes **Decisions**. Example Decisions line (an example, not a required spelling): `/ holds the Buffalo office landing page: its live landing URL in the business records is /.`
+- On a site with more than one office city, `/` holds one office's landing page only when that office's live landing URL in the business records is `/` or an operator record says so (for example `goals/homepage-*.md`). The other offices keep their live URL, else `/locations/<city-slug>`. Name that office and the source in Handoff Notes **Decisions**. Example Decisions line (an example, not a required spelling): `/ holds the Buffalo office landing page: the operator decided it in goals/homepage-buffalo.md.`
 - Geo Pages: a geo page is `<landing route>/<area-slug>`. When the landing page is `/`, use `/locations/<office>/<area-slug>` with the office key from `phrases.yaml`, and keep `/` as its tree parent and `parent.route`. The URL path does not require an extra location page (the 3-level exception above).
 - `/services` is a one-segment hub page with nothing under it in the path.
 - Every main service sits at root: `/<service>`.
