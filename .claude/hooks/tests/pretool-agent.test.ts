@@ -88,7 +88,7 @@ function makeRoot(dispatches: DispatchSeed[]): string {
   return root;
 }
 
-function runAgentHook(root: string, caller: string | null): SpawnSyncReturns<string> {
+function runAgentHook(root: string, caller: string | null, env: NodeJS.ProcessEnv = {}): SpawnSyncReturns<string> {
   const command: string = agentHookEntry().command.split('$CLAUDE_PROJECT_DIR').join(SOURCE_ROOT);
   const payload: Record<string, unknown> = {
     hook_event_name: 'PreToolUse',
@@ -103,7 +103,7 @@ function runAgentHook(root: string, caller: string | null): SpawnSyncReturns<str
     input: JSON.stringify(payload),
     encoding: 'utf8',
     timeout: 15000,
-    env: { ...process.env, CLAUDE_PROJECT_DIR: root, TAMDOMA_TEST_SPEC_ROOT: path.join(root, '.spec'), TAMDOMA_TEST_MODE: 'true' }
+    env: { ...process.env, CLAUDE_PROJECT_DIR: root, TAMDOMA_TEST_SPEC_ROOT: path.join(root, '.spec'), TAMDOMA_TEST_MODE: 'true', ...env }
   });
 }
 
@@ -153,6 +153,35 @@ test('criterion 2: an unbound caller while one unbound background fork omitting 
 test('a caller bound to a dispatch uses that dispatch skill', () => {
   const root: string = makeRoot([{ key: 'batch', skill: 'test-batch-worker-fixture', session_id: SESSION, agent_id: CALLER }]);
   expectRefused(runAgentHook(root, CALLER), 'bound caller', ['test-batch-worker-fixture']);
+});
+
+test('a receipt binding the caller during lookup leaves the Agent launch refused', () => {
+  const root: string = makeRoot([{ key: 'batch', skill: 'test-batch-worker-fixture', session_id: SESSION }]);
+  try {
+    const statePath: string = path.join(root, '.spec', 'orchestrator', '.hook-state.json');
+    const boundStatePath: string = statePath + '.bound';
+    const state: { skill_dispatches: { batch: Pick<DispatchSeed, 'agent_id'> } } = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    state.skill_dispatches.batch.agent_id = CALLER;
+    fs.writeFileSync(boundStatePath, JSON.stringify(state));
+    fs.writeFileSync(path.join(root, 'bind-after-state-read.cjs'), `
+      const fs = require('node:fs');
+      const { readFileSync, renameSync } = fs;
+      let stateReplaced = false;
+      fs.readFileSync = (file, options) => {
+        const content = readFileSync(file, options);
+        if (!stateReplaced && file === ${JSON.stringify(statePath)}) {
+          renameSync(${JSON.stringify(boundStatePath)}, file);
+          stateReplaced = true;
+        }
+        return content;
+      };
+    `);
+    const result: SpawnSyncReturns<string> = runAgentHook(root, CALLER, { BUN_OPTIONS: '--preload=./bind-after-state-read.cjs' });
+    expect(fs.existsSync(boundStatePath)).toBe(false);
+    expectRefused(result, 'receipt bound during lookup', ['test-batch-worker-fixture']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('several unbound open fork dispatches are refused naming each', () => {
