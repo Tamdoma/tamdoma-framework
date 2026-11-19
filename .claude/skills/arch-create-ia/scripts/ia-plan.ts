@@ -36,9 +36,10 @@ import {
 } from '../../arch-extract-competition-data/scripts/competition-reads';
 import { type GbpProfiles, type MarketFacts, type YamlRecord, isRecord, loadYaml, readGbpProfiles, readMarketFacts } from '../../admin-add-business-records/scripts/business-facts';
 import { type LocalFacts, LocalFactsError, parseLocalFacts } from '../../write-research-voc/scripts/check-local-facts';
-import { type IaRow, classify, parseIaRows } from '../../write-content/scripts/map-unit-types';
+import { classify } from '../../write-content/scripts/map-unit-types';
+import { type IaRow, IaTreeError, pageIdentities, parseIaRows } from './ia-tree';
 
-export type IaPlanCode = 'MARKS_INVALID' | 'SUGGESTIONS_INVALID' | 'GEO_AREA_SHARED' | 'GEO_READ_MISSING' | 'PAGE_PLAN_INVALID';
+export type IaPlanCode = 'MARKS_INVALID' | 'SUGGESTIONS_INVALID' | 'GEO_AREA_SHARED' | 'GEO_READ_MISSING' | 'PAGE_PLAN_INVALID' | 'PAGE_PLAN_UNSTAMPED' | 'STAMP_ROUTE_UNKNOWN';
 
 export class IaPlanError extends Error {
   constructor(
@@ -103,12 +104,30 @@ const PLAN_ENTRY_SHAPE = object({
   locks: optional(list(text)),
   office: optional(text),
   area: optional(text),
-  parent: optional(object({ route: text, lock: optional(text) }))
+  parent: optional(object({ route: text, lock: optional(text) })),
+  name: optional(text),
+  type: optional(text),
+  page_type: optional(text),
+  keyword: optional(text),
+  tree_parent: optional(text)
 });
 const PAGE_PLAN_SHAPE = object({ routes: list(PLAN_ENTRY_SHAPE) });
-type PlanEntry = ReturnType<typeof PLAN_ENTRY_SHAPE>;
+export type PlanEntry = ReturnType<typeof PLAN_ENTRY_SHAPE>;
 
 export const readPagePlan = (file: string): PlanEntry[] => PAGE_PLAN_SHAPE(readYamlFile(file), '', refuse('PAGE_PLAN_INVALID', file)).routes;
+
+export type StampedEntry = PlanEntry & { name: string; type: string; page_type: string; keyword: string; tree_parent?: string };
+
+// The plan with the identity stamp-page-plan.ts writes; the first entry missing a stamped key is refused.
+export function readStampedPlan(file: string): StampedEntry[] {
+  return readPagePlan(file).map((entry: PlanEntry): StampedEntry => {
+    const unstamped = (key: string): never => {
+      throw new IaPlanError('PAGE_PLAN_UNSTAMPED', `${file}: ${entry.route} has no ${key}; run arch-create-ia/scripts/stamp-page-plan.ts`);
+    };
+    const stamped = (key: 'name' | 'type' | 'page_type' | 'keyword'): string => entry[key] ?? unstamped(key);
+    return { ...entry, name: stamped('name'), type: stamped('type'), page_type: stamped('page_type'), keyword: stamped('keyword') };
+  });
+}
 
 // ---------- inputs ----------
 
@@ -414,6 +433,20 @@ function entryProblems({ inputs, plan, rows }: Context): Problem[] {
   });
 }
 
+const IDENTITY_KEYS = ['name', 'type', 'page_type', 'keyword', 'tree_parent'] as const;
+
+function identityProblems({ plan, rows }: Context): Problem[] {
+  const identities = pageIdentities(rows);
+  const shown = (value: string | undefined): string => value ?? 'absent';
+  return plan.flatMap((entry: PlanEntry): Problem[] => {
+    const identity = identities.get(routeKey(entry.route));
+    if (identity === undefined) return [];
+    return IDENTITY_KEYS.filter((key) => entry[key] !== identity[key]).map((key) =>
+      problem('IDENTITY_MISMATCH', `${entry.route}: ${key} is ${shown(entry[key])}, the tree says ${shown(identity[key])}; rerun arch-create-ia/scripts/stamp-page-plan.ts`)
+    );
+  });
+}
+
 function officeProblems({ plan, gbp }: Context): Problem[] {
   if (gbp === null) return [];
   return plan.filter(isLanding).flatMap((entry: PlanEntry): Problem[] => {
@@ -543,7 +576,7 @@ export function checkPagePlan(files: CheckFiles): Problem[] {
     front,
     nav: readFileSync(files.nav, 'utf8')
   };
-  return [routeProblems, pageProblems, entryProblems, officeProblems, mergeProblems, decisionProblems, geoProblems, hubProblems, frontmatterProblems, unmappedProblems].flatMap((check) => check(context));
+  return [routeProblems, pageProblems, entryProblems, identityProblems, officeProblems, mergeProblems, decisionProblems, geoProblems, hubProblems, frontmatterProblems, unmappedProblems].flatMap((check) => check(context));
 }
 
 // ---------- CLI ----------
@@ -559,7 +592,7 @@ export function runIaCli<R extends string, O extends string>(
     try {
       return main(args, usage);
     } catch (error) {
-      if (!(error instanceof IaPlanError) && !(error instanceof CompetitionReadsError) && !(error instanceof LocalFactsError)) throw error;
+      if (!(error instanceof IaPlanError) && !(error instanceof CompetitionReadsError) && !(error instanceof LocalFactsError) && !(error instanceof IaTreeError)) throw error;
       console.error(`${script}: ${error.message}`);
       return process.exit(1);
     }

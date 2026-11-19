@@ -236,7 +236,7 @@ execution_log_entry:
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When the resolved route carries entries, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing. The Keyword Duplicate Check and the Page Plan Check are never skipped on any route.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When the resolved route carries entries, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing. The Keyword Duplicate Check, the Page Identity Stamp and the Page Plan Check are never skipped on any route.
 
 ## Process
 
@@ -311,6 +311,16 @@ Scope templates in `kit/`:
 
 The site tree must use the 5-column format in `kit/contracts.md`. The page plan follows the `plan-pages.ts` selection.
 
+### Page Identity Stamp (BLOCKING, every route)
+
+Runs on every route (`default`, `ecommerce`, `national-brand`, `targeted`) after the deliverables are written or edited, and before the Page Plan Check:
+
+```bash
+bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/stamp-page-plan.ts" --ia <[project].md> --plan <page-plan.yaml>
+```
+
+It copies `name`, `type`, `page_type`, `keyword` and `tree_parent` from each `## Page Hierarchy` row into its `page-plan.yaml` entry (see Page Plan in `kit/contracts.md`). Exit 0 prints `STAMPED <n> entries <plan>`. Exit 1 prints `stamp-page-plan: <CODE>: <detail>`: fix the tree for `IA_TREE_INVALID`, or the plan route for `STAMP_ROUTE_UNKNOWN` and `PAGE_PLAN_INVALID`, and rerun. Exit 2 (usage): `HALT: <CODE>: <detail>`. Rerun the stamp after every tree or plan edit. Do not return DONE until it exits 0.
+
 ### Page Plan Check (BLOCKING, every route)
 
 Runs on every route (`default`, `ecommerce`, `national-brand`, `targeted`) after the deliverables are written or edited. Paths are the handoff values: `<phrases>` is `phrases_path`, `<competition>` is the folder of `competition_report_path`, `<business>` is `business_data_path`, the rest are the files written in Step 4.
@@ -329,7 +339,7 @@ Prints the selection YAML on stdout: `pairs` (merge, keep or model per service p
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/check-page-plan.ts" --ia <[project].md> --plan <page-plan.yaml> --nav <navigation.md> --phrases <phrases> --competition <competition> --marks <competitors.yaml> --business <business>
 ```
 
-Exit 1 prints one `<CODE> <detail>` line per problem. Codes: `PAGE_PLAN_INVALID`, `ROUTE_UNPLANNED`, `PLAN_ROUTE_UNKNOWN`, `PLACEHOLDER_ROUTE`, `PAGE_KEY_UNKNOWN`, `PAGE_UNCOVERED`, `PAGE_TWICE`, `SERVICES_MISMATCH`, `READS_MISMATCH`, `ROLE_MISSING`, `ROLE_TYPE_MISMATCH`, `PARENT_INVALID`, `LOCK_MISMATCH`, `OFFICE_TYPE_MISMATCH`, `MERGE_MISSING`, `MERGE_REFUSED`, `GEO_MISMATCH`, `GEO_ROUTE`, `HUB_WITHOUT_ARTICLE`, `FRONTMATTER_MISMATCH`, `UNMAPPED_IA_PAGE`, `MARKS_INVALID`.
+Exit 1 prints one `<CODE> <detail>` line per problem. Codes: `PAGE_PLAN_INVALID`, `ROUTE_UNPLANNED`, `PLAN_ROUTE_UNKNOWN`, `PLACEHOLDER_ROUTE`, `PAGE_KEY_UNKNOWN`, `PAGE_UNCOVERED`, `PAGE_TWICE`, `SERVICES_MISMATCH`, `READS_MISMATCH`, `ROLE_MISSING`, `ROLE_TYPE_MISMATCH`, `IDENTITY_MISMATCH`, `PARENT_INVALID`, `LOCK_MISMATCH`, `OFFICE_TYPE_MISMATCH`, `MERGE_MISSING`, `MERGE_REFUSED`, `GEO_MISMATCH`, `GEO_ROUTE`, `HUB_WITHOUT_ARTICLE`, `FRONTMATTER_MISMATCH`, `UNMAPPED_IA_PAGE`, `MARKS_INVALID`, `IA_TREE_INVALID`. On `IDENTITY_MISMATCH`, rerun the Page Identity Stamp.
 
 Fix the deliverable and rerun both until both exit 0. Do not return DONE until both exit 0.
 
