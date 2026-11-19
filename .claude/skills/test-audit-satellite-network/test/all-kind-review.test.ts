@@ -27,12 +27,20 @@ const REASONS = {
   imagery: 'identical spot illustration',
 };
 
+const notConverged = (sites: string[]): VarietyFindings['homepage_photos'] => ({
+  sites: sites.map((site) => ({ site, photos: [] })),
+  call: 'not_converged',
+  reason: 'fixture: no two home pages show the same photo subject',
+  groups: [],
+});
+
 const baseFinding = (pairs: VarietyPair[]): VarietyFindings => ({
-  _schema_version: '1.0.0',
+  _schema_version: '1.1.0',
   review_session_id: 'rendered-review-r1-b1/network-variety',
   sites: ['site-1', 'site-2'],
   capture_manifest_hashes: { 'site-1': H('a'), 'site-2': H('b') },
   pairs,
+  homepage_photos: notConverged(['site-1', 'site-2']),
 });
 
 describe('site-review record: P1-only shape', () => {
@@ -161,6 +169,7 @@ describe('design repair routing', () => {
       ]),
       sites: ['site-pooled', 'site-2'],
       capture_manifest_hashes: { 'site-pooled': H('a'), 'site-2': H('b') },
+      homepage_photos: notConverged(['site-pooled', 'site-2']),
     });
     const out = mergeVarietyFindings(
       pooled,
@@ -175,6 +184,7 @@ describe('design repair routing', () => {
         ...baseFinding([{ sites: ['site-pooled', 'site-pooled-b'], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS }]),
         sites: ['site-pooled', 'site-pooled-b'],
         capture_manifest_hashes: { 'site-pooled': H('a'), 'site-pooled-b': H('b') },
+        homepage_photos: notConverged(['site-pooled', 'site-pooled-b']),
       }),
       new Map(),
       new Map(),

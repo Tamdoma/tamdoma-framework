@@ -154,11 +154,17 @@ function writeSiteReview(file: string, result: 'pass' | 'fail'): void {
 // change voids the recorded variety unit instead of any per-site review.
 function writeVarietyFindings(file: string, hashes: Record<string, string>): void {
   writeFile(file, JSON.stringify({
-    _schema_version: '1.0.0',
+    _schema_version: '1.1.0',
     review_session_id: 'sess-1',
     sites: Object.keys(hashes),
     capture_manifest_hashes: hashes,
     pairs: [],
+    homepage_photos: {
+      sites: Object.keys(hashes).map((site: string) => ({ site, photos: [] })),
+      call: 'not_converged',
+      reason: 'fixture: no two home pages show the same photo subject',
+      groups: [],
+    },
   }, null, 2) + '\n');
 }
 

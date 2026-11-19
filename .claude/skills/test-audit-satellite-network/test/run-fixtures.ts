@@ -2477,11 +2477,17 @@ const varietyFindingsFor = (networkRoot: string, siteIds: string[], samePairs: V
     hashes[siteId] = reviewSha256File(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
   }
   return {
-    _schema_version: '1.0.0',
+    _schema_version: '1.1.0',
     review_session_id: 'variety-fixture',
     sites: siteIds,
     capture_manifest_hashes: hashes,
-    pairs
+    pairs,
+    homepage_photos: {
+      sites: siteIds.map((site) => ({ site, photos: [] })),
+      call: 'not_converged',
+      reason: 'fixture: no two home pages show the same photo subject',
+      groups: []
+    }
   };
 };
 
