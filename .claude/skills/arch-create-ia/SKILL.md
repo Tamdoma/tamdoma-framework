@@ -311,9 +311,19 @@ Scope templates in `kit/`:
 
 The site tree must use the 5-column format in `kit/contracts.md`. The page plan follows the `plan-pages.ts` selection.
 
+### Keyword Duplicate Check (BLOCKING, every route)
+
+Run this check after writing or editing the IA and before stamping the plan:
+
+```bash
+bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/check-keyword-duplicates.ts" <ia_path>
+```
+
+`<ia_path>` is the written IA file. Each `KEYWORD_DUPLICATE` line names a shared phrase and its routes. Change the keyword in the IA so each URL keeps its own query (see `kit/contracts.md` Keyword Ownership), then rerun the check. Once it exits 0, stamp the final tree into the plan.
+
 ### Page Identity Stamp (BLOCKING, every route)
 
-Runs on every route (`default`, `ecommerce`, `national-brand`, `targeted`) after the deliverables are written or edited, and before the Page Plan Check:
+Runs on every route (`default`, `ecommerce`, `national-brand`, `targeted`) after the Keyword Duplicate Check passes and before the Page Plan Check:
 
 ```bash
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/stamp-page-plan.ts" --ia <[project].md> --plan <page-plan.yaml>
@@ -341,17 +351,7 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/chec
 
 Exit 1 prints one `<CODE> <detail>` line per problem. Codes: `PAGE_PLAN_INVALID`, `ROUTE_UNPLANNED`, `PLAN_ROUTE_UNKNOWN`, `PLACEHOLDER_ROUTE`, `PAGE_KEY_UNKNOWN`, `PAGE_UNCOVERED`, `PAGE_TWICE`, `SERVICES_MISMATCH`, `READS_MISMATCH`, `ROLE_MISSING`, `ROLE_TYPE_MISMATCH`, `IDENTITY_MISMATCH`, `PARENT_INVALID`, `LOCK_MISMATCH`, `OFFICE_TYPE_MISMATCH`, `MERGE_MISSING`, `MERGE_REFUSED`, `GEO_MISMATCH`, `GEO_ROUTE`, `HUB_WITHOUT_ARTICLE`, `FRONTMATTER_MISMATCH`, `UNMAPPED_IA_PAGE`, `MARKS_INVALID`, `IA_TREE_INVALID`. On `IDENTITY_MISMATCH`, rerun the Page Identity Stamp.
 
-Fix the deliverable and rerun both until both exit 0. Do not return DONE until both exit 0.
-
-### Keyword Duplicate Check (BLOCKING, every route)
-
-Runs on every route (`default`, `ecommerce`, `national-brand`, `targeted`) after the IA deliverable is written or edited:
-
-```bash
-bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/check-keyword-duplicates.ts" <ia_path>
-```
-
-`<ia_path>` is the written IA file. On a non-zero exit, each `KEYWORD_DUPLICATE` line names a shared phrase and the routes holding it. Change the keyword in the IA so each URL keeps its own query (see `kit/contracts.md` Keyword Ownership), then run the check again. Repeat until it exits 0. Do not return DONE until it exits 0.
+Fix the deliverable and repeat the checks until both commands exit 0. After any tree or plan edit, run the Keyword Duplicate Check and Page Identity Stamp again before the Page Plan Check. Return DONE only once all three steps pass on the final files.
 
 ### Final Step: Write Execution Log
 
