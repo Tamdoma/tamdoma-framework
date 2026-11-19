@@ -38,7 +38,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Identifying rats and other rodents
-    resolution_brief: Norway rats are the most common rat in Buffalo, and they need different treatment from mice, voles or moles. Help the searcher identify what they have.
+    resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
     word_ceiling: 50
   - section_id: signs-of-infestation
     source:
@@ -61,7 +61,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Signs of rats
-    resolution_brief: Droppings, gnaw marks, burrows and noises in walls are the main signs of rats. List the signs.
+    resolution_brief: These signs mean it is time to call. List the visible signs and the point where a homeowner should stop waiting.
     word_ceiling: 150
   - section_id: pest-causes
     source:
@@ -116,7 +116,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Seasonal rat activity
-    resolution_brief: Buffalo's older housing, balloon framing and freeze-thaw foundations give rats easy ways in. Explain how local homes are vulnerable.
+    resolution_brief: The pest comes in because of local housing, moisture and season. Explain why Buffalo properties attract it, where it hides and when activity peaks.
     word_ceiling: 70
   - section_id: pest-risks
     source:
@@ -162,7 +162,7 @@ required_sections:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Rat removal process
     heading_directive: Lay out the process as steps.
-    resolution_brief: Removal follows inspection, trapping, exclusion and cleanup, which works better than bait alone. Walk through each step.
+    resolution_brief: Treatment follows a set order from inspection to follow-up. Walk through each step, including what the household does to prepare.
     word_ceiling: 30
   - section_id: treatment-safety
     source:
@@ -195,7 +195,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Rat control cost
-    resolution_brief: Cost depends on the size of the problem and how much exclusion work is needed. Explain the price factors and the free estimate.
+    resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
     word_ceiling: 80
   - section_id: commercial-service
     source:
@@ -214,7 +214,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Rat control for homes and businesses
-    resolution_brief: Rat removal is available for homes and businesses. Say how service works for each.
+    resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
     word_ceiling: 100
   - section_id: trust-signals
     source:
@@ -245,7 +245,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Why choose a local rat exterminator
-    resolution_brief: A licensed local team inspects before treating, includes exclusion in the plan and guarantees the work. List the reasons to trust the business, backed by facts.
+    resolution_brief: A local, licensed team stands behind the work with a guarantee. State the real credentials, local experience and what the guarantee covers.
     word_ceiling: 40
   - section_id: testimonials
     source:
@@ -274,7 +274,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Rat control service area
-    resolution_brief: Rat control is available across Buffalo and surrounding communities. Name the areas served.
+    resolution_brief: The service covers Buffalo and the surrounding communities. Name the areas served.
     word_ceiling: 20
   - section_id: faq
     source:
@@ -312,7 +312,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Booking rat removal
-    resolution_brief: Emergency removal is available when rats are inside and active. Say how fast the team responds and how to reach them.
+    resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
     word_ceiling: 40
 prohibited_topics: []
 prohibited_sections: []

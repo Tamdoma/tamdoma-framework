@@ -45,7 +45,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Signs of a mosquito problem
-    resolution_brief: Frequent bites, buzzing and swarms at dusk or dawn mean mosquitoes are breeding nearby. List the signs.
+    resolution_brief: These signs mean it is time to call. List the visible signs and the point where a homeowner should stop waiting.
     word_ceiling: 30
   - section_id: pest-causes
     source:
@@ -80,7 +80,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Local conditions and mosquito season
-    resolution_brief: Standing water in gutters, containers and low spots is where mosquitoes breed. Show homeowners what to look for and how breeding control works.
+    resolution_brief: The pest comes in because of local housing, moisture and season. Explain why Buffalo properties attract it, where it hides and when activity peaks.
     word_ceiling: 90
   - section_id: pest-risks
     source:
@@ -111,7 +111,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Professional treatment versus municipal spraying
-    resolution_brief: Mosquitoes spread diseases like West Nile virus and breed faster than DIY methods can keep up with. Explain the health risks and why professional treatment helps.
+    resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
     word_ceiling: 40
   - section_id: treatment-options
     source:
@@ -139,7 +139,7 @@ required_sections:
           kind: consensus
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito treatment options
     heading_directive: Compare recurring, one-time and natural options.
-    resolution_brief: Options include recurring barrier spray, natural treatments and one-time event service. Explain each option and who it suits.
+    resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
     word_ceiling: 60
   - section_id: process-steps
     source:
@@ -171,7 +171,7 @@ required_sections:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#How mosquito service works
     heading_directive: Describe a service visit step by step.
-    resolution_brief: A technician inspects the yard, treats resting and breeding areas, and returns on a schedule to keep protection in place. Explain what happens at each visit, how long it lasts and how rain affects it.
+    resolution_brief: Treatment follows a set order from inspection to follow-up. Walk through each step, including what the household does to prepare.
     word_ceiling: 50
   - section_id: treatment-safety
     source:
@@ -194,7 +194,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Treatment safety for family, pets and plants
-    resolution_brief: Products are applied to protect people, pets, plants and ponds when used as directed. Explain what is used and any precautions.
+    resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
     word_ceiling: 110
   - section_id: prevention
     source:
@@ -236,7 +236,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Offers and discounts
-    resolution_brief: Cost depends on yard size and how often treatment happens. Explain what drives the price and what plans include.
+    resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
     word_ceiling: 80
   - section_id: commercial-service
     source:
@@ -259,7 +259,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Residential, commercial and HOA service
-    resolution_brief: Mosquito control is available for homes, businesses and homeowners associations. Say how service works for each.
+    resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
     word_ceiling: 40
   - section_id: trust-signals
     source:
@@ -294,7 +294,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Why choose a local mosquito team
-    resolution_brief: If mosquitoes return between visits, the yard is re-treated at no charge. State what the guarantee covers and any contract terms.
+    resolution_brief: A local, licensed team stands behind the work with a guarantee. State the real credentials, local experience and what the guarantee covers.
     word_ceiling: 30
   - section_id: testimonials
     source:
@@ -309,7 +309,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Customer reviews
-    resolution_brief: Past customers describe getting their yards back. Show real reviews from mosquito jobs.
+    resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
     word_ceiling: 400
   - section_id: services-grid
     source:
@@ -344,7 +344,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Tick control add-on
-    resolution_brief: The same team handles other outdoor and household pests. Point to the related services and say which pests are not treated.
+    resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
     word_ceiling: 50
   - section_id: local-area
     source:
@@ -359,7 +359,7 @@ required_sections:
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito service area
-    resolution_brief: Mosquito control is available across Buffalo and nearby communities. Name the areas served.
+    resolution_brief: The service reaches this city and the towns and neighbourhoods around it. Name the nearby areas, landmarks and local conditions from the office geo-area records.
     word_ceiling: 40
   - section_id: faq
     source:
@@ -382,7 +382,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control questions
-    resolution_brief: Answer the questions searchers ask most about mosquito control in short direct answers.
+    resolution_brief: Answer the questions people ask most about this service in short, direct answers.
     word_ceiling: 430
   - section_id: cta-banner
     source:
@@ -401,7 +401,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--mosquito-control-near-me#Request a mosquito control quote
-    resolution_brief: Getting started takes a call or free quote request. Explain how to book and what happens next.
+    resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
     word_ceiling: 40
 prohibited_topics: []
 prohibited_sections: []

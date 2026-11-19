@@ -31,7 +31,7 @@ required_sections:
         source:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Payroll service overview
-    resolution_brief: We run payroll for small businesses so owners pay their people on time without doing the math or the filings. Resolve who the service is for, what it takes off the owner's plate and why it is reliable.
+    resolution_brief: Ledgerline runs payroll for small businesses so owners pay their people on time without doing the math or the filings. State who the service is for and what it takes off the owner's plate.
     word_ceiling: 40
   - section_id: feature-grid
     source:
@@ -143,7 +143,7 @@ required_sections:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Payroll reports and dashboard
     heading_directive: Lead with how little time a payroll run takes.
-    resolution_brief: Payroll runs in a few clicks once it is set up, and repeat runs happen automatically. Resolve how long a run takes, what is automated and whether it works from a phone.
+    resolution_brief: Payroll runs in a few clicks, taxes are filed for you and real people help when needed. Show the core capabilities an owner gets in one scannable set.
     word_ceiling: 40
   - section_id: process-steps
     source:
@@ -171,7 +171,7 @@ required_sections:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Getting started and switching
     heading_directive: Show setup as a short sequence of steps.
-    resolution_brief: Setup takes a few steps and can be done in a day, including moving over from another provider. Resolve the setup steps, what information is needed and how switching mid-year works.
+    resolution_brief: Getting started takes a few short steps, including a move from another provider. Show the setup sequence and how soon the first payroll can run.
     word_ceiling: 30
   - section_id: integration-grid
     source:
@@ -214,7 +214,7 @@ required_sections:
         source:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#HR, time tracking and benefits add-ons
-    resolution_brief: Payroll connects to the accounting and time tools you already use, and your accountant can get access. Resolve which tools connect and how data syncs.
+    resolution_brief: Payroll connects to the accounting and time tools the owner already uses, and add-ons extend it. Show which tools connect and which add-ons tie into payroll.
     word_ceiling: 30
   - section_id: pricing-tiers
     source:
@@ -258,7 +258,7 @@ required_sections:
           kind: rare
           ref: united-states--payroll-services-for-small-business#Grows with your business
     heading_directive: State the price plainly and say there are no hidden fees.
-    resolution_brief: Payroll costs a base monthly fee plus a per-person fee, with no hidden charges. Resolve the price structure, what drives cost, contract terms and any trial or offer.
+    resolution_brief: Pricing is a plain monthly base fee plus a per-person fee with no hidden charges. Show the price structure and how plans step up as the team grows.
     word_ceiling: 50
   - section_id: case-study-cards
     source:
@@ -277,7 +277,7 @@ required_sections:
         source:
           kind: rare
           ref: united-states--payroll-services-for-small-business#Customer results and recognition
-    resolution_brief: Small business owners say payroll became simpler and faster after switching. Resolve proof through customer stories, ratings and awards.
+    resolution_brief: Small business owners report simpler, faster payroll after switching. Back the promise with customer stories, ratings and recognition.
     word_ceiling: 50
   - section_id: resource-listing
     source:
@@ -296,7 +296,7 @@ required_sections:
         source:
           kind: rare
           ref: united-states--payroll-services-for-small-business#Payroll guides and resources
-    resolution_brief: Free guides and a product tour help owners learn payroll before they commit. Resolve which guides and demos are available.
+    resolution_brief: Free guides and a product tour help owners learn payroll before they commit. List the guides and demo an owner can open next.
     word_ceiling: 20
   - section_id: faq
     source:
@@ -328,7 +328,7 @@ required_sections:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Do I need a payroll service
     heading_directive: Phrase as the owner's own questions.
-    resolution_brief: You can do payroll yourself, but a service saves time and cuts tax penalty risk, even with one employee. Resolve DIY versus a service, the steps of doing payroll and whether it saves money.
+    resolution_brief: An owner can do payroll alone, but a service saves time and cuts penalty risk even with one employee. Answer the owner's own questions about doing payroll and whether a service pays off.
     word_ceiling: 70
   - section_id: demo-cta
     source:

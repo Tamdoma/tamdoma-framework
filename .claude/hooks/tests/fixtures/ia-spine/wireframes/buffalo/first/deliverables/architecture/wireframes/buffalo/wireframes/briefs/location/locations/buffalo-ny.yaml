@@ -34,7 +34,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--pest-control#Office and service area
-    resolution_brief: The local office serves Buffalo and the surrounding communities. Give the address, hours and areas served.
+    resolution_brief: The Buffalo office serves this area. Give the address, hours, contact details and the communities served.
     word_ceiling: 60
   - section_id: services-grid
     source:
@@ -74,7 +74,7 @@ required_sections:
           kind: lock
           ref: Wasp removal service
     heading_directive: Group the pests so a searcher can find theirs fast.
-    resolution_brief: The business treats the common Buffalo pests, including ants, rodents, bed bugs, cockroaches and stinging insects. List the pests covered and link each to its service page.
+    resolution_brief: The business treats the common Buffalo pests. Group the pests so a visitor finds theirs fast and link each to its service page.
     word_ceiling: 110
   - section_id: treatment-options
     source:
@@ -97,7 +97,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--pest-control#One-time and ongoing pest plans
-    resolution_brief: Customers can book a one-time treatment or an ongoing plan that protects the home year-round. Compare the options and who each suits.
+    resolution_brief: Customers choose a one-time treatment or an ongoing plan. Compare the options and who each suits.
     word_ceiling: 40
   - section_id: pest-causes
     source:
@@ -120,7 +120,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--pest-control#Seasonal pests and local climate
-    resolution_brief: Buffalo's weather drives pest activity, with insects in spring and rodents moving indoors in fall. Explain the seasonal pattern.
+    resolution_brief: Buffalo seasons decide which pests show up and when. Explain the seasonal pattern and how weather drives it.
     word_ceiling: 90
   - section_id: commercial-service
     source:
@@ -178,7 +178,7 @@ required_sections:
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--pest-control#Service guarantee
-    resolution_brief: A local team with years of Buffalo experience answers its own phones and knows local pests. State the business's real experience and ownership facts.
+    resolution_brief: A local team with real experience stands behind its work with a guarantee. State the ownership, experience, credentials and guarantee facts.
     word_ceiling: 80
   - section_id: testimonials
     source:
@@ -223,7 +223,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--pest-control#Pest control questions
-    resolution_brief: Answer the questions Buffalo residents ask most about pest control in short direct answers.
+    resolution_brief: Answer the questions Buffalo residents ask most about pest control in short, direct answers.
     word_ceiling: 400
   - section_id: cta-banner
     source:
@@ -242,7 +242,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--pest-control#Scheduling pest control
-    resolution_brief: Service starts with a call or online request, with same-day visits when available. Explain how to book.
+    resolution_brief: Service starts with one call or online request. Explain how to book and when same-day visits are possible.
     word_ceiling: 20
 prohibited_topics: []
 prohibited_sections: []
