@@ -20,9 +20,7 @@ export function runCoverage(handoffPath: string, pages?: string[]): CoverageRepo
   const producerHandoff = testVerifyHandoff === undefined
     ? readDesignMockupHandoff(handoff, resolveRepoPathField(handoffPath))
     : readPrepHandoff(resolveRepoPathField(testVerifyHandoff.inputs.phase_handoff_path));
-  const declaredPaths = testVerifyHandoff === undefined
-    ? { assignmentsPath: undefined, statePath: undefined }
-    : { assignmentsPath: testVerifyHandoff.inputs.assignments_path, statePath: testVerifyHandoff.inputs.state_path };
+  const statePath: string | undefined = testVerifyHandoff?.inputs.state_path;
   const mode = detectMockupMode(producerHandoff);
   const contentPath = resolveRepoPathField(producerHandoff.inputs.content_path);
   const deliverableDir = resolveRepoPathField(producerHandoff.outputs.deliverable_dir);
@@ -32,7 +30,8 @@ export function runCoverage(handoffPath: string, pages?: string[]): CoverageRepo
   const activeSet = mode === 'variant-fan-out'
     ? readActiveSet({
       variantsDir: deliverableDir,
-      ...declaredPaths,
+      assignmentsPath: testVerifyHandoff?.inputs.assignments_path,
+      statePath: statePath === undefined ? undefined : resolveRepoPathField(statePath),
     }).artifacts
     : undefined;
   if (activeSet !== undefined && activeSet.length === 0) {
