@@ -3511,6 +3511,19 @@ describe('[gsp-c1] check-page-plan borrows a geo_service entry from its office c
     expect(serviceHit.status, serviceHit.stderr).toBe(1);
     expect(codesAt(serviceHit, GEO_SERVICE), serviceHit.stderr).toEqual(['ROUTE_TWICE']);
   });
+
+  test('refuses a duplicate town tree route even when the plan has only one entry', () => {
+    const route = '/bed-bugs/alden';
+    const original = row(route);
+    const duplicate = original.replace('in Alden', 'in Amherst').replace('exterminator alden"', 'exterminator amherst"');
+    const dir = withRow('buffalo', 'gsp-collide-tree', original, geoService({ route }));
+    const iaFile = path.join(dir, 'ia.md');
+    fs.writeFileSync(iaFile, fs.readFileSync(iaFile, 'utf8').replace(original, `${original}\n${duplicate}`));
+
+    const result = checked(dir);
+    expect(result.status, result.stderr).toBe(1);
+    expect(codesAt(result, route)).toContain('ROUTE_TWICE');
+  });
 });
 
 // ---------- stage 5: evidence (wireframe-evidence) ----------
