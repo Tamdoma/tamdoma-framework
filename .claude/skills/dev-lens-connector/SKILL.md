@@ -103,8 +103,8 @@ The inventory lives in `scripts/libraries/connector-halt-codes.ts`; prose and co
 | `REVIEW_EVIDENCE_MISSING` | Round-1 publish has no variant-review summary, or the staged set holds no variant HTML. | Run the rendered-variants review and re-publish from the reviewed set. |
 | `REVIEW_EVIDENCE_STALE` | The staged publish set differs from the accepted summary `files[]` hashes, or the summary is not accepted. | Re-stage from the reviewed variants and re-run the evidence check. |
 | `LENS_PROJECT_ID_PASTE_REQUIRED` | Provision created the Lens project; `LENS_PROJECT_ID_PROD` and the one-time `LENS_PROJECT_API_KEY_PROD` are not saved yet. Planned pause, not a failure. | Paste both into the root `.env`, then re-invoke `connectors/provision`. Wait state. |
-| `MOCKUP_HOST_CNAME_REQUIRED` | `ensure-mockup-host` reported a pending hostname and its `dnsTarget`. Planned pause, not a failure. | Add the printed CNAME at the DNS provider, then re-invoke `connectors/provision`. Wait state — no DNS automation. |
-| `MOCKUP_HOST_PROPAGATION_PENDING` | `refresh-mockup-host` returned `promoted: false`: DNS or certificate propagation is not finished. Planned pause, not a failure. | Wait for propagation, then re-invoke `connectors/provision`. Wait state. |
+| `MOCKUP_HOST_CNAME_REQUIRED` | `ensure-mockup-host` reported a pending hostname and its `dnsTarget`. Planned pause, not a failure. | Add the printed CNAME at the DNS provider, then re-invoke `connectors/provision` and confirm that you saved the CNAME for this hostname. Wait state — no DNS automation. |
+| `MOCKUP_HOST_PROPAGATION_PENDING` | `refresh-mockup-host` returned `promoted: false`: DNS or certificate propagation is not finished. Planned pause, not a failure. | Wait for propagation, then re-invoke `connectors/provision` and confirm that the CNAME is already saved for this hostname. Wait state. |
 
 ## Review State
 
