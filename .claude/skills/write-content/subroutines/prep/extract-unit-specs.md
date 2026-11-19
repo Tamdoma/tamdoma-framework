@@ -115,7 +115,7 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 When the handoff carries `rewrite_unit_ids`, `add_unit_ids` or `retire_unit_ids`, use Rewrite Mode. The selected spec ids are the deduplicated union of `rewrite_unit_ids` and `add_unit_ids`, treating an absent list as empty. A retire-only change selects no specs: return without running Steps 0-8 or writing any files, and pass the existing published `_batch-assignments.yaml` to init-manifest.
 
 1. Before any write, every selected id must name an IA page that Steps 1 and 4 map to that `unit_id`. Otherwise `HALT: REWRITE_UNIT_UNKNOWN` naming the ids, and write nothing. An id the IA maps but with no existing `[spec_output_path]/[unit_id].yaml` is an add: its spec is written new.
-2. Steps 0-3, 5, 5b and 5c run for the selected units only. Step 5c gets the selected unit ids. Specs of other units are not written.
+2. Steps 0-3, 5, 5b, 5c and 5d run for the selected units only. Steps 5c and 5d get the selected unit ids. Specs of other units are not written.
 3. Step 6 (`internal-links.yaml`) and Step 8 (batch candidate, including the 8.4 batch fields) are skipped. Each re-specced unit keeps the `batch:` block from its existing spec verbatim. A spec written for an add carries no `batch:` block; `batch-lane.ts reconcile` writes it.
 4. Each re-specced unit gets the new `prep_run`. Untouched specs keep their earlier `prep_run`.
 
@@ -249,7 +249,7 @@ Before writing unit specs, derive canonical entity sets from the IA at `ia_path`
 
 Scan only structured `inputs.*` fields that would duplicate those canonical entity sets. HALT with `CANONICAL_SOURCE_VIOLATION` when a unit spec would include fields such as `citiesInCountyWithOfficeCleaning: []`, `cities_in_county: []`, `servicesInCategory: []`, or equivalent structured arrays/objects whose field name and shape duplicate IA-owned entities.
 
-Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `voc.research_path`, `voc.no_customer_words_approval`, `internal_links[]`, `area_facts[]` (including `area_facts[].place`), `offices[]` (including `offices[].label` and `offices[].phone`), `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
+Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `voc.research_path`, `voc.no_customer_words_approval`, `internal_links[]`, `area_facts[]` (including `area_facts[].place`), `offices[]` (including `offices[].label` and `offices[].phone`), `reviews[]`, `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
 
 Failure message must include the offending field name, the IA entity-set source, and `.claude/docs/canonical-data-sources.md`.
 
@@ -439,6 +439,13 @@ inputs:
       place: "[scope place]"
       text: "[scope.places folder_text, verbatim]"
       source_path: "[folder file the place came from]"
+
+  # Page reviews (Step 5d), [] when none are assigned
+  reviews:
+    - reviewer: "[reviewer]"
+      stars: 5
+      quote: "[quote, verbatim]"
+      source: "[source]"
 
 # Section briefs (Step 5c), one per inputs.sections id. Step 2.6c framing keys stay beside brief.
 sections:
@@ -784,6 +791,20 @@ Rewrite Mode passes the selected unit ids. Otherwise it carries every spec in `s
 For each spec route the script writes `inputs.sections`, `inputs.page_brief`, `inputs.seo.h1` (meta-mapping H1), `inputs.target_word_count: null`, and `sections.<id>.brief` for every section id, keeping other `sections.<id>` keys. When the route's page-plan entry has `parent: {route, lock}`, it writes one parent link with `href` = parent route plus the lock's section fragment (none for a dropped lock).
 
 Exit 1 (`ROUTE_STEM_MISSING`, `ROUTE_STEM_AMBIGUOUS`, `H1_MISSING`, `LOCK_UNKNOWN`): it wrote no spec. HALT with its message.
+
+### Step 5d: Carry Page Reviews
+
+Run this right after Step 5c, in every mode:
+
+```bash
+bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/carry-page-reviews.ts" --record <business_data_path>/customers/google-reviews-by-page.md --specs <spec_output_path> [unit_id ...]
+```
+
+Rewrite Mode passes the selected unit ids. Otherwise it writes every spec in `spec_output_path`.
+
+The script copies each row the record assigns to a page route into that route's spec as `inputs.reviews`, byte for byte and in record order. Every written spec gets `inputs.reviews`, `[]` when the record is absent or assigns the page nothing. Pool and note rows never enter a spec. Prep never copies anything else from this record.
+
+Exit 1 (`LABEL_UNKNOWN`, `ROW_INVALID`, `ROUTE_UNKNOWN`, `SPEC_INVALID`): it wrote no spec. HALT with its error text. The author edits the record by hand and reruns the step.
 
 ### Step 6: Generate Internal Link Map
 

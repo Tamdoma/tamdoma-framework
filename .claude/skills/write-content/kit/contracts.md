@@ -97,6 +97,11 @@ inputs:
     - to_route: string       # Route only, never a fragment
       href: string           # Optional: link target with the parent lock fragment (prep Step 5c); link to href when present, else to_route
       anchor_text: string
+  reviews:                   # Required: page-assigned reviews from customers/google-reviews-by-page.md (prep Step 5d); [] when none
+    - reviewer: string
+      stars: number          # 1-5
+      quote: string          # Verbatim from the record row
+      source: string
 
 sections:                    # One entry per inputs.sections id (prep Step 5c); Step 2.6c framing keys sit beside brief
   <section_id>:

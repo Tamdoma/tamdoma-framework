@@ -242,7 +242,9 @@ For in-scope content types (`homepage`, `about`, `service-page`, `location-page`
 
 Discover relevant business data per [business-data-discovery.md](../_shared/business-data-discovery.md).
 
-**Data categories for this skill:** `business`, `team`, `solutions`, `industries`, `customers/testimonials`, `brand/voice`
+**Data categories for this skill:** `business`, `team`, `solutions`, `industries`, `customers/testimonials`, `customers/google-reviews-by-page`, `brand/voice`
+
+`customers/google-reviews-by-page` is read by `scripts/carry-page-reviews.ts` only (prep Step 5d). Prep never copies from it.
 
 For in-scope content types, `business` and `team` are mandatory discovery categories. HALT with `MISSING_BUSINESS_DATA: business` or `MISSING_BUSINESS_DATA: team` when either category has zero hits. This override is local to `write-content`; the shared discovery default remains sparse-folder tolerant.
 
