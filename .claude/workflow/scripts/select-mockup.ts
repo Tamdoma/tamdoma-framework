@@ -32,6 +32,7 @@ import { activeWorkspace, normalizeRepoRelative, specPath } from '../../hooks/in
 import { extractFrontmatter, isFrontmatterError, rewriteFrontmatter, splitFrontmatter } from '../../hooks/infrastructure/frontmatter-utils';
 import { ImportRefusal, stageImport } from './lib/mockup-import';
 import { MockupDependencyError, mockupDependencyFiles } from '../../skills/_shared/scripts/mockup-dependencies';
+import { MockupsLayoutError, isFlatMockupsDir } from '../../skills/_shared/scripts/active-set';
 
 const USAGE =
   'usage: select-mockup.ts select <artifact-path> --words "<verbatim>" [--source planned|operator] [--variants-dir <dir>]\n' +
@@ -167,7 +168,11 @@ function findPlanFile(artifactAbs: string, variantsDir: string): { path: string;
     }
     return plans;
   });
-  return candidates.find((candidate) => fs.existsSync(candidate.path));
+  const found: { path: string; variantsDir: string } | undefined = candidates.find((candidate) => fs.existsSync(candidate.path));
+  if (found === undefined && isFlatMockupsDir(path.dirname(artifactAbs))) {
+    throw new MockupsLayoutError(path.dirname(artifactAbs));
+  }
+  return found;
 }
 
 function parsePlanVariantPaths(planPath: string): string[] {
