@@ -589,16 +589,16 @@ function geoProblems({ selection, plan }: Context): Problem[] {
   const actual = geo.map((entry: PlanEntry) => `${entry.office}|${entry.area}`).join('\n');
   const expected = selection.geo_pages.map((row: GeoPage) => `${row.office}|${row.area}`).join('\n');
   return [
-    ...plan
-      .filter((entry: PlanEntry) => entry.page_role === 'geo_service' && !geo.some((area: PlanEntry) => area.office === entry.office && area.area === entry.area))
-      .map((entry: PlanEntry) => problem('GEO_SERVICE_AREA', `${entry.route}: office ${entry.office ?? 'absent'} area ${entry.area ?? 'absent'} match no geo_area entry`)),
     ...(actual === expected ? [] : [problem('GEO_MISMATCH', `geo_area entries must be, in order: ${selection.geo_pages.map((row: GeoPage) => `${row.office}/${row.area}`).join(', ')}`)]),
-    ...geo.flatMap((entry: PlanEntry): Problem[] => {
+    ...plan.flatMap((entry: PlanEntry): Problem[] => {
+      if (entry.page_role !== 'geo_area' && entry.page_role !== 'geo_service') return [];
+      if (entry.page_role === 'geo_service' && !geo.some((area: PlanEntry) => area.office === entry.office && area.area === entry.area))
+        return [problem('GEO_SERVICE_AREA', `${entry.route}: office ${entry.office ?? 'absent'} area ${entry.area ?? 'absent'} match no geo_area entry`)];
       const landing = landingOf(plan, entry.office ?? '');
       if (landing === undefined) return [problem('GEO_ROUTE', `${entry.route}: office ${entry.office} has no gbp_landing_page entry`)];
-      const route = childRoute(landing.route, entry.office ?? '', entry.area ?? '');
+      const areaRoute = entry.page_role === 'geo_area' ? childRoute(landing.route, entry.office ?? '', entry.area ?? '') : undefined;
       return [
-        ...(routeKey(entry.route) === route ? [] : [problem('GEO_ROUTE', `${entry.route} must be ${route}`)]),
+        ...(areaRoute !== undefined && routeKey(entry.route) !== areaRoute ? [problem('GEO_ROUTE', `${entry.route} must be ${areaRoute}`)] : []),
         ...(entry.parent !== undefined && routeKey(entry.parent.route) === routeKey(landing.route) ? [] : [problem('GEO_ROUTE', `${entry.route}: parent must be ${landing.route}`)])
       ];
     })
