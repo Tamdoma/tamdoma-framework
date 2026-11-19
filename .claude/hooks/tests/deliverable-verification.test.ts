@@ -20,7 +20,6 @@ import { afterAll, expect, test } from 'bun:test';
 
 const TEST_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'deliverable-verification-root-'));
 const TEMP_ROOT = fs.mkdtempSync(path.join(TEST_ROOT, 'deliverable-verification-'));
-let restoreSpecRoot: (() => void) | undefined;
 
 const FILE_SKILL = 'design-create-design-system';
 const DIR_SKILL = 'design-bootstrap-image-slots';
@@ -281,7 +280,7 @@ test('empty log and legacy directory checks retain their failed paths', () => {
 
 test('runDeliverableVerification resolves .spec obligation via test spec root', () => {
   const specRoot = path.join(TEMP_ROOT, 'spec-root');
-  restoreSpecRoot ??= setTestSpecRoot(specRoot);
+  setTestSpecRoot(specRoot);
   writeTempFile('spec-root/deliverables/spec-root-probe.md', '# Probe\n');
   const logPath = writeFactsLog('spec-root', { skill: FILE_SKILL });
 
@@ -296,7 +295,7 @@ test('runDeliverableVerification resolves .spec obligation via test spec root', 
 
 test('resolveRepoRelativePath routes .spec through test spec root', () => {
   const specRoot = path.join(TEMP_ROOT, 'spec-root');
-  restoreSpecRoot ??= setTestSpecRoot(specRoot);
+  setTestSpecRoot(specRoot);
   const specInputs = ['.spec/x', '/.spec/x', '\\.spec\\x'];
   for (const input of specInputs) {
     expect(resolveRepoRelativePath(input)).toBe(path.join(specRoot, 'x'));
@@ -309,7 +308,7 @@ test('resolveRepoRelativePath routes .spec through test spec root', () => {
 
 test('prep rewrite handoff passes over the published batch assignments without a candidate', () => {
   const specRoot = path.join(TEMP_ROOT, 'spec-root');
-  restoreSpecRoot ??= setTestSpecRoot(specRoot);
+  setTestSpecRoot(specRoot);
   const specDir = '.spec/writing/context/prep-obligation-rewrite/unit-specs';
   writeTempFile(`spec-root/${specDir.slice('.spec/'.length)}/_batch-assignments.yaml`, 'batches: []\n');
   const logPath = writeFactsLog('prep-rewrite', { skill: PREP_SKILL });
@@ -326,7 +325,7 @@ test('prep rewrite handoff passes over the published batch assignments without a
 
 test('prep full handoff passes over the published batch assignments without a candidate', () => {
   const specRoot = path.join(TEMP_ROOT, 'spec-root');
-  restoreSpecRoot ??= setTestSpecRoot(specRoot);
+  setTestSpecRoot(specRoot);
   const specDir = '.spec/writing/context/prep-obligation-full/unit-specs';
   writeTempFile(`spec-root/${specDir.slice('.spec/'.length)}/_batch-assignments.yaml`, 'batches: []\n');
   const logPath = writeFactsLog('prep-full', { skill: PREP_SKILL });
@@ -338,7 +337,7 @@ test('prep full handoff passes over the published batch assignments without a ca
 
 test('a staged candidate alone does not satisfy the published assignments obligation', () => {
   const specRoot = path.join(TEMP_ROOT, 'spec-root');
-  restoreSpecRoot ??= setTestSpecRoot(specRoot);
+  setTestSpecRoot(specRoot);
   const specDir = '.spec/writing/context/prep-obligation-candidate/unit-specs';
   writeTempFile(`spec-root/${specDir.slice('.spec/'.length)}/_batch-assignments.candidate.yaml`, 'batches: []\n');
   const logPath = writeFactsLog('prep-candidate-only', { skill: PREP_SKILL });
@@ -351,7 +350,7 @@ test('a staged candidate alone does not satisfy the published assignments obliga
 
 test('page-assembly-prep check 4 passes on an empty form-keys map and fails when it is missing', () => {
   const specRoot = path.join(TEMP_ROOT, 'spec-root');
-  restoreSpecRoot ??= setTestSpecRoot(specRoot);
+  setTestSpecRoot(specRoot);
   const unitSpecsDir = '.spec/workspaces/landing-pages/context/development/f3-noforms/unit-specs';
   const logPath = writeFactsLog('astro-prep-noforms', { skill: 'dev-build-astro' });
   const handoff = routeHandoff(
@@ -474,6 +473,5 @@ test('unknown checks retain each finding and attempt through a scoped recheck', 
 });
 
 afterAll(() => {
-  restoreSpecRoot?.();
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
 });
