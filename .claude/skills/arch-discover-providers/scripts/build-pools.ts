@@ -1326,9 +1326,7 @@ async function runAboutTitlesFreeze(
   stdout: (chunk: string) => void
 ): Promise<number> {
   const frozenPath = join(outputDir, 'pools', ABOUT_TITLES_FILENAME);
-  const research = loadAboutTitles(researchPath, outputDir).titles;
   const frozen = existsSync(frozenPath) ? loadAboutTitles(frozenPath, outputDir).titles : {};
-  const frozenSites = new Set(Object.keys(frozen));
   const rawConfig = config as unknown as SatelliteNetworkConfig & { dilutor_count_range?: { min: number; max: number } };
   const scope = await aboutTitleScope({
     config: {
@@ -1341,9 +1339,13 @@ async function runAboutTitlesFreeze(
     ledger
   });
   if (scope.missing_inputs.length > 0) throw new HaltError('ABOUT_TITLES_SCOPE_UNCERTIFIED', scope.missing_inputs.join(', '));
+  const configSiteIds = config.sites.map((site) => site.site_id);
+  assertAboutTitlesValid(frozenPath, frozen, configSiteIds, scope.held, outputDir);
+
+  const research = loadAboutTitles(researchPath, outputDir).titles;
   const merged = { ...research, ...frozen };
-  assertAboutTitlesValid(researchPath, merged, config.sites.map((site) => site.site_id), scope.held, outputDir);
-  for (const siteId of Object.keys(research)) stdout(`${frozenSites.has(siteId) ? 'keep' : 'append'} ${ABOUT_TITLES_FILENAME} ${siteId}\n`);
+  assertAboutTitlesValid(researchPath, merged, configSiteIds, scope.held, outputDir);
+  for (const siteId of Object.keys(research)) stdout(`${Object.hasOwn(frozen, siteId) ? 'keep' : 'append'} ${ABOUT_TITLES_FILENAME} ${siteId}\n`);
   writeFileAtomic(frozenPath, stableJsonForHash({ titles: merged }), stdout);
   return 0;
 }

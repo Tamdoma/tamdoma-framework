@@ -20,7 +20,7 @@ bun scripts/build-pools.ts --check --pages plan \
   --output-dir <output_path>
 ```
 
-Each `MISSING about-titles.json <site>` line names a site to title. An `INVALID about-titles.json <detail>` line names the title to replace. No title verdict means there is nothing to write: go to step 4.
+Each `MISSING about-titles.json <site>` line names a site to title. If the check reports `INVALID about-titles.json <detail>`, stop and report the frozen file path and verdict. The freeze preserves frozen titles, so editing the research file cannot resolve that verdict. No title verdict means there is nothing to write. Go to step 4.
 
 2. Research file. Write `<output_path>/about-titles-research.json` matching `schemas/about-titles.schema.json`:
 
@@ -28,7 +28,7 @@ Each `MISSING about-titles.json <site>` line names a site to title. An `INVALID 
 { "titles": { "<site_id>": "<title>" } }
 ```
 
-An existing research file is a resume. Keep its entries and add titles only for the sites the check still names. Replace only the title an `INVALID` line names.
+An existing research file is a resume. Use its entries for the sites the check names and write titles for any of those sites still missing from research.
 
 3. Freeze. Run:
 
@@ -44,7 +44,7 @@ It prints `keep about-titles.json <site>` for a title already frozen, `append ab
 4. Rerun the step 1 check. No title verdict may remain. Other verdicts follow the caller's route.
 
 5. Halts surface verbatim:
-   - `HALT: ABOUT_TITLES_INVALID: <detail>` names the site and the holder of the clashing title. Replace only that site's title in the research file, then rerun step 3.
+   - `HALT: ABOUT_TITLES_INVALID: <path>: <detail>` names the invalid file. If the path is `about-titles-research.json`, correct the named research entry and rerun step 3. If the path is `pools/about-titles.json`, stop and report the halt for the frozen file.
    - `HALT: ABOUT_TITLES_SCOPE_UNCERTIFIED: <missing inputs>` means the fresh sites cannot be computed. Stop and report the missing inputs.
 
 ## Script checks
