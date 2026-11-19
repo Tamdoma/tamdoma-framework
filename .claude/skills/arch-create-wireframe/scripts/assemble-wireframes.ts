@@ -133,7 +133,7 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
       word_ceiling: null
     });
     const officeRef = (section: SidecarSection, view: PageView): string => {
-      if (!OFFICE_SEGMENT.test(section.source_name)) return section.source_name;
+      if (!section.source_name.startsWith('locations/')) return section.source_name;
       if (view.office === undefined)
         throw new WireframeScriptError(
           'EVIDENCE_STALE',
