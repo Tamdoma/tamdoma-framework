@@ -421,6 +421,72 @@ test('optional overlay path missing on disk becomes ambiguous without substituti
   expect(report.draft_handoff.inputs?.style_path, 'Missing optional overlay should not be copied').toBe(undefined);
 });
 
+const PRODUCER_EXISTING_PATH = '/.temp/handoff-resolver-tests/existing-input/';
+const PRODUCER_NEW_OUTPUT_PATH = '/.spec/workspaces/website/deliverables/design/new-project-output/';
+
+function producerOverlayInputs(manifest: InputManifest, outputPath: string): Record<string, unknown> {
+  return Object.fromEntries((manifest.required || []).map((entry): [string, unknown] => [
+    entry.key,
+    entry.key === 'output_path' ? outputPath
+      : entry.type === 'path' ? PRODUCER_EXISTING_PATH
+        : entry.type === 'array' ? ['home']
+          : entry.type === 'object' ? { primary: '#123456' }
+            : 'value'
+  ]));
+}
+
+function draftProducer(skillName: string, inputs: Record<string, unknown>): ResolverReport {
+  return draft({
+    skillName,
+    mode: 'direct',
+    manifest: getSkillInputs(skillName),
+    dependencyRegistry,
+    userOverlay: { inputs },
+    fileExists: existsFromSet([PRODUCER_EXISTING_PATH])
+  });
+}
+
+for (const skillName of ['design-create-mockup', 'design-create-design-system', 'design-create-components']) {
+  test(`${skillName} keeps a not-yet-created overlay output_path with no ambiguity or pre-spawn verification`, () => {
+    const report = draftProducer(skillName, producerOverlayInputs(getSkillInputs(skillName)!, PRODUCER_NEW_OUTPUT_PATH));
+
+    expect(report.ambiguous_fields, JSON.stringify(report.ambiguous_fields)).toEqual([]);
+    expect(report.draft_handoff.inputs?.output_path).toBe(PRODUCER_NEW_OUTPUT_PATH);
+    const field = report.resolved_fields.find((entry) => entry.key === 'output_path');
+    expect(field?.source).toBe('user_overlay');
+    expect(field?.verification_required).toBe(false);
+    expect(report.verification_actions.filter((action) => action.key === 'output_path')).toEqual([]);
+  });
+
+  for (const refused of ['/.spec/workspaces/website/../escape/', '/etc/mockups/']) {
+    test(`${skillName} still refuses an unsafe overlay output_path ${refused}`, () => {
+      const report = draftProducer(skillName, producerOverlayInputs(getSkillInputs(skillName)!, refused));
+
+      expect(report.status).toBe('AMBIGUOUS');
+      const field = report.ambiguous_fields.find((entry) => entry.key === 'output_path');
+      expect(field?.reason).toBe('invalid_overlay_path_security');
+      expect(report.draft_handoff.inputs?.output_path).toBe(undefined);
+    });
+  }
+
+  test(`${skillName} still reports a missing consumed path input as invalid_overlay_missing_on_disk`, () => {
+    const manifest = getSkillInputs(skillName)!;
+    const consumed = [...(manifest.required || []), ...(manifest.optional || [])]
+      .find((entry) => entry.type === 'path' && entry.key !== 'output_path')!;
+    const missingPath = '/.temp/handoff-resolver-tests/missing-consumed-input/';
+    const report = draftProducer(skillName, {
+      ...producerOverlayInputs(manifest, PRODUCER_NEW_OUTPUT_PATH),
+      [consumed.key]: missingPath
+    });
+
+    expect(report.status).toBe('AMBIGUOUS');
+    const field = report.ambiguous_fields.find((entry) => entry.key === consumed.key);
+    expect(field?.reason).toBe('invalid_overlay_missing_on_disk');
+    expect(report.draft_handoff.inputs?.[consumed.key]).toBe(undefined);
+    expect(report.draft_handoff.inputs?.output_path).toBe(PRODUCER_NEW_OUTPUT_PATH);
+  });
+}
+
 test('shared-business non-exact services contract is ambiguous', () => {
   const manifest: InputManifest = {
     required: [{ key: 'services_path', type: 'path', description: 'Services data' }]
