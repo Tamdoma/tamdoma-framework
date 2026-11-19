@@ -409,13 +409,20 @@ describe('carried page reviews', () => {
     quote: 'Dr. Lena Park at Harbor Light Studio made my cleaning painless.',
     source: 'https://maps.example.test/review/ddd444',
   };
+  const LEGACY_REVIEW = {
+    reviewer: REVIEW.reviewer,
+    stars: REVIEW.stars,
+    quote: REVIEW.quote,
+    age: 'a month ago',
+    topic: 'cleaning',
+  };
   const QUOTED = `"${REVIEW.quote}" says ${REVIEW.reviewer}.`;
   const OUTSIDE = 'Ask for Dr. Lena Park at Harbor Light Studio when you book.';
 
   type Cli = { code: number; stdout: string; stderr: string };
 
   // lbw placed under a temp project root, with the Dr. Maya Stone line replaced by the carried quote.
-  function reviewSite(options: { reviews: boolean; evidence: 'none' | 'lacking'; outside: boolean }): { run: () => Cli; outsideLine: number } {
+  function reviewSite(options: { reviews: boolean | 'legacy'; evidence: 'none' | 'lacking'; outside: boolean }): { run: () => Cli; outsideLine: number } {
     const root: string = tempDir('check-writing-pages-reviews-');
     const fixtureRoot: string = path.join(root, '.spec', 'fixture');
     placeFixture('lbw', fixtureRoot, '/.spec/fixture');
@@ -426,7 +433,8 @@ describe('carried page reviews', () => {
     if (options.reviews) {
       const specFile: string = path.join(fixtureRoot, 'unit-specs', 'teeth-cleaning.yaml');
       const spec = yaml.load(fs.readFileSync(specFile, 'utf8')) as { inputs: Record<string, unknown> };
-      fs.writeFileSync(specFile, yaml.dump({ ...spec, inputs: { ...spec.inputs, reviews: [REVIEW] } }, { lineWidth: -1 }));
+      const review = options.reviews === 'legacy' ? LEGACY_REVIEW : REVIEW;
+      fs.writeFileSync(specFile, yaml.dump({ ...spec, inputs: { ...spec.inputs, reviews: [review] } }, { lineWidth: -1 }));
     }
     fs.writeFileSync(path.join(root, '.spec', 'write.json'), JSON.stringify({
       $schema: 'handoff-v1',
@@ -478,6 +486,14 @@ describe('carried page reviews', () => {
     const details: string = detailsOf(cli).join('\n');
     expect(details).toContain('person: Dr. Lena Park');
     expect(details).toContain('affiliation: Harbor Light Studio');
+    expect(details).toContain('person: Dr. Omar Vance');
+  });
+
+  test('a spec with older review rows is scanned without halting on their shape', () => {
+    const cli = reviewSite({ reviews: 'legacy', evidence: 'lacking', outside: false }).run();
+    expect(cli.code, cli.stderr).toBe(1);
+    const details: string = detailsOf(cli).join('\n');
+    expect(details).toContain('person: Dr. Lena Park');
     expect(details).toContain('person: Dr. Omar Vance');
   });
 });
