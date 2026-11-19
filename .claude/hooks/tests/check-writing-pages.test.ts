@@ -395,3 +395,89 @@ describe('CLI', () => {
     expect(unreadable.stderr).toContain(missing);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Carried page reviews: the spec's inputs.reviews quotes and reviewer text are
+// left out of the proper-noun scan, through the CLI on a temp project root.
+// Every reviewer, quote and studio name here is synthetic.
+// ---------------------------------------------------------------------------
+
+describe('carried page reviews', () => {
+  const REVIEW = {
+    reviewer: 'Dr. Omar Vance',
+    stars: 5,
+    quote: 'Dr. Lena Park at Harbor Light Studio made my cleaning painless.',
+    source: 'https://maps.example.test/review/ddd444',
+  };
+  const QUOTED = `"${REVIEW.quote}" says ${REVIEW.reviewer}.`;
+  const OUTSIDE = 'Ask for Dr. Lena Park at Harbor Light Studio when you book.';
+
+  type Cli = { code: number; stdout: string; stderr: string };
+
+  // lbw placed under a temp project root, with the Dr. Maya Stone line replaced by the carried quote.
+  function reviewSite(options: { reviews: boolean; evidence: 'none' | 'lacking'; outside: boolean }): { run: () => Cli; outsideLine: number } {
+    const root: string = tempDir('check-writing-pages-reviews-');
+    const fixtureRoot: string = path.join(root, '.spec', 'fixture');
+    placeFixture('lbw', fixtureRoot, '/.spec/fixture');
+    const pageFile: string = path.join(fixtureRoot, 'pages', 'service-pages', 'teeth-cleaning.md');
+    editFile(pageFile, (page) => page.replace('Dr. Maya Stone, DDS checks every patient after the hygienist finishes.', QUOTED));
+    if (options.outside) editFile(pageFile, (page) => page.replace('You see the same hygienist each time.', `You see the same hygienist each time.\n\n${OUTSIDE}`));
+    if (options.evidence === 'none') fs.rmSync(path.join(fixtureRoot, 'business', 'team.md'));
+    if (options.reviews) {
+      const specFile: string = path.join(fixtureRoot, 'unit-specs', 'teeth-cleaning.yaml');
+      const spec = yaml.load(fs.readFileSync(specFile, 'utf8')) as { inputs: Record<string, unknown> };
+      fs.writeFileSync(specFile, yaml.dump({ ...spec, inputs: { ...spec.inputs, reviews: [REVIEW] } }, { lineWidth: -1 }));
+    }
+    fs.writeFileSync(path.join(root, '.spec', 'write.json'), JSON.stringify({
+      $schema: 'handoff-v1',
+      inputs: { manifest_path: '/.spec/fixture/pages/manifest.yaml', output_path: '/.spec/fixture/pages/' },
+    }));
+    const gate: string = path.join(root, '.spec', 'gate.json');
+    fs.writeFileSync(gate, JSON.stringify({
+      $schema: 'handoff-v1',
+      inputs: { phase_handoff_path: '/.spec/write.json', proper_noun_evidence_path: '/.spec/fixture/business/' },
+    }));
+    const env: Record<string, string> = Object.fromEntries(
+      Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined && entry[0] !== 'TAMDOMA_TEST_SPEC_ROOT'),
+    );
+    const outsideLine: number = fs.readFileSync(pageFile, 'utf8').split('\n').indexOf(OUTSIDE) + 1;
+    return {
+      outsideLine,
+      run: (): Cli => {
+        const result = Bun.spawnSync(['bun', SCRIPT, gate], { cwd: root, env: { ...env, CLAUDE_PROJECT_DIR: root } });
+        return { code: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+      },
+    };
+  }
+
+  const detailsOf = (cli: Cli): string[] =>
+    [...new Set((JSON.parse(cli.stdout) as { findings: WritingPageFinding[] }).findings.map((finding) => `${finding.check} ${finding.detail}`))].sort();
+
+  test('names only inside the carried quote and reviewer pass with no evidence records and no MISSING_INPUT stop', () => {
+    const cli = reviewSite({ reviews: true, evidence: 'none', outside: false }).run();
+    // ValidatorHalt('MISSING_INPUT') prints only its message: "...proper-noun evidence path not found" or "No proper-noun evidence records".
+    expect(cli.stderr).not.toMatch(/proper-noun evidence/i);
+    expect(cli.code, cli.stderr).toBe(0);
+    expect(JSON.parse(cli.stdout)).toEqual({ findings: [] });
+  });
+
+  test('the same surfaces outside the carried text get proper-noun-source findings when the evidence lacks them', () => {
+    const fx = reviewSite({ reviews: true, evidence: 'lacking', outside: true });
+    expect(fx.outsideLine).toBeGreaterThan(0);
+    const cli = fx.run();
+    expect(cli.code, cli.stderr).toBe(1);
+    expect(detailsOf(cli)).toEqual([
+      `proper-noun-source line ${fx.outsideLine}: affiliation: Harbor Light Studio`,
+      `proper-noun-source line ${fx.outsideLine}: person: Dr. Lena Park`,
+    ]);
+  });
+
+  test('a spec with no inputs.reviews key is scanned whole', () => {
+    const cli = reviewSite({ reviews: false, evidence: 'lacking', outside: false }).run();
+    expect(cli.code, cli.stderr).toBe(1);
+    const details: string = detailsOf(cli).join('\n');
+    expect(details).toContain('person: Dr. Lena Park');
+    expect(details).toContain('affiliation: Harbor Light Studio');
+    expect(details).toContain('person: Dr. Omar Vance');
+  });
+});
