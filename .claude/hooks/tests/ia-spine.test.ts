@@ -3813,7 +3813,7 @@ const productHits = (roots: string[], names: string[], skip: string[] = []): str
     });
 
 const planUnits = (set: WfSet): Run =>
-  wf('plan-units.ts', ['--plan', set.scope, '--ia', set.ia, '--competition', set.competition, '--business', set.business, ...target(set.deliverables, set.project), '--specs', set.specs]);
+  wf('plan-units.ts', ['--plan', set.scope, '--competition', set.competition, '--business', set.business, ...target(set.deliverables, set.project), '--specs', set.specs]);
 const checkPrep = (set: WfSet): Run => wf('check-prep.ts', ['--evidence', set.evidence, '--business', set.business, '--wireframes', set.wireframes]);
 const poolCards = (set: WfSet): Run => wf('pool-cards.ts', ['--evidence', set.evidence]);
 const borrowCandidates = (set: WfSet): Run => wf('borrow-candidates.ts', ['--evidence', set.evidence]);
