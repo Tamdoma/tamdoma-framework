@@ -190,8 +190,7 @@ interface ProposalSite {
 // drip-proposal.json. Absent file -> null and the digest draw stays in charge.
 // Present -> the file binds only open entries carrying a new_article idea,
 // through the entry's suggestions_sha256; a disagreeing entry refuses
-// PROPOSAL_BINDING_MISMATCH. Other entries (republish, swap, idea-less drip)
-// store no proposal hash and keep the digest draw.
+// PROPOSAL_BINDING_MISMATCH.
 export function readRecordedDilutorFits(
   networkId: string,
   openEntry: (siteId: string) => CycleSite | undefined
