@@ -1,7 +1,7 @@
 // Shared two-site fixture for admin-satellite-discard tests (D9; briefs 2+
 // extend additively). Builds a temp project root: control root (0.4.0 ledger
 // plus config) under .spec, artifact root <root>/seo/satellite-network/<net>,
-// deployed snapshots via publishSnapshot, and review bytes (build record,
+// deployed snapshots via publishSnapshotIn(<root>/.spec), and review bytes (build record,
 // site review, capture manifest, envelope) kept mutually consistent.
 //
 // Script subprocesses get CLAUDE_PROJECT_DIR=<root> and
