@@ -779,6 +779,113 @@ test('effort-j: TaskStop without a derived transcript records unverified without
   expect(stepCommits(), 'unverified TaskStop does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
+// positional-fork-completion: a forked `argument-kind: positional` skill has
+// no handoff, so no log path; completion judges it on its failure signals.
+const POSITIONAL = 'test-positional-worker';
+
+function ensurePositionalSkill(): void {
+  writeFile(
+    path.join(TEMP_ROOT, '.claude', 'skills', POSITIONAL, 'SKILL.md'),
+    '---\nname: ' + POSITIONAL + '\nversion: \"1.0.0\"\ndescription: \"Positional fork fixture\"\nmodel: claude-opus-5-5\neffort: medium\ncontext: fork\nargument-kind: positional\noutput-type: log\n---\n\n# ' + POSITIONAL + '\n'
+  );
+}
+
+interface PositionalRun {
+  sessionId: string;
+  agentId: string;
+  forkTranscript: string;
+}
+
+// Real pretool admission plus the forked receipt for a positional skill.
+function runPositionalDispatch(label: string, args: string): PositionalRun {
+  ensurePositionalSkill();
+  const sessionId = 'sess-positional-' + label;
+  const toolUseId = 'tu-positional-' + label;
+  const agentId = 'a9positional' + label.replace(/[^a-z0-9]/g, '') + '1';
+  const mainTranscript = appendMainTranscriptEntry(sessionId, toolUseId, '2.1.280');
+  const pre = runPretool(POSITIONAL, args, { session_id: sessionId, tool_use_id: toolUseId, transcript_path: mainTranscript });
+  expect(pre.status, 'positional pretool exit: ' + pre.stderr).toBe(0);
+  const receipt = runPosttoolReceipt(POSITIONAL, args, { status: 'forked', agentId, background: true }, { session_id: sessionId, tool_use_id: toolUseId });
+  expect(receipt.status, 'positional receipt exit: ' + receipt.stderr).toBe(0);
+  return { sessionId, agentId, forkTranscript: path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentId + '.jsonl') };
+}
+
+function positionalDispatch(run: PositionalRun): Record<string, any> {
+  const found = Object.values(getDispatches()).find((dispatch) => dispatch.session_id === run.sessionId && dispatch.agent_id === run.agentId);
+  expect(found !== undefined, 'positional fork holds a dispatch record').toBe(true);
+  return found as Record<string, any>;
+}
+
+function stopPositional(run: PositionalRun, report: string): string {
+  writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
+  expect(runHandbackReceipt(run.sessionId, run.agentId, report).status, 'handback receipt').toBe(0);
+  const stop = runSubagentStop({ session_id: run.sessionId, agent_id: run.agentId, last_assistant_message: report, agent_transcript_path: run.forkTranscript, effort: { level: 'medium' } });
+  expect(stop.status, 'positional stop exit: ' + stop.stderr).toBe(0);
+  return String(positionalDispatch(run).notice_line ?? '');
+}
+
+for (const [label, args] of [['named', 'acme'], ['empty', '']] as const) {
+  test('positional-pass-' + label + ': a positional fork with no log and no failure signal passes', () => {
+    clearStateArtifacts();
+    const run = runPositionalDispatch(label, args);
+    const notice = stopPositional(run, 'DONE');
+    expect(notice).toContain('Skill ' + POSITIONAL + ' passed');
+    expect(notice).not.toContain('blocked');
+    expect(notice).not.toContain('NO_LOG');
+  }, { timeout: 120000 });
+}
+
+test('positional-halt: a HALT line in the positional handback still blocks HALT', () => {
+  clearStateArtifacts();
+  const run = runPositionalDispatch('halt', 'acme');
+  const notice = stopPositional(run, 'HALT: MISSING_INPUT: [partner]');
+  expect(notice).toContain('blocked: HALT');
+  expect(notice).not.toMatch(/Skill \S+ passed/);
+}, { timeout: 120000 });
+
+test('positional-failed-status: a failed status in the positional handback still blocks STATUS_FAILED', () => {
+  clearStateArtifacts();
+  const run = runPositionalDispatch('failedstatus', 'acme');
+  const notice = stopPositional(run, 'status: failed');
+  expect(notice).toContain('blocked: STATUS_FAILED');
+  expect(notice).not.toMatch(/Skill \S+ passed/);
+}, { timeout: 120000 });
+
+test('positional-effort: a positional fork whose effort evidence mismatches blocks EFFORT_UNVERIFIED', () => {
+  clearStateArtifacts();
+  const run = runPositionalDispatch('effort', 'acme');
+  expect(positionalDispatch(run).expected_pin, 'positional record carries the launch pin').toEqual({ model: 'claude-opus-5-5', effort: 'medium' });
+  writeForkTranscript(run.forkTranscript, run.agentId, run.sessionId, [{ model: 'claude-opus-5-0', stop_reason: 'end_turn' }, ...handbackTailEntries(run.agentId, run.sessionId, { model: 'claude-opus-5-0' })]);
+  expect(runHandbackReceipt(run.sessionId, run.agentId).status, 'handback receipt').toBe(0);
+  const stop = runSubagentStop({ session_id: run.sessionId, agent_id: run.agentId, last_assistant_message: 'DONE', agent_transcript_path: run.forkTranscript, effort: { level: 'medium' } });
+  expect(stop.status, 'positional stop exit: ' + stop.stderr).toBe(0);
+  const notice = String(positionalDispatch(run).notice_line ?? '');
+  expect(notice).toContain('blocked: EFFORT_UNVERIFIED');
+  expect(notice).not.toMatch(/Skill \S+ passed/);
+}, { timeout: 120000 });
+
+test('positional-taskstop: a positional fork stopped by TaskStop blocks', () => {
+  clearStateArtifacts();
+  const run = runPositionalDispatch('taskstop', 'acme');
+  const derived = path.join(path.dirname(mainTranscriptPath(run.sessionId)), run.sessionId, 'subagents', 'agent-' + run.agentId + '.jsonl');
+  writeVerifiedForkTranscript(derived, run.agentId, run.sessionId);
+  const stopped = runTaskstop({
+    hook_event_name: 'PostToolUse',
+    tool_name: 'TaskStop',
+    tool_input: { task_id: run.agentId },
+    tool_response: 'Successfully stopped task:' + run.agentId,
+    session_id: run.sessionId,
+    tool_use_id: 'tu-positional-taskstop-stop',
+    transcript_path: mainTranscriptPath(run.sessionId)
+  });
+  expect(stopped.status, 'taskstop exit: ' + stopped.stderr).toBe(0);
+  const dispatch = positionalDispatch(run);
+  expect(dispatch.completed_at !== undefined, 'TaskStop completed the positional record').toBe(true);
+  const notice = String(dispatch.notice_line ?? '');
+  expect(notice).toContain('blocked');
+  expect(notice).not.toMatch(/Skill \S+ passed/);
+}, { timeout: 120000 });
+
 afterAll(() => {
   clearStateArtifacts();
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
