@@ -361,11 +361,17 @@ function routeProblems({ plan, rows }: Context): Problem[] {
 
 function pageProblems({ inputs, plan }: Context): Problem[] {
   const keys = inputs.phrases.pages.map((page) => page.page);
-  const cityPages = keys.filter((page: string) => /^city\/[^/]+$/.test(page));
-  const sharingAllowed = (pages: readonly string[]): boolean =>
-    pages.length <= 1 ||
-    (pages.every((page: string) => servicesOfPage(page).length === 1) && unique(pages.map(levelOf)).length === 1) ||
-    (cityPages.length === 1 && sameSet(pages, ['home', cityPages[0]!]));
+  const isCity = (page: string): boolean => /^city\/[^/]+$/.test(page);
+  const cityPages = keys.filter(isCity);
+  const sharingAllowed = (entry: PlanEntry): boolean => {
+    const pages = entry.pages ?? [];
+    return (
+      pages.length <= 1 ||
+      (pages.every((page: string) => servicesOfPage(page).length === 1) && unique(pages.map(levelOf)).length === 1) ||
+      (cityPages.length === 1 && sameSet(pages, ['home', cityPages[0]!])) ||
+      (routeKey(entry.route) === '/' && isLanding(entry) && pages.length === 2 && pages.includes('home') && pages.filter(isCity).length === 1)
+    );
+  };
   return [
     ...plan.flatMap((entry: PlanEntry) =>
       (entry.pages ?? []).filter((page: string) => !keys.includes(page)).map((page: string) => problem('PAGE_KEY_UNKNOWN', `${entry.route}: ${page} is not a page in phrases.yaml`))
@@ -376,7 +382,7 @@ function pageProblems({ inputs, plan }: Context): Problem[] {
       return holders.length > 1 ? [problem('PAGE_TWICE', `${page} is on ${holders.join(', ')}`)] : [];
     }),
     ...plan
-      .filter((entry: PlanEntry) => !sharingAllowed(entry.pages ?? []))
+      .filter((entry: PlanEntry) => !sharingAllowed(entry))
       .map((entry: PlanEntry) => problem('MERGE_REFUSED', `${entry.route}: ${(entry.pages ?? []).join(', ')} may not share a route; only a merged pair at one level shares one`))
   ];
 }
