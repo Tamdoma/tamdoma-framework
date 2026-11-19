@@ -63,6 +63,7 @@ import {
 	type AuditHandoff,
 	AuditHalt,
 	CheckResultHalt,
+	DILUTOR_LIVENESS_REMEDY,
 	runNamedCheck,
 	runNetworkComparison,
 	runPerSite,
@@ -754,13 +755,18 @@ export async function renderSites(
 	// check-dilutor-liveness runs once per target before the first build
 	// write, so a dead or challenged URL halts the whole render here instead
 	// of surfacing mid-loop after earlier sites already wrote. A
-	// CheckResultHalt collects into one halt naming every failing URL with
+	// CheckResultHalt collects into one halt naming every not_covered URL with
 	// its site and outcome; any other AuditHalt (a missing or invalid
 	// dilutors.json) stops the pre-pass at once with that audit code and site
 	// id. The per-site audit still probes every URL and stays the evidence
 	// owner; dev_source never sends a liveness request.
 	if (!devSource) {
-		const failures: Array<{ siteId: string; rows: LivenessRow[] }> = [];
+		const failures: Array<{
+			siteId: string;
+			code: string;
+			rows: LivenessRow[];
+			notCovered: Set<string>;
+		}> = [];
 		try {
 			for (const siteId of targets) {
 				const siteRoot = siteArtifactRoot(networkId, siteId);
@@ -784,8 +790,14 @@ export async function renderSites(
 					if (error instanceof CheckResultHalt) {
 						const details = JSON.parse(error.checkResult.details) as {
 							urls?: LivenessRow[];
+							not_covered?: string[];
 						};
-						failures.push({ siteId, rows: details.urls ?? [] });
+						failures.push({
+							siteId,
+							code: error.code,
+							rows: details.urls ?? [],
+							notCovered: new Set(details.not_covered ?? []),
+						});
 						continue;
 					}
 					if (error instanceof AuditHalt) {
@@ -804,10 +816,8 @@ export async function renderSites(
 			throw error;
 		}
 		if (failures.length > 0) {
-			const code = failures.some((failure) =>
-				failure.rows.some(
-					(row) => row.outcome === "challenge" || row.outcome === "unverified",
-				),
+			const code = failures.some(
+				(failure) => failure.code === "DILUTOR_LIVENESS_UNVERIFIED",
 			)
 				? "DILUTOR_LIVENESS_UNVERIFIED"
 				: "DILUTOR_LIVENESS_FAILED";
@@ -815,7 +825,9 @@ export async function renderSites(
 				"dilutor liveness pre-pass failed: " +
 				failures
 					.map((failure) => {
-						const dead = failure.rows.filter((row) => row.outcome !== "live");
+						const dead = failure.rows.filter((row) =>
+							failure.notCovered.has(row.url),
+						);
 						return dead.length === 0
 							? `${failure.siteId} (no cited dilutor URLs)`
 							: dead
@@ -828,7 +840,9 @@ export async function renderSites(
 									)
 									.join(", ");
 					})
-					.join("; ");
+					.join("; ") +
+				". " +
+				DILUTOR_LIVENESS_REMEDY;
 			const halt = new RenderNetworkHalt(code, null, message);
 			await recordPrepassFailure(networkId, halt, targets, options.frozen_time_iso);
 			throw halt;
