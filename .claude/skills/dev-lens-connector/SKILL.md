@@ -102,6 +102,9 @@ The inventory lives in `scripts/libraries/connector-halt-codes.ts`; prose and co
 | `LENS_RUNNER_COMMAND_FAILED` | A dispatched runner command failed (env precondition, HTTP error, partial batch failure). | Follow the propagated error context; partial resolve retries revalidate every id and keep every non-2xx as a typed failure until one exact already-resolved response code is live-verified and fixture-covered. |
 | `REVIEW_EVIDENCE_MISSING` | Round-1 publish has no variant-review summary, or the staged set holds no variant HTML. | Run the rendered-variants review and re-publish from the reviewed set. |
 | `REVIEW_EVIDENCE_STALE` | The staged publish set differs from the accepted summary `files[]` hashes, or the summary is not accepted. | Re-stage from the reviewed variants and re-run the evidence check. |
+| `LENS_PROJECT_ID_PASTE_REQUIRED` | Provision created the Lens project; `LENS_PROJECT_ID_PROD` and the one-time `LENS_PROJECT_API_KEY_PROD` are not saved yet. Planned pause, not a failure. | Paste both into the root `.env`, then re-invoke `connectors/provision`. Wait state. |
+| `MOCKUP_HOST_CNAME_REQUIRED` | `ensure-mockup-host` reported a pending hostname and its `dnsTarget`. Planned pause, not a failure. | Add the printed CNAME at the DNS provider, then re-invoke `connectors/provision`. Wait state — no DNS automation. |
+| `MOCKUP_HOST_PROPAGATION_PENDING` | `refresh-mockup-host` returned `promoted: false`: DNS or certificate propagation is not finished. Planned pause, not a failure. | Wait for propagation, then re-invoke `connectors/provision`. Wait state. |
 
 ## Review State
 
@@ -116,7 +119,7 @@ Mockup state lives in `<deliverable_dir>/_lens-review/`; built-site state lives 
 - The round-1 gallery and staged publish set equal the active set: only the recorded selected artifact when a selection exists in workspace state, the full declared plan otherwise.
 - Before transport, publish requires the authoritative HTML prefix-compatibility contract in `integrations/lens/README.md` under "Mockup mirror upload"; the runner enforces that contract before session exchange, so a rejection makes zero network calls.
 - Two-tier liveness: doctor asserts reachability only (HTTPS succeeds at the TLS/HTTP layer, any status — a root 404 proves reachability, never Worker identity) and halts as `MOCKUP_HOST_UNREACHABLE`; publish asserts identity by fetching one uploaded URL post-upload and confirming content round-trip, halting as `MOCKUP_CONTENT_NOT_SERVED` when known content is missing or mismatched.
-- Provisioning models the operator id-paste pause and the DNS CNAME pause explicitly: after `ensure-project` creates a project, the subroutine waits for `LENS_PROJECT_ID_PROD`; after `ensure-mockup-host` reports `dns_target`, it waits for the operator CNAME before running `refresh-mockup-host`.
+- Provisioning models the operator id-paste pause and the DNS CNAME pause explicitly: after `ensure-project` creates a project, the subroutine waits for `LENS_PROJECT_ID_PROD`; after `ensure-mockup-host` reports `dns_target`, it waits for the operator CNAME before running `refresh-mockup-host`. These pauses, and refresh's `promoted: false` wait, halt as `LENS_PROJECT_ID_PASTE_REQUIRED`, `MOCKUP_HOST_CNAME_REQUIRED` and `MOCKUP_HOST_PROPAGATION_PENDING` with a `result: PARTIAL` log.
 - No secret values (API keys, tokens, reveal blocks) in any `_lens-review/` artifact, fixture, or log.
 - Scripts own deterministic transforms only; subroutine markdown owns sequencing, HALT/wait contracts, and operator interaction points. No script sequences subroutines.
 

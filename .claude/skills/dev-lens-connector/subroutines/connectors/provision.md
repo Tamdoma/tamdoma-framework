@@ -66,6 +66,8 @@ Re-invoke connectors/provision when both are saved; completed steps are idempote
 
 `ensure-project` runs before `LENS_PROJECT_ID_PROD` exists; `ensure-domain` and `mint-key` require it. The pause is a first-class contract step, not an error. The re-invoked run passes through Step 1 as a no-op.
 
+End the run here: write the log with `result: PARTIAL` and `coverage: { residue: [...] }` naming Step 3, Step 4, Step 5, Step 6, Step 7 and Step 8 as not run, and start the reply with `HALT: LENS_PROJECT_ID_PASTE_REQUIRED`.
+
 ### Step 3: Ensure Mockup Host
 
 ```bash
@@ -89,13 +91,15 @@ Re-invoke connectors/provision after DNS is saved; completed steps are idempoten
 
 This pause is a first-class contract step. The subroutine never automates DNS and never retries on a timer.
 
+End the run here: write the log with `result: PARTIAL` and `coverage: { residue: [...] }` naming Step 5, Step 6, Step 7 and Step 8 as not run, and start the reply with `HALT: MOCKUP_HOST_CNAME_REQUIRED`.
+
 ### Step 5: Refresh Mockup Host
 
 ```bash
 bun run integration lens refresh-mockup-host --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
 ```
 
-When the command returns `promoted: false`, report the lifecycle status and HALT/WAIT for DNS or certificate propagation before re-invocation. When it returns `promoted: true`, continue. When it throws for parsed lifecycle `failed` or propagates a `LensHttpError`, surface it as `HALT: LENS_RUNNER_COMMAND_FAILED` with the route/status/code context. Do not map refresh failure to `MOCKUP_HOST_UNREACHABLE`; that code is reserved for the HTTPS probe.
+When the command returns `promoted: false`, report the lifecycle status and HALT/WAIT for DNS or certificate propagation before re-invocation: write the log with `result: PARTIAL` and `coverage: { residue: [...] }` naming Step 6, Step 7 and Step 8 as not run, and start the reply with `HALT: MOCKUP_HOST_PROPAGATION_PENDING`. This wait is a contract step, not an error. When it returns `promoted: true`, continue. When it throws for parsed lifecycle `failed` or propagates a `LensHttpError`, surface it as `HALT: LENS_RUNNER_COMMAND_FAILED` with the route/status/code context. Do not map refresh failure to `MOCKUP_HOST_UNREACHABLE`; that code is reserved for the HTTPS probe.
 
 ### Step 6: Ensure Domain
 
@@ -120,11 +124,20 @@ Record the provisioned facts this subroutine owns through `scripts/libraries/rev
 
 ### Final Step: Report
 
-Log per-command outcomes (no-op vs created/updated), the project id, the `client_slug`, and any wait state entered.
+Log per-command outcomes (no-op vs created/updated), the project id, the `client_slug`, and any wait state entered. A completed run logs `result: DONE` and `coverage: complete`. A run ended at a pause (Step 2, 4 or 5) logs `result: PARTIAL` with `coverage: { residue: [...] }` naming each step not run, and names its halt code as `HALT: <CODE>`.
 
 ## Return
 
+Completed run:
+
 ```
 DONE
+Log: [handoff.outputs.log_path]
+```
+
+Run ended at a pause (`result: PARTIAL` log), with the step's halt code:
+
+```
+HALT: <CODE>
 Log: [handoff.outputs.log_path]
 ```
