@@ -639,12 +639,12 @@ describe('homepage-photo-subjects-vary: variety findings 1.1.0 currency', () => 
     reason: 'the two home pages show different business scenes',
     groups: [],
   };
-  const variants: Array<[string, Record<string, unknown>, string]> = [
+  const variants: Array<[string, Record<string, unknown>, 'complete' | 'pending']> = [
     ['a valid 1.1.0 file stays complete', { _schema_version: '1.1.0', homepage_photos: homepagePhotos }, 'complete'],
     ['an old 1.0.0 file reads as pending', { _schema_version: '1.0.0' }, 'pending'],
     ['a malformed homepage_photos block reads as pending', { _schema_version: '1.1.0', homepage_photos: { ...homepagePhotos, reason: '' } }, 'pending'],
   ];
-  test.each(variants)('%s', (label: string, fields: Record<string, unknown>, expected: string) => {
+  test.each(variants)('%s', (label: string, fields: Record<string, unknown>, expected: 'complete' | 'pending') => {
     const dir: string = scenarioDir('variety-currency-' + label.replace(/[^a-z0-9]+/gi, '-'));
     const findingsFile: string = path.join(dir, 'out', 'net-1', '08-review', 'variety-findings.json');
     const ownFile: string = path.join(dir, 'out', 'net-1', 'site-a', '08-review', 'capture', 'manifest.json');
