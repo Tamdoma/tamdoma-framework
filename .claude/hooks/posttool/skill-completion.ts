@@ -218,6 +218,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
 
   const skill = getSkillByName(skillName);
   const isHandoffSkill = skill?.argumentKind === 'handoff';
+  const isPositionalSkill: boolean = skill?.argumentKind === 'positional';
   const currentPhase = typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode';
   // The attempt this completion consumes: a live record's own triple, else
   // the retained identity a recordless caller carries; null means no run
@@ -270,7 +271,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   //   1. missing log (killed run)
   //   2. residue coverage, HALT:, or status: failed
   //   3. failed verification gate
-  const resolvedLogPath = resolveSkillLogPath(handoff, toolOutput);
+  const resolvedLogPath = resolveSkillLogPath(handoff, isPositionalSkill ? evidence : toolOutput);
   const logPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
   // Unit outcomes evaluate off the resolved log before the failure classes
   // below: a killed run (missing log) still records every dispatched unit
@@ -421,9 +422,9 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     : signal !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, signal.line, logPath)
     : failedGateId !== null && !gateExcused ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
     : unrunDetail !== null ? blockedResult(skillName, 'GATE_UNRUN', null, null, unrunDetail, logPath)
-    // A positional skill has no handoff, so no log path: it passes on its
-    // failure signals alone, after every class above, with effort checked.
-    : logPath === null && skill?.argumentKind === 'positional'
+    // A positional skill can pass without naming a log after the failure
+    // checks above and effort verification.
+    : logPath === null && isPositionalSkill
       ? effortEligible ? { outcome: 'passed', skill: skillName, log: null } : blockedResult(skillName, 'EFFORT_UNVERIFIED', null, null, 'effort evidence unverified', null)
     : logPath === null ? blockedResult(skillName, 'NO_LOG', null, 'outputs.log_path', 'skill output and handoff name no log path', null)
     : completion === null ? blockedResult(skillName, 'EFFORT_UNVERIFIED', logPath, null, 'effort evidence unverified; progression deferred', logPath)
