@@ -314,7 +314,7 @@ function writeGuardEntry(root: string, sessionId: string, toolUseId: string): vo
   appendTranscript(root, sessionId, {
     type: 'assistant',
     sessionId,
-    version: '2.1.280',
+    version: '2.1.295',
     message: { role: 'assistant', content: [{ type: 'tool_use', id: toolUseId, name: 'Skill', input: {} }] }
   });
 }
@@ -326,14 +326,14 @@ function writeVerifiedForkTranscript(root: string, sessionId: string, agentId: s
     type: 'assistant',
     agentId,
     sessionId,
-    version: '2.1.280',
+    version: '2.1.295',
     effort: 'medium',
     message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
   }) + '\n' + JSON.stringify({
     type: 'assistant',
     agentId,
     sessionId,
-    version: '2.1.280',
+    version: '2.1.295',
     effort: 'medium',
     message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: 'DONE' } }] }
   }) + '\n' + JSON.stringify({
@@ -953,7 +953,7 @@ test('r5-c6di: dispatch completion under the admission lease lock drains pending
       type: 'assistant',
       isSidechain: false,
       sessionId: SESSION_B,
-      version: '2.1.280',
+      version: '2.1.295',
       effort: 'medium',
       message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'work' }] }
     });
@@ -961,7 +961,7 @@ test('r5-c6di: dispatch completion under the admission lease lock drains pending
       type: 'assistant',
       isSidechain: false,
       sessionId: SESSION_B,
-      version: '2.1.280',
+      version: '2.1.295',
       message: { role: 'assistant', content: [{ type: 'tool_use', id: 'tu-close-1', name: 'Skill', input: {} }] }
     });
     expect(findInlineInterval(mainTranscript, 'tu-rec-start').end !== null, 'interval closed by the new call').toBe(true);

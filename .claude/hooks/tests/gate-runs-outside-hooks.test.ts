@@ -268,7 +268,7 @@ function mainTranscriptPath(sessionId: string): string {
 function writeMainTranscript(sessionId: string, toolUseId: string): string {
   const filePath = mainTranscriptPath(sessionId);
   writeFile(filePath, JSON.stringify({
-    type: 'assistant', sessionId, version: '2.1.280',
+    type: 'assistant', sessionId, version: '2.1.295',
     message: { role: 'assistant', content: [{ type: 'tool_use', id: toolUseId, name: 'Skill', input: {} }] }
   }) + '\n');
   return filePath;
@@ -278,8 +278,8 @@ function writeForkTranscript(filePath: string, agentId: string, sessionId: strin
   const toolUseId = 'toolu_handback';
   const lines = [
     JSON.stringify(forkPromptEntry(agentId, sessionId)),
-    JSON.stringify({ type: 'assistant', agentId, sessionId, version: '2.1.280', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'worker output' }] } }),
-    JSON.stringify({ type: 'assistant', agentId, sessionId, version: '2.1.280', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: toolUseId, name: 'SubagentHandback', input: { message: 'DONE' } }] } }),
+    JSON.stringify({ type: 'assistant', agentId, sessionId, version: '2.1.295', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'worker output' }] } }),
+    JSON.stringify({ type: 'assistant', agentId, sessionId, version: '2.1.295', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: toolUseId, name: 'SubagentHandback', input: { message: 'DONE' } }] } }),
     JSON.stringify({ type: 'user', agentId, sessionId, toolUseResult: { success: true, message: 'Handback delivered to parent' }, toolEndsTurn: true, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, content: 'Handback delivered to parent' }] } })
   ];
   writeFile(filePath, lines.join('\n') + '\n');
@@ -660,8 +660,8 @@ function seedPendingInline(opts: { sessionId: string; skill: string; argsPath: s
   const transcriptPath = path.join(TEMP_ROOT, '.temp', 'transcripts', opts.sessionId + '-old.jsonl');
   writeFile(transcriptPath, [
     JSON.stringify({ type: 'user', sessionId: opts.sessionId, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: opts.startToolUseId, content: 'done' }] } }),
-    JSON.stringify({ type: 'assistant', sessionId: opts.sessionId, version: '2.1.280', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] } }),
-    JSON.stringify({ type: 'assistant', sessionId: opts.sessionId, version: '2.1.280', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu-close', name: 'Skill', input: {} }] } })
+    JSON.stringify({ type: 'assistant', sessionId: opts.sessionId, version: '2.1.295', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] } }),
+    JSON.stringify({ type: 'assistant', sessionId: opts.sessionId, version: '2.1.295', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu-close', name: 'Skill', input: {} }] } })
   ].join('\n') + '\n');
   const dispatchId = opts.sessionId + ':' + opts.startToolUseId;
   mutateHookStateStrict((state: Record<string, any>) => {

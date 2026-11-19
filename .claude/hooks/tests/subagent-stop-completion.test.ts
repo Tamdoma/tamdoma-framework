@@ -274,7 +274,7 @@ function writeForkTranscript(filePath: string, agentId: string, sessionId: strin
     type: 'assistant',
     agentId,
     sessionId,
-    version: '2.1.280',
+    version: '2.1.295',
     effort: 'medium',
     message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'worker output' }], ...entry },
     ...entry
@@ -288,7 +288,7 @@ function writeForkTranscript(filePath: string, agentId: string, sessionId: strin
 function handbackTailEntries(agentId: string, sessionId: string, opts: { effort?: string; model?: string } = {}): Array<Record<string, unknown>> {
   const toolUseId = 'toolu_handback';
   return [
-    { type: 'assistant', agentId, sessionId, version: '2.1.280', effort: opts.effort ?? 'medium', message: { role: 'assistant', model: opts.model ?? 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: toolUseId, name: 'SubagentHandback', input: { message: 'DONE' } }] } },
+    { type: 'assistant', agentId, sessionId, version: '2.1.295', effort: opts.effort ?? 'medium', message: { role: 'assistant', model: opts.model ?? 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: toolUseId, name: 'SubagentHandback', input: { message: 'DONE' } }] } },
     { type: 'user', agentId, sessionId, toolUseResult: { success: true, message: 'Handback delivered to parent' }, toolEndsTurn: true, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, content: 'Handback delivered to parent' }] } }
   ];
 }
@@ -641,7 +641,7 @@ function runEffortDispatch(label: string, worker: string = EFFORT_WORKER): Effor
   const sessionId = 'sess-effort-' + label;
   const toolUseId = 'tu-effort-' + label;
   const agentId = 'a9effort' + label.replace(/[^a-z0-9]/g, '') + '1';
-  const mainTranscript = appendMainTranscriptEntry(sessionId, toolUseId, '2.1.280');
+  const mainTranscript = appendMainTranscriptEntry(sessionId, toolUseId, '2.1.295');
   writeSlotHandoff(handoff, log, 'effort-' + label, worker);
   removeLog(log);
 
@@ -802,7 +802,7 @@ function runPositionalDispatch(label: string, args: string): PositionalRun {
   const sessionId = 'sess-positional-' + label;
   const toolUseId = 'tu-positional-' + label;
   const agentId = 'a9positional' + label.replace(/[^a-z0-9]/g, '') + '1';
-  const mainTranscript = appendMainTranscriptEntry(sessionId, toolUseId, '2.1.280');
+  const mainTranscript = appendMainTranscriptEntry(sessionId, toolUseId, '2.1.295');
   const pre = runPretool(POSITIONAL, args, { session_id: sessionId, tool_use_id: toolUseId, transcript_path: mainTranscript });
   expect(pre.status, 'positional pretool exit: ' + pre.stderr).toBe(0);
   const receipt = runPosttoolReceipt(POSITIONAL, args, { status: 'forked', agentId, background: true }, { session_id: sessionId, tool_use_id: toolUseId });

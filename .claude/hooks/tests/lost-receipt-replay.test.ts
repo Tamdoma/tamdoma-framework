@@ -480,7 +480,7 @@ function callerTranscript(toolUseId: string, extraLines: Array<Record<string, un
   const lines = [JSON.stringify({
     type: 'assistant',
     sessionId: SESSION,
-    version: '2.1.280',
+    version: '2.1.295',
     message: { role: 'assistant', model: 'sonnet', content: [{ type: 'tool_use', id: toolUseId, name: 'Skill' }] }
   }), ...extraLines.map((line) => JSON.stringify(line))];
   fs.writeFileSync(abs, lines.join('\n') + '\n');
@@ -505,7 +505,7 @@ function receiptLine(toolUseId: string, agentId: string, opts: { sessionId?: str
   return {
     type: 'user',
     sessionId: opts.sessionId ?? SESSION,
-    version: '2.1.280',
+    version: '2.1.295',
     message: {
       role: 'user',
       content: [{ type: 'tool_result', tool_use_id: toolUseId, content: 'Skill "test-lrr-haiku" forked.' }]
@@ -527,7 +527,7 @@ function workerTranscript(agentId: string, lastText = 'done'): string {
       type: 'assistant',
       agentId,
       sessionId: SESSION,
-      version: '2.1.280',
+      version: '2.1.295',
       effort: HAIKU_PIN.effort,
       message: { role: 'assistant', model: HAIKU_PIN.model, stop_reason: 'end_turn', content: [{ type: 'text', text: lastText }] }
     })
@@ -960,7 +960,7 @@ function ffrWorkerTranscript(dest: string, agentId: string, opts: FfrTranscriptO
   }
   if (opts.openLaunch === true) {
     lines.push({
-      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280', effort: OPUS_PIN.effort,
+      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.295', effort: OPUS_PIN.effort,
       message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: null,
         content: [{ type: 'tool_use', id: 'toolu-ffr-launch', name: 'Bash', input: { command: 'sleep 30', run_in_background: true } }] }
     });
@@ -968,7 +968,7 @@ function ffrWorkerTranscript(dest: string, agentId: string, opts: FfrTranscriptO
   if (ending === 'handback') {
     const hb = nextId('toolu-ffr-hb');
     lines.push(
-      { type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280', effort: OPUS_PIN.effort,
+      { type: 'assistant', agentId, sessionId: SESSION, version: '2.1.295', effort: OPUS_PIN.effort,
         message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: 'tool_use',
           content: [{ type: 'tool_use', id: hb, name: 'SubagentHandback', input: { message: opts.lastText ?? 'done' } }] } },
       { type: 'user', agentId, sessionId: SESSION, toolEndsTurn: true,
@@ -977,19 +977,19 @@ function ffrWorkerTranscript(dest: string, agentId: string, opts: FfrTranscriptO
     );
   } else if (ending === 'tool-call') {
     lines.push({
-      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280', effort: OPUS_PIN.effort,
+      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.295', effort: OPUS_PIN.effort,
       message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: 'tool_use',
         content: [{ type: 'tool_use', id: 'toolu-ffr-read', name: 'Read', input: { file_path: '/x' } }] }
     });
   } else if (ending === 'ended') {
     lines.push({
-      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280', effort: OPUS_PIN.effort,
+      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.295', effort: OPUS_PIN.effort,
       message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: 'max_tokens',
         content: [{ type: 'text', text: 'truncated run' }] }
     });
   } else {
     lines.push({
-      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280', effort: OPUS_PIN.effort,
+      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.295', effort: OPUS_PIN.effort,
       message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: 'end_turn',
         content: [{ type: 'text', text: opts.lastText ?? 'done' }] }
     });

@@ -79,7 +79,7 @@ function writeTranscript(version: string): void {
   }) + '\n');
 }
 
-function runAdmission(extraEnv: Record<string, string>, transcriptVersion = '2.1.289'): SpawnSyncReturns<string> {
+function runAdmission(extraEnv: Record<string, string>, transcriptVersion = '2.1.295'): SpawnSyncReturns<string> {
   writeTranscript(transcriptVersion);
   return spawnSync('bun', [pretoolSkillPath], {
     cwd: tempRoot,

@@ -484,6 +484,20 @@ export function isInlineSkill(skillName: string): boolean {
   return skillFrontmatter !== null && skillFrontmatter.frontmatter.context !== 'fork';
 }
 
+function readToolList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((tool): tool is string => typeof tool === 'string');
+  if (typeof value === 'string') return value.split(',').map((tool) => tool.trim()).filter((tool) => tool !== '');
+  return [];
+}
+
+// The union of `tools:` and `allowed-tools:`; null when the frontmatter is unreadable.
+export function getSkillDeclaredTools(skillName: string): string[] | null {
+  const skillFrontmatter = readSkillFrontmatter(skillName);
+  if (!skillFrontmatter) return null;
+  const fm = skillFrontmatter.frontmatter;
+  return [...new Set([...readToolList(fm.tools), ...readToolList(fm['allowed-tools'])])];
+}
+
 export function getSkillContextLoadingContract(skillName: string): SkillContextLoadingContract | null {
   const skillFrontmatter = readSkillFrontmatter(skillName);
   if (!skillFrontmatter) return null;

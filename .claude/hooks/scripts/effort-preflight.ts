@@ -10,7 +10,7 @@
  */
 
 import { spawnSync } from 'child_process';
-import { HOST_VERSION_FLOOR } from '../infrastructure/effort-guard';
+import { LIVE_SKILL_HOST_VERSION_FLOOR } from '../infrastructure/effort-guard';
 import { readEffortSettings } from '../infrastructure/effort-settings';
 import type { EffortSettings } from '../infrastructure/effort-settings';
 import { repoRoot } from '../infrastructure/paths';
@@ -45,7 +45,7 @@ function main(): void {
     available_models: settings.availableModels.managed ?? settings.availableModels.user ?? [],
     unreadable_sources: settings.unreadableSources,
     installed_version: installedVersion(),
-    floor: HOST_VERSION_FLOOR
+    floor: LIVE_SKILL_HOST_VERSION_FLOOR
   }, null, 2));
 }
 

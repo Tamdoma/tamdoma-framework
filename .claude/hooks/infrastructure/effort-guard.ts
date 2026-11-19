@@ -8,6 +8,7 @@
 
 export const EFFORT_ORDER = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 export const HOST_VERSION_FLOOR = '2.1.280';
+export const LIVE_SKILL_HOST_VERSION_FLOOR = '2.1.295';
 
 export type GuardReason =
   | 'effort-override-mismatch'
@@ -137,15 +138,12 @@ export function evaluateDispatch(input: EvaluateInput): EvaluateResult {
 }
 
 /**
- * Check the running host version against the required floor. An unreadable
- * stamp blocks, as does a version below the floor. The floor parameter
- * exists only so a unit test can lower it by one patch for a deliberate
- * below-floor case; callers use the default HOST_VERSION_FLOOR.
+ * Check the running Claude Code version before live Skill dispatch.
  */
 export function evaluateHostVersion(
   stamp: string | null,
   source: string,
-  floor: string = HOST_VERSION_FLOOR,
+  floor: string = LIVE_SKILL_HOST_VERSION_FLOOR,
 ): EvaluateResult {
   if (stamp === null) {
     return block('host-version-unreadable', 'running version could not be read from ' + source);

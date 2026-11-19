@@ -793,7 +793,7 @@ result: FAILED
     const sessionId = 'sess-guard-env';
     const toolUseId = 'tu-guard-env';
     const transcript = '.temp/transcripts/guard-env.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
     const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
       sessionId,
       toolUseId,
@@ -809,7 +809,7 @@ result: FAILED
     const sessionId = 'sess-guard-cap';
     const toolUseId = 'tu-guard-cap';
     const transcript = '.temp/transcripts/guard-cap.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
     writeFile('.claude/settings.local.json', JSON.stringify({ maxEffortLevel: 'low' }) + '\n');
     const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
       sessionId,
@@ -824,7 +824,7 @@ result: FAILED
     const sessionId = 'sess-guard-noentry';
     const toolUseId = 'tu-guard-noentry';
     const transcript = '.temp/transcripts/guard-noentry.jsonl';
-    writeTranscriptFixture(transcript, sessionId, 'tu-other-call', '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, 'tu-other-call', '2.1.295');
     const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
       sessionId,
       toolUseId,
@@ -853,7 +853,7 @@ result: FAILED
     const sessionId = 'sess-guard-slot';
     const toolUseId = 'tu-guard-slot';
     const transcript = '.temp/transcripts/guard-slot.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
     writeSlotHandoff(LOW_WORKER);
     const result = runGuardedSkill(SLOT_SKILL, SLOT_HANDOFF_REL, {
       sessionId,
@@ -872,7 +872,7 @@ result: FAILED
     const sessionId = 'sess-guard-allow';
     const toolUseId = 'tu-guard-allow';
     const transcript = '.temp/transcripts/guard-allow.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
     const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
       sessionId,
       toolUseId,
@@ -891,7 +891,7 @@ result: FAILED
     const sessionId = 'sess-guard-slot-ok';
     const toolUseId = 'tu-guard-slot-ok';
     const transcript = '.temp/transcripts/guard-slot-ok.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
     writeSlotHandoff('test-resume-gate');
     const result = runGuardedSkill(SLOT_SKILL, SLOT_HANDOFF_REL, {
       sessionId,
@@ -924,7 +924,7 @@ result: FAILED
     const sessionId = 'sess-guard-fable-slot';
     const toolUseId = 'tu-guard-fable-slot';
     const transcript = '.temp/transcripts/guard-fable-slot.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
     copyCommittedSlotPins('meta-batch-slot-11');
     writeSlotHandoff('design-variant-batch');
     const result = runGuardedSkill('meta-batch-slot-11', SLOT_HANDOFF_REL, {
@@ -946,7 +946,7 @@ result: FAILED
     const sessionId = 'sess-guard-fable-opus';
     const toolUseId = 'tu-guard-fable-opus';
     const transcript = '.temp/transcripts/guard-fable-opus.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
     copyCommittedSlotPins('meta-batch-slot-1');
     writeSlotHandoff('design-variant-batch');
     const result = runGuardedSkill('meta-batch-slot-1', SLOT_HANDOFF_REL, {
@@ -967,7 +967,7 @@ result: FAILED
     const sessionId = 'sess-guard-inline';
     const toolUseId = 'tu-guard-inline';
     const transcript = '.temp/transcripts/guard-inline.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
     writeFile('.claude/skills/admin-factory-update/SKILL.md', shippedInlineSkill());
     const result = runGuardedSkill('admin-factory-update', '--check', {
       sessionId,
@@ -986,7 +986,7 @@ result: FAILED
     const sessionId = 'sess-guard-fork-unpinned';
     const toolUseId = 'tu-guard-fork-unpinned';
     const transcript = '.temp/transcripts/guard-fork-unpinned.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
     writeFile('.claude/skills/admin-factory-update/SKILL.md', shippedInlineSkill().replace(/^model: /m, 'context: fork\nmodel: '));
     const result = runGuardedSkill('admin-factory-update', '--check', {
       sessionId,
@@ -1000,7 +1000,7 @@ result: FAILED
     const sessionId = 'sess-guard-slot-inline';
     const toolUseId = 'tu-guard-slot-inline';
     const transcript = '.temp/transcripts/guard-slot-inline.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
     writeFile('.claude/skills/test-worker-inline/SKILL.md', `---
 name: test-worker-inline
 version: "1.0.0"
@@ -1026,7 +1026,7 @@ output-type: log
     const sessionId = 'sess-guard-inline-stray';
     const toolUseId = 'tu-guard-inline-stray';
     const transcript = '.temp/transcripts/guard-inline-stray.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
     writeFile('.claude/skills/test-resume-gate/SKILL.md', `---
 name: test-resume-gate
 version: "1.0.0"
@@ -1091,6 +1091,25 @@ output-type: log
     return path.join(tempRoot, relativePath);
   }
 
+  test('live Skill dispatch requires the host version that supports fail-closed hooks', () => {
+    const sessionId: string = 'sess-host-live-cutoff';
+    const toolUseId: string = 'tu-host-live-cutoff';
+    const denied: SpawnSyncReturns<string> = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: writeHostFloorTranscript('live-below', '2.1.294')
+    });
+    expectGuardBlock(denied, 'host-version-below-floor', sessionId, toolUseId);
+    expect(denied.stderr).toContain('2.1.295');
+
+    const admitted: SpawnSyncReturns<string> = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId: 'tu-host-live-at-cutoff',
+      transcriptPath: writeHostFloorTranscript('live-at', '2.1.295')
+    });
+    expect(admitted.status, admitted.stderr).toBe(0);
+  });
+
   test('host-version floor refuses a below-floor stamp and names both versions', () => {
     const sessionId = 'sess-host-below';
     const toolUseId = 'tu-host-below';
@@ -1101,10 +1120,10 @@ output-type: log
     });
     expectGuardBlock(result, 'host-version-below-floor', sessionId, toolUseId);
     expect(result.stderr).toContain('2.1.279');
-    expect(result.stderr).toContain('2.1.280');
+    expect(result.stderr).toContain('2.1.295');
   });
 
-  for (const stamp of ['2.1.280', '2.1.281']) {
+  for (const stamp of ['2.1.295', '2.1.296']) {
     test('host-version floor admits a transcript stamped ' + stamp, () => {
       const sessionId = 'sess-host-' + stamp;
       const toolUseId = 'tu-host-' + stamp;
@@ -1125,7 +1144,8 @@ output-type: log
       toolUseId,
       transcriptPath: writeHostFloorTranscript('verbatim', 'verbatim')
     });
-    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    expectGuardBlock(result, 'host-version-below-floor', sessionId, toolUseId);
+    expect(result.stderr).toContain('running version 2.1.289');
   });
 
   test('host-version floor refuses a transcript with every version field deleted', () => {
@@ -1141,8 +1161,8 @@ output-type: log
   });
 
   const conflictingStamps: readonly { earlier: string; latest: string; allowed: boolean }[] = [
-    { earlier: '2.1.279', latest: '2.1.280', allowed: true },
-    { earlier: '2.1.280', latest: '2.1.279', allowed: false }
+    { earlier: '2.1.294', latest: '2.1.295', allowed: true },
+    { earlier: '2.1.295', latest: '2.1.294', allowed: false }
   ];
   for (const { earlier, latest, allowed } of conflictingStamps) {
     test('host-version floor uses latest stamp ' + latest + ' over earlier stamp ' + earlier, () => {
@@ -1164,7 +1184,7 @@ output-type: log
       } else {
         expectGuardBlock(result, 'host-version-below-floor', sessionId, toolUseId);
         expect(result.stderr).toContain('running version ' + latest);
-        expect(result.stderr).toContain('2.1.280');
+        expect(result.stderr).toContain('2.1.295');
       }
     });
   }
@@ -1232,11 +1252,11 @@ output-type: log
         message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu-pos-old', content: 'ok' }] }
       }),
       JSON.stringify({
-        type: 'assistant', sessionId, version: '2.1.280', effort: 'medium',
+        type: 'assistant', sessionId, version: '2.1.295', effort: 'medium',
         message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
       }),
       JSON.stringify({
-        type: 'assistant', sessionId, version: '2.1.280',
+        type: 'assistant', sessionId, version: '2.1.295',
         message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu-pos-close', name: 'Skill', input: {} }] }
       })
     ].join('\n') + '\n');
@@ -1265,7 +1285,7 @@ output-type: log
     // The next Skill call reconciles the pending entry; the record-less
     // verified branch is what must clear the positional failure.
     const callTranscript = '.temp/transcripts/pos-next.jsonl';
-    writeTranscriptFixture(callTranscript, sessionId, 'tu-pos-next', '2.1.280');
+    writeTranscriptFixture(callTranscript, sessionId, 'tu-pos-next', '2.1.295');
     const result = runGuardedSkill(POS, '--partner acme', {
       sessionId,
       toolUseId: 'tu-pos-next',
@@ -1297,11 +1317,11 @@ output-type: log
         message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu-hc-old', content: 'ok' }] }
       }),
       JSON.stringify({
-        type: 'assistant', sessionId, version: '2.1.280', effort: 'medium',
+        type: 'assistant', sessionId, version: '2.1.295', effort: 'medium',
         message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
       }),
       JSON.stringify({
-        type: 'assistant', sessionId, version: '2.1.280',
+        type: 'assistant', sessionId, version: '2.1.295',
         message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu-hc-close', name: 'Skill', input: {} }] }
       })
     ].join('\n') + '\n');
@@ -1351,7 +1371,7 @@ output-type: log
     // verified clear), and the still-open unrelated failure then blocks
     // the call itself.
     const callTranscript = '.temp/transcripts/hclaim-next.jsonl';
-    writeTranscriptFixture(callTranscript, sessionId, 'tu-hc-next', '2.1.280');
+    writeTranscriptFixture(callTranscript, sessionId, 'tu-hc-next', '2.1.295');
     const result = runGuardedSkill(SKILL_NAME, handoffRel, {
       sessionId,
       toolUseId: 'tu-hc-next',
@@ -1407,7 +1427,7 @@ output-type: log
       const sessionId = 'sess-out-' + tag;
       const toolUseId = 'tu-out-' + tag;
       const transcript = '.temp/transcripts/out-' + tag + '.jsonl';
-      writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+      writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.295');
       return runGuardedSkill(skill, OUT_HANDOFF_REL, {
         sessionId,
         toolUseId,
@@ -1467,7 +1487,7 @@ output-type: log
 
       fs.rmSync(path.join(tempRoot, OUT_ROOT, 'blocker'));
       const retryTranscript = '.temp/transcripts/out-mkdir-retry.jsonl';
-      writeTranscriptFixture(retryTranscript, 'sess-out-mkdir-fail', 'tu-out-mkdir-retry', '2.1.280');
+      writeTranscriptFixture(retryTranscript, 'sess-out-mkdir-fail', 'tu-out-mkdir-retry', '2.1.295');
       const retried = runGuardedSkill(SLOT_SKILL, OUT_HANDOFF_REL, {
         sessionId: 'sess-out-mkdir-fail',
         toolUseId: 'tu-out-mkdir-retry',

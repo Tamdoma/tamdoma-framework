@@ -37,7 +37,7 @@ import {
   takePendingInlineCompletion
 } from '../infrastructure/hook-state';
 import type { PendingInlineCompletion } from '../infrastructure/hook-state';
-import { evaluateDispatch, evaluateHostVersion } from '../infrastructure/effort-guard';
+import { evaluateDispatch, evaluateHostVersion, LIVE_SKILL_HOST_VERSION_FLOOR } from '../infrastructure/effort-guard';
 import type { EffortPin, GuardReason } from '../infrastructure/effort-guard';
 import { readEffortSettings } from '../infrastructure/effort-settings';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseAdmission } from '../infrastructure/session-lease';
@@ -88,8 +88,8 @@ const GUARD_FIX_LINES: Record<GuardReason, string> = {
   'model-not-available': 'add the pinned model to availableModels or repin the skill',
   'slot-worker-pin-mismatch': 'dispatch a worker pinned to the same model and effort as the slot',
   'effort-pin-missing': 'add model and effort frontmatter to the skill',
-  'host-version-below-floor': 'upgrade Claude Code to 2.1.280 or newer',
-  'host-version-unreadable': 'start the session on Claude Code 2.1.280 or newer'
+  'host-version-below-floor': 'upgrade Claude Code to ' + LIVE_SKILL_HOST_VERSION_FLOOR + ' or newer',
+  'host-version-unreadable': 'start the session on Claude Code ' + LIVE_SKILL_HOST_VERSION_FLOOR + ' or newer'
 };
 
 // Result lines of record-less inline completions reconciled by this call;
@@ -336,16 +336,10 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
     }
   }
 
-  // Host-version floor: a framework skill call with a transcript is refused
-  // before the slot claim when the running version is unreadable or below
-  // the floor. Skipped when stdin carries no transcript_path (synthetic
-  // or test invocations).
+  // Live Skill dispatch requires a host that can block on hook failure.
+  // Synthetic invocations can omit the transcript.
   if (transcriptPath !== null) {
     const decision = evaluateHostVersion(latestVersionStamp(transcriptPath), transcriptPath);
-    // Prevents a fork from launching on a Claude Code version where the ten
-    // ordered `!` context pages were never proven to arrive (proven on 2.1.280
-    // and 2.1.289), so the skill would run without its injected pages.
-    // Accepts any stamp at or above 2.1.280, including newer minor versions.
     if (!decision.allow) {
       return guardBlock('host-version', {
         schema: 'effort-guard-decision/v1',

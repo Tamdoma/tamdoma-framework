@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { spawnSync } from 'child_process';
 import * as path from 'path';
-import { HOST_VERSION_FLOOR } from '../infrastructure/effort-guard';
+import { LIVE_SKILL_HOST_VERSION_FLOOR } from '../infrastructure/effort-guard';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
 const SCRIPT_PATH = path.join(REPO_ROOT, '.claude', 'hooks', 'scripts', 'effort-preflight.ts');
@@ -36,7 +36,7 @@ test('preflight exits 0 and prints the installed-only report shape', () => {
     'unreadable_sources'
   ]);
   expect('running_version' in report).toBe(false);
-  expect(report.floor).toBe(HOST_VERSION_FLOOR);
+  expect(report.floor).toBe(LIVE_SKILL_HOST_VERSION_FLOOR);
   expect(typeof report.installed_version).toBe('string');
   expect(report.installed_version.length).toBeGreaterThan(0);
   expect(report.env_override === null || typeof report.env_override === 'string').toBe(true);
