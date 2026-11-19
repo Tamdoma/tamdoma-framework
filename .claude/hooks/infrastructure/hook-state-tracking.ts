@@ -1040,8 +1040,8 @@ export function resolveDispatchByWindowKey(windowKey: string): SkillDispatch | n
   return readHookState(true).skill_dispatches?.[windowKey] ?? null;
 }
 
-export function resolveDispatchByAgent(sessionId: string, agentId: string): SkillDispatch | null {
-  const dispatches = readHookState(true).skill_dispatches || {};
+export function resolveDispatchByAgent(sessionId: string, agentId: string, state: HookStateData = readHookState(true)): SkillDispatch | null {
+  const dispatches = state.skill_dispatches || {};
   for (const dispatch of Object.values(dispatches)) {
     if (dispatch.session_id === sessionId && dispatch.agent_id === agentId) {
       return dispatch;

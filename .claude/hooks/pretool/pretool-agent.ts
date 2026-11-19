@@ -13,7 +13,7 @@
  */
 
 import { readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
-import { readHookState, type SkillDispatch } from '../infrastructure/hook-state-core';
+import { readHookState, type HookStateData, type SkillDispatch } from '../infrastructure/hook-state-core';
 import { resolveDispatchByAgent } from '../infrastructure/hook-state-tracking';
 import { getSkillDeclaredTools, isInlineSkill } from '../infrastructure/skill-registry';
 
@@ -22,9 +22,10 @@ function refuse(code: string, message: string, skill: string | null, session: st
 }
 
 function runningDispatches(sessionId: string, agentId: string): SkillDispatch[] {
-  const bound: SkillDispatch | null = resolveDispatchByAgent(sessionId, agentId);
+  const state: HookStateData = readHookState(true);
+  const bound: SkillDispatch | null = resolveDispatchByAgent(sessionId, agentId, state);
   if (bound !== null) return [bound];
-  return Object.values(readHookState(true).skill_dispatches ?? {}).filter((dispatch: SkillDispatch) =>
+  return Object.values(state.skill_dispatches ?? {}).filter((dispatch: SkillDispatch) =>
     dispatch.session_id === sessionId
     && dispatch.completed_at === undefined
     && dispatch.agent_id === undefined
