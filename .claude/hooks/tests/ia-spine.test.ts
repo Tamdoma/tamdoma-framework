@@ -2705,6 +2705,7 @@ describe('stage 4: IA tree and plan', () => {
     const write = (text: string, routes: PlanEntry[]): Run => {
       fs.writeFileSync(path.join(dir, 'ia.md'), text);
       fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+      stampPlanIn(dir);
       fs.copyFileSync(path.join(iaRun('buffalo'), 'navigation.md'), path.join(dir, 'navigation.md'));
       return checkPlan(dir, inputs);
     };
