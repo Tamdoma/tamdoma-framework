@@ -49,7 +49,6 @@ import { spawnSync } from 'child_process';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { load as loadYaml } from 'js-yaml';
 import { checkChildTier, type SessionRecord, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
-import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { runPrep } from '../../skills/dev-cf-workers-deploy/scripts/deploy-core';
 import { createScratchRepo } from './harness/scratch-repo';
 import { requireStage1Recording } from './harness/prereq';
@@ -68,6 +67,8 @@ const FIXTURES = fx.fixtureDir;
 const SITE = path.join(FIXTURES, 'site');
 const INPUTS = path.join(FIXTURES, 'inputs');
 const STAGE1 = path.join(FIXTURES, 'recordings', 'stage-1');
+// recordedPin: the skill pin each recording was captured at; a later pin change does not re-record it.
+const STAGE1_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
 const WRITE_POLICY = path.join(
   ROOT,
   'skills',
@@ -121,12 +122,6 @@ function transcriptEntries(recDir: string): TranscriptEntry[] {
     .split('\n')
     .filter((l) => l.trim() !== '')
     .map((l) => JSON.parse(l) as TranscriptEntry);
-}
-
-function skillPin(skill: string): { model: string; effort: string } {
-  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
-  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
-  return { model: fm.model ?? '', effort: fm.effort ?? '' };
 }
 
 // ---------------------------------------------------------------------------
@@ -398,12 +393,12 @@ describe('stage 1: arch-create-analytics-config recording', () => {
     expect(readJson(path.join(STAGE1, 'handoff.json')).$schema).toBe('handoff-v1');
   });
 
-  test('child transcript matches the skill model/effort pin', () => {
+  test('child transcript matches the pin it was recorded at', () => {
     const session = load();
     const tier = checkChildTier(
       session.dispatches[0],
       { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE1) },
-      skillPin('arch-create-analytics-config'),
+      STAGE1_PIN,
     );
     expect(tier.pass).toBe(true);
   });

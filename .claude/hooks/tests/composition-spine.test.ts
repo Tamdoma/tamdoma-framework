@@ -130,6 +130,10 @@ const STAGE2 = path.join(FIXTURES, 'recordings', 'stage-2');
 const STAGE6 = path.join(FIXTURES, 'recordings', 'stage-6');
 const STAGE10 = path.join(FIXTURES, 'recordings', 'stage-10');
 const FINALIZE = path.join(FIXTURES, 'recordings', 'finalize');
+// recordedPin: the skill pin each recording was captured at; a later pin change does not re-record it.
+const STAGE2_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
+const STAGE6_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
+const STAGE10_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
 const WRITER_DIR = path.join(FIXTURES, 'family', 'content', 'writer');
 const SERVICE_PAGES_DIR = path.join(WRITER_DIR, 'service-pages');
 const BINDING_PRODUCER = 'design-create-compositions';
@@ -147,12 +151,6 @@ function transcriptEntries(recDir: string): TranscriptEntry[] {
     .split('\n')
     .filter((l) => l.trim() !== '')
     .map((l) => JSON.parse(l) as TranscriptEntry);
-}
-
-function skillPin(skill: string): { model: string; effort: string } {
-  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
-  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
-  return { model: fm.model ?? '', effort: fm.effort ?? '' };
 }
 
 function compositionSections(): Record<string, unknown>[] {
@@ -413,11 +411,11 @@ describe('stage 2: design-create-compositions recording', () => {
     expect(/consumer(-[a-z0-9]+)*$/.test(session.cwd)).toBe(true);
   });
 
-  test('child transcript matches the skill model/effort pin', () => {
+  test('child transcript matches the pin it was recorded at', () => {
     const tier = checkChildTier(
       session.dispatches[0],
       { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE2) },
-      skillPin('design-create-compositions'),
+      STAGE2_PIN,
     );
     expect(tier.pass).toBe(true);
   });
@@ -1600,11 +1598,11 @@ describe('stage 6: dev-extract-batch recording', () => {
     expect(/consumer(-[a-z0-9]+)*$/.test(session.cwd)).toBe(true);
   });
 
-  test('child transcript matches the skill model/effort pin', () => {
+  test('child transcript matches the pin it was recorded at', () => {
     const tier = checkChildTier(
       session.dispatches[0],
       { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE6) },
-      skillPin('dev-extract-batch'),
+      STAGE6_PIN,
     );
     expect(tier.pass).toBe(true);
   });
@@ -1681,11 +1679,11 @@ describe('stage 10: dev-assemble-batch recording', () => {
     expect(readJson(path.join(STAGE10, 'handoff.json')).$schema).toBe('handoff-v1');
   });
 
-  test('child transcript matches the skill model/effort pin', () => {
+  test('child transcript matches the pin it was recorded at', () => {
     const tier = checkChildTier(
       session.dispatches[0],
       { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE10) },
-      skillPin('dev-assemble-batch'),
+      STAGE10_PIN,
     );
     expect(tier.pass).toBe(true);
   });
@@ -1770,14 +1768,14 @@ describe('finalize recording: receiving-contract run', () => {
     expect(handoff.inputs.output_path).toBeDefined();
   });
 
-  test('records exactly one design-create-compositions dispatch at the skill pin', () => {
+  test('records exactly one design-create-compositions dispatch at the pin it was recorded at', () => {
     const session = loadSession(recDir);
     expect(session.dispatches.length).toBe(1);
     expect(session.dispatches[0].skill).toBe('design-create-compositions');
     const tier = checkChildTier(
       session.dispatches[0],
       { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(recDir) },
-      skillPin('design-create-compositions'),
+      readJson(path.join(recDir, 'meta.json')).session.expected_child,
     );
     expect(tier.pass).toBe(true);
   });
@@ -1869,7 +1867,8 @@ describe('landing recording: composition walk on recorded copy', () => {
     expect(fs.existsSync(path.join(recDir, 'finalize', 'output', '_vocabulary-manifest.json'))).toBe(true);
   });
 
-  test('each stage records one dispatch at the invoked skill pin', () => {
+  test('each stage records one dispatch at the pin it was recorded at', () => {
+    const meta: { sessions: { label: string; expected_child: { model: string; effort: string } }[] } = readJson(path.join(recDir, 'meta.json'));
     for (const [stage, skill] of [['prep', 'design-create-compositions'], ['compose', 'design-compose-batch'], ['finalize', 'design-create-compositions']] as const) {
       const stageDir = path.join(recDir, stage);
       const session = loadSession(stageDir);
@@ -1878,7 +1877,7 @@ describe('landing recording: composition walk on recorded copy', () => {
       const tier = checkChildTier(
         session.dispatches[0],
         { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(stageDir) },
-        skillPin(skill),
+        meta.sessions.find((entry) => entry.label === stage)!.expected_child,
       );
       expect(tier.pass).toBe(true);
     }

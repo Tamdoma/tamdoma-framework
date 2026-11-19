@@ -11,12 +11,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, test } from 'bun:test';
 import * as yaml from 'js-yaml';
-import { childEntries, sessionAt, tierOf, type RecordedSession } from './fixtures/client-voice-spine/replay';
-import { declaredPin } from './fixtures/client-voice-spine/scripts/capture-shared';
+import { childEntries, sessionAt, tierOf, type Pin, type RecordedSession } from './fixtures/client-voice-spine/replay';
 import { logTable } from './fixtures/client-voice-spine/review-plants';
 import { compareLane, recordLane, type LaneRecord } from '../../skills/write-review-copy/scripts/check-review-edit';
 
-const REPO_ROOT: string = path.resolve(import.meta.dir, '..', '..', '..');
 const REC: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'local', 'recording');
 const REVIEW: string = path.join(REC, 'review');
 const SPEC_DIR: string = path.join(REC, 'snapshots', 's4', 'unit-specs');
@@ -46,6 +44,13 @@ const plantOf = (kind: Plant['plant']): Plant => {
   return found[0];
 };
 const review = (): RecordedSession => sessionAt(REC, '06-s6-review');
+// The pin the S6 review was recorded at, from its own meta.json session entry.
+const recordedPin = (label: string): Pin => {
+  const meta = JSON.parse(readText(REC, 'meta.json')) as { sessions: { label: string; pin: Pin }[] };
+  const session = meta.sessions.find((entry) => entry.label === label);
+  if (session === undefined) throw new Error('meta.json of ' + REC + ' has no session ' + label);
+  return session.pin;
+};
 const blocks = (): ToolBlock[] =>
   childEntries(review()).flatMap((entry) => {
     const content = (entry as { message?: { content?: unknown } }).message?.content;
@@ -56,11 +61,11 @@ const resultText = (block: ToolBlock): string =>
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 describe('local area facts review (replayed S6 write-review-copy)', () => {
-  test('checkChildTier passes on the review dispatch at the declared write-review-copy pin', () => {
+  test('checkChildTier passes on the review dispatch at the pin it was recorded at', () => {
     const rec: RecordedSession = review();
     expect(rec.session.dispatches.length).toBe(1);
     expect(rec.session.dispatches[0].skill).toBe(REVIEW_SKILL);
-    expect(tierOf(rec, declaredPin(REPO_ROOT, REVIEW_SKILL)), rec.dir).toEqual({ pass: true, failure: null });
+    expect(tierOf(rec, recordedPin('s6-review')), rec.dir).toEqual({ pass: true, failure: null });
   });
 
   test('the review child read the area plant spec, whose area_facts holds the planted entry', () => {

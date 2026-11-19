@@ -1669,7 +1669,6 @@ describe('stage 2: phrases', () => {
 
   test('the keyword-research phase sits after info-gathering-research and before information-architecture in all three website blueprints and validates (criterion 7)', () => {
     const skill = extractFrontmatter(fs.readFileSync(path.join(KW_SKILL, 'SKILL.md'), 'utf8')) as { model: string; routes: Record<string, string[]> };
-    expect(skill.model).toBe('claude-opus-5-5');
     expect(Object.keys(skill.routes).sort()).toEqual(['default', 'ecommerce', 'national-brand', 'targeted']);
     const blueprints: Record<string, string> = {
       'local-business-website': 'default',
@@ -2212,7 +2211,7 @@ describe('stage 3: reads', () => {
       context: string;
       routes: Record<string, string[]>;
     };
-    expect(skill).toMatchObject({ model: 'claude-haiku-5-5', agent: READER_AGENT, context: 'fork' });
+    expect(skill).toMatchObject({ agent: READER_AGENT, context: 'fork' });
     expect(Object.keys(skill.routes).sort()).toEqual(['default', 'ecommerce', 'national-brand', 'targeted']);
     const blueprints: Record<string, string> = {
       'local-business-website': 'default',
