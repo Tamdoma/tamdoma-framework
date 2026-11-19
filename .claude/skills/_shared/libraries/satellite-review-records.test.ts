@@ -23,6 +23,7 @@ import {
   reviewFreshness,
   reviewFreshnessSync,
   type SiteReview,
+  type VarietyFindings,
   siteReviewPath,
   writeSiteReview,
   writeVarietyFindings,
@@ -658,4 +659,20 @@ test("writeVarietyFindings writes the homepage_photos block a fresh parse return
   const written = JSON.parse(readFileSync(join(root, "08-review", "variety-findings.json"), "utf8")) as Record<string, unknown>;
   expect(written.homepage_photos).toEqual(convergedBlock);
   expect(parseVarietyFindings(written).homepage_photos).toEqual(convergedBlock);
+});
+
+test("writeVarietyFindings refuses incomplete homepage photo coverage before replacing the record", async () => {
+  const root: string = mkdtempSync(join(tmpdir(), "variety-home-write-"));
+  roots.push(root);
+  const findings: VarietyFindings = parseVarietyFindings(homepageVariety(convergedBlock));
+  const file: string = join(root, "08-review", "variety-findings.json");
+  await writeVarietyFindings(root, findings);
+  const previous: string = readFileSync(file, "utf8");
+
+  const incomplete: VarietyFindings = {
+    ...findings,
+    homepage_photos: { ...findings.homepage_photos, sites: findings.homepage_photos.sites.slice(0, 1) },
+  };
+  await expect(writeVarietyFindings(root, incomplete)).rejects.toThrow(/homepage_photos\.sites/);
+  expect(readFileSync(file, "utf8")).toBe(previous);
 });
