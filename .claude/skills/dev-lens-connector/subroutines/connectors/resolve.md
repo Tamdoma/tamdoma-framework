@@ -69,10 +69,10 @@ For a mockup review, append `--content-dir "<content_dir>"` when the handoff set
 
 Record the per-id outcome (`resolved` with the runner-returned `proofReference`, or the failure's `LensHttpError` status/code/message) and CONTINUE through failures — a mid-batch failure (expired token, transient 5xx) must not leave the remainder undispatched and Lens half-resolved silently.
 
-The runner refuses a resolve whose evidence does not hold, with one of four typed halt codes. Each names a distinct remedy, and a mixed batch produces distinguishable codes rather than one undifferentiated halt:
+The runner returns a typed halt code when evidence is missing or fails validation. Use the code and its detail to choose the remedy.
 
 - `LENS_CLOSURE_EVIDENCE_MISSING` — the entry carries no `edit_evidence`. Re-run the producing subroutine (design-create-mockup `phases/whole-skill-mockup-refine` or dev-build-astro `targeted/apply-site-annotations`) so the round emits it. Hand-editing the manifest is never the remedy.
-- `LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT` — an asserted-present literal occurs in none of the named files. The described edit did not land; re-apply it, then re-run the producer round.
+- `LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT` — an asserted-present literal is missing from the named files under a required root. For mockup content, it must occur in at least one file under each root. Check the paths in the error detail and re-apply the edit on the affected surface before re-running the producer round.
 - `LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT` — an asserted-absent literal still occurs in a named file. The replaced original survives on at least one surface; finish the replacement, then re-run the producer round.
 - `LENS_CLOSURE_EVIDENCE_UNREADABLE` — a named evidence file is missing or is not valid UTF-8. Correct `deliverable_dir`, `content_dir`, or the evidence paths, then re-run the producer round.
 - `LENS_CLOSURE_PROOF_REQUIRED` naming `--content-dir` — an `applied_content` entry pairs the rendered mockup with a writer file and the handoff carries no `content_dir`. Set `inputs.content_dir` to the folder refine received as `content_path` and re-dispatch. Never move the writer file into the deliverable or edit the manifest.

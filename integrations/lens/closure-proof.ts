@@ -522,7 +522,7 @@ export function authorizeClosure(
   if (!verdict.ok) {
     throw new LensClosureProofError({
       code: verdict.code,
-      message: `Annotation "${annotationId}" evidence does not hold against the deliverable: ${verdict.detail}.`,
+      message: `Annotation "${annotationId}" evidence check failed: ${verdict.detail}.`,
       appliedAnnotationsPath,
       annotationId,
       disposition: entry.disposition

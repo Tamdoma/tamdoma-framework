@@ -14,8 +14,8 @@ import { reportServedSurface } from '../served-surface';
 import { loadClosureProofInput, loadObservedContent, optionalContentRoot, requireDeliverableRoot } from './closure-proof-input';
 
 const PARTITION_MEANING = {
-  resolvedWithSubstantiatedProof: 'Resolved in Lens, evidence supplied, and every assertion holds against the deliverable.',
-  resolvedWithUnsubstantiatedProof: 'Resolved in Lens with supplied evidence, but an assertion does not hold against the deliverable.',
+  resolvedWithSubstantiatedProof: 'Resolved in Lens, evidence supplied, and every assertion holds against the named local evidence files.',
+  resolvedWithUnsubstantiatedProof: 'Resolved in Lens with supplied evidence, but an assertion fails against the named local evidence files.',
   resolvedWithUnverifiableProof: 'Resolved in Lens with proof that predates the evidence contract, so it cannot be substantiated.',
   resolvedWithoutSuppliedProof: 'Resolved in Lens but not proven by this supplied manifest.'
 } as const;
@@ -33,7 +33,7 @@ interface UnsubstantiatedClosure extends SubstantiatedClosure {
 /**
  * D13 — the audit reports the same served-surface literal presence the resolve payload carries, for
  * every annotation whose proof supplies evidence. It is report-only: a served finding never moves an
- * annotation between partitions, which are decided by the local deliverable alone.
+ * annotation between partitions, which are decided using the named local evidence files.
  */
 async function servedSurfaceReports(
   servedUrl: string,
