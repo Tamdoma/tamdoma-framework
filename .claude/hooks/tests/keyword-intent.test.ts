@@ -4,11 +4,13 @@
  * Replays committed evidence only:
  * - criterion 1: the recorded real arch-create-ia e-commerce run under
  *   fixtures/keyword-intent/ on the ia-spine e-commerce phrases and reads (emitted IA and page plan)
- * - criterion 2: the spine e-commerce IA fixture tree and table
+ * - criterion 2: the spine e-commerce IA fixture tree, and the recorded run's page plan stamped
+ *   from its tree keeps each tree keyword
  * - criterion 3: removed keyword prescriptions stay out of the instruction files
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, test } from 'bun:test';
 import * as yaml from 'js-yaml';
@@ -156,17 +158,24 @@ describe('criterion 2: the spine e-commerce IA fixture', () => {
     expect(row, 'fixture tree has no ' + type + ' row').toBeDefined();
     return row as TreeRow;
   };
-  test('criterion 2: the fixture tree and table hold CATEGORY and BUYING-GUIDE rows and Cart carries -', () => {
+  test('criterion 2: the fixture tree holds CATEGORY and BUYING-GUIDE rows and Cart carries -', () => {
     rowOfType('CATEGORY');
     rowOfType('BUYING-GUIDE');
     const cart: TreeRow | undefined = fixture().find((r: TreeRow): boolean => r.url === '/cart/');
     expect(cart?.keyword).toBe('-');
-    const table: string = sectionBody(read(path.join(SPINE, 'family', 'ia', 'ecommerce.md')), 'Page Inventory');
-    const tableRows: string[][] = table.split('\n').filter((l: string): boolean => l.startsWith('|'))
-      .map((l: string): string[] => l.split('|').map((c: string): string => c.trim()).slice(1, -1));
-    const byRoute: Map<string, string[]> = new Map(tableRows.map((cells: string[]): [string, string[]] => [cells[1], cells]));
-    for (const row of fixture()) {
-      expect(byRoute.get(row.url)?.[5], 'table keyword for ' + row.url).toBe(row.keyword);
+  });
+
+  test('criterion 2: the recorded run\'s page plan, stamped from its tree, carries each tree keyword', () => {
+    const iaFile: string = path.join(REC, 'output', 'ia.md');
+    const plan: string = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'keyword-intent-plan-')), 'page-plan.yaml');
+    fs.copyFileSync(path.join(REC, 'output', 'page-plan.yaml'), plan);
+    const stamp = Bun.spawnSync(['bun', path.join(IA_SKILL, 'scripts', 'stamp-page-plan.ts'), '--ia', iaFile, '--plan', plan], { stdout: 'pipe', stderr: 'pipe' });
+    expect(stamp.exitCode, stamp.stderr.toString()).toBe(0);
+    const keywords: Map<string, string> = new Map(treeRows(read(iaFile)).map((row: TreeRow): [string, string] => [routeKey(row.url), row.keyword]));
+    const entries: { route: string; keyword: string }[] = (yaml.load(read(plan)) as { routes: { route: string; keyword: string }[] }).routes;
+    expect(entries.length).toBeGreaterThan(0);
+    for (const entry of entries) {
+      expect(entry.keyword, 'stamped keyword for ' + entry.route).toBe(keywords.get(routeKey(entry.route)));
     }
   });
 });
