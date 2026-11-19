@@ -9,10 +9,44 @@
     "review_session_id",
     "sites",
     "capture_manifest_hashes",
-    "pairs"
+    "pairs",
+    "homepage_photos"
   ],
   "properties": {
-    "_schema_version": { "const": "1.0.0" },
+    "homepage_photos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sites", "call", "reason", "groups"],
+      "properties": {
+        "sites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["site", "photos"],
+            "properties": {
+              "site": { "type": "string", "minLength": 1 },
+              "photos": { "type": "array", "items": { "type": "string", "pattern": "\\S" } }
+            }
+          }
+        },
+        "call": { "enum": ["converged", "not_converged"] },
+        "reason": { "type": "string", "pattern": "\\S" },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sites", "subject"],
+            "properties": {
+              "sites": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+              "subject": { "type": "string", "pattern": "\\S" }
+            }
+          }
+        }
+      }
+    },
+    "_schema_version": { "const": "1.1.0" },
     "review_session_id": { "type": "string", "minLength": 1 },
     "sites": {
       "type": "array",
