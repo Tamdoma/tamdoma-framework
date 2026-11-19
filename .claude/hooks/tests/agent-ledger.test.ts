@@ -98,7 +98,7 @@ function seedEntry(session: string, agent: string, fields: Partial<AgentLifecycl
 }
 
 function factNames(dir: string): string[] {
-  return fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).map((d) => d.name) : [];
+  return fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).map((d) => d.name).sort() : [];
 }
 
 /** The file times the cleaner reads: set to `mtime` for every entry. */
