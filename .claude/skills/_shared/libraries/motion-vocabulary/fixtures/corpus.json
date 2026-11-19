@@ -472,5 +472,79 @@
     "kind": "html",
     "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].motion-visible { opacity: 1; }</style><script language=\"JAVASCRIPT\">document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('motion-visible'));</script>",
     "expectedCodes": []
+  },
+  {
+    "name": "const-document-alias-pass",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const d = document; d.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "const-document-alias-collection-pass",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const d = document; const elements = d.querySelectorAll('[data-animate]'); elements.forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "outer-const-document-alias-in-nested-function-pass",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const d = document; function init() { d.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown')); } init();</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "reassigned-let-document-alias-fail",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>let d = document; d = container; d.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
+  },
+  {
+    "name": "reassigned-const-document-alias-fail",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const d = document; d = document.body; Array.from(d.querySelectorAll('[data-animate]')).forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
+  },
+  {
+    "name": "unreassigned-let-document-alias-fail",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>let d = document; d.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
+  },
+  {
+    "name": "shadowed-document-alias-binding-fail",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const d = document; function unrelated(d) { d.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown')); }</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
+  },
+  {
+    "name": "alias-of-shadowed-document-fail",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>function unrelated(document) { const d = document; d.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown')); }</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
+  },
+  {
+    "name": "window-document-alias-fail",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const d = window.document; d.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
+  },
+  {
+    "name": "chained-document-alias-fail",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style><script>const a = document; const d = a; d.querySelectorAll('[data-animate]').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   }
 ]

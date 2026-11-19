@@ -151,6 +151,15 @@ for (const observerPath of observerPaths) {
   });
 }
 
+record('observer/const-document-alias-selector', () => {
+  const driver = ".querySelectorAll(motionSelector).forEach((element) => element.classList.add('motion-visible'));";
+  const literal = motion.extractObserverContract(`const motionSelector = '[data-animate]'; document${driver}`);
+  const alias = motion.extractObserverContract(`const motionSelector = '[data-animate]'; const d = document; d${driver}`);
+  if (literal.selector !== motion.MOTION_SELECTOR || alias.selector !== literal.selector) {
+    throw new Error(`expected alias selector ${literal.selector}, got ${alias.selector ?? 'none'}`);
+  }
+});
+
 for (const skill of ['dev-build-astro', 'dev-create-pitch']) {
   record(`canonical-kit/${skill}`, () => {
     const cssPath = join(sourceRoot, `.claude/skills/${skill}/kit/pattern-motion-styles.css`);
