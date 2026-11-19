@@ -6017,6 +6017,28 @@ describe('stage 8: write-content prep', () => {
     expect(clLinks(specs, CL_CITY)).toEqual([{ to_route: CL_LANDING, anchor_text: 'parent page' }]);
   });
 
+  test('[clt-c1] removing the override clears carried child-links rows and the brief on the next carry', () => {
+    const set: WfSet = clSet();
+    const specs: string = clSpecs(set);
+    const meta: string = seoOut('buffalo');
+    const ordinaryLink: WcpLink = { to_route: CL_HUB, anchor_text: 'Ant control' };
+    editYaml<WcpSpec>(wcpSpecFile(specs, CL_LANDING), (spec) => ({
+      ...spec,
+      inputs: { ...spec.inputs, internal_links: [...spec.inputs.internal_links, ordinaryLink] }
+    }));
+    const units: string[] = [wcpUnitId(CL_LANDING)];
+    expectOk(carry(set, meta, set.scope, specs, units), 'carry with child-links');
+    expect(clTagged(specs, CL_LANDING)).toHaveLength(2);
+    expect(wcpRead(specs, CL_LANDING).sections).toHaveProperty(CL);
+
+    writeYaml(wfPaths(set.wireframes).overrides, {});
+    expectOk(assemble(set), 'assemble without child-links');
+    expectOk(carry(set, meta, set.scope, specs, units), 'carry without child-links');
+    const spec: WcpSpec = wcpRead(specs, CL_LANDING);
+    expect(spec.inputs.sections).not.toContain(CL);
+    expect({ briefPresent: Object.hasOwn(spec.sections!, CL), links: spec.inputs.internal_links }).toEqual({ briefPresent: false, links: [ordinaryLink] });
+  });
+
   test('[clt-c4] the carried child-links section brief is the pattern purpose', () => {
     const { specs } = clCarried();
     const purpose = sectionPatterns().get(CL);
