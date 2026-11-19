@@ -452,7 +452,7 @@ describe('carried page reviews', () => {
     return {
       outsideLine,
       run: (): Cli => {
-        const result = Bun.spawnSync(['bun', SCRIPT, gate], { cwd: root, env: { ...env, CLAUDE_PROJECT_DIR: root } });
+        const result = Bun.spawnSync(['bun', SCRIPT, gate], { cwd: root, env: { ...env, CLAUDE_PROJECT_DIR: root, TAMDOMA_TEST_SPEC_ROOT: path.join(root, '.spec') } });
         return { code: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
       },
     };
