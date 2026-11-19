@@ -9,6 +9,7 @@ import { load as loadYaml } from "js-yaml";
 import { parseChromeJson, sectionRoots } from "../../_shared/libraries/chrome-copy";
 import { RENDERER_VERSION, resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
 import { loadSiteInputs } from "../../dev-render-satellite/scripts/site-dist";
+import { mergeBlockedVarietyRows } from "../../test-audit-satellite-network/scripts/verify-rendered-review";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "design-prep.ts");
 const GATE = join(import.meta.dir, "..", "scripts", "check-homepage-directions.ts");
@@ -2427,6 +2428,28 @@ describe("redesign carries reason (redesign-carries-reason)", () => {
 			expect(result.status, result.out).toBe(0);
 			expect((spec(root, "site-1").redesign as { gate_reasons?: string[] } | undefined)?.gate_reasons)
 				.toEqual(["reason against revision 3"]);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	test("a repeated rendered-review block carries only the latest revision's reasons", () => {
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, cycle: 2, revision: 4, repairsUsed: 1 },
+		}, { operatorNamed: ["site-1"], operatorReasons: { "site-1": OPERATOR_REASON } });
+		try {
+			const earlier = { site: "site-1", revision: 2, reasons: ["mark repeats site-2"], at: "2026-11-01T00:00:00Z" };
+			const current = { site: "site-1", revision: 4, reasons: ["header clips the menu"], at: "2026-11-19T00:00:00Z" };
+			writeFileSync(
+				join(root, "00-network", "homepage-design-blocked.json"),
+				JSON.stringify(mergeBlockedVarietyRows([earlier], [current]))
+			);
+			const result = run("test-network", root);
+			expect(result.status, result.out).toBe(0);
+			expect(spec(root, "site-1").redesign).toMatchObject({
+				replaced_revision: 4,
+				gate_reasons: current.reasons,
+			});
 		} finally {
 			rmSync(root, { recursive: true, force: true });
 		}
