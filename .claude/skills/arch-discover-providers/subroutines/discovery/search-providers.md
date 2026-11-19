@@ -30,7 +30,7 @@ Every other result halts `PROVIDER_MAPS_READ_FAILED` naming the provider, city, 
 
 ## Top-up
 
-On a provider-check `MISSING providers <city>` verdict, keep every recorded observation in `provider-observations.json` and add providers for the named city only, still skipping listed businesses.
+On a provider-check `MISSING providers <city>` verdict, keep every recorded observation in `provider-observations.json` and add providers for the named city only. Count only providers that pass the exclusion rule toward `min_providers`.
 
 ## Output
 
