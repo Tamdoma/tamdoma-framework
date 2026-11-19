@@ -5,7 +5,7 @@
 // renders the packages into audited dists; a broken package halts the chain
 // at chain-per-site-design-check.
 
-import { describe, expect, test } from 'bun:test';
+import { describe, expect } from 'bun:test';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { readJson } from '../../../../skills/dev-render-satellite/test/fixture-ctx';
 import { RENDERER_VERSION } from '../../../../skills/dev-render-satellite/scripts/render-sites';
@@ -33,7 +33,7 @@ const ctxFor = (root: string): Ctx => ({
 });
 
 describe('site-design chain stages', () => {
-  test('the two stages run in order and pass on the committed packages', async () => {
+  chainTest(import.meta.path, 'the two stages run in order and pass on the committed packages', async () => {
     const project = createTempProjectRoot('site-design-chain-');
     try {
       const ctx = ctxFor(project.root);
@@ -48,9 +48,10 @@ describe('site-design chain stages', () => {
     } finally {
       project.cleanup();
     }
-  });
+  // Measured 17.0 s under a 15% CPUQuota throttle; limit 2x, rounded up to 5 s.
+  }, 35_000);
 
-  test('a broken fixture package halts the chain at chain-per-site-design-check', async () => {
+  chainTest(import.meta.path, 'a broken fixture package halts the chain at chain-per-site-design-check', async () => {
     const project = createTempProjectRoot('site-design-chain-');
     try {
       const ctx = ctxFor(project.root);
@@ -71,9 +72,10 @@ describe('site-design chain stages', () => {
     } finally {
       project.cleanup();
     }
-  });
+  // Measured 12.5 s under a 15% CPUQuota throttle; limit 2x, rounded up to 5 s.
+  }, 25_000);
 
-  test('a missing copied package fails at the real save-check stage', async () => {
+  chainTest(import.meta.path, 'a missing copied package fails at the real save-check stage', async () => {
     const project: ReturnType<typeof createTempProjectRoot> = createTempProjectRoot('site-design-missing-package-');
     try {
       const ctx: Ctx = ctxFor(project.root);
@@ -90,7 +92,8 @@ describe('site-design chain stages', () => {
     } finally {
       project.cleanup();
     }
-  });
+  // Measured 14.5 s under a 15% CPUQuota throttle; limit 2x, rounded up to 5 s.
+  }, 30_000);
 
   chainTest(import.meta.path, 'the site-render stage builds audited package dists for both sites', async () => {
     // The render stage runs after design-check and before the recorded
