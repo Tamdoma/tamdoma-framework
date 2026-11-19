@@ -109,7 +109,7 @@ function buildWorkspaceOutputPatterns(prefix: string): SpecPatternDef[] {
       displayPattern: '.spec/workspaces/[workspace]/deliverables/development/offers.yaml', scope: 'workspace', family: 'deliverables', extractCategory: () => 'development'
     }),
     prefixedPattern(prefix, {
-      pattern: /deliverables\/([a-z-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)(?:\.[a-z0-9]+|\/.+)?/, description: 'workspace deliverable',
+      pattern: /deliverables\/([a-z-]+)\/([a-z0-9-]+)\/(_?[a-z0-9-]+)(?:\.[a-z0-9]+|\/.+)?/, description: 'workspace deliverable',
       displayPattern: '.spec/workspaces/[workspace]/deliverables/[category]/[skill]/[name][.ext|/path]', scope: 'workspace', family: 'deliverables', extractCategory: (match) => match[1]
     }),
     prefixedPattern(prefix, {
