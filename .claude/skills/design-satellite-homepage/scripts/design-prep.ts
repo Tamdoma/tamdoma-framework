@@ -534,7 +534,7 @@ function refuseDesignRequest(subject: string, problem: string): never {
 function parseDesignRequest(): { named: Set<string>; reasons: Record<string, string>; record: RequestFile | null } {
 	const record = readJsonIf<{ operator_named_sites?: string[] } & RequestFile>(designRequestPath);
 	const named = new Set(record?.operator_named_sites ?? []);
-	const raw = record?.operator_reasons ?? {};
+	const raw = record?.operator_reasons === undefined ? {} : record.operator_reasons;
 	if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
 		refuseDesignRequest('operator_reasons', 'expected an object keyed by site id');
 	}
