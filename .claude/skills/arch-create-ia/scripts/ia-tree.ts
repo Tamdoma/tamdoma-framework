@@ -17,7 +17,6 @@ export function parseIaRows(text: string): IaRow[] {
   const parts = text.split(/^## Page Hierarchy\s*$/m);
   if (parts.length < 2) throw new IaTreeError('ia.md has no ## Page Hierarchy heading');
   const rows: IaRow[] = [];
-  const seen = new Set<string>();
   for (const line of parts[1]!.split(/^## /m)[0]!.split('\n')) {
     if (!line.includes('|')) continue;
     const prefix = line.match(/^[\s│├└─-]*/)![0];
@@ -29,9 +28,6 @@ export function parseIaRows(text: string): IaRow[] {
     if (fields.length < 5) throw new IaTreeError(`${route}: the ## Page Hierarchy row has ${fields.length} cells, not Name | /url/ | TYPE | pageType | keyword`);
     if (prefix !== '' && !/[├└]/.test(prefix)) throw new IaTreeError(`${route}: the ## Page Hierarchy row prefix "${prefix}" has no ├ or └ branch`);
     if (prefix !== '' && !rows.some((row: IaRow) => row.prefix.length < prefix.length)) throw new IaTreeError(`${route}: the nested ## Page Hierarchy row has no parent row above it`);
-    const key = `${route} ${fields[2]}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
     rows.push({ name: fields[0]!.replace(/^\p{Extended_Pictographic}\u{FE0F}?\s*/u, '').trim(), route, type: fields[2]!, pageType: fields[3]!, keyword: fields[4]!, prefix });
   }
   return rows;
