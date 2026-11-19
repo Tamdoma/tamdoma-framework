@@ -13,7 +13,7 @@ import {
   parseAppliedAnnotationsManifest,
   verifyEditEvidence
 } from '../lens/closure-proof';
-import type { ObservedFile } from '../lens/closure-proof';
+import type { EditEvidence, LocatedEvidencePath, ObservedEvidence, ObservedFile } from '../lens/closure-proof';
 import resolve from '../lens/commands/resolve';
 import { linkEvidenceOutside } from '../../.claude/hooks/tests/harness/prereq';
 
@@ -35,10 +35,14 @@ const FINGERPRINT_OLD_2 = 'faf075e46eb04e73c9f930b5476b25d57bcf469b622c9ab5490fb
 const FINGERPRINT_X = '11ec730c3d0d560444947ab5176cba3234ffdb9f4cecdf67f406b07a427593b0';
 const FINGERPRINT_Y = '5b9f4671e1b07b46c66a91d7c4bd60adef913911c14ded4c6f104bd40f860f7f';
 
+/** The rendered mockup lives under the deliverable root; the writer file lives in a sibling content root. */
 const DELIVERABLE_FILES: Record<string, string> = {
-  'final.html': '<h1>Updated</h1>\n<p>Body copy that survived the round.</p>\n',
+  'final.html': '<h1>Updated</h1>\n<p>Body copy that survived the round.</p>\n'
+};
+const CONTENT_FILES: Record<string, string> = {
   'copy/home.md': '# Updated\n\nBody copy that survived the round.\n'
 };
+const REFINE_FIXTURE_ROOT = path.join(process.cwd(), '.claude/skills/design-create-mockup/test/refine-fixtures/two-round-baseline');
 
 interface RecordedRunnerRequest {
   url: string;
@@ -63,12 +67,25 @@ function repoRelative(filePath: string): string {
 }
 
 function writeDeliverable(files: Record<string, string> = DELIVERABLE_FILES, directory: string = makeTempDir()): string {
+  fs.mkdirSync(directory, { recursive: true });
   for (const [relativePath, content] of Object.entries(files)) {
     const target = path.join(directory, relativePath);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, content);
   }
   return directory;
+}
+
+/** Sibling `deliverable/` and `content/` folders under one parent, the layout refine produces. */
+function writeSiblingRoots(
+  deliverableFiles: Record<string, string> = DELIVERABLE_FILES,
+  contentFiles: Record<string, string> = CONTENT_FILES,
+  parent: string = makeTempDir()
+): { 'deliverable-dir': string; 'content-dir': string } {
+  return {
+    'deliverable-dir': writeDeliverable(deliverableFiles, path.join(parent, 'deliverable')),
+    'content-dir': writeDeliverable(contentFiles, path.join(parent, 'content'))
+  };
 }
 
 function snapshotAnnotation(id: string, label: string): Record<string, unknown> {
@@ -156,8 +173,19 @@ function observedMap(files: Record<string, string>): ReadonlyMap<string, Observe
   return new Map(Object.entries(files).map(([key, value]) => [key, observeFile(value)]));
 }
 
-function authorizationContext(appliedAnnotationsPath: string, files: Record<string, string> = DELIVERABLE_FILES) {
-  return { appliedAnnotationsPath, observedContent: observedMap(files) };
+function observedRoots(
+  deliverableFiles: Record<string, string>,
+  contentFiles: Record<string, string> = {}
+): ObservedEvidence {
+  return new Map([['deliverable', observedMap(deliverableFiles)], ['content', observedMap(contentFiles)]]);
+}
+
+function atDeliverable(evidence: EditEvidence): LocatedEvidencePath[] {
+  return evidence.paths.map((evidencePath) => ({ root: 'deliverable', path: evidencePath }));
+}
+
+function authorizationContext(appliedAnnotationsPath: string) {
+  return { appliedAnnotationsPath, observedContent: observedRoots(DELIVERABLE_FILES, CONTENT_FILES), contentRootSupplied: true };
 }
 
 function createContext(args: Record<string, string | boolean>): IntegrationContext {
@@ -428,7 +456,8 @@ describe('Lens closure proof parser', () => {
     const manifest = parseAppliedAnnotationsManifest(text, '/proof.json');
     const authorized = authorizeClosure(manifest, 'ann_1', {
       appliedAnnotationsPath: '/proof.json',
-      observedContent: observedMap({ 'final.html': '<p>Ship faster and further</p>\n' })
+      observedContent: observedRoots({ 'final.html': '<p>Ship faster and further</p>\n' }),
+      contentRootSupplied: false
     });
     expect(authorized.verifiedPaths).toEqual(['final.html']);
   });
@@ -464,29 +493,9 @@ describe('Lens closure proof parser', () => {
     expect(parseAppliedAnnotationsManifest(text, '/proof.json').rounds[0]!.entries[0]!.disposition).toBe('needs_operator');
   });
 
-  /**
-   * The mockup producer's shipped reference round, checked against the parser that guards resolve.
-   * Its own fixture runner re-implements the shape rules; this pins the round to the real gate, so a
-   * producer contract the runner would refuse cannot ship green.
-   */
-  test('the mockup producer reference round parses and authorizes against its own deliverable bytes', () => {
-    const fixtureRoot = path.join(process.cwd(), '.claude/skills/design-create-mockup/test/refine-fixtures/two-round-baseline');
-    const manifestPath = path.join(fixtureRoot, 'deliverable/_applied-annotations.json');
-    const raw = fs.readFileSync(manifestPath, 'utf8');
-    expect(parseAppliedAnnotationsManifest(raw, manifestPath).rounds).toHaveLength(2);
-    const firstRoundOnly = JSON.parse(raw) as { rounds: unknown[] };
-    const manifest = parseAppliedAnnotationsManifest(
-      JSON.stringify({ ...firstRoundOnly, rounds: [firstRoundOnly.rounds[0]] }),
-      manifestPath
-    );
-    const observed = observedMap({
-      'final.html': fs.readFileSync(path.join(fixtureRoot, 'deliverable/final.html'), 'utf8'),
-      'homepage.md': fs.readFileSync(path.join(fixtureRoot, 'content/homepage.md'), 'utf8')
-    });
-    for (const annotationId of ['a1', 'a2', 'a5']) {
-      expect(authorizeClosure(manifest, annotationId, { appliedAnnotationsPath: manifestPath, observedContent: observed }).editEvidence)
-        .toBeDefined();
-    }
+  test('the mockup producer reference round parses as two rounds', () => {
+    const manifestPath = path.join(REFINE_FIXTURE_ROOT, 'deliverable/_applied-annotations.json');
+    expect(parseAppliedAnnotationsManifest(fs.readFileSync(manifestPath, 'utf8'), manifestPath).rounds).toHaveLength(2);
   });
 
   test('rejects missing and non-applied latest-round ids without falling back to an older round', () => {
@@ -505,18 +514,18 @@ describe('Lens closure proof parser', () => {
 
 describe('Lens closure substance verifier', () => {
   test('matches a present literal against the entity-decoded view of a rendered surface', () => {
+    const evidence = { paths: ['final.html'], present: ['Ship faster & smarter'], absent: ['Ship slower'] };
     const verdict = verifyEditEvidence(
-      { paths: ['final.html'], present: ['Ship faster & smarter'], absent: ['Ship slower'] },
-      observedMap({ 'final.html': '<h1>Ship faster &amp; smarter</h1>' })
+      evidence,
+      atDeliverable(evidence),
+      observedRoots({ 'final.html': '<h1>Ship faster &amp; smarter</h1>' })
     );
     expect(verdict).toEqual({ ok: true });
   });
 
   test('fails an asserted-present literal that occurs in no listed path', () => {
-    const verdict = verifyEditEvidence(
-      { paths: ['final.html'], present: ['Updated'], absent: [] },
-      observedMap({ 'final.html': '<h1>Original</h1>' })
-    );
+    const evidence = { paths: ['final.html'], present: ['Updated'], absent: [] };
+    const verdict = verifyEditEvidence(evidence, atDeliverable(evidence), observedRoots({ 'final.html': '<h1>Original</h1>' }));
     expect(verdict).toEqual({
       ok: false,
       code: 'LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT',
@@ -525,9 +534,11 @@ describe('Lens closure substance verifier', () => {
   });
 
   test('fails an asserted-absent literal that survives escaped on the rendered surface', () => {
+    const evidence = { paths: ['final.html', 'copy/home.md'], present: ['Ship faster'], absent: ['Ship faster & smarter'] };
     const verdict = verifyEditEvidence(
-      { paths: ['final.html', 'copy/home.md'], present: ['Ship faster'], absent: ['Ship faster & smarter'] },
-      observedMap({ 'final.html': '<h1>Ship faster &amp; smarter</h1>', 'copy/home.md': '# Ship faster' })
+      evidence,
+      atDeliverable(evidence),
+      observedRoots({ 'final.html': '<h1>Ship faster &amp; smarter</h1>', 'copy/home.md': '# Ship faster' })
     );
     expect(verdict).toEqual({
       ok: false,
@@ -537,10 +548,8 @@ describe('Lens closure substance verifier', () => {
   });
 
   test('fails rather than passing vacuously when a listed path has no observed content', () => {
-    const verdict = verifyEditEvidence(
-      { paths: ['hero.png'], present: [], absent: ['Original'] },
-      observedMap({})
-    );
+    const evidence = { paths: ['hero.png'], present: [], absent: ['Original'] };
+    const verdict = verifyEditEvidence(evidence, atDeliverable(evidence), observedRoots({}));
     expect(verdict).toEqual({
       ok: false,
       code: 'LENS_CLOSURE_EVIDENCE_UNREADABLE',
@@ -553,18 +562,23 @@ describe('Lens resolve closure boundary', () => {
   function resolveArgs(overrides: Record<string, string | boolean> = {}): Record<string, string | boolean> {
     return {
       id: 'ann_valid',
-      'deliverable-dir': writeDeliverable(),
+      ...writeSiblingRoots(),
       'annotations-snapshot': writeSnapshot(),
       ...overrides
     };
   }
 
-  test('requires a manifest before project lookup or PATCH', async () => {
+  function recordRequests(): string[] {
     const requests: string[] = [];
     globalThis.fetch = mock((input: string | URL | Request) => {
       requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
       return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     }) as typeof fetch;
+    return requests;
+  }
+
+  test('requires a manifest before project lookup or PATCH', async () => {
+    const requests = recordRequests();
     const error = await captureClosureProofError(() => resolve(createContext(resolveArgs())));
     expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
     expect(error.annotationId).toBe('ann_valid');
@@ -587,11 +601,7 @@ describe('Lens resolve closure boundary', () => {
 
   test('rejects invalid proof before project lookup or PATCH', async () => {
     const invalidPath = writeManifest({ $schema: 'wrong', rounds: [] });
-    const requests: string[] = [];
-    globalThis.fetch = mock((input: string | URL | Request) => {
-      requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
-      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    }) as typeof fetch;
+    const requests = recordRequests();
     const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': invalidPath
     }))));
@@ -613,15 +623,11 @@ describe('Lens resolve closure boundary', () => {
     expect(error.appliedAnnotationsPath).toBe(path.resolve(missingPath));
   });
 
-  test('names the offending path and issues no PATCH when an evidence file is missing', async () => {
-    const requests: string[] = [];
-    globalThis.fetch = mock((input: string | URL | Request) => {
-      requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
-      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    }) as typeof fetch;
+  test('names the offending path and issues no PATCH when the writer file is missing from the content root', async () => {
+    const requests = recordRequests();
     const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': writeManifest(),
-      'deliverable-dir': writeDeliverable({ 'final.html': '<h1>Updated</h1>' })
+      ...writeSiblingRoots(DELIVERABLE_FILES, {})
     }))));
     expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_UNREADABLE');
     expect(error.message).toContain('copy/home.md');
@@ -629,28 +635,35 @@ describe('Lens resolve closure boundary', () => {
   });
 
   test('refuses an undecodable evidence file rather than silently dropping it from the candidate set', async () => {
-    const deliverableDir = writeDeliverable({ 'final.html': '<h1>Updated</h1>' });
-    fs.mkdirSync(path.join(deliverableDir, 'copy'), { recursive: true });
-    fs.writeFileSync(path.join(deliverableDir, 'copy/home.md'), Buffer.from([0xff, 0xfe, 0xff]));
+    const roots = writeSiblingRoots(DELIVERABLE_FILES, {});
+    fs.mkdirSync(path.join(roots['content-dir'], 'copy'), { recursive: true });
+    fs.writeFileSync(path.join(roots['content-dir'], 'copy/home.md'), Buffer.from([0xff, 0xfe, 0xff]));
     const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': writeManifest(),
-      'deliverable-dir': deliverableDir
+      ...roots
     }))));
     expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_UNREADABLE');
     expect(error.message).toContain('not valid UTF-8');
   });
 
-  test('refuses a resolve whose asserted-present literal is absent from the deliverable, and issues no PATCH', async () => {
-    const requests: string[] = [];
-    globalThis.fetch = mock((input: string | URL | Request) => {
-      requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
-      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    }) as typeof fetch;
+  test('refuses a resolve whose asserted-present literal is absent from both roots, and issues no PATCH', async () => {
+    const requests = recordRequests();
     const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': writeManifest(),
-      'deliverable-dir': writeDeliverable({ 'final.html': '<h1>Original</h1>', 'copy/home.md': '# Original' })
+      ...writeSiblingRoots({ 'final.html': '<h1>Original</h1>' }, { 'copy/home.md': '# Original' })
     }))));
     expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT');
+    expect(requests).toEqual([]);
+  });
+
+  test('refuses a writer file that lacks the applied text even when the rendered mockup carries it, and issues no PATCH', async () => {
+    const requests = recordRequests();
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
+      'applied-annotations': writeManifest(),
+      ...writeSiblingRoots({ 'final.html': '<h1>Updated</h1>' }, { 'copy/home.md': '# A sentence the writer kept instead' })
+    }))));
+    expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT');
+    expect(error.message).toContain('copy/home.md');
     expect(requests).toEqual([]);
   });
 
@@ -668,10 +681,10 @@ describe('Lens resolve closure boundary', () => {
     }));
     const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': manifest,
-      'deliverable-dir': writeDeliverable({
-        'final.html': '<h1>Ship faster &amp; smarter</h1>\n<p>Ship faster with fewer surprises</p>',
-        'copy/home.md': '# Ship faster with fewer surprises'
-      })
+      ...writeSiblingRoots(
+        { 'final.html': '<h1>Ship faster &amp; smarter</h1>\n<p>Ship faster with fewer surprises</p>' },
+        { 'copy/home.md': '# Ship faster with fewer surprises' }
+      )
     }))));
     expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT');
     expect(error.message).toContain('final.html');
@@ -690,14 +703,14 @@ describe('Lens resolve closure boundary', () => {
     }, ['final.html']));
     const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': manifest,
-      'deliverable-dir': writeDeliverable({
+      ...writeSiblingRoots({
         'final.html': '<img src="/assets/hero-v2.png?w=1200&amp;fit=cover"><img src="/assets/hero-v1.png?w=1200&amp;fit=cover">'
-      })
+      }, {})
     }))));
     expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT');
   });
 
-  test('authorizes an applied_text carrying & and " that landed escaped on HTML and raw in the writer deliverable', async () => {
+  test('authorizes an applied_text carrying & and " that landed escaped on HTML and raw in the writer file', async () => {
     const appliedText = 'Ship "faster" & smarter';
     const manifest = writeManifest(singleEntryManifest({
       id: 'ann_valid',
@@ -713,35 +726,112 @@ describe('Lens resolve closure boundary', () => {
     globalThis.fetch = mock(() => Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }))) as typeof fetch;
     const result = await resolve(createContext(resolveArgs({
       'applied-annotations': manifest,
-      'deliverable-dir': writeDeliverable({
-        'final.html': '<h1>Ship &quot;faster&quot; &amp; smarter</h1>',
-        'copy/home.md': `# ${appliedText}`
-      })
+      ...writeSiblingRoots(
+        { 'final.html': '<h1>Ship &quot;faster&quot; &amp; smarter</h1>' },
+        { 'copy/home.md': `# ${appliedText}` }
+      )
     })));
     expect(result.ok).toBe(true);
   });
 
-  test('refuses a symlinked evidence path that escapes the deliverable root before reading it', () => {
-    const deliverableDir = writeDeliverable({ 'final.html': '<h1>Updated</h1>' });
+  test('refuses a symlinked rendered path that escapes the deliverable root before reading it', async () => {
+    const roots = writeSiblingRoots({}, CONTENT_FILES);
+    const outsideDir = makeTempDir();
+    fs.writeFileSync(path.join(outsideDir, 'final.html'), '<h1>Updated</h1>');
+    linkEvidenceOutside(path.join(outsideDir, 'final.html'), path.join(roots['deliverable-dir'], 'final.html'));
+    const requests = recordRequests();
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
+      'applied-annotations': writeManifest(),
+      ...roots
+    }))));
+    expect(error.code).toBe('LENS_CLOSURE_PROOF_INVALID');
+    expect(error.message).toContain('outside the deliverable root');
+    expect(requests).toEqual([]);
+  });
+
+  test('refuses a symlinked writer path that escapes the content root before reading it', async () => {
+    const roots = writeSiblingRoots(DELIVERABLE_FILES, {});
     const outsideDir = makeTempDir();
     fs.writeFileSync(path.join(outsideDir, 'home.md'), '# Updated');
-    fs.mkdirSync(path.join(deliverableDir, 'copy'), { recursive: true });
-    linkEvidenceOutside(path.join(outsideDir, 'home.md'), path.join(deliverableDir, 'copy/home.md'));
-    return captureClosureProofError(() => resolve(createContext(resolveArgs({
+    fs.mkdirSync(path.join(roots['content-dir'], 'copy'), { recursive: true });
+    linkEvidenceOutside(path.join(outsideDir, 'home.md'), path.join(roots['content-dir'], 'copy/home.md'));
+    const requests = recordRequests();
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': writeManifest(),
-      'deliverable-dir': deliverableDir
-    })))).then((error) => {
-      expect(error.code).toBe('LENS_CLOSURE_PROOF_INVALID');
-      expect(error.message).toContain('outside the deliverable root');
-    });
+      ...roots
+    }))));
+    expect(error.code).toBe('LENS_CLOSURE_PROOF_INVALID');
+    expect(error.message).toContain('outside the content root');
+    expect(requests).toEqual([]);
+  });
+
+  test('refuses a writer path that resolves into the sibling deliverable root', async () => {
+    const roots = writeSiblingRoots({ ...DELIVERABLE_FILES, 'home-copy.md': '# Updated' }, {});
+    fs.mkdirSync(path.join(roots['content-dir'], 'copy'), { recursive: true });
+    linkEvidenceOutside(path.join(roots['deliverable-dir'], 'home-copy.md'), path.join(roots['content-dir'], 'copy/home.md'));
+    const requests = recordRequests();
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
+      'applied-annotations': writeManifest(),
+      ...roots
+    }))));
+    expect(error.code).toBe('LENS_CLOSURE_PROOF_INVALID');
+    expect(error.message).toContain('outside the content root');
+    expect(requests).toEqual([]);
+  });
+
+  test('refuses a mockup content entry without --content-dir, naming the flag, before any request', async () => {
+    const requests = recordRequests();
+    const { 'content-dir': _omitted, ...deliverableOnly } = writeSiblingRoots();
+    const error = await captureClosureProofError(() => resolve(createContext({
+      id: 'ann_valid',
+      'applied-annotations': writeManifest(),
+      'annotations-snapshot': writeSnapshot(),
+      ...deliverableOnly
+    })));
+    expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
+    expect(error.annotationId).toBe('ann_valid');
+    expect(error.message).toContain('--content-dir');
+    expect(error.message).toContain('dev-lens-connector connectors/resolve');
+    expect(requests).toEqual([]);
+  });
+
+  test('accepts a design asset edit under the deliverable root while a content root is supplied', async () => {
+    const manifest = writeManifest(singleEntryManifest({
+      id: 'ann_valid',
+      fingerprint: FINGERPRINT_VALID_2,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['assets/site.css'], present: ['--brand: #0f2440'], absent: ['--brand: #1e3a5f'] }
+    }, ['assets/site.css']));
+    const requests = recordRequests();
+    const result = await resolve(createContext(resolveArgs({
+      'applied-annotations': manifest,
+      ...writeSiblingRoots({ 'assets/site.css': ':root { --brand: #0f2440; }\n' }, {})
+    })));
+    expect(result.ok).toBe(true);
+    expect(requests).toEqual(['https://lens.example.com/v1/projects/proj_123/annotations/ann_valid']);
+  });
+
+  test('regression: a built-site content closure keeps the single-root route with no --content-dir', async () => {
+    const manifest = writeManifest(singleEntryManifest({
+      id: 'ann_valid',
+      fingerprint: FINGERPRINT_VALID_2,
+      disposition: 'applied_content',
+      applied_text: 'Updated',
+      edit_evidence: { paths: ['src/pages/index.astro'], present: ['Updated'], absent: ['Original'] }
+    }, ['src/pages/index.astro']));
+    const requests = recordRequests();
+    const result = await resolve(createContext({
+      id: 'ann_valid',
+      'applied-annotations': manifest,
+      'deliverable-dir': writeDeliverable({ 'src/pages/index.astro': '<h1>Updated</h1>\n' }),
+      'annotations-snapshot': writeSnapshot()
+    }));
+    expect(result.ok).toBe(true);
+    expect(requests).toEqual(['https://lens.example.com/v1/projects/proj_123/annotations/ann_valid']);
   });
 
   test('refuses a fingerprint that does not survive snapshot recomputation, and issues no PATCH', async () => {
-    const requests: string[] = [];
-    globalThis.fetch = mock((input: string | URL | Request) => {
-      requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
-      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    }) as typeof fetch;
+    const requests = recordRequests();
     const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': writeManifest(),
       'annotations-snapshot': writeSnapshot([snapshotAnnotation('ann_valid', 'a-different-comment')])
@@ -755,7 +845,7 @@ describe('Lens resolve closure boundary', () => {
     const error = await captureClosureProofError(() => resolve(createContext({
       id: 'ann_valid',
       'applied-annotations': writeManifest(),
-      'deliverable-dir': writeDeliverable()
+      ...writeSiblingRoots()
     })));
     expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
     expect(error.message).toContain('--annotations-snapshot');
@@ -814,7 +904,9 @@ describe('Lens resolve closure boundary', () => {
     const fixtureDir = makeTempDir();
     const appliedAnnotationsPath = writeManifest(manifestValue(), fixtureDir);
     const appliedAnnotationsArgument = repoRelative(appliedAnnotationsPath);
-    const deliverableArgument = repoRelative(writeDeliverable(DELIVERABLE_FILES, fs.mkdtempSync(path.join(fixtureDir, 'deliverable-'))));
+    const roots = writeSiblingRoots(DELIVERABLE_FILES, CONTENT_FILES, fixtureDir);
+    const deliverableArgument = repoRelative(roots['deliverable-dir']);
+    const contentArgument = repoRelative(roots['content-dir']);
     const snapshotArgument = repoRelative(writeSnapshot(undefined, fixtureDir));
     const handoffPath = path.join(fixtureDir, 'resolve-handoff.json');
     fs.writeFileSync(handoffPath, JSON.stringify({
@@ -825,6 +917,7 @@ describe('Lens resolve closure boundary', () => {
       route: 'resolve',
       inputs: {
         deliverable_dir: deliverableArgument,
+        content_dir: contentArgument,
         applied_annotations_path: appliedAnnotationsArgument,
         annotations_path: snapshotArgument
       },
@@ -835,6 +928,7 @@ describe('Lens resolve closure boundary', () => {
       'lens', 'resolve', '--id', 'ann_valid',
       '--applied-annotations', appliedAnnotationsArgument,
       '--deliverable-dir', deliverableArgument,
+      '--content-dir', contentArgument,
       '--annotations-snapshot', snapshotArgument,
       '--agent-acknowledged-write', 'true', '--connector-handoff', handoffArgument
     ];
@@ -876,6 +970,54 @@ describe('Lens resolve closure boundary', () => {
   });
 });
 
+/**
+ * The mockup producer's shipped reference round, run through resolve against its own sibling
+ * `deliverable/` and `content/` folders. Only round 1 is supplied: round 2 re-dispositions a2.
+ */
+describe('Lens resolve on the refine fixture layout', () => {
+  function firstRoundManifest(): string {
+    const raw = JSON.parse(fs.readFileSync(path.join(REFINE_FIXTURE_ROOT, 'deliverable/_applied-annotations.json'), 'utf8')) as { rounds: object[] };
+    return writeManifest({ ...raw, rounds: [raw.rounds[0]!] });
+  }
+
+  function fixtureArgs(annotationId: string, appliedAnnotationsPath: string): Record<string, string> {
+    return {
+      id: annotationId,
+      'applied-annotations': appliedAnnotationsPath,
+      'deliverable-dir': path.join(REFINE_FIXTURE_ROOT, 'deliverable'),
+      'content-dir': path.join(REFINE_FIXTURE_ROOT, 'content'),
+      'annotations-snapshot': path.join(REFINE_FIXTURE_ROOT, 'snapshots/round-1.json')
+    };
+  }
+
+  test('closes the content annotation and both design annotations with both roots', async () => {
+    const appliedAnnotationsPath = firstRoundManifest();
+    const requests: string[] = [];
+    globalThis.fetch = mock((input: string | URL | Request) => {
+      requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    }) as typeof fetch;
+    for (const annotationId of ['a1', 'a2', 'a5']) {
+      const result = await resolve(createContext(fixtureArgs(annotationId, appliedAnnotationsPath)));
+      expect(result.ok).toBe(true);
+    }
+    expect(requests).toEqual(['a1', 'a2', 'a5'].map((id) => `https://lens.example.com/v1/projects/proj_123/annotations/${id}`));
+  });
+
+  test('refuses the content annotation without --content-dir, naming the flag, before any request', async () => {
+    const requests: string[] = [];
+    globalThis.fetch = mock((input: string | URL | Request) => {
+      requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    }) as typeof fetch;
+    const { 'content-dir': _omitted, ...args } = fixtureArgs('a2', firstRoundManifest());
+    const error = await captureClosureProofError(() => resolve(createContext(args)));
+    expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
+    expect(error.message).toContain('--content-dir');
+    expect(requests).toEqual([]);
+  });
+});
+
 describe('Lens closure scripted round', () => {
   const scriptedPaths = ['src/pages/index.astro', 'src/pages/about.astro', 'src/content/site.md'];
   const correctedHeadline = 'Plan your visit between 9am and 5pm';
@@ -910,12 +1052,12 @@ describe('Lens closure scripted round', () => {
       }]
     };
     const manifest = parseAppliedAnnotationsManifest(manifestText(value), '/proof.json');
-    const observed = observedMap({
+    const observed = observedRoots({
       'src/pages/index.astro': `<h1>${correctedHeadline}</h1>\n<img src="/assets/hero-v2.png" />\n`,
       'src/pages/about.astro': `<h1>${correctedHeadline}</h1>\n`,
       'src/content/site.md': `# ${correctedHeadline}\n`
     });
-    expect(authorizeClosure(manifest, 'ann_scripted_content', { appliedAnnotationsPath: '/proof.json', observedContent: observed })).toEqual({
+    expect(authorizeClosure(manifest, 'ann_scripted_content', { appliedAnnotationsPath: '/proof.json', observedContent: observed, contentRootSupplied: false })).toEqual({
       appliedAnnotationsPath: '/proof.json',
       schemaId: 'applied-annotations-v1',
       round: 1,
@@ -924,7 +1066,7 @@ describe('Lens closure scripted round', () => {
       editEvidence: { paths: scriptedPaths, present: [correctedHeadline], absent: [originalHeadline] },
       verifiedPaths: scriptedPaths
     });
-    expect(authorizeClosure(manifest, 'ann_scripted_image', { appliedAnnotationsPath: '/proof.json', observedContent: observed })).toEqual({
+    expect(authorizeClosure(manifest, 'ann_scripted_image', { appliedAnnotationsPath: '/proof.json', observedContent: observed, contentRootSupplied: false })).toEqual({
       appliedAnnotationsPath: '/proof.json',
       schemaId: 'applied-annotations-v1',
       round: 1,
@@ -944,13 +1086,13 @@ describe('Lens closure scripted round', () => {
       edit_evidence: { paths: scriptedPaths, present: [correctedHeadline], absent: [originalHeadline] }
     };
     const manifest = parseAppliedAnnotationsManifest(manifestText(singleEntryManifest(entry, scriptedPaths)), '/proof.json');
-    const observed = observedMap({
+    const observed = observedRoots({
       'src/pages/index.astro': `<h1>${originalHeadline}</h1>\n`,
       'src/pages/about.astro': `<h1>${originalHeadline}</h1>\n`,
       'src/content/site.md': `# ${originalHeadline}\n`
     });
     try {
-      authorizeClosure(manifest, 'ann_scripted_content', { appliedAnnotationsPath: '/proof.json', observedContent: observed });
+      authorizeClosure(manifest, 'ann_scripted_content', { appliedAnnotationsPath: '/proof.json', observedContent: observed, contentRootSupplied: false });
       throw new Error('Expected evidence refusal');
     } catch (error) {
       expect(error).toBeInstanceOf(LensClosureProofError);
@@ -967,13 +1109,13 @@ describe('Lens closure scripted round', () => {
       edit_evidence: { paths: scriptedPaths, present: [correctedHeadline], absent: [originalHeadline] }
     };
     const manifest = parseAppliedAnnotationsManifest(manifestText(singleEntryManifest(entry, scriptedPaths)), '/proof.json');
-    const observed = observedMap({
+    const observed = observedRoots({
       'src/pages/index.astro': `<h1>${correctedHeadline}</h1>\n`,
       'src/pages/about.astro': `<h1>${originalHeadline}</h1>\n`,
       'src/content/site.md': `# ${correctedHeadline}\n`
     });
     try {
-      authorizeClosure(manifest, 'ann_scripted_content', { appliedAnnotationsPath: '/proof.json', observedContent: observed });
+      authorizeClosure(manifest, 'ann_scripted_content', { appliedAnnotationsPath: '/proof.json', observedContent: observed, contentRootSupplied: false });
       throw new Error('Expected evidence refusal');
     } catch (error) {
       expect(error).toBeInstanceOf(LensClosureProofError);
