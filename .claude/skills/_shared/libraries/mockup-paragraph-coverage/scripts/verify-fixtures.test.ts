@@ -1,9 +1,10 @@
-import { test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { resolveRepoPathField } from '../../repo-paths';
 import { runCoverage } from './lib/coverage-core';
 import { extractMockupCorpus } from './lib/mockup-extractor';
 import { normalizeText } from './lib/normalizer';
@@ -309,6 +310,20 @@ test('gate assignments_path declares the active set the gate checks', () => {
     if (JSON.stringify(checked) !== JSON.stringify(['variant-01-clean.html'])) {
       throw new Error(`checked_files [${checked.join(', ')}] != expected [variant-01-clean.html]`);
     }
+  });
+});
+
+test('a canonical gate state_path narrows coverage to the selected variant', (): void => {
+  withFanOutCopy((path: string, plan: string): void => {
+    writeFileSync(plan, 'variants:\n  - {id: variant-01, path: variant-01-clean.html}\n  - {id: variant-02, path: variant-02-bold.html}\n');
+    const stateField: string = '/.spec/workspaces/website/orchestrator/state.md';
+    const statePath: string = resolveRepoPathField(stateField);
+    mkdirSync(dirname(statePath), { recursive: true });
+    writeFileSync(statePath, '---\nselected_artifact_path: variant-01-clean.html\n---\n');
+
+    const gatePath: string = gateHandoff(path, prepHandoff(path, {}), { assignments_path: plan, state_path: stateField });
+    const report: CoverageReport = runCoverage(gatePath);
+    expect(report.checked_files).toEqual([join(path, 'mockups', 'variant-01-clean.html')]);
   });
 });
 
