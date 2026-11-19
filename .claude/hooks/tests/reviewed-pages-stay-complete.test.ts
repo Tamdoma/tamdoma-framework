@@ -24,10 +24,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { load } from 'js-yaml';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
-import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
+import { normalizeRepoRelative, resetWorkspaceCache, rootSpecPath, specPath } from '../infrastructure/paths';
 import { invalidateCache as invalidateSkillRegistry } from '../infrastructure/skill-registry';
 import { mutateHookStateStrict } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
+import { parseBlueprintPhases, parseWorkspaceStateSnapshot } from '../infrastructure/phase-actor';
+import { withLeaseAdmission } from '../infrastructure/session-lease';
 import { problemRecordContext } from '../infrastructure/verification-gates';
 import { completeDispatchResult, type CompletionResult } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
@@ -330,5 +332,50 @@ describe('a website review that does not pass completion supersedes nothing', ()
     expect(complete(review)?.outcome).toBe('blocked');
     expect(unitStatus(path.dirname(site.manifest), { unit_id: 'reviewed' })).toBe('pending');
     expect(fs.readFileSync(storeFile, 'utf8')).toBe(storeBefore);
+  });
+
+  test('a writer-store read failure keeps the review phase open', async () => {
+    const workspaceRel: string = '.claude/workspaces/website';
+    const blueprintRel: string = workspaceRel + '/blueprints/local-business-website.md';
+    for (const relativePath of [workspaceRel + '/manifest.yaml', blueprintRel]) {
+      writeFile(path.join(project.root, relativePath), fs.readFileSync(path.join(repoRoot, relativePath), 'utf8'));
+    }
+    fs.cpSync(path.join(repoRoot, '.claude/schemas'), path.join(project.root, '.claude/schemas'), { recursive: true });
+    writeFile(rootSpecPath('orchestrator', 'state.md'), '---\nworkspace: website\n---\n');
+    resetWorkspaceCache();
+
+    const blueprint: string = 'website/local-business-website';
+    const phase: string = 'content-writing-review';
+    const phaseIndex: number = parseBlueprintPhases(blueprint)?.findIndex((entry) => entry.name === phase) ?? -1;
+    expect(phaseIndex).toBeGreaterThanOrEqual(0);
+    const statePath: string = specPath('orchestrator', 'state.md');
+    writeFile(statePath, [
+      '---',
+      'mode: blueprint',
+      'workspace: website',
+      'blueprint: ' + blueprint,
+      'workflow_state: ready',
+      'phase: ' + phase,
+      'current_phase_index: ' + phaseIndex,
+      'phase_entered_at: ' + (Date.now() - 10_000),
+      '---',
+      '# state',
+    ].join('\n'));
+
+    const site: Site = buildSite('store-failure', ['reviewed']);
+    const review: Review = seedReview('store-failure', site);
+    review.handoff.mode = 'blueprint';
+    review.handoff.blueprint = blueprint;
+    writeFile(path.join(project.root, review.dispatch.handoff_path), JSON.stringify({ $schema: 'handoff-v1', ...review.handoff }));
+    const lease = await withLeaseAdmission(SESSION, Date.now(), async () => ({ decision: 'allow' }));
+    expect(lease.status).toBe('owner');
+    recordBefore(site, review.beforeAbs);
+    writeFile(site.pagePath('reviewed'), pageText('reviewed', 'Reviewed copy.'));
+    writeReviewLog(review, 'DONE');
+    const storePath: string = path.join(site.pages, 'unit-outcomes.json');
+    writeFile(storePath, '{');
+
+    expect(complete(review)).toMatchObject({ outcome: 'blocked', code: 'SKILL_FAILURE' });
+    expect(parseWorkspaceStateSnapshot(fs.readFileSync(statePath, 'utf8'), statePath)?.phase).toBe(phase);
   });
 });
