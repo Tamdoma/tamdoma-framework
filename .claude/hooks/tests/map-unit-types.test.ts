@@ -23,6 +23,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
+import { PAGE_TYPES } from '../../skills/write-content/scripts/map-unit-types';
 
 const repoRoot = path.resolve(import.meta.dir, '../../..');
 const SCRIPT = path.join(repoRoot, '.claude/skills/write-content/scripts/map-unit-types.ts');
@@ -148,6 +149,8 @@ test('LOCAL templates exit 0: every template row resolves', () => {
   }
 });
 
+// status-pages-get-a-writer: SECONDARY rows now map to custom-page, so the
+// refusal is proven on a LOCAL SOLUTION row (a National-only TYPE) instead.
 test('an IA row no mapping claims exits non-zero naming each unmatched row; the reported hub resolves at head', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-'));
   const ia = path.join(dir, 'ia.md');
@@ -162,17 +165,18 @@ test('an IA row no mapping claims exits non-zero naming each unmatched row; the 
     '- New Patients | /new-patients/ | CUSTOM | CUSTOM | "kw"',
     '- Careers | /careers/ | SECONDARY | SECONDARY | "kw"',
     '- Help Center | /help/ | SECONDARY | SECONDARY | "kw"',
+    '- Fleet Software | /solutions/fleet/ | SOLUTION | SOLUTION | "kw"',
     '',
   ].join('\n'));
   const r = run(ia, 'LOCAL');
   expect(r.code).toBe(1);
   const refusal = r.stderr;
-  expect(refusal).toContain('UNMAPPED_IA_PAGE');
-  expect(refusal).toContain('Careers');
-  expect(refusal).toContain('/careers/');
-  expect(refusal).toContain('SECONDARY');
-  expect(refusal).toContain('Help Center');
-  expect(refusal).toContain('/help/');
+  expect(refusal).toContain('UNMAPPED_IA_PAGE Fleet Software | SOLUTION | /solutions/fleet/ | LOCAL');
+  expect(refusal.split('\n').filter((line) => line.includes('UNMAPPED_IA_PAGE'))).toHaveLength(1);
+  for (const route of ['/careers/', '/help/']) {
+    expect(refusal).not.toContain(route);
+    expect(pages(r).find((p) => p.route === route)!.unit_type, `${route} SECONDARY row`).toBe('custom-page');
+  }
   // The reported hub row (#301) resolves to custom-page at the leaf head and is not refused.
   expect(refusal).not.toContain('/services/injectables/');
   const out = pages(r);
@@ -189,6 +193,83 @@ test('an IA row no mapping claims exits non-zero naming each unmatched row; the 
   const home = out.find((p) => p.route === '/');
   expect(home!.unit_id).toBe('homepage');
   expect(home!.unit_type).toBe('core-homepage');
+});
+
+// status-pages-get-a-writer criterion 1: every SECONDARY row no URL rule binds
+// maps to custom-page in every scope, with no route list; URL rules still win.
+describe('SECONDARY rows map to custom-page in every scope (status-pages-get-a-writer criterion 1)', () => {
+  const mapIa = (scope: string, rows: readonly string[]): { result: CliResult; types: Record<string, string | null> } => {
+    const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-secondary-'));
+    const ia: string = path.join(dir, 'ia.md');
+    try {
+      fs.writeFileSync(ia, ['# IA', '', '## Page Inventory', '', ...rows, ''].join('\n'));
+      const result: CliResult = run(ia, scope);
+      return { result, types: Object.fromEntries(pages(result).map((page) => [page.route, page.unit_type])) };
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const HOME_ROW = '- Home | / | HOME | HOME | "kw"';
+  const secondary = (name: string, route: string): string => `- ${name} | ${route} | SECONDARY | SECONDARY | -`;
+
+  test('LOCAL: /thank-you, /form-error and an unlisted status route map to custom-page; /privacy, /terms, /contact keep their URL rules', () => {
+    const { result, types } = mapIa('LOCAL', [
+      HOME_ROW,
+      secondary('Thank You', '/thank-you/'),
+      secondary('Form Error', '/form-error/'),
+      secondary('Booking Received', '/booking-received/'),
+      secondary('Privacy Policy', '/privacy/'),
+      secondary('Terms of Service', '/terms/'),
+      secondary('Contact', '/contact/'),
+    ]);
+    expect(result.stderr).not.toContain('UNMAPPED_IA_PAGE');
+    expect(result.code, result.stderr).toBe(0);
+    expect(types).toEqual({
+      '/': 'core-homepage',
+      '/thank-you/': 'custom-page',
+      '/form-error/': 'custom-page',
+      '/booking-received/': 'custom-page',
+      '/privacy/': 'legal-page',
+      '/terms/': 'legal-page',
+      '/contact/': 'core-contact',
+    });
+    const thanks: MappedPage = pages(result).find((page) => page.route === '/thank-you/')!;
+    expect(thanks.output_relpath).toBe('custom-pages/thank-you.md');
+    expect(thanks.page_title).toBe('Thank You');
+  });
+
+  test('NATIONAL: /careers maps to custom-page; /pricing and /privacy keep their URL rules', () => {
+    const { result, types } = mapIa('NATIONAL', [
+      HOME_ROW,
+      secondary('Careers', '/careers/'),
+      secondary('Pricing', '/pricing/'),
+      secondary('Privacy Policy', '/privacy/'),
+    ]);
+    expect(result.stderr).not.toContain('UNMAPPED_IA_PAGE');
+    expect(result.code, result.stderr).toBe(0);
+    expect(types).toEqual({ '/': 'core-homepage', '/careers/': 'custom-page', '/pricing/': 'core-pricing', '/privacy/': 'legal-page' });
+  });
+
+  test('ECOMMERCE: /returns and /shipping map to custom-page; /terms keeps its URL rule', () => {
+    const { result, types } = mapIa('ECOMMERCE', [
+      HOME_ROW,
+      secondary('Returns', '/returns/'),
+      secondary('Shipping', '/shipping/'),
+      secondary('Terms of Service', '/terms/'),
+    ]);
+    expect(result.stderr).not.toContain('UNMAPPED_IA_PAGE');
+    expect(result.code, result.stderr).toBe(0);
+    expect(types).toEqual({ '/': 'core-homepage', '/returns/': 'custom-page', '/shipping/': 'custom-page', '/terms/': 'legal-page' });
+  });
+});
+
+// status-pages-get-a-writer criterion 2: business-facts.ts checks trust-file
+// page_types against this export, so it keeps the same values in the same order.
+test('PAGE_TYPES keeps the same pageType set (status-pages-get-a-writer criterion 2)', () => {
+  expect(PAGE_TYPES).toEqual([
+    'SERVICE', 'SERVICE-LOCATION', 'SERVICE-AREA-COMBO', 'LOCATION', 'SERVICE-AREA', 'SOLUTION', 'INDUSTRY',
+    'RESOURCE', 'PRODUCT', 'CATEGORY', 'COLLECTION', 'BUYING-GUIDE', 'COMPARISON', 'FUNCTIONAL', 'CUSTOM', 'SECONDARY',
+  ]);
 });
 
 test('has_ecommerce unions ecommerce TYPE rows onto the primary scope', () => {
