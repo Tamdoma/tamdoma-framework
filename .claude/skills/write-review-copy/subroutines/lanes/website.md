@@ -24,6 +24,7 @@ Map write-content pages into the review: where the copy is, whose voice it is, w
    - every `<!-- section: id -->` marker, in order
    - the single `<!-- METADATA -->` delimiter
    - every approved span, in both block and inline form, including its markers
+   - every quote and reviewer from the unit spec's `inputs.reviews`
 7. Never edit the page title in frontmatter or in the meta mapping.
 8. Check each local outside number, date or name on a page against that page's own `area_facts` entries. Correct a wrong one to the entry or remove it. A spec with no `area_facts` key has no area entries, so that page's local claims are backed only by business records.
 9. Check every address, credential, price and service availability against business records, never an area entry. The `## Edits` source cites the business record path.
