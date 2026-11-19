@@ -78,7 +78,7 @@ routes:
 | `phases/rendered-variant-review` | Rendered P1 functional + P2 distinctness review of the 3 homepage variants with repairs and summary. | `rendered-variants` route on `mockups-impeccable-audit` | no |
 | `phases/composition-slot-audit` | Mechanical composition slot checklist with `missing_slots` repairs via the gate-repairs adapter. | `composition-slots` route on `composition-maps-impeccable-audit` | no |
 | `phases/rendered-satellite-review` | P1 functional judgment of every captured page kind and state of one rendered satellite site; writes site-review.json through the records module. | `test-rendered-satellite-batch` units of type `site` | no |
-| `phases/rendered-satellite-variety` | Pairwise same-design judgment across a network's rendered pages, one pair per shared page kind and chrome state; writes variety-findings.json through the records module. | `test-rendered-satellite-batch` units of type `network-variety` | no |
+| `phases/rendered-satellite-variety` | Pairwise same-design judgment across a network's rendered pages, one pair per shared page kind and chrome state, plus one network call on whether home photo subjects converge; writes variety-findings.json through the records module. | `test-rendered-satellite-batch` units of type `network-variety` | no |
 
 ## Purpose
 

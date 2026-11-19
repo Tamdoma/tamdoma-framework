@@ -16,14 +16,17 @@ import {
   type P1Result,
   parseSiteReview,
   parseSiteReviewValue,
+  parseVarietyFindings,
   type ReviewFinding,
   type ReviewRecordHalt,
   type ReviewResult,
   reviewFreshness,
   reviewFreshnessSync,
   type SiteReview,
+  type VarietyFindings,
   siteReviewPath,
   writeSiteReview,
+  writeVarietyFindings,
 } from "./satellite-review-records";
 import {
   SITE_PACKAGE_DIR,
@@ -574,4 +577,102 @@ test("parseReviewEnvelope halts REVIEW_ENVELOPE_INVALID on a malformed p2_covera
   const failure = await halt(parseReviewEnvelope(networkRoot));
   expect(failure?.code).toBe("REVIEW_ENVELOPE_INVALID");
   expect(failure?.field).toBe("p2_coverage[0].region");
+});
+
+// homepage-photo-subjects-vary criterion 1: the required homepage_photos
+// block of variety findings 1.1.0 — the parser refuses a missing block, an
+// old 1.0.0 file, a converged call with no group, a group of fewer than two
+// sites or naming a site outside the findings, and a blank reason; the
+// writer writes the block.
+const homeVarietyReasons = {
+  composition: "different section stack",
+  type: "distinct type pairing",
+  colour: "distinct palette",
+  imagery: "distinct imagery",
+};
+const homepageVariety = (homepagePhotos: unknown): Record<string, unknown> => ({
+  _schema_version: "1.1.0",
+  review_session_id: "rendered-review-r1-b1/network-variety",
+  sites: ["site-1", "site-2", "site-3"],
+  capture_manifest_hashes: {
+    "site-1": "a".repeat(64),
+    "site-2": "b".repeat(64),
+    "site-3": "c".repeat(64),
+  },
+  pairs: [
+    {
+      sites: ["site-1", "site-2"],
+      state: "desktop-chrome",
+      same_design: false,
+      reasons: homeVarietyReasons,
+    },
+  ],
+  homepage_photos: homepagePhotos,
+});
+const homeSites = [
+  { site: "site-1", photos: ["empty treatment room with a reclining chair"] },
+  { site: "site-2", photos: ["empty treatment room with a reclining chair"] },
+  { site: "site-3", photos: [] },
+];
+const convergedBlock = {
+  sites: homeSites,
+  call: "converged",
+  reason: "site-1 and site-2 home heroes both show an empty treatment room",
+  groups: [{ sites: ["site-1", "site-2"], subject: "empty treatment room with a reclining chair" }],
+};
+
+test("parseVarietyFindings accepts and returns a converged homepage_photos block", () => {
+  const parsed = parseVarietyFindings(homepageVariety(convergedBlock));
+  expect(parsed._schema_version).toBe("1.1.0");
+  expect(parsed.homepage_photos).toEqual(convergedBlock);
+});
+
+test("parseVarietyFindings accepts a not-converged block with no groups", () => {
+  const block = { sites: homeSites, call: "not_converged", reason: "each home page shows a different scene", groups: [] };
+  expect(parseVarietyFindings(homepageVariety(block)).homepage_photos).toEqual(block);
+});
+
+test("parseVarietyFindings refuses a missing homepage_photos block", () => {
+  const { homepage_photos: _dropped, ...withoutBlock } = homepageVariety(convergedBlock);
+  expect(() => parseVarietyFindings(withoutBlock)).toThrow(/homepage_photos/);
+});
+
+test("parseVarietyFindings refuses an old 1.0.0 file", () => {
+  const { homepage_photos: _dropped, ...withoutBlock } = homepageVariety(convergedBlock);
+  expect(() => parseVarietyFindings({ ...withoutBlock, _schema_version: "1.0.0" })).toThrow(/_schema_version/);
+});
+
+test.each([
+  ["a converged call with no group", { ...convergedBlock, groups: [] }],
+  ["a group of fewer than two sites", { ...convergedBlock, groups: [{ sites: ["site-1"], subject: "empty treatment room" }] }],
+  ["a group naming a site outside the findings", { ...convergedBlock, groups: [{ sites: ["site-1", "site-9"], subject: "empty treatment room" }] }],
+  ["a blank reason", { ...convergedBlock, reason: "" }],
+  ["a whitespace-only reason", { ...convergedBlock, reason: "   " }],
+])("parseVarietyFindings refuses %s", (_label: string, block: Record<string, unknown>) => {
+  expect(() => parseVarietyFindings(homepageVariety(block))).toThrow(/homepage_photos/);
+});
+
+test("writeVarietyFindings writes the homepage_photos block a fresh parse returns", async () => {
+  const root = mkdtempSync(join(tmpdir(), "variety-home-write-"));
+  roots.push(root);
+  await writeVarietyFindings(root, parseVarietyFindings(homepageVariety(convergedBlock)));
+  const written = JSON.parse(readFileSync(join(root, "08-review", "variety-findings.json"), "utf8")) as Record<string, unknown>;
+  expect(written.homepage_photos).toEqual(convergedBlock);
+  expect(parseVarietyFindings(written).homepage_photos).toEqual(convergedBlock);
+});
+
+test("writeVarietyFindings refuses incomplete homepage photo coverage before replacing the record", async () => {
+  const root: string = mkdtempSync(join(tmpdir(), "variety-home-write-"));
+  roots.push(root);
+  const findings: VarietyFindings = parseVarietyFindings(homepageVariety(convergedBlock));
+  const file: string = join(root, "08-review", "variety-findings.json");
+  await writeVarietyFindings(root, findings);
+  const previous: string = readFileSync(file, "utf8");
+
+  const incomplete: VarietyFindings = {
+    ...findings,
+    homepage_photos: { ...findings.homepage_photos, sites: findings.homepage_photos.sites.slice(0, 1) },
+  };
+  await expect(writeVarietyFindings(root, incomplete)).rejects.toThrow(/homepage_photos\.sites/);
+  expect(readFileSync(file, "utf8")).toBe(previous);
 });

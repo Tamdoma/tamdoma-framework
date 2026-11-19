@@ -360,7 +360,13 @@ const VARIETY_REASONS = {
 };
 
 const VARIETY_FINDINGS = {
-  _schema_version: "1.0.0",
+  _schema_version: "1.1.0",
+  homepage_photos: {
+    sites: [{ site: "site-1", photos: [] }, { site: "site-2", photos: [] }],
+    call: "not_converged",
+    reason: "fixture: no two home pages show the same photo subject",
+    groups: [],
+  },
   review_session_id: "rendered-review-r1-b1/network-variety",
   sites: ["site-1", "site-2"],
   capture_manifest_hashes: {

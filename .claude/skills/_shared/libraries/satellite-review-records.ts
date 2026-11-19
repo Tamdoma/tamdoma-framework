@@ -1103,7 +1103,7 @@ export function reviewFreshnessSync(
 // requests (DesignReviewRequest, plan D8).
 // ---------------------------------------------------------------------------
 
-export const VARIETY_FINDINGS_SCHEMA_VERSION = "1.0.0";
+export const VARIETY_FINDINGS_SCHEMA_VERSION = "1.1.0";
 export const VARIETY_FINDINGS_FILENAME = "variety-findings.json";
 export const VARIETY_SPEC_FILENAME = "variety-spec.json";
 
@@ -1122,12 +1122,31 @@ export type VarietyPair = {
   | { state: "desktop-chrome" | "phone-menu-open" }
 );
 
+export interface HomepagePhotoSite {
+  site: string;
+  photos: string[];
+}
+
+export interface HomepagePhotoGroup {
+  sites: string[];
+  subject: string;
+}
+
+export type HomepagePhotos = {
+  sites: HomepagePhotoSite[];
+  reason: string;
+} & (
+  | { call: "converged"; groups: [HomepagePhotoGroup, ...HomepagePhotoGroup[]] }
+  | { call: "not_converged"; groups: [] }
+);
+
 export interface VarietyFindings {
-  _schema_version: "1.0.0";
+  _schema_version: "1.1.0";
   review_session_id: string;
   sites: string[];
   capture_manifest_hashes: Record<string, string>;
   pairs: VarietyPair[];
+  homepage_photos: HomepagePhotos;
 }
 
 export interface DesignReviewRequest {
@@ -1147,6 +1166,54 @@ const VARIETY_REASON_ASPECTS = [
 // functions close the guard branches for the control-flow analysis.
 function varietyInvalid(field: string, detail: string): never {
   throw new Error(`variety findings invalid: ${field}: ${detail}`);
+}
+
+const nonBlank = (value: unknown): value is string =>
+  typeof value === "string" && value.trim() !== "";
+
+function parseHomepagePhotos(raw: unknown, siteSet: ReadonlySet<string>): HomepagePhotos {
+  const field = "homepage_photos";
+  if (!isRecord(raw)) varietyInvalid(field, raw === undefined ? "missing" : "expected object");
+  if (!Array.isArray(raw.sites)) varietyInvalid(`${field}.sites`, "expected array");
+  const sites = raw.sites.map((entry: unknown, index: number): HomepagePhotoSite => {
+    if (!isRecord(entry) || typeof entry.site !== "string" || !siteSet.has(entry.site)) {
+      varietyInvalid(`${field}.sites[${index}].site`, "expected a site listed in sites");
+    }
+    if (!Array.isArray(entry.photos) || !entry.photos.every(nonBlank)) {
+      varietyInvalid(`${field}.sites[${index}].photos`, "expected non-blank photo descriptions");
+    }
+    return { site: entry.site, photos: entry.photos as string[] };
+  });
+  const listed = new Set(sites.map((entry) => entry.site));
+  if (listed.size !== sites.length || listed.size !== siteSet.size) {
+    varietyInvalid(`${field}.sites`, "expected one entry per listed site");
+  }
+  if (!nonBlank(raw.reason)) varietyInvalid(`${field}.reason`, "expected non-blank reason");
+  if (!Array.isArray(raw.groups)) varietyInvalid(`${field}.groups`, "expected array");
+  const groups = raw.groups.map((entry: unknown, index: number): HomepagePhotoGroup => {
+    const at = `${field}.groups[${index}]`;
+    if (!isRecord(entry) || !Array.isArray(entry.sites)) varietyInvalid(`${at}.sites`, "expected array");
+    const members = entry.sites as unknown[];
+    if (members.length < 2 || new Set(members).size !== members.length) {
+      varietyInvalid(`${at}.sites`, "expected two or more distinct sites");
+    }
+    for (const member of members) {
+      if (typeof member !== "string" || !siteSet.has(member)) {
+        varietyInvalid(`${at}.sites`, `${JSON.stringify(member)} not listed in sites`);
+      }
+    }
+    if (!nonBlank(entry.subject)) varietyInvalid(`${at}.subject`, "expected non-blank subject");
+    return { sites: members as string[], subject: entry.subject };
+  });
+  if (raw.call === "converged") {
+    if (groups.length === 0) varietyInvalid(`${field}.groups`, "a converged call names at least one group");
+    return { sites, reason: raw.reason, call: "converged", groups: groups as [HomepagePhotoGroup, ...HomepagePhotoGroup[]] };
+  }
+  if (raw.call === "not_converged") {
+    if (groups.length > 0) varietyInvalid(`${field}.groups`, "a not_converged call names no group");
+    return { sites, reason: raw.reason, call: "not_converged", groups: [] };
+  }
+  varietyInvalid(`${field}.call`, `expected converged|not_converged, got ${JSON.stringify(raw.call)}`);
 }
 
 export function parseVarietyFindings(raw: unknown): VarietyFindings {
@@ -1294,6 +1361,7 @@ export function parseVarietyFindings(raw: unknown): VarietyFindings {
     sites,
     capture_manifest_hashes: captureManifestHashes,
     pairs,
+    homepage_photos: parseHomepagePhotos(raw.homepage_photos, siteSet),
   };
 }
 
@@ -1349,6 +1417,8 @@ export async function writeVarietyFindings(
   networkRoot: string,
   findings: VarietyFindings,
 ): Promise<void> {
+  // Check site coverage and group consistency before replacing the canonical file.
+  parseVarietyFindings(findings);
   // Canonical top-level key order is part of the record contract; the
   // literal is written sorted so the file stays stable across writers.
   await writeJsonAtomic(
@@ -1356,6 +1426,7 @@ export async function writeVarietyFindings(
     {
       _schema_version: findings._schema_version,
       capture_manifest_hashes: sortedRecord(findings.capture_manifest_hashes),
+      homepage_photos: findings.homepage_photos,
       pairs: findings.pairs,
       review_session_id: findings.review_session_id,
       sites: findings.sites,

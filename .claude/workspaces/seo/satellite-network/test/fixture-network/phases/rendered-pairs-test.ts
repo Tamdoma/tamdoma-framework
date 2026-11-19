@@ -683,13 +683,19 @@ export async function runPhase(): Promise<void> {
       }),
     );
     await records.writeVarietyFindings(pairNetRoot(ctx), {
-      _schema_version: "1.0.0",
+      _schema_version: "1.1.0",
       review_session_id: "rendered-pairs/variety",
       sites: siteIds,
       capture_manifest_hashes: Object.fromEntries(
         siteIds.map((siteId) => [siteId, manifestHashOf(siteId)]),
       ),
       pairs: varietyPairs,
+      homepage_photos: {
+        sites: siteIds.map((site) => ({ site, photos: [] })),
+        call: "not_converged",
+        reason: "fixture: no two home pages show the same photo subject",
+        groups: [],
+      },
     });
     const gateHandoffPath = join(
       pairNetRoot(ctx),

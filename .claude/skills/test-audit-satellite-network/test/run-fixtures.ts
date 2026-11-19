@@ -43,6 +43,7 @@ import { readFileTolerant, walkFiles } from './transient-fs';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite } from '../../_shared/libraries/satellite-site-capture';
@@ -2476,11 +2477,17 @@ const varietyFindingsFor = (networkRoot: string, siteIds: string[], samePairs: V
     hashes[siteId] = reviewSha256File(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
   }
   return {
-    _schema_version: '1.0.0',
+    _schema_version: '1.1.0',
     review_session_id: 'variety-fixture',
     sites: siteIds,
     capture_manifest_hashes: hashes,
-    pairs
+    pairs,
+    homepage_photos: {
+      sites: siteIds.map((site) => ({ site, photos: [] })),
+      call: 'not_converged',
+      reason: 'fixture: no two home pages show the same photo subject',
+      groups: []
+    }
   };
 };
 
@@ -6648,6 +6655,190 @@ async function run(): Promise<CaseResult[]> {
         if (existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail('request written before the photo halt: ' + siteId);
       }
       if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on halt');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  // ---------- homepage-photo-subjects-vary: converged home photos route to photo repair ----------
+  // Verify routes a converged homepage_photos group by the approved-photo
+  // fact (each home entry's file and image bytes equal the current deployed
+  // snapshot tree's), halting PHOTO_REPAIR_REQUIRED before any design-request
+  // write; an all-approved group prints one line and passes. The halt names
+  // the sites to change as change=<csv> and the other members as context=<csv>.
+  const HOME_SUBJECT = 'empty treatment room with a reclining chair';
+  const homePhotoSite = (siteId: string, designed: boolean, bytes: string): ReviewSiteSpec =>
+    ({ siteId, pages: [{ url_path: '/', page_kind: 'home', photos: [{ file: 'hero.webp', bytes }] }], designed });
+  const homePhotoVerdicts = (networkRoot: string, siteId: string, bytes: string): void =>
+    writeKeyedPhotoVerdicts(networkRoot, siteId, [{ entry_index: 0, url_path: '/', asset_href: photoAssetHref('home', bytes, 'webp'), rule_version: '1.0.0', result: 'pass', shows: 'an empty treatment room' }]);
+  const writeConvergence = (networkRoot: string, siteIds: string[], groups: Array<{ sites: string[]; subject: string }>, samePairs: VarietyPairFixture[] = []): void =>
+    writeJson(join(networkRoot, '08-review', 'variety-findings.json'), {
+      ...varietyFindingsFor(networkRoot, siteIds, samePairs),
+      _schema_version: '1.1.0',
+      homepage_photos: {
+        sites: siteIds.map((site) => ({ site, photos: ['an empty treatment room with a reclining chair'] })),
+        call: groups.length > 0 ? 'converged' : 'not_converged',
+        reason: groups.length > 0 ? 'every home hero shows the same empty treatment room' : 'each home page shows a different business scene',
+        groups
+      }
+    });
+  const deploySnapshot = async (networkId: string, siteId: string): Promise<void> => {
+    await publishSnapshot(networkId, siteId, join(networkArtifactRoot(networkId), siteId), {
+      revision: 'rev-1',
+      dist_tree_hash: sha256('dist|' + siteId),
+      version_id: null,
+      deployed_at: '2026-05-10T00:00:00.000Z'
+    });
+  };
+  const verifyHaltMessage = async (networkId: string, controlRoot: string): Promise<string> => {
+    try {
+      await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
+    } catch (error) {
+      if (error instanceof FixtureFail) throw error;
+      return (error as Error).message;
+    }
+    return fail('verifyRenderedReview did not halt');
+  };
+  const haltSiteSets = (message: string, key: 'change' | 'context'): string[][] =>
+    [...message.matchAll(new RegExp('\\b' + key + '=(\\S+)', 'g'))].map((match) => match[1].split(',').sort());
+  const captureStdout = async <T>(run: () => Promise<T>): Promise<{ value: T; out: string }> => {
+    const original = process.stdout.write.bind(process.stdout);
+    let out = '';
+    process.stdout.write = ((chunk: string | Uint8Array): boolean => {
+      out += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
+      return true;
+    }) as typeof process.stdout.write;
+    try {
+      return { value: await run(), out };
+    } finally {
+      process.stdout.write = original;
+    }
+  };
+  const hasGroupLine = (out: string, siteIds: string[]): boolean =>
+    out.split('\n').some((line) => line.includes(HOME_SUBJECT) && siteIds.every((siteId) => line.includes(siteId)));
+
+  results.push(await captureCase('photo convergence: a never-deployed converged network halts PHOTO_REPAIR_REQUIRED before any design request and again on rerun', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('photo-converge-new-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [homePhotoSite('site-1', true, 'room-1'), homePhotoSite('site-2', true, 'room-2')], {}, { updateCycles: [varietyCycle('site-1', 'site-2')], writeVariety: false });
+      homePhotoVerdicts(networkRoot, 'site-1', 'room-1');
+      homePhotoVerdicts(networkRoot, 'site-2', 'room-2');
+      // A same_design pair rides along: the convergence halt must still leave
+      // no design request and no blocked row (design decision 7).
+      writeConvergence(networkRoot, ['site-1', 'site-2'], [{ sites: ['site-1', 'site-2'], subject: HOME_SUBJECT }], [
+        { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
+      ]);
+      for (const run of ['first run', 'rerun with no photo changed']) {
+        const message = await verifyHaltMessage(networkId, controlRoot);
+        if (!message.includes('PHOTO_REPAIR_REQUIRED')) fail(run + ': halt code ' + message);
+        if (JSON.stringify(haltSiteSets(message, 'change')) !== JSON.stringify([['site-1', 'site-2']])) fail(run + ': change sites ' + message);
+        for (const siteId of ['site-1', 'site-2']) {
+          if (existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail(run + ': design request written for ' + siteId);
+        }
+        if (existsSync(join(networkRoot, '00-network', 'homepage-design-blocked.json'))) fail(run + ': blocked rows written');
+        if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail(run + ': envelope written on halt');
+      }
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('photo convergence: a deployed converged group with unchanged home photos passes and prints the group line, also after a copy and alt edit', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('photo-converge-deployed-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [homePhotoSite('site-1', false, 'room-1'), homePhotoSite('site-2', false, 'room-2')], {}, { updateCycles: [varietyCycle('site-1', 'site-2')], writeVariety: false });
+      homePhotoVerdicts(networkRoot, 'site-1', 'room-1');
+      homePhotoVerdicts(networkRoot, 'site-2', 'room-2');
+      await deploySnapshot(networkId, 'site-1');
+      await deploySnapshot(networkId, 'site-2');
+      writeConvergence(networkRoot, ['site-1', 'site-2'], [{ sites: ['site-1', 'site-2'], subject: HOME_SUBJECT }]);
+      const before = await captureStdout(() => verifyRenderedReview(reviewGateHandoff(networkId, controlRoot)));
+      if (!hasGroupLine(before.out, ['site-1', 'site-2'])) fail('no group line naming both sites and the subject: ' + before.out);
+      // Copy and alt edits on unchanged photos: alt and decorative change on
+      // the home entry and the home page source gains a sentence.
+      const siteRoot = join(networkRoot, 'site-1');
+      const photosPath = join(siteRoot, '06-images', 'photos.json');
+      const photos = readJsonFile<{ entries: Array<Record<string, unknown>> }>(photosPath);
+      writeJson(photosPath, { ...photos, entries: photos.entries.map((entry) => ({ ...entry, decorative: false, alt: 'a calm treatment room' })) });
+      const homeSource = join(siteRoot, '04-content', 'pages', 'home.md');
+      writeText(homeSource, readFileSync(homeSource, 'utf8') + 'an edited home sentence for the copy edit case\n');
+      homePhotoVerdicts(networkRoot, 'site-1', 'room-1');
+      const after = await captureStdout(() => verifyRenderedReview(reviewGateHandoff(networkId, controlRoot)));
+      if (!hasGroupLine(after.out, ['site-1', 'site-2'])) fail('no group line after the copy and alt edit: ' + after.out);
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('photo convergence: a deployed site whose home image bytes changed under the same file name halts', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('photo-converge-bytes-2026-q2');
+    try {
+      // site-2 is an out-of-cycle peer, so its changed source bytes reach the
+      // convergence route instead of the affected-site verdict binding.
+      await stageReviewNetwork(networkId, controlRoot, [homePhotoSite('site-1', false, 'room-1'), homePhotoSite('site-2', false, 'room-2')], {}, { updateCycles: [varietyCycle('site-1')], writeVariety: false });
+      homePhotoVerdicts(networkRoot, 'site-1', 'room-1');
+      await deploySnapshot(networkId, 'site-1');
+      await deploySnapshot(networkId, 'site-2');
+      writeText(join(networkRoot, 'site-2', '06-images', 'pages', 'home', 'hero.webp'), 'room-2-regenerated');
+      writeConvergence(networkRoot, ['site-1', 'site-2'], [{ sites: ['site-1', 'site-2'], subject: HOME_SUBJECT }]);
+      const message = await verifyHaltMessage(networkId, controlRoot);
+      if (!message.includes('PHOTO_REPAIR_REQUIRED')) fail('halt code ' + message);
+      if (JSON.stringify(haltSiteSets(message, 'change')) !== JSON.stringify([['site-2']])) fail('change sites ' + message);
+      if (JSON.stringify(haltSiteSets(message, 'context')) !== JSON.stringify([['site-1']])) fail('context sites ' + message);
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('photo convergence: a partial repair leaving one unapproved site in the group still halts naming only that site', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('photo-converge-partial-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [homePhotoSite('site-1', false, 'room-1'), homePhotoSite('site-2', false, 'room-2'), homePhotoSite('site-3', false, 'room-3')], {}, { updateCycles: [varietyCycle('site-1', 'site-2', 'site-3')], writeVariety: false });
+      for (const [siteId, bytes] of [['site-1', 'room-1'], ['site-2', 'room-2'], ['site-3', 'room-3']] as const) homePhotoVerdicts(networkRoot, siteId, bytes);
+      await deploySnapshot(networkId, 'site-1');
+      await deploySnapshot(networkId, 'site-2');
+      writeConvergence(networkRoot, ['site-1', 'site-2', 'site-3'], [{ sites: ['site-1', 'site-2', 'site-3'], subject: HOME_SUBJECT }]);
+      const message = await verifyHaltMessage(networkId, controlRoot);
+      if (!message.includes('PHOTO_REPAIR_REQUIRED')) fail('halt code ' + message);
+      if (JSON.stringify(haltSiteSets(message, 'change')) !== JSON.stringify([['site-3']])) fail('change sites ' + message);
+      if (JSON.stringify(haltSiteSets(message, 'context')) !== JSON.stringify([['site-1', 'site-2']])) fail('context sites ' + message);
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('photo convergence: a not-converged call passes with never-deployed home photos', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('photo-converge-none-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [homePhotoSite('site-1', false, 'room-1'), homePhotoSite('site-2', false, 'room-2')], {}, { updateCycles: [varietyCycle('site-1', 'site-2')], writeVariety: false });
+      homePhotoVerdicts(networkRoot, 'site-1', 'room-1');
+      homePhotoVerdicts(networkRoot, 'site-2', 'room-2');
+      writeConvergence(networkRoot, ['site-1', 'site-2'], []);
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
+      if (envelope.review_results.length !== 2) fail('review_results ' + envelope.review_results.length);
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('photo convergence: a variety file without the homepage_photos block fails loud', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('photo-converge-missing-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [homePhotoSite('site-1', false, 'room-1'), homePhotoSite('site-2', false, 'room-2')], {}, { updateCycles: [varietyCycle('site-1', 'site-2')], writeVariety: false });
+      homePhotoVerdicts(networkRoot, 'site-1', 'room-1');
+      homePhotoVerdicts(networkRoot, 'site-2', 'room-2');
+      writeConvergence(networkRoot, ['site-1', 'site-2'], []);
+      const findingsPath = join(networkRoot, '08-review', 'variety-findings.json');
+      const { homepage_photos: _dropped, ...withoutBlock } = readJsonFile<Record<string, unknown>>(findingsPath);
+      writeJson(findingsPath, withoutBlock);
+      const message = await verifyHaltMessage(networkId, controlRoot);
+      if (!message.includes('VARIETY_FINDINGS_INVALID') || !message.includes('homepage_photos')) fail('halt ' + message);
       return 'pass' as const;
     } finally {
       cleanupReviewNets();

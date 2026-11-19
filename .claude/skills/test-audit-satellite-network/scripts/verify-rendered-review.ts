@@ -67,8 +67,10 @@ import {
 import {
   pageDistFile,
   readSitemap,
+  type SitemapPage,
 } from "../../_shared/libraries/satellite-site-capture";
 import { loadPhotosFile } from "../../dev-render-satellite/scripts/site-dist";
+import { currentSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
 import { sha256 } from "../../../hooks/infrastructure/hash-canonical";
 import type { StatusHandoff } from "../../cast-satellite-status-report/scripts/lib/state-types";
 import { runPerNetwork } from "../../cast-satellite-status-report/scripts/run-per-network";
@@ -691,6 +693,32 @@ export function mergeReviewFindings(
 // keeps one row per site.
 // ---------------------------------------------------------------------------
 
+// homepage-photo-subjects-vary (plan D6): a site's home photos are approved
+// when every current home entry's page, file and image bytes equal the same
+// entry and bytes in the site's current deployed snapshot tree. A site with
+// no deployed snapshot has none. alt, placement and page copy never count.
+export async function hasApprovedHomePhotos(
+  networkId: string,
+  siteId: string,
+  homeSlug: string,
+): Promise<boolean> {
+  const snapshot = await currentSnapshot(networkId, siteId);
+  if (snapshot === null) return false;
+  const siteRoot = siteArtifactRoot(networkId, siteId);
+  const deployed = loadPhotosFile(snapshot.tree_root, siteId).entries.filter(
+    (entry) => entry.page === homeSlug,
+  );
+  const bytesOf = (root: string, file: string): string =>
+    sha256(readFileSync(path.join(root, "06-images", "pages", homeSlug, file)));
+  return loadPhotosFile(siteRoot, siteId)
+    .entries.filter((entry) => entry.page === homeSlug)
+    .every(
+      (entry) =>
+        deployed.some((shipped) => shipped.file === entry.file) &&
+        bytesOf(siteRoot, entry.file) === bytesOf(snapshot.tree_root, entry.file),
+    );
+}
+
 export interface BlockedVarietyRow {
   site: string;
   revision: number;
@@ -940,11 +968,13 @@ export async function verifyRenderedReview(
   // sitemap kinds (not_found excluded inside varietyCoverageComplete) plus
   // the current capture-manifest bytes staleness binds findings to.
   const sitemapKinds = new Map<string, Set<string>>();
+  const sitemapPages = new Map<string, SitemapPage[]>();
   for (const siteId of siteIds) {
     const pages = await readSitemap(
       siteArtifactRoot(networkId, siteId),
       siteId,
     );
+    sitemapPages.set(siteId, pages);
     sitemapKinds.set(siteId, new Set(pages.map((page) => page.page_kind)));
   }
   const captureManifestPathFor = (siteId: string): string =>
@@ -1055,6 +1085,42 @@ export async function verifyRenderedReview(
         for (const siteId of pair.sites) sameDesignNamed.add(siteId);
       }
     }
+    // homepage-photo-subjects-vary (plan D7): a converged group holding a
+    // site without approved home photos halts before any design write.
+    const groupLines: string[] = [];
+    const haltLines: string[] = [];
+    for (const group of findings.homepage_photos.groups) {
+      const unapproved: string[] = [];
+      for (const siteId of group.sites) {
+        const homeSlug = sitemapPages
+          .get(siteId)!
+          .find((page) => page.page_kind === "home")?.slug;
+        if (homeSlug === undefined) {
+          throw new GateHalt(
+            "SITEMAP_INVALID",
+            `site=${siteId} path=${path.join(siteArtifactRoot(networkId, siteId), "03-ia", "sitemap.json")}: no home row with a slug`,
+          );
+        }
+        if (!(await hasApprovedHomePhotos(networkId, siteId, homeSlug))) unapproved.push(siteId);
+      }
+      const context = group.sites.filter((siteId) => !unapproved.includes(siteId));
+      if (unapproved.length > 0) {
+        haltLines.push(
+          `subject=${JSON.stringify(group.subject)} change=${unapproved.join(",")} context=${context.length > 0 ? context.join(",") : "none"}`,
+        );
+      } else {
+        groupLines.push(
+          `home photos converge on ${JSON.stringify(group.subject)}: sites=${group.sites.join(",")} all have approved (deployed) home photos, no halt`,
+        );
+      }
+    }
+    if (haltLines.length > 0) {
+      throw new GateHalt(
+        "PHOTO_REPAIR_REQUIRED",
+        `home photos converge\n${haltLines.join("\n")}\ngive the change sites new home photos first (photo-gate generation plan or a new drop), new placements second (photo-gate --reply done --placements), then rebuild and rendered review`,
+      );
+    }
+    for (const line of groupLines) process.stdout.write(`${line}\n`);
   }
   const mergeSites = new Map<string, { repairs_used: number; revision: number }>();
   for (const siteId of designedSiteIds) {
