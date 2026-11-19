@@ -5511,6 +5511,19 @@ describe('stage 6: wireframes', () => {
     expect(tagged(assembled.stdout, 'CHANGED')).toEqual(changed);
   });
 
+  test('[wf-a3] the recorded Buffalo first round reassembles from its own inputs and model outputs to the committed first/ stem lists and briefs', () => {
+    const firstRoot = path.join(wfRec('buffalo'), 'first');
+    const set: WfSet = { ...replaySet('buffalo'), scope: path.join(wfRec('buffalo'), 'inputs', 'scope-first.yaml') };
+    fs.rmSync(set.evidence, { recursive: true, force: true });
+    fs.cpSync(recDeliverable(firstRoot, 'evidence', 'buffalo'), set.evidence, { recursive: true });
+    expectOk(planUnits(set), 'buffalo first plan-units');
+    pool(set, WF_ROUTE.buffalo);
+    const recorded = recDeliverable(firstRoot, 'wireframes', 'buffalo');
+    fs.cpSync(path.join(recorded, '_section-source-map'), path.join(set.wireframes, '_section-source-map'), { recursive: true });
+    expectOk(assemble(set), 'buffalo first assemble');
+    expect(snapshot(path.join(set.wireframes, 'wireframes'))).toEqual(snapshot(path.join(recorded, 'wireframes')));
+  });
+
   test('[wf-c5a] every recorded Buffalo geo page brief cites its parent office home read with its real query and place', () => {
     const { set } = replayOf('buffalo');
     const scope = readYaml<PagePlan>(set.scope).routes;
