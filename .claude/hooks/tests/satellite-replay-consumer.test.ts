@@ -311,6 +311,14 @@ test('seed writes config + ranking input + recorded observations; no frozen outp
   ]);
 });
 
+test('the replay stages fixture About title research before the finalize session', async () => {
+  const { consumer } = await makeCleanConsumer();
+  const seeded = await seedFixtureNetwork(consumer);
+  const titleResearch = path.join('00-network', 'about-titles-research.json');
+  const staged = path.join(consumer.root, 'seo', 'satellite-network', seeded.network_id, titleResearch);
+  expect(fs.readFileSync(staged, 'utf8')).toBe(fs.readFileSync(path.join(FIXTURE_ROOT, titleResearch), 'utf8'));
+});
+
 test('seedFixtureNetwork honors a scratch config and fixture root', async () => {
   const { consumer } = await makeCleanConsumer();
   const scratchRoot = tmpdir('replay-fixture-');
