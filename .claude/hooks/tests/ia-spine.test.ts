@@ -1742,6 +1742,24 @@ describe('stage 2: phrases', () => {
     }
   });
 
+  test('[omk-targeted-legacy] a targeted head-term plan refuses pre-leaf phrases before writing overrides or plan files', async () => {
+    const deliverable = tempDir('legacy-phrases');
+    const { main_keywords: _mainKeywords, ...legacy } = readYaml<Phrases>(recorded('buffalo', 'phrases.yaml'));
+    const phrasesFile = writeJson(path.join(deliverable, 'phrases.yaml'), legacy);
+    const overrides = writeJson(overridesOf(deliverable), { pins: {} });
+    const headTerms = writeJson(path.join(deliverable, 'head-terms.yaml'), { wasps: 'wasp exterminator' });
+    const before = fs.readFileSync(phrasesFile, 'utf8');
+    const { out, run: result } = plan(CASES.buffalo.business, 'local', await saveLists(), [
+      '--office', 'sanborn-ny', '--overrides', overrides, '--head-terms', headTerms
+    ]);
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('FIELD_INVALID');
+    expect(result.stderr).toContain('main_keywords');
+    expect(fs.readFileSync(overrides, 'utf8')).toBe(JSON.stringify({ pins: {} }));
+    expect(fs.readFileSync(phrasesFile, 'utf8')).toBe(before);
+    expect(fs.readdirSync(out)).toEqual([]);
+  });
+
   test('[omk-c2] a main_keyword pin in overrides.yaml sets that main keyword; near me, an office city word or an unknown service halts plan-keywords before any write; a targeted run keeps the pin and the full-run main keywords', async () => {
     const deliverable = tempDir('deliverable');
     const pinned = { pins: {}, main_keyword: { bees: 'bee removal' } };
