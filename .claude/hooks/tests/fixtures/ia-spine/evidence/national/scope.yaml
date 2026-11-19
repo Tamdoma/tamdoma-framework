@@ -1,11 +1,20 @@
 routes:
   - route: /
+    name: Home
+    type: HOME
+    page_type: CUSTOM
+    keyword: payroll services for small business
     page_role: home
     pages:
       - home
     reads:
       - united-states--payroll-services-for-small-business
   - route: /solutions/payroll-processing
+    name: Payroll Processing
+    type: SOLUTION
+    page_type: SOLUTION
+    keyword: payroll processing services
+    tree_parent: /solutions
     page_role: offering
     pages:
       - offering/payroll-processing

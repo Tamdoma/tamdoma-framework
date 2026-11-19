@@ -1,44 +1,125 @@
 routes:
   - route: /
+    name: Home
+    type: HOME
+    page_type: CUSTOM
+    keyword: payroll services for small business
     page_role: home
-    pages: [home]
-    reads: [united-states--payroll-services-for-small-business]
+    pages:
+      - home
+    reads:
+      - united-states--payroll-services-for-small-business
   - route: /solutions
+    name: Solutions
+    type: CUSTOM
+    page_type: CUSTOM
+    keyword: payroll and hr solutions
+    tree_parent: /
     page_role: hub
   - route: /solutions/payroll-processing
+    name: Payroll Processing
+    type: SOLUTION
+    page_type: SOLUTION
+    keyword: payroll processing services
+    tree_parent: /solutions
     page_role: offering
-    pages: [offering/payroll-processing]
-    services: [payroll-processing]
-    reads: [united-states--payroll-services-for-small-business]
+    pages:
+      - offering/payroll-processing
+    services:
+      - payroll-processing
+    reads:
+      - united-states--payroll-services-for-small-business
   - route: /solutions/payroll-tax-filing
+    name: Payroll Tax Filing
+    type: SOLUTION
+    page_type: SOLUTION
+    keyword: payroll tax filing
+    tree_parent: /solutions
     page_role: offering
-    pages: [offering/payroll-tax-filing]
-    services: [payroll-tax-filing]
-    reads: [united-states--payroll-tax-filing]
+    pages:
+      - offering/payroll-tax-filing
+    services:
+      - payroll-tax-filing
+    reads:
+      - united-states--payroll-tax-filing
   - route: /solutions/employee-onboarding
+    name: Employee Onboarding
+    type: SOLUTION
+    page_type: SOLUTION
+    keyword: employee onboarding
+    tree_parent: /solutions
     page_role: offering
-    pages: [offering/employee-onboarding]
-    services: [employee-onboarding]
-    reads: [united-states--employee-onboarding]
+    pages:
+      - offering/employee-onboarding
+    services:
+      - employee-onboarding
+    reads:
+      - united-states--employee-onboarding
   - route: /industries
+    name: Industries
+    type: CUSTOM
+    page_type: CUSTOM
+    keyword: payroll by industry
+    tree_parent: /
     page_role: hub
   - route: /industries/construction
+    name: Construction Contractors
+    type: INDUSTRY
+    page_type: INDUSTRY
+    keyword: construction payroll services
+    tree_parent: /industries
     page_role: offering
-    pages: [offering/construction-contractors]
-    services: [construction-contractors]
-    reads: [united-states--construction-payroll-services]
+    pages:
+      - offering/construction-contractors
+    services:
+      - construction-contractors
+    reads:
+      - united-states--construction-payroll-services
   - route: /industries/restaurants
+    name: Restaurants
+    type: INDUSTRY
+    page_type: INDUSTRY
+    keyword: payroll processing for restaurants
+    tree_parent: /industries
     page_role: offering
-    pages: [offering/restaurants]
-    services: [restaurants]
-    reads: [united-states--payroll-processing-for-restaurants]
+    pages:
+      - offering/restaurants
+    services:
+      - restaurants
+    reads:
+      - united-states--payroll-processing-for-restaurants
   - route: /pricing
+    name: Pricing
+    type: CUSTOM
+    page_type: CUSTOM
+    keyword: payroll services pricing
+    tree_parent: /
     page_role: utility
   - route: /about
+    name: About
+    type: CUSTOM
+    page_type: CUSTOM
+    keyword: about ledgerline payroll
+    tree_parent: /
     page_role: utility
   - route: /contact
+    name: Contact
+    type: SECONDARY
+    page_type: SECONDARY
+    keyword: contact ledgerline payroll
+    tree_parent: /
     page_role: utility
   - route: /privacy
+    name: Privacy Policy
+    type: SECONDARY
+    page_type: SECONDARY
+    keyword: '-'
+    tree_parent: /
     page_role: utility
   - route: /terms
+    name: Terms of Service
+    type: SECONDARY
+    page_type: SECONDARY
+    keyword: '-'
+    tree_parent: /
     page_role: utility
