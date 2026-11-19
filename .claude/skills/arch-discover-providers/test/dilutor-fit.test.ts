@@ -14,6 +14,7 @@ import { buildProviders } from '../scripts/build-providers';
 import { boundFitInput, main as dilutorFitMain } from '../scripts/dilutor-fit';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 import { frozenBinding, wholeKindRows, writeBoundOwnership, writeRawOwnership } from './ownership-helpers';
+import { seedDrawnAboutTitles } from './about-titles-helpers';
 
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
 const NOW = '2026-10-18T00:00:00.000Z';
@@ -52,6 +53,7 @@ for (const rel of ['provider-observations.json', 'pool-observations.json', 'oper
   );
   if (code !== 0) throw new Error('build-pools exit ' + code + ': ' + stderr);
   writeBoundOwnership(configPath, net00);
+  await seedDrawnAboutTitles(configPath, net00);
   // build-pools regenerates citations from observations; the fixture's frozen
   // 260-entry file is the recorded citation set the artifact binds.
   cpSync(join(FIXTURE_ROOT, '00-network', 'citations.json'), join(net00, 'citations.json'));

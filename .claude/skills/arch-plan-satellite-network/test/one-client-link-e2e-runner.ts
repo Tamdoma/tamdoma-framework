@@ -24,6 +24,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parse as parseHtml } from 'node-html-parser';
 import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
+import { seedDrawnAboutTitles } from '../../arch-discover-providers/test/about-titles-helpers';
 
 const WORKTREE = resolve(process.argv[2] as string);
 const RUN_ROOT = realpathSync(process.argv[3] ?? mkdtempSync(join(tmpdir(), 'one-client-link-e2e-')));
@@ -405,6 +406,7 @@ async function main(): Promise<void> {
   const { writeBoundOwnership } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/ownership-helpers.ts'));
   writeBoundOwnership(join(CONTROL_ROOT, 'satellite-network-config.json'), join(ARTIFACT_ROOT, '00-network'),
     SITES.map((site) => ({ site_id: site.site_id, record_ids: ownedRecords.get(site.site_id)!, qa_topics: [], qa_question_slugs: [] })));
+  await seedDrawnAboutTitles(join(CONTROL_ROOT, 'satellite-network-config.json'), join(ARTIFACT_ROOT, '00-network'));
   await writeAllEligible(join(CONTROL_ROOT, 'satellite-network-config.json'), join(ARTIFACT_ROOT, '00-network'), join(CONTROL_ROOT, 'ledger.json'), NOW);
   await runPlan({ config: join(CONTROL_ROOT, 'satellite-network-config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW });
 

@@ -215,6 +215,9 @@ export const execPoolBuild = async (ctx: RunCtx): Promise<string> => {
   const buildArgv = ['--network-config', config, '--observations', observations, '--output-dir', outputDir];
   const build = await invoke(buildArgv, wrote);
   if (build.code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + build.code + ' ' + build.stderr);
+  // The hand-written About titles freeze next, as discovery/about-titles does.
+  const titles = await invoke(['--about-titles', join(FIXTURE_ROOT, '00-network', 'about-titles-research.json'), '--network-config', config, '--output-dir', outputDir], []);
+  if (titles.code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + titles.code + ' ' + titles.stderr);
   // The plain build is a stock freeze; the hand-written whole-kind judgments
   // then run the draw gate and freeze pools/topic-ownership.json.
   const owned = await invoke([...buildArgv, '--ownership', join(FIXTURE_ROOT, '00-network', 'topic-ownership-judgments.json')], []);

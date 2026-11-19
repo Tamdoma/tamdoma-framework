@@ -38,6 +38,7 @@ import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/u
 import { trap } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
+import { seedDrawnAboutTitles } from '../../arch-discover-providers/test/about-titles-helpers';
 
 const WORKTREE = resolve(import.meta.dir, '..', '..', '..', '..');
 const FIXTURES = join(import.meta.dir, 'fixtures', 'page-records');
@@ -228,6 +229,7 @@ describe('page-records end-to-end (plan C9)', () => {
 
       const ledgerPath = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
       writeBoundOwnership(configPath, join(artifactRoot, '00-network'));
+      await seedDrawnAboutTitles(configPath, join(artifactRoot, '00-network'));
       await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
 
@@ -261,6 +263,7 @@ describe('page-records end-to-end (plan C9)', () => {
       copyPeerFixtures(artifactRoot);
       writeBoundOwnership(configPath, join(artifactRoot, '00-network'),
         peerFixtureRows(configPath, join(artifactRoot, '00-network'), join(artifactRoot, PEER_ID, '03-ia', 'sitemap.json')));
+      await seedDrawnAboutTitles(configPath, join(artifactRoot, '00-network'));
       // predeploy-replan-route: an open cycle is not deployment evidence.
       // Completed 09-deploy entries anchor the cycle sites as live, so the
       // rerun takes the update route and the peer stays unaffected.

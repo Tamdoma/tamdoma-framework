@@ -16,6 +16,7 @@ import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
 import { configHash } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { previewSiteDraws, type PreviewArgs } from '../../_shared/scripts/site-draws';
+import { seedDrawnAboutTitles } from './about-titles-helpers';
 
 const BASE_PREVIEW_SHA256 = 'be02707b845597a0883a2792d50288de8793731e00091dd7aaad3de4a9ad0660';
 const NETWORK_ID = 'topic-ownership-absent-2026-q4';
@@ -66,13 +67,15 @@ test('criterion 5: without ownership the pool build writes no ownership file and
   expect(existsSync(join(net00, 'pools', 'topic-ownership.json'))).toBe(false);
 
   const config = JSON.parse(readFileSync(configPath, 'utf8')) as PreviewArgs['config'];
-  const preview = await previewSiteDraws({
+  const args: PreviewArgs = {
     config: { ...config, dilutor_count_range: config.dilutor_count_range ?? { min: 0, max: 0 }, per_site_overrides: config.per_site_overrides ?? [] },
     config_hash: configHash(config),
     artifact_root: artifactRoot,
     ledger: null,
     live: true
-  });
+  };
+  await seedDrawnAboutTitles(configPath, net00, args);
+  const preview = await previewSiteDraws(args);
   const bytes = JSON.stringify(preview.sites.map((site) => ({
     site_id: site.site_id,
     status: site.status,

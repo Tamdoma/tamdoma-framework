@@ -37,6 +37,7 @@ import { allocateDilutors, digestMod, hashOrder } from '../scripts/link-allocato
 import { runPlan } from '../scripts/network-plan';
 import { previewSiteDraws, readPlanCitations } from '../../_shared/scripts/site-draws';
 import { planFirstBuild, type ReplayCtx } from '../../../workflow/scripts/run-satellite-update-replay';
+import { seedDrawnAboutTitles } from '../../arch-discover-providers/test/about-titles-helpers';
 
 const NETWORK_ID = 'dilutor-fit-2026-q1';
 const NOW = '2026-10-18T00:00:00.000Z';
@@ -135,6 +136,7 @@ async function allEligibleJudgments(): Promise<FitJudgments> {
 async function seedFitted(judgments?: FitJudgments): Promise<void> {
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   writeBoundOwnership(configPath, net00);
+  await seedDrawnAboutTitles(configPath, net00);
   await writeEligibility(configPath, net00, ledgerPath, judgments ?? await allEligibleJudgments(), NOW);
 }
 
@@ -210,6 +212,7 @@ test('criterion 2 (cap): a plan whose draws keep every URL under 3 sites writes 
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   writeBoundOwnership(configPath, net00);
+  await seedDrawnAboutTitles(configPath, net00);
   const input = await previewFitInput(configPath, net00);
   const urls = input.citations.map((citation) => citation.url);
   // Every URL is eligible on at most two sites, so the cap can never bind and
@@ -253,6 +256,7 @@ test('criterion 3 (cap): a page whose eligible URLs all sit on 3 other sites ref
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   writeBoundOwnership(configPath, net00);
+  await seedDrawnAboutTitles(configPath, net00);
   const input = await previewFitInput(configPath, net00);
   const urls = input.citations.map((citation) => citation.url);
   const atCap = urls.slice(0, 2);
@@ -306,6 +310,7 @@ test('criterion 2: a page with fewer eligible URLs than its count halts naming p
   // pages must come from the post-init preview.
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   writeBoundOwnership(configPath, net00);
+  await seedDrawnAboutTitles(configPath, net00);
   const input = await previewFitInput(configPath, net00);
   const urls = input.citations.map((citation) => citation.url);
   // planSites retitles home to the persona business_name after the preview;
@@ -337,6 +342,7 @@ test('criterion 3: a missing artifact or a stale config, citations or pages hash
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   writeBoundOwnership(configPath, net00);
+  await seedDrawnAboutTitles(configPath, net00);
 
   // Each arm replays one prepared evidence state: a file copy of the control
   // and artifact roots, not a re-staged network.
@@ -482,6 +488,7 @@ test('criterion 5b: a legacy network update keeps its append and swap results wi
   // site-wide unique with the old exclusion rule, not the fitted draw.
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   writeBoundOwnership(configPath, net00);
+  await seedDrawnAboutTitles(configPath, net00);
   await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   rmSync(eligibilityPath);
@@ -696,6 +703,7 @@ test('criterion 6: pools frozen with eligibility absent never pass as fitted, th
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   writeBoundOwnership(configPath, net00);
+  await seedDrawnAboutTitles(configPath, net00);
   const missing = await planError();
   const missingText = missing.message + ' ' + JSON.stringify((missing as { details?: unknown }).details ?? {});
   expect(missingText.includes('missing') || missingText.includes('MISSING'), 'frozen pools without eligibility should not pass network-plan, got: ' + missingText).toBe(true);
@@ -725,6 +733,7 @@ test('update replay first-build planning refuses a missing research judgment wit
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   writeBoundOwnership(configPath, net00);
+  await seedDrawnAboutTitles(configPath, net00);
   symlinkSync(join(import.meta.dir, '../../..'), join(project.root, '.claude'), 'dir');
   const preloadPath: string = join(project.root, 'empty-preload.ts');
   writeFileSync(preloadPath, 'export {};\n');

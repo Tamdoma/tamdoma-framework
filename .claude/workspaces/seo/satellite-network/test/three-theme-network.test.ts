@@ -86,6 +86,14 @@ async function build(ownership?: string): Promise<{ code: number; stdout: string
   return { code, stdout, stderr };
 }
 
+// The hand-written About titles freeze after the plain build, as
+// discovery/about-titles does.
+async function freezeTitles(): Promise<void> {
+  let stderr = '';
+  const code = await buildPoolsMain(['--about-titles', join(NETWORK_ROOT, '00-network', 'about-titles-research.json'), '--network-config', configPath, '--output-dir', net00], () => undefined, (chunk) => { stderr += chunk; });
+  expect(code, 'title freeze: ' + stderr).toBe(0);
+}
+
 function replayObservations(): Observations {
   const appended = readJson<Record<string, unknown[]>>(join(RECORDING, 'appended-observations.json'));
   const merged: Observations = { ...planted };
@@ -131,6 +139,7 @@ test('criterion 4 setup: the map covers every planted record, holds each class, 
   stage(planted);
   const plain = await build();
   expect(plain.code, 'the planted stock builds without ownership: ' + plain.stderr).toBe(0);
+  await freezeTitles();
   const short = themeMap.short_site;
   const allowed = (entry: MapEntry, site: string): boolean => entry.class !== 'none' && entry.sites.includes(site);
   const rows: Row[] = config.sites.map((site) => ({
@@ -156,6 +165,7 @@ test.skip('criterion 4: the recording replayed through the real pool build and n
   stage(replayObservations());
   const plain = await build();
   expect(plain.code, 'the replayed stock builds: ' + plain.stderr).toBe(0);
+  await freezeTitles();
   const judgmentsPath = join(RECORDING, 'topic-ownership-judgments.json');
   const owned = await build(judgmentsPath);
   expect(owned.code, 'the owned build and its prospective draw pass: ' + owned.stderr).toBe(0);
@@ -198,6 +208,7 @@ test.skip('criterion 4: the recording replayed through the real pool build and n
 test("criterion 4 break: today's theme-blind generator over the same stock fails the same map", async () => {
   stage(replayObservations());
   expect((await build()).code).toBe(0);
+  await freezeTitles();
   const raw = readJson<PreviewArgs['config']>(configPath);
   // live: true is the path a live network keeps: the draw with no ownership.
   const preview = await previewSiteDraws({

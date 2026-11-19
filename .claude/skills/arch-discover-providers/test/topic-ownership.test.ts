@@ -21,6 +21,7 @@ import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
 import { configHash } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { previewSiteDraws, type DrawPreview, type PreviewArgs } from '../../_shared/scripts/site-draws';
+import { seedDrawnAboutTitles } from './about-titles-helpers';
 
 const NETWORK_ID = 'topic-ownership-2026-q4';
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
@@ -326,6 +327,8 @@ async function frozenStock(): Promise<{ stock: Stock; binding: Binding }> {
   const stock = stage();
   const plain = await buildPools();
   expect(plain.code, 'the synthetic stock must build without ownership: ' + plain.stderr).toBe(0);
+  // Identity draws ignore ownership, so the live draw names the titles.
+  await seedDrawnAboutTitles(configPath, net00, { ...previewArgs(), live: true });
   return { stock, binding: frozenBinding() };
 }
 

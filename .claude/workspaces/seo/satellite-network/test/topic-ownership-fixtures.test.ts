@@ -17,6 +17,8 @@ import { resetRepoRootCache } from '../../../../skills/_shared/libraries/repo-pa
 import { restoreSnapshot } from '../../../../workflow/scripts/lib/satellite-trial';
 import { runPlan } from '../../../../skills/arch-plan-satellite-network/scripts/network-plan';
 import { writeAllEligible } from '../../../../skills/arch-discover-providers/test/fit-helpers';
+import { PILOT_ABOUT_TITLES_RESEARCH } from '../../../../skills/arch-discover-providers/test/about-titles-helpers';
+import { main as buildPoolsMain } from '../../../../skills/arch-discover-providers/scripts/build-pools';
 import { execNetworkInit, execNetworkPlan, execPoolBuild, execProviderBuild, NETWORK_ID, seedRun, type Ctx } from './run-fixture-network';
 
 const PAGES_BEFORE_LEAF_SHA256 = '1a58e3b560277276c5f1d66243fcfff17c4587ce4206a33fb105fd5fbeab268e';
@@ -96,6 +98,9 @@ test('criterion 3: the pilot-trials snapshot restores through its hash check and
   const controlRoot = join(consumer, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
   const artifactRoot = join(consumer, 'seo/satellite-network', NETWORK_ID);
   const configPath = join(controlRoot, 'satellite-network-config.json');
+  const freezeErr: string[] = [];
+  const freeze = await buildPoolsMain(['--about-titles', PILOT_ABOUT_TITLES_RESEARCH, '--network-config', configPath, '--output-dir', join(artifactRoot, '00-network')], () => undefined, (chunk) => freezeErr.push(chunk));
+  expect(freeze, 'title freeze: ' + freezeErr.join('')).toBe(0);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), join(controlRoot, 'ledger.json'), NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const ledger = readJson<{ phase_log: Array<{ phase: string; status: string }> }>(join(controlRoot, 'ledger.json'));

@@ -56,6 +56,7 @@ import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-ca
 import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 import { BRAND_ARCHETYPES } from '../../arch-define-entity/scripts/generate-persona';
 import { smellPoolValues, loadPoolSmellBans } from '../../_shared/scripts/pool-smell';
+import { seedDrawnAboutTitles } from '../../arch-discover-providers/test/about-titles-helpers';
 
 const WORKTREE = resolve(import.meta.dir, '..', '..', '..', '..');
 const FIXTURES = join(
@@ -317,6 +318,7 @@ async function buildNetwork(s: Sandbox): Promise<void> {
   // The fit gate guards fresh plans; seed the eligibility artifact bound to
   // this staging so the first plan draws the fitted set.
   writeBoundOwnership(s.configPath, join(s.artifactRoot, '00-network'));
+  await seedDrawnAboutTitles(s.configPath, join(s.artifactRoot, '00-network'));
   await writeAllEligible(s.configPath, join(s.artifactRoot, '00-network'), join(s.controlRoot, 'ledger.json'), NOW);
   await runPlan({ config: s.configPath, controlRoot: s.controlRoot, artifactRoot: s.artifactRoot, now: NOW });
   // predeploy-replan-route: update cycles route through the plan's update

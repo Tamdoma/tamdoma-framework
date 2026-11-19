@@ -29,6 +29,7 @@ import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project
 import { seedRun, execNetworkInit, execProviderBuild, execPoolBuild, execDilutorFit, execNetworkPlan, NETWORK_ID as FIXTURE_NETWORK_ID, type Ctx } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { runMain } from './run-in-process';
+import { seedDrawnAboutTitles } from '../../arch-discover-providers/test/about-titles-helpers';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const FIXTURE_CONFIG = path.join(
@@ -552,6 +553,7 @@ describe('recorded-fit-pages', () => {
     stageRecordedNetwork(repo, 'adequate');
     writeLedger(repo, []);
     writeBoundOwnership(configPath(repo), net00(repo));
+    await seedDrawnAboutTitles(configPath(repo), net00(repo));
 
     // replan-fit-selection: the prospective draw is the 'plan' selection.
     const bound = await boundFitInput(configPath(repo), net00(repo), ledgerPath(repo), 'plan');

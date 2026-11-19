@@ -23,6 +23,7 @@ import { previewSiteDraws } from '../../_shared/scripts/site-draws';
 import { runPlan } from '../scripts/network-plan';
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { frozenBinding, readFrozenStock, wholeKindRows, writeBoundOwnership, writeRawOwnership } from '../../arch-discover-providers/test/ownership-helpers';
+import { seedPilotAboutTitles } from '../../arch-discover-providers/test/about-titles-helpers';
 
 const NETWORK_ID = 'fixture-network-2026-q1';
 const NOW = '2026-11-13T00:00:00.000Z';
@@ -49,6 +50,7 @@ function stage(): void {
   rmSync(artifactRoot, { recursive: true, force: true });
   cpSync(join(SNAPSHOT_FILES, '.spec/workspaces/seo/satellite-network', NETWORK_ID), controlRoot, { recursive: true });
   cpSync(join(SNAPSHOT_FILES, 'seo/satellite-network', NETWORK_ID), artifactRoot, { recursive: true });
+  seedPilotAboutTitles(net00);
   // The committed snapshot may carry its own frozen ownership (criterion 3);
   // these cases start from a network without one.
   rmSync(join(net00, 'pools', 'topic-ownership.json'), { force: true });
