@@ -19,7 +19,7 @@ outputs:
     description: "<network_root>/08-review/repairs.json (absent on a HALT before the envelope write; a failure after the write leaves this run's envelope, re-verified on the next run)."
   - key: status_report
     type: path
-    description: "<network_root>/09-network/STATUS.html plus .status-report.json."
+    description: "<network_root>/STATUS.html (the status skill's default output) plus the status log <network_root>/08-review/logs/status-report.log.json."
 ---
 
 # Subroutine: phases/rendered-review-verify
