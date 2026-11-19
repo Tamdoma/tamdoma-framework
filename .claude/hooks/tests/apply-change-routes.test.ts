@@ -23,7 +23,8 @@ import {
   createHandoffValidationContext,
   validateHandoffSchema
 } from '../validation/validate-handoff-schema';
-import { loadSubroutineInputs, resolveRouteEntries } from '../infrastructure/subroutine-registry';
+import { loadSubroutineInputs, resolveRouteEntries, resolveSubroutinePath } from '../infrastructure/subroutine-registry';
+import { getSkillRegistry } from '../infrastructure/skill-registry';
 import { writeActiveWorkspaceState } from './harness/state-fixtures';
 import { createScratchRepo } from './harness/scratch-repo';
 import { resetRepoRootCache, setRepoRootOverride, TEST_SPEC_ROOT_ENV } from '../../skills/_shared/libraries/repo-paths';
@@ -134,6 +135,68 @@ for (const c of applyChangeCases) {
     expect(r.stderr.includes('targeted'), `stderr should name the route: ${r.stderr}`).toBeTruthy();
   });
 }
+
+// A selected subroutine file naming the shared skeleton gets that skeleton as
+// its own context section, once, after the wrapper section. Cases come from
+// every skill's route map, keyed on the selected file's text.
+const SHARED_SKELETON_PATH = '_shared/subroutines/targeted/apply-change.md';
+const SHARED_SKELETON_TITLE = '## Shared subroutine: targeted/apply-change';
+const WRAPPER_TITLE = '## Subroutine: targeted/apply-change';
+const LOG_STEP = 'Step 6: Write the Standard Log';
+
+interface WrapperRoute { skill: string; route: string; entry: string }
+
+const wrapperRoutes: WrapperRoute[] = getSkillRegistry().skills.flatMap((skill) =>
+  Object.entries(skill.routes ?? {}).flatMap(([route, entries]) =>
+    entries
+      .filter((entry) => {
+        const file = resolveSubroutinePath(skill.name, entry);
+        return fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(SHARED_SKELETON_PATH);
+      })
+      .map((entry) => ({ skill: skill.name, route, entry }))
+  )
+);
+
+const countOf = (text: string, needle: string): number => text.split(needle).length - 1;
+
+function renderRoute(skill: string, route: string): { full: RunResult; page1: RunResult } {
+  const handoff = writeHandoff({
+    id: `shared-skeleton-${skill}`,
+    skill,
+    route,
+    objective: 'Change one heading',
+    outputs: { log_path: '/.temp/apply-change-routes/log.md' },
+  });
+  return { full: run([skill, handoff]), page1: run([skill, handoff, '--page', '1']) };
+}
+
+test('route maps select at least one wrapper of the shared apply-change skeleton', () => {
+  expect(wrapperRoutes.some((r) => r.skill === 'write-content'), JSON.stringify(wrapperRoutes)).toBe(true);
+});
+
+for (const r of wrapperRoutes) {
+  test(`wrapper route renders the shared skeleton once under its own title: ${r.skill} ${r.route}`, () => {
+    const { full, page1 } = renderRoute(r.skill, r.route);
+    expect(full.code, full.stderr).toBe(0);
+    expect(page1.code, page1.stderr).toBe(0);
+    expect(countOf(full.stdout, LOG_STEP), 'log step count').toBe(1);
+    expect(countOf(full.stdout, `${SHARED_SKELETON_TITLE}\n`), 'shared section title count').toBe(1);
+    const wrapperAt = full.stdout.indexOf(`${WRAPPER_TITLE}\n`);
+    const titleAt = full.stdout.indexOf(`${SHARED_SKELETON_TITLE}\n`);
+    const stepAt = full.stdout.indexOf(LOG_STEP);
+    expect(wrapperAt, 'wrapper section present').toBeGreaterThanOrEqual(0);
+    expect(titleAt > wrapperAt, 'shared section follows the wrapper section').toBe(true);
+    expect(stepAt > titleAt, 'log step sits under the shared section title').toBe(true);
+  });
+}
+
+test('arch-research-keywords targeted route renders no shared skeleton section', () => {
+  const { full } = renderRoute('arch-research-keywords', 'targeted');
+  expect(full.code, full.stderr).toBe(0);
+  expect(full.stdout.includes(`${WRAPPER_TITLE}\n`), 'own apply-change section present').toBe(true);
+  expect(full.stdout.includes(SHARED_SKELETON_TITLE), 'shared section absent').toBe(false);
+  expect(full.stdout.includes(LOG_STEP), 'shared log step absent').toBe(false);
+});
 
 interface RepairCase {
   batch: string;

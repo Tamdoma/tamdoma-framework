@@ -51,7 +51,7 @@ Subroutine IDs are normative: exactly two segments, `<partition>/<name>`, matchi
 
 Recognized partitions are informative, not exhaustive: `phases`, `prep`, `batch`, `finalize`, `targeted`, `analytics`, `validation`, `discovery`, `connectors`, `invoke`, `loading`, `logging`, `mapping`, `media`, `detection`, and `conventions`. Adding a partition is a `_shared/subroutines/README.md` update, not a contract amendment.
 
-Subroutines may include shared procedure by reading `_shared/subroutines/<partition>/<name>.md`.
+Subroutines may include shared procedure by reading `_shared/subroutines/<partition>/<name>.md`. A selected subroutine whose text names `_shared/subroutines/targeted/apply-change.md` gets that shared file printed as its own context section right after it, so the worker does not read it.
 
 Subroutines must not:
 
