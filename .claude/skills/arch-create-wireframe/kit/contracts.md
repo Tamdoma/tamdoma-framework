@@ -83,12 +83,12 @@ pages:
     services: [<service>]
     locks: [{key: <lock key>, offered: true}]
     disclosures: [<disclosure text>]
-    office: <office>          # optional
+    office: <office>          # every local page
     area: <area>              # optional
     evidence: <Evidence>      # kind read is {kind: read, read} here; the call comes from the card
 ```
 
-Route facts are `services`, `locks`, matching disclosures, or a geo office or area. A page with a read or route facts gets a page brief. A page with neither (about, contact, legal) reads only its stem brief.
+On the local route `office` is set on every page: the page's own office, else its landing's first office, else its parent's office. Route facts are `services`, `locks`, matching disclosures, an office or an area. A page with a read or route facts gets a page brief. A page with neither (about, contact, legal) reads only its stem brief.
 
 ## Unit Input
 
@@ -171,7 +171,7 @@ A section hosts a topic or lock when its `topics` lists the exact text.
 | `rare` | `<read>#<topic>`: a card topic held by few winning pages |
 | `lock` | a lock key of a page of that stem |
 | `client_fact` | `<path under business>[#<top-level key>]`: the file exists and the key is non-empty |
-| `default` | a pattern-library section id |
+| `default` | a pattern-library section id, or in a page brief the section's own id |
 | `operator` | `overrides.yaml#<stem>.<field>[.<section_id>]`: an entry in `W/overrides.yaml` |
 
 ## Locks
@@ -197,7 +197,7 @@ Per section, the median `words` of the digest headings mapped to its hosted card
 
 ## Local Area
 
-Pattern `local-area` asks for nearby towns, neighbourhoods, landmarks and local market content. Every stem holding a `city_service` page holds it, source `{kind: client_fact, ref: locations/<office>/geo-areas.md}`, else the gate fails `AREA_SECTION_MISSING`.
+Pattern `local-area` asks for nearby towns, neighbourhoods, landmarks and local market content. Every stem holding a `city_service` page holds it, source `{kind: client_fact, ref: locations/<office>/geo-areas.md}`, else the gate fails `AREA_SECTION_MISSING`. The sidecar writes `locations/<office>/geo-areas.md` literally. The gate resolves the stem brief ref once per distinct office of the stem's pages, and a stem with no office page fails `SOURCE_UNRESOLVED`. Each page brief cites its own office's file.
 
 ## Geo Pages
 
@@ -221,12 +221,15 @@ Page brief `W/wireframes/briefs/<stem>/<route-key>.yaml`:
 ```yaml
 route: <route>
 stem: <stem>
+office: <office>          # local pages
 evidence: <Evidence>
 required_sections: [<SectionEntry>, ...]
 prohibited_topics: [<ProhibitedTopic>, ...]
 prohibited_sections: [{section_id: <id>, reason: operator, source: <ref>}]
 locks: [{key: <key>, section_id: <id>} | {key: <key>, dropped: {reason: punished | not_offered}} | {key: <key>, dropped: {reason: operator, section_id: <id>}}]
 ```
+
+A page brief `SectionEntry.source` comes from that page. `consensus`, `rare` and `lock` take the source of the section's first required topic on that page, else `{kind: default, ref: <section id>}`. `client_fact` takes the sidecar ref, with a leading `locations/<segment>/` replaced by the page's own office. `default` keeps the sidecar ref. The stem brief keeps the sidecar's tier and ref. A `locations/` client_fact ref on a page with no office stops assembly `EVIDENCE_STALE`, naming the page and `plan-units.ts`, and nothing is written.
 
 `SectionEntry`:
 
