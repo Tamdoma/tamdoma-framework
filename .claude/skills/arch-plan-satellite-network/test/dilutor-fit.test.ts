@@ -18,8 +18,10 @@ import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { updateNetworkLedger, type NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { openUpdateCycle, type CycleIdea } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
-import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { closeCycleSite, openUpdateCycle, type CycleIdea, type CycleSite } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { currentSnapshot, publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { deployedEntryPlacement, republishSite } from '../../admin-satellite-republish/scripts/republish';
+import { loadSwapContext, recordSwapIdeas } from '../../write-satellite-content/scripts/dilutor-opener';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
 import { buildProviders } from '../../arch-discover-providers/scripts/build-providers';
 import {
@@ -33,7 +35,7 @@ import { runInit, siteSeed, type InitDeps } from '../scripts/init';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { allocateDilutors, digestMod, hashOrder } from '../scripts/link-allocator';
 import { runPlan } from '../scripts/network-plan';
-import { readPlanCitations } from '../../_shared/scripts/site-draws';
+import { previewSiteDraws, readPlanCitations } from '../../_shared/scripts/site-draws';
 import { planFirstBuild, type ReplayCtx } from '../../../workflow/scripts/run-satellite-update-replay';
 
 const NETWORK_ID = 'dilutor-fit-2026-q1';
@@ -742,6 +744,283 @@ test('update replay first-build planning refuses a missing research judgment wit
   };
   await expect(planFirstBuild(ctx)).rejects.toThrow('PLAN_FIT_MISSING');
   expect(existsSync(eligibilityPath)).toBe(false);
+});
+
+// proposal-binding-scope (#725): drip-proposal.json binds only open entries
+// carrying a new_article idea. The network is planned, made live (09-deploy
+// row, deployed snapshot and current_state live, the inputs republishSite and
+// the swap's placement check read), and given a proposal listing every site.
+const DEPLOYED_OUT = 'e'.repeat(64);
+const SITE_IDS = ['site-1', 'site-2', 'site-3', 'site-4'];
+
+function deployedRevision(siteId: string): string {
+  return sha256('rev-1-' + siteId);
+}
+
+async function plannedLiveNetwork(): Promise<void> {
+  stage();
+  await buildInputs();
+  await seedFitted();
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  for (const sid of SITE_IDS) {
+    await publishSnapshot(NETWORK_ID, sid, join(artifactRoot, sid), {
+      revision: deployedRevision(sid),
+      dist_tree_hash: DEPLOYED_OUT,
+      version_id: null,
+      deployed_at: NOW
+    });
+  }
+  await updateNetworkLedger(ledgerPath, (ledger) => ({
+    ...ledger,
+    sites: ledger.sites.map((site) => ({ ...site, current_state: 'live' as const })),
+    phase_log: [
+      ...ledger.phase_log,
+      ...SITE_IDS.map((siteId) => ({
+        phase: '09-deploy',
+        site_id: siteId,
+        started_at: NOW,
+        completed_at: NOW,
+        status: 'completed' as const,
+        input_hash: 'd'.repeat(64),
+        output_hash: DEPLOYED_OUT,
+        deliverables: [],
+        error: null
+      }))
+    ]
+  }));
+}
+
+interface BindingProposalSite {
+  site_id: string;
+  output_mode: string;
+  new_articles: Array<Record<string, unknown>>;
+  refresh_without_rewrite: unknown[];
+  internal_links: unknown[];
+  outbound_authority_links: unknown[];
+  dilutor_refreshes: unknown[];
+}
+
+interface BoundArticle {
+  ideaId: string;
+  slug: string;
+  title: string;
+  group: string;
+  fit: Array<{ url: string; title: string }>;
+}
+
+// site-3's bound new_article: parented under a grouped topic_hub the first
+// plan drew, its recorded fit two citations site-3 does not carry yet.
+function boundArticle(): BoundArticle {
+  const sitemap3 = JSON.parse(readFileSync(join(artifactRoot, 'site-3', '03-ia', 'sitemap.json'), 'utf8')) as {
+    pages: Array<{ page_kind: string; group?: string }>
+  };
+  const hub = sitemap3.pages.find((page) => page.page_kind === 'topic_hub' && typeof page.group === 'string' && page.group.length > 0);
+  expect(hub, 'site-3 needs a grouped topic_hub to parent the appended article').toBeDefined();
+  const carried = new Set(siteDilutors('site-3').pages.flatMap((page) => page.dilutors.map((entry) => entry.url)));
+  const free = citations().filter((citation) => !carried.has(citation.url)).slice(0, 2);
+  expect(free.length, 'two citations site-3 does not carry').toBe(2);
+  return {
+    ideaId: 'idea-bound-article',
+    slug: 'bound-fit-article',
+    title: 'Bound Fit Article',
+    group: hub!.group as string,
+    fit: free.map((citation, index) => ({ url: citation.url, title: 'Bound Fit ' + String(index + 1) }))
+  };
+}
+
+function proposalSites(article: BoundArticle): BindingProposalSite[] {
+  return SITE_IDS.map((siteId) => ({
+    site_id: siteId,
+    output_mode: 'full',
+    new_articles: siteId !== 'site-3' ? [] : [{
+      idea_id: article.ideaId,
+      subject: 'bound subject',
+      title: article.title,
+      slug: article.slug,
+      page_kind: 'article',
+      group: article.group,
+      topic_tags: ['bound'],
+      rationale: 'r',
+      dilutor_fit: article.fit
+    }],
+    refresh_without_rewrite: [],
+    internal_links: [],
+    outbound_authority_links: [],
+    dilutor_refreshes: []
+  }));
+}
+
+function writeProposal(sites: BindingProposalSite[]): void {
+  writeFileSync(
+    join(controlRoot, 'drip-proposal.json'),
+    JSON.stringify({
+      _schema_version: '1.0.0',
+      network_id: NETWORK_ID,
+      generated_at: NOW_UPDATE,
+      producer: { skill: 'write-satellite-publish-cadence', skill_version: '1.0.0', model_used: 'binding-fixture' },
+      input_binding: { config_hash: '0'.repeat(64), ledger_updated_at: NOW_UPDATE },
+      sites
+    }, null, 2) + '\n'
+  );
+}
+
+// The open entry drip apply writes for a processed site: its proposal entry's
+// hash and the deployed baseline.
+function dripEntry(site: BindingProposalSite, ideas: CycleIdea[]): CycleSite {
+  return {
+    site_id: site.site_id,
+    suggestions_sha256: sha256(stableJsonForHash(site as never)),
+    baseline_revision: deployedRevision(site.site_id),
+    baseline_dist_tree_hash: DEPLOYED_OUT,
+    ideas,
+    state: 'open'
+  };
+}
+
+function articleIdea(article: BoundArticle): CycleIdea {
+  return {
+    idea: {
+      kind: 'new_article',
+      idea_id: article.ideaId,
+      subject: 'bound subject',
+      title: article.title,
+      slug: article.slug,
+      page_kind: 'article',
+      group: article.group,
+      rationale: 'r'
+    },
+    outcome: { status: 'pending' },
+    planned_slug: null
+  };
+}
+
+// The predeploy swap's ledger writer adds site-2's entry into the open cycle
+// with its own suggestions hash and a grouped dilutor_refresh idea.
+async function swapAddsSite2(): Promise<void> {
+  const ctx = await loadSwapContext(NETWORK_ID);
+  const snapshot = await currentSnapshot(NETWORK_ID, 'site-2');
+  const placement = deployedEntryPlacement(ctx.ledger, NETWORK_ID, 'site-2', snapshot);
+  expect(placement.kind, 'the swap adds a deployed-baseline entry for site-2').toBe('add');
+  const page = siteDilutors('site-2').pages[0];
+  const carried = new Set(siteDilutors('site-2').pages.flatMap((entry) => entry.dilutors.map((dilutor) => dilutor.url)));
+  const replacement = citations().find((citation) => !carried.has(citation.url))!.url;
+  const failedUrl = page.dilutors[0].url;
+  const receipt = await recordSwapIdeas(ctx, {
+    cycleName: 'predeploy-swap',
+    suggestionsHash: sha256('predeploy-dilutor-swap:' + failedUrl),
+    notCovered: [],
+    pendingSites: new Set(['site-2']),
+    livePlacements: new Map([['site-2', placement]]),
+    liveSnapshots: new Map([['site-2', snapshot]]),
+    ideasFor: (siteId) => siteId !== 'site-2' ? [] : [{
+      kind: 'dilutor_refresh',
+      idea_id: 'swap-site-2',
+      replace_url: failedUrl,
+      candidate_urls: [replacement],
+      slugs: [page.slug]
+    }]
+  });
+  expect(receipt.mode, 'the swap appends into the open drip cycle').toBe('append');
+}
+
+function readLedgerFile(): NetworkLedger {
+  return JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger;
+}
+
+async function previewDraws(): ReturnType<typeof previewSiteDraws> {
+  const ledger = readLedgerFile();
+  return previewSiteDraws({
+    config: JSON.parse(readFileSync(configPath, 'utf8')) as Parameters<typeof previewSiteDraws>[0]['config'],
+    config_hash: ledger.config_hash as string,
+    artifact_root: artifactRoot,
+    ledger,
+    live: true
+  });
+}
+
+function failureText(error: Error): string {
+  return error.message + ' ' + JSON.stringify((error as { details?: unknown }).details ?? {});
+}
+
+test('proposal-binding-scope criterion 1: republish and swap entries in an open drip cycle plan unbound while the bound site keeps its recorded fit', async () => {
+  await plannedLiveNetwork();
+  const article = boundArticle();
+  const sites = proposalSites(article);
+  writeProposal(sites);
+  await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
+    cycle_id: 'drip-cycle',
+    opened_at: NOW_UPDATE,
+    sites: [dripEntry(sites[2], [articleIdea(article)]), dripEntry(sites[3], [])],
+    gate_intent: null
+  }));
+  const republished = await republishSite(NETWORK_ID, 'site-1', NOW_UPDATE);
+  expect(republished, 'republish adds site-1 into the open drip cycle').toEqual({ outcome: 'republished', cycle_id: 'drip-cycle' });
+  await swapAddsSite2();
+  const cycle = (readLedgerFile().update_cycles as Array<{ cycle_id: string; sites: CycleSite[] }>).at(-1)!;
+  expect(cycle.sites.map((site) => site.site_id).sort(), 'every site holds an open entry in the drip cycle').toEqual(SITE_IDS);
+
+  const draws = await previewDraws();
+  expect(draws.run_failures.map((failure) => failure.error.message), 'previewSiteDraws plans with no failure').toEqual([]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_UPDATE, preview: true });
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_UPDATE });
+  const fitPage = siteDilutors('site-3').pages.find((page) => page.slug === article.slug);
+  expect(fitPage?.dilutors.map((entry) => entry.url), 'the bound site appended page keeps its recorded fit').toEqual(article.fit.map((entry) => entry.url));
+});
+
+test('proposal-binding-scope criterion 2: a republish cycle opened after a closed drip cycle plans while drip-proposal.json remains', async () => {
+  await plannedLiveNetwork();
+  const article = boundArticle();
+  const sites = proposalSites(article);
+  writeProposal(sites);
+  await updateNetworkLedger(ledgerPath, (ledger) => closeCycleSite(
+    openUpdateCycle(ledger, { cycle_id: 'drip-cycle', opened_at: NOW_UPDATE, sites: [dripEntry(sites[2], [articleIdea(article)])], gate_intent: null }),
+    'drip-cycle',
+    'site-3',
+    'discarded'
+  ));
+  const republished = await republishSite(NETWORK_ID, 'site-1', NOW_UPDATE);
+  expect(republished.outcome, 'republish opens a new cycle').toBe('republished');
+  expect(republished.cycle_id.startsWith('republish-'), 'the new cycle is the republish cycle').toBe(true);
+  expect(existsSync(join(controlRoot, 'drip-proposal.json')), 'drip-proposal.json remains').toBe(true);
+
+  const draws = await previewDraws();
+  expect(draws.run_failures.map((failure) => failure.error.message), 'previewSiteDraws plans with no failure').toEqual([]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_UPDATE, preview: true });
+});
+
+test('proposal-binding-scope criterion 3: a bound new_article entry whose proposal entry changed after apply refuses PROPOSAL_BINDING_MISMATCH naming the site', async () => {
+  await plannedLiveNetwork();
+  const article = boundArticle();
+  const sites = proposalSites(article);
+  writeProposal(sites);
+  await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
+    cycle_id: 'drip-cycle',
+    opened_at: NOW_UPDATE,
+    sites: [dripEntry(sites[2], [articleIdea(article)])],
+    gate_intent: null
+  }));
+  writeProposal(sites.map((site) => site.site_id !== 'site-3' ? site : {
+    ...site,
+    new_articles: site.new_articles.map((entry) => ({ ...entry, title: 'Edited After Apply' }))
+  }));
+
+  let direct: Error = new Error('previewSiteDraws completed');
+  try {
+    await previewDraws();
+  } catch (error) {
+    direct = error as Error;
+  }
+  expect(direct.message, 'previewSiteDraws refuses the edited binding').toContain('PROPOSAL_BINDING_MISMATCH');
+  expect((direct as { details?: { site_id?: string } }).details?.site_id, 'the refusal names the site').toBe('site-3');
+
+  let viaPlan: Error = new Error('network-plan --preview completed');
+  try {
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_UPDATE, preview: true });
+  } catch (error) {
+    viaPlan = error as Error;
+  }
+  expect(failureText(viaPlan), 'network-plan --preview refuses the edited binding').toContain('PROPOSAL_BINDING_MISMATCH');
+  expect((viaPlan as { details?: { site_id?: string } }).details?.site_id, 'the refusal names the site').toBe('site-3');
 });
 
 afterAll(() => {
