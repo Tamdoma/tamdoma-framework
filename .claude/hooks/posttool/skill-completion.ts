@@ -427,7 +427,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     : completion.disposition === 'blocked'
       ? blockedResult(skillName, 'PROGRESSION_BLOCKED', null, completion.blockedReason?.startsWith('handoff-blueprint-mismatch') ? 'handoff.blueprint' : null, completion.blockedReason ?? 'progression blocked', logPath)
     : { outcome: 'passed', skill: skillName, log: logPath };
-  const supersedeFailure: CompletionResult | null = verdict.outcome === 'passed' && skillName === 'write-review-copy' && handoff
+  const supersedeFailure: CompletionResult | null = verdict.outcome === 'passed' && skillName === 'write-review-copy' && handoff && verdict.log !== null
     ? supersedeReviewedPages(dispatch, skillName, handoff, verdict.log)
     : null;
   if (supersedeFailure !== null) {
