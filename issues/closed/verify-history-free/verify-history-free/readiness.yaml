@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: finding-records test in a consumer-shaped repo with AKROGON_BASE unset
+    command: env -u AKROGON_BASE bun test --isolate ./.claude/skills/write-satellite-content/test/finding-records.test.ts -t 'every retained code' (scratch repo, site-only origin/main, framework tree committed on top)
+    identity: "consultant slots B, C, D, E local shells (D ran the whole file unfiltered, 11 pass and 1 fail)"
+    target: scratch git repos under /tmp/consumer-repo-runs-{b,c,d,e}/
+    version: framework 0c067142e, bun 1.4.4
+    date: '2026-11-18'
+    result: exit 1, git show <consumer rev>:.claude/skills/write-satellite-content/scripts/verify-network.ts "exists on disk, but not in"; with no origin/main, "Not a valid object name origin/main"
+    cleanup: scratch repos outside the framework, nothing written in any repo
+    limits: reproduces the defect only; does not prove any fix
+    record: issues/chart/consumer-repo-runs/forks/verify-history.md
+  - operation: schema-producer-gate in a consumer-shaped repo with no base supplied
+    command: env -u AKROGON_BASE bun .claude/skills/admin-factory-update/scripts/schema-producer-gate.ts (scratch repos, with and without origin/HEAD)
+    identity: consultant slots B, C, D local shells
+    target: scratch git repos under /tmp/consumer-repo-runs-{b,c,d}/
+    version: framework 0c067142e, bun 1.4.4
+    date: '2026-11-18'
+    result: with a site-only origin/HEAD, an unbumped schema change exits 0 as added (B); without origin/HEAD, UsageError exit 1 (C, D)
+    cleanup: scratch repos outside the framework
+    limits: observes today's gate only; the marker skip is the leaf's own criterion
+    record: issues/chart/consumer-repo-runs/forks/verify-history.md
+  - operation: content-batch-schemas id-bearing proof where commit c660cdb05e is absent
+    command: env -u AKROGON_BASE bun test --isolate ./.claude/skills/write-satellite-content/test/content-batch-schemas.test.ts -t 'recorded fixture manifests' (scratch consumer without framework objects); git -C <consumer checkout> cat-file -e c660cdb05e
+    identity: "slot C ran the test in a scratch consumer, slot D ran the cat-file check"
+    target: scratch consumer repo; read-only local consumer checkout
+    version: framework 0c067142e
+    date: '2026-11-18'
+    result: test exit 1 on git show c660cdb05e; cat-file exit 1 in the consumer checkout
+    cleanup: scratch consumer repo removed; local consumer checkout read-only
+    limits: does not show which manifests carry ids; the plan reads them at c660cdb05e in the framework repo
+    record: issues/chart/consumer-repo-runs/forks/verify-history.md
+  - operation: akrogon exports AKROGON_BASE to seats and check runs
+    command: inspected /home/ivan/Work/infra/akrogon src/seat.ts (seat env AKROGON_BASE), src/run-check.ts (env.AKROGON_BASE = akrogonBase)
+    identity: door A
+    target: akrogon source at the installed release
+    version: akrogon release 5efc625d9624a30c7ff09e5ad2073449690a3eca
+    date: '2026-11-18'
+    result: both set AKROGON_BASE unconditionally for leaf seats and check runs
+    cleanup: none, read-only
+    limits: inspection, not a run; does not cover plain runs outside akrogon
+    record: issues/chart/consumer-repo-runs/forks/verify-history.md

@@ -1,0 +1,45 @@
+slug: verify-load-flakes
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak1d6d0b284289b968d0243ec3aeefef
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t295
+  B:
+    session: infra
+    address: t29p
+prompted:
+  B:
+    turn: 1
+    address: t29p
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T17:54:11.511Z
+broadcast:
+  kind: issue
+  name: verify-load-flakes
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/verify-load-flakes
+  pushed: 0c067142e7e0dcc520ed9ecfa106f26a60557e37
+  sources: []
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: 9e3d82d550a673bbc5d0a152e05794fbe13c54cf
+frozen_cited: []

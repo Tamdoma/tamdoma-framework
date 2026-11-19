@@ -1,0 +1,37 @@
+slug: crawl-project-strip
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#698"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak8dbd9a0c7ab70a11746b9be59c467d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2cf
+  B:
+    session: infra
+    address: t2ct
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T22:39:25.170Z
+frozen:
+  integrations/tests/seo-spider.test.ts: b135a913f539ea787995c63bff997bbd2e24febb
+frozen_cited: []

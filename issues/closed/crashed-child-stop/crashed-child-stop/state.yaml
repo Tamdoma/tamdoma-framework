@@ -1,0 +1,47 @@
+slug: crashed-child-stop
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#685"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akaaff10d9d9fe2e71523e1a794293ff
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2b3
+  B:
+    session: infra
+    address: t2b5
+prompted:
+  B:
+    turn: 2
+    address: t2b5
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T19:09:22.778Z
+broadcast:
+  kind: issue
+  name: crashed-child-stop
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/crashed-child-stop
+  pushed: 513133c1e0e9aa8fab4de7d18913c5e4077a31ae
+  sources:
+    - "Tamdoma/tamdoma-framework#685"
+frozen:
+  .claude/hooks/tests/crashed-child-stop.test.ts: 2a8b837b1c7d99cf948cd570b71f15f478fcc5ac
+frozen_cited: []

@@ -1,0 +1,47 @@
+slug: wrangler-config
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#700"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak14cbee9792cd3f9b02120705fc4269
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2d2
+  B:
+    session: infra
+    address: t2d4
+prompted:
+  B:
+    turn: 1
+    address: t2d4
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T22:53:52.624Z
+broadcast:
+  kind: issue
+  name: wrangler-config
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/wrangler-config
+  pushed: a73e6ae2873286acaf0f266e349ec341f4e09e97
+  sources:
+    - "Tamdoma/tamdoma-framework#700"
+frozen:
+  .claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts: c13121f8110dd02b1084895323061afafd1476dd
+frozen_cited: []

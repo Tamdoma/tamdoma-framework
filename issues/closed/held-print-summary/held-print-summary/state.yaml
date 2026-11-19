@@ -1,0 +1,46 @@
+slug: held-print-summary
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#699"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak8cb12fcc3610f81aa4456b880f8294
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2cr
+  B:
+    session: infra
+    address: t2cs
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T21:22:24.077Z
+frozen:
+  .claude/hooks/infrastructure/hook-state-tracking.ts: a2fc78857fa3eaa3c033aab8a60758864ea0c773
+  .claude/hooks/infrastructure/hook-state.ts: 58f86076edc0bf1c3b095e5a60a195d9c9fcb545
+  .claude/hooks/infrastructure/step-commit.ts: dc9a862c8ef0831d7a8dfc533d66488a6e399c58
+  .claude/hooks/scripts/held-files.ts: 037de04dd17e4dea34f7287f13ceee32dced15b5
+  .claude/hooks/tests/checkpoint-skip.test.ts: 10b5f4b0dee1e707b4b42e0ca2c5fb6ae5799502
+  .claude/hooks/tests/held-files.test.ts: 7b3e90e18f52ed81629ffa322f29ff3f26e4381b
+  .claude/hooks/tests/step-commit-baseline.test.ts: ce24b6ffa42cdb6e4e0806a672442fcada96b0e1
+  .claude/hooks/userprompt/userprompt-controls.ts: 093fb65e6f2df2e3b64798053d2a00f26a9f482a
+  .claude/workflow/orchestrator/invoke-contract.md: 75c1299f55e7b79df80a14fe18527629a9921530
+  .claude/workflow/scripts/advance-phase.ts: 4618ca31d059027a2c37b404c07c445eec476cf8
+frozen_cited: []

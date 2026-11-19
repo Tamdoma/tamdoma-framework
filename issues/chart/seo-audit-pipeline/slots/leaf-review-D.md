@@ -1,0 +1,19 @@
+# Leaf review D: seo-audit-pipeline
+Read the three drafts at framework HEAD `e2592cf56`, 2026-11-18. `S` = `.claude/skills/test-audit-technical-seo`.
+
+## followed-orphans
+- Y1 criterion 6 names a bundle that cannot meet it as worded. `S/kit/fixtures/internal-all-robert/raw/` has no `all_inlinks.csv`, so the mapper writes no `sitemap_membership` section there, only the gap finding (`map-sitemap-membership.ts:172`). Smallest fix: for that bundle the criterion says "the same gap finding before and after".
+- Y2 criterion 6's pre-existing part has no proof in `readiness.yaml` (its one proof covers headers, site values and the suite). New evidence that it can be met: scratch `/tmp/seo-audit-d/reach.ts` applies the design's walk to the committed bundles. `modernmedicalfl-g2b-full`: old orphans `[]`, new `[]`. `triage-rule-edges`: old and new both `["https://triage-edges.ref.test/orphan/"]`. Smallest fix: add that as a proof row. Limit to state: in `triage-rule-edges` 14 of 15 pages are short-export walk starts, so that bundle does not exercise the walk.
+- Y3 implementer guess. The edge test reads "the source page's `internal_all.csv` row". Nothing says what a `Hyperlink` source with no `internal_all.csv` row counts as. Smallest fix: one sentence, "a source with no row counts as followable", matching the no-robots-column rule.
+
+## ingest-runner
+- Y4 contradiction with inspected text. The interface is `--manifest-path` only, "writing `findings.json` beside the manifest at the path the Output section names today". Process step 7 writes to `[deliverable_dir]/findings.json`, not beside the manifest, and both mappers take `--findings-path` (`S/subroutines/validation/spider-findings-ingest.md`, Process steps 7, 9, 10). The script cannot know the deliverable folder. Smallest fix: add a required `--findings-path` argument.
+- Y5 implementer guess on what each handler emits. `Extraction Notes` is today the only statement of each handler's facts, and the leaf cuts it while leaving the evidence keys "open for the plan". Criterion 1 then compares against "values computed from the raw CSV cells" with no rule saying which cells make a finding. Smallest fix: the design binds that the plan lists each handler's literal facts before the column is cut, taken from the current notes minus the judgment notes and from the triage Rule Table patterns that read them. It also names the three prose rules outside the table that the script must carry: the structured-data gating paragraph after Process step 10, `## Conditional Handler Rules`, and Discovery Rule 8 (`unrecognized-export`).
+- Y6 criterion 3 is only true at full tier. Process step 2 says core and extended tiers bypass the completeness stop and keep partial ingest with gap findings, and a test covers that (`S/test/seo-findings-ingest.test.ts:217`). Smallest fix: criterion 3 says "full-tier bundle", and adds that a core-tier bundle missing the same export still writes the pack with a `data_not_available` finding.
+
+## wrangler-config
+- Y7 criterion 4 leaves the implementer guessing how to "run the extension's redirect-continuity step". That step is a `test-verify` skill dispatch (`.claude/extensions/redirect-continuity/extension.yaml`, step `redirect-continuity-verify`), which the fixture runner cannot launch without a model call. Smallest fix: the criterion says the runner reads that step's `inputs` from `extension.yaml`, builds the subroutine's command from them (no `--wrangler-config` when the key is absent) and runs it on the TOML-only fixture site.
+- The design's open item on report readers can be closed: a grep for `classified_200_count`, `emitted_rule_count` and `excluded_200` in `.claude/**/*.ts` returns only the verifier and its fixture runner, so no other code reads the report shape.
+
+## Conflicts between the leaves
+No disagreement.

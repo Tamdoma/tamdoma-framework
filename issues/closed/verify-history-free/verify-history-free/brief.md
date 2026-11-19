@@ -1,0 +1,19 @@
+# Brief: verify-history-free
+
+## What
+
+1. `.claude/skills/write-satellite-content/test/finding-records.test.ts`: `baseKinds()` and the base-table half of the test `every retained code keeps the kind the base table named it` are deleted. A git-free assertion stays: the three retired codes (`methodology_note_missing`, `raw_url_in_text`, `rank_item_link_forbidden`) are absent from `ITEM_KIND` and `FINDING_RECORDS`.
+2. `.claude/skills/admin-factory-update/scripts/schema-producer-gate.ts`: argument validation runs first, unchanged. Then, when no `--base` is given, `AKROGON_BASE` is empty and `.claude/installed-release` is a regular file, the gate exits 0 and writes one JSON object on stdout with `skipped: true`, a `reason` naming the marker path, and `unbumped_paths: []`. This check runs before `origin/HEAD` is looked up, and the gate reads nothing from the marker. Every other input keeps today's resolution (`--base`, then `AKROGON_BASE`, then `origin/HEAD`, else UsageError).
+3. `.claude/skills/write-satellite-content/test/content-batch-replay.ts`, `content-batch-cleanup.test.ts` and the base/head byte-identical replay test in `content-batch-schemas.test.ts` are deleted. The id-bearing `weave-manifest.json` files the id-bearing proof read at `BASE_REV c660cdb05e` are committed as test fixtures under `.claude/skills/write-satellite-content/test/` with every host replaced by a synthetic domain and the session and tool ids and their pairing kept, and the proof reads them from the tree.
+
+## Why
+
+Tamdoma/tamdoma-framework#690: in a consumer, `origin` is the consumer's own repo and framework updates arrive as snapshot commits from `tamdomasource`, so `git merge-base HEAD origin/main` is a consumer commit and `git show <rev>:.../verify-network.ts` fails. `framework:verify` stays red on every consumer run. The same assumption makes the schema gate falsely pass or fail in a consumer, and makes the content-batch tests fail where commit `c660cdb05e` is absent. Each of these was one leaf's base-versus-head proof kept as a permanent test.
+
+## Done-criteria
+
+1. In a scratch repo with no framework objects (a site-only commit as `origin/main`, the leaf's framework tree committed on top, `.claude/installed-release` a regular file) and `AKROGON_BASE` unset, `bun run test:satellite-content` exits 0 (before: exit 1 on `git show` of a consumer commit and on the missing `c660cdb05e`), and the schema gate with no arguments exits 0 and prints the skip JSON naming the marker path, with `origin/HEAD` set (before: exit 0 reporting the schemas as added), without it (before: UsageError exit 1), and with `AKROGON_BASE` set to a blank value.
+2. With the marker present, malformed arguments still exit 1 with UsageError. With the marker removed and no `origin/HEAD`, the gate exits 1 with the UsageError naming `--base`, `AKROGON_BASE` and `origin/HEAD`, as today. With `.claude/installed-release` present but not a regular file, the gate resolves its base as today.
+3. With the marker present and `AKROGON_BASE` (or `--base`) naming a commit before an unbumped schema content change, the gate exits 1 with `SchemaVersionBumpRequired` naming that path. With no marker, an unbumped change ahead of `origin/HEAD` and no supplied base still fails the same way.
+4. The id-bearing manifest proof reads only committed files, counts more than zero id-bearing pages, and fails when one id-bearing page's anchor judgment lacks `session_id`. The committed fixture files hold no host outside the synthetic domains, and their (site, page, judgment) session and tool id pairs equal those in the manifests at `c660cdb05e`, shown once in the implementation report.
+5. Kept: `ITEM_KIND` and `FINDING_RECORDS` still exclude `methodology_note_missing`, `raw_url_in_text` and `rank_item_link_forbidden`, checked without git.

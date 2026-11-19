@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: registry parser output, completeness preflight CLI exits and the prose pin suite
+    command: "bun -e parseIngestRegistry(spider-findings-ingest.md); bun check-ingest-input-completeness.ts --manifest-path <scratch copy of triage-rule-edges>/manifest.json, then with raw/all_inlinks.csv removed; bun test --isolate integrations/tests/seo-spider-subroutines.test.ts"
+    identity: door A local shell, no credentials
+    target: scratch copy of kit/fixtures/triage-rule-edges and the framework checkout (read-only)
+    version: framework e2592cf56, Bun 1.4.4
+    date: '2026-11-18'
+    result: 30 rows, structured-data-detail with empty required and optional columns; preflight printed {"complete":true} exit 0, and exit 1 with the link export removed; pin file 24 pass
+    cleanup: scratch copies removed, git status clean
+    limits: does not prove that the seo-analysis agent calls the script or that triage reads its output well (no paid re-record, no grant)
+    record: issues/chart/seo-audit-pipeline/forks/ingest-runner.md
+  - operation: the existing findings.json consumers run offline
+    command: "bun test --isolate ./.claude/skills/test-audit-backlink-portfolio/test/ -t 'sole host match|Robert inventory and taxonomy'"
+    identity: door A local shell, no credentials (also B)
+    target: pack-selection.test.ts and coverage-inventory.test.ts harnesses
+    version: framework e2592cf56, Bun 1.4.4
+    date: '2026-11-18'
+    result: 2 tests pass, 0 fail
+    cleanup: test-managed temp files, git status clean
+    limits: proves the consumers run on today's fixture packs; acceptance of the new script's pack is the leaf's own criterion 4
+    record: issues/chart/seo-audit-pipeline/forks/ingest-runner.md

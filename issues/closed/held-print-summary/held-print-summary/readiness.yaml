@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: automatic held print with hundreds of held paths
+    command: "bun test --isolate <scratch copy of .claude/hooks/tests/held-files.test.ts> -t 'C6: the completion' with 363 seeded paths (B); bun /tmp/held-files-c/repro-cp.ts (C); /tmp/held-files-d/repro.test.ts P1 (D); held-files.ts on a 363-entry scratch state (E)"
+    identity: consultant slots B, C, D, E local shells
+    target: scratch git repos under /tmp/held-files-{b,c,d,e}/
+    version: framework 38d6fe113 and 513133c1e (print points unchanged between them)
+    date: '2026-11-18'
+    result: 363 holds gave 364 lines, 42,792 B on a drained notice (B); checkpoint "A" gave 364 lines, 109,252 B (C); 318 holds gave 318 lines, 100,429 B (D); reader 363 lines (E)
+    cleanup: scratch repos removed
+    limits: reproduces the defect only; Claude Code's inline output limit is the reporter's observation, not measured here
+    record: issues/chart/held-files/forks/held-print-shape.md

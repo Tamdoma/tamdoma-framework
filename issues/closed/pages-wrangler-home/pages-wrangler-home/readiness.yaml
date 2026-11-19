@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: separate frozen wrangler install in a tool folder beside a root wrangler of another version
+    command: bun install (root, wrangler ^4.125.0); bun install then rm -rf node_modules && bun install --frozen-lockfile in .claude/tools/pages-wrangler (wrangler 4.54.0); wrangler --version for both bins
+    identity: door A local shell (t1xr), public npm registry, no credentials
+    target: scratch synthetic root site in the door's scratchpad
+    version: bun 1.4.4
+    date: '2026-11-18'
+    result: all installs exit 0; root wrangler 4.164.0, tool-folder wrangler 4.54.0
+    cleanup: scratch folder removed, absence checked with ls
+    limits: does not prove a deploy, the recordings, the updater path or scanner behaviour on the folder
+    record: issues/chart/consumer-repo-runs/forks/pages-wrangler-home.md
+  - operation: root package planner on a root site's own wrangler, with and without a release-declared wrangler
+    command: planSharedRoot from HEAD root-files.ts and from git show 281a0cd6:.claude/skills/admin-factory-update/scripts/root-files.ts over synthetic manifests varying devDependencies.wrangler
+    identity: consultant slot B local shell
+    target: in-memory manifests
+    version: framework 0c067142e and release 281a0cd6
+    date: '2026-11-18'
+    result: incoming 4.54.0 with installed absent and HEAD ^4.105.0 gives one exit-1 stop on both planners, with and without overwrite; installed and incoming both absent leaves ^4.105.0 untouched on both planners
+    cleanup: none, in memory
+    limits: planner only, not the full updater run or install step
+    record: issues/chart/consumer-repo-runs/forks/pages-wrangler-home.md
+  - operation: workers preflight on a root site holding wrangler 4.54.0
+    command: assertWranglerVersion("4.143.1", <scratch root with a 4.54.0 binary>) from dev-cf-workers-deploy/scripts/libraries/wrangler-runner.ts
+    identity: consultant slot C local shell
+    target: scratch root /tmp/consumer-repo-runs-c/wroot
+    version: framework 0c067142e
+    date: '2026-11-18'
+    result: DeployHalt WRANGLER_VERSION_MISMATCH expected 4.143.1, got 4.54.0
+    cleanup: scratch folder outside the framework
+    limits: shows the conflict the leaf removes; the leaf does not change workers
+    record: issues/chart/consumer-repo-runs/forks/pages-wrangler-home.md

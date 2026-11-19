@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Bun fetch default request headers and an explicit HTML Accept, against an Accept-sensitive loopback server
+    command: bun -e (loopback Bun.serve on port 0, 500 unless Accept contains text/html; one bare fetch, one with the HTML Accept)
+    identity: door A local shell (t1xr)
+    target: 127.0.0.1 loopback only
+    version: bun 1.4.4
+    date: '2026-11-18'
+    result: "bare: status 500, accept */*, user-agent Bun/1.4.4; HTML Accept: status 200, header seen verbatim"
+    cleanup: server stopped in process; nothing written
+    limits: proves the runtime default and header delivery only; not the #695 client host, not fetchDilutorOnce redirect hops
+    record: issues/chart/satellite-build-blockers/forks/probe-accept-header.md

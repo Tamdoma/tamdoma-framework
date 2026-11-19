@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: seo-spider pull through the fake runtime with a project file in the remote crawl folder
+    command: "bun test --isolate <scratch copy of integrations/tests/seo-spider.test.ts> -t 'pull crawls into|downloads the named run' (B, sparse 165 MiB crawl.seospider added to the mock remote); bun /tmp/held-files-c/repro.ts (C)"
+    identity: consultant slots B and C local shells
+    target: scratch copies under /tmp/held-files-b/ and /tmp/held-files-c/, synthetic domain
+    version: framework 38d6fe113, bun 1.4.4
+    date: '2026-11-18'
+    result: fresh and named --skip-crawl pulls both published raw/crawl.seospider (173,015,040 bytes, B) and a manifest row type report, rows 0 (B, C); git check-ignore exit 1 (C)
+    cleanup: scratch copies outside the framework; nothing written in any repo
+    limits: reproduces the defect through the fake runtime only; no VPS call, no real Screaming Frog output
+    record: issues/chart/held-files/forks/crawl-project-file.md
+  - operation: held entries after an unfrozen crawl record and a manual commit of the rest
+    command: scratch commitStepOutputs plus readLiveHeldFiles runs (C /tmp/held-files-c/repro.ts, D /tmp/held-files-d/repro.test.ts)
+    identity: consultant slots C and D local shells
+    target: scratch git repos under /tmp/held-files-c/ and /tmp/held-files-d/
+    version: framework 38d6fe113
+    date: '2026-11-18'
+    result: root and project-file lines remain after the manual commit; the file line remains after ignoring it; deleting it shows it once missing, then gone (D)
+    cleanup: scratch repos removed
+    limits: shows that removing the sole dirty descendant can drain these holds; does not show that a future pull clears historical holds or freezes a dispatch, and does not prove the leaf's change (B)
+    record: issues/chart/held-files/forks/crawl-project-file.md

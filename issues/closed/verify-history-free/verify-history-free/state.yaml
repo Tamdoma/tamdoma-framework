@@ -1,0 +1,56 @@
+slug: verify-history-free
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#690"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak0eecd83a7a0adc1cbc65b162a7fe73
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2c8
+  B:
+    session: infra
+    address: t2cd
+prompted:
+  B:
+    turn: 3
+    address: t2cd
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T21:51:17.637Z
+broadcast:
+  kind: issue
+  name: verify-history-free
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/verify-history-free
+  pushed: 34f771a954de76c65ad7646fd7c82482daeb1859
+  sources:
+    - "Tamdoma/tamdoma-framework#690"
+frozen:
+  .claude/hooks/tests/verify-history-free.test.ts: 87085d5812e814552930ca3a1f0393371b834ab5
+  .claude/skills/admin-factory-update/test/schema-gate.fixtures.ts: 510c557871ec23fb7f8e0a9e207b15b6a401896d
+  .claude/skills/write-satellite-content/test/content-batch-cleanup.test.ts: null
+  .claude/skills/write-satellite-content/test/content-batch-replay.ts: null
+  .claude/skills/write-satellite-content/test/content-batch-schemas.test.ts: 5bf22c20014e8b8410092ca0a28a6fa31de1430f
+  .claude/skills/write-satellite-content/test/finding-records.test.ts: 7fab1c7c1c449eb64d8a647f03c5d0aa92d94d25
+  .claude/skills/write-satellite-content/test/fixtures/id-bearing-manifests/weave-manifest.site-1.json: 440e25b7699ff1560e2a3347714deb894dbfc3e7
+  .claude/skills/write-satellite-content/test/fixtures/id-bearing-manifests/weave-manifest.site-2.json: af77a73ff20a780d5f2823c6270fe8ff721d5aba
+  .claude/skills/write-satellite-content/test/fixtures/id-bearing-manifests/weave-manifest.site-3.json: 76ff53cab031ed11a66c694e7e95b7c16f6e6188
+  .claude/skills/write-satellite-content/test/fixtures/id-bearing-manifests/weave-manifest.site-4.json: 761fe04d6c3b125df7551808e82fd50bc4050a96
+frozen_cited: []

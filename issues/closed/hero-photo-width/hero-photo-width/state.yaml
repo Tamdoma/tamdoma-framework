@@ -1,0 +1,48 @@
+slug: hero-photo-width
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#632"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak8facd1f1ad0fabeeb072ad707b669c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t296
+  B:
+    session: infra
+    address: t29r
+prompted:
+  B:
+    turn: 2
+    address: t29r
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T17:59:01.308Z
+broadcast:
+  kind: issue
+  name: hero-photo-width
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/hero-photo-width
+  pushed: 7204a58dfc68950eecd535a970091697458b94f3
+  sources:
+    - "Tamdoma/tamdoma-framework#632"
+frozen:
+  .claude/skills/dev-render-satellite/test/photo-display-bound.test.ts: 9af17527c2a4ee0681eff2c6d5ab88b1e2cfb329
+  .claude/skills/dev-render-satellite/test/site-dist-photos.test.ts: 94525e584e6b5c26399fcea071005e909d96f92e
+frozen_cited: []

@@ -1,0 +1,39 @@
+slug: gate-input-scope
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#691"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akac671be53f467c522f09bb39697996
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2bm
+  B:
+    session: infra
+    address: t2bp
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T20:01:29.305Z
+frozen:
+  .claude/hooks/tests/completion-result-notice.test.ts: 954bfcb0a12a8a055c92bd13ffb52ff2316cb73f
+  .claude/hooks/tests/gate-input-scope.test.ts: f1f213ad21ddca0ff66d43a865ff7d59f55faecc
+  .claude/hooks/tests/gate-runs-outside-hooks.test.ts: 91fce08e1d95007027b4b703c5b5d83a807268f2
+frozen_cited: []

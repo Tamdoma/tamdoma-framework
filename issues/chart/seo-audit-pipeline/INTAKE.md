@@ -274,4 +274,9 @@ Related reports: none found. Searched Tamdoma/tamdoma-framework, all states: aut
 
 ## Agent findings
 
-none yet
+Reproduced at framework HEAD e2592cf56 on 2026-11-18 by A, B, C, D and E (slots/map-merged.md):
+
+- #687: `map-sitemap-membership.ts` counts any non-self internal `Hyperlink` row and reads neither `Follow` nor source robots. Charted as leaf followed-orphans (forks/orphan-rule.md).
+- #693: already fixed by 25ea36ea5 (#661), which the reporting release 04fea969 contained. The run read a stale `.spec/schema.md` copy. Closed as delivered (forks/promotion-consumers.md).
+- #700: `validateWrangler` runs `JSON.parse` on any config, so a valid `wrangler.toml` or trailing-comma JSONC throws with no report, and the extension hard-codes `website/wrangler.jsonc`. Charted as leaf wrangler-config (forks/wrangler-config.md).
+- #701: ingest Process steps run about 28 handlers as agent work, so every run writes its own script. Charted as leaf ingest-runner (forks/ingest-runner.md).

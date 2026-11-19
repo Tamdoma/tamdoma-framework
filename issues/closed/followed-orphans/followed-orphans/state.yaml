@@ -1,0 +1,47 @@
+slug: followed-orphans
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#687"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak3b32dec072eb5b079bbccfb8d101b5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2cv
+  B:
+    session: infra
+    address: t2cy
+prompted:
+  B:
+    turn: 3
+    address: t2cy
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T22:18:49.102Z
+broadcast:
+  kind: issue
+  name: followed-orphans
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/followed-orphans
+  pushed: 72531bad67356d4d8d3dd9ce361041b9d779d9c5
+  sources:
+    - "Tamdoma/tamdoma-framework#687"
+frozen:
+  .claude/skills/test-audit-technical-seo/test/sitemap-membership.test.ts: e465de1cb9af24ef63749aca86b1efb63e02f193
+frozen_cited: []

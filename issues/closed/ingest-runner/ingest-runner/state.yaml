@@ -1,0 +1,49 @@
+slug: ingest-runner
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#701"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak6beb2bc5c9ed51b05bec16d06062ae
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2d1
+  B:
+    session: infra
+    address: t2d6
+prompted:
+  B:
+    turn: 3
+    address: t2d6
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T23:22:10.436Z
+broadcast:
+  kind: issue
+  name: ingest-runner
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/ingest-runner
+  pushed: 07fd2d922dc897edfc5452926516c03ec3446e74
+  sources:
+    - "Tamdoma/tamdoma-framework#701"
+frozen:
+  .claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts: 2e0cf98ea2e48d8e1577f6d87dc168644883c2aa
+  .claude/skills/test-audit-backlink-portfolio/test/pack-selection.test.ts: 20a2b66d0806aaf571fba8870debb73d25a7b387
+  .claude/skills/test-audit-technical-seo/test/ingest-spider-findings.test.ts: 2d3f185bd5d9d21ae8d931a3f8f7614a63125806
+frozen_cited: []

@@ -1,0 +1,47 @@
+slug: snapshot-page-reuse
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#686"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: ak040a54afdaa8329f660edb2338c155
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2bn
+  B:
+    session: infra
+    address: t2c3
+prompted:
+  B:
+    turn: 9
+    address: t2c3
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T21:48:11.684Z
+broadcast:
+  kind: issue
+  name: snapshot-page-reuse
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/snapshot-page-reuse
+  pushed: d4cd6387dd9993a041d8bd94293a231036485369
+  sources:
+    - "Tamdoma/tamdoma-framework#686"
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 4a38daf8c3439e196c58a784742228251b592410
+frozen_cited: []

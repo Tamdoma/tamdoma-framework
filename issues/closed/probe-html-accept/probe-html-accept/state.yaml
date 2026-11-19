@@ -1,0 +1,48 @@
+slug: probe-html-accept
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#695"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak036e77ac83b60a0d481c6d6d9399c8
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2by
+  B:
+    session: infra
+    address: t2c4
+prompted:
+  B:
+    turn: 1
+    address: t2c4
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T20:14:57.788Z
+broadcast:
+  kind: issue
+  name: probe-html-accept
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/probe-html-accept
+  pushed: e2592cf56c757d8bc987ce757daa892a5c5f04cc
+  sources:
+    - "Tamdoma/tamdoma-framework#695"
+frozen:
+  .claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts: 4a8b84e22d56782480bc628ae9e2bd63d671ce0b
+  .claude/skills/test-audit-satellite-network/test/dilutor-probe-identity.test.ts: 70d0de081aa65af02721d96db483a86ef43b9360
+frozen_cited: []

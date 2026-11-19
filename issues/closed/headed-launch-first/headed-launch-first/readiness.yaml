@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: blepsis launch --headed as the first op, then a second launch, then quit
+    command: BLEPSIS_RUNTIME_DIR=<scratch>/rt CDP_PROFILE_DIR=<scratch>/prof /home/ivan/Work/infra/blepsis/blepsis launch --headed (twice), then blepsis quit
+    identity: door A local shell (t1xr), local Chrome /usr/bin/google-chrome-stable
+    target: isolated blepsis runtime and profile in the door scratchpad
+    version: blepsis 324776f
+    date: '2026-11-18'
+    result: "first launch exit 0 Mode headed; second launch exit 1 browser_already_running (mode headed, 1 page); quit exit 0"
+    cleanup: runtime dir empty, browser pid gone, scratch dir removed
+    limits: proves blepsis behavior on a cold isolated profile only; does not prove model compliance with the instruction or the operator's default profile state
+    record: issues/chart/satellite-build-blockers/forks/headed-launch-order.md

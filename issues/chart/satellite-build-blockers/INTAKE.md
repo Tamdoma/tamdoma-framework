@@ -192,4 +192,9 @@ Related reports: Tamdoma/tamdoma-framework#313 (dilutor liveness vs sourcing pro
 
 ## Agent findings
 
-none yet
+Map by A, B, C, D, E at framework fbc38bcc00 and blepsis 324776f, 2026-11-18 (slots/map-*.md, merged in slots/map-merged.md). All three reports reproduce at head.
+
+- #686: update mode excludes all peers' record ids and QA slugs before any draw (`site-draws.ts:863-874`), and the generator filters pools before seeded draws (`generate-sitemap.ts:585-600`), so a covered site's picks move and checkDrift halts. The QA half is real too, and geo scopes move even with topic ownership bound. Fork: forks/update-draw-replay.md.
+- #689: a blepsis command with no running browser launches one headless (`blepsis:scripts/cdp-core.mjs:464-528,737`). This is intended and tested. The framework connector doc teaches `list_tabs` first and claims no auto-spawn (`browser-automation.md:223`), which is false. Fork: forks/headed-launch-order.md.
+- #695: both probes fetch with Bun's default `Accept: */*` (`audit-core.ts:1143`, `probe-source.ts:25`). A loopback server rejecting non-HTML Accept reproduces `DILUTOR_LIVENESS_FAILED dead status-500`. The real host is not reproduced because the report names no URL. Fork: forks/probe-accept-header.md.
+- No shared code root. Three standalone framework issues.

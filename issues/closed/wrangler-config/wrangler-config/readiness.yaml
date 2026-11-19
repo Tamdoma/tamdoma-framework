@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: parse Wrangler TOML and JSONC with the lockfile's smol-toml and jsonc-parser
+    command: "bun ./.probe-seo-audit-a.ts from the framework root (temporary, removed; copy at /tmp/seo-audit-a/probe.ts)"
+    identity: door A local shell, no credentials
+    target: synthetic TOML and JSONC configs, broken TOML and broken JSON
+    version: Bun 1.4.4, smol-toml 1.8.0, jsonc-parser 3.3.1, framework e2592cf56
+    date: '2026-11-18'
+    result: TOML with [assets] and a run_worker_first array parsed; JSONC with comments, a trailing comma and '//' in a string parsed with 0 errors; broken TOML threw Error; broken JSON returned 1 parse error
+    cleanup: probe file removed, git status clean
+    limits: not run on Bun 1.3.4; no real client wrangler.toml read
+    record: issues/chart/seo-audit-pipeline/forks/wrangler-config.md
+  - operation: the verifier's existing fixture runner and the report schema
+    command: "bun run test:redirect-continuity:fixtures; grep additionalProperties .claude/skills/test-verify/schemas/redirect-coverage-report.schema.json"
+    identity: door A local shell, no credentials
+    target: framework checkout, runner temp folders
+    version: framework e2592cf56, Bun 1.4.4
+    date: '2026-11-18'
+    result: 79 passed, 0 failed, exit 0; schema closed at root and coverage_basis
+    cleanup: runner-managed temp files, git status clean
+    limits: no TOML, trailing-comma or discovery case exists yet; those are the leaf's own cases
+    record: issues/chart/seo-audit-pipeline/forks/wrangler-config.md
+  - operation: reproduce the verifier crash on a valid wrangler.toml and on JSONC with trailing commas
+    command: "bun .claude/skills/test-verify/scripts/verify-redirect-continuity.ts with --wrangler-config <scratch wrangler.toml> and other valid scratch inputs (slot B map F3; D for the trailing-comma JSONC)"
+    identity: consultant slots A, B, C, D, E local shells, no credentials
+    target: scratch trees under /tmp/seo-audit-{a,b,c,d,e}/
+    version: framework e2592cf56, Bun 1.4.4
+    date: '2026-11-18'
+    result: JSON.parse threw at validateWrangler, exit 1, no report written; the same for valid trailing-comma JSONC
+    cleanup: scratch trees outside the repo, git status clean
+    limits: reproduces the defect only
+    record: issues/chart/seo-audit-pipeline/forks/wrangler-config.md

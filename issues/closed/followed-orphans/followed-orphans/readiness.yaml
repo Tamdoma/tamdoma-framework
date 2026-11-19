@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: committed bundle export headers, manifest site values and the existing mapper suite
+    command: "head -1 kit/fixtures/*/raw/all_inlinks.csv and internal_all.csv; grep '\"site\"' kit/fixtures/*/manifest.json; bun test --isolate ./.claude/skills/test-audit-technical-seo/test/"
+    identity: door A local shell, no credentials
+    target: .claude/skills/test-audit-technical-seo/kit/fixtures (read-only)
+    version: framework e2592cf56, Bun 1.4.4
+    date: '2026-11-18'
+    result: Follow, Rel and Crawlability present in both link exports; Address, Meta Robots 1, X-Robots-Tag 1 and Inlinks in every internal_all.csv; all three site values end in '/'; suite 91 pass, 0 fail
+    cleanup: read-only, git status clean
+    limits: no committed bundle has a page-level nofollow source or a slashless site; those cases are the leaf's own synthetic fixtures
+    record: issues/chart/seo-audit-pipeline/forks/orphan-rule.md
+  - operation: current mapper on the committed bundles and the preflight on a full-tier bundle without Follow
+    command: "bun map-sitemap-membership.ts --manifest-path <scratch copy>/manifest.json --findings-path <scratch>/findings.json for each bundle; check-ingest-input-completeness.ts on a scratch triage-rule-edges copy with the Follow column removed from all_inlinks.csv"
+    identity: door A local shell, no credentials (also B, C, D independently)
+    target: scratch copies of kit/fixtures bundles
+    version: framework e2592cf56, Bun 1.4.4
+    date: '2026-11-18'
+    result: g2b 57 members, 0 bad, 0 missing, 0 orphans; triage-rule-edges 12, 2, 2, orphan https://triage-edges.ref.test/orphan/; internal-all-robert no section and 1 data_not_available gap; preflight without Follow printed {"complete":true}, exit 0. D's scratch walk gave the same orphan sets under the new rule
+    cleanup: scratch copies removed, git status clean
+    limits: in triage-rule-edges 14 of 15 pages are short-export walk starts, so the committed bundles do not exercise the walk; the leaf's synthetic cases do
+    record: issues/chart/seo-audit-pipeline/forks/orphan-rule.md

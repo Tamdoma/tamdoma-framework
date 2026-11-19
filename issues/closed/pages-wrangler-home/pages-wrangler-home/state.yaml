@@ -1,0 +1,55 @@
+slug: pages-wrangler-home
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#692"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ake390a8c454ef25824d00bc96858249
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2c9
+  B:
+    session: infra
+    address: t2cx
+prompted:
+  B:
+    turn: 5
+    address: t2cx
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T22:55:34.474Z
+broadcast:
+  kind: issue
+  name: pages-wrangler-home
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/pages-wrangler-home
+  pushed: 9967bd7b1041b231240906508d3aa254d28e421c
+  sources:
+    - "Tamdoma/tamdoma-framework#692"
+frozen:
+  .claude/skills/admin-factory-update/test/project-wrangler.fixtures.ts: 0677fffabb65fcf2ff8ff29123d1a3f6e058dab9
+  .claude/skills/admin-factory-update/test/wrangler-removed.fixtures.ts: 8622da8dee2a2743db05f634b5b8756878836060
+  .claude/skills/dev-cf-pages-deploy/test/_helpers/network-fixture.ts: afd30da860079277b3e65dde7bb8447864c0f447
+  .claude/skills/dev-cf-pages-deploy/test/_helpers/site-fixture.ts: 939674118b12d62b82b4de3fbf08b9f92095e9e1
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: b8108198e387b3878b935a4632bb5a77f94823c6
+  .claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts: d92e410233c6c4d0944a4dc055724e914f8f48c6
+  .claude/workflow/scripts/run-satellite-update-replay.test.ts: f60ab954add99a75ab1d3e44b3f17c60dc8e51fc
+  learnings/LESSONS.md: e1ecdf539d0f8fccc29094b360447f8eedaa08e3
+  learnings/history/2026-11-18-publish-release-reads-main-not-checkout.md: 367af732d91d1dfed4587ee521cb0a630c2eec22
+frozen_cited: []

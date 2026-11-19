@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: update-cycle preview halts PLAN_DRIFT at head on a covered site (records, no ownership) and a local_qa pair (ownership bound)
+    command: bun /tmp/satellite-build-blockers-c/repro.ts
+    identity: door A local shell (t1xr)
+    target: synthetic temp artifact root, real runPlan preview
+    version: framework fbc38bcc00, bun 1.4.4
+    date: '2026-11-18'
+    result: "HALT PLAN_DRIFT site-2 leak-detection-services; HALT PLAN_DRIFT site-4 belen"
+    cleanup: temp dirs only; no stray browser
+    limits: red cases for criteria 1 and 2 only; client networks, mixed batch and cycle 2 not observed
+    record: issues/chart/satellite-build-blockers/forks/update-draw-replay.md

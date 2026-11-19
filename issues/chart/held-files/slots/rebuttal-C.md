@@ -1,0 +1,24 @@
+# Rebuttal: held-files (Slot C)
+
+## Corrections to `map-merged.md`
+
+- **Line 7 misattribution**: C's fake-runtime `pull` wrote a short stub `crawl.seospider`; C's `1.4 s` `git add` measurement used `160 MiB` of incompressible `crypto.randomBytes` (sparse NUL files compress unrealistically fast under git zlib). Change `(B, C)` on "165 MiB sparse project" to `(B)`.
+- **Lines 29, 34 — interrupted `scp` leaves files in `seo/`**: `runRemoteCrawl` (`integrations/seo-spider/shared.ts:836-842`) downloads into `seo/<site>/crawls/<run>/crawl`, and `stageSkippedRun` (`shared.ts:874-881`) stages into `seo/<site>/crawls/.staging-<run>` — both inside un-ignored `seo/`. Stage `scpDownload` under same-filesystem gitignored `<repoRoot>/.temp/` (`.gitignore:5`, `step-baseline.ts:23`), delete `*.seospider`/`*.dbseospider` there, then rename into `raw/`.
+- **Lines 29, 34 — extension set & dead classifier branch**: Screaming Frog DB mode also writes `.dbseospider`, and `classifyFileEntry` (`shared.ts:267`) still types `.seospider` as `'report'`. Exclude `*.seospider` and `*.dbseospider` in `collectManifestFiles` (`shared.ts:650-668`) and remove `.seospider` from `classifyFileEntry` (Signpost 2a/3a) so direct `writeManifest` calls never emit `manifest.files` project rows either.
+- **Lines 17, 41 — hook fan-out & `advance-phase` caller**: `takeCompletionNotices` (`hook-state-tracking.ts:1015`) also feeds `PreToolUse` (`pretool-skill.ts:102`), `PostToolUse` (`posttool-skill.ts:301,360`), and `PostToolUseFailure` (`posttool-failure-skill.ts:98`), and the orchestrator runs `advance-phase.ts` via `Bash` (`invoke-contract.md:120,177`) on 5 phases of `satellite-network-v2` (`satellite-network-v2.md:33,49,58,70,75`), hitting the same >100 KB tool-output spill.
+
+## Lock checks (`signposts.md` `## Taken` & `held-file-list/design.md`)
+
+- **Dropping `--save-crawl` (B,C) or moving on the VPS in PowerShell (D)** hits `signposts.md:61,77` (no live VPS crawl without an operator grant row; `N9: none`) and `held-file-list/design.md:13` (`5a`: CLI docs alone never prove external platform behavior); with `.env` denied, both block on a new grant.
+- **Pull-owned >100 MB size refusal (B, line 32)** breaks `held-file-list/design.md:12` (`4a`: every change to what blocks goes to the needs sheet) and `signposts.md:52-53` (`2a`/`3a`).
+- **Count-only above a byte budget (B, line 39)** breaks `held-file-list/design.md:25,28` ("the reason is shown"): once a paused walk exceeds the budget (318 files), a new `#580` billable hold collapses into a bare count hiding both its step and its reason.
+- **Leaving `advance-phase.ts` stdout full (B, line 41)** breaks `held-file-list/design.md:36` (`H6`: `advance-phase` and completion notices call the same helper).
+- **Third leaf altering sweep staging (D,E, line 46)**: `held-file-list/design.md:29,31` (`H1` + remover `(5)`) binds `deleteBlueprintPhaseRecords` (`hook-state-checkpoint.ts:801`) to stage holds from earlier unfrozen records while leaving commit candidates unchanged; only `advance-phase.ts:957-962` (not the sweep) mixes failed attempts into `commitUnproven`, and no intake seed hit it.
+
+## Differences to settle
+
+1. **F1 — Strip locally via `<repoRoot>/.temp/` staging (updated from C's map)**: Keep `--save-crawl` (`shared.ts:594`, leaving `seo-spider-shared.test.ts:277` valid) and remote PowerShell untouched, and strip `*.seospider`/`*.dbseospider` locally on both `pull` and `--skip-crawl` before `writeManifest`, because `.env` is denied and local-only stripping delivers the full outcome with zero grant wait (`signposts.md:51,61,77`).
+2. **F1 — `.gitignore` line in managed block: Yes**: Add `*.seospider` and `*.dbseospider` inside `# >>> tamdoma-framework >>>` (`.gitignore:45-59`, synced by `root-files.ts:20`, precedent `.lock` at `:48`) so manual local saves or stray pre-fix files outside `pull` can never be staged (`L5` at `design.md:47` governs only already-held paths).
+3. **F2 — Always grouped by `(step, skill, reason)`, single-path prints path, cap 10 groups**: Cuts `#699` from 363 lines to 4 (<500 B) without a two-mode byte cliff, keeps exact path + reason visible for 1-file `#580` billable holds (preserving `checkpoint-skip.test.ts:770`, `step-commit-baseline.test.ts:373`, `held-files.test.ts:565`), and caps group count (<1.5 KB) with a `held-files.ts` footer.
+4. **F2 — `advance-phase.ts` stdout: Summarized**: `advance-phase.ts:1026-1028` lands in orchestrator `Bash` context across 5 `satellite-network-v2` closes and is bound to share the same helper by `held-file-list/design.md:36` (`H6`); `held-files.ts:15` keeps the full path list.
+5. **Split — Recorded only (two leaves)**: Neither `#698` nor `#699` came from a multi-attempt `advance-phase.ts:957-962` collision, and once Leaf 1 excludes `.seospider`, crawl outputs commit cleanly (`signposts.md:51,57` `1a`/`7a`; file `advance-phase.ts:957` as its own seed).

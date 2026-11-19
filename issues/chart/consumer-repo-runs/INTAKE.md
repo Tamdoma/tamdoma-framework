@@ -139,4 +139,5 @@ Related reports: Tamdoma/tamdoma-framework#590 (closed; its fix introduced the r
 
 ## Agent findings
 
-none yet
+- #690 reproduces at HEAD in a scratch consumer with no framework objects: `finding-records.test.ts` fails on `git show` of a consumer commit; the schema gate falsely passes against a site-only `origin/HEAD` or exits 1 without one; `content-batch-schemas.test.ts` fails without `c660cdb05e` (slots B, C, D, E; forks/verify-history.md).
+- #692 reproduces at HEAD: the root `wrangler: 4.54.0` from #590 is claimed under Q39, and a root site can satisfy neither the refusal's routes nor both deploy lanes' exact pins in one `node_modules` (slots B, C, D, E; forks/pages-wrangler-home.md).

@@ -1,0 +1,46 @@
+slug: headed-launch-first
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#689"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak84490f7b406414a169f19878a80227
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2bx
+  B:
+    session: infra
+    address: t2c5
+prompted:
+  B:
+    turn: 1
+    address: t2c5
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T20:18:04.570Z
+broadcast:
+  kind: issue
+  name: headed-launch-first
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/headed-launch-first
+  pushed: 0b8ae046ae8be815e8fdb85345c837b95f0be1b0
+  sources:
+    - "Tamdoma/tamdoma-framework#689"
+frozen: {}
+frozen_cited: []

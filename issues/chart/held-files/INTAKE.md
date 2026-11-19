@@ -156,4 +156,4 @@ Related reports: Tamdoma/tamdoma-framework#698 (open; one source of the `outputs
 
 ## Agent findings
 
-none yet
+Both reports reproduce at HEAD 38d6fe113 (all five maps, slots/map-merged.md). #698: the pull copies the whole remote `crawl/` folder, project file included, on the fresh and the reuse path; since #680 a residue-accepted crawl completion can also reach the freeze, so the 160 MB file can be committed into HEAD or fail the 2 s `git add` limit, depending on the host (slots C, D, E). #699: three automatic print points and advance-phase stdout join one line per held entry; 363 entries give 364 lines and 42 to 109 KB depending on path length. The 318 paused-walk holds are correct holds under the 2026-10-12 rule. Doctor Lanna's local checkout is an April snapshot with no seo/ tree and no hook state.

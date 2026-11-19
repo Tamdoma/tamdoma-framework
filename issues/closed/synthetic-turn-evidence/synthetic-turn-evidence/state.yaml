@@ -1,0 +1,47 @@
+slug: synthetic-turn-evidence
+phase: merged
+created: 2026-11-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#688"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2f6ec2b781592bd31eb115c2548371
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2b1
+  B:
+    session: infra
+    address: t2b4
+prompted:
+  B:
+    turn: 1
+    address: t2b4
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-18T18:58:53.681Z
+broadcast:
+  kind: issue
+  name: synthetic-turn-evidence
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/synthetic-turn-evidence
+  pushed: 38d6fe11318bc28bacd2fcc84f898872b4ce8613
+  sources:
+    - "Tamdoma/tamdoma-framework#688"
+frozen:
+  .claude/hooks/tests/effort-evidence.test.ts: f2f2ef04cc4b1da5c90c3dc6ca46e1df8017c297
+frozen_cited: []
