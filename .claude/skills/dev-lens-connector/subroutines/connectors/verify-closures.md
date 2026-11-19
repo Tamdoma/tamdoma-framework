@@ -18,6 +18,9 @@ inputs:
     - key: served_url
       type: string
       description: "Built-site review only: the served page URL to report literal presence against. Report-only; never changes a partition."
+    - key: content_dir
+      type: path
+      description: "Mockup review only: the writer folder refine received as `content_path`; required when an `applied_content` entry pairs `final.html` with a writer file."
 outputs:
   - key: closure_audit
     type: path
@@ -50,6 +53,8 @@ The runner fetches `status=resolved`, sorts by annotation id, and writes `verify
 - `resolvedWithoutSuppliedProof` — the supplied manifest does not prove that resolved annotation at all; it is not a finding of malicious or improper resolution.
 
 For a built-site review, append `--served-url "<served_url>"` when the handoff supplies it. The audit then carries a `servedSurface` array reporting, per proven annotation, which asserted literals it found on the fetched served page. That report is advisory: partitions are decided by the local deliverable alone, and a served finding never moves an annotation between them.
+
+For a mockup review, append `--content-dir "<content_dir>"` when the handoff sets it. Without it, an `applied_content` entry that pairs the rendered mockup with a writer file halts the audit with `LENS_CLOSURE_PROOF_REQUIRED`: set `inputs.content_dir` to the folder refine received as `content_path` and re-dispatch.
 
 This subroutine is outside the connector write lane by construction: `verify-closures` is not a member of `LENS_WRITE_COMMANDS`, so it needs no `--agent-acknowledged-write` gate. That asymmetry is deliberate — promoting a read-only audit into the write lane would impose an operator write confirmation on a command that changes nothing.
 

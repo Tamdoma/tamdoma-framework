@@ -15,10 +15,10 @@
 - `bun run integration lens project`
 - `bun run integration lens pull`
 - `bun run integration lens refresh-mockup-host --agent-acknowledged-write true --connector-handoff <handoff-path>`
-- `bun run integration lens resolve --id <annotation-id> --applied-annotations <path> --deliverable-dir <path> --annotations-snapshot <path> [--served-url <url>] --agent-acknowledged-write true --connector-handoff <handoff-path>`
+- `bun run integration lens resolve --id <annotation-id> --applied-annotations <path> --deliverable-dir <path> [--content-dir <path>] --annotations-snapshot <path> [--served-url <url>] --agent-acknowledged-write true --connector-handoff <handoff-path>`
 - `bun run integration lens rotate-key --agent-acknowledged-write true --connector-handoff <handoff-path>`
 - `bun run integration lens upload --dir <folder> --agent-acknowledged-write true --connector-handoff <handoff-path>`
-- `bun run integration lens verify-closures --applied-annotations <path> --deliverable-dir <path> [--served-url <url>]`
+- `bun run integration lens verify-closures --applied-annotations <path> --deliverable-dir <path> [--content-dir <path>] [--served-url <url>]`
 
 The integration declares a single `prod` profile — the framework always talks to production Lens, and the runner defaults to an integration's sole declared profile, so no `--profile` flag is needed.
 
@@ -196,7 +196,7 @@ The Markdown artifact is human-readable and groups annotations by page URL. The 
 
 ## Write Guard
 
-`resolve`, `rotate-key`, `upload`, all `ensure-*` commands, and `refresh-mockup-host` are write commands. The runner refuses to dispatch any of them without `--agent-acknowledged-write true`. PreToolUse also requires a schema-valid `--connector-handoff` selecting the command's owning `dev-lens-connector` subroutine. `resolve` additionally requires one explicit `--id`, an `--applied-annotations` manifest whose latest round proves that id was applied, a `--deliverable-dir` the manifest's `edit_evidence` is checked against, and an `--annotations-snapshot` the fingerprint is recomputed from. It refuses to PATCH unless the entry's asserted-present literals are actually present in, and its asserted-absent literals actually gone from, the files the entry names — with four typed codes (`LENS_CLOSURE_EVIDENCE_MISSING`, `_PRESENT_ABSENT`, `_ABSENT_PRESENT`, `_UNREADABLE`) so a mixed batch stays diagnosable. `upload` requires one explicit `--dir`.
+`resolve`, `rotate-key`, `upload`, all `ensure-*` commands, and `refresh-mockup-host` are write commands. The runner refuses to dispatch any of them without `--agent-acknowledged-write true`. PreToolUse also requires a schema-valid `--connector-handoff` selecting the command's owning `dev-lens-connector` subroutine. `resolve` additionally requires one explicit `--id`, an `--applied-annotations` manifest whose latest round proves that id was applied, a `--deliverable-dir` the manifest's `edit_evidence` is checked against, and an `--annotations-snapshot` the fingerprint is recomputed from. It refuses to PATCH unless the entry's asserted-present literals are actually present in, and its asserted-absent literals actually gone from, the files the entry names — with four typed codes (`LENS_CLOSURE_EVIDENCE_MISSING`, `_PRESENT_ABSENT`, `_ABSENT_PRESENT`, `_UNREADABLE`) so a mixed batch stays diagnosable. For a mockup review, the writer file an `applied_content` entry names is checked under `--content-dir`, and `resolve` refuses that entry without it. `upload` requires one explicit `--dir`.
 
 ## CSP Requirements
 
