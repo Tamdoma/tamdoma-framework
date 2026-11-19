@@ -1356,6 +1356,7 @@ async function planSites(
             // The shared preview allocated this name; the generator enforces
             // only its consistency with a configured override.
             ...(draw.business_name === undefined ? {} : { business_name: draw.business_name }),
+            ...(draw.about_title === undefined ? {} : { about_title: draw.about_title }),
             pool_paths: planPoolPaths(cli.artifactRoot, geography)
           },
           outputs: { persona_path: personaTmpPath, log_path: personaLogTmpPath }
