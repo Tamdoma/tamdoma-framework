@@ -51,6 +51,7 @@ export class IaPlanError extends Error {
 }
 
 const RERUN = 'rerun information architecture (arch-create-ia)';
+const RERUN_STAMP = 'rerun arch-create-ia/scripts/stamp-page-plan.ts';
 const refuse =
   (code: IaPlanCode, file: string): Bad =>
   (where, detail) => {
@@ -93,6 +94,7 @@ const ROLE_TYPES = {
 } as const satisfies Record<string, readonly string[]>;
 type PageRole = keyof typeof ROLE_TYPES;
 const PAGE_ROLES = Object.keys(ROLE_TYPES) as PageRole[];
+const IDENTITY_KEYS = ['name', 'type', 'page_type', 'keyword', 'tree_parent'] as const;
 
 const PLAN_ENTRY_SHAPE = object({
   route: text,
@@ -114,7 +116,12 @@ const PLAN_ENTRY_SHAPE = object({
 const PAGE_PLAN_SHAPE = object({ routes: list(PLAN_ENTRY_SHAPE) });
 export type PlanEntry = ReturnType<typeof PLAN_ENTRY_SHAPE>;
 
-export const readPagePlan = (file: string): PlanEntry[] => PAGE_PLAN_SHAPE(readYamlFile(file), '', refuse('PAGE_PLAN_INVALID', file)).routes;
+export const readPagePlan = (file: string): PlanEntry[] =>
+  PAGE_PLAN_SHAPE(readYamlFile(file), '', (where, detail) => {
+    const field: string | undefined = /^routes\[\d+\]\.(\w+)$/.exec(where)?.[1];
+    const recovery: string = IDENTITY_KEYS.some((key) => field === key) ? RERUN_STAMP : RERUN;
+    throw new IaPlanError('PAGE_PLAN_INVALID', `${file}: ${where}: ${detail}; ${recovery}`);
+  }).routes;
 
 export type StampedEntry = PlanEntry & { name: string; type: string; page_type: string; keyword: string; tree_parent?: string };
 
@@ -433,8 +440,6 @@ function entryProblems({ inputs, plan, rows }: Context): Problem[] {
   });
 }
 
-const IDENTITY_KEYS = ['name', 'type', 'page_type', 'keyword', 'tree_parent'] as const;
-
 function identityProblems({ plan, rows }: Context): Problem[] {
   const identities = pageIdentities(rows);
   const shown = (value: string | undefined): string => value ?? 'absent';
@@ -442,7 +447,7 @@ function identityProblems({ plan, rows }: Context): Problem[] {
     const identity = identities.get(routeKey(entry.route));
     if (identity === undefined) return [];
     return IDENTITY_KEYS.filter((key) => entry[key] !== identity[key]).map((key) =>
-      problem('IDENTITY_MISMATCH', `${entry.route}: ${key} is ${shown(entry[key])}, the tree says ${shown(identity[key])}; rerun arch-create-ia/scripts/stamp-page-plan.ts`)
+      problem('IDENTITY_MISMATCH', `${entry.route}: ${key} is ${shown(entry[key])}, the tree says ${shown(identity[key])}; ${RERUN_STAMP}`)
     );
   });
 }
