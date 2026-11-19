@@ -456,3 +456,175 @@ describe('check-dilutor-liveness', () => {
     expect(subroutine).not.toContain('browser');
   });
 });
+
+// attested-dilutor-sources: an operator attestation row in the ledger's
+// dilutor_attestations covers a challenge or unverified row for
+// strategy.audit_evidence_ttl_days against frozen_time_iso ?? now; a dead
+// row is never covered, and the halt code and not_covered list read only
+// rows that are not covered.
+const ATTEST_FROZEN = '2026-10-18T00:00:00.000Z';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const isoBefore = (iso: string, ms: number): string => new Date(Date.parse(iso) - ms).toISOString();
+
+interface AttestationRow {
+  url: string;
+  attested_at: string;
+  note: string;
+}
+
+function attestedRoot(attestations: unknown[], config: Record<string, unknown> = { strategy: { audit_evidence_ttl_days: 14 } }): string {
+  const root = siteRoot();
+  writeFileSync(join(root, 'control', 'ledger.json'), JSON.stringify({ _schema_version: '0.4.0', dilutor_attestations: attestations }));
+  writeFileSync(join(root, 'control', 'config.json'), JSON.stringify(config));
+  return root;
+}
+
+function citeRoutes(root: string, routes: string[]): void {
+  writeManifest(root, parseDilutors({
+    schema_version: '0.1.0',
+    site_id: 'site-1',
+    mode: 'production',
+    generated_at: NOW,
+    dilutor_count_range: { min: 1, max: 1 },
+    pages: routes.map((route, index) => ({
+      slug: index === 0 ? 'home' : `page-${index}`,
+      dilutors: [{ url: `${base}${route}`, title: `T${index}`, source: 'fresh', verified_at: NOW }]
+    }))
+  }, 'dilutors.json'));
+}
+
+const attestation = (route: string, attestedAt: string, note = 'Opened it by hand; the article loads.'): AttestationRow => ({
+  url: `${base}${route}`,
+  attested_at: attestedAt,
+  note
+});
+
+function frozenHandoff(root: string, frozen: string | undefined): AuditHandoff {
+  const value = handoff(root);
+  return frozen === undefined ? value : { ...value, inputs: { ...value.inputs, frozen_time_iso: frozen } };
+}
+
+async function haltOf(promise: Promise<unknown>): Promise<CheckResultHalt> {
+  try {
+    await promise;
+  } catch (error) {
+    expect(error).toBeInstanceOf(CheckResultHalt);
+    return error as CheckResultHalt;
+  }
+  throw new Error('expected a CheckResultHalt');
+}
+
+async function rejectionOf(promise: Promise<unknown>): Promise<Error> {
+  try {
+    await promise;
+  } catch (error) {
+    return error as Error;
+  }
+  throw new Error('expected a rejection');
+}
+
+type AttestedDetails = Details & { urls: Array<UrlRow & { attested_at?: string }>; not_covered: string[]; remedy: string | null };
+const attestedDetailsOf = (result: CheckResult): AttestedDetails => JSON.parse(result.details) as AttestedDetails;
+
+describe('check-dilutor-liveness attestations', () => {
+  test('attested challenge and attested 403 pass, keep the observed outcome and carry the attested marker', async () => {
+    const root = attestedRoot([
+      attestation('/challenge', isoBefore(ATTEST_FROZEN, DAY_MS)),
+      attestation('/forbidden', isoBefore(ATTEST_FROZEN, DAY_MS))
+    ]);
+    citeRoutes(root, ['/challenge', '/forbidden', '/live']);
+    const result = await runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN));
+    expect(result.status).toBe('pass');
+    const details = attestedDetailsOf(result);
+    const byUrl = new Map(details.urls.map((row) => [row.url, row]));
+    expect(byUrl.get(`${base}/challenge`)?.outcome).toBe('challenge');
+    expect(byUrl.get(`${base}/challenge`)?.attested_at).toBe(isoBefore(ATTEST_FROZEN, DAY_MS));
+    expect(byUrl.get(`${base}/forbidden`)?.outcome).toBe('unverified');
+    expect(byUrl.get(`${base}/forbidden`)?.attested_at).toBe(isoBefore(ATTEST_FROZEN, DAY_MS));
+    expect(byUrl.get(`${base}/live`)?.attested_at).toBeUndefined();
+    expect(details.not_covered).toEqual([]);
+  });
+
+  test('an unattested challenge halts UNVERIFIED and the halt routes it to attestation', async () => {
+    const root = attestedRoot([attestation('/forbidden', isoBefore(ATTEST_FROZEN, DAY_MS))]);
+    citeRoutes(root, ['/challenge', '/forbidden']);
+    const halt = await haltOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN)));
+    expect(halt.code).toBe('DILUTOR_LIVENESS_UNVERIFIED');
+    const details = attestedDetailsOf(halt.checkResult);
+    expect(details.not_covered).toEqual([`${base}/challenge`]);
+    expect(details.remedy ?? '').toContain('attest-dilutor.ts');
+    expect(details.remedy ?? '').toContain('predeploy-dilutor-swap.ts');
+  });
+
+  test('an attested URL that now answers 404 halts FAILED', async () => {
+    const root = attestedRoot([attestation('/missing', isoBefore(ATTEST_FROZEN, DAY_MS))]);
+    citeRoutes(root, ['/missing']);
+    const halt = await haltOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN)));
+    expect(halt.code).toBe('DILUTOR_LIVENESS_FAILED');
+    const details = attestedDetailsOf(halt.checkResult);
+    expect(details.urls[0].outcome).toBe('dead');
+    expect(details.not_covered).toEqual([`${base}/missing`]);
+  });
+
+  test('one attested challenge plus one 404 halts FAILED naming only the 404', async () => {
+    const root = attestedRoot([attestation('/challenge', isoBefore(ATTEST_FROZEN, DAY_MS))]);
+    citeRoutes(root, ['/challenge', '/missing']);
+    const halt = await haltOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN)));
+    expect(halt.code).toBe('DILUTOR_LIVENESS_FAILED');
+    expect(attestedDetailsOf(halt.checkResult).not_covered).toEqual([`${base}/missing`]);
+  });
+
+  test('a row covers through exactly audit_evidence_ttl_days and not one second past it, against frozen_time_iso', async () => {
+    const atLimit = attestedRoot([attestation('/challenge', isoBefore(ATTEST_FROZEN, 14 * DAY_MS))]);
+    citeRoutes(atLimit, ['/challenge']);
+    expect((await runNamedCheck('check-dilutor-liveness', frozenHandoff(atLimit, ATTEST_FROZEN))).status).toBe('pass');
+
+    const past = attestedRoot([attestation('/challenge', isoBefore(ATTEST_FROZEN, 14 * DAY_MS + 1000))]);
+    citeRoutes(past, ['/challenge']);
+    const halt = await haltOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(past, ATTEST_FROZEN)));
+    expect(halt.code).toBe('DILUTOR_LIVENESS_UNVERIFIED');
+    expect(attestedDetailsOf(halt.checkResult).urls[0].attested_at).toBeUndefined();
+  });
+
+  test('the window reads frozen_time_iso when given and the clock otherwise', async () => {
+    // One day before the frozen time, which the real clock passed long ago:
+    // covered only when the check reads frozen_time_iso.
+    const frozen = attestedRoot([attestation('/challenge', isoBefore(ATTEST_FROZEN, DAY_MS))]);
+    citeRoutes(frozen, ['/challenge']);
+    expect((await runNamedCheck('check-dilutor-liveness', frozenHandoff(frozen, ATTEST_FROZEN))).status).toBe('pass');
+    const clockIso = new Date().toISOString();
+    expect(Date.parse(clockIso) - Date.parse(isoBefore(ATTEST_FROZEN, DAY_MS))).toBeGreaterThan(14 * DAY_MS);
+    await haltOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(frozen, undefined)));
+
+    const recent = attestedRoot([attestation('/challenge', isoBefore(clockIso, DAY_MS))]);
+    citeRoutes(recent, ['/challenge']);
+    expect((await runNamedCheck('check-dilutor-liveness', frozenHandoff(recent, undefined))).status).toBe('pass');
+  });
+
+  test('an attestation with no audit_evidence_ttl_days in the config halts MISSING_INPUTS naming the field', async () => {
+    const root = attestedRoot([attestation('/challenge', isoBefore(ATTEST_FROZEN, DAY_MS))], {});
+    citeRoutes(root, ['/challenge']);
+    const error = await rejectionOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN)));
+    expect(error).toBeInstanceOf(AuditHalt);
+    expect((error as AuditHalt).code).toBe('MISSING_INPUTS');
+    expect(error.message).toContain('strategy.audit_evidence_ttl_days');
+  });
+
+  test('a malformed attestation row fails loud on read', async () => {
+    const valid = attestation('/challenge', isoBefore(ATTEST_FROZEN, DAY_MS));
+    const malformed: Array<[string, unknown[]]> = [
+      ['missing note', [{ url: valid.url, attested_at: valid.attested_at }]],
+      ['extra key', [{ ...valid, observed: 'live' }]],
+      ['unparseable attested_at', [{ ...valid, attested_at: 'yesterday' }]],
+      ['impossible attested_at', [{ ...valid, attested_at: '2026-02-30T00:00:00Z' }]],
+      ['blank note', [{ ...valid, note: '   ' }]],
+      ['duplicate url', [valid, { ...valid, note: 'second' }]]
+    ];
+    for (const [label, rows] of malformed) {
+      const root = attestedRoot(rows);
+      citeRoutes(root, ['/live']);
+      const error = await rejectionOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN)));
+      expect(error.message, label).toContain('DILUTOR_ATTESTATION_INVALID');
+    }
+  });
+});
