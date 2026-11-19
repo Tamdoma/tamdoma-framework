@@ -1,0 +1,5 @@
+# Final check 2 D: temp-root-restore (#705)
+
+Basis: live code read 2026-11-19. Only [c2] items checked.
+
+- D1 Item 1's override save/restore cannot be built from a reader alone. `setRepoRootOverride(root: string)` accepts no null, and the only way back to no override today is `resetRepoRootCache()`, which also drops the cached repo root (`.claude/skills/_shared/libraries/repo-paths/index.ts`, `setRepoRootOverride`, `resetRepoRootCache`). So an `afterEach` whose saved value was "no override" has no restore call in the shape as written: the leaf must either widen the setter to `string | null` or state that the null case restores via `resetRepoRootCache()`. Neither function is re-exported from `.claude/hooks/infrastructure/paths.ts` (grep 2026-11-19: both exist only in `repo-paths/index.ts`), so the preload also needs a direct import from `repo-paths` or a new re-export; importing the same module through a different specifier must resolve to the one module instance `paths.ts` uses, or the preload would save and restore a second copy of the override while production code reads the first.

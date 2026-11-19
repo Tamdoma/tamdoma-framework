@@ -1,0 +1,6 @@
+# Final check C: mockup-content-evidence (#708) (2026-11-19)
+
+1. **Item 2's refusal predicate breaks every built-site `applied_content` resolve as written (verified 2026-11-19):**
+   - Item 2 states: *"An `applied_content` entry with a non-rendered path and no `--content-dir` is refused from the evidence itself; resolve reads no review session (B D2). Built-site reviews pass no `--content-dir` and are unchanged."*
+   - Built-site `applied_content` entries ALWAYS carry non-rendered paths (e.g. `paths: ["src/pages/index.astro"]`, `.claude/skills/dev-build-astro/subroutines/targeted/apply-site-annotations.md:67-75`, forbidding `dist/` / `.html`) and pass NO `--content-dir`. Refusing every `applied_content` entry with a non-rendered path and no `--content-dir` therefore breaks all built-site content resolves.
+   - Fix: trigger the missing-`--content-dir` refusal from the evidence only when an `applied_content` entry pairs **both** a rendered surface (`.html`/`.htm` in `paths` or round `touched_files`) **and** a non-rendered path (the mockup shape), leaving built-site entries (zero `.html`/`.htm` paths) on single-root `--deliverable-dir` unchanged. Update existing single-dir mockup tests in `integrations/tests/lens-closure-proof.test.ts:651,671,716` to pass `--content-dir` under the sibling layout.

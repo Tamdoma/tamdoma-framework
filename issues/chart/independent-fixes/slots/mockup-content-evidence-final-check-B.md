@@ -1,0 +1,10 @@
+# Final check B: mockup-content-evidence (#708)
+
+Checked 2026-11-19 at HEAD 682e96b9e.
+
+- X1 (item 2, will not work as written, and it comes from my own rebuttal D2). "An `applied_content` entry with a non-rendered path and no `--content-dir` is refused" refuses every built-site content closure. Built-site evidence is all non-rendered and passes no `--content-dir`: `"paths": ["src/pages/index.astro"]` (`dev-build-astro/subroutines/targeted/apply-site-annotations.md:68`, passing test `integrations/tests/lens-closure-proof.test.ts:405-415`). This contradicts "built-site reviews are unchanged" in the same item. Fix: drop the refusal. Without `--content-dir`, every path resolves under `--deliverable-dir` as today. A mockup run that forgets the argument then halts `LENS_CLOSURE_EVIDENCE_UNREADABLE` as it does today, and the remediation text names `--content-dir`.
+- X2 (item 8, follows X1). Change the proof case "refused without `--content-dir`" to "mockup content entry without `--content-dir` halts `LENS_CLOSURE_EVIDENCE_UNREADABLE`", and keep the built-site content case as a named regression case.
+- X3 (item 3, trap). Matching is substring on raw or entity-decoded text, with no tag stripping (`integrations/lens/closure-proof.ts:371-373`). A `present` literal taken from `final.html` that contains inline markup cannot match the markdown writer file, so the per-root rule refuses a correctly synced closure. The fixture does not show this, because its content literal is a plain sentence (`refine-fixtures/two-round-baseline/deliverable/_applied-annotations.json`, entry `a2`). The refine text that picks literals cannot change in L1 (no re-record). L1 should state this as a third known limit, and L2's wording fix should tell refine to pick literals with no markup.
+- X4 (item 2, small). `inputs.content_dir` is optional in the handoff schema, and four blueprints must each set it. A blueprint that misses it fails loud under X1's rule, so no further check is needed. The leaf should list the four files by path.
+
+No defect in items 1, 4, 5, 6, 7.

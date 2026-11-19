@@ -1,0 +1,245 @@
+diff --git i/.claude/skills/_shared/libraries/satellite-review-records.ts w/.claude/skills/_shared/libraries/satellite-review-records.ts
+index c66d2e019..4991ef8e1 100644
+--- i/.claude/skills/_shared/libraries/satellite-review-records.ts
++++ w/.claude/skills/_shared/libraries/satellite-review-records.ts
+@@ -1103,7 +1103,7 @@ export function reviewFreshnessSync(
+ // requests (DesignReviewRequest, plan D8).
+ // ---------------------------------------------------------------------------
+ 
+-export const VARIETY_FINDINGS_SCHEMA_VERSION = "1.0.0";
++export const VARIETY_FINDINGS_SCHEMA_VERSION = "1.1.0";
+ export const VARIETY_FINDINGS_FILENAME = "variety-findings.json";
+ export const VARIETY_SPEC_FILENAME = "variety-spec.json";
+ 
+@@ -1122,12 +1122,31 @@ export type VarietyPair = {
+   | { state: "desktop-chrome" | "phone-menu-open" }
+ );
+ 
++export interface HomepagePhotoSite {
++  site: string;
++  photos: string[];
++}
++
++export interface HomepagePhotoGroup {
++  sites: string[];
++  subject: string;
++}
++
++export type HomepagePhotos = {
++  sites: HomepagePhotoSite[];
++  reason: string;
++} & (
++  | { call: "converged"; groups: [HomepagePhotoGroup, ...HomepagePhotoGroup[]] }
++  | { call: "not_converged"; groups: [] }
++);
++
+ export interface VarietyFindings {
+-  _schema_version: "1.0.0";
++  _schema_version: "1.1.0";
+   review_session_id: string;
+   sites: string[];
+   capture_manifest_hashes: Record<string, string>;
+   pairs: VarietyPair[];
++  homepage_photos: HomepagePhotos;
+ }
+ 
+ export interface DesignReviewRequest {
+@@ -1149,6 +1168,54 @@ function varietyInvalid(field: string, detail: string): never {
+   throw new Error(`variety findings invalid: ${field}: ${detail}`);
+ }
+ 
++const nonBlank = (value: unknown): value is string =>
++  typeof value === "string" && value.trim() !== "";
++
++function parseHomepagePhotos(raw: unknown, siteSet: ReadonlySet<string>): HomepagePhotos {
++  const field = "homepage_photos";
++  if (!isRecord(raw)) varietyInvalid(field, raw === undefined ? "missing" : "expected object");
++  if (!Array.isArray(raw.sites)) varietyInvalid(`${field}.sites`, "expected array");
++  const sites = raw.sites.map((entry: unknown, index: number): HomepagePhotoSite => {
++    if (!isRecord(entry) || typeof entry.site !== "string" || !siteSet.has(entry.site)) {
++      varietyInvalid(`${field}.sites[${index}].site`, "expected a site listed in sites");
++    }
++    if (!Array.isArray(entry.photos) || !entry.photos.every(nonBlank)) {
++      varietyInvalid(`${field}.sites[${index}].photos`, "expected non-blank photo descriptions");
++    }
++    return { site: entry.site, photos: entry.photos as string[] };
++  });
++  const listed = new Set(sites.map((entry) => entry.site));
++  if (listed.size !== sites.length || listed.size !== siteSet.size) {
++    varietyInvalid(`${field}.sites`, "expected one entry per listed site");
++  }
++  if (!nonBlank(raw.reason)) varietyInvalid(`${field}.reason`, "expected non-blank reason");
++  if (!Array.isArray(raw.groups)) varietyInvalid(`${field}.groups`, "expected array");
++  const groups = raw.groups.map((entry: unknown, index: number): HomepagePhotoGroup => {
++    const at = `${field}.groups[${index}]`;
++    if (!isRecord(entry) || !Array.isArray(entry.sites)) varietyInvalid(`${at}.sites`, "expected array");
++    const members = entry.sites as unknown[];
++    if (members.length < 2 || new Set(members).size !== members.length) {
++      varietyInvalid(`${at}.sites`, "expected two or more distinct sites");
++    }
++    for (const member of members) {
++      if (typeof member !== "string" || !siteSet.has(member)) {
++        varietyInvalid(`${at}.sites`, `${JSON.stringify(member)} not listed in sites`);
++      }
++    }
++    if (!nonBlank(entry.subject)) varietyInvalid(`${at}.subject`, "expected non-blank subject");
++    return { sites: members as string[], subject: entry.subject };
++  });
++  if (raw.call === "converged") {
++    if (groups.length === 0) varietyInvalid(`${field}.groups`, "a converged call names at least one group");
++    return { sites, reason: raw.reason, call: "converged", groups: groups as [HomepagePhotoGroup, ...HomepagePhotoGroup[]] };
++  }
++  if (raw.call === "not_converged") {
++    if (groups.length > 0) varietyInvalid(`${field}.groups`, "a not_converged call names no group");
++    return { sites, reason: raw.reason, call: "not_converged", groups: [] };
++  }
++  varietyInvalid(`${field}.call`, `expected converged|not_converged, got ${JSON.stringify(raw.call)}`);
++}
++
+ export function parseVarietyFindings(raw: unknown): VarietyFindings {
+   if (!isRecord(raw)) varietyInvalid("root", "expected object");
+   if (raw._schema_version !== VARIETY_FINDINGS_SCHEMA_VERSION) {
+@@ -1294,6 +1361,7 @@ export function parseVarietyFindings(raw: unknown): VarietyFindings {
+     sites,
+     capture_manifest_hashes: captureManifestHashes,
+     pairs,
++    homepage_photos: parseHomepagePhotos(raw.homepage_photos, siteSet),
+   };
+ }
+ 
+@@ -1356,6 +1424,7 @@ export async function writeVarietyFindings(
+     {
+       _schema_version: findings._schema_version,
+       capture_manifest_hashes: sortedRecord(findings.capture_manifest_hashes),
++      homepage_photos: findings.homepage_photos,
+       pairs: findings.pairs,
+       review_session_id: findings.review_session_id,
+       sites: findings.sites,
+diff --git i/.claude/skills/_shared/libraries/variety-findings.schema.json w/.claude/skills/_shared/libraries/variety-findings.schema.json
+index 72e7a92a6..caef46570 100644
+--- i/.claude/skills/_shared/libraries/variety-findings.schema.json
++++ w/.claude/skills/_shared/libraries/variety-findings.schema.json
+@@ -9,10 +9,44 @@
+     "review_session_id",
+     "sites",
+     "capture_manifest_hashes",
+-    "pairs"
++    "pairs",
++    "homepage_photos"
+   ],
+   "properties": {
+-    "_schema_version": { "const": "1.0.0" },
++    "homepage_photos": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["sites", "call", "reason", "groups"],
++      "properties": {
++        "sites": {
++          "type": "array",
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": ["site", "photos"],
++            "properties": {
++              "site": { "type": "string", "minLength": 1 },
++              "photos": { "type": "array", "items": { "type": "string", "pattern": "\\S" } }
++            }
++          }
++        },
++        "call": { "enum": ["converged", "not_converged"] },
++        "reason": { "type": "string", "pattern": "\\S" },
++        "groups": {
++          "type": "array",
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": ["sites", "subject"],
++            "properties": {
++              "sites": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
++              "subject": { "type": "string", "pattern": "\\S" }
++            }
++          }
++        }
++      }
++    },
++    "_schema_version": { "const": "1.1.0" },
+     "review_session_id": { "type": "string", "minLength": 1 },
+     "sites": {
+       "type": "array",
+diff --git i/.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts w/.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts
+index 7089b6ce6..ffc76b578 100644
+--- i/.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts
++++ w/.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts
+@@ -69,6 +69,7 @@ import {
+   readSitemap,
+ } from "../../_shared/libraries/satellite-site-capture";
+ import { loadPhotosFile } from "../../dev-render-satellite/scripts/site-dist";
++import { currentSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
+ import { sha256 } from "../../../hooks/infrastructure/hash-canonical";
+ import type { StatusHandoff } from "../../cast-satellite-status-report/scripts/lib/state-types";
+ import { runPerNetwork } from "../../cast-satellite-status-report/scripts/run-per-network";
+@@ -691,6 +692,32 @@ export function mergeReviewFindings(
+ // keeps one row per site.
+ // ---------------------------------------------------------------------------
+ 
++// homepage-photo-subjects-vary (plan D6): a site's home photos are approved
++// when every current home entry's file and image bytes equal the same file
++// and bytes in the site's current deployed snapshot tree; a site with no
++// deployed snapshot has none. alt, placement and page copy never count.
++export async function hasApprovedHomePhotos(
++  networkId: string,
++  siteId: string,
++  homeSlug: string,
++): Promise<boolean> {
++  const snapshot = await currentSnapshot(networkId, siteId);
++  if (snapshot === null) return false;
++  const siteRoot = siteArtifactRoot(networkId, siteId);
++  const deployed = loadPhotosFile(snapshot.tree_root, siteId).entries.filter(
++    (entry) => entry.page === homeSlug,
++  );
++  const bytesOf = (root: string, file: string): string =>
++    sha256(readFileSync(path.join(root, "06-images", "pages", homeSlug, file)));
++  return loadPhotosFile(siteRoot, siteId)
++    .entries.filter((entry) => entry.page === homeSlug)
++    .every(
++      (entry) =>
++        deployed.some((shipped) => shipped.file === entry.file) &&
++        bytesOf(siteRoot, entry.file) === bytesOf(snapshot.tree_root, entry.file),
++    );
++}
++
+ export interface BlockedVarietyRow {
+   site: string;
+   revision: number;
+@@ -1055,6 +1082,31 @@ export async function verifyRenderedReview(
+         for (const siteId of pair.sites) sameDesignNamed.add(siteId);
+       }
+     }
++    // homepage-photo-subjects-vary (plan D7): a converged group holding a
++    // site without approved home photos halts before any design write.
++    const groupLines: string[] = [];
++    const haltLines: string[] = [];
++    for (const group of findings.homepage_photos.groups) {
++      const unapproved: string[] = [];
++      for (const siteId of group.sites) {
++        const pages = await readSitemap(siteArtifactRoot(networkId, siteId), siteId);
++        const homeSlug = pages.find((page) => page.page_kind === "home")?.slug ?? "home";
++        if (!(await hasApprovedHomePhotos(networkId, siteId, homeSlug))) unapproved.push(siteId);
++      }
++      const context = group.sites.filter((siteId) => !unapproved.includes(siteId));
++      if (unapproved.length > 0) {
++        haltLines.push(`subject=${JSON.stringify(group.subject)} change=${unapproved.join(",")} context=${context.length > 0 ? context.join(",") : "none"}`);
++      } else {
++        groupLines.push(`home photos converge on ${JSON.stringify(group.subject)}: sites=${group.sites.join(",")} all approved (deployed), no halt`);
++      }
++    }
++    if (haltLines.length > 0) {
++      throw new GateHalt(
++        "PHOTO_REPAIR_REQUIRED",
++        `home photos converge\n${haltLines.join("\n")}\ngive the change sites new home photos first (photo-gate generation plan or a new drop), new placements second (photo-gate --reply done --placements); then rebuild and rendered review`,
++      );
++    }
++    for (const line of groupLines) process.stdout.write(line + "\n");
+   }
+   const mergeSites = new Map<string, { repairs_used: number; revision: number }>();
+   for (const siteId of designedSiteIds) {

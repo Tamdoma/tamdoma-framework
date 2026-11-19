@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of the liveness check suite the leaf builds on (no external system)
+    command: bun test ./.claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework b510c9faa, bun 1.4.4
+    date: '2026-11-19'
+    result: 13 pass, 0 fail
+    cleanup: none needed, test writes only temp dirs
+    limits: current rows; no attestation; no live URL
+    record: issues/chart/independent-fixes/forks/charting-proofs.md

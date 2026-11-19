@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of the check-writing-pages.ts proper-noun-source path and inject-context.ts write-batch render (no external system)
+    command: bun test ./.claude/hooks/tests/<map-unit-types|check-writing-pages|inject-context>.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 1b553644e
+    date: '2026-11-19'
+    result: all pass, 0 fail
+    cleanup: none needed, no files written outside the test temp dirs
+    limits: no carried-quote case; the new copy script does not exist yet
+    record: issues/chart/writer-follows-spec/forks/review-assignment.md

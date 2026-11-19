@@ -1,0 +1,38 @@
+slug: segment-pages-are-services
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by:
+  - status-pages-get-a-writer
+sources:
+  - "Tamdoma/tamdoma-framework#703"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akac48aa93db471f5793355c02971db7
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2f0
+  B:
+    session: infra
+    address: t2f2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T03:00:55.632Z
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 5c932f6b7f07fe65ad7cb19ff4877f7ca3c391f7
+frozen_cited: []

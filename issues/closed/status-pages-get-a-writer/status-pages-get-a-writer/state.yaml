@@ -1,0 +1,37 @@
+slug: status-pages-get-a-writer
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#718"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak165ef5d936feec0d307483c6cbe9a8
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2dh
+  B:
+    session: infra
+    address: t2dq
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T02:15:39.767Z
+frozen:
+  .claude/hooks/tests/map-unit-types.test.ts: 8340e2c7d0f818c7fa50a0e690fa17b2df6d5444
+frozen_cited: []

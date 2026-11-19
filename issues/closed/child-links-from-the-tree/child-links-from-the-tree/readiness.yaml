@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of the stage 6 replays, stage 8 carry and stage 9 the leaf builds on (no external system)
+    command: bun test ./.claude/hooks/tests/ia-spine.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 2847ab445, bun 1.4.4
+    date: '2026-11-19'
+    result: 137 pass, 0 fail
+    cleanup: none needed, test writes only temp dirs
+    limits: current code only
+    record: issues/chart/place-pages/forks/charting-proofs.md
+  - operation: local key-part observation of the allocator runs, client-voice-spine allocator replay and child-listing field roles (no external system)
+    command: bun test ./.claude/hooks/tests/area-facts-allocation.test.ts ./.claude/hooks/tests/section-field-roles.test.ts ./.claude/hooks/tests/client-voice-spine.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 2847ab445, bun 1.4.4
+    date: '2026-11-19'
+    result: 204 pass, 0 fail
+    cleanup: none needed
+    limits: current allocator; the client-voice-spine replay compares recorded specs
+    record: issues/chart/place-pages/forks/charting-proofs.md
+  - operation: local observation of the child-listing table parse helpers on a hand two-row table (no external system)
+    command: bun on a scratch loader of tableRows and parseLink from .claude/skills/dev-build-astro/scripts/extract-template-family.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 2847ab445, bun 1.4.4
+    date: '2026-11-19'
+    result: two items with title, href and description
+    cleanup: scratch loader deleted
+    limits: not the composition binding, not a full build
+    record: issues/chart/place-pages/forks/charting-proofs.md
+  - operation: local key-part observation of the extract-template-family build path, the write-batch worker context render and the nav-closure gate (no external system)
+    command: bun test ./.claude/hooks/tests/extract-template-family-spine.test.ts ./.claude/hooks/tests/website-writer-context.test.ts ./.claude/skills/dev-build-astro/test/nav-closure-cli.test.ts ./.claude/skills/dev-build-astro/test/nav-closure-resolution.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 2847ab445, bun 1.4.4
+    date: '2026-11-19'
+    result: 31 pass, 0 fail
+    cleanup: none needed
+    limits: current code; no child-links section yet
+    record: issues/chart/place-pages/forks/charting-proofs.md

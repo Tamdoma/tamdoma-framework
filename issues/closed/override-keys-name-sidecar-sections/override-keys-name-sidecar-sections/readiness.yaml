@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of the stage 6 replays, the override case and the three callers the leaf builds on (no external system)
+    command: bun test ./.claude/hooks/tests/ia-spine.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework a8cf0aa87, bun 1.4.4
+    date: '2026-11-19'
+    result: 131 pass, 0 fail (includes wf-c11, stale override halts prep and assemble)
+    cleanup: none needed, test writes only temp dirs
+    limits: existing callers and recorded cases only; not sidecar-id keys, which this leaf builds
+    record: issues/chart/wireframe-brief-control/forks/charting-proofs.md

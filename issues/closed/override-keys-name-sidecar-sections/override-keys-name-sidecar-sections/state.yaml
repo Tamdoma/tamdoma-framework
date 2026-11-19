@@ -1,0 +1,47 @@
+slug: override-keys-name-sidecar-sections
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#714"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aka661a9012ddf932c5603299fc8c4a5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2f5
+  B:
+    session: infra
+    address: t2fc
+prompted:
+  B:
+    turn: 1
+    address: t2fc
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T03:15:33.081Z
+broadcast:
+  kind: issue
+  name: override-keys-name-sidecar-sections
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/override-keys-name-sidecar-sections
+  pushed: 20f762b6814ca91edbb164d3054d2333d8617ea3
+  sources:
+    - "Tamdoma/tamdoma-framework#714"
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 6d5804fd90aa311aaaa7561dca3ad041196bda3a
+frozen_cited: []

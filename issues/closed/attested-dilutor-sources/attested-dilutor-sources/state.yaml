@@ -1,0 +1,49 @@
+slug: attested-dilutor-sources
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#706"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ake1bb2d263f041ac32abdc83c975583
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2fv
+  B:
+    session: infra
+    address: t2g3
+prompted:
+  B:
+    turn: 4
+    address: t2g3
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T05:24:42.205Z
+broadcast:
+  kind: issue
+  name: attested-dilutor-sources
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/attested-dilutor-sources
+  pushed: 12540347d93674949bd087640bf51ca5d0d260bd
+  sources:
+    - "Tamdoma/tamdoma-framework#706"
+frozen:
+  .claude/skills/dev-render-satellite/test/dilutor-liveness-prepass.test.ts: 326c85f1ea8b6fdefe31c4f8a7c18c92a1029fba
+  .claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts: 3c25c11d7b17c5f50cb76a380f2e8a5b60f22397
+  .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts: 21dc55b19cd71ec3ef02b7b1f4208d52714cb0f6
+frozen_cited: []

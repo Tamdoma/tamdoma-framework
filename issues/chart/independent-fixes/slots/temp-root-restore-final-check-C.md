@@ -1,0 +1,4 @@
+# Final check C: temp-root-restore (#705) (2026-11-19)
+
+1. **Item 7 (`Proof`) breaks `framework:verify:rest-c` if written as stated:** putting a case that *"always times out"* directly inside `.claude/skills/admin-satellite-discard/test/` makes `bun run test:satellite-update-discard` (`package.json:187,201`) exit non-zero on every run. That timeout case must run inside a child `bun test` subprocess over a non-discovered fixture file, with the outer test asserting case 1 timed out and case 2 passed.
+2. **Item 1 (`spec-sandbox-preload.ts`) will crash standalone `bun --preload` scripts unless guarded:** `.claude/hooks/tests/harness/spec-sandbox-preload.ts:15-19` is also preloaded by plain `bun --preload <script>.ts` invocations where `bun:test` lifecycle hooks throw. The new `beforeEach`/`afterEach` registrations must sit inside that existing `try { ... } catch` guard (not at bare module top level).

@@ -1,0 +1,47 @@
+slug: page-briefs-take-the-stem-brief
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#713"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akf1804eb8649f16a8ae35e33600a8de
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2f6
+  B:
+    session: infra
+    address: t2fd
+prompted:
+  B:
+    turn: 3
+    address: t2fd
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T03:23:21.493Z
+broadcast:
+  kind: issue
+  name: page-briefs-take-the-stem-brief
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/page-briefs-take-the-stem-brief
+  pushed: b510c9faaae8f83d4a8c2894146600e140233106
+  sources:
+    - "Tamdoma/tamdoma-framework#713"
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: f4db6b0ae5616e9a36ba1724da6ee5783afe9164
+frozen_cited: []

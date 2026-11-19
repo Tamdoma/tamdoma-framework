@@ -1,0 +1,37 @@
+slug: one-main-keyword
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#696"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akbbbad3f730941922163e9adc43b6ff
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2dv
+  B:
+    session: infra
+    address: t2f3
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T03:02:02.192Z
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: f50fedd59ee09d48340e122aba493e7820fbfd72
+frozen_cited: []

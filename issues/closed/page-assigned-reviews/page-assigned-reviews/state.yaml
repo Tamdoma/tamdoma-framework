@@ -1,0 +1,48 @@
+slug: page-assigned-reviews
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#720"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak5bb4f002c226c9525035cde3664172
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2dj
+  B:
+    session: infra
+    address: t2dr
+prompted:
+  B:
+    turn: 4
+    address: t2dr
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T02:58:32.356Z
+broadcast:
+  kind: issue
+  name: page-assigned-reviews
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/page-assigned-reviews
+  pushed: 4f6f3cd83854264205bae987934c8c5a5d4e2369
+  sources:
+    - "Tamdoma/tamdoma-framework#720"
+frozen:
+  .claude/hooks/tests/check-writing-pages.test.ts: 67ee1350381b9d8e1319ad5ebff51a9b51dbf3b0
+  .claude/hooks/tests/page-reviews-carriage.test.ts: c85c732d7f2ea9ac864aff58990de1055a4a621b
+frozen_cited: []

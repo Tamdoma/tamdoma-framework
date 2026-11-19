@@ -1,0 +1,10 @@
+# Final check 2 B: office-coordinates (#716)
+
+Checked 2026-11-19 at HEAD 682e96b9e.
+
+- X1 ([c2] item 1, conflicts with a signpost need). The re-record does not stop at IA. The ia-spine README lists "the case business folder" as a re-record trigger for the keyword stage (`.claude/hooks/tests/fixtures/ia-spine/README.md:41`), and that stage's recording is built on paid DataForSEO answers. Signposts Needs N2 says paid keyword data for #716 is "none". The leaf must show that the keyword stage's model never reads `gbp-profiles.yaml` (standing design line 16: an input with unknown effect is investigated), or the grant must name that paid call.
+- X2 ([c2] item 1, cost missing). A fresh IA run writes a new page plan, and later stages re-record when the stage 4 IA changes: stage 5 evidence when `parse-list.yaml` changes (`README.md:144`, the paid parse call in N9), the wireframe case (`README.md:167`), and the audit cases, which stage `ia/buffalo/run/` (`README.md:103`). The shape names IA and schema-spine only. The grant needs the full list and a repeat bound, or the leaf stops mid-way at the first stale recording.
+- X3 ([c2] item 1, order with another chart). The local-page-plan leaves waiting on N9 re-record the same Buffalo IA recording. Whichever lands second re-records it again. Running this leaf's re-record after those leaves land saves one paid IA run and one cascade. This is cost order, not a blocked-by.
+- X4 ([c2] item 6, checked). A declared variant template works in the reader: a route may bind any name present in `templates` (`_shared/libraries/schema-plan/index.js:142-145`), and the injector, verifier and spine test look templates up by the bound name (`inject-schema-facts.ts:109`, `verify-schema-conformance.js:371`, `schema-spine.test.ts:389`). One gap: `schema-recommendation.md:430-431` tells the planner that templates are keyed by the view's template-type name and that routes bind to that name. The planner text must say how a no-geo variant is named and bound, in the same edit.
+
+No defect in the fixtures, range check, HOME and proof items.

@@ -1,0 +1,9 @@
+slug: child-links-from-the-tree
+phase: plan.synthesis
+created: '2026-11-19'
+repo: framework
+blocked-by:
+  - page-plan-carries-identity
+  - page-sources-follow-the-office
+sources:
+  - "Tamdoma/tamdoma-framework#711"

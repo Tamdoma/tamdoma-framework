@@ -1,0 +1,62 @@
+slug: geo-service-pages
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by:
+  - page-plan-carries-identity
+sources:
+  - "Tamdoma/tamdoma-framework#703"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: aka78848f22a7d7b6d9eb6a70591affb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2fh
+  B:
+    session: infra
+    address: t2fq
+prompted:
+  B:
+    turn: 3
+    address: t2fq
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T04:30:25.671Z
+broadcast:
+  kind: issue
+  name: local-service-pages
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/local-service-pages
+  pushed: 0b944b0f8b919e3156e2674ba6f729a9bd53ef6d
+  sources:
+    - "Tamdoma/tamdoma-framework#703"
+frozen:
+  .claude/hooks/tests/fixtures/ia-spine/README.md: 0b51f97b14e2ebd3f964f612fcbad707d38d0420
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/buffalo-first/_batch-assignments.yaml: 462f00a05250b78d17c6ecbffc0b26f076497bf0
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/buffalo-first/manifest.yaml: 5251e9776f039bb111a51129bde17993ba514790
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/buffalo-first/stdout.txt: 4aab76f5fc08b7af4be015968c3b1b79881407ae
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/buffalo/_batch-assignments.yaml: b1535090c702d64cd77fc3361de1ddb4647b4d4f
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/buffalo/manifest.yaml: a136803ab1470d6bd08717bb9f703100cc9f2528
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/buffalo/stdout.txt: d0c5328064645ffbdd69927db459127f0499667d
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/ecommerce/_batch-assignments.yaml: 65684c8e22cdd88ce2f96cabc46d51d5f03c5296
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/ecommerce/manifest.yaml: 26537b65836a0a2c3b6187565347755bc2099345
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/ecommerce/stdout.txt: 954b8a6975848d639a4edea6e56b5488a419451e
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/national/_batch-assignments.yaml: 4d661a46fdf8d18b0d4c55f29ab5706cc3aaa5c8
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/national/manifest.yaml: 47aac240be720cea18e8e8efa7096ec98ea0fc76
+  .claude/hooks/tests/fixtures/ia-spine/plan-units-before/national/stdout.txt: 9c1dccf49309fd3fb1062274e49236a52ecbcb11
+  .claude/hooks/tests/ia-spine.test.ts: d24689fcf35a96e3b58b312645f60af29cee63cc
+  .claude/hooks/tests/page-identity.test.ts: 289f63fb75fa57a5d2de82e49a655bef36a1deed
+frozen_cited: []

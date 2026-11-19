@@ -1,0 +1,20 @@
+# Rebuttal & final-shape check: claim-rule & town-pages, slot C (2026-11-19)
+
+## 1. Rebuttal of `slots/claim-town-merged.md`
+
+- **L20-21 (Mark writer & shape — A, D options):** D's prep-instructions writer makes the LLM re-derive what `carry-wireframe-briefs.ts:99` (2026-11-19) already reads from `page-plan.yaml` (violates Signpost 2a); A's `page_brief.siblings` omits the parent route the writer must point to; D's `inputs.serving_office` duplicates the office field `#710` owns. *Consequence:* Non-deterministic marking (D), missing parent target (A), or two competing office fields (D).
+- **L26 (`blocked-by` on `#721` — B option):** Signpost 6a (`forks/signposts.md:12`, 2026-11-19) forbids `blocked-by` for file overlap (`writer-brief.md` § 4); `#722` consumes no output of `#721`. *Consequence:* Unnecessarily serializes dispatch.
+
+## 2. Final-shape check of A's two `## Taken` shapes
+
+### `forks/town-pages.md`
+
+- **Point 1 breaks merged-hub `city_service` pages (wrongly marks `/bed-bugs` as a town page and drops `parent_route`):** Point 1 marks every `page_role: city_service` entry as `sibling_place` and looks up `parent_route` from *"the `page_role: service` entry with the same `services`"*. *Evidence:* Live Buffalo `page-plan.yaml:237-269` (2026-11-19) has `/bed-bugs` itself as `page_role: city_service` (`pages: [service/bed-bugs, city/buffalo/bed-bugs]`) with **no** `page_role: service` entry for `bed-bugs` (same on any single-office or merged-primary-office site). *Consequence:* The hub `/bed-bugs` is wrongly capped to <=2 sentences/section as a town page, and `/bed-bugs/niagara-falls-ny`, `/bed-bugs/sanborn-ny`, `/bed-bugs/alden-ny` find no `parent_route`. *Fix:* The route whose `pages[]` holds `service/<svc>` is the service parent hub and is never `sibling_place`.
+- **Point 1 requires display labels that `carry-wireframe-briefs.ts` has no input to supply (also hits `forks/claim-rule.md` Point 2):** Point 1 states `place` and `office` are *"display labels, never slugs"* and leaves office display label "Open for the plan". *Evidence:* `carry-wireframe-briefs.ts:86-95` (2026-11-19) takes only `--wireframes`, `--meta-mapping`, `--page-plan`, `--specs` (no `--ia`, no `--business`); `ia-spine/ia/buffalo/run/page-plan.yaml:20,22,250-270` (`ia-plan.ts:96-108`, 2026-11-19) stores `office` strictly as a slug (`buffalo-ny`, `sanborn-ny`) and omits both `office` and `area` on `city_service` rows. *Consequence:* Unimplementable as written or leaks slug `buffalo-ny` into `"from the <office> office"` prose (`claim-rule.md` Point 2, violating `kit/contracts.md:285`). *Fix:* Read `place` from the spec's existing render-ready `inputs.primary_location`, and derive `office` display label from `--business` (`facts/gbp-profiles.yaml` `read_place` city) or omit `office` until `#710` supplies it.
+- **Point 1 assumes `parent_route` is already in `inputs.internal_links`:** *Evidence:* `carry-wireframe-briefs.ts:52-60` (2026-11-19) inserts a link only when `entry.parent?.lock !== undefined` (to the office landing, not the service hub). *Consequence:* If Step 6 omits the service hub from `inputs.internal_links`, § 4 ("point to `parent_route`") contradicts § 7 ("real links only from `inputs.internal_links`"). `carry-wireframe-briefs.ts` must ensure `parent_route` is in `inputs.internal_links`.
+- **Point 1 omits `inputs.sibling_place` from Step 2.6b allowlist:** *Evidence:* `extract-unit-specs.md:250` (2026-11-19) enumerates allowed writer-owned `inputs.*` fields exempt from `CANONICAL_SOURCE_VIOLATION` (contrast `review-assignment.md` Point 2, which adds `inputs.reviews`). *Consequence:* Rewrite runs can flag `inputs.sibling_place` at Step 2.6b.
+
+### `forks/claim-rule.md`
+
+- **Point 2 inherits the `inputs.sibling_place.office` display-label defect above** (slug `buffalo-ny` cannot back render-ready `"from the <office> office"` copy).
+- **No other defect** in Points 1, 3–6 (`extract-unit-specs.md:413`, `writer-brief.md:21-46`, `write-review-copy/subroutines/lanes/website.md:12,20,28-32`, `content-writing-coverage.md:58-65` verified 2026-11-19).

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of the stage 6 replays, stage 8 carry and stage 9 the leaf builds on (no external system)
+    command: bun test ./.claude/hooks/tests/ia-spine.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 2847ab445, bun 1.4.4
+    date: '2026-11-19'
+    result: 137 pass, 0 fail
+    cleanup: none needed, test writes only temp dirs
+    limits: current code only
+    record: issues/chart/place-pages/forks/charting-proofs.md
+  - operation: local key-part observation of the allocator runs, client-voice-spine allocator replay and child-listing field roles (no external system)
+    command: bun test ./.claude/hooks/tests/area-facts-allocation.test.ts ./.claude/hooks/tests/section-field-roles.test.ts ./.claude/hooks/tests/client-voice-spine.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 2847ab445, bun 1.4.4
+    date: '2026-11-19'
+    result: 204 pass, 0 fail
+    cleanup: none needed
+    limits: current allocator; the client-voice-spine replay compares recorded specs
+    record: issues/chart/place-pages/forks/charting-proofs.md

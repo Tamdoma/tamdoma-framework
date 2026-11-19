@@ -1,0 +1,47 @@
+slug: page-sources-follow-the-office
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#710"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akaac42ce509b7d57f51ad9f7a686a44
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2ff
+  B:
+    session: infra
+    address: t2fp
+prompted:
+  B:
+    turn: 2
+    address: t2fp
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T04:15:23.225Z
+broadcast:
+  kind: issue
+  name: page-sources-follow-the-office
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/page-sources-follow-the-office
+  pushed: 6e5e7585493288c9f97d6b5825984a6186b0a403
+  sources:
+    - "Tamdoma/tamdoma-framework#710"
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 7d70fabece9bd7d436f76dd6565e5e703406fb41
+frozen_cited: []

@@ -1,0 +1,10 @@
+slug: area-facts-follow-the-place
+phase: plan.synthesis
+created: '2026-11-19'
+repo: framework
+blocked-by:
+  - page-plan-carries-identity
+  - page-sources-follow-the-office
+  - page-briefs-name-their-area
+sources:
+  - "Tamdoma/tamdoma-framework#719"

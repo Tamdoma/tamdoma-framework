@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of resolve and verify-closures the leaf builds on (no external system)
+    command: bun test ./integrations/tests/lens-closure-proof.test.ts ./integrations/tests/lens-verify-closures.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework b510c9faa, bun 1.4.4
+    date: '2026-11-19'
+    result: 62 pass, 0 fail
+    cleanup: none needed, test writes only temp dirs
+    limits: single-root evidence only; no Lens call
+    record: issues/chart/independent-fixes/forks/charting-proofs.md

@@ -1,0 +1,51 @@
+slug: timed-out-case-keeps-its-root
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#705"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akd5c110d761f07227e7a401dd45247f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2ft
+  B:
+    session: infra
+    address: t2g2
+prompted:
+  B:
+    turn: 3
+    address: t2g2
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T05:22:34.039Z
+broadcast:
+  kind: issue
+  name: timed-out-case-keeps-its-root
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/timed-out-case-keeps-its-root
+  pushed: a229dd879f8e21ebf282581224610b2142b0d80d
+  sources:
+    - "Tamdoma/tamdoma-framework#705"
+frozen:
+  .claude/hooks/tests/temp-project-root.test.ts: 009b568649fbd56fed37e0afad78ccb8f0a09e27
+  .claude/skills/admin-satellite-discard/test/late-case.fixture.ts: b79fd8c98f2973d8f9f6f2e953dafa4cd77d70df
+  .claude/skills/admin-satellite-discard/test/late-case.test.ts: d3ec64c907fac21d5cafaaec060d629284be9095
+  learnings/LESSONS.md: 0bed8fb0fdaa5382c019c30a21677ba994c2a2bc
+  learnings/history/2026-11-19-bun-child-pass-lines-hidden.md: 05f0de92fff47bc37f68c84e103deae3ad598996
+frozen_cited: []

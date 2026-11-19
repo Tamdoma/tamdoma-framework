@@ -1,0 +1,14 @@
+# Proposed final shape: office-coordinates (#716), autopilot round 1, A's pick
+
+Corrections from the merged notes are marked [changed] or [new].
+
+1. [new] Two leaves (B D2, D X3; signpost 6a, split by the decision, blocked-by because leaf 2 consumes leaf 1's field):
+   - L1 `office-coordinates-record`: builder, `parseOffice`, record shape, fixtures. Script only, no recorded stage (schema-spine fixtures hold no `gbp-profiles.yaml`, B D2). Hands off now.
+   - L2 `schema-plan-reads-coordinates`: planner text and build token-source text, one paid re-record of schema-spine producer-local (and worker if its inputs change) under a leaf grant. Blocked by L1. Waits for operator grant approval.
+2. Field: required `coordinates: {latitude: number, longitude: number} | null` on every office in `facts/gbp-profiles.yaml` (B, D; `geo` is the schema.org property the plan writes, B D6). The pair is one value; a half pair cannot be written.
+3. SAB: always null, set in the same expression that derives `office_type`; `parseOffice` refuses non-null on a SAB (the file passes through a model Write and hand edits, B D3).
+4. [changed] Storefront listing without coordinates: null; the plan omits `geo` (A, B, C). `office_type` already tells SAB-null from storefront-null, so the record keeps both states apart (answers D X1). D's halt is rejected: rerunning the build from the same listing yields the same null, so the halt leaves a step only the operator can take, against the lock.
+5. `parseOffice` requires the key: an old-shape file fails loud naming the record rebuild. [new] L1 updates the 8 committed `gbp-profiles.yaml` fixtures C found. [new] The facts-rendering route in admin-add-business-records (no builder run) writes the key from supplied facts, null when none were supplied (D X4); the record shape in SKILL.md gains the key, so that render step writes it; no recording carries SKILL.md. No range check (B D5): two finite numbers is the type, and no code path writes an out-of-range value.
+6. [new] L2 binding (B D1, C, D X2): the planner stamps `[LAT]`/`[LONG]` per office route into plan `routes[].tokens` as strings (`inject-schema-facts.ts` accepts string records only, C), from that route's office; it omits `geo` where the office's `coordinates` is null. Build prep adds no coordinates row; `schema-graph-rendering.md` token-source line says the plan stamps them. L2 adds `facts/gbp-profiles.yaml` to the schema-spine family `business/` before the re-record (C).
+7. Rejected: `geo` only on PLB (old file indistinguishable from SAB); `info.md` or page-plan home; halt on missing storefront coordinates; range check.
+8. Proof: L1 script tests on the three committed Buffalo responses (storefronts carry values, SAB null), parser refuses missing key and non-null SAB. L2 the one re-record, never hand-patched; script test that injected `geo` matches each office route and is absent on SAB routes.

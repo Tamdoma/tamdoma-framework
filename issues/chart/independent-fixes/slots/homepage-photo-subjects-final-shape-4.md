@@ -1,0 +1,7 @@
+# Proposed final shape, check 4: homepage-photo-subjects (#715)
+
+Base: -final-shape.md, -final-shape-2.md, -final-shape-3.md. One correction from check 3, marked [c4]; it replaces check 3's routing fact (`photo-carry.json`), which resets on a plain rerun (B X1, X2), counts copy-only edits as changed (C, D D2), and has no cycle marker for peers (D D1). Every other item stands.
+
+- [c4] Routing fact: "approved home photos" means the site's home entries in `06-images/photos.json` (asset identity) equal the same entries in that site's current deployed snapshot tree (`deployed-snapshot.ts` layout: `revisions/<revision>/tree/` holds the site artifact root, `current.json` names the revision). A site with no deployed snapshot has no approved home photos. One right answer, the same for affected sites and peers, unchanged by reruns or copy edits; the leaf confirms `06-images/photos.json` is inside the snapshot tree before naming it (B X3).
+- [c4] Verify sends a converged group to the photo repair halt when the group holds a site without approved home photos; the halt names those sites as the ones to change and the rest as context. A converged group whose sites all have approved home photos prints one line per group and does not halt.
+- [c4] Proof adds: a never-deployed converged network halts again on a second run with no photo changed (B X4); a homepage copy edit on a deployed converged group does not halt; a partial repair leaving never-deployed sites in the group still halts.

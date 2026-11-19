@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of the temp-root helper tests and the discard suite the leaf builds on (no external system)
+    command: bun test --isolate ./.claude/hooks/tests/temp-project-root.test.ts; bun run test:satellite-update-discard
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework b510c9faa, bun 1.4.4
+    date: '2026-11-19'
+    result: 2 pass, 0 fail; 52 pass, 0 fail
+    cleanup: none needed, test writes only temp dirs
+    limits: current code only; not the per-case baseline
+    record: issues/chart/independent-fixes/forks/charting-proofs.md
+  - operation: local key-part observation of the full verify suite at base (criterion 4 baseline; no external system)
+    command: bun run framework:verify (akrogon verify run 9c22d192 in a clean worktree)
+    identity: akrogon merge verify on this host, no credential
+    target: framework clean verify worktree
+    version: framework b510c9faa, bun 1.4.4
+    date: '2026-11-19'
+    result: exit 0, 710s
+    cleanup: verify worktree removed by akrogon
+    limits: base only; a run in the main checkout is not a baseline (host state, see the record)
+    record: issues/chart/independent-fixes/forks/charting-proofs.md

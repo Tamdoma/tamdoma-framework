@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator (Ivan Juras)
+      date: '2026-11-19'
+      answer: 'N1 grants paid launches: "You have my full permissions to do whatever is needed." N9 (paid DataForSEO search volume for the region task): pending'
+    principal: leaf seat recording the ia-spine stage 2 Buffalo region answer on this host
+    account: DataForSEO account in the framework repo .env, only under N9
+    credential:
+      name: DATAFORSEO credentials (names only)
+      holder: repo
+    targets: [DataForSEO keywords_data google_ads search_volume]
+    fixtures: []
+    operations: [integrations/_runner.ts dataforseo search-volume --max-cost 0.1 on the one region task cut-ideas.ts builds for Buffalo]
+    effects: one paid search-volume task (about $0.09) billed to the framework DataForSEO account; writes one answer file under phrases/buffalo/answers/ in the leaf worktree
+    bounds: at most 1 invocation, counted whenever it reaches DataForSEO, whatever its outcome; only after N9 is approved
+    stop_line: no DataForSEO call without N9, no hand-made or copied answer, no call against a consumer repo
+retained: []
+proofs:
+  - operation: local key-part observation of the ia-spine stage replays and checkers the leaf builds on (no external system)
+    command: bun test ./.claude/hooks/tests/ia-spine.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 1b553644e, bun 1.4.4
+    date: '2026-11-19'
+    result: 131 pass, 0 fail
+    cleanup: none needed, test writes only temp dirs
+    limits: recorded cases and existing checkers only; not the behavior this leaf builds
+    record: issues/chart/local-page-plan/forks/recordings-and-split.md

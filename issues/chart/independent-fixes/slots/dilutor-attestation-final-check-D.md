@@ -1,0 +1,6 @@
+# Final check D: dilutor-attestation (#706)
+
+Basis: live code read 2026-11-19.
+
+- D1 The shape never states what a second attestation for the same URL does, and item 3 makes re-attestation the normal path (a deployed network is asked again after the TTL window). The withdrawal precedent dedupes by `url` on write (`lib/update-cycle.ts`, withdrawal append). Without a stated rule (replace the row on write, or reader takes the newest `attested_at`), an appended fresh row can sit behind an expired first row and re-attestation changes nothing. The proof list has no re-attestation case.
+- D2 No read-side validation of rows is stated. Item 3 compares `attested_at` against a window; a hand-edited or malformed `attested_at` makes that comparison meaningless (an unparseable date must count as no attestation or fail loud, not as a pass), and the ledger is exactly the file INTAKE #706 records being hand-edited. Item 1 validates the `note` on write only. The check-side parse of `dilutor_attestations` (row shape, parseable timestamp, non-blank note) needs to be part of the shape, the same boundary treatment `checkDilutorLiveness` already gets for `dilutors.json` through `loadDilutors` (`audit-core.ts`, `dilutorsManifest`).

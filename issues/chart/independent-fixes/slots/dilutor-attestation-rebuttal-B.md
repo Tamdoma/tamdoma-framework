@@ -1,0 +1,12 @@
+# Rebuttal B: dilutor-attestation (#706)
+
+Checked 2026-11-19 at HEAD 682e96b9e.
+
+- D1 (Q2 O2, A: valid while the probe still answers the attested outcome). This is no expiry under another name. A's own fact in the merged notes says a made-up path on the same host answers the same challenge. So the probe answer never changes when the page dies, and the attestation never voids.
+- D2 (Q2 O4, mine). I withdraw the fixed 30-day constant. The merged note is right that it has no named source.
+- D3 (Q2 O3, C: `strategy.audit_evidence_ttl_days`). I now back this. It is an existing configured value with schema default 30 (`.claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json:222-226`) and it already bounds how long audit evidence stays valid for approval (`admin-satellite-approve/scripts/resolve-gate.ts:181-183`). An attestation is audit evidence, so the same bound applies with no new number. Cost to state in the leaf: a deployed network asks the operator again after that window.
+- D4 (Q2 O1, D: no expiry). Contested for the risk the merged notes already list: a page that dies behind the challenge stays linked for the life of the network.
+- D5 (Q3, outcome name). I withdraw `attested` as a new outcome and back D's marker. `render-sites.ts:807-813` picks the halt code from `row.outcome`, so a new union member changes every reader of `DilutorOutcome`. A marker beside the observed outcome changes only the pass rule in `checkDilutorLiveness`.
+- D6 (Q1, D: attest does not probe). Contested. Without the probe, a `dead` or `live` URL can be recorded as attested. The check ignores it for `dead`, but the ledger then holds a record that means nothing. The probe is the same function the check runs and costs one request.
+- D7 (Q4, C: swap refuses an attested URL unless cleared). Contested. It adds an operator step and a new refusal (signpost 3a). Removing the attestation in the swap's own ledger write keeps one record per URL with no extra step.
+- D8 (Q1, missing fact). None of the three "proof a human saw it" positions proves a human acted, because the operator's agent runs scripts and types the words. The framework's one existing record that ties a decision to the operator is the checkpoint gate: `purchase_approval` carries `gate_handoff_id` (`satellite-ledger.ts:43-52`). I do not recommend a gate here (the halt is mid-phase and the cost is high). The leaf should state that the attestation records a claim and what stays unproven.

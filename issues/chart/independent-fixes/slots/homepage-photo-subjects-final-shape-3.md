@@ -1,0 +1,6 @@
+# Proposed final shape, check 3: homepage-photo-subjects (#715)
+
+Base: homepage-photo-subjects-final-shape.md plus -final-shape-2.md. One correction from check 2, marked [c3]; it replaces check 2's "Item 2 affected sites" line. Every other item stands.
+
+- [c3] Item 2 routing (B X1, X2; D D1): the unit judges every site. Verify sends a converged group to the photo repair halt only when the group holds a site whose home photos are new or changed this cycle, read from that site's `08-review/photo-carry.json` (the carry fact prep already records; one right answer, so the script decides). The halt names those sites as the ones to change and the other group members as context. A converged group with no such site does not halt: verify prints one line per group naming its sites and shared subject, so the operator sees convergence that earlier approved photos already carry (including the remainder after a repair, D D1) and can include those sites in a later cycle. No new gate, no new record beyond the findings block.
+- [c3] Proof adds: an unrelated cycle on a converged group whose photos all carry does not halt and prints the group line; a group with one changed-photo site halts naming that site.

@@ -1,0 +1,47 @@
+slug: multi-office-home
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#704"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ake69df79f49868d912f49e86089524a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2dw
+  B:
+    session: infra
+    address: t2f1
+prompted:
+  B:
+    turn: 2
+    address: t2f1
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T02:47:23.455Z
+broadcast:
+  kind: issue
+  name: multi-office-home
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/multi-office-home
+  pushed: 122ebe5e5ded66ebcc2b62a567ff0c3cbccd49ea
+  sources:
+    - "Tamdoma/tamdoma-framework#704"
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 96c9972e063cc9f31db84592c67d8448bce3a77d
+frozen_cited: []

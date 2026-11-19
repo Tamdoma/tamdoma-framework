@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: pending (operator)
+      date: pending
+      answer: pending; N1 in forks/signposts.md supplies paid model launches in words, and this host's permission classifier must allow the launch
+    principal: lifecycle seat running the leaf on this host (claude CLI)
+    account: the operator's Claude account on this host
+    credential:
+      name: claude CLI login on this host
+      holder: host
+    targets: [Claude model sessions started by capture-wireframes.ts and capture-seo-planning.ts; parents and children at their recorded pins]
+    fixtures: []
+    operations: [bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case buffalo|national|ecommerce --evidence-root <scratch dir> wrapped in akrogon run-check --name wf-rec-<case>, bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --case buffalo|national|ecommerce wrapped in akrogon run-check --name seo-rec-<case>]
+    effects: billing only, about 19.1 USD at the last recordings (stage 6 buffalo 6.51, national 2.49, ecommerce 2.31; stage 7 buffalo 3.03, national 2.05, ecommerce 2.68); DataForSEO credentials are dummies, so no DataForSEO spend; writes only the scratch root and the fixture folders
+    bounds: at most 2 capture-wireframes.ts invocations per case and at most 2 capture-seo-planning.ts invocations per case, 12 in all, counting every invocation that reaches a paid session, whatever its outcome; at most 45 USD in all
+    stop_line: no live DataForSEO call, no consumer repo write, no recording hand-patched; a case whose bound is spent stops the leaf, which reports the failed case and its kept workspace
+retained: []
+proofs:
+  - operation: local key-part observation of the stage 6, 8 and 9 replays the re-record feeds (no external system)
+    command: bun test ./.claude/hooks/tests/ia-spine.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework a8cf0aa87, bun 1.4.4
+    date: '2026-11-19'
+    result: 131 pass, 0 fail
+    cleanup: none needed, test writes only temp dirs
+    limits: replays only; does not prove the recorder runs on this host, which needs a paid launch
+    record: issues/chart/wireframe-brief-control/forks/charting-proofs.md

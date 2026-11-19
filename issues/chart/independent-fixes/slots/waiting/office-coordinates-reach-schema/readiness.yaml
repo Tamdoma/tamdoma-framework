@@ -1,0 +1,41 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: pending operator approval
+      date: pending
+      answer: 'pending: N1 words alone do not approve this grant; the operator approves operations and bounds below'
+    principal: leaf seat running the capture drivers on this host
+    account: operator's local Claude Code login
+    credential:
+      name: local claude login
+      holder: repo
+    targets: [ia-spine seo-planning/buffalo recording, schema-spine producer-local and worker recordings]
+    fixtures: []
+    operations: [capture-seo-planning.ts --case buffalo, schema-spine capture.ts --stage producer-local, schema-spine capture.ts --stage worker only if its inputs change]
+    effects: paid model sessions billed to the operator's login; writes only fixture recordings in the leaf worktree; no live, public, DNS or retention effect
+    bounds: at most 3 recorder invocations, one per operation, each counting whenever it reaches a paid session, whatever its outcome; at most 2 more per operation after a failed run
+    stop_line: no capture against a consumer repo, no hand-patched recording, no DataForSEO or other paid API call
+    expires: when the leaf merges or closes
+retained: []
+proofs:
+  - operation: local key-part observation of the records, facts check, schema spine and ia-spine replays the leaf builds on (no external system)
+    command: bun test ./.claude/hooks/tests/ia-spine.test.ts ./.claude/hooks/tests/business-facts-check.test.ts ./.claude/hooks/tests/business-record-lane.test.ts ./.claude/hooks/tests/trust-facts.test.ts ./.claude/hooks/tests/schema-spine.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework b510c9faa, bun 1.4.4
+    date: '2026-11-19'
+    result: 248 pass, 0 fail
+    cleanup: none needed, test writes only temp dirs
+    limits: current records and recordings; not the coordinates record
+    record: issues/chart/independent-fixes/forks/charting-proofs.md
+  - operation: local observation of the two capture drivers' argument parse (no session launched)
+    command: bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --help; bun .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts --stage
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework b510c9faa, bun 1.4.4
+    date: '2026-11-19'
+    result: usage lists --case buffalo (exit 0) and --stage producer-local|worker (exit 1 before the consumer build)
+    cleanup: none needed, test writes only temp dirs
+    limits: argument parse only; the paid launch is the leaf's own done-criterion run
+    record: issues/chart/independent-fixes/forks/charting-proofs.md

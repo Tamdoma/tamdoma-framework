@@ -1,0 +1,50 @@
+slug: homepage-photo-subjects-vary
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#715"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb77dac7bfdebb8d766faa36c3aeb63
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2fy
+  B:
+    session: infra
+    address: t2g4
+prompted:
+  B:
+    turn: 2
+    address: t2g4
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T05:17:47.781Z
+broadcast:
+  kind: issue
+  name: homepage-photo-subjects-vary
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/homepage-photo-subjects-vary
+  pushed: 0aa56927d9391b4a3b5922fbd7340136159ee230
+  sources:
+    - "Tamdoma/tamdoma-framework#715"
+frozen:
+  .claude/hooks/tests/unit-outcomes.test.ts: a1286ffbca2209ee2f90909bd5c45929cb78df83
+  .claude/skills/_shared/libraries/satellite-review-records.test.ts: eeff209d1fbd923207307375180ceb4cdb4056d5
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 3f1b43e4677a36192ee4f7d29419c1f507f42aa8
+  .claude/workspaces/seo/satellite-network/test/homepage-chain-review.test.ts: 8ea709c280ff256c4f310be1eb9e1d171757ec5c
+frozen_cited: []

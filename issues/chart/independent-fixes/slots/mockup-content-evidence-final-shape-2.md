@@ -1,0 +1,9 @@
+# Proposed final shape, check 2: mockup-content-evidence (#708)
+
+Base: mockup-content-evidence-final-shape.md. Corrections from the first final check, marked [c2]; every other item stands.
+
+- [c2] Item 1 scope line: L1 changes no refine or apply-change instruction and needs no re-record; it does change connector and blueprint instructions (four blueprints, the Lens handoff schema, connector `resolve.md` and `verify-closures.md`), which no recording carries (D D3). The four blueprints by path: `.claude/workspaces/website/blueprints/local-business-website.md`, `national-brand-website.md`, `ecommerce-website.md`, `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` (B X4).
+- [c2] Item 2 refusal, replaced (B X1, C, D D2): an `applied_content` entry that pairs a rendered path (`.html`/`.htm`) with a non-rendered path is the mockup shape; such an entry with no `--content-dir` halts and the remedy names `--content-dir`. Built-site entries carry no rendered path and keep the single-root route unchanged. This also catches the ad-hoc connector route with no blueprint (D D2).
+- [c2] Item 2 loader (D D1): observed content is keyed by root and path, through `loadObservedContent` and `verifyEditEvidence`, so the per-root present rule (item 3) can be computed and the same relative path under two roots cannot collide. `verify-closures` passes root-qualified entries.
+- [c2] Item 4 third known limit (B X3): matching is substring on raw or entity-decoded text, so a `present` literal holding inline markup from `final.html` cannot match the markdown writer file; L1 states it; L2's wording fix tells refine to pick literals with no markup.
+- [c2] Item 8 proof: existing single-root mockup cases in `integrations/tests/lens-closure-proof.test.ts` move to the sibling layout with `--content-dir` (C); a mockup content entry without `--content-dir` halts naming it; the built-site content case stays as a named regression case (B X2).

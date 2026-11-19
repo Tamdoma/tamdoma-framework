@@ -1,0 +1,46 @@
+slug: mockup-content-closes
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak8415175b1f3aeed7aa70f689307a2f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2fw
+  B:
+    session: infra
+    address: t2g1
+prompted:
+  B:
+    turn: 3
+    address: t2g1
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T05:11:08.994Z
+broadcast:
+  kind: issue
+  name: mockup-content-evidence
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/mockup-content-evidence
+  pushed: c1f882a020de6b205204e0aff3e59cdc8d601a9e
+  sources: []
+frozen:
+  integrations/tests/lens-closure-proof.test.ts: 731a2023e2bdad0a3b9014b810a09e7258cc9e72
+  integrations/tests/lens-verify-closures.test.ts: b30fd1b54d4ff86d1dd0fd7f43ba8b542e148865
+frozen_cited: []

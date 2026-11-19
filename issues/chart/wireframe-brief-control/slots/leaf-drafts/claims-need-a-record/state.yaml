@@ -1,0 +1,11 @@
+slug: claims-need-a-record
+phase: plan.synthesis
+created: '2026-11-19'
+repo: framework
+blocked-by:
+  - page-briefs-take-the-stem-brief
+  - page-sources-follow-the-office
+  - page-briefs-name-their-area
+  - child-links-from-the-tree
+sources:
+  - "Tamdoma/tamdoma-framework#712"

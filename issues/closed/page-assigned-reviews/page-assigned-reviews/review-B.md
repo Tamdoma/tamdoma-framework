@@ -1,0 +1,62 @@
+# Review B · page-assigned-reviews
+
+Initial `check.review`, 2026-11-19. Base `1b553644eced5c73d531de504bdae29977604141`. Reviewed head `14d800fe17fa9b007af0734ca23ad4ffb629e353`. Verdict `fix`.
+
+## Fixes
+
+- **F1. Writing verification halts on existing Buffalo specs.** Buffalo's current writing manifest includes `location-pages/depew.md`, whose `unit-specs/depew.yaml` already has `inputs.reviews` with reviewer, stars and quote, plus age and topic. Those rows lack `source`. The old checker ignored this field. The new checker reads every manifest spec and requires a string `source` before it scans any page (`.claude/skills/test-verify/scripts/check-writing-pages.ts:110,326–342`). Under Rewrite Mode, rewriting a different page leaves Depew's spec unchanged (`.claude/skills/write-content/subroutines/prep/extract-unit-specs.md:115–120`). The new checker then halts the whole gate. I ran the real checker on Depew's existing page and spec with a temporary one-unit gate handoff. It exited 2 with `inputs.reviews: row 0 must have string reviewer, quote, source and numeric stars`. Evidence: `check b-existing-buffalo-spec: 0 implementation/check-b-existing-buffalo-spec-1795054272792-2760647.log` (the probe passed by observing checker exit 2). This hits the existing-spec compatibility requirement in the design and the checker behavior in C5. Keep the source field in newly carried specs for C1 and cover a retained legacy spec at the checker CLI using a synthetic reproduction. Relabelling the record alone leaves the retained spec unchanged.
+- **F2. A reserve row with no service passes label validation.** The record contract reserves `Pool <service>` labels and stops on unrecognised labels (C1, C3, design correction 1 and plan D2). If the record author removes a service name while editing a reserve row, a valid review body under `- Pool : …` is silently discarded because the parser only checks the prefix (`.claude/skills/write-content/scripts/carry-page-reviews.ts:42–54`). The CLI exited 0 and wrote `inputs.reviews: []` for this synthetic row. C1 requires exit 1 with the bad label and record path and no spec write. Evidence: `check b-empty-pool-label: 0 implementation/check-b-empty-pool-label-1795054337471-2768594.log` (the probe observed the incorrect exit 0 and write). Cover the empty service under the existing unrecognised-label CLI test boundary.
+
+## Verification
+
+- C1/C2. Read back `implementation/check-land-u1-1795053945538-2694882.log` (7 passed) and `implementation/check-c2-break-real-1795053970670-2701514.log` (one-character edit made 2 tests fail). The test covers carrying assigned rows only, missing records, empty assignments, the recorded stops and Rewrite Mode. The F2 case was missing.
+- C3. Read the changed prep, record authoring, discovery and spec contracts. Step 5d follows 5c and tells prep to halt on exit 1 with the script's error. Step 2.6b and the spec contract include the field. Both discovery lists direct record reading through the script. The parser and the published label contract diverge in F2. The review diff contains no `AREA.md` changes.
+- C4. Read the location worker render in `implementation/check-c4-render-1795053979024-2703002.log`, including writer-brief § 2 at line 740 and the location subroutine at line 796. It carries the verbatim rule, the Open case and the prohibition on treating VOC as this client's review. The render covers the instruction. A later real writing run supplies evidence of writer behavior.
+- C5. Read back `implementation/check-land-u2-1795053957424-2695258.log` (231 passed, including the checker cases and the client-voice spine). The planning break logs for no removal, surface allowlisting and stripping quotes with the key absent each went red on the corresponding case. The old-shape case in F1 is missing.
+- C6/C7. Website lane Step 6 protects the carried quotes and reviewers byte-for-byte. The added fixtures use synthetic reviews and reviewer names. The F1 probe read existing consumer files in place and copied no reviews into a tracked fixture.
+- The landing proof commands use the planned isolated Bun tests. C5 adds the separately planned client-voice spine file under the same `--isolate` invocation, and the kept result includes both files. The C4 log shows pages 1–10. No tests, runner configuration or proof inputs relevant to C1/C5 changed after their respective green runs. The configured cheap check exited 0 on the reviewed head (`implementation/check-cheap-1795054004965-2704064.log`, matching `issues/timings.jsonl` and the implementation report). `git diff --check` passed. No paid or live operations or grant counts.
+
+## Test-Change trailers
+
+- `ba73ef263` — `Test-Change: .claude/hooks/tests/check-writing-pages.test.ts added the "carried page reviews" describe block (three CLI cases); no existing expectation changed`. The path matches `src/test-files.ts`; the diff appends the three C5 cases with no edits to existing assertions or fixtures. The new carriage test file is an addition.
+
+## check.repair · 2026-11-19
+
+Repaired all three fixes from the initial reviews. Repair head `8b57b2a5c`.
+
+| Finding | Repair | Regression evidence |
+|---|---|---|
+| Review A F1 | Step 5d resolves both CLI paths through `resolveRepoPathField`, as Step 5b does. Test `ac5acebd6`, fix `8c368018d`. | `check repair-a-f1-red: 1 implementation/check-repair-a-f1-red-1795054456710-2788789.log` shows the repo-rooted directory failing to open. `check repair-a-f1-green: 0 implementation/check-repair-a-f1-green-1795054474755-2793920.log` shows the assigned reviews landed. |
+| Review B F1 | The checker accepts the older Buffalo row shape with age and topic and keeps scanning those rows' text as before. Current carried rows keep the required source and the exemption. Test `877ad767a`, fix `4059918ee`. | `check repair-b-f1-red: 1 implementation/check-repair-b-f1-red-1795054499001-2799109.log` shows checker exit 2 on the synthetic legacy spec. `check repair-b-f1-green: 0 implementation/check-repair-b-f1-green-1795054525854-2810147.log` shows the expected proper-noun findings. The real Depew spec and existing page ran through the same one-unit handoff without findings, `check repair-buffalo-spec: 0 implementation/check-repair-buffalo-spec-1795054594890-2872047.log`. |
+| Review B F2 | A pool label requires at least one non-whitespace character after its prefix. Test `8cae40e54`, fix `8b57b2a5c`. | `check repair-b-f2-red: 1 implementation/check-repair-b-f2-red-1795054540947-2813344.log` shows the parser accepting the blank label and writing specs. `check repair-b-f2-green: 0 implementation/check-repair-b-f2-green-1795054556986-2826728.log` confirms exit 1 with the label and record path and unchanged specs. |
+
+On the repaired head:
+
+- C1/C2. `check c1-c2-carriage: 0 implementation/check-c1-c2-carriage-1795054595062-2872046.log`, 9 passed. A temporary one-character quote edit made three tests fail before it was reverted, `check repair-c2-break: 1 implementation/check-repair-c2-break-1795054571632-2837280.log`.
+- C5. `check c5-checker: 0 implementation/check-c5-checker-1795054645822-2931212.log`, 44 passed. Temporarily withholding the carried strings made two cases fail before the change was reverted, `check repair-c5-break: 1 implementation/check-repair-c5-break-1795054631069-2916535.log`. `check repair-client-voice-spine: 0 implementation/check-repair-client-voice-spine-1795054610997-2872045.log`, 188 passed.
+- C3, C4 and C6 keep their earlier documentation and render evidence. C7 still holds for all reproduction fixtures.
+- `git diff --check` passed. No paid or live operations or grant counts.
+- `akrogon verify` was green on `8b57b2a5c5553333c45b5457cfcdf3e11188a281`. The configured cheap check exited 0 in `implementation/check-cheap-1795054687322-2931600.log`.
+
+## merge · 2026-11-19
+
+- Solo attempt `56a53fcc-ed43-4b84-8bd6-98f3ca0c3a22`. Rebased the repaired head `8b57b2a5c5553333c45b5457cfcdf3e11188a281` from base `1b553644eced5c73d531de504bdae29977604141` onto `origin/main` at `a8cf0aa879f53ae39a8791b62cfa6dd5e9843953`. Resolved head `61dd122e3cabe36185fa17ba4d976ba6e5859b1d`.
+- Resolved the Step 2.6b allowlist by keeping both `offices[]` from main and `reviews[]` from the leaf. The range diff shows this as the only changed patch. `check merge-rebase-range: 0 implementation/check-merge-rebase-range-1795056098527-3635606.log`.
+- The retired-lessons helper returned `none`. `check merge-retired-lessons: 0 implementation/check-merge-retired-lessons-1795056098493-3635607.log`. `git diff --check origin/main...HEAD` passed.
+
+### Merge verification findings
+
+- `akrogon verify --attempt 56a53fcc-ed43-4b84-8bd6-98f3ca0c3a22` exited 1 on head `61dd122e3cabe36185fa17ba4d976ba6e5859b1d` rebased onto `a8cf0aa879f53ae39a8791b62cfa6dd5e9843953`. The `verify` entry logged `bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:cheap -- bun run framework:verify:core`. Kept result `verify verify: 1 implementation/check-verify-1795056850025-3648641.log`.
+- Leaf defect in `hooks:selftest`, test `explicit child project-root rebinds preserve or deliberately bind sandbox state`. The test reported `child sandbox propagation drift` at `.claude/hooks/tests/check-writing-pages.test.ts:455`. The carried-review CLI fixture in this leaf rebinds `CLAUDE_PROJECT_DIR` without explicitly binding its `.spec` root on the child invocation. Keep the fixture isolated by binding `TAMDOMA_TEST_SPEC_ROOT` to its temporary `.spec` directory. Existing review assertions stay valid. The narrow reproduction for slot A is `bun test --isolate ./.claude/hooks/tests/hooks-selftest-hermeticity.test.ts`. Also rerun `bun test --isolate ./.claude/hooks/tests/check-writing-pages.test.ts` after correcting its setup.
+- The `consent-ad-signals > legacy-fail: fail` case also failed. Its browser subprocess reported `browser_already_running`. The failing consent test and browser path sit outside the leaf diff. The narrow command is `bun test --isolate ./.claude/skills/dev-build-astro/test/consent-ad-signals.test.ts`.
+- The configured verification command has a direct cause in the leaf diff. This goes to `check.fix` under the solo merge rule. The consent failure remains in the log for the next verification run.
+
+## check.review after check.fix · 2026-11-19
+
+Verdict `ready`. Base `a8cf0aa879f53ae39a8791b62cfa6dd5e9843953`. Rejected head `61dd122e3cabe36185fa17ba4d976ba6e5859b1d`. Reviewed head `4a1397f4256c3d6ffd8d925278ef87fcae7e5809`.
+
+- The range diff shows one added commit, `4a1397f42`. It explicitly binds the carried-review checker fixture's temporary `.spec` root in the child environment. The shared path resolver uses that root for the handoff and fixture inputs. The test still spawns the real CLI and all assertions retain their expectations. `check review-fix-range: 0 implementation/check-review-fix-range-1795057071474-174164.log`.
+- The report records rejected merge attempt `56a53fcc-ed43-4b84-8bd6-98f3ca0c3a22`, its base and head, `akrogon verify --attempt 56a53fcc-ed43-4b84-8bd6-98f3ca0c3a22`, and the sandbox failure in `implementation/check-verify-1795056850025-3648641.log`. The same `bun test --isolate ./.claude/hooks/tests/hooks-selftest-hermeticity.test.ts` command reproduced the failure on the rejected head (5 passed, 1 failed, `implementation/check-fix-repro-red-1795056901919-4141545.log`) and passed on the repaired head (6 passed, `implementation/check-fix-repro-rerun-1795056932964-4181596.log`).
+- I reran the sandbox and checker suites together on the committed repair. All 50 tests passed. `check review-fix-checker: 0 implementation/check-review-fix-checker-1795057078743-182387.log`. The carriage suite passed all 9 cases in `implementation/check-fix-c1-c2-carriage-1795056932459-4180027.log`.
+- The separate consent test passed all 16 cases on its focused rerun (`implementation/check-fix-consent-1795056975714-4182312.log`). The configured leaf check was green on the repaired head (`implementation/check-cheap-1795057018904-52028.log`). The full merge suite remains part of the merge turn.
+- `4a1397f42` supplies the exact existing test path `.claude/hooks/tests/check-writing-pages.test.ts` in a `Test-Change:` trailer, citing the observed merge failure. The earlier test trailers and the three prior fixes remain intact. No documentation changed in the repair. `git diff --check` passed. No paid or live operations or grant counts.

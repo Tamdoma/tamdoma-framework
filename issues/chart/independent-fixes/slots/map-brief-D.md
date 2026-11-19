@@ -1,0 +1,38 @@
+# Opening map brief, chart independent-fixes, slot D
+
+You are consultant slot D for the chart-issues door (A, hc address t1xr). Read-only: change no file except your return file. Work blind: do not read other slots' map files, and do not read other charts' slots/ folders.
+
+## Task
+
+Map the territory for this chart independently, as a systems thinker: shared root causes, where each wrong value or wrong state is created, which stage should own each fact, and what each option could break or invite later over the work's lifetime, not only now. Prefer fixes that remove the problem class at its source over guards stacked downstream. The operator asked for systemic fixes, not per-report patches.
+
+Chart: /home/ivan/Work/infra/tamdoma/framework/issues/chart/independent-fixes/
+- Intake: INTAKE.md (reports #705, #706, #708, #715, #716 verbatim, then operator words). Five unrelated reports, one leaf each unless a decision splits one.
+- Locks (taken, never re-asked; you may report a finding against one only as a fact with evidence and a concrete consequence if built as written, at a reviewer's Fix bar; a simpler design or a preference is not a finding): forks/seed-decision-705.md ("A timed-out case does not change the environment of the case that runs after it, so the next case passes or fails on its own behaviour."), forks/seed-decision-716.md ("Coordinates are filled automatically, with no operator step.").
+- Session signposts (A's picks, binding for this chart): forks/signposts.md "## Taken" and "## Needs". Fix at the point where the wrong value is created; one record per fact; missing data stays missing (no fill from a sibling); no new script gate beyond those a seed decision names; a set-level quality call (#715 photo subject across sites) is a model's recorded choice, never a count, similarity score or text match; proof on recordings and synthetic fixtures; no live mutating outside call (no Lens mutation, no Cloudflare challenge bypass, no paid DataForSEO call); paid model runs only inside a leaf grant; no edit in any consumer repo; a producer adds its new field and a consumer missing it fails loud, with no old-shape fallback.
+
+Live surfaces (destination source, current HEAD, repo /home/ivan/Work/infra/tamdoma/framework; ignore copies under .temp/):
+- #705: .claude/hooks/tests/harness/temp-project-root.ts (createTempProjectRoot, cleanup; about 120 importers), .claude/skills/admin-satellite-discard/test/fixture.ts and reject-branch.test.ts, .claude/workspaces/seo/satellite-network/lib/network-paths.ts (networkControlRoot, rootSpecDir), lib/deployed-snapshot.ts (publishSnapshot). Also how bun test handles a timed-out case (bun docs or bun source in node_modules if present).
+- #706: .claude/skills/dev-render-satellite/scripts/render-sites.ts (dilutor liveness pre-pass), .claude/skills/test-audit-satellite-network/scripts/audit-core.ts (fetchDilutorOnce, dilutorOutcome, probeDilutorUrl), subroutines/validation/check-dilutor-liveness.md, .claude/skills/write-satellite-content/scripts/predeploy-dilutor-swap.ts, .claude/workspaces/seo/satellite-network/runbook.md. Where a dilutor's verified_at lives (04-content/dilutors.json) and the ledger. A free read-only GET of the two #706 URLs is allowed; never try to bypass the challenge.
+- #708: integrations/lens/closure-proof.ts (assertContentPathCoverage, assertEvidencePathShape), integrations/lens/commands/closure-proof-input.ts (assertContained, loadObservedContent), dev-lens-connector resolve, design-create-mockup refine (whole-skill-mockup-refine) and its edit_evidence / manifest replacement record, the built-site review path that already passes E4.
+- #715: .claude/skills/dev-render-satellite/subroutines/phases/photo-gate.md (photo relevance rule 1.0.0), .claude/skills/test-rendered-satellite-batch/SKILL.md, .claude/skills/test-audit-satellite-network/subroutines/phases/rendered-review-prep.md and rendered-review-verify.md, .claude/skills/_shared/libraries/variety-findings.schema.json, the network-variety unit subroutine, fixtures under .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/review/.
+- #716: .claude/skills/admin-add-business-records/scripts/build-gbp-profiles.ts (Listing), admin-add-business-records/SKILL.md (facts/gbp-profiles.yaml shape), check-business-facts.ts office checks, .claude/skills/test-audit-technical-seo/subroutines/planning/schema-recommendation.md (LocalBusiness geo tokens), the schema verifier SCHEMA_RESIDUAL_TOKEN, the SAB (service-area) office case whose coordinates are Google's hidden-area placeholder.
+- Tests: .claude/hooks/tests/ and each skill's test/ folder. Checks: package.json scripts (framework:verify, hooks:typecheck).
+- Consumer evidence (read only, change nothing): /home/ivan/Work/personal/Net Reach Consulting/Buffalo Exterminators/.spec/shared/dataforseo/business-info/ and facts/gbp-profiles.yaml for #716. You may ask the Buffalo session agent a question with: HC_SESSION=netreachconsulting hc send t1 "<question>. Reply with: HC_SESSION=infra hc send <your own hc address> ..." only if a fork cannot be mapped without it.
+
+Map, in this order:
+1. Material forks still open (what the locks leave undecided), each as a question with 2-3 options, your pick, its reason and cost. Known open areas: #705 where the fix sits (helper no longer mutating process env vs per-case isolation vs production path helpers taking the root as an argument), and whether "the next case passes or fails on its own behaviour" also covers a mid-setup throw and every one of the ~120 importers; #706 what record says a live but script-challenged URL is kept (who writes it, what proves a human saw it live, expiry), how the render pre-pass and the deploy audit read it, and whether the swap remedy must stop treating challenge as dead; #708 how mockup content evidence names the paired writer deliverable (a second evidence root, a pointer the closure proof reads, or another shape) without weakening E4 for built sites, and whether the one-replacement-per-annotation manifest gap is in scope; #715 who judges photo subject sameness across a network (which unit, on what evidence, where the choice and reason are recorded) and how the relevance rule leaves room for non-interior homepage subjects; #716 the record field for coordinates, the SAB placeholder rule, and how schema planning reads it.
+2. Practitioner questions an experienced implementer would ask (name an outside source or say none was found).
+3. Pitfalls over the work's lifetime with what removes each (a part of the option, a probe, a done-criterion, or the model's recorded choice).
+4. Proof per leaf: the cheapest test that catches the failure, which stage is a script and which a model, and whether any done-criterion needs a real model or outside run (name it).
+5. Proposed leaves: slug, what, blocked-by only where one consumes another's output (file overlap is never a reason).
+
+## Reading rule
+
+Read process text by named section for the step you are answering: locate a section before reading it, batch independent reads in one call with output bounded to those sections, and read content you already hold at most once per session. A section you have not read, content that changed since you read it, and content lost to compaction stay readable, and the full source stays allowed when the source is the subject of the work. Reads name sections and never line ranges.
+
+## Return
+
+Write /home/ivan/Work/infra/tamdoma/framework/issues/chart/independent-fixes/slots/map-D.md, under 150 lines, every claim with a path or source and date.
+
+Then run: hc send t1xr "done D: /home/ivan/Work/infra/tamdoma/framework/issues/chart/independent-fixes/slots/map-D.md"

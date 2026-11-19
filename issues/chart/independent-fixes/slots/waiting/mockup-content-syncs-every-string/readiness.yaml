@@ -1,0 +1,41 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: pending operator approval
+      date: pending
+      answer: 'pending: N1 words alone do not approve this grant; the operator approves operations and bounds below'
+    principal: leaf seat running the capture drivers on this host
+    account: operator's local Claude Code login
+    credential:
+      name: local claude login
+      holder: repo
+    targets: [client-voice-spine refine and repair recordings, apply-change-routes write-content recordings]
+    fixtures: []
+    operations: [capture-website.ts --case refine, capture-website.ts --case repair, run-apply-change-proof.ts --case write-content]
+    effects: paid model sessions billed to the operator's login; writes only fixture recordings in the leaf worktree; no live, public, DNS or retention effect
+    bounds: at most 3 recorder invocations, one per operation, each counting whenever it reaches a paid session, whatever its outcome; at most 2 more per operation after a failed run
+    stop_line: no capture against a consumer repo, no hand-patched recording, no DataForSEO or other paid API call
+    expires: when the leaf merges or closes
+retained: []
+proofs:
+  - operation: local key-part observation of the replays the re-records feed (no external system)
+    command: bun test ./.claude/hooks/tests/client-voice-spine.test.ts ./.claude/hooks/tests/apply-change-proof.test.ts ./.claude/hooks/tests/apply-change-routes.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework b510c9faa, bun 1.4.4
+    date: '2026-11-19'
+    result: 207 pass, 0 fail
+    cleanup: none needed, test writes only temp dirs
+    limits: replays current recordings; not the re-records
+    record: issues/chart/independent-fixes/forks/charting-proofs.md
+  - operation: local observation of the two capture drivers' argument parse (no session launched)
+    command: bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts; bun .claude/workflow/scripts/run-apply-change-proof.ts --help
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework b510c9faa, bun 1.4.4
+    date: '2026-11-19'
+    result: usage lists --case refine (exit 2) and --case write-content (exit 0)
+    cleanup: none needed, test writes only temp dirs
+    limits: argument parse only; the paid launch is the leaf's own done-criterion run
+    record: issues/chart/independent-fixes/forks/charting-proofs.md

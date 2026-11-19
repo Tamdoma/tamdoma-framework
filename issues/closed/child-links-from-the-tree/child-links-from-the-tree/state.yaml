@@ -1,0 +1,50 @@
+slug: child-links-from-the-tree
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by:
+  - page-plan-carries-identity
+  - page-sources-follow-the-office
+sources:
+  - "Tamdoma/tamdoma-framework#711"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak991ae30d2c621ecbfb378b7c85fbc2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2fs
+  B:
+    session: infra
+    address: t2fz
+prompted:
+  B:
+    turn: 2
+    address: t2fz
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T05:01:53.296Z
+broadcast:
+  kind: issue
+  name: child-links-from-the-tree
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/child-links-from-the-tree
+  pushed: ba09596eaf01db6446c619cf32fbfbf0b0e7b2a1
+  sources:
+    - "Tamdoma/tamdoma-framework#711"
+frozen:
+  .claude/hooks/tests/extract-template-family-spine.test.ts: 260f878732edc9750706e755b4ad379918e48955
+  .claude/hooks/tests/ia-spine.test.ts: f42149cdf4bdfe09b4adcc20161adbe61bbf48a7
+frozen_cited: []

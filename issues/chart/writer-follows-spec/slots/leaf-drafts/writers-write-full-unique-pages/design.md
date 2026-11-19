@@ -1,0 +1,94 @@
+# Design: writers-write-full-unique-pages
+
+## Binding decisions, verbatim
+
+Copied from the chart `issues/chart/writer-follows-spec/`. Seed-decision Taken sections are copied whole; A's picks and corrections are A's under the operator's full-autopilot grant, never operator words.
+
+### Seed decision: Tamdoma/tamdoma-framework#722 (forks/seed-decision-722.md, Taken)
+
+#### Operator decision (Ivan Juras, 2026-11-19)
+
+1. Sections have no paragraph limit ("There should be no limits on paragraphs").
+2. `word_ceiling` is not a cap on writing. The writer-brief § 4 text in T1 below is approved as written ("t1-t3 yes").
+3. Loosen the truth rule so page writing is not suffocated, while nothing is made up ("We need to loosen up those rules, so the page writing doesn't get suffocated"). The approved first step is T2 below. A section brief is never a record. General trade knowledge needs no record.
+4. A confirmed service area is the record that the business does the work there. No specific local record is needed for that ("the client actually confirmed geo areas, that means they're actually doing the work there, so there needs to be no specific local record for that and nothing is made up").
+5. Town pages are whatever they need to be, as long as each one is unique and distinguished from its siblings ("town pages should be whatever they need to be as long as they're unique and distinguished").
+6. Pages already written under the old rules are rewritten, not patched (Q3: "I agree").
+
+T1 (writer-brief § 4, approved text): "Topics that share a `source.ref` are one subject: the first entry names it and the rest are its points. Give each subject the room it needs to answer the reader fully: its own paragraphs, list, steps, table or H3 block, per `kit/contracts.md` § Section Structure Choice. A section has no paragraph limit and no word limit. `word_ceiling` is the usual length under one competitor heading. It is never a cap, and a section with several subjects runs well past it. Length comes from content: a point with nothing true and useful to say gets no sentence, and no section is padded." The section rule's clause "and stays within `word_ceiling` words when that is a number" (#721's locked text) becomes "it covers every `required_topics` entry as far as § 5 allows".
+
+T2 (writer-brief § 5, approved first step): a claim is a statement about this business or a named place and needs a record. A section brief is not a record, except a `source.kind: operator` topic. General knowledge of the subject is not a claim (no statistics, studies, product or chemical names, or safety assurances, and kept about the subject, never about the business). A topic that needs a missing fact gets its general part and is named under Open.
+
+T3: `write-content/kit/contracts.md:95`, the comment on `target_word_count` no longer says length comes from `word_ceiling`.
+
+Done when: a write-batch worker for a service page with 16-18 sections writes each subject with the room it needs. No section is cut to `word_ceiling`. Pest biology, signs and how buildings let pests in are written without a business record. A business claim without a record is still left out and listed under Open. Each town page is clearly its own page next to its siblings.
+
+seed decision from Tamdoma/tamdoma-framework#722, taken at import on 2026-11-19, not asked, decided by ivanjuras
+
+### 722 claim rule and length rule in the framework (forks/claim-rule.md, Taken)
+
+A's pick under full autopilot, 2026-11-19 (seed decision #722; signposts 2a, 3a; operator values: function over form). Proposed final shape, pending the peers' check.
+
+1. Locked T1, T2, T3 land verbatim. T3 also covers the `target_word_count` comment in `extract-unit-specs.md`.
+2. T4 lands on framework fields. A record is a fact field under the spec's `inputs` or a `source_paths` file, and a `source_paths` file backs only what it is: a VOC quote backs that a customer said it, never a fact about this business, and a voice file backs tone. A record backs what it says and what follows from it for certain; an offer recorded for one office never holds for another office. Served place (decision 4): `inputs.primary_location` is the record that the business does this page's work there, and with `inputs.sibling_place.office` (town fork) it backs "from the <office> office". Place itself: state, the kind of place and the region's seasons and weather need no row; the county and everything else need an `inputs.area_facts` row or a record. A conditional about the reader's building is general knowledge and carries no frequency claim about the place.
+3. T6 lands. No unit file restates the pre-T2 area rule in any form (location-page validation and the copies #721 D2 names); they point to § 5.
+4. T9 lands in `write-review-copy/subroutines/lanes/website.md`, worded on `area_facts`, `primary_location`, `sibling_place` and `inputs.reviews`; claims are checked against writer-brief § 5. T10 lands. T8 is the #721 leaf's.
+5. U1 recorded only (T1 still names the field). U2-U5 go to wireframe-brief-control's intake as findings. U6: `inputs.reviews` is the #720 leaf's, the sibling mark the town fork's, `pest_town_facts` goes to place-pages beside #719. U7 to place-pages. U8 recorded for the operator before the first design run on town pages. U9 recorded in forks/write-batch-budget.md. T11 and decision 6 are consumer-side.
+6. Proof: one real write-batch run (needs N1) on a synthetic local project; its 18-section service spec has a multi-subject section with a low `word_ceiling`, trade topics with no record and one topic that needs a business fact no record holds. The reviewing seat reads: no section cut to its ceiling, trade knowledge written, the unbacked claim left out and named under Open.
+
+Rejected: county on the free list (A, C; the seed tested only one county, and a wrong county is a false statement no gate sees); T4 verbatim (lets a competitor quote in `voc/research.md` back a business claim); T1-T3 only (the review lane and location-page undo it).
+
+#### Correction 2026-11-19 (A's, after the combined rebuttal and check; Checks: `/home/ivan/Work/infra/tamdoma/framework/issues/chart/writer-follows-spec/slots/claim-town-check-B.md`, `-C.md`, `-D.md`.)
+
+Point 2: the served-place record backs "we do this work in <place>" only; the "from the <office> office" clause waits for #710's office value (C, D C3). Point 4: the review lane states it applies writer-brief § 5's record definition, not every business-folder file (B X5).
+
+### 722 town pages are each their own page (forks/town-pages.md, Taken)
+
+A's pick under full autopilot, 2026-11-19 (signpost 2a; decision 5). Proposed final shape, pending the peers' check.
+
+1. Mark. `write-content/scripts/carry-wireframe-briefs.ts`, which already reads the page plan, writes `inputs.sibling_place: {place, office, parent_route}` on a spec whose page-plan entry has `page_role: geo_area` (place from `area`, office from `office`, parent from `parent.route`) or `page_role: city_service` (place and office from the office it serves, parent from the `page_role: service` entry with the same `services`). Other specs carry no `sibling_place`. `place` and `office` are display labels, never slugs; Open for the plan: which IA field gives the office's display label. `parent_route` is also in `inputs.internal_links`. Listed in `kit/contracts.md`.
+2. Rule, writer-brief § 4, applying when the spec has `inputs.sibling_place`: T5's body without its Buffalo trigger. Shared material is a passage whose substance would be equally true on another town's page; it is at most two sentences per section plus what an `operator` topic requires, with a pointer to `parent_route`, and a topic covered that way is not an Open item. The page leads with its own material (`place`, `office`, its `area_facts`, its `reviews`). A customer quote appears only when it names this place or is in `inputs.reviews`. Nothing repeats across the pages of a batch. The page is as long as its own material.
+3. One leaf with the claim rule (B): landing the loosened rule without the town rule makes sibling copies longer (pilot row 3). No blocked-by on the #721 leaf or the place-pages chart (signpost 6a). #703, #709, #710, #711 and #719 later deepen what a town page has, with no rewrite of this rule; the leaf states those as contracts for those charts.
+4. Proof: the carry script's own CLI test on a hand page plan (geo_area and city_service marked, service, hub and office pages unmarked). The claim fork's real run carries a parent service spec and two sibling town specs with different `area_facts` and one assigned review each; the reviewing seat reads them side by side, records whether each is its own page and why, and may record a sentence-overlap count as evidence, never as the verdict.
+
+Rejected: a route list in `page_brief.siblings` (A; the writer needs the place, office and parent, not the sibling list); a boolean (C; carries nothing the rule uses); prep instructions writing the mark (D; a model re-deriving identity a script already has); the route-suffix trigger and any similarity gate.
+Standing dissent: B wants blocked-by on the #721 leaf because both edit § 4.
+
+#### Correction 2026-11-19 (A's, after the combined rebuttal and check; Checks: `/home/ivan/Work/infra/tamdoma/framework/issues/chart/writer-follows-spec/slots/claim-town-check-B.md`, `-C.md`, `-D.md`.)
+
+Facts: the live Buffalo plan merges the service page into a `city_service` entry (`/bed-bugs`, `pages: [service/bed-bugs, city/buffalo/bed-bugs]`) and has no `page_role: service` entry for that service; pest-in-town entries are `city_service` with `office` and `area`; live `geo_area` entries carry no `office`, `area` or `parent` (B X1, C, D C1-C2; Buffalo `.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml:13-16,238-277`). Page-plan `office` is a slug, and `carry-wireframe-briefs.ts` has no input holding an office display label (C, D R1, C3).
+
+Replaces point 1 and the proof hand plan in point 4:
+1. The mark is `inputs.sibling_place: {parent_route}`. Its presence marks a town page. The place is the spec's existing display label `inputs.primary_location`. No office value: which office serves a route belongs to #710 (place-pages), which adds it to this field when it lands.
+   - Marked: every `geo_area` entry, and every `city_service` entry whose `pages` holds no `service/<slug>` key. An entry whose `pages` holds `service/<slug>` is the subject's full page and is never marked.
+   - `parent_route`: for `geo_area`, its `parent.route`; for `city_service`, the route whose `pages` holds `service/<slug>` for its service. A marked entry with no such parent stops the script with exit 1 naming the route and the IA rerun, never a guessed parent (signpost 7a).
+   - The script adds a `parent_route` link to `inputs.internal_links` when absent, so § 7's real-links rule holds (B X2, C). Open for the plan: its anchor text source, which must be a render-ready IA label.
+   - `inputs.sibling_place` joins the Step 2.6b allowlist and `kit/contracts.md`. The roles are local, so national and ecommerce specs never carry it (B X4).
+2a. Batch repeat line: no passage, heading or question repeats across the pages of a batch, except the hero CTA line, the spec's internal link anchors and verbatim client-fact text (D C4).
+3a. The leaf is blocked by the writers-write-the-spec-sections leaf (B X3). Its locked done-when needs a worker that writes all 16-18 spec sections, which only that leaf's section rule gives, and that leaf's D2 moves the old area rule into § 5, which this leaf then replaces. C's dissent (no consumed output) is answered by that fact.
+4a. The hand page plan holds a merged service-and-city entry, a `city_service` town page, a `geo_area` page with a parent and one without (exit 1). The real-run specs carry no `inputs.reviews`, so the leaf does not wait on page-assigned-reviews.
+Consequence recorded for the local-page-plan chart: Buffalo's live `geo_area` entries need `parent` before its prep passes this step.
+
+### Exclusions
+
+- From seed #721 and forks/writer-spec-lock-findings.md, this leaf owns nothing: the section rule, G1-G3 and T8 land in writers-write-the-spec-sections, which this leaf is blocked by.
+- forks/review-assignment.md: `inputs.reviews` is produced by page-assigned-reviews; this leaf words § 4's quote rule and the review lane on it used-when-present and does not wait on it.
+- forks/status-page-order.md belongs to status-pages-get-a-writer.
+- forks/write-batch-budget.md is Off route; U9 is recorded there.
+- Decision 6 (rewrite old pages) and T11 are consumer-side.
+
+/home/ivan/.akrogon/releases/f0f853a5974e0214db353ee44d2e846ad2e5c67c/skills/chart-issues/assets/standing-design.md
+
+Interpretation for this leaf: the mark is mechanical (page-plan role and keys, one right answer) and is proven by the carry script's own CLI test with a deliberate break, and a missing parent stops loud (signpost 7a). Everything about the writing is the model's choice: the reviewing seat reads one real write-batch run, recorded once under the grant as a committed client-voice-spine case, and records whether each section got its room, whether trade knowledge was written, whether the unbacked claim was left out and named under Open, and whether each town page is its own page and why. A shared-sentence count may be computed as evidence, never as the verdict (signpost 3a, seed decision 5 names no number). No script checks claims. The run is one capture invocation.
+
+## Leaf architecture
+
+Owned surfaces: `.claude/skills/write-content/libraries/writer-brief.md` § 4 (T1 subject paragraph, town-page rule), § 5 (T2 claim rule, record definition, served place, place itself), § 7 (T6 names); `.claude/skills/write-content/subroutines/units/location-page.md` and every unit file that restates the pre-T2 area rule (point to § 5); `.claude/skills/write-content/kit/contracts.md` (`target_word_count` comment, T3; `inputs.sibling_place`; the `child-links` carve-out in the child-page ban, accepted from place-pages forks/child-links.md correction after the leaf review, 2026-11-19), `subroutines/units/custom-page.md` (the same carve-out); the prep spec template comment in `subroutines/prep/extract-unit-specs.md` and its Step 2.6b allowlist; `.claude/skills/write-content/scripts/carry-wireframe-briefs.ts` and its CLI test; `.claude/skills/write-review-copy/subroutines/lanes/website.md` (T9: claims against § 5, loaded fields); `.claude/skills/test-verify/subroutines/verify/content-writing-coverage.md` (T10 length line); a client-voice-spine website capture case with the sibling pair, recorded once under the grant.
+
+Interfaces: `inputs.sibling_place: {parent_route: <route>}`. Marked: `page_role: geo_area` (parent from `parent.route`) and `page_role: city_service` whose `pages` hold no `service/<slug>` (parent: the route whose `pages` hold `service/<slug>` for its `services` entry). A marked entry with no parent: exit 1 naming the route and the IA rerun. The parent route is added to `inputs.internal_links` when absent. Place is the spec's existing `inputs.primary_location`; no office value (#710 adds it to this field later).
+
+State changes and consumers: `carry-wireframe-briefs.ts` is run by prep Step 5c; a new exit 1 on Buffalo-shaped plans with parentless `geo_area` entries halts prep there (recorded for local-page-plan). The internal-links list it adds to is read by § 7 and by the review lane's link checks; Open for the plan: the anchor text source for the added link, which must be a render-ready IA label. Prep Step 2.6b's `CANONICAL_SOURCE_VIOLATION` check reads the allowlist this leaf extends. The write-batch render (`_shared/scripts/inject-context.ts`) carries writer-brief to every worker, so every render changes; Open for the plan: which committed client-voice-spine recordings replay writer output whose writer-brief input this leaf changes, and which are re-recorded under the grant.
+
+Blocked by writers-write-the-spec-sections: consumes its § 4 section rule (every spec section written) and its § 5 placement of the area rule, which this leaf replaces.
+
+Exclusions: T8 hero-minimal exemptions (writers-write-the-spec-sections); `inputs.reviews` production (page-assigned-reviews); `pest_town_facts`, per-sibling section sets and per-route office (place-pages chart); U1-U5 (wireframe-brief-control intake); the press-release library (outside writer-brief's website scope); pages already written (decision 6, consumer-side rewrite).

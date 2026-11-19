@@ -1,0 +1,17 @@
+# Brief: claims-need-a-record
+
+## What
+
+Wireframe briefs host a topic that asserts a fact about the business only when a business record states it. `subroutines/finalize/pool-stems.md` reads every markdown and YAML file under `business_data_path` except `voc/` and `brand/`, and hosts such a topic only with a record behind it, else waives it in `omission_waivers` with a reason naming the missing or unverified record. A card topic carrying such a claim as a sub-point is waived whole, the sub-point named in the reason. The finalize log's Decisions section names each hosted claim topic with its record. `subroutines/patterns/topic-card.md` writes a claim subject as its own topic, and no card or sidecar `resolution_brief` asserts what the business does or offers. The "first-sentence answer" rule is removed from topic-card step 5, its Card Shape and Validation, pool-stems item 6, `definition/section-skeleton.md` Output and `kit/contracts.md` §Card. §Card also says a project reruns its topic-card units to regain the neutral points of a topic waived for an old card's claim sub-point. The three ia-spine stage 6 cases are re-recorded with `capture-wireframes.ts`, then the three stage 7 cases with `capture-seo-planning.ts`, under this leaf's grant.
+
+## Why
+
+Briefs required claims no record backs (ownership, years, pricing, a treatment the business does not do) on 18 Buffalo briefs, so the writer was told to state them (Tamdoma/tamdoma-framework#712). This leaf consumes the output of page-briefs-take-the-stem-brief: page-brief section text comes from the sidecar only, so a claim sentence in a card brief no longer reaches the writer, and this leaf's proof reads page briefs built that way.
+
+## Done-criteria
+
+A's criteria under full autopilot (seed decision #712 has no Done when), each covering the lock "a topic that asserts a business fact ... is hosted only when a business record backs it; otherwise it is waived or prohibited. The writer never receives a required topic that forces an unsourced claim."
+
+1. The three stage 6 cases are re-recorded by one real `capture-wireframes.ts` run each, and then the three stage 7 cases by one real `capture-seo-planning.ts` run each (the README makes the case recorded wireframes a stage 7 trigger), under this leaf's grant from the leaf's committed tree. The ia-spine suite passes on them (`bun test ./.claude/hooks/tests/ia-spine.test.ts`). The recordings are script output, never hand-patched.
+2. Model choice, read by the reviewing seat on the re-recorded cards, sidecars, page briefs and finalize logs: no hosted topic, card sub-point on a page brief, or section `resolution_brief` asserts a fact about the business that the case's records do not state; each claim topic dropped has an `omission_waivers` entry whose reason names the record gap; the finalize log names each hosted claim topic with its record; neutral subjects of the same reads are still hosted. The reviewing seat names at least one claim topic waived for a record gap across the three cases, or lists the pool-stems record check as unproven. It also records what stays unproven: a claim the model fails to recognise, and a record that lists a claim as unverified or conflicting (no fixture holds one).
+3. `topic-card.md` (step 5, Card Shape, Validation), `pool-stems.md` (Step 2 items 2 and 6, the records it reads), `definition/section-skeleton.md` Output and `kit/contracts.md` §Card (with the rerun note) state the rules in What, and no home of the old first-sentence rule remains. Read by the reviewing seat.

@@ -1,0 +1,23 @@
+# Final-shape check, writer-follows-spec, slot D
+
+## review-assignment
+
+D1. Taken point 2 cannot be built as written: a script "copies each route's rows byte for byte" into structured `(reviewer, stars, quote, source path)`, but point 1 declares only the label forms. No body grammar is declared anywhere. The standard record layout in the declaring skill is free-form `- <fact> (source: <source>)` bullets (`.claude/skills/admin-add-business-records/SKILL.md:78`, 2026-11-19), and in the one real record 5 of 494 bullets carry no star pattern at all (Buffalo `customers/google-reviews-by-page.md`, counted 2026-11-19). Consequence: reviewer and stars extraction is a guess per bullet, so the byte-for-byte claim and point 4's "with its reviewer as given" have no testable meaning until the row body shape is declared too.
+
+D2. Points 3 and 4 contradict each other. Point 4 tells the writer every `inputs.reviews` row is quoted, in the section whose brief asks for reviews. Point 3 keeps rows on a page with no such section and only names it in prep gaps. The writer still receives the rows, may not add a section (#721 lock), and is told to quote every row. Consequence: on exactly those pages the writer must either break the section rule or break the quote rule, and neither outcome is a finding anywhere.
+
+D3. Point 5's pair of sentences is unbuildable with the named mechanism. The proper-noun check allows by surface string, through a canonical-surface map (`.claude/skills/test-verify/scripts/proper-noun-core.ts:124`, 2026-11-19). A surface-keyed allowlist cannot pass a name inside a quote and fail the same name elsewhere on the same page. Consequence: built the easy way, sentence 2 is silently false. Built as written, it needs per-candidate line matching against the quote text, which the fork does not state and the leaf will not budget.
+
+## status-page-order
+
+D4. Point 3's field shape presupposes the answer it defers. It writes one `inputs.phone` from `business/info.md` and says which office's phone is another chart's question that "changes only the value, never the field". The only real status wireframe asks for "The office phone numbers", plural (Buffalo `wireframes/briefs/secondary-form.yaml:20`, 2026-11-19), and the canonical phone record is per-office `offices[].phone` in `facts/gbp-profiles.yaml` (`.claude/skills/admin-add-business-records/SKILL.md:84`, 2026-11-19), not a field in the free-form `business/info.md` bullets (`SKILL.md:78`). Consequence: on a multi-office site the writer gets one number for a section briefed for all of them, and the deferred chart must change the field shape, not only its value.
+
+## writer-spec-lock-findings
+
+D5. Line 35's claim is false as the destination stands: point 3 does not remove the claim conflict. Point 3 adds "as far as § 5 allows" to D1 and leaves the rest of § 5 to #712, but destination § 5 allows any claim from "the business records or the unit spec" (`.claude/skills/write-content/libraries/writer-brief.md:27`, 2026-11-19). Required topics are in the unit spec, so § 5 as left in place permits them as their own source. Consequence: the leaf can land every taken point and a writer following § 4 plus § 5 word for word still states competitor topics as business facts until #712 lands two charts later.
+
+D6. Point 5 ("The fixtures gain `seo.h1`") breaks an existing passing test it does not name. The retired-rules test replaces a fixture page's H1 with a slug-derived heading and expects no findings (`.claude/hooks/tests/check-writing-pages.test.ts:102`, 2026-11-19). Once that fixture's spec gains `seo.h1` equal to the original H1, G1 correctly reports a structure finding and the suite goes red. Consequence: the leaf as scoped either fails its own verification or quietly edits the retired-rules test, whose intent (no slug-derived H1 expectation) is now superseded and should be flipped on purpose, in the open.
+
+## write-batch-budget
+
+D7. The Taken rationale's catch claim is false for two of the three ways a worker cuts a unit short. A section with one thin sentence passes: the blank test is `trim() === ''` only (`.claude/skills/test-verify/scripts/check-writing-pages.ts:270`, 2026-11-19). A unit with no page file at all throws `file not found` for the whole manifest (`check-writing-pages.ts:336`), and the missing-sections repair reads an existing artifact at `path` (`.claude/skills/write-content/subroutines/targeted/missing-sections.md` step 1, 2026-11-19), so it cannot repair a page that does not exist. Consequence: only the middle case, markers present with a truly empty section, is caught and repaired by existing machinery. The off-route pick rests on a wider safety net than the code provides.
