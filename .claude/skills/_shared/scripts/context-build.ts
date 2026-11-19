@@ -330,7 +330,20 @@ export const buildContext = (args: {
   for (const s of selected) {
     const file = subroutineFile(s);
     if (typeof file !== 'string') return file;
-    sections.push(`## Subroutine: ${s}\n\n${readFileSync(file, 'utf8').trim()}\n`);
+    const text = readFileSync(file, 'utf8');
+    sections.push(`## Subroutine: ${s}\n\n${text.trim()}\n`);
+    // Wrappers that delegate to the shared apply-change skeleton get it printed
+    // right after them, once; the key is the selected file's text, not its id.
+    if (
+      text.includes('_shared/subroutines/targeted/apply-change.md') &&
+      !sections.some((x) => x.startsWith('## Shared subroutine: targeted/apply-change\n'))
+    ) {
+      const r = section(
+        'Shared subroutine: targeted/apply-change',
+        join(root, '.claude', 'skills', '_shared', 'subroutines', 'targeted', 'apply-change.md'),
+      );
+      if (r) return r;
+    }
   }
 
   // Units carrying form_keys invoke forms/formspark during page wiring; the
