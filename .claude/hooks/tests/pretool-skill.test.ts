@@ -1091,6 +1091,25 @@ output-type: log
     return path.join(tempRoot, relativePath);
   }
 
+  test('live Skill dispatch requires the host version that supports fail-closed hooks', () => {
+    const sessionId: string = 'sess-host-live-cutoff';
+    const toolUseId: string = 'tu-host-live-cutoff';
+    const denied: SpawnSyncReturns<string> = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: writeHostFloorTranscript('live-below', '2.1.294')
+    });
+    expectGuardBlock(denied, 'host-version-below-floor', sessionId, toolUseId);
+    expect(denied.stderr).toContain('2.1.295');
+
+    const admitted: SpawnSyncReturns<string> = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId: 'tu-host-live-at-cutoff',
+      transcriptPath: writeHostFloorTranscript('live-at', '2.1.295')
+    });
+    expect(admitted.status, admitted.stderr).toBe(0);
+  });
+
   test('host-version floor refuses a below-floor stamp and names both versions', () => {
     const sessionId = 'sess-host-below';
     const toolUseId = 'tu-host-below';
