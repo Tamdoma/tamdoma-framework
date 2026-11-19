@@ -12,7 +12,7 @@
  */
 
 import { closeSync, openSync } from "node:fs";
-import { mkdir, rm } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 
@@ -68,6 +68,25 @@ export interface LocalEmDash {
  */
 export const LOCAL_EMDASH_START_DEADLINE_MS = 240_000;
 
+async function ownsDevLock(lockPath: string, port: number, processGroup: number): Promise<boolean> {
+  let lock: { pid: number; port: number } | null;
+  try {
+    lock = JSON.parse(await readFile(lockPath, "utf8"));
+  } catch (error: unknown) {
+    // Astro can remove the old lock or expose an incomplete write while starting.
+    if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw error;
+  }
+  if (lock?.port !== port || !Number.isSafeInteger(lock.pid) || lock.pid <= 0) return false;
+
+  const info: Bun.ReadableSyncSubprocess = Bun.spawnSync(["ps", "-o", "pgid=", "-p", String(lock.pid)]);
+  const group: string = info.stdout.toString().trim();
+  const stderr: string = info.stderr.toString();
+  if (info.exitCode === 1 && group === "" && stderr === "") return false;
+  if (!info.success) throw new Error(`ps exited ${info.exitCode} checking Astro PID ${lock.pid} from ${lockPath}: ${stderr}`);
+  return group === String(processGroup);
+}
+
 function accepts(port: number): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = createConnection({ host: "127.0.0.1", port });
@@ -86,7 +105,8 @@ function accepts(port: number): Promise<boolean> {
  * loses its lock for "astro dev stop"/"status"), EMDASH_LOCAL_WRANGLER_CONFIG
  * pointing at that file, SITE and EMDASH_SITE_URL set to the local origin, and
  * its output in .astro/dev.log. --force makes Astro stop a server its lock
- * names before starting. Resolves once 127.0.0.1:<port> accepts a connection.
+ * names before starting. Resolves once this child's lock names the requested
+ * port and 127.0.0.1:<port> accepts a connection.
  * If the child exits first or deadlineMs passes, kills the process group,
  * removes the config file and throws naming the command, project path,
  * origin, exit code or deadline, and .astro/dev.log. stop() runs
@@ -103,9 +123,11 @@ export async function startLocalEmDash(input: {
   const origin = `http://${host}:${port}`;
   const emdashDir = join(projectPath, ".emdash");
   const configPath = join(emdashDir, "wrangler.local.jsonc");
-  const logPath = join(projectPath, ".astro", "dev.log");
+  const astroDir: string = join(projectPath, ".astro");
+  const logPath: string = join(astroDir, "dev.log");
+  const lockPath: string = join(astroDir, "dev.json");
   await mkdir(emdashDir, { recursive: true });
-  await mkdir(join(projectPath, ".astro"), { recursive: true });
+  await mkdir(astroDir, { recursive: true });
   await Bun.write(
     configPath,
     JSON.stringify(renderLocalWranglerConfig({ localId, port, host }), null, 2) + "\n",
@@ -133,29 +155,36 @@ export async function startLocalEmDash(input: {
   }
   proc.unref();
   const deadline = Date.now() + deadlineMs;
-  while (proc.exitCode === null && Date.now() < deadline) {
-    if (await accepts(port)) {
-      return {
-        origin,
-        stop: async () => {
-          const stop = Bun.spawnSync(["bunx", "astro", "dev", "stop"], { cwd: projectPath });
-          if (!stop.success) {
-            throw new Error(`astro dev stop exited ${stop.exitCode}`);
-          }
-          await rm(configPath, { force: true });
-        },
-      };
-    }
-    await Bun.sleep(200);
-  }
-  const exitCode = proc.exitCode;
+  let ready: boolean = false;
   try {
-    process.kill(-proc.pid, "SIGKILL");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+    while (proc.exitCode === null && Date.now() < deadline) {
+      if (await ownsDevLock(lockPath, port, proc.pid) && await accepts(port)) {
+        ready = true;
+        return {
+          origin,
+          stop: async (): Promise<void> => {
+            const stop = Bun.spawnSync(["bunx", "astro", "dev", "stop"], { cwd: projectPath });
+            if (!stop.success) {
+              throw new Error(`astro dev stop exited ${stop.exitCode}`);
+            }
+            await rm(configPath, { force: true });
+          },
+        };
+      }
+      await Bun.sleep(200);
+    }
+    const exitCode: number | null = proc.exitCode;
+    const reason: string = exitCode === null ? `reached its ${deadlineMs} ms deadline` : `exited ${exitCode}`;
+    throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}`);
+  } finally {
+    if (!ready) {
+      try {
+        process.kill(-proc.pid, "SIGKILL");
+      } catch (error: unknown) {
+        if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+      }
+      await proc.exited;
+      await rm(configPath, { force: true });
+    }
   }
-  await proc.exited;
-  await rm(configPath, { force: true });
-  const reason = exitCode === null ? `reached its ${deadlineMs} ms deadline` : `exited ${exitCode}`;
-  throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}`);
 }
