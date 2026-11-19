@@ -255,7 +255,7 @@ export function generateTraceSeeds(nowIso: string): TraceSeeds {
   ].join('\n');
   files[WS_REL + '/deliverables/architecture/local-business-ia/ia.md'] = iaText;
   files[WS_REL + '/deliverables/architecture/local-business-ia/page-plan.yaml'] = toYaml(stampPlan(iaText, {
-    routes: treeRows.map((row: string) => ({ route: row.split(' | ')[1]! })),
+    routes: unitIds.map((unitId: string) => ({ route: '/services/' + unitId })),
   }));
 
   files[WS_REL + '/deliverables/testing/meta-mapping.md'] = [
