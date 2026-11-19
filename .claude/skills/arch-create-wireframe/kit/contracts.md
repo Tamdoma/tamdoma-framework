@@ -197,7 +197,9 @@ Per section, the median `words` of the digest headings mapped to its hosted card
 
 ## Local Area
 
-Pattern `local-area` asks for nearby towns, neighbourhoods, landmarks and local market content. Every stem holding a `city_service` page holds it, source `{kind: client_fact, ref: locations/<office>/geo-areas.md}`, else the gate fails `AREA_SECTION_MISSING`. The sidecar writes `locations/<office>/geo-areas.md` literally. The gate resolves the stem brief ref once per distinct office of the stem's pages, and a stem with no office page fails `SOURCE_UNRESOLVED`. Each page brief cites its own office's file.
+Pattern `local-area` asks for nearby towns, neighbourhoods, landmarks and local market content. Every stem holding a `city_service` page or a page whose route facts hold `area` holds it, source `{kind: client_fact, ref: locations/<office>/geo-areas.md}`, else the gate fails `AREA_SECTION_MISSING`. The sidecar writes `locations/<office>/geo-areas.md` literally. The gate resolves the stem brief ref once per distinct office of the stem's pages, and a stem with no office page fails `SOURCE_UNRESOLVED`. Each page brief cites its own office's file.
+
+On a page whose route facts hold `area`, assembly appends one topic, `Local facts about <area>, this page's own area`, at the end of that page brief's `local-area` `required_topics`. Its source is the section's own page source. Pages without `area` and the stem brief get no such topic.
 
 ## Geo Pages
 
@@ -222,6 +224,9 @@ Page brief `W/wireframes/briefs/<stem>/<route-key>.yaml`:
 route: <route>
 stem: <stem>
 office: <office>          # local pages
+page_role: <page_role>
+services: [<service>, ...]
+area: <area>          # pages whose route facts hold one
 evidence: <Evidence>
 required_sections: [<SectionEntry>, ...]
 prohibited_topics: [<ProhibitedTopic>, ...]
@@ -229,7 +234,7 @@ prohibited_sections: [{section_id: <id>, reason: operator, source: <ref>}]
 locks: [{key: <key>, section_id: <id>} | {key: <key>, dropped: {reason: punished | not_offered}} | {key: <key>, dropped: {reason: operator, section_id: <id>}}]
 ```
 
-A page brief `SectionEntry.source` comes from that page. `consensus`, `rare` and `lock` take the source of the section's first required topic on that page, else `{kind: default, ref: <section id>}`. `client_fact` takes the sidecar ref, with a leading `locations/<segment>/` replaced by the page's own office. `default` keeps the sidecar ref. The stem brief keeps the sidecar's tier and ref. A `locations/` client_fact ref on a page with no office stops assembly `EVIDENCE_STALE`, naming the page and `plan-units.ts`, and nothing is written.
+Assembly copies `office`, `page_role`, `services` and `area` from the page's route facts. A page brief `SectionEntry.source` comes from that page. `consensus`, `rare` and `lock` take the source of the section's first required topic on that page, else `{kind: default, ref: <section id>}`. `client_fact` takes the sidecar ref, with a leading `locations/<segment>/` replaced by the page's own office. `default` keeps the sidecar ref. The stem brief keeps the sidecar's tier and ref. A `locations/` client_fact ref on a page with no office stops assembly `EVIDENCE_STALE`, naming the page and `plan-units.ts`, and nothing is written.
 
 `SectionEntry`:
 

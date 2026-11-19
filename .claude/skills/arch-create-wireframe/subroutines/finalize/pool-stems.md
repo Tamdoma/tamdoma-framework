@@ -59,7 +59,7 @@ Sections:
 1. `sections` order is the public stem list order. The first section is the hero (`hero` or `hero-*`).
 2. Host every card topic of a read used by the stem's pages: list its exact text in one section's `topics`. A topic that should not be on the page (counts mark it `punished` or `not_offered`, or it does not fit) goes into `omission_waivers` instead, with `source_name` = the topic text, `source_tier` `consensus` or `rare`, and a specific `reason`.
 3. Lock topics follow the lock rule in `kit/contracts.md` §Locks: host an offered, unpunished lock by listing its key in a section's `topics`; waive a not-offered lock (`client_fact`, `ref`) or a punished lock (`lock`, `read` = the page's read, four counts) — the waiver IS the drop. A lock key never needs mapping on a stem whose pages do not hold that lock.
-4. A stem holding a `city_service` page holds `local-area` (`kit/contracts.md` §Local Area).
+4. A stem holding a `city_service` page or a page with an area holds `local-area` (`kit/contracts.md` §Local Area).
 5. Section `source_tier` and `source_name` follow `kit/contracts.md` §Source Tiers. A section built from card topics is `consensus` when most winning pages of the read hold its first hosted topic in `E/counts.yaml` (`winners_with` against `usable_page1`), else `rare`.
 6. Each section's `resolution_brief` states what the section resolves on every page of the stem, opening with the first-sentence answer. Write it in your own words.
 7. Prefer pattern-library ids. Use the same id for the same concept across stems.
