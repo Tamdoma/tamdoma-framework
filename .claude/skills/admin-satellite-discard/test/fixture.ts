@@ -19,7 +19,7 @@ import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-c
 import { currentBuildInputHashes, writeBuildRecord, buildRecordFileHash, SITE_RENDER_PHASE } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import { writeSiteReview } from '../../_shared/libraries/satellite-review-records';
-import { publishSnapshot, type SnapshotMeta } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { publishSnapshotIn, type SnapshotMeta } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import type { GateIntent, UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import type { NetworkLedger, PhaseLogEntry, SatelliteNetworkConfig, SiteLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
@@ -199,7 +199,7 @@ function siteFiles(siteRoot: string, siteId: string): void {
 
 const fileSha = (path: string): string => createHash('sha256').update(readFileSync(path)).digest('hex');
 
-async function buildSite(networkId: string, siteId: string, artifactRoot: string, revision: string): Promise<FixtureSite> {
+async function buildSite(specRoot: string, networkId: string, siteId: string, artifactRoot: string, revision: string): Promise<FixtureSite> {
   const siteRoot = join(artifactRoot, siteId);
   siteFiles(siteRoot, siteId);
   const distHash = await treeHash(join(siteRoot, '07-build', 'dist'), []);
@@ -234,7 +234,7 @@ async function buildSite(networkId: string, siteId: string, artifactRoot: string
     version_id: 'v-' + siteId,
     deployed_at: FIXTURE_NOW
   };
-  await publishSnapshot(networkId, siteId, siteRoot, meta);
+  await publishSnapshotIn(specRoot, networkId, siteId, siteRoot, meta);
   return {
     site_id: siteId,
     ledger_state: 'live',
@@ -367,8 +367,8 @@ export async function createFixture(options: FixtureOptions = {}): Promise<Disca
 
   const revisions = { 'site-1': 'a'.repeat(64), 'site-2': 'b'.repeat(64) } as Record<string, string>;
   const sites: FixtureSite[] = [
-    await buildSite(networkId, 'site-1', artifactRoot, revisions['site-1']),
-    await buildSite(networkId, 'site-2', artifactRoot, revisions['site-2'])
+    await buildSite(specRoot, networkId, 'site-1', artifactRoot, revisions['site-1']),
+    await buildSite(specRoot, networkId, 'site-2', artifactRoot, revisions['site-2'])
   ];
   for (const siteId of options.openSites ?? ['site-1', 'site-2']) {
     addCycleBytes(join(artifactRoot, siteId), siteId);

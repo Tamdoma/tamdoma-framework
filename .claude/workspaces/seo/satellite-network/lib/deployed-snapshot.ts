@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
-import { networkControlRoot } from './network-paths';
+import { rootSpecDir } from '../../../../hooks/infrastructure/paths';
+import { networkControlRootIn } from './network-paths';
 
 export interface SnapshotMeta {
   revision: string;
@@ -16,8 +17,12 @@ function halt(code: string, detail: string): never {
   throw new Error(`HALT: ${code}: ${detail}`);
 }
 
+export function deployedSnapshotRootIn(specRoot: string, networkId: string, siteId: string): string {
+  return join(networkControlRootIn(specRoot, networkId), 'deployed', siteId);
+}
+
 export function deployedSnapshotRoot(networkId: string, siteId: string): string {
-  return join(networkControlRoot(networkId), 'deployed', siteId);
+  return deployedSnapshotRootIn(rootSpecDir(), networkId, siteId);
 }
 // layout under it: revisions/<revision>/tree/ (the site artifact root except 09-maintenance/ and 09-deploy/deploy_pending.json),
 // revisions/<revision>/snapshot.json (SnapshotMeta), current.json { revision }
@@ -108,7 +113,17 @@ export async function publishSnapshot(
   siteRoot: string,
   meta: Omit<SnapshotMeta, 'tree_hash'>
 ): Promise<SnapshotMeta> {
-  const root = deployedSnapshotRoot(networkId, siteId);
+  return publishSnapshotIn(rootSpecDir(), networkId, siteId, siteRoot, meta);
+}
+
+export async function publishSnapshotIn(
+  specRoot: string,
+  networkId: string,
+  siteId: string,
+  siteRoot: string,
+  meta: Omit<SnapshotMeta, 'tree_hash'>
+): Promise<SnapshotMeta> {
+  const root = deployedSnapshotRootIn(specRoot, networkId, siteId);
   const revisionsDir = join(root, 'revisions');
   const revisionDir = join(revisionsDir, meta.revision);
   const tempDir = join(revisionsDir, `${meta.revision}.tmp-${process.pid}`);

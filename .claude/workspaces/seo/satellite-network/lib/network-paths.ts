@@ -1,8 +1,12 @@
 import { join } from 'node:path';
 import { resolveInRepo, rootSpecDir } from '../../../../hooks/infrastructure/paths';
 
+export function networkControlRootIn(specRoot: string, networkId: string): string {
+  return join(specRoot, 'workspaces', 'seo', 'satellite-network', networkId);
+}
+
 export function networkControlRoot(networkId: string): string {
-  return join(rootSpecDir(), 'workspaces', 'seo', 'satellite-network', networkId);
+  return networkControlRootIn(rootSpecDir(), networkId);
 }
 
 export function networkArtifactRoot(networkId: string): string {
