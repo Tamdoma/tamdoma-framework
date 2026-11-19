@@ -393,7 +393,9 @@ const buildConsumer = async (): Promise<string> => {
     const { writeAllEligible } = await import(join(worktreeRoot, ".claude/skills/arch-discover-providers/test/fit-helpers.ts"));
     // patchConfig moved the config hash: rebind the snapshot's whole-kind ownership to it.
     const { writeBoundOwnership } = await import(join(worktreeRoot, ".claude/skills/arch-discover-providers/test/ownership-helpers.ts"));
+    const { seedDrawnAboutTitles } = await import(join(worktreeRoot, ".claude/skills/arch-discover-providers/test/about-titles-helpers.ts"));
     writeBoundOwnership(configPathOf(consumer), join(artifactRootOf(consumer), "00-network"));
+    await seedDrawnAboutTitles(configPathOf(consumer), join(artifactRootOf(consumer), "00-network"));
     await writeAllEligible(configPathOf(consumer), join(artifactRootOf(consumer), "00-network"), ledgerPathOf(consumer), FIXED_NOW);
   } finally {
     if (savedSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;

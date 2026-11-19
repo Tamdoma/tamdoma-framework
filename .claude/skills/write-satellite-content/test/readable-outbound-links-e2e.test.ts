@@ -32,6 +32,7 @@ import {
 } from '../scripts/content-weaver-contract';
 import { runMain } from './run-in-process';
 import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
+import { seedDrawnAboutTitles } from '../../arch-discover-providers/test/about-titles-helpers';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const FIXTURES = path.join(import.meta.dir, 'fixtures', 'readable-outbound-links');
@@ -358,6 +359,7 @@ describe('readable-outbound-links e2e', () => {
     capture('build-pools exit=' + buildCode, errs.join('') + out.join(''));
     expect(buildCode, errs.join('')).toBe(0);
     writeBoundOwnership(path.join(repo.control, 'satellite-network-config.json'), outputDir);
+    await seedDrawnAboutTitles(path.join(repo.control, 'satellite-network-config.json'), outputDir);
     await writeAllEligible(path.join(repo.control, 'satellite-network-config.json'), outputDir, path.join(repo.control, 'ledger.json'), '2026-09-26T00:00:00Z');
     const checkCode = await buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--output-dir', outputDir, '--check', '--pages', 'plan'], (c) => out.push(c), (c) => errs.push(c));
     capture('build-pools --check exit=' + checkCode, errs.join('') + out.slice(-3).join(''));

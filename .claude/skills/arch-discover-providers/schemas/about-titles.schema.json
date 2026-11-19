@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/seo/satellite-network/about-titles.schema.json",
+  "title": "Satellite Network About Titles",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["titles"],
+  "properties": {
+    "titles": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1, "pattern": "\\S" }
+    }
+  }
+}

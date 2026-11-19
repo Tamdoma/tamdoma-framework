@@ -1,0 +1,25 @@
+{
+  "_note": "The about_title of each editorial identity as the catalog carried it before network-about-titles moved titles to pools/about-titles.json. Test networks seed today drawn titles from this table.",
+  "titles": {
+    "ed-01": "How We Tell Small Problems From Big Ones",
+    "ed-02": "Why We Put Preparation First",
+    "ed-03": "How We Compare Options On Total Cost",
+    "ed-04": "Why We Count What Results Cost To Keep",
+    "ed-05": "How We Translate Official Rules Into Plain English",
+    "ed-06": "Where Our Cost Numbers Come From",
+    "ed-07": "How We Decide What Cannot Wait",
+    "ed-08": "What An Extra Has To Prove Before We Recommend It",
+    "ed-09": "Why Local Conditions Shape Our Answers",
+    "ed-10": "Why We Keep Upkeep Cheap And Simple",
+    "ed-11": "Why We Read The Paperwork Line By Line",
+    "ed-12": "How We Handle Situations That Do Not Fit The Guide",
+    "ed-13": "Where We Draw The Do It Yourself Line",
+    "ed-14": "Why We Compare Products Line By Line",
+    "ed-15": "Why We Trace Problems Back To Their First Sign",
+    "ed-16": "How We Check Every Claim Twice",
+    "ed-17": "How We Plan For Each Stage",
+    "ed-18": "Why We Trade Marketing Labels For Evidence",
+    "ed-19": "How We Make Pricing Legible",
+    "ed-20": "What Done Right Looks Like To Us"
+  }
+}

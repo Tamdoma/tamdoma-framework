@@ -10,6 +10,7 @@ import { configHash } from "../../arch-plan-satellite-network/scripts/dilutor-co
 import { requiredPoolCounts, type GenerateInput } from "../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap";
 import { assignPersonaCell, type BlacklistCell, type PersonaCell } from "../../arch-define-entity/scripts/generate-persona";
 import { geoKey, siteGeography, siteRegion, type PoolPaths } from "../../../workspaces/seo/satellite-network/lib/pool-paths";
+import { seedDrawnAboutTitles } from './about-titles-helpers';
 
 const FIXTURES = join(import.meta.dir, "fixtures");
 
@@ -826,6 +827,7 @@ describe("--check preflight (plan C9)", () => {
     const result = await runBuild(validObs(), validConfig(), dir);
     if (result.code !== 0) throw new Error("setup build failed: " + result.stderr);
     writeBoundOwnership(join(dir, "config.json"), outputDir(dir));
+    await seedDrawnAboutTitles(join(dir, "config.json"), outputDir(dir));
     await writeAllEligible(join(dir, "config.json"), outputDir(dir), join(dir, "ledger.json"), "2026-09-26T00:00:00.000Z");
   }
 
@@ -937,6 +939,7 @@ describe("--check preflight (plan C9)", () => {
     const result = await runBuild(obs, config, dir);
     if (result.code !== 0) throw new Error("setup build failed: " + result.stderr);
     writeBoundOwnership(join(dir, "config.json"), outputDir(dir));
+    await seedDrawnAboutTitles(join(dir, "config.json"), outputDir(dir));
     await writeAllEligible(join(dir, "config.json"), outputDir(dir), join(dir, "ledger.json"), "2026-09-26T00:00:00.000Z");
   }
 
@@ -1049,6 +1052,7 @@ describe("--check preflight (plan C9)", () => {
         { site_id: "site-1", record_ids: [], qa_topics: topics.slice(0, n1!.topics), qa_question_slugs: groupSlugs(0, n1!.topics).filter((entry) => !spareSlugs.includes(entry)) },
         { site_id: "site-2", record_ids: [], qa_topics: topics.slice(n1!.topics), qa_question_slugs: [...groupSlugs(n1!.topics, topicCount), ...spareSlugs] }
       ]);
+      await seedDrawnAboutTitles(join(dir, "config.json"), outputDir(dir));
 
       const result = await check(dir);
       expect(result.code).toBe(1);

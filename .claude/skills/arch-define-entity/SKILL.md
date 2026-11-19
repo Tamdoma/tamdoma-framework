@@ -47,6 +47,9 @@ inputs:
     - key: business_name
       type: string
       description: "The network draw preview's allocated name; written verbatim. When business_name_override is also present it must equal it."
+    - key: about_title
+      type: string
+      description: "Non-blank About page title. network-plan passes the network's frozen title for every fresh draw; it becomes editorial_identity.about_title. Without it the persona carries no about_title."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -69,7 +72,7 @@ libraries:
 
 ## Purpose
 
-Build a strict `persona.json` artifact for one satellite-network site. Each persona carries `editorial_identity`, one record drawn deterministically from the 20-record pool at `data/editorial-identities.json`; `identity_blacklist` excludes already-drawn ids. The deterministic script owns hashing, selection, schema validation, output writing, and logging; this skill body only validates the handoff surface, invokes the script, verifies the artifact exists, and emits the uniform return.
+Build a strict `persona.json` artifact for one satellite-network site. Each persona carries `editorial_identity`, one record drawn deterministically from the 20-record pool at `data/editorial-identities.json`; `identity_blacklist` excludes already-drawn ids. The catalog carries no `about_title`: the optional `about_title` input, when given, is added to `editorial_identity`. The deterministic script owns hashing, selection, schema validation, output writing, and logging; this skill body only validates the handoff surface, invokes the script, verifies the artifact exists, and emits the uniform return.
 
 ## Dispatch
 

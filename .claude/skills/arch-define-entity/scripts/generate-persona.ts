@@ -63,6 +63,7 @@ export interface HandoffInputs {
   archetype_override?: ArchetypeOverride;
   business_name_override?: string;
   business_name?: string;
+  about_title?: string;
   pool_paths: PoolPaths;
 }
 
@@ -87,6 +88,7 @@ interface PartialHandoffInputs {
   archetype_override?: Partial<ArchetypeOverride> | null;
   business_name_override?: string;
   business_name?: string;
+  about_title?: string;
   pool_paths?: Partial<PoolPaths> | null;
 }
 
@@ -326,6 +328,14 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
     }
   }
 
+  let aboutTitle: string | undefined;
+  if (handoff.inputs.about_title !== undefined) {
+    aboutTitle = requireHandoffString(handoff.inputs.about_title, 'inputs.about_title');
+    if (aboutTitle.trim().length === 0) {
+      halt('invalid_about_title', 'about_title must not be blank.', { about_title: aboutTitle });
+    }
+  }
+
   const poolPaths = validatePoolPaths(handoff.inputs.pool_paths);
 
   return {
@@ -340,6 +350,7 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
       ...(archetypeOverride === undefined ? {} : { archetype_override: archetypeOverride }),
       ...(businessNameOverride === undefined ? {} : { business_name_override: businessNameOverride }),
       ...(businessName === undefined ? {} : { business_name: businessName }),
+      ...(aboutTitle === undefined ? {} : { about_title: aboutTitle }),
       pool_paths: poolPaths
     },
     outputs: {
@@ -452,7 +463,9 @@ export function generatePersona(handoffInput: PartialPersonaHandoff): PersonaLog
     tone_of_voice: renderTemplate(cell.tone_of_voice_template, handoff.inputs, cell, businessName),
     writing_instructions: renderTemplate(cell.writing_instructions_template, handoff.inputs, cell, businessName),
     voice_seed: composeVoiceSeed(cell, deterministicSeed),
-    editorial_identity: editorialIdentity
+    editorial_identity: handoff.inputs.about_title === undefined
+      ? editorialIdentity
+      : { ...editorialIdentity, about_title: handoff.inputs.about_title }
   };
   validatePersona(persona);
   writeJson(personaPath, persona);
@@ -499,23 +512,37 @@ export function normalizeAboutTitle(title: string): string {
 const ABOUT_TITLE_FORMULA = /^(?:about(?:\s+.+)?|our story)$/;
 
 function loadIdentityPool(): IdentityPool {
-  const pool = readJson<IdentityPool>(join(skillDir, 'data', 'editorial-identities.json'));
-  assertAboutTitleCatalog(pool.records);
-  return pool;
+  return readJson<IdentityPool>(join(skillDir, 'data', 'editorial-identities.json'));
+}
+
+export interface AboutTitleEntry {
+  label: string;
+  about_title: string | undefined;
+}
+
+// The refusal of a set of about titles, or null. Each entry is refused when
+// empty, a formula, or equal after normalization to an earlier entry or to a
+// held title. Held titles are never judged against each other.
+export function aboutTitleRefusal(entries: ReadonlyArray<AboutTitleEntry>, held: ReadonlyArray<AboutTitleEntry> = []): string | null {
+  const seen = new Map<string, string>(held.map((entry) => [normalizeAboutTitle(entry.about_title ?? ''), entry.label]));
+  for (const entry of entries) {
+    const normalized = normalizeAboutTitle(entry.about_title ?? '');
+    if (normalized.length === 0 || ABOUT_TITLE_FORMULA.test(normalized)) {
+      return entry.label + ' has an empty or formula about_title: ' + JSON.stringify(entry.about_title ?? null) + '.';
+    }
+    const holder = seen.get(normalized);
+    if (holder !== undefined) {
+      return holder + ' and ' + entry.label + ' share a normalized about_title: ' + JSON.stringify(normalized) + '.';
+    }
+    seen.set(normalized, entry.label);
+  }
+  return null;
 }
 
 export function assertAboutTitleCatalog(records: EditorialIdentity[]): void {
-  const seen = new Map<string, string>();
-  for (const record of records) {
-    const normalized = normalizeAboutTitle(record.about_title ?? '');
-    if (normalized.length === 0 || ABOUT_TITLE_FORMULA.test(normalized)) {
-      halt('about_title_catalog_invalid', 'Record ' + record.identity_id + ' has an empty or formula about_title: ' + JSON.stringify(record.about_title) + '.', { identity_id: record.identity_id, about_title: record.about_title ?? null });
-    }
-    const earlier = seen.get(normalized);
-    if (earlier !== undefined) {
-      halt('about_title_catalog_invalid', 'Records ' + earlier + ' and ' + record.identity_id + ' share a normalized about_title: ' + JSON.stringify(normalized) + '.', { identity_ids: [earlier, record.identity_id], normalized });
-    }
-    seen.set(normalized, record.identity_id);
+  const refusal = aboutTitleRefusal(records.map((record) => ({ label: 'Record ' + record.identity_id, about_title: record.about_title })));
+  if (refusal !== null) {
+    halt('about_title_catalog_invalid', refusal, { refusal });
   }
 }
 

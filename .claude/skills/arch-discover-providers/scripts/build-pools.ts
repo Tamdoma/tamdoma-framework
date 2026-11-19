@@ -7,7 +7,8 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
-import { selectFitSites, drawSeedHash, isPlanRecorded, type DrawPreview, type FitPageSource } from '../../_shared/scripts/site-draws';
+import { aboutTitleScope, selectFitSites, drawSeedHash, isPlanRecorded, type DrawPreview, type FitPageSource } from '../../_shared/scripts/site-draws';
+import { ABOUT_TITLES_FILENAME, AboutTitlesStop, assertAboutTitlesValid, loadAboutTitles } from '../../../workspaces/seo/satellite-network/lib/about-titles';
 import {
   configHash,
   eligibleBySlug,
@@ -906,6 +907,14 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
       ...(args.ownership === undefined ? {} : { ownership: args.ownership })
     }, args.pages);
   } catch (error) {
+    // network-about-titles: on --check a fresh site without a valid title is
+    // a resume request for the title step, answered before the other verdicts.
+    if (error instanceof AboutTitlesStop && args.mode === 'check') {
+      args.stdout(error.code === 'ABOUT_TITLES_MISSING'
+        ? error.sites.map((siteId) => `MISSING ${ABOUT_TITLES_FILENAME} ${siteId}\n`).join('')
+        : `INVALID ${ABOUT_TITLES_FILENAME} ${error.detail}\n`);
+      return 4;
+    }
     // D5: on --check a not-live draw without a bound record is a resume
     // request for the ownership step, answered before the other verdicts.
     if (!(error instanceof TopicOwnershipStop) || args.mode !== 'check') throw error;
@@ -1068,12 +1077,13 @@ interface CliArgs {
   networkConfig: string;
   observations?: string;
   ownership?: string;
+  aboutTitles?: string;
   outputDir: string;
   check: boolean;
   pages: FitPageSource;
 }
 
-const USAGE = 'usage: build-pools.ts --network-config <path> --output-dir <00-network path> [--observations <path>] [--ownership <path>] [--check] [--pages <plan|recorded>]\n';
+const USAGE = 'usage: build-pools.ts --network-config <path> --output-dir <00-network path> [--observations <path>] [--ownership <path>] [--check] [--pages <plan|recorded>] | --about-titles <research path>\n';
 
 function parseArgs(argv: string[]): CliArgs {
   const flags = new Map<string, string>();
@@ -1093,7 +1103,10 @@ function parseArgs(argv: string[]): CliArgs {
   for (const flag of ['--network-config', '--output-dir']) {
     if (!flags.has(flag)) throw new Error(`missing required flag ${flag}`);
   }
-  if (!check && !flags.has('--observations')) throw new Error('missing required flag --observations');
+  if (flags.has('--about-titles') && (check || flags.has('--observations') || flags.has('--ownership'))) {
+    throw new Error('--about-titles is a title freeze; it takes no --check, --observations or --ownership');
+  }
+  if (!check && !flags.has('--observations') && !flags.has('--about-titles')) throw new Error('missing required flag --observations');
   if (check && flags.has('--ownership')) throw new Error('--ownership is a build input; --check takes none');
   // replan-fit-selection: the fit page source is caller-stated; the default
   // keeps the recorded sitemaps (maintenance), --pages plan the prospective
@@ -1104,6 +1117,7 @@ function parseArgs(argv: string[]): CliArgs {
     networkConfig: flags.get('--network-config') ?? '',
     ...(flags.has('--observations') ? { observations: flags.get('--observations') ?? '' } : {}),
     ...(flags.has('--ownership') ? { ownership: flags.get('--ownership') ?? '' } : {}),
+    ...(flags.has('--about-titles') ? { aboutTitles: flags.get('--about-titles') ?? '' } : {}),
     outputDir: flags.get('--output-dir') ?? '',
     check,
     pages
@@ -1171,6 +1185,11 @@ async function scratchGate(
       const target = join(scratch, '00-network', path);
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, bytes, 'utf8');
+    }
+    const titlesPath = join('pools', ABOUT_TITLES_FILENAME);
+    if (!candidate.has(titlesPath) && existsSync(join(outputDir, titlesPath))) {
+      mkdirSync(join(scratch, '00-network', 'pools'), { recursive: true });
+      copyFileSync(join(outputDir, titlesPath), join(scratch, '00-network', titlesPath));
     }
     const providersPath = join(outputDir, 'providers.json');
     if (existsSync(providersPath)) copyFileSync(providersPath, join(scratch, '00-network', 'providers.json'));
@@ -1293,6 +1312,44 @@ async function runProspectiveBuild(
   return 0;
 }
 
+// network-about-titles: freezes pools/about-titles.json from the research
+// input. A frozen title carries over byte-identical (keep); a new site's
+// title appends. The merged titles are judged against the persona titles of
+// the sites that do not draw fresh. No preview and no draw gate run, so the
+// freeze works before topic ownership and on live networks.
+async function runAboutTitlesFreeze(
+  researchPath: string,
+  config: NetworkConfig,
+  outputDir: string,
+  seedHash: string,
+  ledger: NetworkLedger | null,
+  stdout: (chunk: string) => void
+): Promise<number> {
+  const frozenPath = join(outputDir, 'pools', ABOUT_TITLES_FILENAME);
+  const frozen = existsSync(frozenPath) ? loadAboutTitles(frozenPath, outputDir).titles : {};
+  const rawConfig = config as unknown as SatelliteNetworkConfig & { dilutor_count_range?: { min: number; max: number } };
+  const scope = await aboutTitleScope({
+    config: {
+      ...rawConfig,
+      dilutor_count_range: rawConfig.dilutor_count_range ?? { min: 0, max: 0 },
+      per_site_overrides: rawConfig.per_site_overrides ?? []
+    } as Parameters<typeof aboutTitleScope>[0]['config'],
+    config_hash: seedHash,
+    artifact_root: dirname(outputDir),
+    ledger
+  });
+  if (scope.missing_inputs.length > 0) throw new HaltError('ABOUT_TITLES_SCOPE_UNCERTIFIED', scope.missing_inputs.join(', '));
+  const configSiteIds = config.sites.map((site) => site.site_id);
+  assertAboutTitlesValid(frozenPath, frozen, configSiteIds, scope.held, outputDir);
+
+  const research = loadAboutTitles(researchPath, outputDir).titles;
+  const merged = { ...research, ...frozen };
+  assertAboutTitlesValid(researchPath, merged, configSiteIds, scope.held, outputDir);
+  for (const siteId of Object.keys(research)) stdout(`${Object.hasOwn(frozen, siteId) ? 'keep' : 'append'} ${ABOUT_TITLES_FILENAME} ${siteId}\n`);
+  writeFileAtomic(frozenPath, stableJsonForHash({ titles: merged }), stdout);
+  return 0;
+}
+
 function readJsonFile(path: string): unknown {
   if (!existsSync(path)) {
     throw new HaltError('POOLS_SCHEMA_INVALID', `input file not found: ${path}`);
@@ -1325,6 +1382,9 @@ export async function main(
       ? (JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger)
       : null;
     const seedHash = drawSeedHash(preLedger, configHash(config), ledgerPath);
+    if (args.aboutTitles !== undefined) {
+      return await runAboutTitlesFreeze(args.aboutTitles, config, args.outputDir, seedHash, preLedger, stdout);
+    }
     const recorded = isPlanRecorded(preLedger);
     const plans = recorded ? [] : planSites(config, seedHash);
     const expected = recorded ? new Map<string, ExpectedFile>() : expectedFiles(args.outputDir, plans);

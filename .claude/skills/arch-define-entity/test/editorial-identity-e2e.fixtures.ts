@@ -248,7 +248,9 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
 export async function seedEligible(net: RunNet): Promise<void> {
   const { writeAllEligible } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/fit-helpers.ts'));
   const { writeBoundOwnership } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/ownership-helpers.ts'));
+  const { seedDrawnAboutTitles } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/about-titles-helpers.ts'));
   writeBoundOwnership(net.configPath, join(net.artifactRoot, '00-network'));
+  await seedDrawnAboutTitles(net.configPath, join(net.artifactRoot, '00-network'));
   await writeAllEligible(net.configPath, join(net.artifactRoot, '00-network'), join(net.controlRoot, 'ledger.json'), FROZEN);
   const mod = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/scripts/build-pools.ts'));
   const errs: string[] = [];

@@ -311,6 +311,26 @@ test('seed writes config + ranking input + recorded observations; no frozen outp
   ]);
 });
 
+test('the replay stages fixture About title research before the finalize session', async () => {
+  const { consumer } = await makeCleanConsumer();
+  const seeded = await seedFixtureNetwork(consumer);
+  const titleResearch = path.join('00-network', 'about-titles-research.json');
+  const staged = path.join(consumer.root, 'seo', 'satellite-network', seeded.network_id, titleResearch);
+  const recorded = fs.readFileSync(path.join(FIXTURE_ROOT, titleResearch), 'utf8');
+  expect(fs.readFileSync(staged, 'utf8')).toBe(recorded);
+
+  const config = JSON.parse(fs.readFileSync(seeded.config_path, 'utf8')) as SatelliteNetworkConfig;
+  const onlySite = config.sites[0];
+  const projected = await seedFixtureNetwork(consumer, {
+    ...config, network_id: config.network_id + '-live', sites: [onlySite],
+  });
+  const projectedResearch = path.join(consumer.root, 'seo', 'satellite-network', projected.network_id, titleResearch);
+  const titles = (JSON.parse(recorded) as { titles: Record<string, string> }).titles;
+  expect(JSON.parse(fs.readFileSync(projectedResearch, 'utf8'))).toEqual({
+    titles: { [onlySite.site_id]: titles[onlySite.site_id] },
+  });
+});
+
 test('seedFixtureNetwork honors a scratch config and fixture root', async () => {
   const { consumer } = await makeCleanConsumer();
   const scratchRoot = tmpdir('replay-fixture-');

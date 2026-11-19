@@ -29,6 +29,7 @@ import {
   type CaptureRecord,
   type CliArgs
 } from '../scripts/topic-facts';
+import { seedDrawnAboutTitles } from './about-titles-helpers';
 
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
 const NOW = '2026-10-18T00:00:00.000Z';
@@ -91,6 +92,7 @@ for (const rel of ['provider-observations.json', 'pool-observations.json', 'oper
   if (code !== 0) throw new Error('build-pools exit ' + code + ': ' + stderr);
   cpSync(join(FIXTURE_ROOT, '00-network', 'citations.json'), citationsPath);
   writeBoundOwnership(configPath, net00);
+  await seedDrawnAboutTitles(configPath, net00);
 }
 await writeEligibility(configPath, net00, ledgerPath, NOW);
 

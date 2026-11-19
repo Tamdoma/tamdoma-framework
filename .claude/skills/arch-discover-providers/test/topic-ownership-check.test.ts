@@ -16,6 +16,7 @@ import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { writeBoundOwnership, writeRawOwnership } from './ownership-helpers';
+import { seedPilotAboutTitles } from './about-titles-helpers';
 
 const NETWORK_ID = 'fixture-network-2026-q1';
 const NOW = '2026-11-13T00:00:00.000Z';
@@ -41,6 +42,7 @@ function stage(): void {
   rmSync(artifactRoot, { recursive: true, force: true });
   cpSync(join(SNAPSHOT_FILES, '.spec/workspaces/seo/satellite-network', NETWORK_ID), controlRoot, { recursive: true });
   cpSync(join(SNAPSHOT_FILES, 'seo/satellite-network', NETWORK_ID), artifactRoot, { recursive: true });
+  seedPilotAboutTitles(net00);
   rmSync(join(net00, 'pools', 'topic-ownership.json'), { force: true });
 }
 

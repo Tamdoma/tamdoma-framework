@@ -53,10 +53,10 @@ import { frozenStockBinding, loadBoundOwnership, type TopicOwnership, type Topic
 import { CONTACT_FIELD_PROFILES, contactPairs, type ContactPair, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { networkLiveStatus } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
+import { resolveAboutTitles, type HeldAboutTitle } from '../../../workspaces/seo/satellite-network/lib/about-titles';
 import type { NetworkLedger, SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
   assignPersonaCell,
-  assertAboutTitleCatalog,
   assertIdentityPoolFits,
   allocateBusinessName,
   businessNamesClash,
@@ -628,6 +628,95 @@ export function drawSeedHash(ledger: NetworkLedger | null, liveConfigHash: strin
   return ledger.config_hash;
 }
 
+interface DrawScope {
+  simLedger: NetworkLedger | null;
+  live: boolean;
+  updateMode: boolean;
+  affected: string[];
+}
+
+// predeploy-replan-route: a never-deployed network replans fresh, its early
+// cycles dropped. Dropping them in the simulated ledger keeps every
+// downstream read (effectiveIdeas, openCycleSite, the site-cap tally) on the
+// fresh path without touching the real ledger.
+async function drawScope(args: PreviewArgs): Promise<DrawScope> {
+  const { config, artifact_root } = args;
+  const simLedger: NetworkLedger | null = args.ledger === null ? null : structuredClone(args.ledger);
+  const live = args.live ?? (simLedger === null
+    ? false
+    : (await networkLiveStatus(config.network_id, config, simLedger as Parameters<typeof networkLiveStatus>[2], artifact_root)).live);
+  if (simLedger !== null && !live) simLedger.update_cycles = [];
+  const cycles = (simLedger?.update_cycles as UpdateCycle[] | undefined) ?? [];
+  const updateMode = simLedger !== null && cycles.length > 0;
+  return {
+    simLedger,
+    live,
+    updateMode,
+    affected: updateMode ? affectedSites(simLedger as NetworkLedger, config) : config.sites.map((site) => site.site_id)
+  };
+}
+
+export interface AboutTitleSets {
+  fresh: string[];
+  held: HeldAboutTitle[];
+}
+
+// network-about-titles: fresh sites are the affected sites the plan does not
+// keep; held titles are the unaffected peers' and the kept docs' recorded
+// persona titles (a persona without one holds nothing).
+export function aboutTitleSets(
+  affected: readonly string[],
+  peers: ReadonlyMap<string, { editorial_identity?: EditorialIdentity }>,
+  kept: ReadonlyMap<string, Persona>
+): AboutTitleSets {
+  const held = (kind: HeldAboutTitle['kind'], entries: Array<[string, string | undefined]>): HeldAboutTitle[] =>
+    entries.flatMap(([site_id, about_title]) => (about_title === undefined ? [] : [{ site_id, kind, about_title }]));
+  return {
+    fresh: affected.filter((siteId) => !kept.has(siteId)),
+    held: [
+      ...held('peer', [...peers].map(([siteId, peer]) => [siteId, peer.editorial_identity?.about_title])),
+      ...held('kept', [...kept].map(([siteId, doc]) => [siteId, doc.editorial_identity.about_title]))
+    ]
+  };
+}
+
+// The fresh and held title sets previewSiteDraws judges, from the same peer
+// and kept-persona reads, without drawing. A missing peer input leaves the
+// sets empty and is named in missing_inputs.
+export async function aboutTitleScope(args: PreviewArgs): Promise<AboutTitleSets & { missing_inputs: string[] }> {
+  const { config, artifact_root } = args;
+  const { updateMode, affected } = await drawScope(args);
+  const affectedSet = new Set(affected);
+  const missing_inputs: string[] = [];
+  const peers = new Map<string, PeerDrawState>();
+  const kept = new Map<string, Persona>();
+  if (updateMode) {
+    for (const configSite of config.sites) {
+      if (affectedSet.has(configSite.site_id)) continue;
+      const peer = peerDrawState(artifact_root, configSite.site_id, missing_inputs);
+      if (peer !== null) peers.set(configSite.site_id, peer);
+    }
+    if (missing_inputs.length > 0) return { fresh: [], held: [], missing_inputs };
+    for (const siteId of affected) {
+      const current = await currentSnapshot(config.network_id, siteId);
+      if (current === null) continue;
+      const personaPath = join(current.tree_root, '01-persona', 'persona.json');
+      if (!existsSync(personaPath)) continue;
+      let doc: Persona;
+      try {
+        doc = loadPersona(personaPath);
+      } catch (error) {
+        if (error instanceof ArtifactLoadStop) continue;
+        throw error;
+      }
+      const override = effectivePreviewSite(config, siteId).business_name_override;
+      if (override !== undefined && override !== doc.business_name) continue;
+      kept.set(siteId, doc);
+    }
+  }
+  return { ...aboutTitleSets(affected, peers, kept), missing_inputs };
+}
+
 export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> {
   const { config, artifact_root } = args;
   const configSiteIds = config.sites.map((site) => site.site_id);
@@ -643,7 +732,6 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   try {
     identityPoolRecords = (JSON.parse(readFileSync(identityPoolPath, 'utf8')) as { records: EditorialIdentity[] }).records;
     assertIdentityPoolFits(identityPoolRecords.length, config.sites.length);
-    assertAboutTitleCatalog(identityPoolRecords);
   } catch (error) {
     runFailure(error as Error, 'identity_pool_exhausted', (error as Error).message);
   }
@@ -652,18 +740,9 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     runFailure(new Error('CONTACT_PAIRS_EXHAUSTED'), 'CONTACT_PAIRS_EXHAUSTED', config.network_id + ': ' + config.sites.length + ' sites > ' + CONTACT_FIELD_PROFILES.length + ' contact field profiles');
   }
 
-  let simLedger: NetworkLedger | null = args.ledger === null ? null : structuredClone(args.ledger);
-  // predeploy-replan-route: a never-deployed network replans fresh, its
-  // early cycles dropped. Dropping them in the simulated ledger keeps
-  // every downstream read (effectiveIdeas, openCycleSite, the site-cap
-  // tally) on the fresh path without touching the real ledger.
-  const live = args.live ?? (simLedger === null
-    ? false
-    : (await networkLiveStatus(config.network_id, config, simLedger as Parameters<typeof networkLiveStatus>[2], artifact_root)).live);
-  if (simLedger !== null && !live) simLedger.update_cycles = [];
-  const cycles = (simLedger?.update_cycles as UpdateCycle[] | undefined) ?? [];
-  const updateMode = simLedger !== null && cycles.length > 0;
-  const affected = updateMode ? affectedSites(simLedger as NetworkLedger, config) : configSiteIds;
+  const scope = await drawScope(args);
+  const { live, updateMode, affected } = scope;
+  let simLedger = scope.simLedger;
   const affectedSet = new Set(affected);
 
   // Update mode: read every peer's recorded state before drawing. A missing
@@ -730,6 +809,14 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       }
     }
   }
+
+  // network-about-titles: every fresh site's title, read after the kept
+  // scan and before the ownership read or any draw; a stop throws.
+  const aboutTitles = resolveAboutTitles({
+    poolsDir: join(artifact_root, '00-network', 'pools'),
+    configSiteIds,
+    ...aboutTitleSets(affected, peers, keptPersonas)
+  });
 
   // name order step 2: an affected site that is not kept takes the name its
   // artifact persona recorded, in every mode. Only the name is reused; its
@@ -1016,10 +1103,6 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     let effectiveIdentityId: string | undefined;
     if (keptDoc !== undefined) {
       effectiveIdentityId = keptDoc.editorial_identity?.identity_id;
-      // A recorded id still in the pool yields the identity whose about_title
-      // the recorded schema carries; a retired id leaves the title to the
-      // snapshot-retitled slug.
-      identity = identityPoolRecords.find((record) => record.identity_id === effectiveIdentityId);
     } else {
       identity = selectEditorialIdentity(identityPoolRecords, previewIdentityBlacklist, identityDrawSeed(personaInputs));
       if (previewReservedIds.has(identity.identity_id)) {
@@ -1046,6 +1129,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         }
       }
       effectiveIdentityId = identity.identity_id;
+      identity = { ...identity, about_title: aboutTitles.get(siteId) };
     }
     // Kept sites blacklist their recorded id (matching the plan); a recorded
     // id retired from the pool stays reserved but never blacklists.
@@ -1158,9 +1242,9 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         persona: {
           persona_id: cell.persona_id,
           brand_archetype: cell.brand_archetype,
-          // Fresh sites feed the drawn identity; kept sites feed the recorded
-          // doc (which may predate about_title) so the preview title matches
-          // the snapshot-retitled one the plan writes.
+          // Fresh sites feed the drawn identity with the network title; kept
+          // sites feed the recorded doc (which may predate about_title) so the
+          // preview title matches the snapshot-retitled one the plan writes.
           editorial_identity: keptDoc?.editorial_identity ?? identity
         },
         persona_path: join(artifact_root, siteId, '01-persona', 'persona.json'),
@@ -1327,7 +1411,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       sitemap: drawnSitemap,
       contact_pair: contactPair,
       identity_id: effectiveIdentityId,
-      about_title: identity?.about_title,
+      about_title: (keptDoc?.editorial_identity ?? identity)?.about_title,
       record_draws: drawnSitemap.pages
         .filter((page) => page.record_id !== undefined)
         .map((page) => ({ record_id: page.record_id as string, page_kind: page.page_kind, group: page.group ?? '', slug: page.slug })),

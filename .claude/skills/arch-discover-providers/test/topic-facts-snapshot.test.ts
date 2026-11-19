@@ -11,6 +11,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { captureFileName, main as topicFactsMain, normalizeCaptureText, type TopicFactsFile } from '../scripts/topic-facts';
+import { seedPilotAboutTitles } from './about-titles-helpers';
 
 const SNAPSHOT_DIR = join(import.meta.dir, '../../../workflow/scripts/fixtures/pilot-trials/snapshot');
 const NETWORK_ID = 'fixture-network-2026-q1';
@@ -39,6 +40,7 @@ for (const entry of manifest.files) {
 
 const net00 = join(root, 'seo/satellite-network', NETWORK_ID, '00-network');
 const configPath = join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID, 'satellite-network-config.json');
+seedPilotAboutTitles(net00);
 
 test('the recorded research session produced a bound topic-facts.json that passes --check', async () => {
   expect(existsSync(join(net00, 'topic-facts.json')), 'snapshot must carry the recorded topic-facts.json').toBe(true);

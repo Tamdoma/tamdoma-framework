@@ -1,8 +1,9 @@
-// about-identity-title criterion 2: the committed catalog of 20 about_title
-// values passes the check, and the check refuses two titles equal after
-// normalization (lowercase, trim, collapsed whitespace, punctuation dropped)
-// or any title matching the banned formulas "About", "About Us", "Our
-// Story", "About <name>".
+// about-identity-title criterion 2: the 20 about_title values the catalog
+// carried before network-about-titles pass the check, and the check refuses
+// two titles equal after normalization (lowercase, trim, collapsed
+// whitespace, punctuation dropped) or any title matching the banned formulas
+// "About", "About Us", "Our Story", "About <name>". network-about-titles: the
+// identity catalog itself carries no about_title.
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,11 +12,13 @@ import {
   normalizeAboutTitle,
   type EditorialIdentity
 } from '../scripts/generate-persona';
+import { CATALOG_ABOUT_TITLES } from '../../arch-discover-providers/test/about-titles-helpers';
 
 const poolPath = join('.claude/skills/arch-define-entity/data/editorial-identities.json');
 
 function loadPool(): { records: EditorialIdentity[] } {
-  return JSON.parse(readFileSync(poolPath, 'utf8')) as { records: EditorialIdentity[] };
+  const records = (JSON.parse(readFileSync(poolPath, 'utf8')) as { records: EditorialIdentity[] }).records;
+  return { records: records.map((record) => ({ ...record, about_title: CATALOG_ABOUT_TITLES[record.identity_id] })) };
 }
 
 function captureError(run: () => void): { code: string; message: string } {
@@ -28,7 +31,12 @@ function captureError(run: () => void): { code: string; message: string } {
 }
 
 describe('about_title catalog', () => {
-  test('the committed 20-record catalog passes', () => {
+  test('the identity catalog carries no about_title', () => {
+    const records = (JSON.parse(readFileSync(poolPath, 'utf8')) as { records: EditorialIdentity[] }).records;
+    expect(records.filter((record) => 'about_title' in record).map((record) => record.identity_id)).toEqual([]);
+  });
+
+  test('the 20 catalog titles of record pass', () => {
     const records = loadPool().records;
     expect(records).toHaveLength(20);
     for (const record of records) {

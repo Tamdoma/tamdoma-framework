@@ -137,6 +137,7 @@ const RESEARCH_SKILL = 'arch-discover-providers';
 const RESEARCH_ROUTE = 'finalize';
 const RESEARCH_SCRIPTS = '.claude/skills/arch-discover-providers/scripts';
 const RECORDED_00_REL = '.claude/workspaces/seo/satellite-network/test/fixture-network/00-network';
+const PILOT_ABOUT_TITLES_REL = '.claude/workflow/scripts/fixtures/pilot-trials/about-titles-research.json';
 const WRITE_BATCH_SKILL = 'write-satellite-batch';
 const REVIEW_BATCH_SKILL = 'test-rendered-satellite-batch';
 const CONTENT_GATE_SKILL = 'write-satellite-content';
@@ -1300,6 +1301,7 @@ function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): v
   fs.mkdirSync(path.dirname(rankingScratch), { recursive: true });
   fs.copyFileSync(path.join(recorded, 'operator-ranking.json'), rankingScratch);
   runBun([RESEARCH_SCRIPTS + '/build-providers.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'provider-observations.json'), '--output-dir', outDir, '--min-providers', '8', '--operator-ranking', rankingScratch], consumer.root, 'build-providers');
+  runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--about-titles', path.join(ROOT, PILOT_ABOUT_TITLES_REL), '--network-config', paths.configPath, '--output-dir', outDir], consumer.root, 'build-pools-about-titles');
   const poolsCheck = spawnBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--check', '--network-config', paths.configPath, '--output-dir', outDir], consumer.root);
   // Exit 4 is the eligibility verdict (MISSING/STALE/INVALID dilutor-eligibility.json):
   // print-plan seeds that artifact after this step, so the pool bytes are good.
@@ -2179,6 +2181,23 @@ function stopSetup(evidenceDir: string, stop: TrialSetupStop): never {
   process.exit(3);
 }
 
+export function restoreTrialInputs(consumerRoot: string): void {
+  restoreSnapshot(consumerRoot, TRIAL_SNAPSHOT_DIR);
+  const titleSchema = '.claude/skills/arch-discover-providers/schemas/about-titles.schema.json';
+  if (!fs.existsSync(path.join(consumerRoot, titleSchema))) return;
+
+  const paths = consumerPaths(consumerRoot, fixtureNetworkId());
+  const result = spawnBun([
+    RESEARCH_SCRIPTS + '/build-pools.ts',
+    '--about-titles', path.join(ROOT, PILOT_ABOUT_TITLES_REL),
+    '--network-config', paths.configPath,
+    '--output-dir', path.join(paths.artifactRoot, '00-network'),
+  ], consumerRoot, { CLAUDE_PROJECT_DIR: consumerRoot });
+  if (result.code !== 0) {
+    throw new TrialSetupStop(PILOT_ABOUT_TITLES_REL, 'about-titles-freeze-failed', 'exit ' + result.code + ': ' + result.stderr.trim());
+  }
+}
+
 async function runTrial(args: TrialArgs): Promise<void> {
   const runnerRevision = runGit(['rev-parse', 'HEAD'], ROOT);
   const consumerSha = runGit(['rev-parse', '--verify', args.revision + '^{commit}'], ROOT);
@@ -2198,7 +2217,7 @@ async function runTrial(args: TrialArgs): Promise<void> {
   const env = trialEnv(process.env, { consumerRoot: consumer.root, trapLogPath: consumer.trap_log_path });
   const settingsPath = ((): string => {
     try {
-      restoreSnapshot(consumer.root, TRIAL_SNAPSHOT_DIR);
+      restoreTrialInputs(consumer.root);
       readBackTrialState(consumer.root, paths);
       const written = writeTrialSettings(evidenceDir, { statePath: paths.wsStatePath, guardLog, holdPath });
       checkLogin(consumer.root, env);
