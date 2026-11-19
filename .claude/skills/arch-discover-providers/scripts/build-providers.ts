@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
@@ -95,6 +95,20 @@ export interface OperatorRanking {
 export interface BuildOptions {
   minProviders?: number;
   operatorRanking?: OperatorRanking;
+  excluded?: readonly ExcludedProvider[];
+}
+
+export interface ExcludedProvider {
+  domain?: string;
+  name?: string;
+  reason?: string;
+}
+
+export interface ExclusionDrop {
+  target_city: string;
+  name: string;
+  website: string;
+  entry: ExcludedProvider;
 }
 
 export class HaltError extends Error {
@@ -120,6 +134,9 @@ const validateObservationsSchema = ajv.compile(
 );
 const validateProvidersSchema = ajv.compile(
   JSON.parse(readFileSync(join(schemasDir, 'providers.schema.json'), 'utf8')) as object
+);
+const validateExclusionSchema = ajv.compile(
+  JSON.parse(readFileSync(join(schemasDir, 'excluded-providers.schema.json'), 'utf8')) as object
 );
 
 function schemaInvalid(detail: string): never {
@@ -386,6 +403,93 @@ function rankWithOverride(
   };
 }
 
+// Plan D1: the list lives at the satellite-network root, one level above the
+// <network_id>/satellite-network-config.json folder; any other layout has none.
+export function exclusionListPath(configPath: string, config: NetworkConfig): string | null {
+  const configDir: string = dirname(configPath);
+  return basename(configPath) === 'satellite-network-config.json' && basename(configDir) === config.network_id
+    ? join(dirname(configDir), 'excluded-providers.json')
+    : null;
+}
+
+// Plan D3: domain entries match the host or any subdomain of it; name entries
+// match whitespace- and case-normalized names exactly.
+function stripWww(host: string): string {
+  return host.startsWith('www.') ? host.slice(4) : host;
+}
+
+function normalizeName(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function matchField(entry: ExcludedProvider, name: string, website: string): 'domain' | 'name' | null {
+  if (entry.domain !== undefined) {
+    const domain: string = stripWww(entry.domain.trim().toLowerCase());
+    const host: string = stripWww(new URL(website).hostname.toLowerCase());
+    if (host === domain || host.endsWith(`.${domain}`)) return 'domain';
+  }
+  if (entry.name !== undefined && normalizeName(entry.name) === normalizeName(name)) return 'name';
+  return null;
+}
+
+function assertParsable(value: string, detail: string): void {
+  if (!URL.canParse(value)) schemaInvalid(detail);
+}
+
+// Plan D4/D5/D6: halts on a client match or an unparsable website (only when a
+// domain entry needs hosts), then returns one drop per matching observation.
+export function excludedObservations(observations: unknown, config: unknown, opts: BuildOptions): ExclusionDrop[] {
+  validateObservations(observations);
+  validateConfig(config);
+  const excluded: readonly ExcludedProvider[] = opts.excluded ?? [];
+  if (excluded.some((entry) => entry.domain !== undefined)) {
+    assertParsable(
+      config.client.primary_site,
+      `client ${config.client.name}: primary_site ${config.client.primary_site} does not parse as a URL`
+    );
+    for (const o of observations.observations) {
+      assertParsable(o.website.value, `${o.target_city}: ${o.name}: website ${o.website.value} does not parse as a URL`);
+    }
+  }
+  for (const entry of excluded) {
+    if (matchField(entry, config.client.name, config.client.primary_site) !== null) {
+      throw new HaltError('EXCLUDED_PROVIDER_IS_CLIENT', `entry ${JSON.stringify(entry)} matches client ${config.client.name}`);
+    }
+  }
+  return observations.observations.flatMap((o): ExclusionDrop[] => {
+    const entry: ExcludedProvider | undefined = firstMatch(excluded, o);
+    return entry === undefined ? [] : [{ target_city: o.target_city, name: o.name, website: o.website.value, entry }];
+  });
+}
+
+function firstMatch(excluded: readonly ExcludedProvider[], o: Observation): ExcludedProvider | undefined {
+  return excluded.find((e) => matchField(e, o.name, o.website.value) !== null);
+}
+
+// Call only after excludedObservations has passed for the same inputs.
+function keptObservations(observations: ObservationsFile, excluded: readonly ExcludedProvider[]): Observation[] {
+  return observations.observations.filter((o) => firstMatch(excluded, o) === undefined);
+}
+
+// Plan D7: the first review city whose kept provider count is below
+// min_providers, with how many of its observations the list dropped.
+function shortCity(
+  observations: unknown,
+  config: unknown,
+  opts: BuildOptions
+): { city: string; found: number; excluded: number } | null {
+  const drops: ExclusionDrop[] = excludedObservations(observations, config, opts);
+  const minProviders: number | undefined = opts.minProviders;
+  if (minProviders === undefined) return null;
+  const kept: Observation[] = keptObservations(observations as ObservationsFile, opts.excluded ?? []);
+  const counts = reviewCitiesOf(config as NetworkConfig).map((city) => ({
+    city,
+    found: kept.filter((o) => o.target_city === city).length,
+    excluded: drops.filter((d) => d.target_city === city).length
+  }));
+  return counts.find((c) => c.found < minProviders) ?? null;
+}
+
 export function buildProviders(observations: unknown, config: unknown, opts: BuildOptions): ProvidersFile {
   validateObservations(observations);
   validateConfig(config);
@@ -395,6 +499,7 @@ export function buildProviders(observations: unknown, config: unknown, opts: Bui
       schemaInvalid('operator_ranking missing nonblank label');
     }
   }
+  excludedObservations(observations, config, opts);
   const reviewCities = reviewCitiesOf(config);
   assertGbpValid(observations.observations, 'observation');
   assertMapsReads(observations.observations, reviewCities);
@@ -412,17 +517,16 @@ export function buildProviders(observations: unknown, config: unknown, opts: Bui
   }
   const byCity = new Map<string, Observation[]>();
   for (const city of reviewCities) byCity.set(city, []);
-  for (const observation of observations.observations) {
+  for (const observation of keptObservations(observations, opts.excluded ?? [])) {
     byCity.get(observation.target_city)?.push(observation);
   }
-  for (const city of reviewCities) {
-    const found = byCity.get(city)?.length ?? 0;
-    if (opts.minProviders !== undefined && found < opts.minProviders) {
-      throw new HaltError(
-        'PROVIDER_SEARCH_INSUFFICIENT',
-        `${city}: ${found} providers found, below min_providers ${opts.minProviders}`
-      );
-    }
+  const short = shortCity(observations, config, opts);
+  if (short !== null) {
+    const excludedNote: string = short.excluded > 0 ? ` (${short.excluded} excluded by excluded-providers.json)` : '';
+    throw new HaltError(
+      'PROVIDER_SEARCH_INSUFFICIENT',
+      `${short.city}: ${short.found} providers found, below min_providers ${opts.minProviders}${excludedNote}`
+    );
   }
   file.geographies = reviewCities.map((city) => {
     const cityObservations = byCity.get(city) ?? [];
@@ -503,6 +607,25 @@ function readJsonFile(path: string): unknown {
   }
 }
 
+// Plan D2: an absent list (or a config outside the canonical layout) excludes
+// nothing; a present list must match excluded-providers.schema.json.
+function readExclusionList(configPath: string, config: NetworkConfig): ExcludedProvider[] {
+  const path: string | null = exclusionListPath(configPath, config);
+  if (path === null || !existsSync(path)) return [];
+  const doc: unknown = readJsonFile(path);
+  if (!validateExclusionSchema(doc)) {
+    schemaInvalid(`${path}: excluded-providers schema: ${ajv.errorsText(validateExclusionSchema.errors)}`);
+  }
+  return (doc as { entries: ExcludedProvider[] }).entries;
+}
+
+function dropLine(drop: ExclusionDrop): string {
+  const field: 'domain' | 'name' | null = matchField(drop.entry, drop.name, drop.website);
+  const by: string = field === 'domain' ? `domain ${drop.entry.domain}` : `name ${drop.entry.name}`;
+  const reason: string = drop.entry.reason === undefined ? '' : ` reason ${drop.entry.reason}`;
+  return `excluded ${drop.target_city}: ${drop.name} (${drop.website}) by ${by}${reason}\n`;
+}
+
 // Plan D5: read-only preflight for SKILL.md step 2. Exits 0 only when the
 // frozen providers.json canonically equals a rebuild of the current
 // observations; 3 routes to provider search, 4 to the file build, 1 surfaces
@@ -519,6 +642,7 @@ function runCheck(args: CliArgs, stdout: (chunk: string) => void): number {
   validateObservations(observations);
   const config = readJsonFile(args.networkConfig);
   validateConfig(config);
+  const excluded: ExcludedProvider[] = readExclusionList(args.networkConfig, config);
   const cities = new Set(reviewCitiesOf(config));
   const recordless = observations.observations.filter(
     (o) => cities.has(o.target_city) && (o.maps_read === undefined || o.maps_read === null)
@@ -527,11 +651,17 @@ function runCheck(args: CliArgs, stdout: (chunk: string) => void): number {
     stdout(`MISSING maps_read ${recordless}\n`);
     return 3;
   }
+  const short = shortCity(observations, config, { minProviders: args.minProviders, excluded });
+  if (short !== null && short.excluded > 0) {
+    stdout(`MISSING providers ${short.city}\n`);
+    return 3;
+  }
   const operatorRanking = args.operatorRanking === undefined
     ? undefined
     : (readJsonFile(args.operatorRanking) as OperatorRanking);
   const file = buildProviders(observations, config, {
     minProviders: args.minProviders,
+    excluded,
     ...(operatorRanking === undefined ? {} : { operatorRanking })
   });
   const providersPath = join(args.outputDir, 'providers.json');
@@ -567,16 +697,22 @@ export function main(argv: string[], stdout: (chunk: string) => void, stderr: (c
     if (args.check) return runCheck(args, stdout);
     const observations = readJsonFile(args.observations);
     const config = readJsonFile(args.networkConfig);
+    validateConfig(config);
+    const excluded: ExcludedProvider[] = readExclusionList(args.networkConfig, config);
     const operatorRanking = args.operatorRanking === undefined
       ? undefined
       : (readJsonFile(args.operatorRanking) as OperatorRanking);
-    const file = buildProviders(observations, config, {
+    const opts: BuildOptions = {
       minProviders: args.minProviders,
+      excluded,
       ...(operatorRanking === undefined ? {} : { operatorRanking })
-    });
+    };
+    const file = buildProviders(observations, config, opts);
+    const drops: ExclusionDrop[] = excludedObservations(observations, config, opts);
     mkdirSync(args.outputDir, { recursive: true });
     const outputPath = join(args.outputDir, 'providers.json');
     writeFileSync(outputPath, stableJsonForHash(file as unknown as JsonValue), 'utf8');
+    for (const drop of drops) stdout(dropLine(drop));
     stdout(`wrote ${outputPath}\n`);
     return 0;
   } catch (error) {
