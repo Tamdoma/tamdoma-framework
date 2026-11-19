@@ -487,6 +487,46 @@ for (const skillName of ['design-create-mockup', 'design-create-design-system', 
   });
 }
 
+test('default producer routes keep a not-yet-created overlay output_path', () => {
+  const skills = ['design-create-mockup', 'design-create-design-system', 'design-create-components'] as const;
+  const results = skills.map((skillName) => {
+    const report = draft({
+      skillName,
+      mode: 'direct',
+      dependencyRegistry,
+      userOverlay: {
+        route: 'default',
+        inputs: {
+          ...producerOverlayInputs(getSkillInputs(skillName)!, PRODUCER_NEW_OUTPUT_PATH),
+          component_library_path: PRODUCER_EXISTING_PATH,
+          chosen_variant_path: PRODUCER_EXISTING_PATH,
+          composition_maps_path: PRODUCER_EXISTING_PATH
+        },
+        outputs: {
+          log_path: `/.spec/workspaces/website/logs/design/${skillName}/2026-11-19-routed-output.md`,
+          deliverable_dir: PRODUCER_NEW_OUTPUT_PATH
+        }
+      },
+      fileExists: existsFromSet([PRODUCER_EXISTING_PATH])
+    });
+    return {
+      skillName,
+      status: report.status,
+      outputPath: report.draft_handoff.inputs?.output_path,
+      verificationRequired: report.resolved_fields.find((field) => field.key === 'output_path')?.verification_required,
+      verificationActions: report.verification_actions.filter((action) => action.key === 'output_path')
+    };
+  });
+
+  expect(results).toEqual(skills.map((skillName) => ({
+    skillName,
+    status: 'RESOLVED',
+    outputPath: PRODUCER_NEW_OUTPUT_PATH,
+    verificationRequired: false,
+    verificationActions: []
+  })));
+});
+
 test('shared-business non-exact services contract is ambiguous', () => {
   const manifest: InputManifest = {
     required: [{ key: 'services_path', type: 'path', description: 'Services data' }]
