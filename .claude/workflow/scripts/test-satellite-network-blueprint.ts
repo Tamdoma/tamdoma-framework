@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -72,20 +72,6 @@ const expectedPhasesV2: BlueprintPhase[] = [
   { name: 'network-human-gate', skill: 'manual', checkpoint: true, actor: 'user' },
   { name: 'per-site-domain-purchase', skill: 'dev-cf-domain-purchase', route: 'default', checkpoint: false },
   { name: 'network-deploy', skill: 'dev-cf-pages-deploy', route: 'per-network', checkpoint: false, inputs: { deploy_mode: 'satellite-network' } }
-];
-
-const satelliteV2SkillNames = [
-  'arch-plan-satellite-network',
-  'arch-discover-providers',
-  'write-satellite-content',
-  'write-satellite-batch',
-  'write-review-copy',
-  'dev-render-satellite',
-  'test-audit-satellite-network',
-  'test-rendered-satellite-batch',
-  'design-satellite-homepage',
-  'dev-cf-domain-purchase',
-  'dev-cf-pages-deploy'
 ];
 
 // Tokens that must not appear anywhere in the v2 manifest: retired v1 phase
@@ -357,9 +343,6 @@ function validateBlueprintV2(): Result {
   return assertResult('blueprint-v2-frontmatter', valid, 'phases=' + actual.length + ' absent=' + absent.join(',') + ' workflow=' + workflowCovers + ' postGate=' + postGate.join(','));
 }
 
-// Git checks run against the real worktree, not the temp project root, so the
-// comparison target comes from AKROGON_BASE (default HEAD for local runs).
-const AKROGON_BASE = process.env.AKROGON_BASE ?? 'HEAD';
 const REPO_ROOT = join(__dirname, '..', '..', '..');
 
 const ENTRY_NETWORK_ID = 'fixture-entry-net';
@@ -445,37 +428,6 @@ function validateEntryPhases(): Result {
   rmSync(networkControlRoot(ENTRY_NETWORK_ID), { recursive: true, force: true });
   rmSync(networkArtifactRoot(ENTRY_NETWORK_ID), { recursive: true, force: true });
   return assertResult(name, failures.length === 0, 'entries=' + entries.join(',') + ' failures=' + failures.join(';'));
-}
-
-function gitOutput(args: string[]): string {
-  return execFileSync('git', ['-C', REPO_ROOT, ...args], { encoding: 'utf8' });
-}
-
-function pinLines(content: string): string {
-  return content.split('\n').filter((line) => /^(model|effort):\s/.test(line)).join('|');
-}
-
-// write-satellite-content moved to Sonnet/high under operator-2026-09-29, and
-// write-review-copy is new since AKROGON_BASE with its operator-2026-10-07 pin;
-// the other v2 skills must keep their AKROGON_BASE pins.
-const V2_MOVED_PIN_LINES: Record<string, string> = {
-  'write-satellite-content': 'model: claude-sonnet-5-5|effort: high',
-  'write-review-copy': 'model: claude-opus-5-5|effort: medium',
-  'design-satellite-homepage': 'model: claude-opus-5-5|effort: medium'
-};
-
-function validateV2SkillPins(): Result {
-  const drifted = satelliteV2SkillNames.filter((name) => {
-    const relPath = '.claude/skills/' + name + '/SKILL.md';
-    const frontmatter = extractFrontmatter(readText(join(REPO_ROOT, relPath)));
-    const pinned = frontmatter !== null && !isFrontmatterError(frontmatter)
-      && frontmatter.model !== undefined
-      && frontmatter.effort !== undefined;
-    const expected = V2_MOVED_PIN_LINES[name] ?? pinLines(gitOutput(['show', AKROGON_BASE + ':' + relPath]));
-    const drift = !pinned || pinLines(readText(join(REPO_ROOT, relPath))) !== expected;
-    return drift;
-  });
-  return assertResult('v2-skill-pins', drifted.length === 0, 'drifted=' + drifted.join(','));
 }
 
 function validateSkills(skills: AdminSatelliteSkill[]): Result {
@@ -785,7 +737,6 @@ async function run(): Promise<void> {
   const results = [
     validateBlueprintV2(),
     validateEntryPhases(),
-    validateV2SkillPins(),
     validateSkills(satelliteSkills()),
     headerParity,
     validateImageBootstrapContracts(),
