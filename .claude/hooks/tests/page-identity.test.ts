@@ -275,7 +275,7 @@ describe('[pci-c2] check-page-plan refuses a stamped field that differs from the
     const ia = path.join(dir, 'ia.md');
     fs.writeFileSync(ia, fs.readFileSync(ia, 'utf8').replace('| /bed-bugs | SERVICE | SERVICE | "bed bug exterminator"', '| /bed-bugs | SERVICE | SERVICE | "bed bug treatment"'));
     expectRefused(dir, 'keyword edited in the tree');
-    const restamp = run(STAMP, ['--ia', ia, '--plan', path.join(dir, 'page-plan.yaml')]);
+    const restamp = run(STAMP, ['--ia', ia, '--plan', path.join(dir, 'page-plan.yaml'), '--phrases', phrasesOf('buffalo')]);
     expect(restamp.status, restamp.stderr).toBe(0);
     const result = run(CHECK, checkArgs('buffalo', dir));
     expect(result.status, result.stderr).toBe(0);
@@ -368,7 +368,7 @@ describe('[pci-c3] later phases read the plan, not the tree rows (criterion 3)',
     fs.writeFileSync(plan, seeds.files[planKey!]!);
     const restamped = path.join(dir, 'restamped.yaml');
     fs.writeFileSync(restamped, dump(unstamped(readYaml<Plan>(plan)), YAML_OPTS));
-    const stamp = run(STAMP, ['--ia', ia, '--plan', restamped]);
+    const stamp = run(STAMP, ['--ia', ia, '--plan', restamped, '--phrases', phrasesOf('national')]);
     expect(stamp.status, stamp.stderr).toBe(0);
     expect(readYaml<Plan>(restamped), 'the seeded plan is the stamp output').toEqual(readYaml<Plan>(plan));
     const result = run(MAP, [plan, 'LOCAL']);
@@ -399,7 +399,7 @@ describe('[pci-c4] the stamp reads only the tree under ## Page Hierarchy (criter
     fs.writeFileSync(path.join(dir, 'ia.md'), ia);
     const plan = path.join(dir, 'page-plan.yaml');
     fs.writeFileSync(plan, dump({ routes: routes.map((route: string) => ({ route, page_role: 'utility' })) }, YAML_OPTS));
-    return { result: run(STAMP, ['--ia', path.join(dir, 'ia.md'), '--plan', plan]), plan };
+    return { result: run(STAMP, ['--ia', path.join(dir, 'ia.md'), '--plan', plan, '--phrases', phrasesOf('national')]), plan };
   };
   const tree = (rows: readonly string[]): string => `## Page Hierarchy\n\n\`\`\`\n${rows.join('\n')}\n\`\`\`\n`;
   const expectRefusal = (result: Run, label: string, ...parts: string[]): void => {
