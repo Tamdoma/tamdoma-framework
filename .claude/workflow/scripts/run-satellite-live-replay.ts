@@ -2181,6 +2181,10 @@ function stopSetup(evidenceDir: string, stop: TrialSetupStop): never {
   process.exit(3);
 }
 
+export function restoreTrialInputs(consumerRoot: string): void {
+  restoreSnapshot(consumerRoot, TRIAL_SNAPSHOT_DIR);
+}
+
 async function runTrial(args: TrialArgs): Promise<void> {
   const runnerRevision = runGit(['rev-parse', 'HEAD'], ROOT);
   const consumerSha = runGit(['rev-parse', '--verify', args.revision + '^{commit}'], ROOT);
@@ -2200,7 +2204,7 @@ async function runTrial(args: TrialArgs): Promise<void> {
   const env = trialEnv(process.env, { consumerRoot: consumer.root, trapLogPath: consumer.trap_log_path });
   const settingsPath = ((): string => {
     try {
-      restoreSnapshot(consumer.root, TRIAL_SNAPSHOT_DIR);
+      restoreTrialInputs(consumer.root);
       readBackTrialState(consumer.root, paths);
       const written = writeTrialSettings(evidenceDir, { statePath: paths.wsStatePath, guardLog, holdPath });
       checkLogin(consumer.root, env);

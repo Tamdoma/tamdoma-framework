@@ -11,6 +11,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
+import { consumerPaths, restoreTrialInputs } from '../../workflow/scripts/run-satellite-live-replay';
 import {
   ENV_ALLOWLIST,
   TrialSetupStop,
@@ -133,6 +134,20 @@ test('the committed snapshot restores every recorded file from a fresh archive',
   restoreSnapshot(consumer, path.join(archived, snapshotRel));
   const manifest: { files: { path: string }[] } = JSON.parse(fs.readFileSync(path.join(archived, snapshotRel, 'manifest.json'), 'utf8'));
   for (const entry of manifest.files) expect(fs.existsSync(path.join(consumer, entry.path))).toBe(true);
+});
+
+test('the restored pilot trial can preview its first plan', () => {
+  const consumer: string = tmp('trial-plan-inputs-');
+  fs.symlinkSync(path.join(repoRoot, '.claude'), path.join(consumer, '.claude'), 'dir');
+  const paths = consumerPaths(consumer, 'fixture-network-2026-q1');
+  restoreTrialInputs(consumer);
+
+  const planner = path.join(repoRoot, '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts');
+  const result = Bun.spawnSync([
+    process.execPath, planner, '--preview', '--config', paths.configPath,
+    '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot,
+  ], { cwd: consumer, env: { ...process.env, CLAUDE_PROJECT_DIR: consumer, TAMDOMA_TEST_SPEC_ROOT: paths.specRoot } });
+  expect(result.exitCode, result.stderr.toString()).toBe(0);
 });
 
 test('an unavailable Claude login is a setup stop naming claude-login', () => {
