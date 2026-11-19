@@ -349,9 +349,11 @@ function satelliteConfigValidator(): SatelliteConfigValidator {
 // the value plus the schema's _schema_version for policy provenance, never a
 // copy of the rule.
 export function satelliteConfigSchemaDefault(field: string): { value: unknown; schemaVersion: string } {
-  const schema = JSON.parse(readFileSync(satelliteConfigSchemaPath, 'utf8')) as { properties?: Record<string, { default?: unknown; const?: unknown }> };
+  type SchemaNode = { properties?: Record<string, SchemaNode>; default?: unknown; const?: unknown };
+  const schema = JSON.parse(readFileSync(satelliteConfigSchemaPath, 'utf8')) as SchemaNode;
   const version = schema.properties?._schema_version?.const;
-  return { value: schema.properties?.[field]?.default, schemaVersion: typeof version === 'string' ? version : '' };
+  const node = field.split('.').reduce<SchemaNode | undefined>((current, segment) => current?.properties?.[segment], schema);
+  return { value: node?.default, schemaVersion: typeof version === 'string' ? version : '' };
 }
 
 export type PlanConfig = SatelliteNetworkConfig;

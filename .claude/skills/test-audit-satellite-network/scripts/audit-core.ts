@@ -1222,8 +1222,8 @@ export const DILUTOR_LIVENESS_REMEDY =
   'A dead URL (DILUTOR_LIVENESS_FAILED): run `bun .claude/skills/write-satellite-content/scripts/predeploy-dilutor-swap.ts <network_id> <url>`.';
 
 function attestationTtlDays(config: AuditConfig): number {
-  const ttlDays = config.strategy?.audit_evidence_ttl_days;
-  if (ttlDays === undefined || !Number.isInteger(ttlDays) || ttlDays <= 0) throw new AuditHalt('MISSING_INPUTS', 'strategy.audit_evidence_ttl_days');
+  const ttlDays: unknown = config.strategy?.audit_evidence_ttl_days ?? satelliteConfigSchemaDefault('strategy.audit_evidence_ttl_days').value;
+  if (typeof ttlDays !== 'number' || !Number.isInteger(ttlDays) || ttlDays <= 0) throw new AuditHalt('MISSING_INPUTS', 'strategy.audit_evidence_ttl_days');
   return ttlDays;
 }
 

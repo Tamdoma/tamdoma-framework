@@ -29,7 +29,7 @@ Confirm every authority dilutor URL answers over one direct HTTP GET, so a dead 
 - `04-content/dilutors.json` (`pages[].dilutors[].url`)
 - `dilutor_liveness_concurrency` from `satellite-network-config.json`
 - `dilutor_attestations` from the network ledger
-- `strategy.audit_evidence_ttl_days` from `satellite-network-config.json`, read only when a cited URL has an attestation row
+- `strategy.audit_evidence_ttl_days` from `satellite-network-config.json`, read only when a cited URL has an attestation row. An omitted value uses the config schema's default
 
 ## Steps
 
