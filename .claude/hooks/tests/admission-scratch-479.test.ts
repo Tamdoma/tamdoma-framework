@@ -98,7 +98,7 @@ last_updated: 2026-05-24T10:00:00.000Z
   const pad = 'x'.repeat(400);
   for (let i = 0; i < TRANSCRIPT_LINES; i++) {
     out.write(JSON.stringify({
-      type: 'assistant', sessionId: 'sess-479', version: '2.1.289',
+      type: 'assistant', sessionId: 'sess-479', version: '2.1.295',
       message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: pad + i }] }
     }) + '\n');
   }

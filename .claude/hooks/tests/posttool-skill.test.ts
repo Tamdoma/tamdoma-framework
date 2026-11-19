@@ -220,7 +220,7 @@ function assistantEntry(sessionId: string, overrides: Record<string, unknown> = 
   return {
     type: 'assistant',
     sessionId,
-    version: '2.1.280',
+    version: '2.1.295',
     effort: 'medium',
     isSidechain: false,
     message: {

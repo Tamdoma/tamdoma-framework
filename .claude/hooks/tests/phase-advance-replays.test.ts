@@ -549,7 +549,7 @@ function mainTranscript(toolUseId: string): string {
   fs.writeFileSync(abs, JSON.stringify({
     type: 'assistant',
     sessionId: SESSION,
-    version: '2.1.280',
+    version: '2.1.295',
     message: { role: 'assistant', model: 'sonnet', content: [{ type: 'tool_use', id: toolUseId, name: 'Skill' }] }
   }) + '\n');
   return abs;
@@ -562,7 +562,7 @@ function forkTranscript(agentId: string, stopReason: string, pin: { model: strin
     type: 'assistant',
     agentId,
     sessionId: SESSION,
-    version: '2.1.280',
+    version: '2.1.295',
     effort: pin.effort,
     message: { role: 'assistant', model: pin.model, stop_reason: stopReason, content: [{ type: 'text', text: opts.lastText ?? 'work' }] }
   })];
@@ -572,7 +572,7 @@ function forkTranscript(agentId: string, stopReason: string, pin: { model: strin
       type: 'assistant',
       agentId,
       sessionId: SESSION,
-      version: '2.1.280',
+      version: '2.1.295',
       effort: pin.effort,
       message: { role: 'assistant', model: pin.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: 'done' } }] }
     }), JSON.stringify({
@@ -941,7 +941,7 @@ test('effort: forked pinned dispatch defers progression until evidence verifies,
       type: 'assistant',
       agentId: agent,
       sessionId: SESSION,
-      version: '2.1.280',
+      version: '2.1.295',
       effort: 'high',
       message: { role: 'assistant', model: 'sonnet', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: 'done' } }] }
     }),
@@ -1129,7 +1129,7 @@ function synthPinnedTranscript(agentId: string, sessionId: string, opts: { model
     const handbackId = nextId('toolu-handback');
     lines.push(
       JSON.stringify({
-        type: 'assistant', agentId, sessionId, version: '2.1.280', effort: pin.effort,
+        type: 'assistant', agentId, sessionId, version: '2.1.295', effort: pin.effort,
         message: { role: 'assistant', model: pin.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: opts.handbackMessage ?? 'done' } }] }
       }),
       JSON.stringify({
@@ -1141,7 +1141,7 @@ function synthPinnedTranscript(agentId: string, sessionId: string, opts: { model
     );
   } else {
     lines.push(JSON.stringify({
-      type: 'assistant', agentId, sessionId, version: '2.1.280', effort: pin.effort,
+      type: 'assistant', agentId, sessionId, version: '2.1.295', effort: pin.effort,
       message: { role: 'assistant', model: pin.model, stop_reason: 'end_turn', content: [{ type: 'text', text: ending.text }] }
     }));
   }
@@ -2297,14 +2297,14 @@ test('replay: lifecycle-prune keeps referenced children so a deferred record rep
   const hb2 = nextId('toolu-hb2');
   const transcript = writeTranscriptVariant([
     forkPromptEntry(PRUNE_PARENT, PRUNE_SESSION) as TranscriptLine,
-    { type: 'assistant', agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION, version: '2.1.280', effort: 'medium',
+    { type: 'assistant', agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION, version: '2.1.295', effort: 'medium',
       message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: hb1, name: 'SubagentHandback', input: { message: 'review report' } }] } },
     { type: 'user', agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION,
       toolUseResult: { success: true, message: 'Report delivered to your caller.' }, toolEndsTurn: true,
       message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: hb1, content: 'Report delivered to your caller.' }] } },
     { type: 'user', isMeta: true, agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION,
       message: { role: 'user', content: '[handback-send-enforce] Your report has not been delivered. Call SubagentHandback({message: <your full report>}) now; the call ends your run.' } },
-    { type: 'assistant', agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION, version: '2.1.280', effort: 'medium',
+    { type: 'assistant', agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION, version: '2.1.295', effort: 'medium',
       message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: hb2, name: 'SubagentHandback', input: { message: 'review report' } }] } },
     { type: 'user', agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION,
       toolUseResult: { success: true, message: 'Report delivered to your caller.' }, toolEndsTurn: true,
