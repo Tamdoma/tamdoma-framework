@@ -3478,6 +3478,27 @@ describe('[gsp-c1] check-page-plan borrows a geo_service entry from its office c
     expect(result.stderr).toContain('stamp-page-plan.ts');
   });
 
+  test('refuses a town page that holds its own city-service key and borrows from itself', () => {
+    const route = '/bed-bugs/alden';
+    const inputs = recordedInputs('buffalo');
+    const dir = withRow('buffalo', 'gsp-self-lender', row(route), geoService({ route }));
+    const iaFile = path.join(dir, 'ia.md');
+    const planFile = path.join(dir, 'page-plan.yaml');
+    const plan = planIn(dir);
+    const pages = plan.find((entry: PlanEntry) => entry.route === LENDER)!.pages;
+    const routes = plan.filter((entry: PlanEntry) => entry.route !== LENDER)
+      .map((entry: PlanEntry): PlanEntry => entry.route === route ? { ...entry, pages, borrows: route } : entry);
+    fs.writeFileSync(planFile, dump({ routes }));
+    fs.writeFileSync(iaFile, fs.readFileSync(iaFile, 'utf8').split('\n').filter((line: string) => !line.includes(` | ${LENDER} | `)).join('\n'));
+
+    const stamp = ia('stamp-page-plan.ts', ['--ia', iaFile, '--plan', planFile, '--phrases', inputs.phrases]);
+    const result = checkPlan(dir, inputs);
+    expect(stamp.status, stamp.stderr).toBe(1);
+    expect(stamp.stderr).toContain('BORROW_UNKNOWN');
+    expect(result.status, result.stderr).toBe(1);
+    expect(codesAt(result, route)).toContain('BORROWS_MISMATCH');
+  });
+
   test('fails a route that collides with an existing route: a geo_area route, and another geo_service route', () => {
     const onGeoArea = '/locations/buffalo-ny/alden';
     const geoAreaHit = checked(withRow('buffalo', 'gsp-collide-area', row(onGeoArea), geoService({ route: onGeoArea })));
