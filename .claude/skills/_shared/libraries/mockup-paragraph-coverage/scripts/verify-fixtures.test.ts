@@ -277,11 +277,17 @@ function prepHandoff(path: string, extraInputs: Record<string, unknown>): string
   });
 }
 
-function finalizeHandoff(path: string, plan: string): string {
+function finalizeHandoff(path: string, plan: string, content: { content_path?: string } = {}): string {
   return writeJson(join(path, '.tmp', 'finalize-handoff.json'), {
     phase: 'mockups-finalize',
     scope: 'finalize',
-    inputs: { assignments_path: plan, output_path: join(path, 'mockups'), master_handoff_path: join(path, '.tmp', 'prep-handoff.json'), design_system_path: join(path, 'tokens') },
+    inputs: {
+      assignments_path: plan,
+      output_path: join(path, 'mockups'),
+      master_handoff_path: join(path, '.tmp', 'prep-handoff.json'),
+      design_system_path: join(path, 'tokens'),
+      ...content,
+    },
     outputs: { deliverable_dir: join(path, 'mockups'), log_path: join(path, '.tmp', 'finalize.log') },
   });
 }
@@ -342,6 +348,16 @@ test('a gate handoff naming the finalize handoff halts MISSING_INPUT naming the 
     if (halt.code !== 'MISSING_INPUT' || !halt.message.includes('mockups-prep')) {
       throw new Error(`halt ${halt.code} (${halt.message}) != MISSING_INPUT naming mockups-prep`);
     }
+  });
+});
+
+test('the gate refuses a finalize handoff carrying content_path', (): void => {
+  withFanOutCopy((path: string, plan: string): void => {
+    const finalizePath: string = finalizeHandoff(path, plan, { content_path: join(path, 'content') });
+    const gatePath: string = gateHandoff(path, finalizePath, { assignments_path: plan });
+    const halt: CoverageHalt = coverageHalt((): CoverageReport => runCoverage(gatePath));
+    expect(halt.code).toBe('MISSING_INPUT');
+    expect(halt.message).toContain('mockups-prep');
   });
 });
 
