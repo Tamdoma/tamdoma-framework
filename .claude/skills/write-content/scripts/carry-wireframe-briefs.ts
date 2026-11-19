@@ -51,8 +51,9 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
   const route = text(spec.route, 'route', bad);
   const inputs = mapping(spec.inputs, 'inputs', bad);
   const seo = mapping(inputs.seo, 'inputs.seo', bad);
-  const links = list(mapping)(inputs.internal_links, 'inputs.internal_links', bad);
-  const framing = spec.sections === undefined ? {} : mapping(spec.sections, 'sections', bad);
+  const links: YamlRecord[] = list(mapping)(inputs.internal_links, 'inputs.internal_links', bad).filter((link: YamlRecord) => link.section !== CHILD_LINKS);
+  const framing: YamlRecord = spec.sections === undefined ? {} : mapping(spec.sections, 'sections', bad);
+  const { [CHILD_LINKS]: _childLinksFraming, ...otherFraming }: YamlRecord = framing;
 
   const view: RouteView = joinRoute(set, route);
   const h1 = rows.get(metaMapping.normalizeRouteKey(route))?.h1 ?? '';
@@ -82,7 +83,7 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
     const children = plan.children.get(route) ?? [];
     const added = children.length > 0 ? children.map((child: StampedEntry) => row(child, child.route)) : treeParent === undefined ? [] : [parentRow(treeParent)];
     const targets = new Set(added.map((link: YamlRecord) => link.to_route));
-    return [...lockLinks.filter((link: YamlRecord) => !targets.has(link.to_route) && link.section !== CHILD_LINKS), ...added];
+    return [...lockLinks.filter((link: YamlRecord) => !targets.has(link.to_route)), ...added];
   })();
 
   const office = view.page_brief?.office;
@@ -111,7 +112,7 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
       ...officeType
     },
     sections: {
-      ...framing,
+      ...otherFraming,
       ...Object.fromEntries(view.sections.map((id: string): [string, YamlRecord] => [id, { ...(isRecord(framing[id]) ? framing[id] : {}), brief: briefs[id] }]))
     }
   };
