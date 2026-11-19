@@ -13,6 +13,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { type YamlRecord, isRecord } from '../../admin-add-business-records/scripts/business-facts';
 import { type Bad, type Shape, readYamlFile, text, toYaml, writeAtomic } from '../../arch-research-keywords/scripts/keyword-research';
 
@@ -66,11 +67,13 @@ function readSpec(file: string, unitId: string): Spec {
 
 if (import.meta.main) {
   const { values, positionals } = parseArgs({ options: { record: { type: 'string' }, specs: { type: 'string' } }, allowPositionals: true, strict: true });
-  const { record, specs } = values;
-  if (record === undefined || specs === undefined) {
+  const { record: recordArg, specs: specsArg } = values;
+  if (recordArg === undefined || specsArg === undefined) {
     console.error('carry-page-reviews: usage: carry-page-reviews.ts --record <customers/google-reviews-by-page.md> --specs <dir> [unit_id ...]');
     process.exit(2);
   }
+  const record: string = resolveRepoPathField(recordArg);
+  const specs: string = resolveRepoPathField(specsArg);
   try {
     const rows = existsSync(record) ? parseRecord(readFileSync(record, 'utf8')) : [];
     const all = readdirSync(specs)
