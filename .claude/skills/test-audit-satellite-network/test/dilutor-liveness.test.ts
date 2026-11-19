@@ -601,13 +601,29 @@ describe('check-dilutor-liveness attestations', () => {
     expect((await runNamedCheck('check-dilutor-liveness', frozenHandoff(recent, undefined))).status).toBe('pass');
   });
 
-  test('an attestation with no audit_evidence_ttl_days in the config halts MISSING_INPUTS naming the field', async () => {
-    const root = attestedRoot([attestation('/challenge', isoBefore(ATTEST_FROZEN, DAY_MS))], {});
-    citeRoutes(root, ['/challenge']);
-    const error = await rejectionOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN)));
-    expect(error).toBeInstanceOf(AuditHalt);
-    expect((error as AuditHalt).code).toBe('MISSING_INPUTS');
-    expect(error.message).toContain('strategy.audit_evidence_ttl_days');
+  test('an omitted audit_evidence_ttl_days uses the config schema default: covers at the default, not one second past it', async () => {
+    const schema = JSON.parse(
+      readFileSync(join(import.meta.dir, '../../../workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json'), 'utf8')
+    ) as { properties: { strategy: { properties: { audit_evidence_ttl_days: { default: number } } } } };
+    const defaultDays = schema.properties.strategy.properties.audit_evidence_ttl_days.default;
+    const atDefault = attestedRoot([attestation('/challenge', isoBefore(ATTEST_FROZEN, defaultDays * DAY_MS))], { strategy: {} });
+    citeRoutes(atDefault, ['/challenge']);
+    expect((await runNamedCheck('check-dilutor-liveness', frozenHandoff(atDefault, ATTEST_FROZEN))).status).toBe('pass');
+    const past = attestedRoot([attestation('/challenge', isoBefore(ATTEST_FROZEN, defaultDays * DAY_MS + 1000))], {});
+    citeRoutes(past, ['/challenge']);
+    const halt = await haltOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(past, ATTEST_FROZEN)));
+    expect(halt.code).toBe('DILUTOR_LIVENESS_UNVERIFIED');
+  });
+
+  test('a present audit_evidence_ttl_days that is not a positive integer halts MISSING_INPUTS naming the field', async () => {
+    for (const ttl of [0, 1.5]) {
+      const root = attestedRoot([attestation('/challenge', isoBefore(ATTEST_FROZEN, DAY_MS))], { strategy: { audit_evidence_ttl_days: ttl } });
+      citeRoutes(root, ['/challenge']);
+      const error = await rejectionOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN)));
+      expect(error, String(ttl)).toBeInstanceOf(AuditHalt);
+      expect((error as AuditHalt).code, String(ttl)).toBe('MISSING_INPUTS');
+      expect(error.message, String(ttl)).toContain('strategy.audit_evidence_ttl_days');
+    }
   });
 
   test('a malformed attestation row fails loud on read', async () => {
