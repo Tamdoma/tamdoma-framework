@@ -124,7 +124,7 @@ Record the provisioned facts this subroutine owns through `scripts/libraries/rev
 
 ### Final Step: Report
 
-Log per-command outcomes (no-op vs created/updated), the project id, the `client_slug`, and any wait state entered. A completed run logs `result: DONE` and `coverage: complete`. A run ended at a pause (Step 2, 4 or 5) logs `result: PARTIAL` with `coverage: { residue: [...] }` naming each step not run, and names its halt code as `HALT: <CODE>`.
+Log per-command outcomes (no-op vs created/updated), the project id, the `client_slug`, and any wait state entered. A completed run logs `result: DONE` and `coverage: complete`. A run ended at a pause (Step 2, 4 or 5) logs `result: PARTIAL` with `coverage: { residue: [...] }` naming each step not run and starts its reply with `HALT: <CODE>`.
 
 ## Return
 
@@ -135,7 +135,7 @@ DONE
 Log: [handoff.outputs.log_path]
 ```
 
-Run ended at a pause (`result: PARTIAL` log), with the step's halt code:
+At a pause, write `result: PARTIAL` and `coverage: { residue: [...] }` naming each step not run. Start the reply with the step's halt code:
 
 ```
 HALT: <CODE>
