@@ -20,7 +20,15 @@ import {
   readServicesFacts
 } from '../../admin-add-business-records/scripts/business-facts';
 
-export type KeywordResearchCode = 'ANSWER_MISSING' | 'GROUPS_INVALID' | 'UULE_NAME_TOO_LONG' | 'ENTRIES_INVALID' | 'OFFICE_UNKNOWN' | 'OVERRIDE_STALE';
+export type KeywordResearchCode =
+  | 'ANSWER_MISSING'
+  | 'GROUPS_INVALID'
+  | 'UULE_NAME_TOO_LONG'
+  | 'ENTRIES_INVALID'
+  | 'OFFICE_UNKNOWN'
+  | 'OVERRIDE_STALE'
+  | 'MAIN_KEYWORD_REFUSED'
+  | 'MAIN_KEYWORD_MISSING';
 
 export class KeywordResearchError extends Error {
   constructor(readonly code: KeywordResearchCode, readonly detail: string) {
@@ -155,7 +163,8 @@ const PLAN_SHAPE = object({
   regions: list(object({ region: text, phrase: text })),
   refused_regions: list(object({ region: text, office_city: text })),
   geo_areas: list(GEO_SHAPE),
-  pins: list(PIN_SHAPE)
+  pins: list(PIN_SHAPE),
+  main_keyword_pins: optional(list(SERVICE_TERM_SHAPE))
 });
 export type Area = Out<typeof AREA_SHAPE>;
 export type Offering = Out<typeof OFFERING_SHAPE>;
@@ -174,6 +183,8 @@ export const slugify = (value: string): string => value.toLowerCase().replace(/[
 const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wordPattern = (name: string): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(name)}(?![\\p{L}\\p{N}])`, 'giu');
 export const hasWord = (haystack: string, name: string): boolean => wordPattern(name).test(haystack);
+// The word that keeps a term from being a main keyword (seed decision #696): "near me" or an office city it names.
+export const bannedWord = (term: string, cities: readonly string[]): string | undefined => ['near me', ...cities].find((word: string) => hasWord(term, word));
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 export const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const segments = (place: string): string[] => place.split(',');
@@ -434,7 +445,7 @@ export const buildPlan = (input: PlanInput): Plan => (input.route === 'local' ? 
 
 // ---------- overrides.yaml pins (E4) ----------
 
-const OVERRIDES_SHAPE = object({ pins: mapOf(mapOf(text)) });
+const OVERRIDES_SHAPE = object({ pins: mapOf(mapOf(text)), main_keyword: optional(mapOf(text)) });
 export type Overrides = Out<typeof OVERRIDES_SHAPE>;
 
 export const readOverrides = (file: string): Overrides => (existsSync(file) ? OVERRIDES_SHAPE(readYamlFile(file), '', fieldInvalid(file)) : { pins: {} });
@@ -454,6 +465,7 @@ export function pinHeadTerms(overrides: Overrides, office: string, file: string,
   const outside = headTerms.find((entry: ServiceTerm) => !services.includes(entry.service));
   if (outside !== undefined) throw new KeywordResearchError('ENTRIES_INVALID', `${file}: head_terms.${outside.service}: not a plan offering`);
   return {
+    ...overrides,
     pins: headTerms.reduce(
       (pins: Record<string, Record<string, string>>, entry: ServiceTerm) => ({ ...pins, [entry.service]: { ...pins[entry.service], [office]: entry.term } }),
       overrides.pins
@@ -477,6 +489,18 @@ export function planPins(overrides: Overrides, file: string, plan: Plan, busines
       );
     })
     .filter((pin: Pin) => planned.includes(pin.office));
+}
+
+// Every main_keyword pin checked against the plan offerings and the cities of every GBP office, in overrides order.
+export function planMainKeywordPins(overrides: Overrides, file: string, plan: Plan, business: string): ServiceTerm[] {
+  const services = plan.offerings.map((offering: Offering) => offering.service);
+  const cities = readGbpProfiles(business).offices.map((office: GbpOffice) => cityOf(office.read_place));
+  return Object.entries(overrides.main_keyword ?? {}).map(([service, term]: [string, string]): ServiceTerm => {
+    if (!services.includes(service)) throw new KeywordResearchError('OVERRIDE_STALE', `${file}: main_keyword.${service}: not a plan offering`);
+    const word = bannedWord(term, cities);
+    if (word !== undefined) throw new KeywordResearchError('MAIN_KEYWORD_REFUSED', `${file}: main_keyword.${service}: "${term}" holds "${word}"; a main keyword never holds "near me" or an office city`);
+    return { service, term };
+  });
 }
 
 const MAX_SEEDS_PER_TASK = 20;
@@ -697,6 +721,7 @@ const PHRASES_SHAPE = object({
   area: AREA_SHAPE,
   offices: list(OFFICE_PHRASES_SHAPE),
   homepage: object({ term: text, region: nullableText }),
+  main_keywords: optional(list(SERVICE_TERM_SHAPE)),
   geo_areas: list(GEO_SHAPE),
   pages: list(PAGE_SHAPE)
 });
@@ -781,6 +806,21 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
     if (top !== undefined && summed(top) !== null) return top;
     return marked.includes(offering.record_phrase) ? offering.record_phrase : (marked[0] ?? offering.record_phrase);
   };
+  // Main keyword (seed decision #696): the pin, else the provider terms free of "near me" and office cities by volume over office codes,
+  // then provider-list order (stable sort); none left: the record phrase, unless it is banned too.
+  const cities = plan.offices.map((office: PlanOffice) => cityOf(office.read_place));
+  const mainKeyword = (offering: Offering): ServiceTerm => {
+    const pin = (plan.main_keyword_pins ?? []).find((entry: ServiceTerm) => entry.service === offering.service);
+    if (pin !== undefined) return pin;
+    const free = (provider[offering.service] ?? []).filter((term: string) => bannedWord(term, cities) === undefined);
+    const top = [...free].sort((a: string, b: string) => (summed(b) ?? -1) - (summed(a) ?? -1))[0];
+    if (top !== undefined) return { service: offering.service, term: top };
+    if (bannedWord(offering.record_phrase, cities) === undefined) return { service: offering.service, term: offering.record_phrase };
+    throw new KeywordResearchError(
+      'MAIN_KEYWORD_MISSING',
+      `${offering.service}: no provider term is free of "near me" and office cities, and neither is the record phrase "${offering.record_phrase}"; pin one under main_keyword.${offering.service} in overrides.yaml`
+    );
+  };
   const pages: Page[] = [
     { page: 'home', queries: [homepage.term] },
     ...(local
@@ -793,7 +833,7 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
         ]
       : offices[0]!.services.map((service: ServicePhrase): Page => ({ page: `offering/${service.service}`, queries: [service.head_term] })))
   ];
-  return { area: plan.area, offices, homepage, geo_areas: plan.geo_areas, pages };
+  return { area: plan.area, offices, homepage, ...(local ? { main_keywords: plan.offerings.map(mainKeyword) } : {}), geo_areas: plan.geo_areas, pages };
 }
 
 export const readPhrases = (file: string): Phrases => PHRASES_SHAPE(readYamlFile(file), '', fieldInvalid(file));
