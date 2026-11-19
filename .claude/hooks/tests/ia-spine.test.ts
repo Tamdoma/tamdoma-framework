@@ -5156,6 +5156,15 @@ describe('stage 6: wireframes', () => {
     expect(said).toContain('plan-units.ts');
     expect(said).not.toContain('pool-cards.ts');
 
+    const directLocationFact = copySet(prepared);
+    const coverageRef = 'locations/coverage.md';
+    fs.writeFileSync(path.join(directLocationFact.business, coverageRef), '# Service coverage\nWasp removal is offered across the Buffalo service area.\n');
+    editSidecarSection(directLocationFact, hubStem, 'service-intro', (section) => ({ ...section, source_tier: 'client_fact', source_name: coverageRef }));
+    const directStop = assemble(directLocationFact);
+    expect(directStop.status, `${directStop.stdout}\n${directStop.stderr}`).toBe(1);
+    expect(directStop.stderr).toContain('EVIDENCE_STALE');
+    expect(directStop.stderr).toContain('plan-units.ts');
+
     // Any other client_fact ref on a page with no office keeps the sidecar ref.
     const otherFact = copySet(prepared);
     editSidecarSection(otherFact, hubStem, 'hero', (section) => ({ ...section, source_tier: 'client_fact', source_name: 'facts/gbp-profiles.yaml' }));
