@@ -2249,6 +2249,11 @@ const selectionOf = (result: Run, label: string): Selection => {
   expect(result.status, `${label}: ${result.stderr}`).toBe(0);
   return load(result.stdout) as Selection;
 };
+// The stamp writes each plan entry's identity keys from the dir's ia.md tree, as the skill runs it before the check.
+const stampPlanIn = (dir: string): void => {
+  const stamped = ia('stamp-page-plan.ts', ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml')]);
+  expect(stamped.status, `stamp ${dir}: ${stamped.stderr}`).toBe(0);
+};
 const checkPlan = (dir: string, inputs: IaInputs): Run =>
   ia('check-page-plan.ts', ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml'), '--nav', path.join(dir, 'navigation.md'), ...inputArgs(inputs)]);
 const pairOf = (selection: Selection, a: string, b: string): Pair => {
@@ -2393,6 +2398,7 @@ function handNational(): { inputs: IaInputs; write: (label: string, extra: HandN
       { route: '/contact', page_role: 'utility' }
     ];
     fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+    stampPlanIn(dir);
     return dir;
   };
   return { inputs: { ...recordedInputs('national'), marks }, write };
@@ -2506,6 +2512,7 @@ describe('stage 4: IA tree and plan', () => {
       fs.writeFileSync(path.join(dir, 'ia.md'), `---\nskill: arch-create-ia\nbusiness-type: PLB\nstatus: draft\nproject: ${label}\n---\n\n# ${label}\n\n## Page Hierarchy\n\n\`\`\`\n${tree.join('\n')}\n\`\`\`\n\n## Handoff Notes\n\n### Decisions\n\n${bullets.map((line) => `- ${line}`).join('\n')}\n\n### Open\n\n- none\n`);
       fs.writeFileSync(path.join(dir, 'navigation.md'), `# ${label} navigation\n\n## Footer Navigation\n\n| Company |\n|---------|\n`);
       fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+      stampPlanIn(dir);
       return dir;
     };
     const recorded = write('recorded', ['ants + bees\n  Decision: keep\n  Reason: the model band with 2 shared real-competitor pages is too weak to merge']);
@@ -2661,6 +2668,7 @@ describe('stage 4: IA tree and plan', () => {
       });
       fs.writeFileSync(path.join(dir, 'ia.md'), `${sourceText.slice(0, sourceText.indexOf('\n---', 4) + 4)}\n\n## Page Hierarchy\n\n\`\`\`\n${rows.join('\n')}\n\`\`\`\n`);
       fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: entries }));
+      stampPlanIn(dir);
       fs.writeFileSync(path.join(dir, 'navigation.md'), '# Navigation\n');
     };
     write(routes);
