@@ -34,9 +34,11 @@ If the target artifact cannot be found, return `HALT: MISSING_ARTIFACT`.
 
 Make the smallest change that satisfies `handoff.objective`, preserving the parent skill's artifact contract, formatting conventions, and handoff notes.
 
+If the objective needs no change, edit nothing and continue to Step 5 and Step 6. The run writes the log with an empty `## Affected Files` section and returns the parent skill's reply format.
+
 ### Step 5: Collect Affected Files
 
-Collect every modified artifact path as `affected_files`. If the modified path list cannot be determined, return `HALT: AFFECTED_FILES_UNAVAILABLE`.
+Collect every modified artifact path as `affected_files`. An empty list is a valid result. Return `HALT: AFFECTED_FILES_UNAVAILABLE` only when the modified path list cannot be determined.
 
 ### Step 6: Write the Standard Log
 
