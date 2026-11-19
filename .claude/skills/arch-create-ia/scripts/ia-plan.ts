@@ -501,15 +501,19 @@ function hubProblems({ rows, nav }: Context): Problem[] {
   ];
 }
 
-function frontmatterProblems({ inputs, gbp, market, front }: Context): Problem[] {
+const planScope = ({ inputs, front, market }: Context): Parameters<typeof classify>[1] => {
+  if (inputs.kind === 'city') return 'LOCAL';
+  return front['business-type'] !== 'national' && market.ecommerce_model !== undefined ? 'ECOMMERCE' : 'NATIONAL';
+};
+
+function frontmatterProblems(context: Context): Problem[] {
+  const { gbp, market, front } = context;
+  const scope = planScope(context);
   const expect = (key: string, value: string | undefined): Problem[] =>
     value === undefined || front[key] === value ? [] : [problem('FRONTMATTER_MISMATCH', `ia.md ${key} must be ${value}`)];
-  if (inputs.kind === 'city') return expect('business-type', gbp!.offices.some((office) => office.office_type === 'plb') ? 'PLB' : 'SAB');
-  return market.ecommerce_model !== undefined ? expect('ecommerce-model', market.ecommerce_model) : expect('business-model', market.business_model);
+  if (scope === 'LOCAL') return expect('business-type', gbp!.offices.some((office) => office.office_type === 'plb') ? 'PLB' : 'SAB');
+  return scope === 'ECOMMERCE' ? expect('ecommerce-model', market.ecommerce_model) : expect('business-model', market.business_model);
 }
-
-const planScope = ({ inputs, market }: Context): Parameters<typeof classify>[1] =>
-  inputs.kind === 'city' ? 'LOCAL' : market.ecommerce_model !== undefined ? 'ECOMMERCE' : 'NATIONAL';
 
 function unmappedProblems(context: Context): Problem[] {
   const scope = planScope(context);
