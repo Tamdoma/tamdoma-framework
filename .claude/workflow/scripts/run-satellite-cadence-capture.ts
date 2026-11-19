@@ -75,10 +75,12 @@ const ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const BLUEPRINT = 'satellite-network-v2';
 const WORKSPACE = 'seo';
 const SNAPSHOT_DIR = path.join(ROOT, '.claude', 'workflow', 'scripts', 'fixtures', 'pilot-trials', 'snapshot');
+const PILOT_ABOUT_TITLES = path.join(ROOT, '.claude', 'workflow', 'scripts', 'fixtures', 'pilot-trials', 'about-titles-research.json');
 const CAPTURE_DIR_REL = path.join('.temp', 'hook-capture');
 
 const INIT_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/init.ts';
 const PLAN_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts';
+const BUILD_POOLS_SCRIPT = '.claude/skills/arch-discover-providers/scripts/build-pools.ts';
 const PREP_SKILL = 'write-satellite-content';
 const REVIEW_SKILL = 'write-review-copy';
 const RESEARCH_SKILL = 'arch-discover-providers';
@@ -598,6 +600,8 @@ function stageMaterialize(ctx: CaptureCtx, plant: 'canned' | 'alias' | 'pool' | 
   restoreSnapshot(ctx.consumer.root, SNAPSHOT_DIR);
   ctx.networkId = networkIdFromSnapshot(ctx.consumer.root);
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  // The first plan draws every site fresh, so their About titles freeze first.
+  runScript(ctx, BUILD_POOLS_SCRIPT, ['--about-titles', PILOT_ABOUT_TITLES, '--network-config', paths.configPath, '--output-dir', path.join(paths.artifactRoot, '00-network')], 'build-pools-about-titles');
   if (plant === 'alias') {
     fs.copyFileSync(paths.configPath, path.join(paths.controlRoot, 'network-config.json'));
   } else if (plant === 'canned') {

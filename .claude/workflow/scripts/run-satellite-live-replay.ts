@@ -137,6 +137,7 @@ const RESEARCH_SKILL = 'arch-discover-providers';
 const RESEARCH_ROUTE = 'finalize';
 const RESEARCH_SCRIPTS = '.claude/skills/arch-discover-providers/scripts';
 const RECORDED_00_REL = '.claude/workspaces/seo/satellite-network/test/fixture-network/00-network';
+const PILOT_ABOUT_TITLES_REL = '.claude/workflow/scripts/fixtures/pilot-trials/about-titles-research.json';
 const WRITE_BATCH_SKILL = 'write-satellite-batch';
 const REVIEW_BATCH_SKILL = 'test-rendered-satellite-batch';
 const CONTENT_GATE_SKILL = 'write-satellite-content';
@@ -1300,6 +1301,7 @@ function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): v
   fs.mkdirSync(path.dirname(rankingScratch), { recursive: true });
   fs.copyFileSync(path.join(recorded, 'operator-ranking.json'), rankingScratch);
   runBun([RESEARCH_SCRIPTS + '/build-providers.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'provider-observations.json'), '--output-dir', outDir, '--min-providers', '8', '--operator-ranking', rankingScratch], consumer.root, 'build-providers');
+  runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--about-titles', path.join(ROOT, PILOT_ABOUT_TITLES_REL), '--network-config', paths.configPath, '--output-dir', outDir], consumer.root, 'build-pools-about-titles');
   const poolsCheck = spawnBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--check', '--network-config', paths.configPath, '--output-dir', outDir], consumer.root);
   // Exit 4 is the eligibility verdict (MISSING/STALE/INVALID dilutor-eligibility.json):
   // print-plan seeds that artifact after this step, so the pool bytes are good.

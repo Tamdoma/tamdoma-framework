@@ -40,7 +40,7 @@ const USAGE = 'usage: record-topic-ownership.ts --grant <approval words> --max-b
 
 type Outcome = 'completed' | 'cap-stop' | 'failed';
 interface Observations { network_id: string; page_records: Array<{ slug: string }>; [key: string]: unknown }
-interface Replay { plain_build_exit: number; owned_build_exit: number; draw_statuses: Record<string, DrawStatus> }
+interface Replay { plain_build_exit: number; about_titles_exit: number; owned_build_exit: number; draw_statuses: Record<string, DrawStatus> }
 interface Receipt {
   argv: string[];
   launched: boolean;
@@ -102,6 +102,7 @@ function stageNetwork(stageRoot: string, networkId: string, observations: Observ
   writeJson(path.join(net00, 'pool-observations.json'), observations);
   const providerObservations: unknown = readJson<unknown>(path.join(NETWORK_ROOT, '00-network', 'provider-observations.json'));
   writeJson(path.join(net00, 'provider-observations.json'), providerObservations);
+  fs.copyFileSync(path.join(NETWORK_ROOT, '00-network', 'about-titles-research.json'), path.join(net00, 'about-titles-research.json'));
   fs.writeFileSync(path.join(net00, 'providers.json'), stableJsonForHash(buildProviders(providerObservations, readJson<unknown>(configPath), { minProviders: 8 }) as never), 'utf8');
   return { configPath, net00 };
 }
@@ -142,6 +143,14 @@ async function build(configPath: string, net00: string, ownership: string | null
   );
 }
 
+async function freezeAboutTitles(configPath: string, net00: string): Promise<number> {
+  return buildPoolsMain(
+    ['--about-titles', path.join(net00, 'about-titles-research.json'), '--network-config', configPath, '--output-dir', net00],
+    (chunk: string): void => { process.stdout.write(chunk); },
+    (chunk: string): void => { process.stderr.write(chunk); },
+  );
+}
+
 // Free replay of the recording through the real pool build and the not-live preview.
 async function replay(networkId: string, observations: Observations, appendedSlugs: string[]): Promise<Replay> {
   const project: TempProjectRoot = createTempProjectRoot('record-topic-ownership-');
@@ -149,8 +158,9 @@ async function replay(networkId: string, observations: Observations, appendedSlu
     resetRepoRootCache();
     const { configPath, net00 } = stageNetwork(project.root, networkId, observations);
     const plain: number = await build(configPath, net00, null);
-    const owned: number = plain === 0 ? await build(configPath, net00, path.join(RECORDING, JUDGMENTS)) : 1;
-    if (owned !== 0) return { plain_build_exit: plain, owned_build_exit: owned, draw_statuses: {} };
+    const titles: number = plain === 0 ? await freezeAboutTitles(configPath, net00) : 1;
+    const owned: number = titles === 0 ? await build(configPath, net00, path.join(RECORDING, JUDGMENTS)) : 1;
+    if (owned !== 0) return { plain_build_exit: plain, about_titles_exit: titles, owned_build_exit: owned, draw_statuses: {} };
     const ownership: TopicOwnership = loadTopicOwnership(path.join(net00, 'pools', TOPIC_OWNERSHIP_FILENAME));
     writeJson(path.join(RECORDING, 'accepted-records.json'), appendedSlugs.map((record_id) => ({
       record_id,
@@ -165,7 +175,7 @@ async function replay(networkId: string, observations: Observations, appendedSlu
       live: false,
       ownership,
     });
-    return { plain_build_exit: plain, owned_build_exit: owned, draw_statuses: Object.fromEntries(preview.sites.map((site) => [site.site_id, site.status])) };
+    return { plain_build_exit: plain, about_titles_exit: titles, owned_build_exit: owned, draw_statuses: Object.fromEntries(preview.sites.map((site) => [site.site_id, site.status])) };
   } finally {
     project.cleanup();
     resetRepoRootCache();
@@ -191,7 +201,7 @@ async function recordSession(consumer: ReplayConsumer, session: SessionRecord, n
     replay: result,
   });
   const drawn: boolean = Object.values(result.draw_statuses).length > 0 && Object.values(result.draw_statuses).every((status) => status === 'drawn');
-  if (result.plain_build_exit !== 0 || result.owned_build_exit !== 0 || !drawn) {
+  if (result.plain_build_exit !== 0 || result.about_titles_exit !== 0 || result.owned_build_exit !== 0 || !drawn) {
     throw new Error('replay failed, recording kept for review: ' + JSON.stringify(result));
   }
 }
