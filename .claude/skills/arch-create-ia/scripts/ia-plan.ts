@@ -215,11 +215,14 @@ export type Borrow<E extends BorrowEntry> = { lender: E } | { refused: string };
 export function borrowOf<E extends BorrowEntry>(entry: BorrowEntry, plan: readonly E[], offices: readonly OfficePhrases[]): Borrow<E> {
   const office = offices.find((item: OfficePhrases) => item.office === entry.office);
   if (office === undefined) return { refused: `office ${entry.office ?? 'absent'} is not an office in phrases.yaml` };
+  const isGeoService = entry.page_role === 'geo_service';
   const services = entry.services ?? [];
-  if (entry.page_role === 'geo_service' && services.length !== 1) return { refused: `a geo_service entry holds one service, not [${services.join(', ')}]` };
-  const key = entry.page_role === 'geo_service' ? `city/${officeCity(office)}/${services[0]}` : `city/${officeCity(office)}`;
+  if (isGeoService && services.length !== 1) return { refused: `a geo_service entry holds one service, not [${services.join(', ')}]` };
+  const key = isGeoService ? `city/${officeCity(office)}/${services[0]}` : `city/${officeCity(office)}`;
   const lender = plan.find((item: E) => (item.pages ?? []).includes(key));
-  return lender === undefined ? { refused: `no page-plan entry holds ${key}` } : { lender };
+  if (lender === undefined) return { refused: `no page-plan entry holds ${key}` };
+  const lenderRole = isGeoService ? 'city_service' : 'gbp_landing_page';
+  return lender.page_role === lenderRole ? { lender } : { refused: `${lender.route} holds ${key} but does not have role ${lenderRole}` };
 }
 
 const readHolding = (inputs: Inputs, page: string): SavedRead | undefined => inputs.okReads.find((read: SavedRead) => read.pages.includes(page));
