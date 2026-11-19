@@ -80,7 +80,7 @@ Inputs:
 - `ia-hand/titles/`: hand-written title-suggestion inputs (`phrases.yaml`, `competition/`, `business/`), one office with due services for every suggestion outcome.
 - The keyword settings `merge_bands` in `arch-research-keywords/data/settings.yaml`.
 
-Recordings, each from one real session. Run files are byte for byte, except `run/page-plan.yaml`, which is the session's plan stamped by `.claude/skills/arch-create-ia/scripts/stamp-page-plan.ts`. Only `session/` files replace the consumer path with `<consumer>`. A change to the stamp alone needs no re-record: rerun the stamp on the three plans and `scripts/cut-scope.ts` for the three cases, then reapply the `wireframes/buffalo/inputs/` edits.
+Recordings, each from one real session. Run files are byte for byte, except `run/page-plan.yaml`, which is the session's plan stamped by `.claude/skills/arch-create-ia/scripts/stamp-page-plan.ts`. Only `session/` files replace the consumer path with `<consumer>`. A change to the stamp alone needs no re-record: rerun the stamp on the three plans with `--phrases phrases/<case>/run/phrases.yaml` and `scripts/cut-scope.ts` for the three cases, then reapply the `wireframes/buffalo/inputs/` edits.
 
 - `ia/<case>/` for `buffalo`, `national` and `ecommerce`: one `arch-create-ia` run on the blueprint route (`default`, `national-brand`, `ecommerce`).
   - `run/`: `ia.md` (the session's `[project].md` saved under a fixed name), `navigation.md`, `page-plan.yaml`, `competitors.yaml`, `suggestions.yaml` when written, and the execution log `log.md`.

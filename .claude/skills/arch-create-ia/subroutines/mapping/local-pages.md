@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Plan the office landing pages, city service pages, service hubs and geo pages of a local business from its offices, its phrases and the page plan selection.
+Plan the office landing pages, city service pages, service hubs, geo pages and geo service pages of a local business from its offices, its phrases and the page plan selection.
 
 ## When to Use
 
@@ -48,6 +48,17 @@ Each `geo_pages` row of the selection, in its order, becomes one geo page:
 
 Every geo page goes under Handoff Notes **Open** with its area, parent office and fact count. Geo pages have no search volume. Every `geo_refused` row goes under **Open** with its area, office and reason.
 
+### Geo Service Pages
+
+Plan a geo service page only when a business record asks for that service in that geo area. Without such a record, plan none. Each asked service and area becomes one page:
+
+- a route of its own under its geo page's route, in the tree under that geo page row,
+- TYPE and pageType `SERVICE-AREA-COMBO`, `page_role: geo_service`,
+- `office` and `area` of a planned geo page, `services: [<service>]`, `parent.route` the office landing route,
+- `reads`: the reads of the office's city service page for that service (`city/<office city>/<service>`).
+
+Name every geo service page under Handoff Notes **Decisions** with its route and the path of the record that asks for it. Geo service pages have no search volume. The stamp writes `borrows` on geo and geo service pages; never write it.
+
 ### Template Types
 
 | Type | Description | Example route | TYPE |
@@ -55,6 +66,7 @@ Every geo page goes under Handoff Notes **Open** with its area, parent office an
 | LOCATION | Office landing page | /locations/buffalo | LOCATION |
 | SERVICE-LOCATION | Service in one office city | /bed-bugs/amherst-ny | SERVICE-LOCATION |
 | SERVICE-AREA | Geo area page (one office city, landing at `/`) | /locations/buffalo-ny/kenmore | SERVICE-AREA |
+| SERVICE-AREA-COMBO | One service in one geo area, asked for by a business record | /locations/buffalo-ny/kenmore/bed-bugs | SERVICE-AREA-COMBO |
 
 A one-city landing page at `/` is TYPE HOME. A `/<service>` hub is TYPE SERVICE.
 
@@ -63,12 +75,13 @@ Keywords follow Keyword Cells in `kit/contracts.md`: copy each printed cell, and
 ## Output
 
 Returns:
-- Landing, city service, service hub and geo page rows with their page plan entries
-- Decisions and Open lines for merges, unread pages, geo pages and refused areas
+- Landing, city service, service hub, geo and geo service page rows with their page plan entries
+- Decisions and Open lines for merges, unread pages, geo pages, geo service pages and refused areas
 
 ## Validation
 
 - [ ] One `gbp_landing_page` entry per office city, each office with its record `office_type`
 - [ ] Every service page key on exactly one route; merges follow the selection
 - [ ] Geo pages match `geo_pages` in order, each linked to its office landing page with its URL per `kit/contracts.md`
+- [ ] Geo service pages only where a business record asks for them, each under a planned geo page and named in Handoff Notes **Decisions** with its record path
 - [ ] Every merge, unread page, geo page and refused area named in Handoff Notes
