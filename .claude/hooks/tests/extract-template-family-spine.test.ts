@@ -155,3 +155,67 @@ test('by_page members extract their own alt and manifest image', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// child-links-from-the-tree #2: a written child-links section in the pattern's table form (a header row, then each
+// page name linked and one line on what it covers) extracts as child-listing items with title, href and description.
+test('a child-links table extracts as child-listing items', () => {
+  const root: string = mkdtempSync(join(tmpdir(), 'extract-child-links-'));
+  try {
+    const composition: Record<string, unknown> = {
+      $schema: 'template-composition-v1',
+      templateType: 'LOCATION',
+      pageCount: 1,
+      pages: ['buffalo-ny'],
+      contentArea: {
+        sections: [{ order: 1, component: 'comp-child-listing', content_mapping: 'child-links', shape: 'child-listing' }],
+      },
+    };
+    const compPath: string = join(root, 'compositions', 'templates', 'location.json');
+    mkdirSync(join(root, 'compositions', 'templates'), { recursive: true });
+    writeFileSync(compPath, JSON.stringify(composition, null, 2));
+
+    const writer: string = join(root, 'content');
+    mkdirSync(join(writer, 'pages'), { recursive: true });
+    writeFileSync(join(writer, 'pages', 'buffalo-ny.md'), [
+      '# Pest Control in Buffalo',
+      '',
+      '<!-- section: child-links -->',
+      '## Pest control in the towns around Buffalo',
+      '',
+      '| Town | What we cover there |',
+      '|------|---------------------|',
+      '| [Amherst](/locations/buffalo-ny/amherst) | Inspections and treatment for Amherst homes. |',
+      '| [Alden](/locations/buffalo-ny/alden) | Same-week visits across Alden. |',
+      '',
+    ].join('\n'));
+    writeFileSync(join(writer, 'manifest.yaml'), [
+      'units:',
+      '  - unit_id: buffalo-ny',
+      '    unit_type: location-page',
+      '    path: pages/buffalo-ny.md',
+      '    route: /locations/buffalo-ny/',
+      '    status: complete',
+      '',
+    ].join('\n'));
+    writeFileSync(join(root, 'members.json'), JSON.stringify(['buffalo-ny']));
+
+    const result: SpawnSyncReturns<string> = spawnSync('bun', [
+      join(ROOT, '.claude/skills/dev-build-astro/scripts/extract-template-family.ts'),
+      '--family', 'locations',
+      '--composition', compPath,
+      '--members', join(root, 'members.json'),
+      '--writer-manifest', join(writer, 'manifest.yaml'),
+      '--writer', writer,
+      '--out', join(root, 'project'),
+    ], { cwd: ROOT, encoding: 'utf8' });
+    expect(result.status, (result.stderr ?? '') + (result.stdout ?? '')).toBe(0);
+
+    const data = JSON.parse(readFileSync(join(root, 'project', 'src', 'data', 'locations', 'buffalo-ny.json'), 'utf8')) as Record<string, { items?: unknown[] }>;
+    expect(data['child-links']?.items).toEqual([
+      { title: 'Amherst', href: '/locations/buffalo-ny/amherst', description: 'Inspections and treatment for Amherst homes.' },
+      { title: 'Alden', href: '/locations/buffalo-ny/alden', description: 'Same-week visits across Alden.' },
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

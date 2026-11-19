@@ -77,6 +77,7 @@ import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
 import { validateSectionContract } from '../validation/validate-section-contract';
 import { readSettings } from '../../skills/arch-research-keywords/scripts/keyword-research';
+import { sectionPatterns } from '../../skills/arch-create-wireframe/scripts/wireframe-scripts';
 import { scopeFile, scopeOf } from './fixtures/ia-spine/scripts/cut-scope';
 import { joinRoute, readWireframes, sectionBriefs, WireframeError, type RouteView, type Wireframes } from '../../skills/_shared/libraries/wireframe/wireframe';
 import { evaluateAttempt, unfinishedUnits } from '../../skills/_shared/scripts/unit-outcomes';
@@ -5853,6 +5854,61 @@ function wcpSpecs(set: WfSet, meta: string, plan: string): string {
 const carry = (set: WfSet, meta: string, plan: string, specs: string, units: string[]): Run =>
   run(CARRY, ['--wireframes', set.wireframes, '--meta-mapping', path.join(meta, SEO_FILES.meta), '--page-plan', plan, '--specs', specs, ...units]);
 
+// child-links-from-the-tree: the hand set with a second geo page appended after Amherst (plan order is not route order),
+// Amherst's parent link on the landing page's kept lock, and child-links enabled on every stem but the service-location stem.
+type ClLink = WcpLink & { keyword?: string; section?: string; rel?: string };
+type ClEntry = PlanEntry & { name: string; keyword: string; tree_parent?: string };
+type ClInputs = WcpSpec['inputs'] & { office_type?: string };
+const CL = 'child-links';
+const CL_LANDING = '/locations/buffalo-ny';
+const CL_AMHERST = '/locations/buffalo-ny/amherst';
+const CL_ALDEN = '/locations/buffalo-ny/alden';
+const CL_HUB = '/ants';
+const CL_CITY = '/ants/buffalo-ny';
+const CL_ENABLED = ['/', CL_LANDING, CL_AMHERST, CL_HUB];
+const CL_GONE = '/no-longer-a-child';
+
+function clSet(): WfSet {
+  const set = handSet(['ants']);
+  const alden = readYaml<PagePlan>(scopeFile('buffalo')).routes.find((entry: PlanEntry) => entry.route === CL_ALDEN)!;
+  editYaml<PagePlan>(set.scope, (plan) => ({
+    routes: [...plan.routes.map((entry: PlanEntry) => (entry.route === CL_AMHERST ? { ...entry, parent: { route: CL_LANDING, lock: KEPT_LOCK.key } } : entry)), alden]
+  }));
+  expectOk(planUnits(set), 'plan-units');
+  writeCards(set);
+  pool(set);
+  writeSidecars(set);
+  writeYaml(wfPaths(set.wireframes).overrides, Object.fromEntries(CL_ENABLED.map((route: string) => [factOf(set, route).stem, { required_sections: [CL] }])));
+  expectOk(assemble(set), 'assemble');
+  return set;
+}
+
+// Prep's specs, plus a prep link from the landing page to Amherst and a stale child-links row the carry replaces.
+function clSpecs(set: WfSet): string {
+  const specs = wcpSpecs(set, seoOut('buffalo'), set.scope);
+  editYaml<WcpSpec>(wcpSpecFile(specs, CL_LANDING), (spec) => ({
+    ...spec,
+    inputs: { ...spec.inputs, internal_links: [...spec.inputs.internal_links, { to_route: CL_AMHERST, anchor_text: 'prep anchor' }, { to_route: CL_GONE, anchor_text: 'Gone', section: CL }] }
+  }));
+  return specs;
+}
+
+const clBuilt: { set: WfSet; specs: string; carried: Run }[] = [];
+const clCarried = (): { set: WfSet; specs: string; carried: Run } => {
+  if (clBuilt.length === 0) {
+    const set = clSet();
+    const specs = clSpecs(set);
+    clBuilt.push({ set, specs, carried: carry(set, seoOut('buffalo'), set.scope, specs, []) });
+  }
+  return clBuilt[0]!;
+};
+const clPlan = (set: WfSet): ClEntry[] => readYaml<{ routes: ClEntry[] }>(set.scope).routes;
+const clEntry = (set: WfSet, route: string): ClEntry => clPlan(set).find((entry: ClEntry) => entry.route === route)!;
+const clInputs = (specs: string, route: string): ClInputs => wcpRead(specs, route).inputs as ClInputs;
+const clLinks = (specs: string, route: string): ClLink[] => clInputs(specs, route).internal_links as ClLink[];
+const clTagged = (specs: string, route: string): ClLink[] => clLinks(specs, route).filter((link: ClLink) => link.section === CL);
+const clRow = (entry: ClEntry): ClLink => ({ to_route: entry.route, href: entry.route, anchor_text: entry.name, keyword: entry.keyword, section: CL });
+
 describe('stage 8: write-content prep', () => {
   for (const name of WF_CASES) {
     test(`[wcp-c1] ${name} prep carries each page's wireframe briefs, section list, H1 and lock links into its unit spec`, () => {
@@ -5922,6 +5978,77 @@ describe('stage 8: write-content prep', () => {
     expect(only.status, `${only.stdout}\n${only.stderr}`).toBe(0);
     const after = wcpSnapshot(rewrite);
     expect(Object.keys(after).filter((file: string) => after[file] !== rewriteBefore[file])).toEqual([`${wcpUnitId(kept!)}.yaml`]);
+  });
+
+  test('[clt-c1] child-links ends every enabled stem list and page brief; a stem without the entry has no such section', () => {
+    const { set } = clCarried();
+    const w = wfPaths(set.wireframes);
+    for (const route of CL_ENABLED) {
+      expect(stemListIds(w.stemList(factOf(set, route).stem)).at(-1), route).toBe(CL);
+      expect(pageBrief(set, route).required_sections.at(-1)?.section_id, route).toBe(CL);
+    }
+    expect(stemListIds(w.stemList(factOf(set, CL_CITY).stem))).not.toContain(CL);
+    expectOk(gateRun(set), 'traceability');
+  });
+
+  test('[clt-c1] carry writes one child-links row per tree child in plan order, replacing prep and stale rows to the same targets', () => {
+    const { set, specs, carried } = clCarried();
+    expectOk(carried, 'carry');
+    const children = (route: string): ClLink[] => clPlan(set).filter((entry: ClEntry) => entry.tree_parent === route).map(clRow);
+    expect(children(CL_LANDING).map((row: ClLink) => row.to_route), 'plan order').toEqual([CL_AMHERST, CL_ALDEN]);
+    expect(children(CL_HUB).map((row: ClLink) => row.to_route)).toEqual([CL_CITY]);
+    for (const route of [CL_LANDING, CL_HUB]) expect(clTagged(specs, route), route).toEqual(children(route));
+    expect(clLinks(specs, CL_LANDING).filter((link: ClLink) => link.to_route === CL_AMHERST || link.to_route === CL_GONE)).toEqual([clRow(clEntry(set, CL_AMHERST))]);
+  });
+
+  test('[clt-c1] a childless page links its tree parent once, tagged rel: parent, keeping the lock fragment; a childless root gets no row', () => {
+    const { set, specs } = clCarried();
+    const parentRow = (href: string): ClLink => ({ ...clRow(clEntry(set, CL_LANDING)), href, rel: 'parent' });
+    expect(clTagged(specs, CL_AMHERST)).toEqual([parentRow(`${CL_LANDING}#${KEPT_LOCK.section_id}`)]);
+    expect(clTagged(specs, CL_ALDEN)).toEqual([parentRow(CL_LANDING)]);
+    for (const route of [CL_AMHERST, CL_ALDEN]) expect(clLinks(specs, route).filter((link: ClLink) => link.to_route === CL_LANDING), route).toHaveLength(1);
+    expect(clInputs(specs, '/').sections).toContain(CL);
+    expect(clTagged(specs, '/')).toEqual([]);
+  });
+
+  test('[clt-c1] a stem without the entry gets no section and no rows', () => {
+    const { specs } = clCarried();
+    expect(clInputs(specs, CL_CITY).sections).not.toContain(CL);
+    expect(clLinks(specs, CL_CITY)).toEqual([{ to_route: CL_LANDING, anchor_text: 'parent page' }]);
+  });
+
+  test('[clt-c4] the carried child-links section brief is the pattern purpose', () => {
+    const { specs } = clCarried();
+    const purpose = sectionPatterns().get(CL);
+    expect(purpose).toBeDefined();
+    for (const route of CL_ENABLED) expect(wcpRead(specs, route).sections?.[CL]?.brief, route).toMatchObject({ resolution_brief: purpose });
+  });
+
+  test('[clt-c4] carry writes inputs.office_type verbatim from the office landing entry, only on a page whose brief holds an office', () => {
+    const { set, specs } = clCarried();
+    expect(pageBrief(set, CL_AMHERST).office).toBe('buffalo-ny');
+    expect(pageBrief(set, CL_HUB).office).toBeUndefined();
+    for (const route of [CL_LANDING, CL_AMHERST, CL_CITY]) expect(clInputs(specs, route).office_type, route).toBe('plb');
+    for (const route of ['/', CL_HUB]) expect(Object.keys(clInputs(specs, route)), route).not.toContain('office_type');
+    const sabPlan = path.join(tempDir('cl-sab'), 'page-plan.yaml');
+    writeYaml(sabPlan, { routes: clPlan(set).map((entry: ClEntry) => (entry.route === CL_LANDING ? { ...entry, offices: entry.offices!.map((office) => ({ ...office, office_type: 'sab' })) } : entry)) });
+    const sab = clSpecs(set);
+    expectOk(carry(set, seoOut('buffalo'), sabPlan, sab, [wcpUnitId(CL_AMHERST)]), 'sab carry');
+    expect(clInputs(sab, CL_AMHERST).office_type).toBe('sab');
+  });
+
+  test('[clt-c1] every spec names each to_route once, and a second carry run and a one-unit rewrite run match the first run', () => {
+    const { set, specs } = clCarried();
+    for (const entry of clPlan(set)) {
+      const routes = clLinks(specs, entry.route).map((link: ClLink) => link.to_route);
+      expect(routes, entry.route).toEqual([...new Set(routes)]);
+    }
+    const first = wcpSnapshot(specs);
+    expectOk(carry(set, seoOut('buffalo'), set.scope, specs, []), 'second carry');
+    expect(wcpSnapshot(specs)).toEqual(first);
+    const fresh = clSpecs(set);
+    expectOk(carry(set, seoOut('buffalo'), set.scope, fresh, [wcpUnitId(CL_LANDING)]), 'rewrite carry');
+    expect(wcpRead(fresh, CL_LANDING)).toEqual(wcpRead(specs, CL_LANDING));
   });
 
   test('[wcp-c7] stages.json lists write-content prep as stage 8', () => {
