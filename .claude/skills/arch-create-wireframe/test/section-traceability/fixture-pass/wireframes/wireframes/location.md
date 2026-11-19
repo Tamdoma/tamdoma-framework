@@ -10,5 +10,6 @@ status: final
 1. hero
 2. service-intro
 3. services-grid
-4. faq
-5. cta-banner
+4. local-area
+5. faq
+6. cta-banner

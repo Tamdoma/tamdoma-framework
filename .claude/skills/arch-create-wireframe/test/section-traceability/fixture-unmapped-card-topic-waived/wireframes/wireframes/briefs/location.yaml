@@ -26,6 +26,13 @@ required_sections:
     required_topics: []
     resolution_brief: Open the services-grid section with what this visitor checks first.
     word_ceiling: null
+  - section_id: local-area
+    source:
+      kind: client_fact
+      ref: locations/buffalo-ny/geo-areas.md
+    required_topics: []
+    resolution_brief: Open the local-area section with what this visitor checks first.
+    word_ceiling: null
   - section_id: faq
     source:
       kind: default
