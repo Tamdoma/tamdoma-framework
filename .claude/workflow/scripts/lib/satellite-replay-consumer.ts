@@ -333,11 +333,11 @@ export async function seedFixtureNetwork(
   // providers match neither the recorded ranking override nor organic
   // client-first ranking, proven by live-replay run 4), so the research
   // session runs the finalize subroutines over these recorded observations.
-  // Only observations are seeded: no pools/ and no citations.json, so the
+  // Only research inputs are seeded: no pools/ and no citations.json, so the
   // build-pools preflight reports EMPTY rather than half-frozen.
   const recorded00 = path.join(fixtureRoot, '00-network');
   const consumer00 = path.join(consumer.root, 'seo', 'satellite-network', networkId, '00-network');
-  for (const rel of ['provider-observations.json', 'pool-observations.json']) {
+  for (const rel of ['provider-observations.json', 'pool-observations.json', 'about-titles-research.json']) {
     const src = path.join(recorded00, rel);
     if (fs.existsSync(src)) {
       fs.mkdirSync(consumer00, { recursive: true });

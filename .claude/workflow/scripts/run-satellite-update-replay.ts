@@ -158,8 +158,6 @@ const ADVANCE_PHASE = '.claude/workflow/scripts/advance-phase.ts';
 const ENTER_BLUEPRINT = '.claude/workflow/scripts/enter-blueprint.ts';
 const INIT_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/init.ts';
 const PLAN_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts';
-const BUILD_POOLS_SCRIPT = '.claude/skills/arch-discover-providers/scripts/build-pools.ts';
-const PILOT_ABOUT_TITLES = path.join(ROOT, '.claude', 'workflow', 'scripts', 'fixtures', 'pilot-trials', 'about-titles-research.json');
 const PREP_SKILL = 'write-satellite-content';
 const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';
 const PHOTO_GATE_SCRIPT = '.claude/skills/dev-render-satellite/scripts/photo-gate.ts';
@@ -1390,8 +1388,6 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
     nextPhase: 'network-plan',
   });
 
-  // The first plan draws every site fresh, so their About titles freeze first.
-  runScript(ctx, BUILD_POOLS_SCRIPT, ['--about-titles', PILOT_ABOUT_TITLES, '--network-config', paths.configPath, '--output-dir', path.join(paths.artifactRoot, '00-network')], 'build-pools-about-titles');
   await planFirstBuild(ctx);
   advanceOrdinary(ctx, 'network-plan', 'content-prep');
 
