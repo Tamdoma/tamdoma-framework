@@ -189,6 +189,26 @@ workspace: website`);
     expect(browserAutomationTraversal.message, 'browser automation traversal block reason should be explicit').toContain('Path traversal segment');
   });
 
+  test('mockups finalize underscore-named notes pass spec-path validation and traversal stays blocked', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+
+    const finalizeNames = ['_variant-notes.md', '_mockup-notes.md', '_photo-treatments.yaml', '_variant-review/summary.json'];
+    const mockupDirs = ['.spec/workspaces/website/deliverables/design/mockups', '.spec/workspaces/website/deliverables/design/mockups/acme-dental'];
+    for (const dir of mockupDirs) {
+      for (const name of finalizeNames) {
+        const result = validateSpecPath(`${dir}/${name}`);
+        expect(result.allowed, `${dir}/${name} should validate, got: ${result.message}`).toBe(true);
+        expect(result.message, `${dir}/${name} should match the workspace deliverable lane`).toBe('Valid workspace deliverable path');
+      }
+    }
+
+    const underscoreTraversal = validateSpecPath('.spec/workspaces/website/deliverables/design/mockups/_variant-review/../../../orchestrator/state.md');
+    expect(underscoreTraversal.allowed, 'underscore deliverable traversal path should be blocked').toBe(false);
+    expect(underscoreTraversal.message, 'underscore traversal block reason should be explicit').toContain('Path traversal segment');
+  });
+
   test('impeccable run-directory audit pair passes spec-path validation', () => {
     ensureSpecExists();
     writeRootState(`last_updated: null
