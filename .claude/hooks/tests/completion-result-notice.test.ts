@@ -24,6 +24,7 @@ import type { ParsedHandoff } from '../types';
 const SESSION = 'sess-result-notice';
 const SKILL = 'test-result-worker';
 const GATED_SKILL = 'test-result-gated';
+const POSITIONAL_SKILL = 'test-result-positional';
 
 let project: TempProjectRoot;
 let previousCwd = '';
@@ -42,6 +43,12 @@ beforeAll(() => {
     );
   }
   const gatedDir = path.join(project.root, '.claude', 'skills', GATED_SKILL);
+  const positionalDir = path.join(project.root, '.claude', 'skills', POSITIONAL_SKILL);
+  fs.mkdirSync(positionalDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(positionalDir, 'SKILL.md'),
+    '---\nname: ' + POSITIONAL_SKILL + '\nversion: "1.0.0"\ndescription: "Positional fixture skill"\ncontext: fork\nargument-kind: positional\noutput-type: log\n---\n\n# ' + POSITIONAL_SKILL + '\n'
+  );
   fs.writeFileSync(path.join(gatedDir, 'gate-fail.ts'), 'process.exit(1);\n');
   fs.writeFileSync(
     path.join(gatedDir, 'verification-gates.json'),
@@ -282,4 +289,77 @@ describe('completion result notice', () => {
     expectBlocked(line, 'LOG_RESIDUE');
     expect(line).toContain(logPath);
   });
+});
+
+// positional-fork-completion: a positional dispatch's record is keyed by its
+// bare argument and carries no handoff, so no log path.
+function seedPositional(label: string, channel: Channel): SkillDispatch {
+  const args = 'acme-' + label + '-' + channel;
+  const dispatch: SkillDispatch = {
+    session_id: SESSION,
+    tool_use_id: 'tu-positional-' + label + '-' + channel,
+    skill: POSITIONAL_SKILL,
+    handoff_path: args,
+    log_path: '',
+    window_key: normalizeRepoRelative(args),
+    opened_at: Date.now() - 1000,
+    ...(channel === 'background' ? { agent_id: 'agent-positional-' + label } : {})
+  };
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches = state.skill_dispatches || {};
+    state.skill_dispatches[dispatch.window_key] = dispatch;
+  });
+  return dispatch;
+}
+
+function completePositional(label: string, channel: Channel, extra: { terminalEvidence?: string; toolOutput?: string; skillFailure?: string } = {}): Run {
+  const dispatch = seedPositional(label, channel);
+  const returned = completeDispatch(dispatch, { skillName: POSITIONAL_SKILL, argsPath: dispatch.handoff_path, handoff: null, ...extra });
+  return { logPath: '', windowKey: dispatch.window_key, returned: returned ?? null };
+}
+
+describe('positional completion', () => {
+  for (const channel of ['background', 'foreground'] as const) {
+    test('a positional run with no log and no failure signal passes on a ' + channel + ' dispatch', () => {
+      const notice = expectDelivered(completePositional('pass', channel, { terminalEvidence: 'DONE' }));
+      expect(notice).toContain('Skill ' + POSITIONAL_SKILL + ' passed');
+      expect(notice).not.toContain('blocked');
+      expect(notice).not.toContain('NO_LOG');
+    });
+
+    test('a positional HALT still blocks HALT on a ' + channel + ' dispatch', () => {
+      expectBlocked(expectDelivered(completePositional('halt', channel, { terminalEvidence: 'HALT: MISSING_INPUT: [partner]' })), 'HALT');
+    });
+
+    test('a positional failed status still blocks STATUS_FAILED on a ' + channel + ' dispatch', () => {
+      expectBlocked(expectDelivered(completePositional('status', channel, { terminalEvidence: 'status: failed' })), 'STATUS_FAILED');
+    });
+
+    test('a positional skill failure still blocks SKILL_FAILURE on a ' + channel + ' dispatch', () => {
+      expectBlocked(expectDelivered(completePositional('skillfail', channel, { skillFailure: 'spawn ENOENT' })), 'SKILL_FAILURE');
+    });
+
+    test('a positional run returning Log: to a FAILED log blocks LOG_RESULT_FAILED on a ' + channel + ' dispatch', () => {
+      const logPath = '.spec/testing/logs/' + POSITIONAL_SKILL + '/positional-failed-' + channel + '.md';
+      writeRepoFile(logPath, factsLog(POSITIONAL_SKILL, 'FAILED', COMPLETE));
+      const notice = expectDelivered(completePositional('logfailed', channel, { toolOutput: 'DONE\nLog: ' + logPath }));
+      expectBlocked(notice, 'LOG_RESULT_FAILED');
+      expect(notice).toContain(logPath);
+    });
+
+    test('a handoff skill with no log path still blocks NO_LOG on a ' + channel + ' dispatch', () => {
+      const dispatch = seed('handoff-nolog', channel, SKILL);
+      const returned = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: null, terminalEvidence: 'DONE' });
+      const notice = expectDelivered({ logPath: '', windowKey: dispatch.window_key, returned: returned ?? null });
+      expectBlocked(notice, 'NO_LOG');
+      expect(notice).toMatch(/log: none/i);
+    });
+
+    test('an unknown skill with no log path still blocks NO_LOG on a ' + channel + ' dispatch', () => {
+      const dispatch = seed('unknown-nolog', channel, 'test-result-unregistered');
+      const returned = completeDispatch(dispatch, { skillName: 'test-result-unregistered', argsPath: dispatch.handoff_path, handoff: null, terminalEvidence: 'DONE' });
+      const notice = expectDelivered({ logPath: '', windowKey: dispatch.window_key, returned: returned ?? null });
+      expectBlocked(notice, 'NO_LOG');
+    });
+  }
 });

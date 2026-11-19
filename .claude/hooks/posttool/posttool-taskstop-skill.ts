@@ -16,6 +16,7 @@ import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { deriveAgentTranscriptPath, resolveDispatchByAgent, resolveDispatchByTaskId } from '../infrastructure/hook-state';
 import { completeDispatch } from './skill-completion';
+import { getSkillByName } from '../infrastructure/skill-registry';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 
 function firstNonEmptyString(values: unknown[]): string | null {
@@ -166,6 +167,8 @@ async function main(): Promise<void> {
         argsPath: dispatch.handoff_path,
         handoff: parsed ? parsed.handoff : null,
         terminalEvidence: 'stopped by TaskStop',
+        // A positional run names no log, so the stop itself is its failure.
+        ...(getSkillByName(dispatch.skill)?.argumentKind === 'positional' ? { skillFailure: 'stopped by TaskStop' } : {}),
         effortEvidence: {
           kind: 'fork',
           transcriptPath: dispatchSession !== null
