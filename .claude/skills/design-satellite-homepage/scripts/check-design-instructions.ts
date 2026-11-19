@@ -22,8 +22,9 @@ const FORBIDDEN_TOKENS = ["style_hints:", "section_list:", "layout_catalog:", "l
 const VENDORED_SKILL = "_shared/libraries/frontend-design/SKILL.md";
 
 const NETWORK_PLAN_KEYS = new Set(["unit", "industry", "site_ids", "constraints", "directions_path", "output", "network_root", "generation", "violations"]);
-const SITE_KEYS = new Set(["unit", "site_id", "industry", "direction", "constraint", "kinds", "sitemap_path", "chrome_path", "bodies_dir", "home_display_path", "photos_path", "site_root", "output_dir", "cycle", "revision", "repairs_used", "repair", "client_link_placement", "contact_profile", "lockup", "pinning", "arrangements"]);
+const SITE_KEYS = new Set(["unit", "site_id", "industry", "direction", "constraint", "kinds", "sitemap_path", "chrome_path", "bodies_dir", "home_display_path", "photos_path", "site_root", "output_dir", "cycle", "revision", "repairs_used", "repair", "redesign", "client_link_placement", "contact_profile", "lockup", "pinning", "arrangements"]);
 const REPAIR_KEYS = new Set(["reasons", "revision", "repairs_used", "kind"]);
+const REDESIGN_KEYS = new Set(["replaced_revision", "operator_reason", "gate_reasons"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -140,6 +141,18 @@ function checkSpec(path: string): string[] {
 			for (const key of Object.keys(repair)) {
 				if (!REPAIR_KEYS.has(key)) {
 					failures.push(fail("spec", `${path}: undeclared repair key ${key}`));
+				}
+			}
+		}
+	}
+	const redesign = value.redesign;
+	if (value.unit === "site" && redesign !== undefined) {
+		if (!isRecord(redesign)) {
+			failures.push(fail("spec", `${path}: redesign must be a mapping`));
+		} else {
+			for (const key of Object.keys(redesign)) {
+				if (!REDESIGN_KEYS.has(key)) {
+					failures.push(fail("spec", `${path}: undeclared redesign key ${key}`));
 				}
 			}
 		}
