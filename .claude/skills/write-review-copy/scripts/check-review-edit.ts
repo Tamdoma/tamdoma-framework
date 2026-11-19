@@ -9,6 +9,7 @@
 //
 // Targets: website the pages dir, landing the project copy dir, pitch the
 // pitch-copy.json path, satellite the network_root (scans */04-content).
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { load } from 'js-yaml';
@@ -23,7 +24,7 @@ import {
 export type ReviewLane = 'website' | 'landing' | 'pitch' | 'satellite';
 export type EditFinding = { kind: string; page: string; detail: string };
 
-type WebsitePage = { kind: 'website'; frontmatter: string; section_ids: string[]; metadata_delimiters: number; approved_spans: string[] };
+type WebsitePage = { kind: 'website'; sha256: string; frontmatter: string; section_ids: string[]; metadata_delimiters: number; approved_spans: string[] };
 type LandingPage = { kind: 'landing'; headings: string[]; page_titles: string[] };
 type PitchPage = { kind: 'pitch'; structure: JsonValue; empty_prose: string[] };
 type SatelliteBody = { kind: 'satellite-body'; sentinel_count: number; link_targets: string[] };
@@ -55,6 +56,7 @@ const websitePage = (text: string): WebsitePage => {
   const lines: string[] = text.split('\n');
   return {
     kind: 'website',
+    sha256: createHash('sha256').update(text).digest('hex'),
     frontmatter: text.match(FRONTMATTER)?.[0] ?? '',
     section_ids: lines.flatMap((line) => line.match(SECTION_START)?.slice(1, 2) ?? []),
     metadata_delimiters: lines.filter((line) => line === METADATA_DELIMITER).length,

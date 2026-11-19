@@ -685,6 +685,54 @@ const withOutcomeLock = <T>(manifestDir: string, fn: (store: OutcomeStore) => T)
   }
 };
 
+// A passing review edits writer pages in place. Each complete record whose
+// stored hash for an edited page equals that page's pre-review hash gains a
+// 'reviewed' attempt carrying the new hash. input_revision is copied, so spec
+// drift still voids the record.
+export function supersedeReviewedArtifacts(
+  manifestDir: string,
+  preReview: ReadonlyMap<string, string>,
+  review: { attempt_id: string; log_path: string },
+): string[] {
+  if (!existsSync(outcomesPath(manifestDir))) return [];
+  return withOutcomeLock(manifestDir, (store) => {
+    const logFingerprint: string = sha256Hex(readFileSync(resolveDeclaredPath(review.log_path)));
+    const recordedAt: string = new Date().toISOString();
+    const superseded: string[] = [];
+    for (const request of Object.values(store.requests)) {
+      for (const record of Object.values(request.units)) {
+        if (record.disposition !== 'complete') continue;
+        if (record.attempts.some((entry) => entry.attempt_id === review.attempt_id && entry.log_fingerprint === logFingerprint)) continue;
+        const reviewed: Record<string, string> = Object.fromEntries(
+          Object.entries(record.artifact_revision).flatMap(([declared, hash]): [string, string][] => {
+            const before: string | undefined = preReview.get(resolveDeclaredPath(declared));
+            if (before === undefined || before !== hash) return [];
+            const bytes: Buffer | null = fileBytes(declared);
+            const current: string | null = bytes === null ? null : sha256Hex(bytes);
+            return current === null || current === hash ? [] : [[declared, current]];
+          }),
+        );
+        if (Object.keys(reviewed).length === 0) continue;
+        const attempt: AttemptRecord = {
+          kind: record.kind,
+          disposition: 'complete',
+          attempt_id: review.attempt_id,
+          artifact_revision: { ...record.artifact_revision, ...reviewed },
+          input_revision: record.input_revision,
+          evidence: { log_path: review.log_path, result: 'reviewed', outputs: Object.keys(reviewed), findings: [] },
+          recorded_at: recordedAt,
+          log_fingerprint: logFingerprint,
+        };
+        record.attempts.push(attempt);
+        Object.assign(record, attempt);
+        superseded.push(record.unit_id);
+      }
+    }
+    if (superseded.length > 0) writeStoreAtomic(manifestDir, store);
+    return superseded.sort();
+  });
+}
+
 export function readOutcomes(manifestDir: string, projected?: { request: Record<string, unknown>; inputBytes?: ReadonlyMap<string, Buffer> }): OutcomeStore {
   const store = readStoreFile(manifestDir);
   const live = liveRequestIds(store);
