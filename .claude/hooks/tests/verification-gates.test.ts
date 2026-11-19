@@ -646,10 +646,10 @@ test('skill-completion.ts consumes verification before core progression dispatch
   const content = fs.readFileSync(posttoolPath, 'utf8');
 
   const gateCallPos = content.indexOf('consumeVerificationGates(');
-  const completionDispatchPos = content.indexOf('processVerifiedSkillCompletion({');
-  const helperPos = content.indexOf('function processVerifiedSkillCompletion(');
+  const completionDispatchPos = content.indexOf('evaluateSkillCompletion(skillName');
+  const helperPos = content.indexOf('function evaluateSkillCompletion(');
   const verifyEvalPos = content.indexOf('evaluateVerificationDisposition({', helperPos);
-  const progressionPos = content.indexOf('processProgression({', helperPos);
+  const progressionPos = content.indexOf('processProgression(completion.progression');
 
   expect(gateCallPos > 0, 'Unified verification gate consume should exist').toBe(true);
   expect(content.includes('runVerificationGates'), 'the completer must not execute gates (consume-only semantics)').toBe(false);
@@ -657,7 +657,8 @@ test('skill-completion.ts consumes verification before core progression dispatch
   expect(verifyEvalPos > 0, 'Core verification evaluation call should exist').toBe(true);
   expect(progressionPos > 0, 'Core progression dispatch should exist').toBe(true);
   expect(gateCallPos < completionDispatchPos, 'Verification gates must be consumed before verified completion dispatch').toBe(true);
-  expect(verifyEvalPos < progressionPos, 'Deliverable verification must run before progression dispatch').toBe(true);
+  expect(verifyEvalPos > helperPos, 'Deliverable verification must be evaluated inside the completion evaluator').toBe(true);
+  expect(completionDispatchPos < progressionPos, 'Deliverable verification must run before progression dispatch').toBe(true);
 });
 
 // --------------------------------------------------------------------------
@@ -672,7 +673,7 @@ test('deliverable verification remains deferred until after verification gates i
   const coreContent = fs.readFileSync(corePath, 'utf8');
 
   const gateCallPos = skillContent.indexOf('consumeVerificationGates(');
-  const completionDispatchPos = skillContent.indexOf('processVerifiedSkillCompletion({');
+  const completionDispatchPos = skillContent.indexOf('evaluateSkillCompletion(skillName');
   const verifyEvalPos = skillContent.indexOf('evaluateVerificationDisposition({');
   const verificationCallPos = coreContent.indexOf('runDeliverableVerification(');
 
@@ -688,7 +689,7 @@ test('deliverable verification is guarded by !verificationGatesFailed', () => {
   const content = fs.readFileSync(posttoolPath, 'utf8');
   // The completion leg runs when no failure evidence was recorded or every
   // produced finding is already accepted-current (gateExcused arm).
-  expect(content.includes('if (logPath && (failureEvidence === null || gateExcused)) {'), 'Core verification/progression dispatch must be guarded by the failure flags or an excused gate run').toBe(true);
+  expect(content.includes('logPath && (failureEvidence === null || gateExcused) && effortEligible'), 'Core verification/progression dispatch must be guarded by the failure flags or an excused gate run').toBe(true);
 });
 
 test('shared-promotion failure blocks advancement in posttool-core.ts', () => {

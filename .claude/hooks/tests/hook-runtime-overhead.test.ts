@@ -88,7 +88,7 @@ test('skill-completion wraps commitStepOutputs in a fail-open boundary', () => {
     if (!source.slice(Math.max(0, callIndex - 9), callIndex).endsWith('function ')) calls.push(callIndex);
     from = callIndex + 1;
   }
-  expect(calls.length, 'both completion paths should call the step-commit helper').toBe(2);
+  expect(calls.length, 'the shared direct and blueprint completion path should call the step-commit helper once').toBe(1);
   for (const callIndex of calls) {
     const tryIndex = source.lastIndexOf('try {', callIndex);
     expect(tryIndex >= 0 && !source.slice(tryIndex, callIndex).includes('} catch'), 'step-commit call should sit inside an open try block').toBe(true);
