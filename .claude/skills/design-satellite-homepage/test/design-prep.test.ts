@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { copyFileSync } from "node:fs";
+import { copyFileSync, statSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -9,6 +9,7 @@ import { load as loadYaml } from "js-yaml";
 import { parseChromeJson, sectionRoots } from "../../_shared/libraries/chrome-copy";
 import { RENDERER_VERSION, resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
 import { loadSiteInputs } from "../../dev-render-satellite/scripts/site-dist";
+import { mergeBlockedVarietyRows } from "../../test-audit-satellite-network/scripts/verify-rendered-review";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "design-prep.ts");
 const GATE = join(import.meta.dir, "..", "scripts", "check-homepage-directions.ts");
@@ -100,7 +101,7 @@ interface FixtureSite {
 
 function fixtureNetwork(
 	sites: Record<string, FixtureSite>,
-	opts: { operatorNamed?: string[]; directions?: boolean | unknown[]; plant?: Record<string, string>; upgradeFile?: string } = {}
+	opts: { operatorNamed?: string[]; operatorReasons?: unknown; directions?: boolean | unknown[]; plant?: Record<string, string>; upgradeFile?: string } = {}
 ): string {
 	const root = mkdtempSync(join(tmpdir(), "design-prep-"));
 	writeFileSync(
@@ -114,7 +115,12 @@ function fixtureNetwork(
 	if (opts.operatorNamed !== undefined) {
 		writeFileSync(
 			join(root, "00-network", "homepage-design-request.json"),
-			JSON.stringify({ operator_named_sites: opts.operatorNamed })
+			JSON.stringify({
+				operator_named_sites: opts.operatorNamed,
+				operator_reasons: "operatorReasons" in opts
+					? opts.operatorReasons
+					: Object.fromEntries(opts.operatorNamed.map((siteId) => [siteId, "operator reason for " + siteId])),
+			})
 		);
 	}
 	if (Array.isArray(opts.directions)) {
@@ -618,7 +624,7 @@ describe("design-prep renderer upgrade intent", () => {
 
 		writeFileSync(
 			join(root, "00-network", "homepage-design-request.json"),
-			JSON.stringify({ operator_named_sites: ["site-2"] })
+			JSON.stringify({ operator_named_sites: ["site-2"], operator_reasons: { "site-2": "operator reason for site-2" } })
 		);
 		expect(run("test-network", root).status).toBe(0);
 		pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
@@ -1221,7 +1227,7 @@ describe("design-prep attempt identities", () => {
 		);
 		writeFileSync(
 			join(root, "00-network", "homepage-design-request.json"),
-			JSON.stringify({ operator_named_sites: ["site-1"] })
+			JSON.stringify({ operator_named_sites: ["site-1"], operator_reasons: { "site-1": "operator reason for site-1" } })
 		);
 		expect(run("test-network", root).status).toBe(0);
 		ids.add(handoff(root, "site-1.json").id);
@@ -1464,7 +1470,7 @@ describe("design-prep rerun sequence", () => {
 		// Leg 6: site-3's later admission lands beside the kept members.
 		writeFileSync(
 			join(root, "00-network", "homepage-design-request.json"),
-			JSON.stringify({ operator_named_sites: ["site-3"] })
+			JSON.stringify({ operator_named_sites: ["site-3"], operator_reasons: { "site-3": "operator reason for site-3" } })
 		);
 		await check("leg6 admission beside member", () => {
 			expect(run(NETWORK, root, specEnv).status).toBe(0);
@@ -2221,7 +2227,7 @@ describe("design-phase close survives pruned handoffs", () => {
 				"satellite-network-v2", "--bind", "network_id=" + CLOSE_NETWORK, "--at", PHASE,
 			], { cwd: fx.sandbox, encoding: "utf8", env: { ...process.env, ...fx.env } });
 			expect(entry.status, entry.stdout + entry.stderr).toBe(0);
-			writeFileSync(join(fx.artifact, "00-network", "homepage-design-request.json"), JSON.stringify({ operator_named_sites: ["site-1"] }));
+			writeFileSync(join(fx.artifact, "00-network", "homepage-design-request.json"), JSON.stringify({ operator_named_sites: ["site-1"], operator_reasons: { "site-1": "operator reason for site-1" } }));
 			prep(fx);
 			expect(handoffs(fx.artifact)).toEqual(["site-1.json"]);
 			const frozen: string = manifestText(fx);
@@ -2341,6 +2347,233 @@ describe("design-phase close survives pruned handoffs", () => {
 			expect(result.out).not.toContain("gone-untied");
 		} finally {
 			rmSync(fx.sandbox, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("redesign carries reason (redesign-carries-reason)", () => {
+	const CHECK_INSTRUCTIONS = join(import.meta.dir, "..", "scripts", "check-design-instructions.ts");
+	const DEAD_GATE_REASON = 'SITE_PACKAGE_TEXT_REPEAT: site-1/05-design-system/site-design/chrome.html: "Gone repeat." also on site-2';
+	const OPERATOR_REASON = "Draw a new logo; the saved mark copies site-2's";
+
+	function requestPath(root: string): string {
+		return join(root, "00-network", "homepage-design-request.json");
+	}
+
+	function writeBlocked(root: string, rows: { site: string; revision: number; reasons: string[] }[]): void {
+		writeFileSync(
+			join(root, "00-network", "homepage-design-blocked.json"),
+			JSON.stringify(rows.map((row) => ({ ...row, at: "2026-11-01T00:00:00.000Z" })))
+		);
+	}
+
+	// Schema-valid photos keep the gate collection free of input failures,
+	// so the dead-reason filter can drop a reason the collector no longer sees.
+	function validPhotos(root: string, siteIds: string[]): void {
+		for (const siteId of siteIds) {
+			writeFileSync(join(root, siteId, "06-images", "photos.json"), JSON.stringify({
+				_schema_version: "1.0.0", entries: [], _content_hashes: {}
+			}));
+		}
+	}
+
+	function specPath(root: string, siteId: string): string {
+		return join(root, "00-network", "homepage-design-specs", siteId + ".yaml");
+	}
+
+	test("criterion 1: an operator redesign of a packaged site carries revision, operator text, live review reasons and current blocked rows", () => {
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true, cycle: 2, revision: 3, repairsUsed: 1,
+				reviewRequest: { reasons: [DEAD_GATE_REASON, "logo mirrors site-2's mark"], pairs: [["site-1", "site-2"]] },
+			},
+			"site-2": { hasPackage: true },
+		}, { operatorNamed: ["site-1"], operatorReasons: { "site-1": OPERATOR_REASON } });
+		try {
+			validPhotos(root, ["site-1", "site-2"]);
+			writeBlocked(root, [
+				{ site: "site-1", revision: 3, reasons: ["logo still mirrors site-2's mark"] },
+				{ site: "site-2", revision: 3, reasons: ["another site's reason"] },
+			]);
+			const result = run("test-network", root);
+			expect(result.status, result.out).toBe(0);
+			const emitted = spec(root, "site-1");
+			expect(emitted.repair).toBeUndefined();
+			expect(emitted.redesign).toEqual({
+				replaced_revision: 3,
+				operator_reason: OPERATOR_REASON,
+				gate_reasons: ["logo mirrors site-2's mark", "logo still mirrors site-2's mark"],
+			});
+			const handoff = readHandoff(root, "site-1.json");
+			expect(String(handoff.objective)).toMatch(/redesign/i);
+			expect(String(handoff.objective)).toContain("revision 3");
+			expect(String(handoff.objective)).toContain("spec.redesign");
+			const check = spawnSync("bun", [CHECK_INSTRUCTIONS, "--spec", specPath(root, "site-1")], { encoding: "utf8" });
+			expect(check.status, (check.stdout ?? "") + (check.stderr ?? "")).toBe(0);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	test("criterion 2: a blocked row at an earlier revision is not carried", () => {
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, cycle: 2, revision: 3, repairsUsed: 1 },
+		}, { operatorNamed: ["site-1"], operatorReasons: { "site-1": OPERATOR_REASON } });
+		try {
+			writeBlocked(root, [
+				{ site: "site-1", revision: 2, reasons: ["reason against revision 2"] },
+				{ site: "site-1", revision: 3, reasons: ["reason against revision 3"] },
+			]);
+			const result = run("test-network", root);
+			expect(result.status, result.out).toBe(0);
+			expect((spec(root, "site-1").redesign as { gate_reasons?: string[] } | undefined)?.gate_reasons)
+				.toEqual(["reason against revision 3"]);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	test("a repeated rendered-review block carries only the latest revision's reasons", () => {
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, cycle: 2, revision: 4, repairsUsed: 1 },
+		}, { operatorNamed: ["site-1"], operatorReasons: { "site-1": OPERATOR_REASON } });
+		try {
+			const earlier = { site: "site-1", revision: 2, reasons: ["mark repeats site-2"], at: "2026-11-01T00:00:00Z" };
+			const current = { site: "site-1", revision: 4, reasons: ["header clips the menu"], at: "2026-11-19T00:00:00Z" };
+			writeFileSync(
+				join(root, "00-network", "homepage-design-blocked.json"),
+				JSON.stringify(mergeBlockedVarietyRows([earlier], [current]))
+			);
+			const result = run("test-network", root);
+			expect(result.status, result.out).toBe(0);
+			expect(spec(root, "site-1").redesign).toMatchObject({
+				replaced_revision: 4,
+				gate_reasons: current.reasons,
+			});
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	describe("criterion 3: a request naming a pending site refuses without a usable reason", () => {
+		const refusals: { name: string; reasons: unknown; names: string }[] = [
+			{ name: "no entry for the named site", reasons: {}, names: "site-1" },
+			{ name: "no operator_reasons field", reasons: undefined, names: "site-1" },
+			{ name: "a blank entry", reasons: { "site-1": "   " }, names: "site-1" },
+			{ name: "a non-object operator_reasons (string)", reasons: "redo site-1", names: "operator_reasons" },
+			{ name: "a non-object operator_reasons (array)", reasons: ["redo site-1"], names: "operator_reasons" },
+			{ name: "a key outside operator_named_sites", reasons: { "site-1": OPERATOR_REASON, "site-9": "stray" }, names: "site-9" },
+		];
+		for (const refusal of refusals) {
+			test(refusal.name + " refuses DESIGN_REQUEST_INVALID and emits no unit", () => {
+				const root = fixtureNetwork(
+					{ "site-1": { hasPackage: true, revision: 2 }, "site-2": {} },
+					{ operatorNamed: ["site-1"], operatorReasons: refusal.reasons },
+				);
+				try {
+					const before = readFileSync(requestPath(root), "utf8");
+					const result = run("test-network", root);
+					expect(result.status).not.toBe(0);
+					expect(result.out).toContain("DESIGN_REQUEST_INVALID");
+					expect(result.out).toContain(refusal.names);
+					expect(handoffs(root)).toEqual([]);
+					expect(existsSync(specPath(root, "site-1"))).toBe(false);
+					expect(existsSync(specPath(root, "site-2"))).toBe(false);
+					expect(readFileSync(requestPath(root), "utf8")).toBe(before);
+				} finally {
+					rmSync(root, { recursive: true, force: true });
+				}
+			});
+		}
+
+		test("a request already consumed for the site needs no reason for it", () => {
+			const root = fixtureNetwork({ "site-1": { hasPackage: true, revision: 2 } });
+			try {
+				writeFileSync(requestPath(root), JSON.stringify({
+					operator_named_sites: ["site-1"],
+					consumed_at: "2026-11-01T00:00:00.000Z",
+					design_revisions: { "site-1": 2 },
+				}));
+				const result = run("test-network", root);
+				expect(result.status, result.out).toBe(0);
+				expect(handoffs(root)).toEqual([]);
+			} finally {
+				rmSync(root, { recursive: true, force: true });
+			}
+		});
+	});
+
+	test("criterion 4: moved inputs carry the replaced revision only, a package-less operator unit carries the text only, create and repair carry none", () => {
+		const roots: string[] = [];
+		try {
+			const moved = fixtureNetwork({ "site-1": { hasPackage: true, cycle: 1, revision: 2, planInputs: "mismatch" } });
+			roots.push(moved);
+			expect(run("test-network", moved).status).toBe(0);
+			expect(spec(moved, "site-1").redesign).toEqual({ replaced_revision: 2, gate_reasons: [] });
+			expect(String(readHandoff(moved, "site-1.json").objective)).toContain("revision 2");
+
+			const fresh = fixtureNetwork({ "site-1": { built: true } }, { operatorNamed: ["site-1"], operatorReasons: { "site-1": OPERATOR_REASON } });
+			roots.push(fresh);
+			expect(run("test-network", fresh).status).toBe(0);
+			expect(spec(fresh, "site-1").redesign).toEqual({ operator_reason: OPERATOR_REASON, gate_reasons: [] });
+			expect(readHandoff(fresh, "site-1.json").objective).toBe("Design the homepage for site site-1 of network test-network.");
+
+			const create = fixtureNetwork({ "site-1": {} });
+			roots.push(create);
+			expect(run("test-network", create).status).toBe(0);
+			expect(spec(create, "site-1").redesign).toBeUndefined();
+
+			const repair = fixtureNetwork({
+				"site-1": { hasPackage: true, cycle: 2, revision: 1, repairsUsed: 0, reviewRequest: { reasons: ["too similar to site-2"] } },
+			});
+			roots.push(repair);
+			expect(run("test-network", repair).status).toBe(0);
+			expect(spec(repair, "site-1").repair).toBeDefined();
+			expect(spec(repair, "site-1").redesign).toBeUndefined();
+		} finally {
+			for (const root of roots) rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	test("criterion 5: an edited reason rewrites the outstanding spec only, an identical rerun writes nothing, a finished run is never re-tasked", () => {
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, cycle: 2, revision: 3, repairsUsed: 0, reviewRequest: { reasons: ["hero repeats site-2's"] } },
+		}, { operatorNamed: ["site-1"], operatorReasons: { "site-1": "first reason" } });
+		const specRoot = join(root, ".spec");
+		seatWorkspaceState(specRoot);
+		const specEnv = { TAMDOMA_TEST_SPEC_ROOT: specRoot };
+		const handoffFile = join(root, "00-network", "homepage-design-handoffs", "site-1.json");
+		const editReason = (reason: string): void => {
+			const request = JSON.parse(readFileSync(requestPath(root), "utf8")) as Record<string, unknown>;
+			writeFileSync(requestPath(root), JSON.stringify({ ...request, operator_reasons: { "site-1": reason } }));
+		};
+		try {
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			expect(spec(root, "site-1").redesign).toMatchObject({ operator_reason: "first reason", gate_reasons: ["hero repeats site-2's"] });
+			const handoffBytes = readFileSync(handoffFile, "utf8");
+
+			editReason("second reason");
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			expect(spec(root, "site-1").redesign).toEqual({
+				replaced_revision: 3, operator_reason: "second reason", gate_reasons: ["hero repeats site-2's"],
+			});
+			expect(readFileSync(handoffFile, "utf8")).toBe(handoffBytes);
+
+			const past = new Date("2026-01-01T00:00:00.000Z");
+			utimesSync(handoffFile, past, past);
+			utimesSync(specPath(root, "site-1"), past, past);
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			expect(statSync(handoffFile).mtimeMs).toBe(past.getTime());
+			expect(statSync(specPath(root, "site-1")).mtimeMs).toBe(past.getTime());
+
+			const handoffId = String(readHandoff(root, "site-1.json").id);
+			seedDoneLog(specRoot, NETWORK, handoffId);
+			const specBytes = readFileSync(specPath(root, "site-1"), "utf8");
+			editReason("third reason after the run finished");
+			expect(run(NETWORK, root, specEnv).status).toBe(0);
+			expect(readFileSync(specPath(root, "site-1"), "utf8")).toBe(specBytes);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
 		}
 	});
 });

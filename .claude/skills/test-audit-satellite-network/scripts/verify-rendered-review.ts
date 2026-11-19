@@ -844,22 +844,20 @@ export function mergeVarietyFindings(
   return { requests, blocked: [...blocked.values()] };
 }
 
-// design-prep shares this merge (plan D10): rows key on site, an existing row
-// keeps its `at` and gains the new reasons, dedup'd; no row is ever replaced.
+// Shared with design-prep. Keep the latest blocked revision per site and
+// merge reasons only within that revision.
 export function mergeBlockedVarietyRows(
   existing: BlockedVarietyRow[],
   additions: BlockedVarietyRow[],
 ): BlockedVarietyRow[] {
   const merged = new Map<string, BlockedVarietyRow>();
-  for (const row of existing) {
-    merged.set(row.site, { ...row, reasons: [...row.reasons] });
-  }
-  for (const addition of additions) {
+  for (const addition of [...existing, ...additions]) {
     const row = merged.get(addition.site);
-    if (row === undefined) {
+    if (row === undefined || row.revision < addition.revision) {
       merged.set(addition.site, { ...addition, reasons: [...addition.reasons] });
       continue;
     }
+    if (row.revision !== addition.revision) continue;
     for (const reason of addition.reasons) {
       if (!row.reasons.includes(reason)) row.reasons.push(reason);
     }

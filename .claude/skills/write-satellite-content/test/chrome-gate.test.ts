@@ -197,7 +197,7 @@ function runDesignPrep(repo: RepoFixture, siteIds: string[], operatorNamed: stri
       pinning: 'sticky'
     };
   }));
-  writeJson(path.join(repo.artifact, '00-network/homepage-design-request.json'), { operator_named_sites: operatorNamed });
+  writeJson(path.join(repo.artifact, '00-network/homepage-design-request.json'), { operator_named_sites: operatorNamed, operator_reasons: Object.fromEntries(operatorNamed.map((siteId) => [siteId, 'operator reason for ' + siteId])) });
   for (const siteId of siteIds) {
     writeJson(path.join(repo.artifact, siteId, '04-content/home-display.json'), {});
   }

@@ -2,7 +2,7 @@
 name: site-design
 parent_skill: design-satellite-homepage
 version: "1.0.0"
-description: Write one site's whole-site design package under 05-design-system/site-design/ from industry, direction and per-kind ideas only.
+description: Write one site's whole-site design package under 05-design-system/site-design/, using industry, direction, per-kind ideas and any redesign reasons.
 inputs:
   required:
     - key: spec_path
@@ -21,13 +21,15 @@ inputs:
 
 ## Inputs
 
-Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `kinds` (page_kind → idea map), `sitemap_path`, `chrome_path`, `bodies_dir`, `home_display_path`, `photos_path`, `site_root`, `output_dir` (`05-design-system/site-design`), `cycle`, `revision`, `repairs_used`, `client_link_placement` (the site's link-plan placement: footer | rank | home | null — when it is footer the chrome must carry `{{{client_link}}}` inside its footer), `lockup` (the directions-declared brand lockup: `integrated` means the site name is part of the logo artwork, `separate` means a mark beside a text wordmark), `pinning` (the directions-declared header pinning: `sticky` or `static` — the SITE_PACKAGE_PINNING rule binds the header's CSS position to it), `arrangements` (the directions-declared container arrangement per page kind, keyed like `kinds`: `one-column`, `two-column`, `grid`, `stepped` or `split`), and optionally `repair` carrying `{reasons, revision, repairs_used, kind?}` — `kind` names the repair family, `rebind` for the home-hero rebinding.
+Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `kinds` (page_kind → idea map), `sitemap_path`, `chrome_path`, `bodies_dir`, `home_display_path`, `photos_path`, `site_root`, `output_dir` (`05-design-system/site-design`), `cycle`, `revision`, `repairs_used`, `client_link_placement` (the site's link-plan placement: footer | rank | home | null — when it is footer the chrome must carry `{{{client_link}}}` inside its footer), `lockup` (the directions-declared brand lockup: `integrated` means the site name is part of the logo artwork, `separate` means a mark beside a text wordmark), `pinning` (the directions-declared header pinning: `sticky` or `static` — the SITE_PACKAGE_PINNING rule binds the header's CSS position to it), `arrangements` (the directions-declared container arrangement per page kind, keyed like `kinds`: `one-column`, `two-column`, `grid`, `stepped` or `split`), and optionally `repair` carrying `{reasons, revision, repairs_used, kind?}` — `kind` names the repair family, `rebind` for the home-hero rebinding, and optionally `redesign` carrying `{replaced_revision?, operator_reason?, gate_reasons}`.
+
+Whenever the spec carries `redesign`, the new package resolves every listed reason: `operator_reason` and each `gate_reasons` entry. When `redesign.replaced_revision` is present, the saved package in `output_dir` is being replaced; read it only to see what failed.
 
 ## Session reading
 
 Read `.claude/skills/_shared/libraries/frontend-design/SKILL.md` before designing — the vendored skill supplies the design judgment.
 
-The steering inputs are `industry`, `direction` and the per-kind `kinds` ideas only. Never hand the designer a wireframe, a house style, a fixed set of sections, or a reference catalog (style_hints, section_list, layout_catalog).
+The steering inputs are `industry`, `direction`, the per-kind `kinds` ideas, and any `redesign` reasons. Never hand the designer a wireframe, a house style, a fixed set of sections, or a reference catalog (style_hints, section_list, layout_catalog).
 
 ## Reading inputs
 

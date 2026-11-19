@@ -1,6 +1,6 @@
 ---
 name: design-satellite-homepage
-description: Writes the network homepage directions file and each site's saved homepage design. The renderer enforces bindings and owns head/chrome; instructions carry industry, copy, sidecar, photos and direction only.
+description: Writes the network homepage directions file and each site's saved homepage design. The renderer enforces bindings and owns head/chrome; instructions carry industry, copy, sidecar, photos, direction and any redesign reasons.
 context: fork
 agent: general-purpose
 background: true
@@ -47,6 +47,7 @@ For the orchestrator driving the `network-homepage-design` phase. The network ro
 1. Run `bun .claude/skills/design-satellite-homepage/scripts/design-prep.ts <network_id>` and read `<network_root>/00-network/homepage-design-prep.json`. The plan handoff's `network_root` input feeds the `homepage-directions-valid` gate (`check-homepage-directions.ts` reads each site's sitemap under it).
 2. When prep emits `homepage-design-handoffs/network-plan.json`, dispatch it first (one session).
 3. After the plan dispatch returns, re-run `design-prep.ts`, then dispatch (a) `display-copy-handoffs/<site>.json` on `write-satellite-content` for `needs_display_copy` sites, (b) `bun .claude/skills/dev-render-satellite/scripts/photo-gate.ts --network <id> --sites <ids>` for `needs_photo_gate` sites (operator-driven reply path), (c) site design handoffs in parallel, max 5.
+   To redesign saved sites, the operator writes `00-network/homepage-design-request.json` with `operator_named_sites` (the site ids to redesign) and `operator_reasons` (one non-blank reason per named site, keyed by site id). Each reason is required until the request is consumed for that site; otherwise prep refuses `DESIGN_REQUEST_INVALID`.
 4. After each returned dispatch, run `record-design-step.ts --handoff <path> --step <plan|design|repair|display-copy> --site <id|-> --revision <n|null>`.
 5. After the last site design dispatch of a round returns, run `bun .claude/skills/_shared/scripts/check-site-design.ts --network <network_root>` — one collector-backed cross-site comparison over the round's saved packages refusing each site whose package literal sentence repeats another site's (SITE_PACKAGE_TEXT_REPEAT) or whose stylesheet holds CSS `content` copy (SITE_PACKAGE_CSS_CONTENT). The pass writes `05-design-system/design-review-request.json` under each refused site; re-run `design-prep.ts` and dispatch its emitted repair units as the next round. Repeat until the pass exits 0.
 6. Prep also writes `00-network/renderer-upgrade.json` (`{to_version, site_ids[]}` over the designed sites whose build record pins a renderer below the floor; the file keeps every listed member still pending a build at the target and adds this run's admitted sites) and migrates admitted sites' chrome.json to the section-root `nav_routes`; plan-only runs leave `renderer-upgrade.json` untouched. It is the `renderer_upgrade_path` input the photo-gate detour and the following `network-build` consume — pass it as `run-sites.ts`/`photo-gate.ts` `--upgrade <network_root>/00-network/renderer-upgrade.json` when invoking those phases.

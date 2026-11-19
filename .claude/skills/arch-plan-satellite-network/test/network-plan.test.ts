@@ -5109,7 +5109,7 @@ describe('predeploy replan route', () => {
         };
       }));
       const requestPath: string = join(artifactRoot, '00-network', 'homepage-design-request.json');
-      writeJson(requestPath, { operator_named_sites: [siteId] });
+      writeJson(requestPath, { operator_named_sites: [siteId], operator_reasons: { [siteId]: 'operator reason for ' + siteId } });
       const pending: string = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
       expect(pending).toContain('homepage design redo: site-2 (operator request)');
 
