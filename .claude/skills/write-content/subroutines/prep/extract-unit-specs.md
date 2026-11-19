@@ -751,7 +751,7 @@ Run the mapping script; it owns the IA-row → unit_type table and is its only c
 bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/map-unit-types.ts" <ia_path> <LOCAL|NATIONAL|ECOMMERCE> [--has-ecommerce]
 ```
 
-Semantics: URL-keyed rows bind before TYPE-keyed rows. Pass `--has-ecommerce` when the handoff's `has_ecommerce` is true; it unions the Ecommerce TYPE mappings onto the primary scope.
+Semantics: URL-keyed rows bind before TYPE-keyed rows. Pass `--has-ecommerce` when `<business_data_path>/facts/market.yaml` holds `ecommerce_model`; it unions the Ecommerce TYPE mappings onto the primary scope.
 
 - stdout prints YAML `pages:`, one entry per matched IA row: `unit_id`, `route`, `type`, `unit_type`, `output_relpath`, `page_title`, `has_child_pages`. Use each entry's `unit_id`, `unit_type`, `output_relpath` and `route` verbatim in the spec; `page_title` and `has_child_pages` become spec inputs for `custom-page` units (Step 3).
 - Exit 1 means at least one IA row has no mapping: `HALT: UNMAPPED_IA_PAGE` forwarding the script's stderr lines verbatim, before any spec, manifest, link map or batch-assignment write.

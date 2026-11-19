@@ -36,7 +36,7 @@ import {
 } from '../../arch-extract-competition-data/scripts/competition-reads';
 import { type GbpProfiles, type MarketFacts, type YamlRecord, isRecord, loadYaml, readGbpProfiles, readMarketFacts } from '../../admin-add-business-records/scripts/business-facts';
 import { type LocalFacts, LocalFactsError, parseLocalFacts } from '../../write-research-voc/scripts/check-local-facts';
-import { type IaRow, parseIaRows } from '../../write-content/scripts/map-unit-types';
+import { type IaRow, classify, parseIaRows } from '../../write-content/scripts/map-unit-types';
 
 export type IaPlanCode = 'MARKS_INVALID' | 'SUGGESTIONS_INVALID' | 'GEO_AREA_SHARED' | 'GEO_READ_MISSING' | 'PAGE_PLAN_INVALID';
 
@@ -501,11 +501,26 @@ function hubProblems({ rows, nav }: Context): Problem[] {
   ];
 }
 
-function frontmatterProblems({ inputs, gbp, market, front }: Context): Problem[] {
+const planScope = ({ inputs, front, market }: Context): Parameters<typeof classify>[1] => {
+  if (inputs.kind === 'city') return 'LOCAL';
+  return front['business-type'] !== 'national' && market.ecommerce_model !== undefined ? 'ECOMMERCE' : 'NATIONAL';
+};
+
+function frontmatterProblems(context: Context): Problem[] {
+  const { gbp, market, front } = context;
+  const scope = planScope(context);
   const expect = (key: string, value: string | undefined): Problem[] =>
     value === undefined || front[key] === value ? [] : [problem('FRONTMATTER_MISMATCH', `ia.md ${key} must be ${value}`)];
-  if (inputs.kind === 'city') return expect('business-type', gbp!.offices.some((office) => office.office_type === 'plb') ? 'PLB' : 'SAB');
-  return market.ecommerce_model !== undefined ? expect('ecommerce-model', market.ecommerce_model) : expect('business-model', market.business_model);
+  if (scope === 'LOCAL') return expect('business-type', gbp!.offices.some((office) => office.office_type === 'plb') ? 'PLB' : 'SAB');
+  return scope === 'ECOMMERCE' ? expect('ecommerce-model', market.ecommerce_model) : expect('business-model', market.business_model);
+}
+
+function unmappedProblems(context: Context): Problem[] {
+  const scope = planScope(context);
+  const hasEcommerce = context.market.ecommerce_model !== undefined;
+  return context.rows
+    .filter((row: IaRow) => classify(row, scope, hasEcommerce) === null)
+    .map((row: IaRow) => problem('UNMAPPED_IA_PAGE', `${row.name} | ${row.type} | ${row.route} | ${scope}`));
 }
 
 export type CheckFiles = InputFiles & { ia: string; plan: string; nav: string };
@@ -528,7 +543,7 @@ export function checkPagePlan(files: CheckFiles): Problem[] {
     front,
     nav: readFileSync(files.nav, 'utf8')
   };
-  return [routeProblems, pageProblems, entryProblems, officeProblems, mergeProblems, decisionProblems, geoProblems, hubProblems, frontmatterProblems].flatMap((check) => check(context));
+  return [routeProblems, pageProblems, entryProblems, officeProblems, mergeProblems, decisionProblems, geoProblems, hubProblems, frontmatterProblems, unmappedProblems].flatMap((check) => check(context));
 }
 
 // ---------- CLI ----------

@@ -16,7 +16,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 | CUSTOM | 📂 | Hub pages, About, Contact (5-7 max; exception: may exceed if `category_hub_pages = true`) |
 | LOCATION | 📍 | Office landing page (GBP landing page) |
 | SERVICE-AREA | 📍 | Geo area page under its office landing page |
-| SERVICE | 🔧 | Service hub page |
+| SERVICE | 🔧 | Service page, including a service sold to one customer segment, with `page_role: service` |
 | SERVICE-LOCATION | 🔧 | Service in one office city |
 | SECONDARY | 📄 | Utility pages (privacy, terms) |
 
