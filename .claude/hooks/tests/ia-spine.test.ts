@@ -2432,6 +2432,7 @@ function withRow(name: IaCase, label: string, row: string, entry: PlanEntry): st
   fs.writeFileSync(path.join(dir, 'ia.md'), `${text.slice(0, close)}\n${row}${text.slice(close)}`);
   const plan = readYaml<PagePlan>(path.join(iaRun(name), 'page-plan.yaml'));
   fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: [...plan.routes, entry] }));
+  stampPlanIn(dir);
   return dir;
 }
 const problemLines = (result: Run): string[] => result.stderr.split('\n').filter((line: string) => line !== '');
@@ -3064,7 +3065,7 @@ describe('stage 4: IA tree and plan', () => {
     const service = segment('SERVICE', 'service');
     const passed = checkPlan(service, recordedInputs('buffalo'));
     expect(passed.status, passed.stderr).toBe(0);
-    const mapped = run(MAP_UNIT_TYPES, [path.join(service, 'ia.md'), 'LOCAL']);
+    const mapped = run(MAP_UNIT_TYPES, [path.join(service, 'page-plan.yaml'), 'LOCAL']);
     expect(mapped.status, mapped.stderr).toBe(0);
     expect((load(mapped.stdout) as { pages: MappedRow[] }).pages.find((page: MappedRow) => page.route === route)?.unit_type).toBe('service-page');
     const industry = checkPlan(segment('INDUSTRY', 'offering'), recordedInputs('buffalo'));

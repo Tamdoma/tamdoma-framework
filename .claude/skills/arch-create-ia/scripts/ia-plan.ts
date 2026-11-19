@@ -36,7 +36,7 @@ import {
 } from '../../arch-extract-competition-data/scripts/competition-reads';
 import { type GbpProfiles, type MarketFacts, type YamlRecord, isRecord, loadYaml, readGbpProfiles, readMarketFacts } from '../../admin-add-business-records/scripts/business-facts';
 import { type LocalFacts, LocalFactsError, parseLocalFacts } from '../../write-research-voc/scripts/check-local-facts';
-import { classify } from '../../write-content/scripts/map-unit-types';
+import { classify } from '../../write-content/scripts/unit-type-rules';
 import { type IaRow, IaTreeError, pageIdentities, parseIaRows } from './ia-tree';
 
 export type IaPlanCode = 'MARKS_INVALID' | 'SUGGESTIONS_INVALID' | 'GEO_AREA_SHARED' | 'GEO_READ_MISSING' | 'PAGE_PLAN_INVALID' | 'PAGE_PLAN_UNSTAMPED' | 'STAMP_ROUTE_UNKNOWN';
@@ -556,9 +556,11 @@ function frontmatterProblems(context: Context): Problem[] {
 function unmappedProblems(context: Context): Problem[] {
   const scope = planScope(context);
   const hasEcommerce = context.market.ecommerce_model !== undefined;
-  return context.rows
-    .filter((row: IaRow) => classify(row, scope, hasEcommerce) === null)
-    .map((row: IaRow) => problem('UNMAPPED_IA_PAGE', `${row.name} | ${row.type} | ${row.route} | ${scope}`));
+  return context.plan.flatMap(({ name, route, type }: PlanEntry): Problem[] =>
+    name !== undefined && type !== undefined && classify({ route, type }, scope, hasEcommerce) === null
+      ? [problem('UNMAPPED_IA_PAGE', `${name} | ${type} | ${route} | ${scope}`)]
+      : []
+  );
 }
 
 export type CheckFiles = InputFiles & { ia: string; plan: string; nav: string };

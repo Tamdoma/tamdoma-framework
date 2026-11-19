@@ -14,11 +14,9 @@ import { CORE_SCHEMA, dump } from 'js-yaml';
 import { IaPlanError, type StampedEntry, readStampedPlan } from '../../arch-create-ia/scripts/ia-plan';
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { routeKey } from '../../_shared/scripts/route-key';
-import { type ScopeLabel, type UnitType, TYPE_RULES, URL_RULES } from './unit-type-rules';
+import { classify, routeSegments, type Scope, type UnitType } from './unit-type-rules';
 
-export { PAGE_TYPES } from './unit-type-rules';
-
-type Scope = 'LOCAL' | 'NATIONAL' | 'ECOMMERCE';
+export { classify, PAGE_TYPES } from './unit-type-rules';
 
 export type MappedPage = {
   unit_id: string;
@@ -57,32 +55,7 @@ const OUTPUT_DIRS: Readonly<Record<UnitType, string>> = {
   'custom-page': 'custom-pages',
 };
 
-const scopeApplies = (label: ScopeLabel, scope: Scope, hasEcommerce: boolean): boolean =>
-  label === 'All'
-  || (label === 'Local' && scope === 'LOCAL')
-  || (label === 'National' && scope === 'NATIONAL')
-  || (label === 'Ecommerce' && (scope === 'ECOMMERCE' || hasEcommerce));
-
-const routeSegments = (route: string): string[] => route.split('/').filter((segment) => segment !== '');
-
-const strictDescendant = (parent: string, child: string): boolean => {
-  const parentSegments = routeSegments(parent);
-  const childSegments = routeSegments(child);
-  return childSegments.length > parentSegments.length
-    && parentSegments.every((segment, index) => childSegments[index] === segment);
-};
-
 const unitId = (route: string): string => routeSegments(route).at(-1) ?? 'homepage';
-
-export function classify(entry: { route: string; type: string }, scope: Scope, hasEcommerce: boolean): UnitType | null {
-  const key: string = routeKey(entry.route);
-  const url = URL_RULES.find((rule) => rule.routes.includes(key) && scopeApplies(rule.scope, scope, hasEcommerce));
-  if (url !== undefined) return url.unitType;
-  const typed = TYPE_RULES.find((rule) => rule.types.includes(entry.type)
-    && (rule.routePrefix === undefined || strictDescendant(rule.routePrefix, entry.route))
-    && scopeApplies(rule.scope, scope, hasEcommerce));
-  return typed?.unitType ?? null;
-}
 
 export function mapEntries(entries: readonly StampedEntry[], scope: Scope, hasEcommerce: boolean): MappedPage[] {
   const ids: Map<string, string> = new Map();
