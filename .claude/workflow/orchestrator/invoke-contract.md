@@ -180,7 +180,7 @@ When verification passes, update the workspace-aware execution state at `specPat
 
 1. Choose the correct skill before invoking.
 2. Resolve inputs before writing the handoff.
-3. Verify all path-backed inputs before writing the handoff.
+3. Check path inputs per Step 3 before writing the handoff. Write destinations require path security only.
 4. Let the Skill-lane gates block at their boundaries; user controls are checkpoint approval, `RESUME`, `CHECKPOINT OVERRIDE: SKIP`, and `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL`.
 5. Write the handoff before the `Skill` call.
 6. Read the execution log and verify deliverables before advancing state.
