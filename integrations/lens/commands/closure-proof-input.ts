@@ -186,7 +186,9 @@ export async function loadObservedContent(
   assertContentRootSupplied(proofs, roots, context);
   const contentRootSupplied = roots.content !== null;
   const observed = new Map<EvidenceRoot, Map<string, ObservedFile>>([['deliverable', new Map()], ['content', new Map()]]);
-  const realRoots = new Map<EvidenceRoot, string>();
+  const realRoots = new Map<EvidenceRoot, string>([
+    ['deliverable', await realDirectory(roots.deliverable, 'deliverable', context)]
+  ]);
   for (const proof of proofs) {
     for (const location of locateEvidencePaths(proof.disposition, proof.evidence, contentRootSupplied)) {
       const rootFiles = observed.get(location.root)!;
