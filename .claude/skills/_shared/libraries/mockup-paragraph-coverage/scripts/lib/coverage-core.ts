@@ -83,7 +83,11 @@ function readDesignMockupHandoff(value: unknown, path: string): DesignMockupHand
 
 function readPrepHandoff(path: string): DesignMockupHandoff {
   const value = readJson(path);
-  if (!isDesignMockupHandoff(value)) {
+  if (
+    !isDesignMockupHandoff(value)
+    || ('phase' in value && value.phase === 'mockups-finalize')
+    || ('scope' in value && value.scope === 'finalize')
+  ) {
     throw new CoverageHalt('MISSING_INPUT', `${path} is not the mockups-prep handoff: phase_handoff_path must name the mockups-prep design-create-mockup handoff (inputs.content_path, inputs.output_path, outputs.deliverable_dir)`);
   }
   return value;
