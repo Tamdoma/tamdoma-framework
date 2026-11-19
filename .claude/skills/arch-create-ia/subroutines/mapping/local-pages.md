@@ -27,7 +27,7 @@ Group offices by city. A hidden-address office whose `read_place` is a city join
 - **Several offices in one city** share one landing page that lists them all: one `gbp_landing_page` entry whose `offices` holds each office.
 - **Offices in different towns.** Each town gets a full city set: a landing page (`city/<city>`), one city service page per service (`city/<city>/<service>`), plus one `/<service>` hub per service (`service/<service>`).
 
-A landing route keeps the live URL the business records list for that office. Else it is `/locations/<city-slug>`.
+Set each office landing route using the [Local URL rule](../../kit/contracts.md#patterns-per-scope), including its homepage exception for an operator record.
 
 Each `gbp_landing_page` entry carries `offices: [{office, office_type}]` with `office_type` copied from `facts/gbp-profiles.yaml`, and `locks`: the offices' secondary categories in record order. IA writes no sections. Wireframing owns them.
 

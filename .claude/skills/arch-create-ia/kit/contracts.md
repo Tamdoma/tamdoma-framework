@@ -76,15 +76,15 @@ The rule applies to the local-business (default), national-brand and ecommerce I
 
 ### Kept URLs
 
-A page that replaces a live page keeps its URL, even when that URL has 3 segments or sits under `/services/`. The rule governs new URLs only. Live URLs are the live URLs the business records list. A redirect inventory is not proof that a page is live. When the records name a live site but list no URLs, write that question under Handoff Notes **Open** (the operator reads it at the information-architecture checkpoint) and continue.
+Except for the [Local office landing exception](#patterns-per-scope), a page that replaces a live page keeps its URL, even when that URL has 3 segments or sits under `/services/`. The URL depth rule governs new URLs only. Live URLs are the live URLs the business records list. A redirect inventory is not proof that a page is live. When the records name a live site but list no URLs, write that question under Handoff Notes **Open** (the operator reads it at the information-architecture checkpoint) and continue.
 
 Name every kept route in the IA's Handoff Notes **Decisions**, so a later targeted edit and any audit leave it alone. The local worked example below shows one such line.
 
 ### Patterns per Scope
 
 **Local**
-- An office landing page keeps the live URL the business records list, else `/locations/<city-slug>`. A single-city site uses `/` as its landing page.
-- On a site with more than one office city, `/` holds one office's landing page only when that office's live landing URL in the business records is `/` or an operator record says so (for example `goals/homepage-*.md`). The other offices keep their live URL, else `/locations/<city-slug>`. Name that office and the source in Handoff Notes **Decisions**. Example Decisions line (an example, not a required spelling): `/ holds the Buffalo office landing page: the operator decided it in goals/homepage-buffalo.md.`
+- A single-city site uses `/` as its landing page. On a site with more than one office city, each office landing page keeps the listed live landing URL or uses `/locations/<city-slug>` if none is listed, subject to the homepage exception below.
+- On a site with more than one office city, `/` can hold one office's landing page only when its listed live landing URL is `/` or an operator record assigns `/` to that office (for example `goals/homepage-*.md`). An operator record assigning `/` overrides any other listed landing URL for that office. Give the office a single landing page at `/` and name the office and source under Handoff Notes **Decisions**. For example, “`/` holds the Buffalo office landing page under the operator decision in `goals/homepage-buffalo-landing.md`.”
 - Geo Pages: a geo page is `<landing route>/<area-slug>`. When the landing page is `/`, use `/locations/<office>/<area-slug>` with the office key from `phrases.yaml`, and keep `/` as its tree parent and `parent.route`. The URL path does not require an extra location page (the 3-level exception above).
 - `/services` is a one-segment hub page with nothing under it in the path.
 - Every main service sits at root: `/<service>`.
