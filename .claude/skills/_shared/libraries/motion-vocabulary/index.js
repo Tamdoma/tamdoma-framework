@@ -527,8 +527,10 @@ function collectBindingContext(ast) {
     VariableDeclarator(pathRef) {
       const { node } = pathRef;
       if (node.id.type !== 'Identifier' || pathRef.parentPath.node.kind !== 'const') return;
+      const binding = referenceBindings.get(node.id);
+      if (!constantBindings.has(binding)) return;
       if (node.init?.type === 'Identifier' && node.init.name === 'document' && !referenceBindings.has(node.init)) {
-        documentAliases.add(referenceBindings.get(node.id));
+        documentAliases.add(binding);
       }
     }
   });
