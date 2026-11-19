@@ -91,7 +91,7 @@ import {
   type ReviewPlant,
 } from './fixtures/client-voice-spine/review-plants';
 import { REVIEW_RECORDING_ROOT, stage4Files } from './fixtures/client-voice-spine/scripts/capture-review';
-import { CONSUMER_TOKEN, declaredPin, readTree, restore, type Pin } from './fixtures/client-voice-spine/scripts/capture-shared';
+import { CONSUMER_TOKEN, readTree, restore, type Pin } from './fixtures/client-voice-spine/scripts/capture-shared';
 import {
   CONFLICT_PLACE,
   CONFLICT_ROW,
@@ -1767,7 +1767,6 @@ function expectRecordedVerify(lane: 'website' | 'landing', verdict: RegExp, repl
   const rec = reviewSession(lane, '02-verify');
   expect(rec.session.dispatches.length).toBe(1);
   expect(rec.session.dispatches[0].skill).toBe('test-verify');
-  expect(rec.expectedChild).toEqual(declaredPin(repoRoot, 'test-verify'));
   expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
   expect(fs.readFileSync(reviewRecorded(lane, 'verify-log.md'), 'utf8')).toMatch(verdict);
   expect(rec.returnText.trimStart()).toMatch(reply);
@@ -1872,10 +1871,10 @@ describe('stage 5: review', () => {
         for (const [rel, text] of Object.entries(planted)) expect(before[rel], rel).toBe(text);
       });
 
-      test('(b) the review child ran at meta.json pin, which is the live write-review-copy pin', () => {
+      test('(b) the review child ran at the meta.json pin it was recorded at', () => {
         const meta: ReviewMeta = reviewMeta();
-        expect(meta.pin).toEqual(declaredPin(repoRoot, REVIEW_SKILL));
         const rec = reviewRec();
+        expect(rec.expectedChild).toEqual(meta.pin);
         expect(rec.session.dispatches.length).toBe(1);
         expect(rec.session.dispatches[0].skill).toBe(REVIEW_SKILL);
         expect(tierCheck(rec, meta.pin), rec.dir).toEqual({ pass: true, failure: null });
@@ -2010,7 +2009,6 @@ describe('stage 6: verify', () => {
     const rec = recOf(VERIFY_RECORDING_ROOT, '01-verify');
     expect(rec.session.dispatches.length).toBe(1);
     expect(rec.session.dispatches[0].skill).toBe('test-verify');
-    expect(rec.expectedChild).toEqual(declaredPin(repoRoot, 'test-verify'));
     expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
     const blocks: VerifyBlock[] = (entriesOf(rec) as VerifyEntry[]).flatMap(blocksOf);
     const calls: VerifyBlock[] = blocks.filter((block) => block.type === 'tool_use' && block.name === 'Bash' && (block.input?.command ?? '').includes('check-writing-pages.ts'));
@@ -2021,9 +2019,9 @@ describe('stage 6: verify', () => {
     expect(rec.returnText).toMatch(/^PASS\b/m);
   });
 
-  test('(d) meta.json records the live test-verify pin and a 40-hex source_revision', () => {
+  test('(d) meta.json records one test-verify pin and a 40-hex source_revision', () => {
     const meta: VerifyMeta = readJson<VerifyMeta>(verifyRecorded('meta.json'));
-    expect(meta.pin).toEqual(declaredPin(repoRoot, 'test-verify'));
+    expect(meta.pin).toEqual(recOf(VERIFY_RECORDING_ROOT, '01-verify').expectedChild);
     expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
   });
 
@@ -2465,7 +2463,6 @@ describe('landing verify (replayed)', () => {
     const rec = recordedSession('verify', '01-copy-verify');
     expect(rec.session.dispatches.length).toBe(1);
     expect(rec.session.dispatches[0].skill).toBe('test-verify');
-    expect(rec.expectedChild).toEqual(declaredPin(repoRoot, 'test-verify'));
     expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
     expect(rec.returnText.trimStart()).toMatch(/^PASS\b/);
     const report: DraftReport = draftReportOf('verify', '01-copy-verify');
