@@ -25,6 +25,7 @@ import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { CONSUMER_ARCHIVE_PATHSPECS } from './consumer-exclusions';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
+import { loadAboutTitles } from '../../../workspaces/seo/satellite-network/lib/about-titles';
 import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 export interface ReplayConsumer {
@@ -337,11 +338,25 @@ export async function seedFixtureNetwork(
   // build-pools preflight reports EMPTY rather than half-frozen.
   const recorded00 = path.join(fixtureRoot, '00-network');
   const consumer00 = path.join(consumer.root, 'seo', 'satellite-network', networkId, '00-network');
-  for (const rel of ['provider-observations.json', 'pool-observations.json', 'about-titles-research.json']) {
+  for (const rel of ['provider-observations.json', 'pool-observations.json']) {
     const src = path.join(recorded00, rel);
     if (fs.existsSync(src)) {
       fs.mkdirSync(consumer00, { recursive: true });
       fs.copyFileSync(src, path.join(consumer00, rel));
+    }
+  }
+  const titleResearch = 'about-titles-research.json';
+  const recordedTitles = path.join(recorded00, titleResearch);
+  if (fs.existsSync(recordedTitles)) {
+    fs.mkdirSync(consumer00, { recursive: true });
+    const stagedTitles = path.join(consumer00, titleResearch);
+    if (config === undefined) {
+      fs.copyFileSync(recordedTitles, stagedTitles);
+    } else {
+      const { titles } = loadAboutTitles(recordedTitles, recorded00);
+      const siteIds = new Set(seed.sites.map((site) => site.site_id));
+      const selected = Object.fromEntries(Object.entries(titles).filter(([siteId]) => siteIds.has(siteId)));
+      fs.writeFileSync(stagedTitles, JSON.stringify({ titles: selected }, null, 2) + '\n');
     }
   }
   // The operator-supplied ranking override is seeded on the input side.
