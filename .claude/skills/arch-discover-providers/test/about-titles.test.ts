@@ -100,6 +100,19 @@ test('criterion 2: a live network with no fresh site checks the same with or wit
   }
 }, 180_000);
 
+test('freeze reports the invalid frozen file when the research replacement is valid', async () => {
+  stage(net);
+  writeTitles(net.titlesPath, { ...NETWORK_TITLES, 'site-2': 'About Us' });
+  writeTitles(researchPath(), NETWORK_TITLES);
+  const before = readFileSync(net.titlesPath, 'utf8');
+  expect((await pools(['--check', '--pages', 'plan'])).code).toBe(4);
+
+  const result = await freeze();
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain(net.titlesPath + ':');
+  expect(readFileSync(net.titlesPath, 'utf8')).toBe(before);
+});
+
 test('criterion 3: the freeze writes the file on a planned network before topic ownership, and a re-plan freeze passes', async () => {
   await plannedWithoutTitles();
   writeTitles(researchPath(), NETWORK_TITLES);
