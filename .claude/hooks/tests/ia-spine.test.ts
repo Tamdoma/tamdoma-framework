@@ -4614,6 +4614,88 @@ describe('stage 6: wireframes', () => {
     }
   });
 
+  test('[wf-c13] prohibited_sections and required_topics keys naming a section of the stem or split sidecar apply at prep, assemble and the gate; a typo, a section the stem lacks, a non-library required_sections id and an unknown stem halt OVERRIDE_STALE', () => {
+    const set = handSet(['ants', 'bees', 'wasps', 'mosquitoes']);
+    expectOk(planUnits(set), 'plan-units');
+    writeCards(set);
+    pool(set);
+    const cityStem = factOf(set, '/ants/buffalo-ny').stem;
+    const landingStem = factOf(set, '/locations/buffalo-ny').stem;
+    const splitStem = `${cityStem}-seasonal`;
+    writeSidecars(set, { route: '/mosquitoes/buffalo-ny', suffix: 'seasonal' });
+    const w = wfPaths(set.wireframes);
+    const ownId = 'pest-facts';
+    const splitId = 'season-facts';
+    const libraries = ['section-patterns.md', 'national-section-patterns.md', 'ecommerce-section-patterns.md'].map((name: string) =>
+      fs.readFileSync(path.join(ROOT, '.claude', 'skills', 'arch-create-wireframe', 'libraries', name), 'utf8')
+    );
+    for (const id of [ownId, splitId]) expect(libraries.some((text: string) => text.includes(`\`${id}\``)), `${id} is no library id`).toBe(false);
+    const addSection = (stem: string, id: string): void =>
+      editYaml<WfSidecar>(w.sidecar(stem), (sidecar) => ({
+        ...sidecar,
+        sections: [...sidecar.sections, { id, source_tier: 'client_fact', source_name: 'locations/buffalo-ny/geo-areas.md', topics: [], resolution_brief: `Give the ${id} this visitor checks.` }]
+      }));
+    addSection(cityStem, ownId);
+    addSection(splitStem, splitId);
+    const topic = 'local pest calendar';
+    const stemIds = (stem: string): string[] => readYaml<WfStemBrief>(w.stemBrief(stem)).required_sections.map((section) => section.section_id);
+    const operatorTopic = (sections: WfSection[], id: string): boolean =>
+      sections.some((section) => section.section_id === id && section.required_topics.some((entry) => entry.topic === topic && entry.source.kind === 'operator'));
+
+    const applying = [
+      { topicsOn: { stem: cityStem, route: '/ants/buffalo-ny', id: ownId }, banned: { stem: splitStem, id: splitId } },
+      { topicsOn: { stem: splitStem, route: '/mosquitoes/buffalo-ny', id: splitId }, banned: { stem: cityStem, id: ownId } }
+    ];
+    for (const { topicsOn, banned } of applying) {
+      const label = `${cityStem}: required_topics ${topicsOn.id}, prohibited_sections ${banned.id}`;
+      writeYaml(w.overrides, { [cityStem]: { required_topics: { [topicsOn.id]: [topic] }, prohibited_sections: [banned.id] } });
+      const prep = checkPrep(set);
+      expectOk(prep, `prep with sidecars present, ${label}`);
+      expect(prep.stdout).toContain('PREP_OK');
+      expectOk(assemble(set), `assemble, ${label}`);
+      expect(operatorTopic(readYaml<WfStemBrief>(w.stemBrief(topicsOn.stem)).required_sections, topicsOn.id), `${topicsOn.stem} stem brief, ${label}`).toBe(true);
+      expect(operatorTopic(pageBrief(set, topicsOn.route).required_sections, topicsOn.id), `${topicsOn.route} page brief, ${label}`).toBe(true);
+      expect(stemIds(banned.stem), label).not.toContain(banned.id);
+      expect(stemListIds(w.stemList(banned.stem)), label).not.toContain(banned.id);
+      expect(readYaml<WfStemBrief>(w.stemBrief(banned.stem)).prohibited_sections.map((section) => section.section_id), label).toContain(banned.id);
+      expect(stemIds(topicsOn.stem === cityStem ? splitStem : cityStem), label).not.toContain(topicsOn.id);
+      const gate = gateRun(set);
+      expect(gate.status, `${label}\n${gate.stdout}\n${gate.stderr}`).toBe(0);
+      expect(gateOf(gate).verdict).toBe('PASS');
+    }
+
+    const before = snapshot(path.join(set.wireframes, 'wireframes'));
+    const staleLines = (text: string): string[] => text.split('\n').filter((line: string) => line.includes('OVERRIDE_STALE'));
+    const halting: { overrides: object; key: string }[] = [
+      { overrides: { [cityStem]: { required_topics: { 'pest-fact': [topic] } } }, key: `${cityStem}.required_topics.pest-fact` },
+      { overrides: { [cityStem]: { prohibited_sections: ['pest-fcts'] } }, key: `${cityStem}.prohibited_sections.pest-fcts` },
+      { overrides: { [landingStem]: { required_topics: { [ownId]: [topic] } } }, key: `${landingStem}.required_topics.${ownId}` },
+      { overrides: { [splitStem]: { prohibited_sections: [ownId] } }, key: `${splitStem}.prohibited_sections.${ownId}` },
+      { overrides: { [cityStem]: { required_sections: [ownId] } }, key: `${cityStem}.required_sections.${ownId}` },
+      { overrides: { 'no-such-stem': { prohibited_sections: [ownId], required_topics: { 'no-such-section': [topic] } } }, key: 'no-such-stem' }
+    ];
+    for (const { overrides, key } of halting) {
+      writeYaml(w.overrides, overrides);
+      const prep = checkPrep(set);
+      expect(prep.status, `prep ${key}`).toBe(1);
+      const assembled = assemble(set);
+      expect(assembled.status, `assemble ${key}`).toBe(1);
+      expect(snapshot(path.join(set.wireframes, 'wireframes')), `briefs unchanged, ${key}`).toEqual(before);
+      const gate = gateRun(set);
+      expect(gate.status, `gate ${key}`).toBe(1);
+      const callers: [string, string[]][] = [
+        ['prep', staleLines(`${prep.stdout}${prep.stderr}`)],
+        ['assemble', staleLines(`${assembled.stdout}${assembled.stderr}`)],
+        ['gate', staleLines(gateOf(gate).details.join('\n'))]
+      ];
+      for (const [caller, lines] of callers) {
+        expect(lines, `${caller} ${key}`).toHaveLength(1);
+        expect(lines[0], `${caller} ${key}`).toContain(key);
+        expect(lines[0], `${caller} ${key}: no section id line for an unknown stem`).not.toContain('no-such-stem.');
+      }
+    }
+  });
+
   test('[wf-p1] punish-shaped counts drop no lock and ban no topic by themselves, and an unhosted lock without a waiver still stops assembly (criterion 1)', () => {
     const set = handSet(['ants']);
     expectOk(planUnits(set), 'plan-units');
