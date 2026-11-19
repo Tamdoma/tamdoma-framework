@@ -616,7 +616,7 @@ describe('check-dilutor-liveness attestations', () => {
   });
 
   test('a present audit_evidence_ttl_days that is not a positive integer halts MISSING_INPUTS naming the field', async () => {
-    for (const ttl of [0, 1.5]) {
+    for (const ttl of [0, 1.5, null]) {
       const root = attestedRoot([attestation('/challenge', isoBefore(ATTEST_FROZEN, DAY_MS))], { strategy: { audit_evidence_ttl_days: ttl } });
       citeRoutes(root, ['/challenge']);
       const error = await rejectionOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN)));
