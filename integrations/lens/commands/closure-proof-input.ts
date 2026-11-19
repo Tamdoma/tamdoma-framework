@@ -1,7 +1,22 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { AppliedAnnotationsManifest, ClosureProofRemediation, ObservedFile } from '../closure-proof';
-import { LensClosureProofError, observeFile, parseAppliedAnnotationsManifest, unreadableFile } from '../closure-proof';
+import type {
+  AppliedAnnotationsManifest,
+  ClosureDisposition,
+  ClosureProofRemediation,
+  EditEvidence,
+  EvidenceRoot,
+  ObservedEvidence,
+  ObservedFile
+} from '../closure-proof';
+import {
+  LensClosureProofError,
+  isMockupContentEvidence,
+  locateEvidencePaths,
+  observeFile,
+  parseAppliedAnnotationsManifest,
+  unreadableFile
+} from '../closure-proof';
 
 interface ClosureProofInputContext {
   commandName: 'Resolve' | 'Verify-closures';
@@ -84,26 +99,49 @@ export function requireDeliverableRoot(
   return path.resolve(deliverableArgument);
 }
 
-async function realDirectory(candidate: string, context: ClosureProofInputContext): Promise<string> {
+/** `--content-dir` names the writer folder refine received as `content_path`; absent means a single-root closure. */
+export function optionalContentRoot(args: Record<string, string | boolean>): string | null {
+  const contentArgument = typeof args['content-dir'] === 'string' ? args['content-dir'].trim() : '';
+  return contentArgument ? path.resolve(contentArgument) : null;
+}
+
+export interface EvidenceRoots {
+  deliverable: string;
+  content: string | null;
+}
+
+export interface ClosureEvidenceToRead {
+  annotationId: string;
+  disposition: ClosureDisposition;
+  evidence: EditEvidence;
+}
+
+async function realDirectory(candidate: string, root: EvidenceRoot, context: ClosureProofInputContext): Promise<string> {
   try {
     return await fs.realpath(candidate);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new LensClosureProofError({
       code: 'LENS_CLOSURE_EVIDENCE_UNREADABLE',
-      message: `Cannot resolve deliverable directory "${candidate}": ${message}`,
+      message: `Cannot resolve ${root} directory "${candidate}": ${message}`,
       annotationId: context.annotationId,
       remediation: REMEDIATION_BY_COMMAND[context.commandName]
     });
   }
 }
 
-function assertContained(realEvidencePath: string, realRoot: string, evidencePath: string, context: ClosureProofInputContext): void {
+function assertContained(
+  realEvidencePath: string,
+  realRoot: string,
+  root: EvidenceRoot,
+  evidencePath: string,
+  context: ClosureProofInputContext
+): void {
   const containedPrefix = `${comparablePath(realRoot)}${path.sep}`;
   if (!comparablePath(realEvidencePath).startsWith(containedPrefix)) {
     throw new LensClosureProofError({
       code: 'LENS_CLOSURE_PROOF_INVALID',
-      message: `Evidence path "${evidencePath}" resolves to "${realEvidencePath}", outside the deliverable root "${realRoot}".`,
+      message: `Evidence path "${evidencePath}" resolves to "${realEvidencePath}", outside the ${root} root "${realRoot}".`,
       annotationId: context.annotationId,
       remediation: REMEDIATION_BY_COMMAND[context.commandName]
     });
@@ -111,34 +149,62 @@ function assertContained(realEvidencePath: string, realRoot: string, evidencePat
 }
 
 /**
- * Reads each evidence file once and pairs it with its entity-decoded view. UTF-8 decodability is a
- * gate, never a filter: an unreadable or undecodable file is recorded as unreadable with its reason,
- * so `verifyEditEvidence` refuses on it rather than silently checking a smaller candidate set. Only
- * a containment or symlink escape throws here, because that is a path-safety refusal rather than a
- * fact about the deliverable, and it must stop the read before it happens.
+ * Refuses a mockup content entry when no content root was supplied: its writer file lives beside
+ * the deliverable, never inside it, so reading it under the deliverable root would refuse for the
+ * wrong reason.
+ */
+function assertContentRootSupplied(
+  proofs: readonly ClosureEvidenceToRead[],
+  roots: EvidenceRoots,
+  context: ClosureProofInputContext
+): void {
+  if (roots.content !== null) return;
+  const mockupEntry = proofs.find((proof) => isMockupContentEvidence(proof.disposition, proof.evidence));
+  if (mockupEntry === undefined) return;
+  throw new LensClosureProofError({
+    code: 'LENS_CLOSURE_PROOF_REQUIRED',
+    message: `${context.commandName} requires --content-dir <path> naming the writer folder: annotation "${mockupEntry.annotationId}" pairs a rendered surface with a writer file.`,
+    annotationId: context.annotationId ?? mockupEntry.annotationId,
+    disposition: mockupEntry.disposition,
+    remediation: REMEDIATION_BY_COMMAND[context.commandName]
+  });
+}
+
+/**
+ * Reads each located evidence file once under its own root and pairs it with its entity-decoded
+ * view. UTF-8 decodability is a gate, never a filter: an unreadable or undecodable file is recorded
+ * as unreadable with its reason, so `verifyEditEvidence` refuses on it rather than silently checking
+ * a smaller candidate set. Only a containment or symlink escape throws here, because that is a
+ * path-safety refusal rather than a fact about the deliverable, and it must stop the read before it
+ * happens.
  */
 export async function loadObservedContent(
-  deliverableRoot: string,
-  evidencePaths: readonly string[],
+  roots: EvidenceRoots,
+  proofs: readonly ClosureEvidenceToRead[],
   context: ClosureProofInputContext
-): Promise<ReadonlyMap<string, ObservedFile>> {
-  const realRoot = await realDirectory(deliverableRoot, context);
-  const observed = new Map<string, ObservedFile>();
-  for (const evidencePath of new Set(evidencePaths)) {
-    const realEvidencePath = await fs.realpath(path.resolve(realRoot, evidencePath)).catch(() => null);
-    if (realEvidencePath === null) {
-      observed.set(evidencePath, unreadableFile(`no file resolves under "${deliverableRoot}"`));
-      continue;
+): Promise<ObservedEvidence> {
+  assertContentRootSupplied(proofs, roots, context);
+  const contentRootSupplied = roots.content !== null;
+  const observed = new Map<EvidenceRoot, Map<string, ObservedFile>>([['deliverable', new Map()], ['content', new Map()]]);
+  const realRoots = new Map<EvidenceRoot, string>();
+  for (const proof of proofs) {
+    for (const location of locateEvidencePaths(proof.disposition, proof.evidence, contentRootSupplied)) {
+      const rootFiles = observed.get(location.root)!;
+      if (rootFiles.has(location.path)) continue;
+      const rootDirectory = location.root === 'content' ? roots.content! : roots.deliverable;
+      const realRoot = realRoots.get(location.root) ?? await realDirectory(rootDirectory, location.root, context);
+      realRoots.set(location.root, realRoot);
+      const realEvidencePath = await fs.realpath(path.resolve(realRoot, location.path)).catch(() => null);
+      if (realEvidencePath === null) {
+        rootFiles.set(location.path, unreadableFile(`no file resolves under "${rootDirectory}"`));
+        continue;
+      }
+      assertContained(realEvidencePath, realRoot, location.root, location.path, context);
+      const bytes = await fs.readFile(realEvidencePath).catch((error: unknown) => {
+        return error instanceof Error ? error : new Error(String(error));
+      });
+      rootFiles.set(location.path, bytes instanceof Error ? unreadableFile(bytes.message) : decodeEvidence(bytes));
     }
-    assertContained(realEvidencePath, realRoot, evidencePath, context);
-    const bytes = await fs.readFile(realEvidencePath).catch((error: unknown) => {
-      return error instanceof Error ? error : new Error(String(error));
-    });
-    if (bytes instanceof Error) {
-      observed.set(evidencePath, unreadableFile(bytes.message));
-      continue;
-    }
-    observed.set(evidencePath, decodeEvidence(bytes));
   }
   return observed;
 }
