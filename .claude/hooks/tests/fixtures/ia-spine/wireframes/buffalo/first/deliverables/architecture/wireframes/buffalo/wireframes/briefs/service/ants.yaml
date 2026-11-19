@@ -124,8 +124,8 @@ required_sections:
     word_ceiling: 50
   - section_id: treatment-options
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+      kind: default
+      ref: treatment-options
     required_topics: []
     resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
     word_ceiling: null
@@ -217,8 +217,8 @@ required_sections:
     word_ceiling: 80
   - section_id: service-cost
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+      kind: default
+      ref: service-cost
     required_topics: []
     resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
     word_ceiling: null
@@ -274,8 +274,8 @@ required_sections:
     word_ceiling: 30
   - section_id: testimonials
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+      kind: default
+      ref: testimonials
     required_topics: []
     resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
     word_ceiling: null

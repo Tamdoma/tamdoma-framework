@@ -1,5 +1,6 @@
 route: /mosquitoes/buffalo-ny
 stem: service-location
+office: buffalo-ny
 evidence:
   kind: read
   read:
@@ -19,15 +20,15 @@ required_sections:
     word_ceiling: null
   - section_id: service-intro
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+      kind: default
+      ref: service-intro
     required_topics: []
     resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
     word_ceiling: null
   - section_id: signs-of-infestation
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Signs of a mosquito problem
     required_topics:
       - topic: Signs of a mosquito problem
         source:
@@ -50,7 +51,7 @@ required_sections:
   - section_id: pest-causes
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito breeding sites
     required_topics:
       - topic: Mosquito breeding sites
         source:
@@ -85,7 +86,7 @@ required_sections:
   - section_id: pest-risks
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Why professional mosquito control matters
     required_topics:
       - topic: Why professional mosquito control matters
         source:
@@ -116,7 +117,7 @@ required_sections:
   - section_id: treatment-options
     source:
       kind: consensus
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito treatment options
     required_topics:
       - topic: Mosquito treatment options
         source:
@@ -144,7 +145,7 @@ required_sections:
   - section_id: process-steps
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#How mosquito service works
     required_topics:
       - topic: How mosquito service works
         source:
@@ -176,7 +177,7 @@ required_sections:
   - section_id: treatment-safety
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Treatment safety for family, pets and plants
     required_topics:
       - topic: Treatment safety for family, pets and plants
         source:
@@ -198,15 +199,15 @@ required_sections:
     word_ceiling: 110
   - section_id: prevention
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+      kind: default
+      ref: prevention
     required_topics: []
     resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
     word_ceiling: null
   - section_id: service-cost
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control cost
     required_topics:
       - topic: Mosquito control cost
         source:
@@ -241,7 +242,7 @@ required_sections:
   - section_id: commercial-service
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Residential, commercial and HOA service
     required_topics:
       - topic: Residential, commercial and HOA service
         source:
@@ -264,7 +265,7 @@ required_sections:
   - section_id: trust-signals
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Satisfaction guarantee
     required_topics:
       - topic: Satisfaction guarantee
         source:
@@ -299,7 +300,7 @@ required_sections:
   - section_id: testimonials
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Customer reviews
     required_topics:
       - topic: Customer reviews
         source:
@@ -314,7 +315,7 @@ required_sections:
   - section_id: services-grid
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Other pests treated
     required_topics:
       - topic: Other pests treated
         source:
@@ -364,7 +365,7 @@ required_sections:
   - section_id: faq
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control questions
     required_topics:
       - topic: Mosquito control questions
         source:
@@ -387,7 +388,7 @@ required_sections:
   - section_id: cta-banner
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Request a mosquito control quote
     required_topics:
       - topic: Request a mosquito control quote
         source:

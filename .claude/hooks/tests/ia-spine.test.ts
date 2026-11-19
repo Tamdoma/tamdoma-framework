@@ -4019,6 +4019,7 @@ type WfProhibitedSection = { section_id: string; reason: string; source: string 
 type WfPageBrief = {
   route: string;
   stem: string;
+  office?: string;
   evidence: WfEvidence;
   required_sections: WfSection[];
   prohibited_topics: WfProhibitedTopic[];
@@ -4241,6 +4242,55 @@ function handFinal(services: string[]): WfSet {
   writeSidecars(set);
   expectOk(assemble(set), 'assemble');
   return set;
+}
+
+const NIAGARA = 'niagara-falls-ny';
+const NIAGARA_LANDING = `/locations/${NIAGARA}`;
+const NIAGARA_WASPS = `/wasps/${NIAGARA}`;
+
+// The hand set with a second office: the Niagara Falls landing (no saved read) and its wasp city page in place of
+// Buffalo's, on the recorded Buffalo wasp read, so the service-location stem holds two offices' pages with a read each.
+function twoOfficeSet(): WfSet {
+  const set = handSet(['ants', 'wasps']);
+  const ia = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes;
+  const iaEntry = (route: string): PlanEntry => {
+    const entry = ia.find((candidate: PlanEntry) => candidate.route === route);
+    if (entry === undefined) throw new Error(`the Buffalo IA plan has no ${route}`);
+    return entry;
+  };
+  editYaml<PagePlan>(set.scope, (plan) => ({
+    routes: [...plan.routes.filter((entry: PlanEntry) => entry.route !== '/wasps/buffalo-ny'), { ...iaEntry(NIAGARA_LANDING), reads: [] }, { ...iaEntry(NIAGARA_WASPS), reads: [READ_OF.wasps!] }]
+  }));
+  return set;
+}
+
+const pageBriefsOf = (set: WfSet): WfPageBrief[] => {
+  const dir = path.join(set.wireframes, 'wireframes', 'briefs');
+  return filesUnder(dir)
+    .filter((file: string) => path.dirname(file) !== dir)
+    .map((file: string) => readYaml<WfPageBrief>(file));
+};
+
+// Every consensus or rare source of a page brief names that page's own read, and every locations/<office>/ ref its own office.
+function expectOwnSources(set: WfSet): void {
+  const seen = new Set<string>();
+  for (const brief of pageBriefsOf(set)) {
+    const page = factOf(set, brief.route);
+    const read = page.evidence.kind === 'read' ? page.evidence.read.id : null;
+    for (const section of brief.required_sections)
+      for (const source of [section.source, ...section.required_topics.map((topic) => topic.source)]) {
+        const where = `${brief.route} ${section.section_id}: ${source.kind} ${source.ref}`;
+        if (source.kind === 'consensus' || source.kind === 'rare') {
+          expect(source.ref.startsWith(`${read}#`), `${where} (own read ${read})`).toBe(true);
+          seen.add(`${brief.route} read`);
+        }
+        if (source.ref.startsWith('locations/')) {
+          expect(source.ref.startsWith(`locations/${page.office}/`), `${where} (own office ${page.office})`).toBe(true);
+          seen.add(`${brief.route} office`);
+        }
+      }
+  }
+  expect([...seen]).toEqual(expect.arrayContaining(['/ants/buffalo-ny read', '/ants/buffalo-ny office', `${NIAGARA_WASPS} read`, `${NIAGARA_WASPS} office`]));
 }
 
 const wfRec = (name: WfCase): string => path.join(WF_REC, name);
@@ -5006,6 +5056,120 @@ describe('stage 6: wireframes', () => {
     expect(said).toContain('rerun wireframing');
     const oldKeys = [['must', 'include'], ['banned', 'topics']].map((parts: string[]) => parts.join('_'));
     expect(productHits([WF_SKILL, BATCH_SKILL, READER_DIR], oldKeys)).toEqual([]);
+  });
+
+  test('[wf-c13] route facts give every local page its own office, else its landing office, else its parent office, and each page brief carries that office', () => {
+    const set = twoOfficeSet();
+    expectOk(planUnits(set), 'plan-units');
+    const offices = Object.fromEntries(routeFacts(set).map((page: WfPage) => [page.route, page.office ?? null]));
+    expect(offices).toEqual({
+      '/': null,
+      '/ants': null,
+      '/wasps': null,
+      '/locations/buffalo-ny': 'buffalo-ny',
+      '/locations/buffalo-ny/amherst': 'buffalo-ny',
+      '/ants/buffalo-ny': 'buffalo-ny',
+      [NIAGARA_LANDING]: NIAGARA,
+      [NIAGARA_WASPS]: NIAGARA
+    });
+    writeCards(set);
+    pool(set);
+    writeSidecars(set);
+    expectOk(assemble(set), 'assemble');
+    const briefed = Object.fromEntries(pageBriefsOf(set).map((brief: WfPageBrief) => [brief.route, brief.office ?? null]));
+    for (const [route, office] of Object.entries(offices)) if (office !== null || route in briefed) expect(briefed[route], route).toBe(office);
+    const gate = gateRun(set);
+    expect(gate.status, `${gate.stdout}\n${gate.stderr}`).toBe(0);
+  });
+
+  test('[wf-c14] two offices sharing a stem: each page brief names only its own read and its own office records, a stale office stops assembly naming plan-units.ts, and an <office> stem ref resolves per office', () => {
+    const set = twoOfficeSet();
+    expectOk(planUnits(set), 'plan-units');
+    writeCards(set);
+    pool(set);
+    writeSidecars(set);
+    const prepared = copySet(set);
+    const passes = (copy: WfSet): void => {
+      const gate = gateRun(copy);
+      expect(gate.status, `${gate.stdout}\n${gate.stderr}`).toBe(0);
+    };
+    const refuses = (copy: WfSet, prefix: string, part: string): void => {
+      const gate = gateRun(copy);
+      expect(gate.status, `${gate.stdout}\n${gate.stderr}`).toBe(1);
+      expect(
+        gateOf(gate).details.some((detail: string) => detail.startsWith(prefix) && detail.includes(part)),
+        `${prefix} ... ${part}\n${gateOf(gate).details.join('\n')}`
+      ).toBe(true);
+    };
+    const w = (copy: WfSet) => wfPaths(copy.wireframes);
+    const cityStem = factOf(set, '/ants/buffalo-ny').stem;
+    const hubStem = factOf(set, '/ants').stem;
+    const editSidecarSection = (copy: WfSet, stem: string, id: string, change: (section: WfSidecarSection) => WfSidecarSection): void =>
+      editYaml<WfSidecar>(w(copy).sidecar(stem), (sidecar) => {
+        expect(sidecar.sections.some((section) => section.id === id), `${stem} has ${id}`).toBe(true);
+        return { ...sidecar, sections: sidecar.sections.map((section) => (section.id === id ? change(section) : section)) };
+      });
+
+    // The recorded sidecar form: the local-area ref names the first office.
+    expectOk(assemble(set), 'assemble');
+    expectOwnSources(set);
+    passes(set);
+
+    // The §Local Area literal: the stem brief keeps <office>, which resolves once per office of the stem's pages.
+    const literal = copySet(prepared);
+    editSidecarSection(literal, cityStem, 'local-area', (section) => ({ ...section, source_name: 'locations/<office>/geo-areas.md' }));
+    expectOk(assemble(literal), 'assemble <office>');
+    expectOwnSources(literal);
+    expect(readYaml<WfStemBrief>(w(literal).stemBrief(cityStem)).required_sections.find((section) => section.section_id === 'local-area')?.source).toEqual({
+      kind: 'client_fact',
+      ref: 'locations/<office>/geo-areas.md'
+    });
+    passes(literal);
+    const missingOffice = copySet(literal);
+    fs.rmSync(path.join(missingOffice.business, 'locations', NIAGARA, 'geo-areas.md'));
+    refuses(missingOffice, `SOURCE_UNRESOLVED: ${cityStem} source:`, NIAGARA);
+    const noOffice = copySet(literal);
+    editYaml<WfStemBrief>(w(noOffice).stemBrief(hubStem), (brief) => ({
+      ...brief,
+      required_sections: brief.required_sections.map((section, index) => (index === 0 ? { ...section, source: { kind: 'client_fact', ref: 'locations/<office>/geo-areas.md' } } : section))
+    }));
+    refuses(noOffice, `SOURCE_UNRESOLVED: ${hubStem} source:`, '<office>');
+
+    // A page brief default resolves to a library id or its section's own id, nothing else.
+    const strayDefault = copySet(set);
+    editYaml<WfPageBrief>(pageBriefFile(strayDefault.wireframes, NIAGARA_LANDING), (brief) => ({
+      ...brief,
+      required_sections: brief.required_sections.map((section, index) => (index === 0 ? { ...section, source: { kind: 'default', ref: 'no-such-section' } } : section))
+    }));
+    refuses(strayDefault, `SOURCE_UNRESOLVED: ${NIAGARA_LANDING} source:`, 'no-such-section');
+
+    // Route facts with no office on a page citing locations/: assembly stops naming plan-units.ts.
+    const stale = copySet(prepared);
+    editYaml<{ pages: WfPage[] }>(path.join(stale.evidence, 'route-facts.yaml'), (facts) => ({
+      pages: facts.pages.map(({ office, ...page }: WfPage) => (page.route === NIAGARA_WASPS ? page : { ...page, ...(office === undefined ? {} : { office }) }))
+    }));
+    const stopped = assemble(stale);
+    expect(stopped.status).toBe(1);
+    const said = `${stopped.stdout}${stopped.stderr}`;
+    expect(said).toContain('EVIDENCE_STALE');
+    expect(said).toContain(NIAGARA_WASPS);
+    expect(said).toContain('plan-units.ts');
+    expect(said).not.toContain('pool-cards.ts');
+
+    const directLocationFact = copySet(prepared);
+    const coverageRef = 'locations/coverage.md';
+    fs.writeFileSync(path.join(directLocationFact.business, coverageRef), '# Service coverage\nWasp removal is offered across the Buffalo service area.\n');
+    editSidecarSection(directLocationFact, hubStem, 'service-intro', (section) => ({ ...section, source_tier: 'client_fact', source_name: coverageRef }));
+    const directStop = assemble(directLocationFact);
+    expect(directStop.status, `${directStop.stdout}\n${directStop.stderr}`).toBe(1);
+    expect(directStop.stderr).toContain('EVIDENCE_STALE');
+    expect(directStop.stderr).toContain('plan-units.ts');
+
+    // Any other client_fact ref on a page with no office keeps the sidecar ref.
+    const otherFact = copySet(prepared);
+    editSidecarSection(otherFact, hubStem, 'hero', (section) => ({ ...section, source_tier: 'client_fact', source_name: 'facts/gbp-profiles.yaml' }));
+    expectOk(assemble(otherFact), 'assemble other client_fact');
+    expect(pageBrief(otherFact, '/ants').required_sections.find((section) => section.section_id === 'hero')?.source).toEqual({ kind: 'client_fact', ref: 'facts/gbp-profiles.yaml' });
   });
 
   test('[wf-c9] no skill or blueprint file names the removed competitor research', () => {

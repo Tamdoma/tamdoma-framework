@@ -20,7 +20,7 @@ required_sections:
   - section_id: service-intro
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Bees and stinging insects removed
     required_topics:
       - topic: Bees and stinging insects removed
         source:
@@ -48,7 +48,7 @@ required_sections:
   - section_id: signs-of-infestation
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+      ref: buffalo-new-york-united-states--bee-removal-near-me#When to call for bee removal
     required_topics:
       - topic: When to call for bee removal
         source:
@@ -71,7 +71,7 @@ required_sections:
   - section_id: pest-causes
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Seasonal and local stinging insect patterns
     required_topics:
       - topic: Seasonal and local stinging insect patterns
         source:
@@ -90,7 +90,7 @@ required_sections:
   - section_id: pest-risks
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Benefits of professional bee control
     required_topics:
       - topic: Benefits of professional bee control
         source:
@@ -113,7 +113,7 @@ required_sections:
   - section_id: treatment-options
     source:
       kind: consensus
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Honeybee colony removal
     required_topics:
       - topic: Honeybee colony removal
         source:
@@ -132,7 +132,7 @@ required_sections:
   - section_id: process-steps
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Nest and hive removal method
     required_topics:
       - topic: Nest and hive removal method
         source:
@@ -154,15 +154,15 @@ required_sections:
     word_ceiling: 140
   - section_id: treatment-safety
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+      kind: default
+      ref: treatment-safety
     required_topics: []
     resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
     word_ceiling: null
   - section_id: prevention
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+      kind: default
+      ref: prevention
     required_topics: []
     resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
     word_ceiling: null
@@ -188,7 +188,7 @@ required_sections:
   - section_id: commercial-service
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Commercial stinging insect control
     required_topics:
       - topic: Commercial stinging insect control
         source:
@@ -207,7 +207,7 @@ required_sections:
   - section_id: trust-signals
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Why choose a local bee removal team
     required_topics:
       - topic: Why choose a local bee removal team
         source:
@@ -226,7 +226,7 @@ required_sections:
   - section_id: testimonials
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Customer reviews
     required_topics:
       - topic: Customer reviews
         source:
@@ -240,22 +240,22 @@ required_sections:
     word_ceiling: 30
   - section_id: services-grid
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+      kind: default
+      ref: services-grid
     required_topics: []
     resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
     word_ceiling: null
   - section_id: service-area-map
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control service area
+      kind: default
+      ref: service-area-map
     required_topics: []
     resolution_brief: The service covers Buffalo and the surrounding communities. Name the areas served.
     word_ceiling: null
   - section_id: faq
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal questions
     required_topics:
       - topic: Bee removal questions
         source:
@@ -278,7 +278,7 @@ required_sections:
   - section_id: cta-banner
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Request bee removal
     required_topics:
       - topic: Request bee removal
         source:

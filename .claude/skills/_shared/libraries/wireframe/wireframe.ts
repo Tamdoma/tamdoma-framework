@@ -77,6 +77,7 @@ export type ProhibitedTopic = {
 export type PageBrief = {
   route: string;
   stem: string;
+  office?: string;
   evidence: Evidence;
   required_sections: SectionEntry[];
   prohibited_topics: ProhibitedTopic[];
@@ -174,6 +175,7 @@ const STEM_BRIEF: Shape<StemBrief> = object({
 const PAGE_BRIEF: Shape<PageBrief> = object({
   route: text,
   stem: text,
+  office: optional(text),
   evidence: EVIDENCE,
   required_sections: list(SECTION_ENTRY),
   prohibited_topics: list(

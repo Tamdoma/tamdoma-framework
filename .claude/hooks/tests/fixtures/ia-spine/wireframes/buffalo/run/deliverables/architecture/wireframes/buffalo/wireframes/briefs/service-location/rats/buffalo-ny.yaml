@@ -1,5 +1,6 @@
 route: /rats/buffalo-ny
 stem: service-location
+office: buffalo-ny
 evidence:
   kind: read
   read:
@@ -20,7 +21,7 @@ required_sections:
   - section_id: service-intro
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+      ref: buffalo-new-york-united-states--rat-exterminator#Identifying rats and other rodents
     required_topics:
       - topic: Identifying rats and other rodents
         source:
@@ -43,7 +44,7 @@ required_sections:
   - section_id: signs-of-infestation
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+      ref: buffalo-new-york-united-states--rat-exterminator#Signs of rats
     required_topics:
       - topic: Signs of rats
         source:
@@ -66,7 +67,7 @@ required_sections:
   - section_id: pest-causes
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+      ref: buffalo-new-york-united-states--rat-exterminator#Why rats are a problem in Buffalo homes
     required_topics:
       - topic: Why rats are a problem in Buffalo homes
         source:
@@ -120,22 +121,22 @@ required_sections:
     word_ceiling: 70
   - section_id: pest-risks
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+      kind: default
+      ref: pest-risks
     required_topics: []
     resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
     word_ceiling: null
   - section_id: treatment-options
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+      kind: default
+      ref: treatment-options
     required_topics: []
     resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
     word_ceiling: null
   - section_id: process-steps
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+      ref: buffalo-new-york-united-states--rat-exterminator#Rat removal process
     required_topics:
       - topic: Rat removal process
         source:
@@ -166,22 +167,22 @@ required_sections:
     word_ceiling: 30
   - section_id: treatment-safety
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+      kind: default
+      ref: treatment-safety
     required_topics: []
     resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
     word_ceiling: null
   - section_id: prevention
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+      kind: default
+      ref: prevention
     required_topics: []
     resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
     word_ceiling: null
   - section_id: service-cost
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+      ref: buffalo-new-york-united-states--rat-exterminator#Rat control cost
     required_topics:
       - topic: Rat control cost
         source:
@@ -200,7 +201,7 @@ required_sections:
   - section_id: commercial-service
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+      ref: buffalo-new-york-united-states--rat-exterminator#Rat control for homes and businesses
     required_topics:
       - topic: Rat control for homes and businesses
         source:
@@ -219,7 +220,7 @@ required_sections:
   - section_id: trust-signals
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+      ref: buffalo-new-york-united-states--rat-exterminator#Why choose a local rat exterminator
     required_topics:
       - topic: Why choose a local rat exterminator
         source:
@@ -249,15 +250,15 @@ required_sections:
     word_ceiling: 40
   - section_id: testimonials
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+      kind: default
+      ref: testimonials
     required_topics: []
     resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
     word_ceiling: null
   - section_id: services-grid
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+      kind: default
+      ref: services-grid
     required_topics: []
     resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
     word_ceiling: null
@@ -278,15 +279,15 @@ required_sections:
     word_ceiling: 20
   - section_id: faq
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+      kind: default
+      ref: faq
     required_topics: []
     resolution_brief: Answer the questions people ask most about this service in short, direct answers.
     word_ceiling: null
   - section_id: cta-banner
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+      ref: buffalo-new-york-united-states--rat-exterminator#Emergency rat removal
     required_topics:
       - topic: Emergency rat removal
         source:

@@ -20,7 +20,7 @@ required_sections:
   - section_id: service-intro
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach control service overview
     required_topics:
       - topic: Cockroach control service overview
         source:
@@ -67,7 +67,7 @@ required_sections:
   - section_id: signs-of-infestation
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Signs of a cockroach problem
     required_topics:
       - topic: Signs of a cockroach problem
         source:
@@ -99,7 +99,7 @@ required_sections:
   - section_id: pest-causes
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+      ref: buffalo-new-york-united-states--cockroach-exterminator#How cockroaches get in and local conditions
     required_topics:
       - topic: How cockroaches get in and local conditions
         source:
@@ -126,7 +126,7 @@ required_sections:
   - section_id: pest-risks
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+      ref: buffalo-new-york-united-states--cockroach-exterminator#DIY roach products versus professional treatment
     required_topics:
       - topic: DIY roach products versus professional treatment
         source:
@@ -153,7 +153,7 @@ required_sections:
   - section_id: treatment-options
     source:
       kind: consensus
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+      ref: buffalo-new-york-united-states--cockroach-exterminator#One-time and ongoing protection plans
     required_topics:
       - topic: One-time and ongoing protection plans
         source:
@@ -180,7 +180,7 @@ required_sections:
   - section_id: process-steps
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach treatment process
     required_topics:
       - topic: Cockroach treatment process
         source:
@@ -236,7 +236,7 @@ required_sections:
   - section_id: treatment-safety
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Pet-friendly and family-safe treatment
     required_topics:
       - topic: Pet-friendly and family-safe treatment
         source:
@@ -258,22 +258,22 @@ required_sections:
     word_ceiling: 40
   - section_id: prevention
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+      kind: default
+      ref: prevention
     required_topics: []
     resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
     word_ceiling: null
   - section_id: service-cost
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+      kind: default
+      ref: service-cost
     required_topics: []
     resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
     word_ceiling: null
   - section_id: commercial-service
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Commercial cockroach control
     required_topics:
       - topic: Commercial cockroach control
         source:
@@ -300,7 +300,7 @@ required_sections:
   - section_id: trust-signals
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Why choose a local exterminator
     required_topics:
       - topic: Why choose a local exterminator
         source:
@@ -343,7 +343,7 @@ required_sections:
   - section_id: testimonials
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Customer reviews
     required_topics:
       - topic: Customer reviews
         source:
@@ -362,7 +362,7 @@ required_sections:
   - section_id: services-grid
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Other pests treated
     required_topics:
       - topic: Other pests treated
         source:
@@ -392,15 +392,15 @@ required_sections:
     word_ceiling: 110
   - section_id: service-area-map
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control service area
+      kind: default
+      ref: service-area-map
     required_topics: []
     resolution_brief: The service covers Buffalo and the surrounding communities. Name the areas served.
     word_ceiling: null
   - section_id: faq
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach control FAQ
     required_topics:
       - topic: Cockroach control FAQ
         source:
@@ -431,7 +431,7 @@ required_sections:
   - section_id: cta-banner
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Contact and booking
     required_topics:
       - topic: Contact and booking
         source:

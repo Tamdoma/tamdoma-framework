@@ -20,7 +20,7 @@ required_sections:
   - section_id: service-intro
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug facts
     required_topics:
       - topic: Bed bug facts
         source:
@@ -43,7 +43,7 @@ required_sections:
   - section_id: signs-of-infestation
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of a bed bug infestation
     required_topics:
       - topic: Signs of a bed bug infestation
         source:
@@ -69,15 +69,15 @@ required_sections:
     word_ceiling: 40
   - section_id: pest-causes
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+      kind: default
+      ref: pest-causes
     required_topics: []
     resolution_brief: The pest comes in because of local housing, moisture and season. Explain why Buffalo properties attract it, where it hides and when activity peaks.
     word_ceiling: null
   - section_id: pest-risks
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+      kind: default
+      ref: pest-risks
     required_topics: []
     resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
     word_ceiling: null
@@ -112,7 +112,7 @@ required_sections:
   - section_id: process-steps
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment process
     required_topics:
       - topic: Bed bug treatment process
         source:
@@ -140,7 +140,7 @@ required_sections:
   - section_id: treatment-safety
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Safety for kids and pets
     required_topics:
       - topic: Safety for kids and pets
         source:
@@ -159,7 +159,7 @@ required_sections:
   - section_id: prevention
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Preventing bed bugs
     required_topics:
       - topic: Preventing bed bugs
         source:
@@ -181,15 +181,15 @@ required_sections:
     word_ceiling: 30
   - section_id: service-cost
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+      kind: default
+      ref: service-cost
     required_topics: []
     resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
     word_ceiling: null
   - section_id: commercial-service
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment for apartments, hotels and businesses
     required_topics:
       - topic: Bed bug treatment for apartments, hotels and businesses
         source:
@@ -212,7 +212,7 @@ required_sections:
   - section_id: trust-signals
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Why choose a local bed bug specialist
     required_topics:
       - topic: Why choose a local bed bug specialist
         source:
@@ -253,15 +253,15 @@ required_sections:
     word_ceiling: 390
   - section_id: services-grid
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+      kind: default
+      ref: services-grid
     required_topics: []
     resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
     word_ceiling: null
   - section_id: service-area-map
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control service area
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug service area
     required_topics:
       - topic: Bed bug service area
         source:
@@ -280,7 +280,7 @@ required_sections:
   - section_id: faq
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug questions
     required_topics:
       - topic: Bed bug questions
         source:
@@ -303,7 +303,7 @@ required_sections:
   - section_id: cta-banner
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Urgent bed bug response
     required_topics:
       - topic: Urgent bed bug response
         source:

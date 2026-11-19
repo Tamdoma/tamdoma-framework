@@ -1,5 +1,6 @@
 route: /locations/buffalo-ny/lackawanna
 stem: location
+office: buffalo-ny
 evidence:
   kind: read
   read:

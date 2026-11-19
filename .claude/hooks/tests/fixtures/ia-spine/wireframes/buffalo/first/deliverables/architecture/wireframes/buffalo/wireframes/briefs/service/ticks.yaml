@@ -13,113 +13,113 @@ required_sections:
     word_ceiling: null
   - section_id: service-intro
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+      kind: default
+      ref: service-intro
     required_topics: []
     resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
     word_ceiling: null
   - section_id: signs-of-infestation
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+      kind: default
+      ref: signs-of-infestation
     required_topics: []
     resolution_brief: These signs mean it is time to call. List the visible signs and the point where a homeowner should stop waiting.
     word_ceiling: null
   - section_id: pest-causes
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+      kind: default
+      ref: pest-causes
     required_topics: []
     resolution_brief: The pest comes in because of local housing, moisture and season. Explain why Buffalo properties attract it, where it hides and when activity peaks.
     word_ceiling: null
   - section_id: pest-risks
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+      kind: default
+      ref: pest-risks
     required_topics: []
     resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
     word_ceiling: null
   - section_id: treatment-options
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+      kind: default
+      ref: treatment-options
     required_topics: []
     resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
     word_ceiling: null
   - section_id: process-steps
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+      kind: default
+      ref: process-steps
     required_topics: []
     resolution_brief: Treatment follows a set order from inspection to follow-up. Walk through each step, including what the household does to prepare.
     word_ceiling: null
   - section_id: treatment-safety
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+      kind: default
+      ref: treatment-safety
     required_topics: []
     resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
     word_ceiling: null
   - section_id: prevention
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+      kind: default
+      ref: prevention
     required_topics: []
     resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
     word_ceiling: null
   - section_id: service-cost
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+      kind: default
+      ref: service-cost
     required_topics: []
     resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
     word_ceiling: null
   - section_id: commercial-service
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+      kind: default
+      ref: commercial-service
     required_topics: []
     resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
     word_ceiling: null
   - section_id: trust-signals
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+      kind: default
+      ref: trust-signals
     required_topics: []
     resolution_brief: A local, licensed team stands behind the work with a guarantee. State the real credentials, local experience and what the guarantee covers.
     word_ceiling: null
   - section_id: testimonials
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+      kind: default
+      ref: testimonials
     required_topics: []
     resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
     word_ceiling: null
   - section_id: services-grid
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+      kind: default
+      ref: services-grid
     required_topics: []
     resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
     word_ceiling: null
   - section_id: service-area-map
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control service area
+      kind: default
+      ref: service-area-map
     required_topics: []
     resolution_brief: The service covers Buffalo and the surrounding communities. Name the areas served.
     word_ceiling: null
   - section_id: faq
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+      kind: default
+      ref: faq
     required_topics: []
     resolution_brief: Answer the questions people ask most about this service in short, direct answers.
     word_ceiling: null
   - section_id: cta-banner
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+      kind: default
+      ref: cta-banner
     required_topics: []
     resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
     word_ceiling: null

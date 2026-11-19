@@ -20,7 +20,7 @@ required_sections:
   - section_id: service-intro
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Identifying the mouse or rodent
     required_topics:
       - topic: Identifying the mouse or rodent
         source:
@@ -39,7 +39,7 @@ required_sections:
   - section_id: signs-of-infestation
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Signs of mice in the house
     required_topics:
       - topic: Signs of mice in the house
         source:
@@ -66,7 +66,7 @@ required_sections:
   - section_id: pest-causes
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Mouse season and local conditions
     required_topics:
       - topic: Mouse season and local conditions
         source:
@@ -114,7 +114,7 @@ required_sections:
   - section_id: pest-risks
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Mice and health risks
     required_topics:
       - topic: Mice and health risks
         source:
@@ -148,15 +148,15 @@ required_sections:
     word_ceiling: 130
   - section_id: treatment-options
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+      kind: default
+      ref: treatment-options
     required_topics: []
     resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
     word_ceiling: null
   - section_id: process-steps
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Mouse removal process
     required_topics:
       - topic: Mouse removal process
         source:
@@ -192,7 +192,7 @@ required_sections:
   - section_id: treatment-safety
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Safe methods for families and pets
     required_topics:
       - topic: Safe methods for families and pets
         source:
@@ -211,7 +211,7 @@ required_sections:
   - section_id: prevention
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Entry points and sealing
     required_topics:
       - topic: Entry points and sealing
         source:
@@ -246,7 +246,7 @@ required_sections:
   - section_id: service-cost
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Mouse removal cost
     required_topics:
       - topic: Mouse removal cost
         source:
@@ -269,7 +269,7 @@ required_sections:
   - section_id: commercial-service
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Mouse control for rentals and businesses
     required_topics:
       - topic: Mouse control for rentals and businesses
         source:
@@ -288,7 +288,7 @@ required_sections:
   - section_id: trust-signals
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Why choose a local mouse exterminator
     required_topics:
       - topic: Why choose a local mouse exterminator
         source:
@@ -311,7 +311,7 @@ required_sections:
   - section_id: testimonials
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Customer reviews
     required_topics:
       - topic: Customer reviews
         source:
@@ -325,15 +325,15 @@ required_sections:
     word_ceiling: 330
   - section_id: services-grid
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+      kind: default
+      ref: services-grid
     required_topics: []
     resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
     word_ceiling: null
   - section_id: service-area-map
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control service area
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Mouse control service area
     required_topics:
       - topic: Mouse control service area
         source:
@@ -348,7 +348,7 @@ required_sections:
   - section_id: faq
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Mouse control questions
     required_topics:
       - topic: Mouse control questions
         source:
@@ -371,7 +371,7 @@ required_sections:
   - section_id: cta-banner
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Calling a mouse exterminator
     required_topics:
       - topic: Calling a mouse exterminator
         source:

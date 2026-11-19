@@ -1,5 +1,6 @@
 route: /fleas/buffalo-ny
 stem: service-location
+office: buffalo-ny
 evidence:
   kind: read
   read:
@@ -19,15 +20,15 @@ required_sections:
     word_ceiling: null
   - section_id: service-intro
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found in Buffalo homes
+      kind: default
+      ref: service-intro
     required_topics: []
     resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
     word_ceiling: null
   - section_id: signs-of-infestation
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Signs you need an ant exterminator
+      ref: buffalo-new-york-united-states--flea-exterminator#Signs of fleas
     required_topics:
       - topic: Signs of fleas
         source:
@@ -54,7 +55,7 @@ required_sections:
   - section_id: pest-causes
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Moisture and seasonal causes of ant problems
+      ref: buffalo-new-york-united-states--flea-exterminator#How fleas get into the home
     required_topics:
       - topic: How fleas get into the home
         source:
@@ -76,15 +77,15 @@ required_sections:
     word_ceiling: 30
   - section_id: pest-risks
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
+      kind: default
+      ref: pest-risks
     required_topics: []
     resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
     word_ceiling: null
   - section_id: treatment-options
     source:
       kind: consensus
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment options
+      ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
     required_topics:
       - topic: Flea treatment methods
         source:
@@ -111,7 +112,7 @@ required_sections:
   - section_id: process-steps
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant treatment process
+      ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment process
     required_topics:
       - topic: Flea treatment process
         source:
@@ -138,15 +139,15 @@ required_sections:
     word_ceiling: 30
   - section_id: treatment-safety
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Safety, scheduling and guarantee
+      kind: default
+      ref: treatment-safety
     required_topics: []
     resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
     word_ceiling: null
   - section_id: prevention
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants from returning
+      ref: buffalo-new-york-united-states--flea-exterminator#Preventing fleas from returning
     required_topics:
       - topic: Preventing fleas from returning
         source:
@@ -164,22 +165,22 @@ required_sections:
     word_ceiling: 20
   - section_id: service-cost
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bee-removal-near-me#Bee removal cost
+      kind: default
+      ref: service-cost
     required_topics: []
     resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
     word_ceiling: null
   - section_id: commercial-service
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals and businesses
+      kind: default
+      ref: commercial-service
     required_topics: []
     resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
     word_ceiling: null
   - section_id: trust-signals
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Why choose a local ant exterminator
+      ref: buffalo-new-york-united-states--flea-exterminator#Flea service guarantee
     required_topics:
       - topic: Flea service guarantee
         source:
@@ -197,15 +198,15 @@ required_sections:
     word_ceiling: 70
   - section_id: testimonials
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
+      kind: default
+      ref: testimonials
     required_topics: []
     resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
     word_ceiling: null
   - section_id: services-grid
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Other pests treated
+      kind: default
+      ref: services-grid
     required_topics: []
     resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
     word_ceiling: null
@@ -219,7 +220,7 @@ required_sections:
   - section_id: faq
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control questions
+      ref: buffalo-new-york-united-states--flea-exterminator#Flea control questions
     required_topics:
       - topic: Flea control questions
         source:
@@ -241,8 +242,8 @@ required_sections:
     word_ceiling: 240
   - section_id: cta-banner
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Booking an ant inspection
+      kind: default
+      ref: cta-banner
     required_topics: []
     resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
     word_ceiling: null

@@ -47,10 +47,11 @@ type CardTopic = Card['topics'][number];
 type SidecarSection = Sidecar['sections'][number];
 type Required = SectionEntry['required_topics'][number];
 // What one page brief may hold: its card topics, its kept locks and disclosures, and the topics it must not cover.
-type PageView = { read: string | null; card: Map<string, CardTopic>; hosts: (topic: string) => boolean; locks: Set<string>; disclosures: Set<string>; banned: Set<string> };
+type PageView = { route: string; office?: string; read: string | null; card: Map<string, CardTopic>; hosts: (topic: string) => boolean; locks: Set<string>; disclosures: Set<string>; banned: Set<string> };
 
 const SECTIONS_HEADING = ['##', 'Sections'].join(' ');
 const DISCLOSURE_REF = 'facts/trust.yaml#disclosures';
+const OFFICE_SEGMENT = /^locations\/[^/]+\//;
 
 const stemList = (templateType: string, ids: readonly string[]): string =>
   ['---', `template-type: ${templateType}`, 'status: final', '---', '', `# ${templateType} Wireframe`, '', SECTIONS_HEADING, '', ...ids.map((id: string, index: number) => `${index + 1}. ${id}`), ''].join(
@@ -131,6 +132,15 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
       resolution_brief: patterns.get(entry.section_id)!,
       word_ceiling: null
     });
+    const officeRef = (section: SidecarSection, view: PageView): string => {
+      if (!section.source_name.startsWith('locations/')) return section.source_name;
+      if (view.office === undefined)
+        throw new WireframeScriptError(
+          'EVIDENCE_STALE',
+          `${layout.sidecar(stem)}: section ${section.id} client_fact ${section.source_name} on ${view.route} has no page office; rerun plan-units.ts`
+        );
+      return section.source_name.replace(OFFICE_SEGMENT, `locations/${view.office}/`);
+    };
     // One page's entry for a sidecar section: hosted topics in sidecar order, each followed by its card required topics.
     const pageSection = (section: SidecarSection, view: PageView): SectionEntry => {
       const live = section.topics.filter((topic: string) => view.hosts(topic) && !view.banned.has(topic));
@@ -146,7 +156,12 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
       const directive = liveCards.find((topic: CardTopic) => topic.heading_directive !== undefined)?.heading_directive;
       return {
         section_id: section.id,
-        source: { kind: section.source_tier, ref: section.source_name },
+        source:
+          section.source_tier === 'client_fact'
+            ? { kind: 'client_fact', ref: officeRef(section, view) }
+            : section.source_tier === 'default'
+              ? { kind: 'default', ref: section.source_name }
+              : (required[0]?.source ?? { kind: 'default', ref: section.id }),
         required_topics: [...required, ...operatorTopics(section.id)],
         ...(directive === undefined ? {} : { heading_directive: directive }),
         resolution_brief: section.resolution_brief,
@@ -241,6 +256,8 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
         });
       const prohibitedTopics: ProhibitedTopic[] = [...ov.prohibited_topics, ...evidenceBans, ...punishedBans, ...borrowedBans];
       const view: PageView = {
+        route: page.route,
+        ...(page.office === undefined ? {} : { office: page.office }),
         read,
         card,
         hosts: (topic: string) => (card.has(topic) && !lockKeys.has(topic)) || keptLocks.has(topic) || disclosures.has(topic),
@@ -251,6 +268,7 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
       const brief: PageBrief = {
         route: page.route,
         stem,
+        ...(page.office === undefined ? {} : { office: page.office }),
         evidence,
         required_sections: [...kept.map((section: SidecarSection) => pageSection(section, view)), ...added.map(operatorSection)],
         prohibited_topics: prohibitedTopics,

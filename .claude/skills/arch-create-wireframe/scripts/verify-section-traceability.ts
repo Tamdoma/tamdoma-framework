@@ -113,7 +113,15 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
   const lockKeys = new Set(pages.flatMap((page: RouteFactsPage) => page.locks.map((lock) => lock.key)));
   const cited = new Set<TrustKey>();
 
-  const resolve = (source: Source, stemPages: readonly RouteFactsPage[], subject: string, field: string, where: string): void => {
+  const resolve = (
+    source: Source,
+    stemPages: readonly RouteFactsPage[],
+    subject: string,
+    field: string,
+    where: string,
+    brief: 'stem' | 'page',
+    sectionId: string | null
+  ): void => {
     const unresolved = (detail: string): void => add('SOURCE_UNRESOLVED', subject, field, `${where}: ${source.kind} ${source.ref} ${detail}`);
     const hash = source.ref.indexOf('#');
     const [file, key] = hash === -1 ? [source.ref, undefined] : [source.ref.slice(0, hash), source.ref.slice(hash + 1)];
@@ -122,27 +130,34 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
     } else if (source.kind === 'lock') {
       if (!stemPages.some((page: RouteFactsPage) => page.locks.some((lock) => lock.key === source.ref))) unresolved('is no lock of a page of the stem');
     } else if (source.kind === 'default') {
-      if (!patterns.has(source.ref)) unresolved('is no pattern-library section id');
+      if (!patterns.has(source.ref) && !(brief === 'page' && source.ref === sectionId)) unresolved('is no pattern-library section id');
     } else if (source.kind === 'operator') {
       if (!operatorEntry(overrides, source.ref)) unresolved('names no overrides.yaml entry');
     } else if (file === TRUST_FILE && key !== undefined && isTrustKey(key)) {
       cited.add(key);
       if (trustMissing(trust, key)) add('TRUST_FACT_GAP', subject, field, `${where}: ${source.ref} cites a fact missing from ${TRUST_FILE}`);
     } else {
-      const full = path.join(business, file);
-      if (!existsSync(full)) unresolved('names no business record');
-      else if (key !== undefined) {
-        const value = readYamlFile(full);
-        if (!isRecord(value) || blankValue(value[key])) unresolved(`key ${key} is missing or empty`);
+      const records: (readonly [string, string])[] =
+        brief === 'stem' && file.includes('<office>')
+          ? unique(stemPages.flatMap((page: RouteFactsPage) => page.office ?? [])).map((office: string) => [file.replaceAll('<office>', office), ` for office ${office}`] as const)
+          : [[file, '']];
+      if (records.length === 0) unresolved('names <office>, and no page of the stem has an office');
+      for (const [record, forOffice] of records) {
+        const full = path.join(business, record);
+        if (!existsSync(full)) unresolved(`names no business record${forOffice}`);
+        else if (key !== undefined) {
+          const value = readYamlFile(full);
+          if (!isRecord(value) || blankValue(value[key])) unresolved(`key ${key} is missing or empty${forOffice}`);
+        }
       }
     }
   };
 
-  const checkSections = (sections: readonly SectionEntry[], stemPages: readonly RouteFactsPage[], subject: string): void => {
+  const checkSections = (sections: readonly SectionEntry[], stemPages: readonly RouteFactsPage[], subject: string, brief: 'stem' | 'page'): void => {
     for (const section of sections) {
       const where = `section ${section.section_id}`;
-      resolve(section.source, stemPages, subject, 'source', where);
-      for (const topic of section.required_topics) resolve(topic.source, stemPages, subject, 'required_topics', `${where} topic "${topic.topic}"`);
+      resolve(section.source, stemPages, subject, 'source', where, brief, section.section_id);
+      for (const topic of section.required_topics) resolve(topic.source, stemPages, subject, 'required_topics', `${where} topic "${topic.topic}"`, brief, null);
     }
   };
   const checkProhibited = (entries: StemBrief['prohibited_sections'], subject: string): void => {
@@ -184,13 +199,13 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
       const pick = entry.sidecar.punished_bans![index]!;
       add('SOURCE_UNRESOLVED', pick.route, `punished_bans[${index}]`, `${pick.topic} is no punished counts.yaml topic of the route's read`);
     }
-    checkSections(entry.brief.required_sections, stemPages, stem);
+    checkSections(entry.brief.required_sections, stemPages, stem, 'stem');
     checkProhibited(entry.brief.prohibited_sections, stem);
 
     for (const [pageRoute, brief] of entry.pages) {
       const ids = brief.required_sections.map((section: SectionEntry) => section.section_id);
       if (ids.join('\n') !== entry.list.join('\n')) add('UNBACKED_SECTION', pageRoute, 'required_sections', `${ids.join(', ')} differ from the stem list ${entry.list.join(', ')}`);
-      checkSections(brief.required_sections, stemPages, pageRoute);
+      checkSections(brief.required_sections, stemPages, pageRoute, 'page');
       checkProhibited(brief.prohibited_sections, pageRoute);
       for (const topic of brief.prohibited_topics) {
         if (topic.reason !== 'punished' || topic.borrowed === true) continue;
