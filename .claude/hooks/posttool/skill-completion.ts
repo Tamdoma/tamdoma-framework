@@ -125,8 +125,9 @@ export interface CompleteDispatchContext {
   effortEvidence?: EffortObservationInput;
   expectedPin?: { model: string; effort: string };
   evidenceSource?: EvidenceSource;
-  // Skill failure text supplied by posttool-failure-skill.ts; present only
-  // on that path and kept ahead of every computed failure class.
+  // Skill failure text supplied by posttool-failure-skill.ts, or by
+  // posttool-taskstop-skill.ts for a stopped positional run; kept ahead of
+  // every computed failure class.
   skillFailure?: string;
   // Admission time replayed by callers completing without a dispatch record
   // (deferred progression after effort verification). Live dispatches carry
@@ -165,7 +166,7 @@ export type CompletionFailureCode =
   | 'GATE_FAILED' | 'GATE_UNRUN' | 'VERIFICATION_FAILED' | 'PROGRESSION_BLOCKED' | 'EFFORT_UNVERIFIED';
 
 export type CompletionResult =
-  | { outcome: 'passed'; skill: string; log: string }
+  | { outcome: 'passed'; skill: string; log: string | null }
   | { outcome: 'blocked'; skill: string; code: CompletionFailureCode; file: string | null; field: string | null; detail: string; log: string | null };
 
 function blockedResult(skill: string, code: CompletionFailureCode, file: string | null, field: string | null, detail: string, log: string | null): CompletionResult {
@@ -176,7 +177,7 @@ function blockedResult(skill: string, code: CompletionFailureCode, file: string 
 // the formatter changes nothing inside it (K3b).
 export function formatCompletionNotice(result: CompletionResult): string {
   if (result.outcome === 'passed') {
-    return `Skill ${result.skill} passed \u2014 log: ${result.log}`;
+    return `Skill ${result.skill} passed \u2014 log: ${result.log ?? 'none'}`;
   }
   return `Skill ${result.skill} blocked: ${result.code} \u2014 file: ${result.file ?? 'none'}, field: ${result.field ?? 'none'} \u2014 ${result.detail}. Log: ${result.log ?? 'none'}`;
 }
@@ -420,6 +421,10 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     : signal !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, signal.line, logPath)
     : failedGateId !== null && !gateExcused ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
     : unrunDetail !== null ? blockedResult(skillName, 'GATE_UNRUN', null, null, unrunDetail, logPath)
+    // A positional skill has no handoff, so no log path: it passes on its
+    // failure signals alone, after every class above, with effort checked.
+    : logPath === null && skill?.argumentKind === 'positional'
+      ? effortEligible ? { outcome: 'passed', skill: skillName, log: null } : blockedResult(skillName, 'EFFORT_UNVERIFIED', null, null, 'effort evidence unverified', null)
     : logPath === null ? blockedResult(skillName, 'NO_LOG', null, 'outputs.log_path', 'skill output and handoff name no log path', null)
     : completion === null ? blockedResult(skillName, 'EFFORT_UNVERIFIED', logPath, null, 'effort evidence unverified; progression deferred', logPath)
     : completion.verification !== null && !completion.verification.passed
