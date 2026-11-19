@@ -78,6 +78,9 @@ export type PageBrief = {
   route: string;
   stem: string;
   office?: string;
+  page_role?: string;
+  services?: string[];
+  area?: string;
   evidence: Evidence;
   required_sections: SectionEntry[];
   prohibited_topics: ProhibitedTopic[];
@@ -176,6 +179,9 @@ const PAGE_BRIEF: Shape<PageBrief> = object({
   route: text,
   stem: text,
   office: optional(text),
+  page_role: optional(text),
+  services: optional(list(text)),
+  area: optional(text),
   evidence: EVIDENCE,
   required_sections: list(SECTION_ENTRY),
   prohibited_topics: list(

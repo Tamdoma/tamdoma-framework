@@ -1,6 +1,9 @@
 route: /ants/buffalo-ny
 stem: service-location
 office: buffalo-ny
+page_role: city_service
+services:
+  - ants
 evidence:
   kind: read
   read:

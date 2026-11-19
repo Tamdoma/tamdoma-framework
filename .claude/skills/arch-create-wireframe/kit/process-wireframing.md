@@ -56,7 +56,7 @@ Follow `finalize/pool-stems`, then `finalize/section-traceability`, then `finali
 - [ ] Every read has one card with a `call`, every card topic hosted or waived
 - [ ] Every page with a read or route facts has one page brief naming one stem
 - [ ] Every kept lock names a host section, every dropped lock has its waiver or operator entry
-- [ ] Every stem holding a `city_service` page holds `local-area`
+- [ ] Every stem holding a `city_service` page or a page with an area holds `local-area`
 
 ### Scope
 

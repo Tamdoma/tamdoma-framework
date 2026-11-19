@@ -1,5 +1,8 @@
 route: /bees
 stem: service
+page_role: service
+services:
+  - bees
 evidence:
   kind: read
   read:

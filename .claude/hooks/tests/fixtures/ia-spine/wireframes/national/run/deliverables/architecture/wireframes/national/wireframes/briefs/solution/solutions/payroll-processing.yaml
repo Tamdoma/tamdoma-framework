@@ -1,5 +1,8 @@
 route: /solutions/payroll-processing
 stem: solution
+page_role: offering
+services:
+  - payroll-processing
 evidence:
   kind: read
   read:

@@ -1,6 +1,8 @@
 route: /locations/buffalo-ny
 stem: location
 office: buffalo-ny
+page_role: gbp_landing_page
+services: []
 evidence:
   kind: read
   read:

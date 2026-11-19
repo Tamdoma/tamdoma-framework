@@ -23,6 +23,11 @@ sections:
     topics:
       - Wasp removal service
     resolution_brief: Open the services-grid section with what this visitor checks first.
+  - id: local-area
+    source_tier: client_fact
+    source_name: locations/buffalo-ny/geo-areas.md
+    topics: []
+    resolution_brief: Open the local-area section with what this visitor checks first.
   - id: faq
     source_tier: default
     source_name: faq

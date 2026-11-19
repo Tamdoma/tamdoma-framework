@@ -1,5 +1,8 @@
 route: /rodents
 stem: service
+page_role: service
+services:
+  - rodents
 evidence:
   kind: read
   read:

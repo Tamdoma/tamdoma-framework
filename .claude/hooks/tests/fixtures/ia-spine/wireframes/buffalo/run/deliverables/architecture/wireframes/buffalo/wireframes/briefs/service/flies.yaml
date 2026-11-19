@@ -1,5 +1,8 @@
 route: /flies
 stem: service
+page_role: service
+services:
+  - flies
 evidence:
   kind: facts_only
   reason: unread

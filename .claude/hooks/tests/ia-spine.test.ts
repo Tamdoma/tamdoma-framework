@@ -4170,6 +4170,9 @@ type WfPageBrief = {
   route: string;
   stem: string;
   office?: string;
+  page_role?: string;
+  services?: string[];
+  area?: string;
   evidence: WfEvidence;
   required_sections: WfSection[];
   prohibited_topics: WfProhibitedTopic[];
@@ -4349,7 +4352,7 @@ function writeSidecars(set: WfSet, split: WfSplit | null = null): void {
         section('hero', 'default', 'hero'),
         topics.length > 0 ? section('service-intro', 'consensus', `${reads[0]}#${topics[0]}`, topics) : section('service-intro', 'default', 'service-intro'),
         ...(offered.length > 0 ? [section('services-grid', 'lock', offered[0]!, offered)] : []),
-        ...(members.some((page: WfPage) => page.page_role === 'city_service') ? [section('local-area', 'client_fact', 'locations/buffalo-ny/geo-areas.md')] : []),
+        ...(members.some((page: WfPage) => page.page_role === 'city_service' || page.area !== undefined) ? [section('local-area', 'client_fact', 'locations/buffalo-ny/geo-areas.md')] : []),
         section('faq', 'default', 'faq'),
         section('cta-banner', 'default', 'cta-banner')
       ],
@@ -4441,6 +4444,33 @@ function expectOwnSources(set: WfSet): void {
       }
   }
   expect([...seen]).toEqual(expect.arrayContaining(['/ants/buffalo-ny read', '/ants/buffalo-ny office', `${NIAGARA_WASPS} read`, `${NIAGARA_WASPS} office`]));
+}
+
+const AMHERST = '/locations/buffalo-ny/amherst';
+const CHEEKTOWAGA = '/locations/buffalo-ny/cheektowaga';
+const AREA_TOPIC_END = ", this page's own area";
+const areaTopic = (area: string): string => `Local facts about ${area}${AREA_TOPIC_END}`;
+type WfAreaTopic = { section_id: string; topic: string; source: WfSource };
+const areaTopicsOf = (sections: readonly WfSection[]): WfAreaTopic[] =>
+  sections.flatMap((section: WfSection) =>
+    section.required_topics.filter((entry) => entry.topic.endsWith(AREA_TOPIC_END)).map((entry): WfAreaTopic => ({ section_id: section.section_id, topic: entry.topic, source: entry.source }))
+  );
+
+// The hand set for ants and wasps with a second geo page: Cheektowaga beside Amherst, both on the Buffalo landing's stem.
+function twoAreaSet(): WfSet {
+  const set = handSet(['ants', 'wasps']);
+  const extra = readYaml<PagePlan>(scopeFile('buffalo')).routes.find((entry: PlanEntry) => entry.route === CHEEKTOWAGA);
+  if (extra === undefined) throw new Error(`the Buffalo scope has no ${CHEEKTOWAGA}`);
+  editYaml<PagePlan>(set.scope, (plan) => ({ routes: [...plan.routes, extra] }));
+  return set;
+}
+
+function wireTwoAreaSet(set: WfSet): WfSet {
+  expectOk(planUnits(set), 'plan-units');
+  writeCards(set);
+  pool(set);
+  writeSidecars(set);
+  return set;
 }
 
 const wfRec = (name: WfCase): string => path.join(WF_REC, name);
@@ -5322,6 +5352,63 @@ describe('stage 6: wireframes', () => {
     expect(pageBrief(otherFact, '/ants').required_sections.find((section) => section.section_id === 'hero')?.source).toEqual({ kind: 'client_fact', ref: 'facts/gbp-profiles.yaml' });
   });
 
+  test('[wf-a1] every page brief copies services and page_role from its route facts, and each geo page brief names its own area with one local-area topic for it on the section source', () => {
+    const set = wireTwoAreaSet(twoAreaSet());
+    expectOk(assemble(set), 'assemble');
+    const briefs = pageBriefsOf(set);
+    expect(briefs.length).toBeGreaterThan(0);
+    for (const brief of briefs) {
+      const page = factOf(set, brief.route);
+      expect(brief.services, `${brief.route} services`).toEqual(page.services);
+      expect(brief.page_role, `${brief.route} page_role`).toBe(page.page_role);
+      expect(brief.area, `${brief.route} area`).toBe(page.area);
+      if (page.area === undefined) {
+        expect(areaTopicsOf(brief.required_sections), brief.route).toEqual([]);
+        continue;
+      }
+      const localArea = brief.required_sections.find((section: WfSection) => section.section_id === 'local-area');
+      expect(localArea, `${brief.route} local-area`).toBeDefined();
+      expect(areaTopicsOf(brief.required_sections), brief.route).toEqual([{ section_id: 'local-area', topic: areaTopic(page.area), source: localArea!.source }]);
+    }
+    // Copying a stem member's services or page_role instead of the page's own would pass on a stem whose pages agree.
+    const serviceStem = factOf(set, '/ants').stem;
+    expect(new Set(briefs.filter((brief: WfPageBrief) => brief.stem === serviceStem).map((brief: WfPageBrief) => JSON.stringify(brief.services))).size).toBeGreaterThan(1);
+
+    const landing = pageBrief(set, '/locations/buffalo-ny');
+    const [amherst, cheektowaga] = [pageBrief(set, AMHERST), pageBrief(set, CHEEKTOWAGA)];
+    expect(new Set([landing.stem, amherst.stem, cheektowaga.stem]).size).toBe(1);
+    expect(landing.page_role).not.toBe(amherst.page_role);
+    expect(landing.area).toBeUndefined();
+    expect(areaTopicsOf(landing.required_sections)).toEqual([]);
+    expect(amherst.area).not.toBe(cheektowaga.area);
+    expect(areaTopicsOf(amherst.required_sections)).not.toEqual(areaTopicsOf(cheektowaga.required_sections));
+    // The stem brief, which a page without a brief reads, holds no area topic.
+    expect(areaTopicsOf(readYaml<WfStemBrief>(wfPaths(set.wireframes).stemBrief(landing.stem)).required_sections)).toEqual([]);
+    const gate = gateRun(set);
+    expect(gate.status, `${gate.stdout}\n${gate.stderr}`).toBe(0);
+  });
+
+  test('[wf-a2] a stem holding a page with an area and no local-area fails the gate AREA_SECTION_MISSING, and a set with no facts/local.md assembles and passes', () => {
+    const fresh = twoAreaSet();
+    fs.rmSync(path.join(fresh.business, 'facts', 'local.md'));
+    const noLocal = wireTwoAreaSet(fresh);
+    expectOk(assemble(noLocal), 'assemble without facts/local.md');
+    expect(areaTopicsOf(pageBrief(noLocal, AMHERST).required_sections)).toHaveLength(1);
+    const pass = gateRun(noLocal);
+    expect(pass.status, `${pass.stdout}\n${pass.stderr}`).toBe(0);
+
+    const missing = wireTwoAreaSet(twoAreaSet());
+    const areaStem = factOf(missing, AMHERST).stem;
+    expect(routeFacts(missing).filter((page: WfPage) => page.stem === areaStem).map((page: WfPage) => page.page_role)).not.toContain('city_service');
+    editYaml<WfSidecar>(wfPaths(missing.wireframes).sidecar(areaStem), (sidecar) => ({ ...sidecar, sections: sidecar.sections.filter((section: WfSidecarSection) => section.id !== 'local-area') }));
+    expectOk(assemble(missing), 'assemble without local-area');
+    expect(areaTopicsOf(pageBrief(missing, AMHERST).required_sections)).toEqual([]);
+    const gate = gateRun(missing);
+    expect(gate.status, `${gate.stdout}\n${gate.stderr}`).toBe(1);
+    expect(gateOf(gate).codes).toEqual(['AREA_SECTION_MISSING']);
+    expect(gateOf(gate).details.some((detail: string) => detail.startsWith(`AREA_SECTION_MISSING: ${areaStem} sections:`)), gateOf(gate).details.join('\n')).toBe(true);
+  });
+
   test('[wf-c9] no skill or blueprint file names the removed competitor research', () => {
     const removed = [
       ['Web', 'Search'].join(''),
@@ -5422,6 +5509,19 @@ describe('stage 6: wireframes', () => {
     const changed = [...before.keys()].filter((route: string) => after.get(route) !== before.get(route)).sort();
     const { assembled } = replayFrom('buffalo', first);
     expect(tagged(assembled.stdout, 'CHANGED')).toEqual(changed);
+  });
+
+  test('[wf-a3] the recorded Buffalo first round reassembles from its own inputs and model outputs to the committed first/ stem lists and briefs', () => {
+    const firstRoot = path.join(wfRec('buffalo'), 'first');
+    const set: WfSet = { ...replaySet('buffalo'), scope: path.join(wfRec('buffalo'), 'inputs', 'scope-first.yaml') };
+    fs.rmSync(set.evidence, { recursive: true, force: true });
+    fs.cpSync(recDeliverable(firstRoot, 'evidence', 'buffalo'), set.evidence, { recursive: true });
+    expectOk(planUnits(set), 'buffalo first plan-units');
+    pool(set, WF_ROUTE.buffalo);
+    const recorded = recDeliverable(firstRoot, 'wireframes', 'buffalo');
+    fs.cpSync(path.join(recorded, '_section-source-map'), path.join(set.wireframes, '_section-source-map'), { recursive: true });
+    expectOk(assemble(set), 'buffalo first assemble');
+    expect(snapshot(path.join(set.wireframes, 'wireframes'))).toEqual(snapshot(path.join(recorded, 'wireframes')));
   });
 
   test('[wf-c5a] every recorded Buffalo geo page brief cites its parent office home read with its real query and place', () => {
@@ -6071,6 +6171,26 @@ describe('stage 8: write-content prep', () => {
     const fresh = clSpecs(set);
     expectOk(carry(set, seoOut('buffalo'), set.scope, fresh, [wcpUnitId(CL_LANDING)]), 'rewrite carry');
     expect(wcpRead(fresh, CL_LANDING)).toEqual(wcpRead(specs, CL_LANDING));
+  });
+
+  test('[wcp-a1] the Buffalo carry gives each geo page spec its own area topic in the local-area section brief, and the landing spec none', () => {
+    const { set } = replayOf('buffalo');
+    const { plan } = wcpPlan('buffalo', set);
+    const specs = wcpSpecs(set, seoOut('buffalo'), plan);
+    expectOk(carry(set, seoOut('buffalo'), plan, specs, []), 'carry');
+    const wireframes = readWireframes(set.wireframes);
+    const areaPages = routeFacts(set).filter((page: WfPage) => page.area !== undefined);
+    expect(areaPages.length).toBeGreaterThan(1);
+    const topicsOf = (route: string): { topic: string; source: WfSource }[] =>
+      ((wcpRead(specs, route).sections?.['local-area']?.brief as { required_topics: { topic: string; source: WfSource }[] } | undefined)?.required_topics ?? []).filter((entry) =>
+        entry.topic.endsWith(AREA_TOPIC_END)
+      );
+    for (const page of areaPages) {
+      const source = joinRoute(wireframes, page.route).page_brief?.required_sections.find((section) => section.section_id === 'local-area')?.source;
+      expect(source, `${page.route} local-area source`).toBeDefined();
+      expect(topicsOf(page.route), page.route).toEqual([{ topic: areaTopic(page.area!), source: source! }]);
+    }
+    expect(topicsOf(BUFFALO_PARENT)).toEqual([]);
   });
 
   test('[wcp-c7] stages.json lists write-content prep as stage 8', () => {

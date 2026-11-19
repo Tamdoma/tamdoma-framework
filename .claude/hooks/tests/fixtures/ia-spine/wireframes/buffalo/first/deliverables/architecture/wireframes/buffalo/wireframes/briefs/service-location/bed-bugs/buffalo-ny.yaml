@@ -1,6 +1,9 @@
 route: /bed-bugs/buffalo-ny
 stem: service-location
 office: buffalo-ny
+page_role: city_service
+services:
+  - bed-bugs
 evidence:
   kind: read
   read:

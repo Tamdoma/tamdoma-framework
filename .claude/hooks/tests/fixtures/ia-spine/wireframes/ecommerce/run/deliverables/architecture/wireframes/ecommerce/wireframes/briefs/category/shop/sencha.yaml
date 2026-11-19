@@ -1,5 +1,8 @@
 route: /shop/sencha
 stem: category
+page_role: offering
+services:
+  - sencha
 evidence:
   kind: read
   read:

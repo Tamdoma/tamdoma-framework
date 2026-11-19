@@ -1,6 +1,9 @@
 route: /bees/buffalo-ny
 stem: service-location
 office: buffalo-ny
+page_role: city_service
+services:
+  - bees
 evidence:
   kind: read
   read:

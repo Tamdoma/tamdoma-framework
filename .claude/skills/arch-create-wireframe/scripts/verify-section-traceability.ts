@@ -178,8 +178,8 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
     for (const id of entry.list)
       if (!sidecarIds.has(id) && !ov.required_sections.some((section) => section.section_id === id))
         add('UNBACKED_SECTION', stem, 'sections', `${id} has no sidecar section and no operator required_sections entry`);
-    if (stemPages.some((page: RouteFactsPage) => page.page_role === 'city_service') && !entry.list.includes('local-area'))
-      add('AREA_SECTION_MISSING', stem, 'sections', 'a stem holding a city_service page needs local-area');
+    if (stemPages.some((page: RouteFactsPage) => page.page_role === 'city_service' || page.area !== undefined) && !entry.list.includes('local-area'))
+      add('AREA_SECTION_MISSING', stem, 'sections', 'a stem holding a city_service page or a page with an area needs local-area');
     for (const read of unique(stemPages.flatMap((page: RouteFactsPage) => readOf(page) ?? []))) {
       const card = cards.get(read);
       if (card === undefined) throw new WireframeScriptError('CARD_MISSING', `${evidence}: no unit card for read ${read} used by stem ${stem}; rerun wireframing`);

@@ -1,6 +1,9 @@
 route: /wasps/buffalo-ny
 stem: service-location
 office: buffalo-ny
+page_role: city_service
+services:
+  - wasps
 evidence:
   kind: read
   read:

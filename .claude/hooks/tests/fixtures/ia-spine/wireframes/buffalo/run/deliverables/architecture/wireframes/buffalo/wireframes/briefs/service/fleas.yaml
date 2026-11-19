@@ -1,5 +1,8 @@
 route: /fleas
 stem: service
+page_role: service
+services:
+  - fleas
 evidence:
   kind: read
   read:

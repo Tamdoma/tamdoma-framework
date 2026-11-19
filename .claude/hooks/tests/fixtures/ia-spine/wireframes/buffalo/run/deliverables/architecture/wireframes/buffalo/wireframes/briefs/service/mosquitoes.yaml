@@ -1,5 +1,8 @@
 route: /mosquitoes
 stem: service
+page_role: service
+services:
+  - mosquitoes
 evidence:
   kind: read
   read:
