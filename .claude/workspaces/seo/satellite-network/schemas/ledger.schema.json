@@ -173,6 +173,13 @@
       },
       "default": []
     },
+    "dilutor_attestations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dilutor_attestation"
+      },
+      "default": []
+    },
     "tear_down_state": {
       "type": "string",
       "enum": [
@@ -234,6 +241,29 @@
     }
   ],
   "$defs": {
+    "dilutor_attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "attested_at",
+        "note"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attested_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
     "network_state": {
       "type": "string",
       "enum": [

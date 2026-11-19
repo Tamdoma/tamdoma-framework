@@ -384,6 +384,137 @@ afterAll(() => {
 	rmSync(ctx.runRoot, { recursive: true, force: true });
 });
 
+// attested-dilutor-sources: the network ledger's dilutor_attestations rows
+// reach the pre-pass and the per-site audit through the ledger path both
+// pass; the fixture network config sets strategy.audit_evidence_ttl_days 14.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const beforeFrozen = (ms: number): string => new Date(Date.parse(FROZEN) - ms).toISOString();
+
+const writeAttestations = (rows: Array<{ route: string; attested_at: string }>): void => {
+	const current = readJson<Record<string, unknown>>(ledgerPath());
+	current.dilutor_attestations = rows.map((row) => ({
+		url: `${dilutorBase}${row.route}`,
+		attested_at: row.attested_at,
+		note: "Opened it by hand; the page loads past the challenge.",
+	}));
+	writeJson(ledgerPath(), current);
+};
+const clearAttestations = (): void => {
+	const current = readJson<Record<string, unknown>>(ledgerPath());
+	delete current.dilutor_attestations;
+	writeJson(ledgerPath(), current);
+};
+
+describe("dilutor liveness pre-pass with attestations", () => {
+	test("a site citing an attested challenge and an attested 404 halts FAILED naming only the 404, with the remedy", async () => {
+		const ids = ["site-1", "site-2", "site-3"];
+		const saved = saveDilutors(ids);
+		const failuresBefore = failedBuildCount();
+		dilutorHits.length = 0;
+		try {
+			activateRunRoot(ctx);
+			restoreLedgerForRender();
+			writeAttestations([
+				{ route: "/challenge", attested_at: beforeFrozen(DAY_MS) },
+				{ route: "/missing", attested_at: beforeFrozen(DAY_MS) },
+			]);
+			writeDilutors("site-1", ["/live"]);
+			writeDilutors("site-2", ["/challenge", "/missing"]);
+			writeDilutors("site-3", ["/live-2"]);
+			const halt = await renderHaltOf(
+				renderSites(NETWORK_ID, ids, { frozen_time_iso: FROZEN }),
+			);
+			expect(halt.code).toBe("DILUTOR_LIVENESS_FAILED");
+			expect(halt.siteId).toBeNull();
+			expect(halt.message).toContain(`site-2 ${dilutorBase}/missing dead`);
+			expect(halt.message).not.toContain(`${dilutorBase}/challenge`);
+			expect(halt.message).toContain("attest-dilutor.ts");
+			expect(halt.message).toContain("predeploy-dilutor-swap.ts");
+			const entries = failedBuildEntriesSince(failuresBefore);
+			expect(entries.length).toBe(1);
+			expect(entries[0]?.error ?? "").toContain("DILUTOR_LIVENESS_FAILED");
+		} finally {
+			restoreDilutors(saved);
+			clearAttestations();
+		}
+	}, 120_000);
+
+	test("an attestation past audit_evidence_ttl_days no longer covers: the challenge halts UNVERIFIED", async () => {
+		const saved = saveDilutors(["site-1"]);
+		dilutorHits.length = 0;
+		try {
+			activateRunRoot(ctx);
+			restoreLedgerForRender();
+			writeAttestations([{ route: "/challenge", attested_at: beforeFrozen(14 * DAY_MS + 1000) }]);
+			writeDilutors("site-1", ["/challenge"]);
+			const halt = await renderHaltOf(
+				renderSites(NETWORK_ID, ["site-1"], { frozen_time_iso: FROZEN }),
+			);
+			expect(halt.code).toBe("DILUTOR_LIVENESS_UNVERIFIED");
+			expect(halt.message).toContain(`site-1 ${dilutorBase}/challenge challenge`);
+		} finally {
+			restoreDilutors(saved);
+			clearAttestations();
+		}
+	}, 120_000);
+
+	// Runs before the existing describe: its criterion 3 leaves ledger rows
+	// without current_state, so this case restores the ledger bytes instead.
+	test("an attested challenge passes the pre-pass and the per-site audit, which keeps the observed outcome", async () => {
+		const saved = saveDilutors(["site-1"]);
+		dilutorHits.length = 0;
+		activateRunRoot(ctx);
+		restoreLedgerForRender();
+		const ledgerBefore = readFileSync(ledgerPath(), "utf8");
+		const faviconRecord = join(siteRoot("site-1"), "07-build", "favicon-assignment.json");
+		const faviconBefore = existsSync(faviconRecord) ? readFileSync(faviconRecord, "utf8") : null;
+		try {
+			writeAttestations([{ route: "/challenge", attested_at: beforeFrozen(DAY_MS) }]);
+			writeDilutors("site-1", ["/challenge", "/live"]);
+			writeProbePackage("site-1");
+			unpinSite("site-1");
+			archivePeers(["site-1"]);
+			const { renderSiteDist } = await import(
+				join(REPO, ".claude", "skills", "dev-render-satellite", "scripts", "site-dist.ts")
+			);
+			await renderSiteDist({
+				siteId: "site-1",
+				siteRoot: siteRoot("site-1"),
+				siteUrl: "https://site-1.fixture.test",
+				rendererVersion: "1.13.0",
+			});
+			writeToolEvidence("site-1");
+			const summary = await renderSites(NETWORK_ID, ["site-1"], {
+				audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+				frozen_time_iso: FROZEN,
+			});
+			expect(summary.sites.map((site) => site.siteId)).toEqual(["site-1"]);
+			expect(summary.sites[0]?.auditStatus).toBe("pass");
+			// The pre-pass and the audit each probed the challenge route once.
+			expect(hitsFor("/challenge")).toBe(2);
+			const readiness = readJson<{
+				checks: Array<{ id: string; status: string; details: string }>;
+			}>(join(siteRoot("site-1"), "08-audit", "deploy-readiness.json"));
+			const liveness = readiness.checks.find((check) => check.id === "check-dilutor-liveness");
+			expect(liveness?.status).toBe("pass");
+			const rows = (JSON.parse(liveness?.details ?? "{}") as {
+				urls?: Array<{ url: string; outcome: string; attested_at?: string }>;
+			}).urls ?? [];
+			const challenged = rows.find((row) => row.url === `${dilutorBase}/challenge`);
+			expect(challenged?.outcome).toBe("challenge");
+			expect(challenged?.attested_at).toBe(beforeFrozen(DAY_MS));
+		} finally {
+			restoreDilutors(saved);
+			writeFileSync(ledgerPath(), ledgerBefore);
+			if (faviconBefore === null) rmSync(faviconRecord, { force: true });
+			else writeFileSync(faviconRecord, faviconBefore);
+			rmSync(join(siteRoot("site-1"), "05-design-system", "site-design"), { recursive: true, force: true });
+			rmSync(join(ctx.runRoot, ".fixture-evidence"), { recursive: true, force: true });
+			pinSeededSites();
+		}
+	}, 300_000);
+});
+
 describe("dilutor liveness pre-pass", () => {
 	test("criterion 1: a challenged and a 404 dilutor halt one UNVERIFIED RenderNetworkHalt naming both, recorded once, tree unchanged", async () => {
 		const ids = ["site-1", "site-2", "site-3"];

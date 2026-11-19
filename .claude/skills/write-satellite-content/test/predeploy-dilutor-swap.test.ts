@@ -2210,3 +2210,117 @@ describe('deployed-dilutor-swap live repair', () => {
     expect(verify).not.toContain('publish cadence');
   });
 });
+
+// attested-dilutor-sources: the swap removes the withdrawn URL's attestation
+// row in its withdrawal write; attest-dilutor.ts writes one row per cited URL
+// and refuses an uncited URL, a withdrawn URL and a blank note. The attest
+// module is imported per case so the swap cases above load without it.
+interface AttestationLike {
+  url: string;
+  attested_at: string;
+  note: string;
+}
+
+const ATTESTED_EARLIER = '2026-10-02T00:00:00.000Z';
+
+function patchLedger(repo: RepoFixture, patch: Record<string, unknown>): void {
+  writeJson(path.join(repo.control, 'ledger.json'), { ...readLedger(repo), ...patch });
+}
+
+function ledgerBytes(repo: RepoFixture): string {
+  return fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+}
+
+async function runAttest(repo: RepoFixture, args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+  const { main } = await import('../scripts/attest-dilutor');
+  return runMain(main, args, { repoRoot: repo.root, specRoot: path.join(repo.root, '.spec') });
+}
+
+// seedThreeSites plus saved dilutors.json files: site-1 cites OLD_URL and
+// OTHER_URL, site-2 cites OLD_URL; NEW_A is a citation no site cites.
+function seedAttestable(repo: RepoFixture): void {
+  seedThreeSites(repo);
+  writeDilutorsJson(repo, 'site-1', { 'page-a': [{ url: OLD_URL, title: 'Old' }, { url: OTHER_URL, title: 'Other' }] });
+  writeDilutorsJson(repo, 'site-2', { 'page-b': [{ url: OLD_URL, title: 'Old' }] });
+}
+
+describe('dilutor attestations', () => {
+  test('swap: withdrawing an attested URL leaves no attestation row for it and keeps the others', async () => {
+    const repo = makeRepo();
+    seedThreeSites(repo);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B, OTHER_URL] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A, NEW_B] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const other: AttestationLike = { url: OTHER_URL, attested_at: ATTESTED_EARLIER, note: 'Loads by hand.' };
+    patchLedger(repo, {
+      dilutor_attestations: [{ url: OLD_URL, attested_at: ATTESTED_EARLIER, note: 'Loaded by hand once.' }, other]
+    });
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const ledger = readLedger(repo) as { withdrawn_dilutors?: { url: string }[]; dilutor_attestations?: AttestationLike[] };
+    expect((ledger.withdrawn_dilutors ?? []).map((entry) => entry.url)).toEqual([OLD_URL]);
+    expect(ledger.dilutor_attestations).toEqual([other]);
+  });
+
+  test('attest: writes one row for a cited URL and a second attestation replaces it', async () => {
+    const repo = makeRepo();
+    seedAttestable(repo);
+
+    const first = await runAttest(repo, [NETWORK_ID, OLD_URL, 'Opened it by hand; the article loads.']);
+    expect(first.code, first.stderr).toBe(0);
+    const firstRows = (readLedger(repo).dilutor_attestations ?? []) as AttestationLike[];
+    expect(firstRows.map((row) => [row.url, row.note])).toEqual([[OLD_URL, 'Opened it by hand; the article loads.']]);
+    expect(Number.isFinite(Date.parse(firstRows[0].attested_at))).toBe(true);
+
+    const second = await runAttest(repo, [NETWORK_ID, OLD_URL, 'Checked again; still loads.']);
+    expect(second.code, second.stderr).toBe(0);
+    const secondRows = (readLedger(repo).dilutor_attestations ?? []) as AttestationLike[];
+    expect(secondRows.map((row) => [row.url, row.note])).toEqual([[OLD_URL, 'Checked again; still loads.']]);
+    expect(Date.parse(secondRows[0].attested_at)).toBeGreaterThanOrEqual(Date.parse(firstRows[0].attested_at));
+
+    const third = await runAttest(repo, [NETWORK_ID, OTHER_URL, 'Loads by hand.']);
+    expect(third.code, third.stderr).toBe(0);
+    const thirdRows = (readLedger(repo).dilutor_attestations ?? []) as AttestationLike[];
+    expect(thirdRows.map((row) => row.url)).toEqual([OLD_URL, OTHER_URL]);
+    expect(thirdRows[0]).toEqual(secondRows[0]);
+  });
+
+  test('attest: refuses a URL no site cites, leaving the ledger byte-identical', async () => {
+    const repo = makeRepo();
+    seedAttestable(repo);
+    const before = ledgerBytes(repo);
+    const result = await runAttest(repo, [NETWORK_ID, NEW_A, 'Opened it by hand.']);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('DILUTOR_ATTEST_NOT_CITED');
+    expect(ledgerBytes(repo)).toBe(before);
+  });
+
+  test('attest: refuses a withdrawn URL even while a site still cites it, leaving the ledger byte-identical', async () => {
+    const repo = makeRepo();
+    seedAttestable(repo);
+    patchLedger(repo, { withdrawn_dilutors: [{ url: OLD_URL, withdrawn_at: ATTESTED_EARLIER, cycle_id: null }] });
+    const before = ledgerBytes(repo);
+    const result = await runAttest(repo, [NETWORK_ID, OLD_URL, 'Opened it by hand.']);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('DILUTOR_ATTEST_WITHDRAWN');
+    expect(ledgerBytes(repo)).toBe(before);
+  });
+
+  test('attest: requires a non-blank note, leaving the ledger byte-identical', async () => {
+    const repo = makeRepo();
+    seedAttestable(repo);
+    const before = ledgerBytes(repo);
+    const blank = await runAttest(repo, [NETWORK_ID, OLD_URL, '   ']);
+    expect(blank.code).not.toBe(0);
+    expect(blank.stderr).toContain('DILUTOR_ATTEST_NOTE_BLANK');
+    const missing = await runAttest(repo, [NETWORK_ID, OLD_URL]);
+    expect(missing.code).toBe(2);
+    expect(missing.stderr).toContain('usage');
+    expect(ledgerBytes(repo)).toBe(before);
+  });
+});

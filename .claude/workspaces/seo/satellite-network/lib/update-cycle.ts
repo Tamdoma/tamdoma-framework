@@ -36,7 +36,8 @@ export interface WithdrawnDilutor {
   cycle_id: string | null;
 }
 
-// Appends the URL to the ledger's withdrawn_dilutors, deduplicated by url.
+// Appends the URL to the ledger's withdrawn_dilutors, deduplicated by url,
+// and drops the URL's dilutor_attestations row in the same write.
 // Returns the same ledger object when the URL is already listed so a rerun
 // write lands byte-identical. Creates no cycle.
 export function appendWithdrawal(ledger: NetworkLedger, url: string, nowIso: string): NetworkLedger {
@@ -44,7 +45,13 @@ export function appendWithdrawal(ledger: NetworkLedger, url: string, nowIso: str
   if (listed.some((entry) => entry.url === url)) return ledger;
   const last = lastCycle(ledger);
   const cycle_id = last !== null && last.sites.some((site) => site.state === 'open') ? last.cycle_id : null;
-  return { ...ledger, withdrawn_dilutors: [...listed, { url, withdrawn_at: nowIso, cycle_id }] };
+  return {
+    ...ledger,
+    withdrawn_dilutors: [...listed, { url, withdrawn_at: nowIso, cycle_id }],
+    ...(ledger.dilutor_attestations !== undefined
+      ? { dilutor_attestations: ledger.dilutor_attestations.filter((row) => row.url !== url) }
+      : {})
+  };
 }
 
 export interface DrainedIdea {
