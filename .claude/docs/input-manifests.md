@@ -122,7 +122,7 @@ For `type: path` inputs (and all output paths), hooks enforce:
 | No UNC paths | `\\server\share`, `//server/share` |
 | No sensitive paths | `.git/`, `.env*`, `credentials`, `secrets/` |
 
-Admission never checks that a path input exists on disk; the reading step owns that. A path with `path_class: workspace-artifact-root` also enforces exact-or-descendant placement under the active workspace folder. A path with `path_class: write-destination` enforces path security only, with no workspace placement.
+Admission never checks that a path input exists on disk; the reading step owns that. A path with `path_class: workspace-artifact-root` also enforces exact-or-descendant placement under the active workspace folder. A path with `path_class: write-destination` enforces path security only, with no workspace placement; the handoff resolver keeps such a value when it does not exist yet and adds no verification action for it.
 
 **Allowed paths:**
 - `/.spec/...` or `.spec/...`

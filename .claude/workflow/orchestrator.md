@@ -25,7 +25,7 @@ User intent
 ```
 
 1. The orchestrator receives user intent and clarifies what needs to happen.
-2. It chooses the correct skill, resolves inputs, and verifies any path-backed inputs on disk.
+2. It chooses the correct skill, resolves inputs, and checks the receiving contract. Write destinations require path security only and may be created by the skill.
 3. In Blueprint mode, it activates or reuses the resolved workspace through `admin-activate-workspace` before any phase skill executes.
 4. It writes the handoff JSON to `/.spec/orchestrator/handoffs/[id].json`.
 5. It invokes `Skill` with the skill name and the handoff path as the argument.

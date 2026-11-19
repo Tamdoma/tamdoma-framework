@@ -24,6 +24,7 @@ inputs:
       description: "Path to content deliverable directory (manifest.yaml + page files)"
     - key: output_path
       type: path
+      path_class: write-destination
       description: "Where to write variant mockups"
     - key: design_system_path
       type: path

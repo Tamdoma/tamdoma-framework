@@ -201,8 +201,8 @@ function checkProducerOutputPathEntry(producer: string): void {
   const outputPathEntry = frontmatter.slice(outputPathStart, businessNameStart);
   expect(outputPathEntry.startsWith('- key: output_path'), 'the output_path entry slice must start at its key line').toBe(true);
   expect(
-    !outputPathEntry.includes('path_class'),
-    'path_class would refuse the client-brand deliverable location, which is not under the active workspace root'
+    !outputPathEntry.includes('path_class: workspace-artifact-root'),
+    'path_class workspace-artifact-root would refuse the client-brand deliverable location, which is not under the active workspace root'
   ).toBe(true);
 }
 

@@ -76,6 +76,7 @@ inputs:
   required:
     - key: output_path
       type: path
+      path_class: write-destination
       description: "Where to write component library deliverables"
     - key: chosen_variant_path
       type: path

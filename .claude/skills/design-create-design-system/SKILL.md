@@ -59,6 +59,7 @@ inputs:
   required:
     - key: output_path
       type: path
+      path_class: write-destination
       description: "Where to write design system deliverables"
     - key: business_name
       type: string
