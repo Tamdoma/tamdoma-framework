@@ -145,7 +145,7 @@
     "framework:update": "bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts",
     "client:handover": "bun .claude/skills/admin-client-handover/scripts/run-client-handover.ts",
     "test:schema-version-bumps": "bun .claude/skills/admin-factory-update/scripts/schema-producer-gate.ts",
-    "validators:verify-mockup-coverage-fixtures": "bun test --isolate ./.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/verify-fixtures.test.ts",
+    "validators:verify-mockup-coverage-fixtures": "bun test --isolate ./.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/verify-fixtures.test.ts ./.claude/skills/_shared/scripts/active-set-layout.test.ts",
     "validators:verify-render-coverage-fixtures": "bun .claude/skills/_shared/libraries/render-paragraph-coverage/scripts/verify-fixtures.ts",
     "validators:verify-image-slot-coverage-fixtures": "bun .claude/skills/_shared/libraries/image-slot-coverage/scripts/verify-fixtures.ts",
     "validators:verify-repo-paths-fixtures": "bun .claude/skills/_shared/libraries/repo-paths/scripts/verify-fixtures.ts",
