@@ -627,4 +627,11 @@ describe('check-dilutor-liveness attestations', () => {
       expect(error.message, label).toContain('DILUTOR_ATTESTATION_INVALID');
     }
   });
+
+  test('an attestation with a runtime-unparseable UTC offset fails loud on read', async () => {
+    const root = attestedRoot([attestation('/live', '2026-11-18T06:00:00+00')]);
+    citeRoutes(root, ['/live']);
+    const error = await rejectionOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN)));
+    expect(error.message).toContain(`DILUTOR_ATTESTATION_INVALID: ${join(root, 'control', 'ledger.json')}: /0/attested_at:`);
+  });
 });
