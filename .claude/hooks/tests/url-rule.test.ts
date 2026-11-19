@@ -5,14 +5,19 @@
  *   owned instruction files that point to it
  * - criteria 5-6: replay of the recorded real arch-create-ia local (default
  *   route) and national-brand sessions under fixtures/url-rule-local/ and
- *   fixtures/url-rule-national/, read through the write-content IA reader
+ *   fixtures/url-rule-national/, read through the arch-create-ia tree parser;
+ *   has_child_pages comes from map-unit-types over the tree's stamped page plan
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, test } from 'bun:test';
 import * as yaml from 'js-yaml';
-import { mapRows, parseIaRows, type IaRow, type MappedPage } from '../../skills/write-content/scripts/map-unit-types';
+import { readStampedPlan } from '../../skills/arch-create-ia/scripts/ia-plan';
+import { parseIaRows, type IaRow } from '../../skills/arch-create-ia/scripts/ia-tree';
+import { mapEntries, type MappedPage } from '../../skills/write-content/scripts/map-unit-types';
+import { writeStampedPlan } from './harness/stamped-plan';
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..');
 const IA_SKILL: string = path.join(ROOT, 'skills', 'arch-create-ia');
@@ -76,6 +81,17 @@ const nestedUnder = (rows: readonly IaRow[], index: number): IaRow[] => {
   return rows.slice(index + 1, end === -1 ? rows.length : end);
 };
 
+// The worked examples are bare fenced trees; the parser reads rows under a ## Page Hierarchy heading.
+const treeOf = (block: string): string => '## Page Hierarchy\n\n' + block;
+
+// has_child_pages of a route, mapped from the stamped page plan of an IA tree.
+const hasChildPages = (iaText: string, route: string): boolean | null => {
+  const plan: string = writeStampedPlan(iaText, path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'url-rule-plan-')), 'page-plan.yaml'));
+  const page: MappedPage | undefined = mapEntries(readStampedPlan(plan), 'LOCAL', false).find((entry: MappedPage): boolean => routeKey(entry.route) === route);
+  expect(page, 'no mapped ' + route).toBeDefined();
+  return (page as MappedPage).has_child_pages;
+};
+
 const hubIndex = (rows: readonly IaRow[], route: string): number => {
   const index: number = rows.findIndex((row: IaRow): boolean => routeKey(row.route) === route);
   expect(index, 'no ' + route + ' row').toBeGreaterThanOrEqual(0);
@@ -102,12 +118,11 @@ describe('criterion 1: one URL Rule section in kit/contracts.md', () => {
 
   test('criterion 1: the local worked example nests root service rows under the /services hub row', () => {
     const blocks: string[] = fencedBlocks(sectionBody(read(CONTRACTS), 'URL Rule'))
-      .filter((block: string): boolean => parseIaRows(block).some((row: IaRow): boolean => routeKey(row.route) === '/services'));
+      .filter((block: string): boolean => parseIaRows(treeOf(block)).some((row: IaRow): boolean => routeKey(row.route) === '/services'));
     expect(blocks, 'worked examples with a /services hub row').toHaveLength(1);
-    const rows: IaRow[] = parseIaRows(blocks[0]);
-    const pages: MappedPage[] = mapRows(rows, 'LOCAL', false);
+    const rows: IaRow[] = parseIaRows(treeOf(blocks[0]));
+    expect(hasChildPages(treeOf(blocks[0]), '/services'), '/services has_child_pages').toBe(true);
     const hub: number = hubIndex(rows, '/services');
-    expect(pages[hub].has_child_pages, '/services has_child_pages').toBe(true);
     const nested: IaRow[] = nestedUnder(rows, hub);
     expect(nested.some((row: IaRow): boolean => row.type === 'SERVICE' && segments(row.route).length === 1), 'no root SERVICE row nested under /services').toBe(true);
     expect(nested.filter((row: IaRow): boolean => row.type === 'SERVICE').every((row: IaRow): boolean => segments(row.route).length === 1), 'SERVICE rows under the hub are not at root').toBe(true);
@@ -222,13 +237,13 @@ describe.skip('criterion 5: recorded arch-create-ia default-route session over a
   });
 
   test('criterion 5: new services sit at root and the /services hub nests them', () => {
-    const { rows } = recording(LOCAL_REC);
+    const { rows, ia } = recording(LOCAL_REC);
     const live: Set<string> = new Set(liveUrls(LOCAL_REC));
     const services: IaRow[] = rows.filter((row: IaRow): boolean => row.type === 'SERVICE' && !live.has(routeKey(row.route)));
     expect(services.length, 'no new SERVICE rows').toBeGreaterThan(0);
     expect(services.filter((row: IaRow): boolean => segments(row.route).length !== 1).map((row: IaRow): string => row.route), 'new SERVICE rows not at root').toEqual([]);
     const hub: number = hubIndex(rows, '/services');
-    expect(mapRows(rows, 'LOCAL', false)[hub].has_child_pages, '/services has_child_pages').toBe(true);
+    expect(hasChildPages(ia, '/services'), '/services has_child_pages').toBe(true);
     const nested: Set<IaRow> = new Set(nestedUnder(rows, hub));
     expect(services.filter((row: IaRow): boolean => !nested.has(row)).map((row: IaRow): string => row.route), 'root services not nested under /services').toEqual([]);
   });
