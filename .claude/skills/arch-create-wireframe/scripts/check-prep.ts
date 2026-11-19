@@ -4,7 +4,7 @@
 import * as path from 'path';
 import { type RouteFactsPage, readOverrides, readRouteFacts, wireframeLayout } from '../../_shared/libraries/wireframe/wireframe';
 import { readDefaults } from './wireframe-evidence';
-import { type BlankDisclosure, readSidecars, readTrust, runWireframeCli, sectionPatterns, staleOverrides } from './wireframe-scripts';
+import { type BlankDisclosure, readSidecars, readTrust, runWireframeCli, staleOverrides } from './wireframe-scripts';
 
 runWireframeCli('check-prep', ['evidence', 'business', 'wireframes'], ['defaults'], (args) => {
   readDefaults(args.defaults);
@@ -13,8 +13,7 @@ runWireframeCli('check-prep', ['evidence', 'business', 'wireframes'], ['defaults
   const blank = readTrust(args.business).blank.flatMap((entry: BlankDisclosure) =>
     pages.filter((page: RouteFactsPage) => entry.page_types.includes(page.template_type)).map((page: RouteFactsPage) => `DISCLOSURE_TEXT_MISSING ${page.route} disclosures[${entry.index}]`)
   );
-  const stems = new Set([...pages.map((page: RouteFactsPage) => page.stem), ...readSidecars(args.wireframes).keys()]);
-  const stale = staleOverrides(readOverrides(layout.overrides), stems, new Set(sectionPatterns().keys())).map((key: string) => `OVERRIDE_STALE: ${layout.overrides}: ${key}`);
+  const stale = staleOverrides(readOverrides(layout.overrides), pages, readSidecars(args.wireframes)).map((key: string) => `OVERRIDE_STALE: ${layout.overrides}: ${key}`);
   const lines = [...blank, ...stale];
   if (lines.length > 0) {
     console.log(lines.join('\n'));
