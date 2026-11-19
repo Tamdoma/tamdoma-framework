@@ -198,6 +198,18 @@ test('verify-closures reports every partition meaning string with its Resolved-i
   }
 });
 
+test('verify-closures refuses a missing deliverable root when Lens has no resolved annotations', async () => {
+  const root = makeTempDir();
+  const missingDeliverable = path.join(root, 'missing-deliverable');
+  mockResolvedAnnotations([]);
+  const error = await captureVerifyError(createVerifyContext(root, {
+    'applied-annotations': writeVerifyManifest(root),
+    'deliverable-dir': missingDeliverable
+  }));
+  expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_UNREADABLE');
+  expect(error.message).toContain(missingDeliverable);
+});
+
 test('verify-closures evaluates the newest round per id on multi-round work', async () => {
   const root = makeTempDir();
   const roundBlock = (round: number, evidence: object) => ({
