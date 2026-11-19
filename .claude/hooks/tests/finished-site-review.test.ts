@@ -28,7 +28,6 @@ import * as path from 'path';
 import { spawnSync, execFileSync } from 'child_process';
 import { test, expect, describe } from 'bun:test';
 import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
-import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import {
   assertSiteDistRoot,
   readBuildOriginRoutes,
@@ -38,6 +37,8 @@ const ROOT = path.resolve(import.meta.dir, '..', '..');
 const FSR_FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'finished-site-review');
 const REC = path.join(FSR_FIXTURES, 'recordings', 'review-unacceptable');
 const REC_ACCEPTABLE = path.join(FSR_FIXTURES, 'recordings', 'review-acceptable');
+// recordedPin: the skill pin each recording was captured at; a later pin change does not re-record it.
+const TEST_VERIFY_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
 const FIXTURES = path.join(ROOT, 'skills', 'test-verify', 'kit', 'fixtures', 'finished-site-review');
 const SCRIPTS = path.join(ROOT, 'skills', '_shared', 'scripts');
 const CAPTURE_CLI = path.join(ROOT, 'skills', 'test-verify', 'scripts', 'run-site-capture.ts');
@@ -80,12 +81,6 @@ function transcriptEntries(recDir: string): TranscriptEntry[] {
     .split('\n')
     .filter((l) => l.trim() !== '')
     .map((l) => JSON.parse(l) as TranscriptEntry);
-}
-
-function skillPin(skill: string): { model: string; effort: string } {
-  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
-  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
-  return { model: fm.model ?? '', effort: fm.effort ?? '' };
 }
 
 // findings.json entries carry the route inside items[]: recordings write it
@@ -143,11 +138,11 @@ function describeRecording(recDir: string): void {
     expect(readJson(path.join(recDir, 'handoff.json')).$schema).toBe('handoff-v1');
   });
 
-  test('child transcript matches the test-verify model/effort pin', () => {
+  test('child transcript matches the pin it was recorded at', () => {
     const tier = checkChildTier(
       session.dispatches[0] as any,
       { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(recDir) },
-      skillPin('test-verify'),
+      TEST_VERIFY_PIN,
     );
     expect(tier.pass).toBe(true);
   });

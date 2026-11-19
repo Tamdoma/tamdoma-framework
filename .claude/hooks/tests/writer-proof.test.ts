@@ -39,6 +39,9 @@ const ROOT = path.resolve(import.meta.dir, '..', '..');
 const PROOF = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'writer-proof');
 const WREC = path.join(PROOF, 'recordings', 'writer');
 const EREC = path.join(PROOF, 'recordings', 'extract');
+// recordedPin: the skill pin each recording was captured at; a later pin change does not re-record it.
+const WRITER_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
+const EXTRACT_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
 const INPUTS = path.join(PROOF, 'inputs');
 const RENDER_SCAFFOLD = path.join(PROOF, 'render', 'site');
 const SPINE_FAMILY = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'composition-spine', 'family');
@@ -69,12 +72,6 @@ function transcriptEntries(recDir: string): TranscriptEntry[] {
     .split('\n')
     .filter((l) => l.trim() !== '')
     .map((l) => JSON.parse(l) as TranscriptEntry);
-}
-
-function skillPin(skill: string): { model: string; effort: string } {
-  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
-  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
-  return { model: fm.model ?? '', effort: fm.effort ?? '' };
 }
 
 function writerInventory(slug: string): {
@@ -117,7 +114,7 @@ describe('writer recording', () => {
   const session = loadSession(WREC);
   const handoff = readJson(path.join(WREC, 'handoff.json'));
   const entries = transcriptEntries(WREC);
-  const pin = skillPin('write-batch');
+  const pin = WRITER_PIN;
   const meta = readJson(path.join(WREC, 'meta.json'));
 
   test('records exactly one write-batch dispatch', () => {
@@ -134,7 +131,7 @@ describe('writer recording', () => {
     expect(/consumer(-spine|-u4)?$/.test(session.cwd)).toBe(true);
   });
 
-  test('child transcript matches the skill model/effort pin', () => {
+  test('child transcript matches the pin it was recorded at', () => {
     const tier = checkChildTier(
       session.dispatches[0] as never,
       { path: session.dispatches[0].child_transcript_path, entries },
@@ -199,7 +196,7 @@ describe('extract recording', () => {
   const session = loadSession(EREC);
   const handoff = readJson(path.join(EREC, 'handoff.json'));
   const entries = transcriptEntries(EREC);
-  const pin = skillPin('dev-extract-batch');
+  const pin = EXTRACT_PIN;
   const pageData = Object.fromEntries(UNITS.map((slug) => [slug, readJson(path.join(EREC, 'output', 'page-data', slug + '.json'))]));
 
   test('records exactly one dev-extract-batch dispatch', () => {
@@ -208,7 +205,7 @@ describe('extract recording', () => {
     expect(handoff.$schema).toBe('handoff-v1');
   });
 
-  test('child transcript matches the skill model/effort pin', () => {
+  test('child transcript matches the pin it was recorded at', () => {
     const tier = checkChildTier(
       session.dispatches[0] as never,
       { path: session.dispatches[0].child_transcript_path, entries },

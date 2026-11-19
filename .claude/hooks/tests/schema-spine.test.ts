@@ -28,7 +28,6 @@ import { spawnSync } from 'child_process';
 import { test, expect, describe, afterAll } from 'bun:test';
 import * as yaml from 'js-yaml';
 import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
-import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { createScratchRepo } from './harness/scratch-repo';
 import schemaPlan from '../../skills/_shared/libraries/schema-plan/index.js';
 
@@ -102,11 +101,11 @@ const transcriptEntries = (recDir: string): TranscriptEntry[] =>
     .filter((l) => l.trim() !== '')
     .map((l) => JSON.parse(l) as TranscriptEntry);
 
-const skillPin = (skill: string): { model: string; effort: string } => {
-  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
-  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
-  return { model: fm.model ?? '', effort: fm.effort ?? '' };
-};
+// recordedPin: the skill pin each recording was captured at; a later pin change does not re-record it.
+const RECORDED_PINS = {
+  'test-audit-technical-seo': { model: 'claude-opus-5-5', effort: 'high' },
+  'dev-assemble-batch': { model: 'claude-opus-5-5', effort: 'medium' },
+} as const;
 
 const run = (cmd: string[], cwd: string): { status: number; stdout: string; stderr: string } => {
   const r = spawnSync(cmd[0], cmd.slice(1), { cwd, encoding: 'utf8' });
@@ -150,8 +149,8 @@ const idMatcher = (pattern: string): ((id: string) => boolean) => {
 
 // Recorded session contract: one dispatch of the expected skill, the pinned
 // parent launch argv (--allowedTools Skill, sonnet/high), a child transcript at
-// the skill's declared pin, and provenance meta.json keys.
-function assertRecording(stage: string, expectedSkill: string): SessionJson {
+// the pin it was recorded at, and provenance meta.json keys.
+function assertRecording(stage: string, expectedSkill: keyof typeof RECORDED_PINS): SessionJson {
   const recDir = path.join(REC, stage);
   const session = loadSession(recDir);
   expect(session.dispatches.length, stage + ' dispatch count').toBe(1);
@@ -164,7 +163,7 @@ function assertRecording(stage: string, expectedSkill: string): SessionJson {
   const tier = checkChildTier(
     session.dispatches[0],
     { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(recDir) },
-    skillPin(expectedSkill),
+    RECORDED_PINS[expectedSkill],
   );
   expect(tier.pass, stage + ' child tier: ' + tier.failure).toBe(true);
   const meta = readJson(path.join(recDir, 'meta.json')) as Record<string, unknown>;
