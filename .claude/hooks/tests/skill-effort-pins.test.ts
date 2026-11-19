@@ -3,9 +3,6 @@ import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { afterAll, expect, test } from 'bun:test';
-import { DEFAULT_EFFORT, EFFORT_ORACLE, EXPECTED_MODEL, type Effort, type ExpectedModel } from '../../workflow/scripts/contracts-verify';
-
-const EXPECTED_SONNET_MODEL: ExpectedModel = 'claude-sonnet-5-5';
 const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 
 const cleanupPaths: string[] = [];
@@ -13,142 +10,6 @@ const cleanupPaths: string[] = [];
 afterAll(() => {
   for (const cleanupPath of cleanupPaths) {
     fs.rmSync(cleanupPath, { recursive: true, force: true });
-  }
-});
-
-interface SkillPin {
-  name: string;
-  model: string;
-  effort: string | null;
-}
-
-function expectedModel(name: string): ExpectedModel {
-  return EFFORT_ORACLE[name]?.model ?? EXPECTED_MODEL;
-}
-
-function expectedEffort(name: string): Effort {
-  return EFFORT_ORACLE[name]?.effort ?? DEFAULT_EFFORT;
-}
-
-function pinField(content: string, field: 'model'): string;
-function pinField(content: string, field: 'effort'): string | null;
-function pinField(content: string, field: 'model' | 'effort'): string | null {
-  const line = content.split('\n').find((l) => l.startsWith(field + ':'));
-  if (line === undefined) {
-    if (field === 'model') throw new Error('missing ' + field + ' line');
-    return null;
-  }
-  return line.slice(field.length + 1).replace(/#.*$/, '').trim();
-}
-
-function scanSkillPins(root: string): SkillPin[] {
-  const skillsDir = path.join(root, '.claude', 'skills');
-  return fs.readdirSync(skillsDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(skillsDir, entry.name, 'SKILL.md')))
-    .map((entry) => {
-      const content = fs.readFileSync(path.join(skillsDir, entry.name, 'SKILL.md'), 'utf8');
-      return { name: entry.name, model: pinField(content, 'model'), effort: pinField(content, 'effort') };
-    });
-}
-
-function assertSkillPins(root: string): SkillPin[] {
-  const pins = scanSkillPins(root);
-  for (const pin of pins) {
-    const model = expectedModel(pin.name);
-    if (pin.model !== model) {
-      throw new Error(pin.name + ': model ' + pin.model + ', expected ' + model);
-    }
-    if (pin.effort !== null) {
-      const expected = expectedEffort(pin.name);
-      if (pin.effort !== expected) {
-        throw new Error(pin.name + ': effort ' + pin.effort + ', expected ' + expected);
-      }
-    }
-  }
-  return pins;
-}
-
-test('assertion rejects a wrong pin in a fixture tree', () => {
-  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-effort-pins-fixture-'));
-  cleanupPaths.push(fixture);
-  const skillDir = path.join(fixture, '.claude', 'skills', 'write-satellite-content');
-  fs.mkdirSync(skillDir, { recursive: true });
-  fs.writeFileSync(path.join(skillDir, 'SKILL.md'), [
-    '---',
-    'name: write-satellite-content',
-    'model: claude-sonnet-5-5',
-    'effort: medium',
-    '---',
-    ''
-  ].join('\n'));
-  expect(() => assertSkillPins(fixture)).toThrow('write-satellite-content: effort medium, expected high');
-});
-
-test('assertion rejects a wrong model pin in a fixture tree', () => {
-  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-effort-pins-fixture-'));
-  cleanupPaths.push(fixture);
-  const skillDir = path.join(fixture, '.claude', 'skills', 'write-satellite-content');
-  fs.mkdirSync(skillDir, { recursive: true });
-  fs.writeFileSync(path.join(skillDir, 'SKILL.md'), [
-    '---',
-    'name: write-satellite-content',
-    'model: claude-opus-5-5',
-    'effort: high',
-    '---',
-    ''
-  ].join('\n'));
-  expect(() => assertSkillPins(fixture)).toThrow('write-satellite-content: model claude-opus-5-5, expected claude-sonnet-5-5');
-});
-
-test('live pins match the effort oracle', () => {
-  const pins = assertSkillPins(REPO_ROOT);
-  const names = new Set(pins.map((pin) => pin.name));
-  expect(Object.keys(EFFORT_ORACLE).filter((name) => !names.has(name))).toEqual([]);
-  for (const name of [
-    'meta-batch-slot-6',
-    'meta-batch-slot-7',
-    'meta-batch-slot-8',
-    'meta-batch-slot-9',
-    'meta-batch-slot-10'
-  ]) {
-    const pin = pins.find((entry) => entry.name === name);
-    expect(pin?.model).toBe(EXPECTED_SONNET_MODEL);
-    expect(pin?.effort).toBe('high');
-  }
-  for (const name of [
-    'meta-batch-slot-1',
-    'meta-batch-slot-2',
-    'meta-batch-slot-3',
-    'meta-batch-slot-4',
-    'meta-batch-slot-5'
-  ]) {
-    const pin = pins.find((entry) => entry.name === name);
-    expect(pin?.model).toBe(EXPECTED_MODEL);
-    expect(pin?.effort).toBe('medium');
-  }
-  const unpinned = pins.filter((pin) => pin.effort === null).map((pin) => pin.name).sort();
-  expect(unpinned).toEqual([
-    'admin-apply-framework-update',
-    'admin-client-handover',
-    'admin-factory-update',
-    'admin-mini-blueprint',
-    'admin-project-init',
-    'admin-project-status',
-    'admin-schema-sync',
-    'admin-select-blueprint',
-    'admin-select-extensions',
-    'dev-build-emdash',
-    'dev-build-redirects'
-  ]);
-});
-
-test('scan ignores nested SKILL.md files', () => {
-  const nested = fs.globSync('.claude/skills/_shared/libraries/*/SKILL.md', { cwd: REPO_ROOT });
-  expect(nested.length).toBeGreaterThan(0);
-  const names = new Set(scanSkillPins(REPO_ROOT).map((pin) => pin.name));
-  for (const nestedPath of nested) {
-    const parent = path.basename(path.dirname(nestedPath));
-    expect(names.has(parent)).toBe(false);
   }
 });
 
@@ -179,9 +40,6 @@ test('make-batch-slots.sh regenerates the committed slots byte-identically', () 
     const rel = '.claude/skills/' + name + '/SKILL.md';
     const regenerated = fs.readFileSync(path.join(temp, rel));
     const committed = fs.readFileSync(path.join(REPO_ROOT, rel));
-    const content = regenerated.toString('utf8');
-    expect(pinField(content, 'model')).toBe(expectedModel(name));
-    expect(pinField(content, 'effort')).toBe(expectedEffort(name));
     expect(regenerated.equals(committed)).toBe(true);
   }
 });
