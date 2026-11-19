@@ -13,6 +13,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { networkProposalPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import type { CycleSite } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import type { Sitemap, SitemapPage } from './schema-mapper';
 
 export type AnchorType = 'branded' | 'partial_match' | 'naked' | 'exact_match';
@@ -187,19 +188,21 @@ interface ProposalSite {
 
 // plan D8: the recorded dilutor fit per site and idea, read from the network's
 // drip-proposal.json. Absent file -> null and the digest draw stays in charge.
-// Present -> the file binds the open cycle through each site entry's
-// suggestions_sha256; a disagreeing entry refuses PROPOSAL_BINDING_MISMATCH.
+// Present -> the file binds only open entries carrying a new_article idea,
+// through the entry's suggestions_sha256; a disagreeing entry refuses
+// PROPOSAL_BINDING_MISMATCH.
 export function readRecordedDilutorFits(
   networkId: string,
-  suggestionsSha256: (siteId: string) => string | null
+  openEntry: (siteId: string) => CycleSite | undefined
 ): Map<string, Map<string, RecordedDilutorFit[]>> | null {
   const proposalPath = networkProposalPath(networkId);
   if (!fs.existsSync(proposalPath)) return null;
   const proposal = readJson<{ sites: ProposalSite[] }>(proposalPath);
   const fits = new Map<string, Map<string, RecordedDilutorFit[]>>();
   for (const site of proposal.sites) {
-    const expected = suggestionsSha256(site.site_id);
-    if (expected === null) continue;
+    const entry = openEntry(site.site_id);
+    if (entry === undefined || !entry.ideas.some((held) => held.idea.kind === 'new_article')) continue;
+    const expected = entry.suggestions_sha256;
     const actual = sha256(stableJsonForHash(site as never));
     if (actual !== expected) {
       refuse('PROPOSAL_BINDING_MISMATCH', { proposal: proposalPath, site_id: site.site_id, expected, actual });
