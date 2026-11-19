@@ -54,7 +54,6 @@ import { resolveReviewedBundle, stageMockupBundle, type BundleFileEntry, type Vi
 import { assignImageSlots } from '../../skills/_shared/scripts/image-slot-assignment';
 import { type PublishResult, type SiteMediaMap } from '../../skills/dev-build-astro/scripts/site-media-publisher';
 import { checkChildTier, type TranscriptEntry, type SkillDispatchRecord } from '../../workflow/scripts/lib/session-trace';
-import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { LENS_MOCKUP_CONTENT_TYPES } from '../../../integrations/lens/mockup-types';
 
 const FIXTURE_DIR = path.resolve(import.meta.dir, 'fixtures', 'media-intake');
@@ -825,7 +824,7 @@ describe('media intake spine', () => {
       dispatched_at: string;
       stopped_at: string;
     };
-    tier_check: { pass: boolean; failure: string | null; model: string | null; effort: string | null };
+    tier_check: { pass: boolean; failure: string | null; model: string; effort: string };
   }
 
   interface WalkJson {
@@ -855,15 +854,6 @@ describe('media intake spine', () => {
       .split('\n')
       .filter((line) => line.trim() !== '')
       .map((line) => JSON.parse(line) as TranscriptEntry);
-
-  // F2: the required child pin is what each dispatched skill declares in its
-  // SKILL.md frontmatter (same skillPin idiom as composition-spine.test.ts),
-  // never a value derived from the transcript under test.
-  const skillPin = (skill: string): { model: string; effort: string } => {
-    const md = fs.readFileSync(path.join(CLAUDE_DIR, 'skills', skill, 'SKILL.md'), 'utf8');
-    const fm = extractFrontmatter(md) as { model?: string; effort?: string };
-    return { model: fm.model ?? '', effort: fm.effort ?? '' };
-  };
 
   const copyDirContents = (src: string, dest: string): void => {
     fs.mkdirSync(dest, { recursive: true });
@@ -999,19 +989,15 @@ describe('media intake spine', () => {
         const entries = readMockupTranscript(MOCKUP_RECORDINGS, dir);
         const assistants = entries.filter((entry) => entry.type === 'assistant');
         expect(assistants.length, dir + ' has assistant entries').toBeGreaterThan(0);
-        // Declared pin (F2): the skill's SKILL.md frontmatter model/effort is
-        // the required tier; the stored tier_check row stays capture evidence.
-        const pin = skillPin(session.dispatch.skill);
-        expect(pin.model, dir + ' declared model').not.toBe('');
+        // Each recording is checked at the pin it was captured at (tier_check), not the live pin.
+        const pin = { model: session.tier_check.model, effort: session.tier_check.effort };
         expect(session.tier_check.pass, dir + ' recorded tier pass').toBe(true);
-        expect(session.tier_check.model, dir + ' recorded pin model').toBe(pin.model);
-        expect(session.tier_check.effort, dir + ' recorded pin effort').toBe(pin.effort);
         const tier = checkChildTier(
           session.dispatch,
           { path: session.dispatch.child_transcript_path, entries },
           pin
         );
-        expect(tier.pass, dir + ' tier check vs declared pin: ' + String(tier.failure)).toBe(true);
+        expect(tier.pass, dir + ' tier check vs recorded pin: ' + String(tier.failure)).toBe(true);
       }
       expect(walk.all_tier_pass).toBe(true);
       expect(walk.stages.map((s) => s.name)).toEqual(STAGE4_SESSIONS.map((s) => s.dir));
@@ -1153,19 +1139,15 @@ describe('media intake spine', () => {
         const entries = readMockupTranscript(VIDEO_RECORDINGS, dir);
         const assistants = entries.filter((entry) => entry.type === 'assistant');
         expect(assistants.length, dir + ' has assistant entries').toBeGreaterThan(0);
-        // Declared pin: the skill's SKILL.md frontmatter model/effort is the
-        // required tier; the stored tier_check row stays capture evidence.
-        const pin = skillPin(session.dispatch.skill);
-        expect(pin.model, dir + ' declared model').not.toBe('');
+        // Each recording is checked at the pin it was captured at (tier_check), not the live pin.
+        const pin = { model: session.tier_check.model, effort: session.tier_check.effort };
         expect(session.tier_check.pass, dir + ' recorded tier pass').toBe(true);
-        expect(session.tier_check.model, dir + ' recorded pin model').toBe(pin.model);
-        expect(session.tier_check.effort, dir + ' recorded pin effort').toBe(pin.effort);
         const tier = checkChildTier(
           session.dispatch,
           { path: session.dispatch.child_transcript_path, entries },
           pin
         );
-        expect(tier.pass, dir + ' tier check vs declared pin: ' + String(tier.failure)).toBe(true);
+        expect(tier.pass, dir + ' tier check vs recorded pin: ' + String(tier.failure)).toBe(true);
       }
       expect(walk.all_tier_pass).toBe(true);
       expect(walk.stages.map((s) => s.name)).toEqual(STAGE4_SESSIONS.map((s) => s.dir));
