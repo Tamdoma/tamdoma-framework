@@ -11,10 +11,12 @@
  * <projectPath>/.emdash/ (gitignored) and runs astro dev against it.
  */
 
+import { spawnSync } from "node:child_process";
 import { closeSync, openSync } from "node:fs";
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 export interface LocalWranglerConfig {
   name: string;
@@ -79,11 +81,11 @@ async function ownsDevLock(lockPath: string, port: number, processGroup: number)
   }
   if (lock?.port !== port || !Number.isSafeInteger(lock.pid) || lock.pid <= 0) return false;
 
-  const info: Bun.ReadableSyncSubprocess = Bun.spawnSync(["ps", "-o", "pgid=", "-p", String(lock.pid)]);
-  const group: string = info.stdout.toString().trim();
-  const stderr: string = info.stderr.toString();
-  if (info.exitCode === 1 && group === "" && stderr === "") return false;
-  if (!info.success) throw new Error(`ps exited ${info.exitCode} checking Astro PID ${lock.pid} from ${lockPath}: ${stderr}`);
+  const info = spawnSync("ps", ["-o", "pgid=", "-p", String(lock.pid)], { encoding: "utf8" });
+  const group: string = info.stdout.trim();
+  const stderr: string = info.stderr;
+  if (info.status === 1 && group === "" && stderr === "") return false;
+  if (info.status !== 0) throw new Error(`ps exited ${info.status} checking Astro PID ${lock.pid} from ${lockPath}: ${stderr}`);
   return group === String(processGroup);
 }
 
@@ -178,7 +180,7 @@ export async function startLocalEmDash(input: {
           },
         };
       }
-      await Bun.sleep(200);
+      await sleep(200);
     }
   } catch (error: unknown) {
     await stopChild();
