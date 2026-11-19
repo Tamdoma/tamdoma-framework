@@ -823,11 +823,11 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     }
   }
   const rules = JSON.parse(readFileSync(join(sitemapSkillData, 'parent-child-rules.json'), 'utf8')) as ParentChildRules;
-  // plan D8: a present drip-proposal.json binds appended pages through the open
-  // cycle's per-site suggestions_sha256; absent, the digest draw stays in charge.
+  // plan D8: a present drip-proposal.json binds appended pages through each
+  // open entry carrying a new_article idea; absent, the digest draw stays in charge.
   const recordedFits = readRecordedDilutorFits(
     config.network_id,
-    (siteId) => (simLedger === null ? null : openCycleSite(simLedger, siteId)?.site.suggestions_sha256 ?? null)
+    (siteId) => (simLedger === null ? undefined : openCycleSite(simLedger, siteId)?.site)
   );
 
   const blacklist: BlacklistCell[] = [];

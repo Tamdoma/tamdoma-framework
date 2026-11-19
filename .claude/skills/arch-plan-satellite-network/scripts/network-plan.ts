@@ -1184,12 +1184,9 @@ async function planSites(
     }
   }
 
-  // plan D8: a present drip-proposal.json binds appended pages through the
-  // open cycle's per-site suggestions_sha256; absent, the digest draw stays.
-  const recordedFits = readRecordedDilutorFits(
-    networkId,
-    (siteId) => openCycleSite(ledger, siteId)?.site.suggestions_sha256 ?? null
-  );
+  // plan D8: a present drip-proposal.json binds appended pages through each
+  // open entry carrying a new_article idea; absent, the digest draw stays.
+  const recordedFits = readRecordedDilutorFits(networkId, (siteId) => openCycleSite(ledger, siteId)?.site);
 
   // topic-stock-contract: the preview never reads the record on a live
   // network, so a live update passes a present record here, schema-checked
