@@ -18,7 +18,9 @@ import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrast
 import { mutateHookStateStrict, readHookState } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { executeVerificationGates } from '../infrastructure/verification-gates';
-import { completeDispatch } from '../posttool/skill-completion';
+import { completeDispatch, recordLeftoverProblems } from '../posttool/skill-completion';
+import { readTriageProblems, recordAnswer } from '../infrastructure/residue-triage';
+import { readLogFacts } from '../infrastructure/log-facts';
 import type { ParsedHandoff } from '../types';
 
 const SESSION = 'sess-result-notice';
@@ -360,6 +362,116 @@ describe('positional completion', () => {
       const returned = completeDispatch(dispatch, { skillName: 'test-result-unregistered', argsPath: dispatch.handoff_path, handoff: null, terminalEvidence: 'DONE' });
       const notice = expectDelivered({ logPath: '', windowKey: dispatch.window_key, returned: returned ?? null });
       expectBlocked(notice, 'NO_LOG');
+    });
+  }
+});
+
+// halt-outranks-residue: a run that logs residue and returns a HALT line
+// reports the halt (the operator acts, then re-runs) while its residue
+// still files as triage problems exactly as a LOG_RESIDUE completion does.
+describe('halt outranks residue', () => {
+  const POSITIONAL = 'test-result-halt-positional';
+
+  beforeAll(() => {
+    const skillDir = path.join(project.root, '.claude', 'skills', POSITIONAL);
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(skillDir, 'SKILL.md'),
+      '---\nname: ' + POSITIONAL + '\nversion: "1.0.0"\ndescription: "Fixture skill"\nargument-kind: positional\n---\n\n# ' + POSITIONAL + '\n'
+    );
+  });
+
+  function complete(label: string, channel: Channel, result: string, coverage: string, terminalEvidence?: string): Run {
+    const dispatch = seed(label, channel, SKILL);
+    writeRepoFile(dispatch.log_path, factsLog(SKILL, result, coverage));
+    const returned = completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff: handoffFor(dispatch.log_path),
+      ...(terminalEvidence === undefined ? {} : { terminalEvidence })
+    });
+    return { logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null };
+  }
+
+  function triageShape(windowKey: string): string[] {
+    return readTriageProblems()
+      .filter((problem) => problem.dispatch === windowKey)
+      .map((problem) => [problem.kind, problem.obligation, String(problem.acceptable)].join('|'))
+      .sort();
+  }
+
+  for (const channel of ['background', 'foreground'] as const) {
+    test('a PARTIAL residue log with HALT reports HALT naming the code and log on a ' + channel + ' dispatch', () => {
+      const run = complete('halt-residue', channel, 'PARTIAL', RESIDUE, 'HALT: LENS_REVIEW_PENDING: operator reviews the gallery, then re-run');
+      const notice = expectDelivered(run);
+      expectBlocked(notice, 'HALT');
+      expect(notice).not.toContain('LOG_RESIDUE');
+      expect(notice).toContain('LENS_REVIEW_PENDING');
+      expect(notice).toContain(run.logPath);
+    });
+
+    test('a residue log with HALT: REVIEW_EVIDENCE_MISSING still blocks HALT on a ' + channel + ' dispatch', () => {
+      const run = complete('halt-review', channel, 'PARTIAL', RESIDUE, 'HALT: REVIEW_EVIDENCE_MISSING');
+      const notice = expectDelivered(run);
+      expectBlocked(notice, 'HALT');
+      expect(notice).not.toContain('LOG_RESIDUE');
+      expect(notice).toContain('REVIEW_EVIDENCE_MISSING');
+    });
+
+    test('a residue log with HALT records the same triage problems as a LOG_RESIDUE completion on a ' + channel + ' dispatch', () => {
+      const plain = complete('residue-plain', channel, 'PARTIAL', RESIDUE);
+      const halted = complete('residue-halted', channel, 'PARTIAL', RESIDUE, 'HALT: LENS_REVIEW_PENDING');
+      const plainShape = triageShape(plain.windowKey);
+      expect(plainShape.length).toBeGreaterThan(0);
+      expect(triageShape(halted.windowKey)).toEqual(plainShape);
+    });
+
+    test('the dispatch failure evidence of a residue log with HALT names the halt line on a ' + channel + ' dispatch', () => {
+      const line = 'HALT: LENS_REVIEW_PENDING: operator reviews the gallery';
+      const run = complete('halt-evidence', channel, 'PARTIAL', RESIDUE, line);
+      expect(readHookState(true).skill_dispatches?.[run.windowKey]?.failure_evidence).toBe(line);
+    });
+
+    test('a FAILED log with HALT still blocks LOG_RESULT_FAILED on a ' + channel + ' dispatch', () => {
+      expectBlocked(expectDelivered(complete('failed-halt', channel, 'FAILED', COMPLETE, 'HALT: LENS_REVIEW_PENDING')), 'LOG_RESULT_FAILED');
+    });
+
+    test('an unresolved-facts log with HALT still blocks LOG_FACTS_UNRESOLVED on a ' + channel + ' dispatch', () => {
+      expectBlocked(expectDelivered(complete('unresolved-halt', channel, 'FAILED', RESIDUE, 'HALT: LENS_REVIEW_PENDING')), 'LOG_FACTS_UNRESOLVED');
+    });
+
+    test('a residue log with a failed status and no HALT still blocks LOG_RESIDUE on a ' + channel + ' dispatch', () => {
+      const notice = expectDelivered(complete('residue-status', channel, 'PARTIAL', RESIDUE, 'status: failed'));
+      expectBlocked(notice, 'LOG_RESIDUE');
+      expect(notice).not.toContain('STATUS_FAILED');
+    });
+
+    test('an accepted residue with HALT reports HALT on a ' + channel + ' dispatch', () => {
+      const dispatch = seed('accepted-halt', channel, SKILL);
+      writeRepoFile(dispatch.log_path, factsLog(SKILL, 'PARTIAL', RESIDUE));
+      const handoff = handoffFor(dispatch.log_path);
+      const problems = recordLeftoverProblems(dispatch.log_path, readLogFacts(dispatch.log_path, null), 'direct-mode', {
+        dispatchKey: dispatch.window_key,
+        attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at },
+        handoff,
+        handoffPath: dispatch.handoff_path
+      });
+      expect(problems.length).toBeGreaterThan(0);
+      for (const problem of problems) {
+        recordAnswer(problem.problem_id, 'good enough', 'ok', 'operator', { phase: 'direct-mode', enteredAt: null });
+      }
+      const returned = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff, terminalEvidence: 'HALT: LENS_REVIEW_PENDING' });
+      const notice = expectDelivered({ logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null });
+      expectBlocked(notice, 'HALT');
+      expect(notice).not.toContain('LOG_RESIDUE');
+    });
+
+    test('a positional completion with no handoff and no log reporting HALT blocks HALT on a ' + channel + ' dispatch', () => {
+      const dispatch = seed('positional-halt', channel, POSITIONAL);
+      const returned = completeDispatch(dispatch, { skillName: POSITIONAL, argsPath: dispatch.handoff_path, handoff: null, terminalEvidence: 'HALT: MISSING_INPUT: [partner]' });
+      const notice = expectDelivered({ logPath: '', windowKey: dispatch.window_key, returned: returned ?? null });
+      expectBlocked(notice, 'HALT');
+      expect(notice).toContain('MISSING_INPUT');
     });
   }
 });

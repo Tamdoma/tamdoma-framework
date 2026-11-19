@@ -269,7 +269,8 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   // progression:
   //   0. failed context delivery (forked runs) or Skill failure text
   //   1. missing log (killed run)
-  //   2. residue coverage, HALT:, or status: failed
+  //   2. residue coverage, HALT:, or status: failed (a HALT: line
+  //      outranks residue coverage; triage filing is unchanged)
   //   3. failed verification gate
   const resolvedLogPath = resolveSkillLogPath(handoff, isPositionalSkill ? evidence : toolOutput);
   const logPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
@@ -309,7 +310,9 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   // A residue log (coverage: residue) means the run did not finish its
   // route; an unresolved-facts read, a HALT, or a status: failed signal means
   // the same. Verification gates run only when neither veto fired, then a
-  // failed gate records the third failure class.
+  // failed gate records the third failure class. A HALT: line outranks
+  // residue coverage in the reported code and failure evidence, since it
+  // names the operator action; the residue still files as triage problems.
   let logFailure: LogFailure | null = null;
   // Units the log's own facts mark done; stamped on the record only when the
   // completion passes, where a retry's page-transfer coverage reads them.
@@ -348,6 +351,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   }
   const logFailureEvidence = logFailure?.evidence ?? null;
   const signal = typeof evidence === 'string' ? matchHaltSignal(evidence) : null;
+  const haltOutranksResidue = logFailure?.code === 'LOG_RESIDUE' && signal?.kind === 'halt';
   const gateSkipReason = deliveryEvidence !== null ? `failed context delivery: ${deliveryEvidence}`
     : ctx.skillFailure !== undefined ? `skill failure: ${ctx.skillFailure}`
     : logFailureEvidence !== null && !residueExcused ? logFailureEvidence
@@ -373,7 +377,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     ? 'verification gates unrun: ' + gateConsume.unrun.map((unrun) => unrun.gateId).join(', ')
       + '; run ' + gateConsume.unrun[0].detail
     : null;
-  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (residueExcused ? null : logFailureEvidence) ?? (signal !== null
+  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (residueExcused || haltOutranksResidue ? null : logFailureEvidence) ?? (signal !== null
     ? signal.line
     : failedGateId !== null
       ? 'verification gate failed: ' + failedGateId
@@ -416,7 +420,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
 
   const result: CompletionResult = deliveryEvidence !== null ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, logPath)
     : ctx.skillFailure !== undefined ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, logPath)
-    : logFailure !== null && !(logFailure.code === 'LOG_RESIDUE' && residueExcused) ? blockedResult(skillName, logFailure.code, logPath, logFailure.field, logFailure.detail, logPath)
+    : logFailure !== null && !(logFailure.code === 'LOG_RESIDUE' && (residueExcused || haltOutranksResidue)) ? blockedResult(skillName, logFailure.code, logPath, logFailure.field, logFailure.detail, logPath)
     : signal !== null && signal.kind === 'halt'
       ? blockedResult(skillName, 'HALT', haltMissingInputs === null || argsPath === '' ? null : argsPath, haltMissingInputs === null ? null : haltMissingInputs.join(', '), signal.line, logPath)
     : signal !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, signal.line, logPath)
