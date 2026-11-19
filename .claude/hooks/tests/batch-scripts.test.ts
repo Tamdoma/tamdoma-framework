@@ -55,6 +55,13 @@ for (const rel of [
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.cpSync(path.join(repoRoot, rel), dst, { recursive: true });
 }
+// The no-group cases need a worker pin no slot group declares. The private copy
+// carries that fixture pin, so a live admin-satellite-help pin change cannot move it.
+const NO_GROUP_PIN = { model: 'claude-opus-5-5', effort: 'low' } as const;
+const noGroupSkill = path.join(scratch.root, '.claude/skills/admin-satellite-help/SKILL.md');
+fs.writeFileSync(noGroupSkill, fs.readFileSync(noGroupSkill, 'utf8')
+  .replace(/^model: .*$/m, 'model: ' + NO_GROUP_PIN.model)
+  .replace(/^effort: .*$/m, 'effort: ' + NO_GROUP_PIN.effort));
 const validatorSrc = path.join(scratch.root, '.claude/hooks/scripts');
 fs.mkdirSync(validatorSrc, { recursive: true });
 fs.cpSync(path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts'), path.join(validatorSrc, 'validate-handoff.ts'));
@@ -322,7 +329,7 @@ test('create fails on an unknown batch worker naming the skill', () => {
 });
 
 test('create fails when the worker pin matches no pool group', () => {
-  // admin-satellite-help pins claude-opus-5-5/low: no group declares that pin.
+  // The private admin-satellite-help copy carries NO_GROUP_PIN: no group declares that pin.
   const dir = path.join(fixtureRoot, 'handoffs-no-group-pin');
   const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest.yaml')),
@@ -332,7 +339,7 @@ test('create fails when the worker pin matches no pool group', () => {
     rel(path.join(fixtureRoot, 'objective.txt')),
     logDir, PHASE, 'admin-satellite-help']);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
-  expect(r.stderr.includes('worker-pin-matches-no-group:claude-opus-5-5/low'), 'stderr names pin and error: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('worker-pin-matches-no-group:' + NO_GROUP_PIN.model + '/' + NO_GROUP_PIN.effort), 'stderr names pin and error: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
 });
 

@@ -82,6 +82,10 @@ import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/li
 // markdown, _shared constants, workspace packages, schemas, extensions,
 // workflow templates) into a private root. Skill content trees (scripts,
 // renderers, test data) are skipped so describe-scoped copies stay fast.
+// The no-group cases need a worker pin no slot group declares. The private copy
+// carries that fixture pin, so a live admin-satellite-help pin change cannot move it.
+const NO_GROUP_PIN = { model: 'claude-opus-5-5', effort: 'low' } as const;
+
 function copyClaudeMirror(sourceRoot: string, destRoot: string): void {
   fs.cpSync(
     path.join(sourceRoot, '.claude', 'skills'),
@@ -3369,6 +3373,10 @@ beforeAll(() => {
   tempRoot = project.root;
   repoFixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-schema-repo-fixture-'));
   copyClaudeMirror(sourceRoot, repoFixtureRoot);
+  const noGroupSkill = path.join(repoFixtureRoot, '.claude', 'skills', 'admin-satellite-help', 'SKILL.md');
+  fs.writeFileSync(noGroupSkill, fs.readFileSync(noGroupSkill, 'utf8')
+    .replace(/^model: .*$/m, 'model: ' + NO_GROUP_PIN.model)
+    .replace(/^effort: .*$/m, 'effort: ' + NO_GROUP_PIN.effort));
   // The spawned pretool-skill child anchors at tempRoot; expose the private
   // mirror there through a symlink so its registry and subroutine reads match
   // the in-process root. The link target is repoFixtureRoot, never the live tree.
@@ -3520,7 +3528,7 @@ test('work.parallel_max on a worker pin matching no group errors', () => {
   };
   handoff.work = { items: ['fixture'], parallel_max: 1 };
   const result = validateHandoffSchema(handoff, 'admin-satellite-help');
-  assertContains(result.errors, 'worker-pin-matches-no-group:claude-opus-5-5/low', 'no-group pin should be named');
+  assertContains(result.errors, 'worker-pin-matches-no-group:' + NO_GROUP_PIN.model + '/' + NO_GROUP_PIN.effort, 'no-group pin should be named');
 });
 
 test('work.parallel_max bound stays disabled when the pool file is unreadable', () => {
