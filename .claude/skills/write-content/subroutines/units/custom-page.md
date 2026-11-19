@@ -180,7 +180,7 @@ The hero section opens with the H1, then the hook, the value proposition and the
 
 **Display-line mapping:** the hook paragraph is the display line, the value-proposition paragraph the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. Never fill a missing line from props; report it missing.
 
-**Status pages.** This block applies when the section briefs ask the page to report an outcome: a form confirmation, a form error, a 404 or an unsubscribe. It holds over the hero template and the display-line mapping above for these pages.
+**Status pages.** This block applies when the section briefs ask the page to report an outcome: a form confirmation, a form error, a 404 or an unsubscribe. For these pages, the hero rules below take precedence over the hero template and display-line mapping above, the hero copy requirements in `libraries/writer-brief.md` § Structural outputs checked in Step 8, and the missing-line rule in `kit/contracts.md` § Render-Ready Field Contract.
 
 - Write 40-80 words for the page. No hook, no sales copy.
 - The hero is the H1 (`inputs.seo.h1` verbatim) and the outcome lines only, whatever the hero id. It has no hook, no value proposition and no CTA button line. These lines are absent by design, so do not report them missing.
