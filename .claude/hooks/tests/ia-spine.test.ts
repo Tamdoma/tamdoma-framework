@@ -4916,8 +4916,15 @@ describe('stage 6: wireframes', () => {
     writeCards(set);
     pool(set);
     writeSidecars(set, split);
-    expectOk(assemble(set), 'assemble');
     const w = wfPaths(set.wireframes);
+    // The split sidecar resolves service-intro in its own words, so a page reading its base stem's text shows.
+    const splitStem = `${factOf(set, split.route).stem}-${split.suffix}`;
+    const splitText = 'Say what changes for this pest in the warm months first.';
+    editYaml<WfSidecar>(w.sidecar(splitStem), (sidecar) => ({ ...sidecar, sections: sidecar.sections.map((section) => (section.id === 'service-intro' ? { ...section, resolution_brief: splitText } : section)) }));
+    const baseIntro = readYaml<WfSidecar>(w.sidecar(factOf(set, split.route).stem)).sections.find((section: WfSidecarSection) => section.id === 'service-intro')!;
+    expect(baseIntro.resolution_brief, 'the base stem keeps its own service-intro text').not.toBe(splitText);
+    expectOk(assemble(set), 'assemble');
+    expect(readYaml<WfPageBrief>(w.pageBrief(splitStem, split.route)).required_sections.find((section) => section.section_id === 'service-intro')?.resolution_brief, `${split.route} takes its own sidecar`).toBe(splitText);
     const stems: string[] = fs.readdirSync(path.join(set.wireframes, '_section-source-map')).map((file: string) => file.replace(/\.yaml$/, ''));
     const briefedRoutes = (stem: string): string[] => readYaml<WfSidecar>(w.sidecar(stem)).routes.filter((route: string) => fs.existsSync(w.pageBrief(stem, route))).sort();
     // A section is live on a page when a card topic of the page's read lands in it.
