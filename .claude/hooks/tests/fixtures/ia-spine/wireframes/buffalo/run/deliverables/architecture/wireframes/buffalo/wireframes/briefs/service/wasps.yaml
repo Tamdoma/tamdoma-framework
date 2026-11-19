@@ -1,5 +1,8 @@
 route: /wasps
 stem: service
+page_role: service
+services:
+  - wasps
 evidence:
   kind: read
   read:

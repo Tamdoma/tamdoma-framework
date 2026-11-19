@@ -1,5 +1,8 @@
 route: /ants
 stem: service
+page_role: service
+services:
+  - ants
 evidence:
   kind: read
   read:

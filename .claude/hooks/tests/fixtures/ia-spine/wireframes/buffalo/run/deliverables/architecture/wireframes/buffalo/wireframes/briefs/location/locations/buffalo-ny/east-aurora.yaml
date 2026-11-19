@@ -1,6 +1,9 @@
 route: /locations/buffalo-ny/east-aurora
 stem: location
 office: buffalo-ny
+page_role: geo_area
+services: []
+area: East Aurora
 evidence:
   kind: read
   read:
@@ -189,7 +192,11 @@ required_sections:
     source:
       kind: client_fact
       ref: locations/buffalo-ny/geo-areas.md
-    required_topics: []
+    required_topics:
+      - topic: Local facts about East Aurora, this page's own area
+        source:
+          kind: client_fact
+          ref: locations/buffalo-ny/geo-areas.md
     resolution_brief: The page covers this specific area. Name its towns, neighbourhoods, landmarks and local pest conditions from the office geo-area records.
     word_ceiling: null
   - section_id: faq

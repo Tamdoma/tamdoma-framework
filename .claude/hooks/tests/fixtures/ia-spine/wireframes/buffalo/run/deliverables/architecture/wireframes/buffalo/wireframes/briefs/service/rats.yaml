@@ -1,5 +1,8 @@
 route: /rats
 stem: service
+page_role: service
+services:
+  - rats
 evidence:
   kind: read
   read:

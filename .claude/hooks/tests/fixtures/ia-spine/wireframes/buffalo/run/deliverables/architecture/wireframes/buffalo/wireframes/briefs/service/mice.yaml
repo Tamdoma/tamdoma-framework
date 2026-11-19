@@ -1,5 +1,8 @@
 route: /mice
 stem: service
+page_role: service
+services:
+  - mice
 evidence:
   kind: read
   read:

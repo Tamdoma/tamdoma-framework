@@ -1,6 +1,9 @@
 route: /mosquitoes/buffalo-ny
 stem: service-location
 office: buffalo-ny
+page_role: city_service
+services:
+  - mosquitoes
 evidence:
   kind: read
   read:

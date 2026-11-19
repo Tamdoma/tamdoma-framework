@@ -1,6 +1,9 @@
 route: /cockroaches/buffalo-ny
 stem: service-location
 office: buffalo-ny
+page_role: city_service
+services:
+  - cockroaches
 evidence:
   kind: read
   read:

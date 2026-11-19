@@ -1,5 +1,7 @@
 route: /
 stem: home
+page_role: home
+services: []
 evidence:
   kind: read
   read:
