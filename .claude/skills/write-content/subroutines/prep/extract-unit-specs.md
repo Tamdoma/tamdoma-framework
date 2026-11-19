@@ -197,6 +197,8 @@ Before placing a USP into any renderable unit-spec field, restate it as an evide
 
 Also read `team/overview.md` under `business_data_path` and emit `inputs.team` as a top-level unit-spec block parallel to `inputs.business`. Extract only approved person names, aliases, credentials, affiliations, roles, and short source notes. If `team/overview.md` is absent for an in-scope content type, HALT with `MISSING_BUSINESS_DATA: team`.
 
+**Office phones (all scopes):** when `<business_data_path>/facts/gbp-profiles.yaml` exists, read its `offices[]` and write `inputs.offices` on every `custom-page` unit. Each office whose `phone` is non-blank gets one `{label, phone}` entry, with `phone` copied verbatim. `label` is the `# ` title line of `<business_data_path>/locations/<name>/info.md`, verbatim without the `# ` (for example `Buffalo Office`), where `<name>` is the office's gbp-profiles `name`. Omit `label` when that file or its title line is absent. Never write the `name` slug as a label. When no office has a phone, write `offices: []`. When gbp-profiles.yaml is absent, omit `inputs.offices`, never `null`.
+
 ### Step 2.5: Read Meta-Mapping (SEO Data)
 
 Read `meta_mapping_path` once and build a lookup table.
@@ -247,7 +249,7 @@ Before writing unit specs, derive canonical entity sets from the IA at `ia_path`
 
 Scan only structured `inputs.*` fields that would duplicate those canonical entity sets. HALT with `CANONICAL_SOURCE_VIOLATION` when a unit spec would include fields such as `citiesInCountyWithOfficeCleaning: []`, `cities_in_county: []`, `servicesInCategory: []`, or equivalent structured arrays/objects whose field name and shape duplicate IA-owned entities.
 
-Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `voc.research_path`, `voc.no_customer_words_approval`, `internal_links[]`, `area_facts[]` (including `area_facts[].place`), `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
+Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `voc.research_path`, `voc.no_customer_words_approval`, `internal_links[]`, `area_facts[]` (including `area_facts[].place`), `offices[]` (including `offices[].label` and `offices[].phone`), `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
 
 Failure message must include the offending field name, the IA entity-set source, and `.claude/docs/canonical-data-sources.md`.
 
@@ -713,6 +715,8 @@ reason: null
 
 - `inputs.page_title`: the IA Page Name emitted by map-unit-types.ts (Step 4), verbatim.
 - `inputs.has_child_pages`: boolean emitted by map-unit-types.ts (Step 4).
+- `inputs.offices`: `[{label, phone}]` from Step 2's office phones, omitted (not `null`) without `facts/gbp-profiles.yaml`.
+- `inputs.seo.keywords`: used when present, `[]` valid.
 
 Every `inputs.*` field must be populated from source data. If data is missing:
 - Log which field is missing

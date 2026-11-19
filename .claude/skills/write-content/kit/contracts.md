@@ -256,12 +256,13 @@ Prep failure: a whitespace-only legal source writes the spec with `status: faile
 
 #### For `unit_type: custom-page` (All scopes)
 
-Required inputs: `seo.title`, `seo.description`, `seo.keywords`, `seo.h1`, `business.name`, `page_title`, `has_child_pages`, `sections`, `internal_links`. The unit follows `inputs.sections` and the section briefs like every other unit.
+Required inputs: `seo.title`, `seo.description`, `seo.h1`, `business.name`, `page_title`, `has_child_pages`, `sections`, `internal_links`. `seo.keywords` is used when present, and `[]` or no key is valid. The unit follows `inputs.sections` and the section briefs like every other unit.
 
 ```yaml
 inputs:
   page_title: string         # Required: render-ready display label
   has_child_pages: boolean   # Required: true when the IA places other pages under this route
+  offices: [{label, phone}]  # Optional: label from the office's locations/<name>/info.md title, phone from facts/gbp-profiles.yaml, absent without that record
 ```
 
 The writer never enumerates child pages (`CANONICAL_SOURCE_VIOLATION` applies at spec level); `has_child_pages` controls overview framing copy only.
