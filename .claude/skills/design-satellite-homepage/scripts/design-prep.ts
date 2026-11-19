@@ -215,9 +215,8 @@ function writeJson(path: string, value: unknown): void {
 const readJsonIf = <T>(path: string): T | null =>
 	existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as T) : null;
 
-// D10's blocked report is a merge-write keyed on site: an allowance block
-// this run adds its row or folds new reasons into the site's existing row,
-// never replacing one (shared merge with verify-rendered-review).
+// The shared blocked report keeps each site's latest blocked revision and
+// merges reasons for that revision.
 const blockedVarietyPath = join(networkRel, 'homepage-design-blocked.json');
 async function writeBlockedRows(additions: BlockedVarietyRow[]): Promise<void> {
 	const existing: BlockedVarietyRow[] = readJsonIf<BlockedVarietyRow[]>(blockedVarietyPath) ?? [];
