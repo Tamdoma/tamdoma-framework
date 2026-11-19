@@ -52,7 +52,7 @@ Every geo page goes under Handoff Notes **Open** with its area, parent office an
 
 Plan a geo service page only when a business record asks for that service in that geo area. Without such a record, plan none. Each asked service and area becomes one page:
 
-- a route of its own under its geo page's route, in the tree under that geo page row,
+- a route following the [Local URL rule](../../kit/contracts.md#patterns-per-scope), with the row nested under its geo page in the IA tree,
 - TYPE and pageType `SERVICE-AREA-COMBO`, `page_role: geo_service`,
 - `office` and `area` of a planned geo page, `services: [<service>]`, `parent.route` the office landing route,
 - `reads`: the reads of the office's city service page for that service (`city/<office city>/<service>`).
