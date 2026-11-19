@@ -135,6 +135,7 @@ describe('carry-page-reviews', () => {
 
   const stops: { name: string; line: string; label: string }[] = [
     { name: 'an unrecognised label', line: '- Location page Alden: Corin V., 5 stars: "Fine." (source: operator)', label: 'Location page Alden' },
+    { name: 'a pool label without a service', line: row('Pool ', ANTS), label: 'Pool ' },
     { name: 'a route row whose body does not match', line: '- /services/ant-control/: Juno Q. said the ants are gone (source: operator)', label: '/services/ant-control/' },
     { name: 'a pool row whose body does not match', line: '- Pool ant control: Rhea T., five stars: "Quick." (source: operator)', label: 'Pool ant control' },
     { name: 'a route no spec has', line: row('/locations/nowhere-ny/', ANTS), label: '/locations/nowhere-ny/' }
