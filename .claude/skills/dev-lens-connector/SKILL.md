@@ -134,7 +134,9 @@ Mockup state lives in `<deliverable_dir>/_lens-review/`; built-site state lives 
 
 ## Handoff Requirements
 
-Return only:
+For a planned provision pause, use the pause reply in [connectors/provision](subroutines/connectors/provision.md#return).
+
+For a completed run, return only:
 
 ```text
 DONE
