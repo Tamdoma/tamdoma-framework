@@ -1,0 +1,9 @@
+blueprint: national-brand-website
+output_dir: ../deliverables/architecture/evidence/national
+units:
+  - unit_id: united-states--payroll-services-for-small-business
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/national/units/united-states--payroll-services-for-small-business.yaml
+    path: cards/united-states--payroll-services-for-small-business.yaml
+    output_path: cards/united-states--payroll-services-for-small-business.yaml
+    status: pending

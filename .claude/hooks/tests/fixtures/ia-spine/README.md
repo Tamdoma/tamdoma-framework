@@ -166,6 +166,8 @@ The driver seeds a consumer from committed HEAD, runs the three phases with dumm
 
 Restart boundary: a case. Re-record a case when its model-facing inputs change: the `arch-create-wireframe` or `arch-template-build-batch` prose, the stage 4 IA or stage 5 evidence of that case, the Buffalo inputs, or a script whose output a session reads (`plan-units.ts`, `check-prep.ts`, `pool-cards.ts`, `count-topics.ts`, `borrow-candidates.ts`). A change to `assemble-wireframes.ts` or the gate alone needs no re-record: the replay reruns them on the recorded cards and sidecars.
 
+`plan-units-before/<label>/` holds the `plan-units.ts` stdout, `manifest.yaml` and `_batch-assignments.yaml` written at framework 682e96b9e on the four replay scopes (`buffalo` and `buffalo-first` on `wireframes/buffalo/inputs/scope.yaml` and `scope-first.yaml`, `national` and `ecommerce` on `evidence/<case>/scope.yaml`), with the run root written as `<root>`. Their `route-facts.yaml` and `units/` at that revision are the recorded ones byte for byte. The test holds later `plan-units.ts` output byte-equal to both. These files are never re-recorded.
+
 ## Stage 7: SEO planning
 
 Inputs, the same ones `replayOf(case).set` replays stage 6 with:

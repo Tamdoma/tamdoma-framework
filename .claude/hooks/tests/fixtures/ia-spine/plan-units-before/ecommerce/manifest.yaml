@@ -1,0 +1,9 @@
+blueprint: ecommerce-website
+output_dir: ../deliverables/architecture/evidence/ecommerce
+units:
+  - unit_id: united-states--sencha-green-tea
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/ecommerce/units/united-states--sencha-green-tea.yaml
+    path: cards/united-states--sencha-green-tea.yaml
+    output_path: cards/united-states--sencha-green-tea.yaml
+    status: pending

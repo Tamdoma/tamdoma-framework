@@ -2408,6 +2408,7 @@ type PlanEntry = {
   office?: string;
   area?: string;
   parent?: { route: string; lock?: string };
+  borrows?: string;
 };
 type PagePlan = { routes: PlanEntry[] };
 type Suggestion = { office: string; service: string; read: string; term: string; titles: string[]; volume: number | null };
@@ -2435,9 +2436,10 @@ const selectionOf = (result: Run, label: string): Selection => {
   expect(result.status, `${label}: ${result.stderr}`).toBe(0);
   return load(result.stdout) as Selection;
 };
-// The stamp writes each plan entry's identity keys from the dir's ia.md tree, as the skill runs it before the check.
-const stampPlanIn = (dir: string): void => {
-  const stamped = ia('stamp-page-plan.ts', ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml')]);
+// The stamp writes each plan entry's identity keys from the dir's ia.md tree and the borrows from the phrases, as the
+// skill runs it before the check.
+const stampPlanIn = (dir: string, phrases: string): void => {
+  const stamped = ia('stamp-page-plan.ts', ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml'), '--phrases', phrases]);
   expect(stamped.status, `stamp ${dir}: ${stamped.stderr}`).toBe(0);
 };
 const checkPlan = (dir: string, inputs: IaInputs): Run =>
@@ -2556,6 +2558,12 @@ const mergeAt = (office: 'alpha-ny' | 'beta-ny', a: string, b: string): HandRead
   { office, service: b, competitors: SHARED3 }
 ];
 
+// A hand facts/local.md: each place under its office location with the given number of fact entries.
+const writeLocalFacts = (inputs: IaInputs, places: { place: string; location: string; entries: number }[]): void => {
+  const text = `---\nbuilt: '2026-11-17'\nroute: local\nscope:\n  places:\n${places.map((row) => `    - place: ${row.place}\n      location: ${row.location}\n      source_path: /.spec/shared/business/locations/${row.location}/geo-areas.md\n      folder_text: ${row.place}, NY\n`).join('')}sources_tried: []\nconflicts: []\nentries:\n${places.flatMap((row) => Array.from({ length: row.entries }, (_, index: number) => `  - id: ${slug(row.place)}-${index + 1}\n    place: ${row.place}\n    type: history\n    statement: ${row.place} fact ${index + 1}.\n    excerpt: ${row.place} fact ${index + 1}\n    context: hand\n    url: https://example.org/${slug(row.place)}\n    retrieved: '2026-11-17'\n    subject: hand\n    qualifications:\n      place: ${row.place}\n      time: now\n`)).join('')}---\n`;
+  fs.writeFileSync(path.join(inputs.business, 'facts', 'local.md'), text);
+};
+
 // Hand-written national tree, navigation and page plan on the recorded national phrases and reads, every saved
 // result marked `other`: Home, one row per offering, the case rows, then Contact.
 type HandNationalCase = { rows: string[]; routes: PlanEntry[]; footer: string[] };
@@ -2585,7 +2593,7 @@ function handNational(): { inputs: IaInputs; write: (label: string, extra: HandN
       { route: '/contact', page_role: 'utility' }
     ];
     fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
-    stampPlanIn(dir);
+    stampPlanIn(dir, phrasesOf('national'));
     return dir;
   };
   return { inputs: { ...recordedInputs('national'), marks }, write };
@@ -2619,7 +2627,7 @@ function withRow(name: IaCase, label: string, row: string, entry: PlanEntry): st
   fs.writeFileSync(path.join(dir, 'ia.md'), `${text.slice(0, close)}\n${row}${text.slice(close)}`);
   const plan = readYaml<PagePlan>(path.join(iaRun(name), 'page-plan.yaml'));
   fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: [...plan.routes, entry] }));
-  stampPlanIn(dir);
+  stampPlanIn(dir, recordedInputs(name).phrases);
   return dir;
 }
 const problemLines = (result: Run): string[] => result.stderr.split('\n').filter((line: string) => line !== '');
@@ -2700,7 +2708,7 @@ describe('stage 4: IA tree and plan', () => {
       fs.writeFileSync(path.join(dir, 'ia.md'), `---\nskill: arch-create-ia\nbusiness-type: PLB\nstatus: draft\nproject: ${label}\n---\n\n# ${label}\n\n## Page Hierarchy\n\n\`\`\`\n${tree.join('\n')}\n\`\`\`\n\n## Handoff Notes\n\n### Decisions\n\n${bullets.map((line) => `- ${line}`).join('\n')}\n\n### Open\n\n- none\n`);
       fs.writeFileSync(path.join(dir, 'navigation.md'), `# ${label} navigation\n\n## Footer Navigation\n\n| Company |\n|---------|\n`);
       fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
-      stampPlanIn(dir);
+      stampPlanIn(dir, inputs.phrases);
       return dir;
     };
     const recorded = write('recorded', ['ants + bees\n  Decision: keep\n  Reason: the model band with 2 shared real-competitor pages is too weak to merge']);
@@ -2776,19 +2784,15 @@ describe('stage 4: IA tree and plan', () => {
   test('[ia-c5] geo pages join area and office on facts/local.md, refuse an area with a fact only under another office or with no entry, and stop on an area under two offices (criterion 5)', () => {
     const services: HandService[] = [{ service: 'ants' }];
     const reads: HandReadSpec[] = [{ office: 'alpha-ny', service: 'ants', competitors: SHARED3 }, { office: 'beta-ny', service: 'ants', competitors: SHARED3 }];
-    const facts = (inputs: IaInputs, places: { place: string; location: string; entries: number }[]): void => {
-      const text = `---\nbuilt: '2026-11-17'\nroute: local\nscope:\n  places:\n${places.map((row) => `    - place: ${row.place}\n      location: ${row.location}\n      source_path: /.spec/shared/business/locations/${row.location}/geo-areas.md\n      folder_text: ${row.place}, NY\n`).join('')}sources_tried: []\nconflicts: []\nentries:\n${places.flatMap((row) => Array.from({ length: row.entries }, (_, index: number) => `  - id: ${slug(row.place)}-${index + 1}\n    place: ${row.place}\n    type: history\n    statement: ${row.place} fact ${index + 1}.\n    excerpt: ${row.place} fact ${index + 1}\n    context: hand\n    url: https://example.org/${slug(row.place)}\n    retrieved: '2026-11-17'\n    subject: hand\n    qualifications:\n      place: ${row.place}\n      time: now\n`)).join('')}---\n`;
-      fs.writeFileSync(path.join(inputs.business, 'facts', 'local.md'), text);
-    };
     const geo: PlanGeo[] = [{ office: 'alpha-ny', area: 'Kenmore' }, { office: 'beta-ny', area: 'Amherst' }, { office: 'beta-ny', area: 'Grand Island' }];
     const inputs = handInputs(services, reads, geo);
-    facts(inputs, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }, { place: 'Amherst', location: 'alpha-ny', entries: 3 }, { place: 'Grand Island', location: 'beta-ny', entries: 0 }]);
+    writeLocalFacts(inputs, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }, { place: 'Amherst', location: 'alpha-ny', entries: 3 }, { place: 'Grand Island', location: 'beta-ny', entries: 0 }]);
     const selection = selectionOf(planPages(inputs), 'geo');
     expect(selection.geo_pages).toEqual([{ office: 'alpha-ny', area: 'Kenmore', read: `${slug(HAND_OFFICES['alpha-ny'].place)}--${slug(MAIN_TERM)}`, facts: 2 }]);
     expect(selection.geo_refused).toEqual([{ office: 'beta-ny', area: 'Amherst', reason: 'no_place' }, { office: 'beta-ny', area: 'Grand Island', reason: 'no_facts' }]);
 
     const shared = handInputs(services, reads, [{ office: 'alpha-ny', area: 'Kenmore' }, { office: 'beta-ny', area: 'kenmore' }]);
-    facts(shared, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }]);
+    writeLocalFacts(shared, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }]);
     const stopped = planPages(shared);
     expect(stopped.status).toBe(1);
     expect(stopped.stderr).toContain('GEO_AREA_SHARED');
@@ -2856,7 +2860,7 @@ describe('stage 4: IA tree and plan', () => {
       });
       fs.writeFileSync(path.join(dir, 'ia.md'), `${sourceText.slice(0, sourceText.indexOf('\n---', 4) + 4)}\n\n## Page Hierarchy\n\n\`\`\`\n${rows.join('\n')}\n\`\`\`\n`);
       fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: entries }));
-      stampPlanIn(dir);
+      stampPlanIn(dir, inputs.phrases);
       fs.writeFileSync(path.join(dir, 'navigation.md'), '# Navigation\n');
     };
     write(routes);
@@ -2893,7 +2897,7 @@ describe('stage 4: IA tree and plan', () => {
     const write = (text: string, routes: PlanEntry[]): Run => {
       fs.writeFileSync(path.join(dir, 'ia.md'), text);
       fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
-      stampPlanIn(dir);
+      stampPlanIn(dir, inputs.phrases);
       fs.copyFileSync(path.join(iaRun('buffalo'), 'navigation.md'), path.join(dir, 'navigation.md'));
       return checkPlan(dir, inputs);
     };
@@ -3386,6 +3390,105 @@ describe('stage 4: IA tree and plan', () => {
       { page: 'city/buffalo', keyword: 'pest control buffalo' },
       { page: 'city/buffalo/ants', keyword: 'ant exterminator buffalo' }
     ]);
+  });
+});
+
+// ---------- geo-service-pages: a geo_service entry borrows its office city-service route ----------
+
+describe('[gsp-c1] check-page-plan borrows a geo_service entry from its office city-service route (geo-service-pages criterion 1)', () => {
+  const LANDING = '/locations/buffalo-ny';
+  const GEO_SERVICE = '/locations/buffalo-ny/alden/bed-bugs';
+  const LENDER = '/bed-bugs/buffalo-ny';
+  const recordedPlan = (): PlanEntry[] => readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes;
+  const readsOf = (route: string): string[] => recordedPlan().find((entry: PlanEntry) => entry.route === route)!.reads!;
+  const row = (route: string): string => `│   │   └── 🔧 Bed Bug Exterminator in Alden | ${route} | SERVICE-AREA-COMBO | SERVICE-AREA-COMBO | "bed bug exterminator alden"`;
+  const geoService = (over: Partial<PlanEntry> = {}): PlanEntry => ({
+    route: GEO_SERVICE, page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: ['bed-bugs'], parent: { route: LANDING }, reads: readsOf(LENDER), ...over
+  });
+  const planIn = (dir: string): PlanEntry[] => readYaml<PagePlan>(path.join(dir, 'page-plan.yaml')).routes;
+  // The problem codes check-page-plan prints for one route.
+  const codesAt = (result: Run, route: string): string[] =>
+    [...new Set(problemLines(result).filter((line: string) => line.split(' ')[1]?.replace(/:$/, '') === route).map((line: string) => line.split(' ')[0]!))].sort();
+  const checked = (dir: string): Run => checkPlan(dir, recordedInputs('buffalo'));
+
+  test('passes a geo_service entry whose stamped borrows is its office city-service route, with that route\'s reads and service', () => {
+    const dir = withRow('buffalo', 'gsp-pass', row(GEO_SERVICE), geoService());
+    expect(planIn(dir).find((entry: PlanEntry) => entry.route === GEO_SERVICE)!.borrows, 'the stamp writes the lender route').toBe(LENDER);
+    const result = checked(dir);
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  test('passes a geo_service entry on a merged lender: its one service is one of the lender\'s two services', () => {
+    const inputs = handInputs([{ service: 'ants' }, { service: 'bees' }], [...mergeAt('alpha-ny', 'ants', 'bees'), ...mergeAt('beta-ny', 'ants', 'bees')], [{ office: 'alpha-ny', area: 'Kenmore' }]);
+    writeLocalFacts(inputs, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }]);
+    fs.writeFileSync(path.join(inputs.business, 'facts', 'gbp-profiles.yaml'), dump({ offices: (Object.keys(HAND_OFFICES) as ('alpha-ny' | 'beta-ny')[]).map((office) => ({ name: office, place_id: `place-${office}`, phone: null, primary_category: 'Pest control service', secondary_categories: [], office_type: 'plb', read_place: HAND_OFFICES[office].place })) }));
+    expect(pairOf(selectionOf(planPages(inputs), 'merged lender selection'), 'ants', 'bees').decision, 'the hand pair merges').toBe('merge');
+    const report = readYaml<ReadsReport>(path.join(inputs.competition, 'report.yaml'));
+    const readId = (page: string): string => report.reads.find((entry) => entry.pages.includes(page))!.id;
+    const cityReads = (city: string): string[] => [readId(`city/${city}/ants`), readId(`city/${city}/bees`)];
+    const routes: PlanEntry[] = [
+      { route: '/', page_role: 'home', pages: ['home'], services: [], reads: [readId('home')] },
+      ...['alpha', 'beta'].flatMap((city: string): PlanEntry[] => [
+        { route: `/locations/${city}`, page_role: 'gbp_landing_page', pages: [`city/${city}`], reads: [readId(`city/${city}`)], offices: [{ office: `${city}-ny`, office_type: 'plb' }], locks: [] },
+        { route: `/ants-bees/${city}-ny`, page_role: 'city_service', pages: [`city/${city}/ants`, `city/${city}/bees`], services: ['ants', 'bees'], reads: cityReads(city) }
+      ]),
+      { route: '/locations/alpha/kenmore', page_role: 'geo_area', office: 'alpha-ny', area: 'Kenmore', parent: { route: '/locations/alpha' }, reads: [readId('city/alpha')] },
+      { route: '/locations/alpha/kenmore/bees', page_role: 'geo_service', office: 'alpha-ny', area: 'Kenmore', services: ['bees'], parent: { route: '/locations/alpha' }, reads: cityReads('alpha') },
+      { route: '/ants-bees', page_role: 'service', pages: ['service/ants', 'service/bees'], services: ['ants', 'bees'], reads: [] }
+    ];
+    const tree = [
+      `🏠 Home | / | HOME | CUSTOM | "${MAIN_TERM}"`,
+      `├── 📍 alpha | /locations/alpha | LOCATION | LOCATION | "${MAIN_TERM} alpha"`,
+      '│   ├── 🔧 Ant and Bee Exterminator in alpha | /ants-bees/alpha-ny | SERVICE-LOCATION | SERVICE-LOCATION | "ant exterminator alpha"',
+      `│   └── 📍 Kenmore | /locations/alpha/kenmore | SERVICE-AREA | SERVICE-AREA | "${MAIN_TERM} kenmore"`,
+      '│       └── 🔧 Bee Exterminator in Kenmore | /locations/alpha/kenmore/bees | SERVICE-AREA-COMBO | SERVICE-AREA-COMBO | "bee exterminator kenmore"',
+      `├── 📍 beta | /locations/beta | LOCATION | LOCATION | "${MAIN_TERM} beta"`,
+      '│   └── 🔧 Ant and Bee Exterminator in beta | /ants-bees/beta-ny | SERVICE-LOCATION | SERVICE-LOCATION | "ant exterminator beta"',
+      '└── 🔧 Ant and Bee Exterminator | /ants-bees | SERVICE | SERVICE | "ant exterminator"'
+    ];
+    const dir = tempDir('gsp-merged-lender');
+    fs.writeFileSync(path.join(dir, 'ia.md'), `---\nskill: arch-create-ia\nbusiness-type: PLB\nstatus: draft\nproject: gsp-merged\n---\n\n# gsp-merged\n\n## Page Hierarchy\n\n\`\`\`\n${tree.join('\n')}\n\`\`\`\n\n## Handoff Notes\n\n### Decisions\n\n- ants + bees merge: three shared real-competitor pages in Alpha and Beta\n- Bee Exterminator in Kenmore (/locations/alpha/kenmore/bees): asked for by business/locations/alpha-ny/geo-services.md\n\n### Open\n\n- none\n`);
+    fs.writeFileSync(path.join(dir, 'navigation.md'), '# gsp-merged navigation\n\n## Footer Navigation\n\n| Company |\n|---------|\n');
+    fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+    stampPlanIn(dir, inputs.phrases);
+    expect(planIn(dir).find((entry: PlanEntry) => entry.route === '/locations/alpha/kenmore/bees')!.borrows, 'the merged route lends').toBe('/ants-bees/alpha-ny');
+    const result = checkPlan(dir, inputs);
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  test('fails a borrowed read from another office', () => {
+    const result = checked(withRow('buffalo', 'gsp-other-office', row(GEO_SERVICE), geoService({ reads: readsOf('/bed-bugs/sanborn-ny') })));
+    expect(result.status, result.stderr).toBe(1);
+    expect(codesAt(result, GEO_SERVICE), result.stderr).toEqual(['READS_MISMATCH']);
+  });
+
+  test('fails a geo_service entry whose office and area match no planned geo_area entry', () => {
+    const route = '/locations/buffalo-ny/nowhere/bed-bugs';
+    const result = checked(withRow('buffalo', 'gsp-no-area', row(route), geoService({ route, area: 'Nowhere' })));
+    expect(result.status, result.stderr).toBe(1);
+    expect(codesAt(result, route), result.stderr).toEqual(['GEO_SERVICE_AREA']);
+  });
+
+  test('fails a borrows that differs from the recomputed route, naming the stamp', () => {
+    const dir = withRow('buffalo', 'gsp-borrows', row(GEO_SERVICE), geoService());
+    fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: planIn(dir).map((entry: PlanEntry): PlanEntry => (entry.route === GEO_SERVICE ? { ...entry, borrows: '/bed-bugs/sanborn-ny' } : entry)) }));
+    const result = checked(dir);
+    expect(result.status, result.stderr).toBe(1);
+    expect(codesAt(result, GEO_SERVICE), result.stderr).toEqual(['BORROWS_MISMATCH']);
+    expect(result.stderr).toContain('stamp-page-plan.ts');
+  });
+
+  test('fails a route that collides with an existing route: a geo_area route, and another geo_service route', () => {
+    const onGeoArea = '/locations/buffalo-ny/alden';
+    const geoAreaHit = checked(withRow('buffalo', 'gsp-collide-area', row(onGeoArea), geoService({ route: onGeoArea })));
+    expect(geoAreaHit.status, geoAreaHit.stderr).toBe(1);
+    expect(codesAt(geoAreaHit, onGeoArea), geoAreaHit.stderr).toContain('ROUTE_TWICE');
+    const dir = withRow('buffalo', 'gsp-collide-service', row(GEO_SERVICE), geoService());
+    fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: [...planIn(dir), geoService({ services: ['ants'], reads: readsOf('/ants/buffalo-ny') })] }));
+    stampPlanIn(dir, recordedInputs('buffalo').phrases);
+    const serviceHit = checked(dir);
+    expect(serviceHit.status, serviceHit.stderr).toBe(1);
+    expect(codesAt(serviceHit, GEO_SERVICE), serviceHit.stderr).toEqual(['ROUTE_TWICE']);
   });
 });
 
@@ -5346,6 +5449,83 @@ describe('stage 6: wireframes', () => {
     expect(table.stages.find((stage) => stage.n === 6)).toMatchObject({ n: 6, name: 'wireframes', mode: 'real' });
     for (const name of WF_CASES) expect(fs.existsSync(path.join(wfRec(name), 'meta.json')), name).toBe(true);
   });
+});
+
+// ---------- geo-service-pages: plan-units borrows through borrows ----------
+
+// plan-units output on the four recorded replay scopes before geo-service-pages: route-facts.yaml and units/ are the
+// recordings (byte-equal at framework 682e96b9e); stdout, manifest.yaml and _batch-assignments.yaml are in
+// plan-units-before/<label>/ with the run root written as <root>.
+const PLAN_UNITS_BEFORE = path.join(FIXTURES, 'plan-units-before');
+const PLAN_UNITS_SCOPES: readonly { label: string; name: WfCase; scope: () => string; evidence: () => string }[] = [
+  { label: 'buffalo', name: 'buffalo', scope: () => path.join(wfRec('buffalo'), 'inputs', 'scope.yaml'), evidence: () => recRun('buffalo', 'evidence') },
+  { label: 'buffalo-first', name: 'buffalo', scope: () => path.join(wfRec('buffalo'), 'inputs', 'scope-first.yaml'), evidence: () => recDeliverable(path.join(wfRec('buffalo'), 'first'), 'evidence', 'buffalo') },
+  { label: 'national', name: 'national', scope: () => scopeFile('national'), evidence: () => recRun('national', 'evidence') },
+  { label: 'ecommerce', name: 'ecommerce', scope: () => scopeFile('ecommerce'), evidence: () => recRun('ecommerce', 'evidence') }
+];
+
+describe('[gsp-c2] plan-units and resolveStem borrow through borrows (geo-service-pages criterion 2)', () => {
+  const GEO_AREA = '/locations/buffalo-ny/alden';
+  type ScopeEntry = PlanEntry & { name: string; type: string; page_type: string; keyword: string; tree_parent?: string };
+  const geoService = (service: string, lender: string, reads: string[]): ScopeEntry => ({
+    route: `${GEO_AREA}/${service}`, name: `${service} in Alden`, type: 'SERVICE-AREA-COMBO', page_type: 'SERVICE-AREA-COMBO', keyword: `${service} alden`, tree_parent: GEO_AREA,
+    borrows: lender, page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: [service], parent: { route: '/locations/buffalo-ny' }, ...(reads.length === 0 ? {} : { reads })
+  });
+  const withScope = (set: WfSet, routes: PlanEntry[]): WfSet => {
+    const scope = path.join(set.root, 'scope.yaml');
+    writeYaml(scope, { routes });
+    return { ...set, scope };
+  };
+  const unitRoutes = (set: WfSet): string[] =>
+    fs.readdirSync(path.join(set.evidence, 'units')).flatMap((file: string) => readYaml<WfUnit>(path.join(set.evidence, 'units', file)).routes);
+
+  test('a geo_service page takes its lender\'s read as borrowed evidence and the lender\'s stem, is in no unit, and a read-less lender makes it facts-only', () => {
+    const base = replaySet('buffalo');
+    const scope = readYaml<PagePlan>(base.scope).routes;
+    const lenderReads = scope.find((entry: PlanEntry) => entry.route === '/bed-bugs/buffalo-ny')!.reads!;
+    const set = withScope(base, [...scope, geoService('bed-bugs', '/bed-bugs/buffalo-ny', lenderReads), geoService('flies', '/flies/buffalo-ny', [])]);
+    const result = planUnits(set);
+    expectOk(result, 'plan-units with geo_service pages');
+    const lender = factOf(set, '/bed-bugs/buffalo-ny');
+    expect(lender.evidence.kind, 'the lender has its own read').toBe('read');
+    const page = factOf(set, `${GEO_AREA}/bed-bugs`);
+    expect(page).toMatchObject({ page_role: 'geo_service', template_type: 'SERVICE-AREA-COMBO', services: ['bed-bugs'], office: 'buffalo-ny', area: 'Alden' });
+    expect(page.evidence).toEqual({ kind: 'read', read: (lender.evidence as { read: WfReadRef }).read, borrowed_from: '/bed-bugs/buffalo-ny' });
+    expect(page.stem, 'the lender stem').toBe(lender.stem);
+    expect(unitRoutes(set), 'no unit holds a geo_service page').not.toContain(`${GEO_AREA}/bed-bugs`);
+    expect(unitRoutes(set)).toContain('/bed-bugs/buffalo-ny');
+    expect(result.stdout, 'no read note for a borrowed read').not.toContain(`READ_NOTE ${GEO_AREA}/bed-bugs `);
+    const unread = factOf(set, `${GEO_AREA}/flies`);
+    const unreadLender = factOf(set, '/flies/buffalo-ny');
+    expect(unreadLender.evidence.kind, 'the flies lender has no read').toBe('facts_only');
+    expect(unread.evidence, 'a read-less lender makes the page facts-only').toEqual(unreadLender.evidence);
+    expect(unread.stem).toBe(unreadLender.stem);
+  });
+
+  test('a geo_area entry with no borrows is refused, naming the stamp', () => {
+    const base = replaySet('buffalo');
+    const scope = readYaml<PagePlan>(base.scope).routes;
+    expect(scope.find((entry: PlanEntry) => entry.route === GEO_AREA)?.page_role).toBe('geo_area');
+    const result = planUnits(withScope(base, scope.map(({ borrows, ...entry }: PlanEntry): PlanEntry => (entry.route === GEO_AREA ? entry : { ...entry, ...(borrows === undefined ? {} : { borrows }) }))));
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(1);
+    expect(result.stderr).toContain('PAGE_PLAN_UNSTAMPED');
+    expect(result.stderr).toContain('stamp-page-plan.ts');
+  });
+
+  for (const { label, name, scope, evidence } of PLAN_UNITS_SCOPES) {
+    test(`${label}: plan-units output is byte-equal to its output before geo-service-pages`, () => {
+      const set = { ...replaySet(name), scope: scope() };
+      const result = planUnits(set);
+      expectOk(result, `${label} plan-units`);
+      const before = (file: string): string => fs.readFileSync(path.join(PLAN_UNITS_BEFORE, label, file), 'utf8');
+      const rooted = (text: string): string => text.replaceAll(set.root, '<root>');
+      expect(fs.readFileSync(path.join(set.evidence, 'route-facts.yaml'), 'utf8'), 'route-facts.yaml').toBe(fs.readFileSync(path.join(evidence(), 'route-facts.yaml'), 'utf8'));
+      expect(snapshot(path.join(set.evidence, 'units')), 'units/').toEqual(snapshot(path.join(evidence(), 'units')));
+      expect(rooted(result.stdout), 'stdout').toBe(before('stdout.txt'));
+      expect(rooted(fs.readFileSync(path.join(set.specs, 'manifest.yaml'), 'utf8')), 'manifest.yaml').toBe(before('manifest.yaml'));
+      expect(rooted(fs.readFileSync(path.join(set.specs, '_batch-assignments.yaml'), 'utf8')), '_batch-assignments.yaml').toBe(before('_batch-assignments.yaml'));
+    });
+  }
 });
 
 // ---------- stage 7: SEO planning ----------

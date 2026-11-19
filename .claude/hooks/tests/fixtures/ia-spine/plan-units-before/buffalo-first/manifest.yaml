@@ -1,0 +1,63 @@
+blueprint: local-business-website
+output_dir: ../deliverables/architecture/evidence/buffalo
+units:
+  - unit_id: buffalo-new-york-united-states--ant-exterminator
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/buffalo/units/buffalo-new-york-united-states--ant-exterminator.yaml
+    path: cards/buffalo-new-york-united-states--ant-exterminator.yaml
+    output_path: cards/buffalo-new-york-united-states--ant-exterminator.yaml
+    status: pending
+  - unit_id: buffalo-new-york-united-states--bed-bug-exterminator
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/buffalo/units/buffalo-new-york-united-states--bed-bug-exterminator.yaml
+    path: cards/buffalo-new-york-united-states--bed-bug-exterminator.yaml
+    output_path: cards/buffalo-new-york-united-states--bed-bug-exterminator.yaml
+    status: pending
+  - unit_id: buffalo-new-york-united-states--bee-removal-near-me
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/buffalo/units/buffalo-new-york-united-states--bee-removal-near-me.yaml
+    path: cards/buffalo-new-york-united-states--bee-removal-near-me.yaml
+    output_path: cards/buffalo-new-york-united-states--bee-removal-near-me.yaml
+    status: pending
+  - unit_id: buffalo-new-york-united-states--flea-exterminator
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/buffalo/units/buffalo-new-york-united-states--flea-exterminator.yaml
+    path: cards/buffalo-new-york-united-states--flea-exterminator.yaml
+    output_path: cards/buffalo-new-york-united-states--flea-exterminator.yaml
+    status: pending
+  - unit_id: buffalo-new-york-united-states--mosquito-control-near-me
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/buffalo/units/buffalo-new-york-united-states--mosquito-control-near-me.yaml
+    path: cards/buffalo-new-york-united-states--mosquito-control-near-me.yaml
+    output_path: cards/buffalo-new-york-united-states--mosquito-control-near-me.yaml
+    status: pending
+  - unit_id: buffalo-new-york-united-states--mouse-exterminator-near-me
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/buffalo/units/buffalo-new-york-united-states--mouse-exterminator-near-me.yaml
+    path: cards/buffalo-new-york-united-states--mouse-exterminator-near-me.yaml
+    output_path: cards/buffalo-new-york-united-states--mouse-exterminator-near-me.yaml
+    status: pending
+  - unit_id: buffalo-new-york-united-states--pest-control
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/buffalo/units/buffalo-new-york-united-states--pest-control.yaml
+    path: cards/buffalo-new-york-united-states--pest-control.yaml
+    output_path: cards/buffalo-new-york-united-states--pest-control.yaml
+    status: pending
+  - unit_id: buffalo-new-york-united-states--rat-exterminator
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/buffalo/units/buffalo-new-york-united-states--rat-exterminator.yaml
+    path: cards/buffalo-new-york-united-states--rat-exterminator.yaml
+    output_path: cards/buffalo-new-york-united-states--rat-exterminator.yaml
+    status: pending
+  - unit_id: buffalo-new-york-united-states--rodent-exterminator
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/buffalo/units/buffalo-new-york-united-states--rodent-exterminator.yaml
+    path: cards/buffalo-new-york-united-states--rodent-exterminator.yaml
+    output_path: cards/buffalo-new-york-united-states--rodent-exterminator.yaml
+    status: pending
+  - unit_id: buffalo-new-york-united-states--wasp-exterminator
+    unit_type: read-card
+    spec_path: <root>/deliverables/architecture/evidence/buffalo/units/buffalo-new-york-united-states--wasp-exterminator.yaml
+    path: cards/buffalo-new-york-united-states--wasp-exterminator.yaml
+    output_path: cards/buffalo-new-york-united-states--wasp-exterminator.yaml
+    status: pending
