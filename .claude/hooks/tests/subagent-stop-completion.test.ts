@@ -851,6 +851,18 @@ test('positional-failed-status: a failed status in the positional handback still
   expect(notice).not.toMatch(/Skill \S+ passed/);
 }, { timeout: 120000 });
 
+test('positional-failed-log: a positional handback naming a FAILED log blocks LOG_RESULT_FAILED', () => {
+  clearStateArtifacts();
+  const run = runPositionalDispatch('failedlog', 'acme');
+  const logPath: string = '.spec/testing/logs/' + POSITIONAL + '/failed-log.md';
+  writeFile(
+    path.join(TEMP_ROOT, logPath),
+    '---\nskill: ' + POSITIONAL + '\nresult: FAILED\ncoverage: complete\nunits: []\ninventory: []\n---\n\n# Execution Log\n'
+  );
+  const notice: string = stopPositional(run, 'DONE\nLog: ' + logPath);
+  expect(notice).toContain('blocked: LOG_RESULT_FAILED');
+}, { timeout: 120000 });
+
 test('positional-effort: a positional fork whose effort evidence mismatches blocks EFFORT_UNVERIFIED', () => {
   clearStateArtifacts();
   const run = runPositionalDispatch('effort', 'acme');
