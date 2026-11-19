@@ -52,6 +52,7 @@ type PageView = { route: string; office?: string; read: string | null; card: Map
 const SECTIONS_HEADING = ['##', 'Sections'].join(' ');
 const DISCLOSURE_REF = 'facts/trust.yaml#disclosures';
 const OFFICE_SEGMENT = /^locations\/[^/]+\//;
+const LOCAL_AREA = 'local-area';
 
 const stemList = (templateType: string, ids: readonly string[]): string =>
   ['---', `template-type: ${templateType}`, 'status: final', '---', '', `# ${templateType} Wireframe`, '', SECTIONS_HEADING, '', ...ids.map((id: string, index: number) => `${index + 1}. ${id}`), ''].join(
@@ -269,8 +270,16 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
         route: page.route,
         stem,
         ...(page.office === undefined ? {} : { office: page.office }),
+        page_role: page.page_role,
+        services: page.services,
+        ...(page.area === undefined ? {} : { area: page.area }),
         evidence,
-        required_sections: [...kept.map((section: SidecarSection) => pageSection(section, view)), ...added.map(operatorSection)],
+        required_sections: [...kept.map((section: SidecarSection) => pageSection(section, view)), ...added.map(operatorSection)].map(
+          (entry: SectionEntry): SectionEntry =>
+            page.area === undefined || entry.section_id !== LOCAL_AREA
+              ? entry
+              : { ...entry, required_topics: [...entry.required_topics, { topic: `Local facts about ${page.area}, this page's own area`, source: entry.source }] }
+        ),
         prohibited_topics: prohibitedTopics,
         prohibited_sections: ov.prohibited_sections,
         locks
