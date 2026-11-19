@@ -63,11 +63,11 @@ const TYPE_RULES: readonly TypeRule[] = [
   { types: ['BUYING-GUIDE'], unitType: 'buying-guide', scope: 'Ecommerce' },
   { types: ['COMPARISON'], unitType: 'comparison-page', scope: 'Ecommerce' },
   { types: ['FUNCTIONAL'], unitType: 'commerce-functional', scope: 'Ecommerce' },
-  { types: ['CUSTOM'], unitType: 'custom-page', scope: 'All' },
+  { types: ['CUSTOM', 'SECONDARY'], unitType: 'custom-page', scope: 'All' },
 ];
 
 // The IA pageType values (arch-create-ia/kit/contracts.md pageType Values).
-export const PAGE_TYPES: readonly string[] = [...new Set(TYPE_RULES.flatMap((rule: TypeRule) => rule.types)), 'SECONDARY'];
+export const PAGE_TYPES: readonly string[] = [...new Set(TYPE_RULES.flatMap((rule: TypeRule) => rule.types))];
 
 const OUTPUT_DIRS: Readonly<Record<UnitType, string>> = {
   'core-homepage': 'core-pages',
