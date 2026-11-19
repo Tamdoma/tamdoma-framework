@@ -2183,6 +2183,19 @@ function stopSetup(evidenceDir: string, stop: TrialSetupStop): never {
 
 export function restoreTrialInputs(consumerRoot: string): void {
   restoreSnapshot(consumerRoot, TRIAL_SNAPSHOT_DIR);
+  const titleSchema = '.claude/skills/arch-discover-providers/schemas/about-titles.schema.json';
+  if (!fs.existsSync(path.join(consumerRoot, titleSchema))) return;
+
+  const paths = consumerPaths(consumerRoot, fixtureNetworkId());
+  const result = spawnBun([
+    RESEARCH_SCRIPTS + '/build-pools.ts',
+    '--about-titles', path.join(ROOT, PILOT_ABOUT_TITLES_REL),
+    '--network-config', paths.configPath,
+    '--output-dir', path.join(paths.artifactRoot, '00-network'),
+  ], consumerRoot, { CLAUDE_PROJECT_DIR: consumerRoot });
+  if (result.code !== 0) {
+    throw new TrialSetupStop(PILOT_ABOUT_TITLES_REL, 'about-titles-freeze-failed', 'exit ' + result.code + ': ' + result.stderr.trim());
+  }
 }
 
 async function runTrial(args: TrialArgs): Promise<void> {
