@@ -3103,6 +3103,18 @@ describe('stage 4: IA tree and plan', () => {
     expect(lines[0]).toContain(`| PRODUCT | ${route} | LOCAL`);
   });
 
+  test('[spas-c2] a national plan with an e-commerce addon accepts both its INDUSTRY pages and a PRODUCT row', () => {
+    const route = '/products/payroll-handbook';
+    const dir = withRow('national', 'product', `├── 🛒 Payroll Handbook | ${route} | PRODUCT | PRODUCT | "payroll handbook"`, { route, page_role: 'offering' });
+    const inputs: IaInputs = recordedInputs('national');
+    const business: string = tempDir('ia-national-addon');
+    fs.cpSync(inputs.business, business, { recursive: true });
+    const marketFile: string = path.join(business, 'facts', 'market.yaml');
+    fs.writeFileSync(marketFile, dump({ ...readYaml<{ business_model: string }>(marketFile), ecommerce_model: 'DTC' }));
+    const checked: Run = checkPlan(dir, { ...inputs, business });
+    expect(checked.status, checked.stderr).toBe(0);
+  });
+
   test('[ia-c13] stage 4 is listed as real (criterion 13)', () => {
     const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
     expect(table.stages[3]).toMatchObject({ n: 4, name: 'IA tree and plan', mode: 'real' });
