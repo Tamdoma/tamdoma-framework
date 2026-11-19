@@ -340,6 +340,16 @@ describe('[pci-c3] later phases read the plan, not the tree rows (criterion 3)',
       expect(pages.find((page: MappedPage) => page.unit_id === unitId)?.unit_type, unitId).toBe('service-page');
     }
   });
+
+  test('the batch-lane trace maps exactly the units its spec count requires', () => {
+    const seeds = generateTraceSeeds('2026-11-19T00:00:00.000Z');
+    const planKey = Object.keys(seeds.files).find((key: string) => key.endsWith('/page-plan.yaml'))!;
+    const plan = path.join(tempDir('c3-trace-count'), 'page-plan.yaml');
+    fs.writeFileSync(plan, seeds.files[planKey]!);
+    const result = run(MAP, [plan, 'LOCAL']);
+    expect(result.status, result.stderr).toBe(0);
+    expect(mapped(result).map((page: MappedPage) => page.unit_id).sort()).toEqual([...seeds.unitIds].sort());
+  });
 });
 
 describe('[pci-c4] the stamp reads only the tree under ## Page Hierarchy (criterion 4)', () => {
