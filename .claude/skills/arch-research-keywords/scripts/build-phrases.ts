@@ -2,8 +2,10 @@
 //
 // Usage: bun build-phrases.ts --plan <file> --candidates <file> --groups <file> --answers <dir> --out <dir>
 // Writes <out>/phrases.yaml atomically: services by grouped volume, offices by total, office home and city pages,
-// the plan's geo areas, and pinned head terms from plan.pins. Prints the unfit and refused region lines.
-// Exit 1 `build-phrases: <CODE>: <detail>` (GROUPS_INVALID, ANSWER_MISSING naming volume-tasks.json). Exit 2 on bad usage.
+// the plan's geo areas, pinned head terms from plan.pins, and on the local route one main keyword per service (main_keywords).
+// Prints the unfit and refused region lines.
+// Exit 1 `build-phrases: <CODE>: <detail>` (GROUPS_INVALID, ANSWER_MISSING naming volume-tasks.json, MAIN_KEYWORD_MISSING naming the
+// service and its main_keyword pin). Exit 2 on bad usage.
 import * as path from 'path';
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { buildPhrases, checkGroups, noteLines, readAnswers, readCandidates, readPlan, readSettings, runCli, toYaml, volumeMap, writeAtomic } from './keyword-research';

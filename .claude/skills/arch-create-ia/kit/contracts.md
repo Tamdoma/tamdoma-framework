@@ -230,10 +230,15 @@ Routes are written in the form the project's URL policy serves (the `fileUrl` fo
 
 ### Keyword Cells
 
-- `/` holds `phrases.yaml` `homepage.term`. When `/` is also an office's landing page, it holds the landing cell, the homepage term plus that office's city.
-- A city landing page holds the homepage term plus the city name. A geo page holds the homepage term plus the area name.
-- A city service page holds its head term plus the city name, unless its `city_phrase` is true or the term already names the city.
-- Hub and offering pages hold their bare query.
+Each service has one main keyword across all offices, `phrases.yaml` `main_keywords`: never "near me" and never an office city name. On the local route `plan-pages.ts` prints `main_keywords`, `cells` and `geo_cells`; copy each printed cell into its row.
+
+- When `/` is an office landing under the [Local URL rule](#patterns-per-scope), use that office's landing cell. Otherwise `/` holds the homepage term plus `homepage.region`, or the term alone when the region is null.
+- An office landing holds the homepage term plus the city name. A geo page holds the homepage term plus the area name.
+- An office service page holds the main keyword plus the city name. A geo service page holds the main keyword plus the area name, composed from `main_keywords` and the `geo_cells` areas.
+- A `/<service>` hub holds the main keyword plus `homepage.region`, or the main keyword alone when the region is null.
+- A term that already names its place is the cell alone.
+- Offering pages hold their bare query. Other pages follow Keyword Ownership.
+- The operator may change any cell at the `information-architecture` checkpoint.
 - When the homepage term is also an offering's query, exactly one of the two rows holds it and the other takes another phrase. Name the choice in Handoff Notes **Decisions**.
 
 ### pageType Values

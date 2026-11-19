@@ -8,9 +8,11 @@ import {
   type OfficePhrases,
   type Phrases,
   type ServicePhrase,
+  type ServiceTerm,
   type Settings,
   type Shape,
   cityOf,
+  hasWord,
   list,
   num,
   object,
@@ -18,6 +20,7 @@ import {
   readPhrases,
   readSettings,
   readYamlFile,
+  requireMainKeywords,
   runCli,
   slugify,
   str,
@@ -312,6 +315,39 @@ export function selectPages(inputs: Inputs): Selection {
     thin: inputs.okReads.filter((read: SavedRead) => isThin(inputs, read)).map((read: SavedRead) => read.id),
     ...geoPages(inputs),
     suggestions_due: suggestionsDue(inputs)
+  };
+}
+
+// ---------- keyword cells (seed decision #696) ----------
+
+type Cell = { page: string; keyword: string };
+type GeoCell = { office: string; area: string; keyword: string };
+export type PlaceCells = { main_keywords: ServiceTerm[]; cells: Cell[]; geo_cells: GeoCell[] };
+
+// The term alone when there is no place or the term already names it.
+const placed = (term: string, place: string | null): string => (place === null || hasWord(term, place) ? term : `${term} ${place.toLowerCase()}`);
+
+// Local route only: one cell per place page in page order and one per geo page. `/` holds its own cell only beside several office
+// landings; with one office city `/` is that landing and takes the city/<c> cell.
+export function placeCells(inputs: Inputs, geo: readonly GeoPage[], phrasesFile: string): PlaceCells {
+  const { homepage, offices, pages } = inputs.phrases;
+  const mains = requireMainKeywords(inputs.phrases, phrasesFile);
+  const main = new Map(mains.map((entry: ServiceTerm): [string, string] => [entry.service, entry.term]));
+  const cities = new Map(offices.map((office: OfficePhrases): [string, string] => [officeCity(office), cityOf(office.read_place)]));
+  const landings = pages.filter((page) => /^city\/[^/]+$/.test(page.page)).length;
+  const keyword = (page: string): string | undefined => {
+    const [kind, first, second] = page.split('/');
+    if (kind === 'home') return landings > 1 ? placed(homepage.term, homepage.region) : undefined;
+    if (kind === 'service') return placed(main.get(first!)!, homepage.region);
+    return second === undefined ? placed(homepage.term, cities.get(first!)!) : placed(main.get(second)!, cities.get(first!)!);
+  };
+  return {
+    main_keywords: mains,
+    cells: pages.flatMap((page): Cell[] => {
+      const cell = keyword(page.page);
+      return cell === undefined ? [] : [{ page: page.page, keyword: cell }];
+    }),
+    geo_cells: geo.map((row: GeoPage) => ({ office: row.office, area: row.area, keyword: placed(homepage.term, row.area) }))
   };
 }
 

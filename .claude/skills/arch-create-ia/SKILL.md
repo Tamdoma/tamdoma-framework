@@ -341,7 +341,7 @@ Runs on every route (`default`, `ecommerce`, `national-brand`, `targeted`) after
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/plan-pages.ts" --phrases <phrases> --competition <competition> --marks <competitors.yaml> --business <business> [--suggestions <suggestions.yaml>]
 ```
 
-Prints the selection YAML on stdout: `pairs` (merge, keep or model per service pair, with the reason), `unread`, `thin`, `geo_pages`, `geo_refused`, `suggestions_due`. Exit 1 prints `<CODE>: <detail>`: fix the named input you wrote (`MARKS_INVALID`, `SUGGESTIONS_INVALID`) and rerun. Any other code, and exit 2 (usage): `HALT: <CODE>: <detail>`.
+Prints the selection YAML on stdout: `pairs` (merge, keep or model per service pair, with the reason), `unread`, `thin`, `geo_pages`, `geo_refused`, `suggestions_due`, and on the local route `main_keywords`, `cells` and `geo_cells` (Keyword Cells in `kit/contracts.md`). Exit 1 prints `<CODE>: <detail>`: fix the named input you wrote (`MARKS_INVALID`, `SUGGESTIONS_INVALID`) and rerun. Any other code, and exit 2 (usage): `HALT: <CODE>: <detail>`.
 
 2. Plan check:
 

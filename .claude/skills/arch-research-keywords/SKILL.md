@@ -113,7 +113,7 @@ When the resolved route carries no entries, plan once from `handoff.objective` p
 - Run every script as `bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-research-keywords/scripts/<script>.ts"` with the handoff path values as given.
 - Settings live in `.claude/skills/arch-research-keywords/data/settings.yaml`. Every key is `{value, source}`. `--max-cost` for every DataForSEO command is `max_cost_usd_per_call.value`.
 - A script exit 1 prints `<script>: <CODE>: <detail>` on stderr. Unless the subroutine says how to repair it, return `HALT: <CODE>: <detail>` in the common-boilerplate HALT format (`/.claude/skills/_shared/common-boilerplate.md#halt-protocol`).
-- Never edit `plan.yaml`, `candidates.yaml`, `phrases.yaml` or saved answers by hand. Scripts write them. The one exception is `<deliverable_dir>/overrides.yaml`: the operator may edit it to pin or unpin a head term, and scripts also write it. This session writes only `groups.yaml`, `head-terms.yaml` and the log.
+- Never edit `plan.yaml`, `candidates.yaml`, `phrases.yaml` or saved answers by hand. Scripts write them. The one exception is `<deliverable_dir>/overrides.yaml`: the operator may edit it to pin or unpin a head term or a main keyword, and scripts also write it. This session writes only `groups.yaml`, `head-terms.yaml` and the log.
 - A rerun reuses saved answers at $0. Never delete `<run>/answers/`.
 - Nothing here dispatches another skill.
 

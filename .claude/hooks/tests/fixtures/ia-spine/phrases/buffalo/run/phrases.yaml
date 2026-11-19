@@ -2364,6 +2364,31 @@ offices:
 homepage:
   term: pest control
   region: null
+main_keywords:
+  - service: ants
+    term: ant exterminator
+  - service: bed-bugs
+    term: bed bug exterminator
+  - service: bees
+    term: bee exterminator
+  - service: cockroaches
+    term: cockroach exterminator
+  - service: fleas
+    term: flea exterminator
+  - service: flies
+    term: fly exterminator
+  - service: mice
+    term: mouse exterminator
+  - service: mosquitoes
+    term: mosquito exterminator
+  - service: rats
+    term: rat exterminator
+  - service: rodents
+    term: rodent exterminator
+  - service: ticks
+    term: tick exterminator
+  - service: wasps
+    term: wasp exterminator
 geo_areas:
   - office: buffalo-ny
     area: Alden
