@@ -86,6 +86,13 @@ Record shapes under `facts/`:
 - `facts/market.yaml`, optional: `{read_place, business_model: B2B|B2C|B2B2C|D2C, ecommerce_model: B2C|DTC|MARKETPLACE|B2B, regions: [..]}`. Every key is optional. `regions` holds 1-3 region names residents use, the local homepage candidates.
 - `facts/trust.yaml`, optional: `{licences: [..], insurance: [..], guarantees: [..], pricing_stance, disclosures: [{text, page_types: [..]}]}`. Every key is optional. Lists are non-empty lists of non-blank text, and `pricing_stance` is one non-blank text. Only disclosures carry `page_types`, the pageTypes (`CUSTOM`, `SECONDARY` or a named template type such as `SERVICE` or `PRODUCT`) whose pages must show that disclosure. It holds only operator-confirmed facts. A missing file means no trust facts.
 
+Record shape for `customers/google-reviews-by-page.md`: the standard record layout, each row `- <label>: <reviewer>, <stars> stars: "<quote>" (source: <source>)`, with stars 1-5.
+
+- A label starting `/` is the page route the review is assigned to.
+- `Pool <service>` is the author's reserve. It is never placed on a page.
+- `- Note: <text>` is free text, including do-not-quote lines.
+- Any other label stops write-content prep Step 5d.
+
 ### Step 3: Check Facts Records
 
 When any written path is under `facts/`, run the check with `facts_scope`, `facts_serp_list`, `facts_ads_list` and the business folder:

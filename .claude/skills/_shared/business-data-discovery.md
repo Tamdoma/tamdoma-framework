@@ -30,6 +30,7 @@ When `strategy_path` exists, its files are authoritative for positioning, messag
    | Brand voice | `<business_data_path>/brand/voice.md` | Read |
    | Business info | `<business_data_path>/business/info.md` | Read |
    | Testimonials | `<business_data_path>/customers/testimonials.md` | Read |
+   | Page reviews | `<business_data_path>/customers/google-reviews-by-page.md` | Read by `write-content/scripts/carry-page-reviews.ts` only (prep Step 5d); never copied by prep |
    | VOC research | `<business_data_path>/voc/research.md` | Read |
    | Team | `<business_data_path>/team/overview.md` | Read |
    | Legal text | `<business_data_path>/legal/<unit_id>.md` | Read |

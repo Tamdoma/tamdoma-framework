@@ -14,6 +14,8 @@ When the unit spec has `inputs.voice.sources: []` and a `neutral_draft_approval`
 
 Use customers' own words only from sourced quotes in the business records, as recorded. Never invent or polish a quote.
 
+Quote every `inputs.reviews` row in the unit spec word for word, once, with its reviewer as given, in the section whose brief asks for reviews or testimonials. When no section's brief asks for reviews or testimonials, quote none of the rows and name them under Open in the Handoff Notes. A `voc/research.md` quote is never presented as this client's review.
+
 ## 3. Voice-of-customer method
 
 Follow Joanna Wiebe's voice-of-customer method. Learn how customers describe the problem, the outcome they want, what they tried before, what made them act and what held them back. Let those words shape the headings, the proof and the answers to objections.

@@ -42,8 +42,11 @@ type WriteHandoff = {
   outputs?: { deliverable_dir?: string };
 };
 type ManifestUnit = { unit_id: string; path: string; spec_path: string; route: string };
-type UnitSpecYaml = { content_origin?: string; inputs?: { sections?: string[] | null } };
-type WritingSpec = { content_origin: ProperNounSpec['content_origin']; sections: string[] };
+type UnitSpecYaml = { content_origin?: string; inputs?: { sections?: string[] | null; reviews?: unknown } };
+type WritingSpec = { content_origin: ProperNounSpec['content_origin']; sections: string[]; carried: string[] };
+type PageReview = { reviewer: string; stars: number; quote: string } & (
+  { source: string } | { source?: undefined; age: string; topic: string }
+);
 type PageFrontmatter = { page_type?: string; slug?: string; route?: string };
 type PageIssue = { check: WritingPageCheck; kind: 'missing_sections' | 'violations'; detail: string };
 type LandingSection = { name: string; line: number; body: string };
@@ -66,9 +69,9 @@ const LANDING_FILES = [
   { file: 'prep/section-sequence.md', role: 'section sequence' }
 ] as const;
 const LANDING_SPEC_INDEX: ReadonlyMap<string, ProperNounSpec> = new Map([
-  ['landing-page.md', { content_origin: 'authored' }],
-  ['disclaimer.md', { content_origin: 'preserved' }],
-  ['privacy-policy.md', { content_origin: 'preserved' }]
+  ['landing-page.md', { content_origin: 'authored', carried: [] }],
+  ['disclaimer.md', { content_origin: 'preserved', carried: [] }],
+  ['privacy-policy.md', { content_origin: 'preserved', carried: [] }]
 ]);
 const LANDING_PLACEHOLDER = /\[[^\]]*\](?!\()/;
 const LANDING_MIN_SECTION_CHARS = 40;
@@ -113,7 +116,7 @@ function manifestFindings(input: ManifestPagesInput): WritingPageFinding[] {
     source: readInput(`page ${unit.path}`, join(input.contentRoot, unit.path)),
     spec: readSpec(resolveRepoPathField(unit.spec_path))
   }));
-  const specIndex: ReadonlyMap<string, ProperNounSpec> = new Map(pages.map((page) => [page.unit.path, { content_origin: page.spec.content_origin }]));
+  const specIndex: ReadonlyMap<string, ProperNounSpec> = new Map(pages.map((page) => [page.unit.path, { content_origin: page.spec.content_origin, carried: page.spec.carried }]));
   const files = pages.map((page) => page.file);
   const allowlist = requiresProperNounEvidence(files, input.contentRoot, specIndex) ? buildProperNounAllowlist(input.properNounEvidencePath) : [];
   return pages.flatMap(({ unit, file, source, spec }) => [
@@ -322,7 +325,25 @@ function readSpec(specPath: string): WritingSpec {
   if (origin !== undefined && origin !== 'authored' && origin !== 'preserved') {
     throw new WritingPagesInputError('content_origin', specPath, `must be authored or preserved, got ${origin}`);
   }
-  return { content_origin: origin ?? 'unknown', sections };
+  return { content_origin: origin ?? 'unknown', sections, carried: carriedReviews(spec?.inputs?.reviews, specPath) };
+}
+
+// An absent inputs.reviews key carries nothing, so the page is scanned whole.
+function carriedReviews(reviews: unknown, specPath: string): string[] {
+  if (reviews === undefined) return [];
+  if (!Array.isArray(reviews)) throw new WritingPagesInputError('inputs.reviews', specPath, 'must be a list of {reviewer, stars, quote, source}');
+  return reviews.flatMap((row: unknown, index) => {
+    if (!isPageReview(row)) throw new WritingPagesInputError('inputs.reviews', specPath, `row ${index} must have string reviewer and quote, numeric stars, and a string source or legacy age and topic`);
+    // Older specs carry age and topic instead of a source. Keep scanning their text as before.
+    return row.source === undefined ? [] : [row.quote, row.reviewer];
+  });
+}
+
+function isPageReview(row: unknown): row is PageReview {
+  if (typeof row !== 'object' || row === null) return false;
+  const fields = row as Record<string, unknown>;
+  return typeof fields.reviewer === 'string' && typeof fields.quote === 'string' && typeof fields.stars === 'number'
+    && (typeof fields.source === 'string' || (fields.source === undefined && typeof fields.age === 'string' && typeof fields.topic === 'string'));
 }
 
 function existingPath(field: string, value: string | undefined, source: string): string {
