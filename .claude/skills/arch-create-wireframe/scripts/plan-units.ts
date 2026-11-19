@@ -33,6 +33,7 @@ runWireframeCli('plan-units', ['plan', 'competition', 'business', 'deliverables'
   const disclosures = readTrust(args.business).facts.disclosures;
 
   const entryOf = (pageRoute: string): PlanEntry => byRoute.get(pageRoute) ?? refuse(pageRoute, 'route is not in the page plan');
+  const officeOf = (e: PlanEntry): string | undefined => e.office ?? e.offices?.[0]?.office ?? (e.parent === undefined ? undefined : officeOf(entryOf(e.parent.route)));
   const stemOf = (pageRoute: string): string => resolveStem(entryOf(pageRoute), stemOf);
   const reportRow = (id: string) => report.reads.find((entry) => entry.id === id) ?? refuse(id, `read is not in ${args.competition}/report.yaml`);
   const readRef = (id: string): ReadRef => {
@@ -58,6 +59,7 @@ runWireframeCli('plan-units', ['plan', 'competition', 'business', 'deliverables'
 
   const pages: RouteFactsPage[] = entries
     .map((entry: PlanEntry): RouteFactsPage => {
+      const office = officeOf(entry);
       return {
         route: entry.route,
         page_role: entry.page_role ?? refuse(`${entry.route}.page_role`, 'is missing'),
@@ -66,7 +68,7 @@ runWireframeCli('plan-units', ['plan', 'competition', 'business', 'deliverables'
         services: entry.services ?? [],
         locks: (entry.locks ?? []).map((key: string) => ({ key, offered: lockOffered(args.business, route, key) })),
         disclosures: disclosures.filter((disclosure) => disclosure.page_types.includes(entry.type)).map((disclosure) => disclosure.text),
-        ...(entry.office === undefined ? {} : { office: entry.office }),
+        ...(office === undefined ? {} : { office }),
         ...(entry.area === undefined ? {} : { area: entry.area }),
         evidence: evidenceOf(entry)
       };
