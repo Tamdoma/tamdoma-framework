@@ -667,6 +667,17 @@ describe('Lens resolve closure boundary', () => {
     expect(requests).toEqual([]);
   });
 
+  test('refuses a rendered mockup that lacks the applied text even when the writer file carries it, and issues no PATCH', async () => {
+    const requests = recordRequests();
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
+      'applied-annotations': writeManifest(),
+      ...writeSiblingRoots({ 'final.html': '<h1>A heading the page kept instead</h1>' }, CONTENT_FILES)
+    }))));
+    expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT');
+    expect(error.message).toContain('final.html');
+    expect(requests).toEqual([]);
+  });
+
   test('refuses a content edit whose escaped original survives on the rendered surface', async () => {
     const manifest = writeManifest(singleEntryManifest({
       id: 'ann_valid',
