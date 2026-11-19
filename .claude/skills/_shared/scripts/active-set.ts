@@ -42,6 +42,17 @@ const normalizeSlashes = (path: string): string => path.replace(/\\/g, '/');
 
 const isFile = (path: string): boolean => existsSync(path) && statSync(path).isFile();
 
+export class MockupsLayoutError extends Error {
+  readonly code = 'MOCKUPS_FLAT_DIR';
+
+  constructor(variantsDir: string) {
+    super(`${variantsDir} is the flat mockups directory and holds no _variant-assignments.yaml; mockups belong in deliverables/design/mockups/<project>/`);
+    this.name = 'MockupsLayoutError';
+  }
+}
+
+export const isFlatMockupsDir = (dir: string): boolean => normalizeSlashes(resolve(dir)).endsWith('/deliverables/design/mockups');
+
 // variantsDir-resolved absolute form of a declared or selected artifact path.
 // Declared paths are variantsDir-relative; repo-relative or absolute forms are
 // also accepted for selection paths.
@@ -60,6 +71,7 @@ const resolveAssignmentsPath = (variantsDir: string, assignmentsPath?: string): 
   if (assignmentsPath !== undefined) return resolveRepoPathField(assignmentsPath);
   const inDir = join(variantsDir, '_variant-assignments.yaml');
   if (existsSync(inDir)) return inDir;
+  if (isFlatMockupsDir(variantsDir)) throw new MockupsLayoutError(variantsDir);
   const normalized = normalizeSlashes(resolve(variantsDir));
   const match = normalized.match(/^(.*\.spec\/workspaces\/[^/]+)\/deliverables\/design\/mockups\/([^/]+)$/);
   if (match === null) return undefined;

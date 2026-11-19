@@ -69,12 +69,6 @@ inputs:
     - key: landing
       type: boolean
       description: "True for landing jobs; planner writes meta.landing and the landing data block."
-    - key: assignments_path
-      type: path
-      description: "Path to _variant-assignments.yaml declaring the planned active set; defaults to the walk's unit-specs location."
-    - key: state_path
-      type: path
-      description: "Workspace runtime state.md carrying the mockup selection record; defaults to the active workspace state."
   one_of:
     - mode: at_most_one
       keys: [reference_site_path, reference_url]

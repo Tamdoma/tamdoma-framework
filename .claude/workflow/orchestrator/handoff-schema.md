@@ -387,13 +387,13 @@ Page-assembly example handoff:
   },
   "fidelity_sources": [
     {
-      "path": "/.spec/workspaces/[workspace]/deliverables/design/mockups/about-final.html",
+      "path": "/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/about-final.html",
       "authority": "canonical",
       "surface": "page",
       "page_id": "about"
     },
     {
-      "path": "/.spec/workspaces/[workspace]/deliverables/design/mockups/about-normalized.html",
+      "path": "/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/about-normalized.html",
       "authority": "intermediate",
       "surface": "page",
       "page_id": "about"

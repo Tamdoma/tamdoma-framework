@@ -5,7 +5,7 @@ inputs:
   required:
   - key: phase_handoff_path
     type: path
-    description: Handoff JSON for the phase being verified
+    description: The mockups-prep design-create-mockup handoff (design-create-mockup prep)
   optional:
   - key: previous_phase_handoff_path
     type: path
@@ -30,17 +30,17 @@ inputs:
     description: Optional Wrangler static-assets config when deployment prep already exists.
   - key: assignments_path
     type: path
-    description: Variant assignments file declaring the planned mockup set; defaults to the walk's _variant-assignments.yaml.
+    description: Variant assignments file declaring the planned mockup set, read from this gate handoff; defaults to the walk's _variant-assignments.yaml.
   - key: state_path
     type: path
-    description: Workspace runtime state.md carrying the selection record; defaults to the active workspace state.
+    description: Workspace runtime state.md carrying the selection record, read from this gate handoff; defaults to the active workspace state.
 ---
 
 # Mockup Content Coverage
 
 Read:
 - `phase_handoff_path`
-- the design-create-mockup producer handoff named by the test-verify handoff
+- the mockups-prep design-create-mockup handoff named by the test-verify handoff
 - the writer content manifest and mockup HTML deliverables named by the producer handoff
 
 Cross-reference:

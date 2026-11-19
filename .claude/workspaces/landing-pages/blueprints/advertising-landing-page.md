@@ -1105,7 +1105,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | 2c | write-review-copy (`landing`) | log | landing copy edited in place + edit log |
 | 3a | design-create-design-system | artifact | `/.spec/workspaces/[workspace]/deliverables/design/systems/` |
 | 3a-audit | test-audit-design-impeccable | artifact | `/.spec/workspaces/[workspace]/deliverables/testing/impeccable/` |
-| 3b | design-create-mockup | artifact | `/.spec/workspaces/[workspace]/deliverables/design/mockups/` |
+| 3b | design-create-mockup | artifact | `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/` |
 | 3b-v | test-verify | log | `/.spec/workspaces/[workspace]/logs/` |
 | 3b-audit | test-audit-design-impeccable | artifact | `/.spec/workspaces/[workspace]/deliverables/testing/impeccable/` |
 | 3b-r | dev-lens-connector | artifact | `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/_lens-review/` |
@@ -1207,6 +1207,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 **Context to pass:**
 - `variants_dir`: audited variants directory from Phase 3b
 - `deliverable_dir`: the mockups deliverable directory
+- `phase_handoff_path`: the `mockups-prep` handoff (design-create-mockup prep)
 - Variant notes
 - Rendered-variant review evidence from the `rendered-variants` audit
 

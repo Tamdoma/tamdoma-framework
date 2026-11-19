@@ -1339,7 +1339,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 | 3c-r | write-review-copy (website) | log | Pages edited in place + edit log |
 | 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
 | 4a-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
-| 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
+| 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/ |
 | 4b-v | test-verify | log | /.spec/workspaces/[workspace]/logs/ |
 | 4b-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4b-r | dev-lens-connector | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/_lens-review/ |
@@ -1505,6 +1505,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 **Context to pass:**
 - `variants_dir`: audited variants directory from Phase 4b
 - `deliverable_dir`: the mockups deliverable directory
+- `phase_handoff_path`: the `mockups-prep` handoff (design-create-mockup prep)
 
 **Validation criteria:**
 - At least one variant HTML exists
