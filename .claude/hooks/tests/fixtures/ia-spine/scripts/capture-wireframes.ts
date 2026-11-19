@@ -335,7 +335,7 @@ async function addWithheld(run: Run): Promise<void> {
   step(run, 'check-evidence', [WF_SCRIPTS + 'check-evidence.ts', '--deliverables', deliverables, '--project', name], [0]);
   // plan-units rewrites route facts and units/; its manifest goes to a scratch dir so the live inventory stays.
   const scratch = '.temp/wireframe-rerun/unit-specs';
-  step(run, 'plan-units', [WF_SCRIPTS + 'plan-units.ts', '--plan', PLAN_REL, '--ia', IA_REL + '/' + iaFileOf(name), '--competition', COMPETITION_REL, '--business', BUSINESS_REL, '--deliverables', deliverables, '--project', name, '--specs', scratch], [0]);
+  step(run, 'plan-units', [WF_SCRIPTS + 'plan-units.ts', '--plan', PLAN_REL, '--competition', COMPETITION_REL, '--business', BUSINESS_REL, '--deliverables', deliverables, '--project', name, '--specs', scratch], [0]);
   const live = manifestIds(path.join(root, manifestRel(name)));
   const added = manifestIds(path.join(root, scratch, 'manifest.yaml')).filter((id: string) => !live.includes(id));
   if (added.length === 0) fail('plan-units on inputs/scope.yaml added no read unit');

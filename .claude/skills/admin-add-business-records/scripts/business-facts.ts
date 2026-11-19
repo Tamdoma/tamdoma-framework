@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'fs';
 import * as path from 'path';
 import { CORE_SCHEMA, YAMLException, load } from 'js-yaml';
-import { PAGE_TYPES } from '../../write-content/scripts/map-unit-types';
+import { PAGE_TYPES } from '../../write-content/scripts/unit-type-rules';
 
 export type GbpOffice = {
   name: string;

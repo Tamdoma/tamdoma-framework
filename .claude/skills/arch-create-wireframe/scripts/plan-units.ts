@@ -1,31 +1,29 @@
 // Prep: writes route-facts.yaml (one entry per scope page), one unit input per saved read a scope page uses under units/,
 // and the unit manifest and batch assignments batch-lane.ts create reads. Units are reads, thin or not (AM1); a geo page
 // borrows its parent's read (D18). Prints READ_NOTE with the usable page-1 count for every page with its own saved read.
-// Usage: bun plan-units.ts --plan <page-plan> --ia <ia.md> --competition <reads run dir> --business <dir> --deliverables <dir> --project <p> --specs <dir> [--defaults <json>]
-import { mkdirSync, readFileSync, rmSync } from 'fs';
+// Usage: bun plan-units.ts --plan <page-plan> --competition <reads run dir> --business <dir> --deliverables <dir> --project <p> --specs <dir> [--defaults <json>]
+import { mkdirSync, rmSync } from 'fs';
 import * as path from 'path';
-import { readPagePlan } from '../../arch-create-ia/scripts/ia-plan';
+import { type StampedEntry, readStampedPlan } from '../../arch-create-ia/scripts/ia-plan';
 import { readReport, readSavedRead } from '../../arch-extract-competition-data/scripts/competition-reads';
 import { type Route, compareText, toYaml, writeAtomic } from '../../arch-research-keywords/scripts/keyword-research';
-import { parseIaRows } from '../../write-content/scripts/map-unit-types';
 import { type RouteEvidence, type RouteFactsPage, resolveStem } from '../../_shared/libraries/wireframe/wireframe';
 import { EVIDENCE_FILES, type Digest, type ReadCounts, evidenceDir, readDefaults, readDigests, readParseList, readReadCounts } from './wireframe-evidence';
 import { type Unit, WireframeScriptError, businessRoute, hasBrief, lockOffered, readTrust, runWireframeCli, unique } from './wireframe-scripts';
 
-type PlanEntry = ReturnType<typeof readPagePlan>[number];
+type PlanEntry = StampedEntry;
 type ReadRef = { id: string; query: string; place: string };
 
 const BLUEPRINTS: Record<Route, string> = { local: 'local-business-website', national: 'national-brand-website', ecommerce: 'ecommerce-website' };
 const UNITS_PER_BATCH = 8;
 
-runWireframeCli('plan-units', ['plan', 'ia', 'competition', 'business', 'deliverables', 'project', 'specs'], ['defaults'], (args) => {
+runWireframeCli('plan-units', ['plan', 'competition', 'business', 'deliverables', 'project', 'specs'], ['defaults'], (args) => {
   readDefaults(args.defaults);
   const refuse = (where: string, detail: string): never => {
     throw new WireframeScriptError('PLAN_INVALID', `${args.plan}: ${where}: ${detail}; rerun prep`);
   };
-  const entries = readPagePlan(args.plan);
+  const entries = readStampedPlan(args.plan);
   const byRoute = new Map(entries.map((entry: PlanEntry) => [entry.route, entry]));
-  const types = new Map(parseIaRows(readFileSync(args.ia, 'utf8')).map((row) => [row.route, row.type]));
   const report = readReport(args.competition);
   const evidence = evidenceDir(args.deliverables, args.project);
   const readCounts = new Map(readReadCounts(path.join(evidence, EVIDENCE_FILES.reads)).map((entry) => [entry.read, entry]));
@@ -35,11 +33,7 @@ runWireframeCli('plan-units', ['plan', 'ia', 'competition', 'business', 'deliver
   const disclosures = readTrust(args.business).facts.disclosures;
 
   const entryOf = (pageRoute: string): PlanEntry => byRoute.get(pageRoute) ?? refuse(pageRoute, 'route is not in the page plan');
-  const typeOf = (pageRoute: string): string => types.get(pageRoute) ?? refuse(pageRoute, `route is not in ${args.ia}`);
-  const stemOf = (pageRoute: string): string => {
-    const entry = entryOf(pageRoute);
-    return resolveStem({ route: entry.route, page_role: entry.page_role, template_type: typeOf(entry.route), parent: entry.parent }, stemOf);
-  };
+  const stemOf = (pageRoute: string): string => resolveStem(entryOf(pageRoute), stemOf);
   const reportRow = (id: string) => report.reads.find((entry) => entry.id === id) ?? refuse(id, `read is not in ${args.competition}/report.yaml`);
   const readRef = (id: string): ReadRef => {
     const saved = readSavedRead(path.join(args.competition, reportRow(id).file));
@@ -64,15 +58,14 @@ runWireframeCli('plan-units', ['plan', 'ia', 'competition', 'business', 'deliver
 
   const pages: RouteFactsPage[] = entries
     .map((entry: PlanEntry): RouteFactsPage => {
-      const templateType = typeOf(entry.route);
       return {
         route: entry.route,
         page_role: entry.page_role ?? refuse(`${entry.route}.page_role`, 'is missing'),
-        template_type: templateType,
+        template_type: entry.type,
         stem: stemOf(entry.route),
         services: entry.services ?? [],
         locks: (entry.locks ?? []).map((key: string) => ({ key, offered: lockOffered(args.business, route, key) })),
-        disclosures: disclosures.filter((disclosure) => disclosure.page_types.includes(templateType)).map((disclosure) => disclosure.text),
+        disclosures: disclosures.filter((disclosure) => disclosure.page_types.includes(entry.type)).map((disclosure) => disclosure.text),
         ...(entry.office === undefined ? {} : { office: entry.office }),
         ...(entry.area === undefined ? {} : { area: entry.area }),
         evidence: evidenceOf(entry)

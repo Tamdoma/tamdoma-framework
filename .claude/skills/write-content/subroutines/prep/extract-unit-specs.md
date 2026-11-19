@@ -720,7 +720,7 @@ reason: null
 
 `unit_type: custom-page` has no TYPE-specific spec fields. Its spec uses the shared `inputs` fields above, including the Step 5c wireframe fields, plus:
 
-- `inputs.page_title`: the IA Page Name emitted by map-unit-types.ts (Step 4), verbatim.
+- `inputs.page_title`: the page-plan entry's `name` (stamped from the IA Page Name) emitted by map-unit-types.ts (Step 4), verbatim.
 - `inputs.has_child_pages`: boolean emitted by map-unit-types.ts (Step 4).
 - `inputs.offices`: `[{label, phone}]` from Step 2's office phones, omitted (not `null`) without `facts/gbp-profiles.yaml`.
 - `inputs.seo.keywords`: used when present, `[]` valid.
@@ -745,16 +745,16 @@ For `legal-page` units, emit the required inputs `inputs.business.name`, `inputs
 
 ### Step 4: Determine Unit Types
 
-Run the mapping script; it owns the IA-row → unit_type table and is its only copy:
+Run the mapping script; it reads each page's identity from the stamped page plan and maps it with the unit_type tables in `unit-type-rules.ts`, their only copy:
 
 ```bash
-bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/map-unit-types.ts" <ia_path> <LOCAL|NATIONAL|ECOMMERCE> [--has-ecommerce]
+bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/map-unit-types.ts" <page_plan_path> <LOCAL|NATIONAL|ECOMMERCE> [--has-ecommerce]
 ```
 
 Semantics: URL-keyed rows bind before TYPE-keyed rows. Pass `--has-ecommerce` when `<business_data_path>/facts/market.yaml` holds `ecommerce_model`; it unions the Ecommerce TYPE mappings onto the primary scope.
 
-- stdout prints YAML `pages:`, one entry per matched IA row: `unit_id`, `route`, `type`, `unit_type`, `output_relpath`, `page_title`, `has_child_pages`. Use each entry's `unit_id`, `unit_type`, `output_relpath` and `route` verbatim in the spec; `page_title` and `has_child_pages` become spec inputs for `custom-page` units (Step 3).
-- Exit 1 means at least one IA row has no mapping: `HALT: UNMAPPED_IA_PAGE` forwarding the script's stderr lines verbatim, before any spec, manifest, link map or batch-assignment write.
+- stdout prints YAML `pages:`, one entry per page-plan entry: `unit_id`, `route`, `type`, `unit_type`, `output_relpath`, `page_title`, `has_child_pages`. Use each entry's `unit_id`, `unit_type`, `output_relpath` and `route` verbatim in the spec; `page_title` and `has_child_pages` become spec inputs for `custom-page` units (Step 3).
+- Exit 1 means at least one page-plan entry has no mapping: `HALT: UNMAPPED_IA_PAGE` forwarding the script's stderr lines verbatim, before any spec, manifest, link map or batch-assignment write.
 - Exit 2 means the call was malformed; fix the arguments, do not retry silently.
 
 ### Step 5: Write Spec Files
