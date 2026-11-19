@@ -154,12 +154,19 @@ export async function startLocalEmDash(input: {
     closeSync(logFd);
   }
   proc.unref();
+  const stopChild = async (): Promise<void> => {
+    try {
+      process.kill(-proc.pid, "SIGKILL");
+    } catch (error: unknown) {
+      if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+    }
+    await proc.exited;
+    await rm(configPath, { force: true });
+  };
   const deadline = Date.now() + deadlineMs;
-  let ready: boolean = false;
   try {
     while (proc.exitCode === null && Date.now() < deadline) {
       if (await ownsDevLock(lockPath, port, proc.pid) && await accepts(port)) {
-        ready = true;
         return {
           origin,
           stop: async (): Promise<void> => {
@@ -173,18 +180,12 @@ export async function startLocalEmDash(input: {
       }
       await Bun.sleep(200);
     }
-    const exitCode: number | null = proc.exitCode;
-    const reason: string = exitCode === null ? `reached its ${deadlineMs} ms deadline` : `exited ${exitCode}`;
-    throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}`);
-  } finally {
-    if (!ready) {
-      try {
-        process.kill(-proc.pid, "SIGKILL");
-      } catch (error: unknown) {
-        if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
-      }
-      await proc.exited;
-      await rm(configPath, { force: true });
-    }
+  } catch (error: unknown) {
+    await stopChild();
+    throw error;
   }
+  const exitCode: number | null = proc.exitCode;
+  await stopChild();
+  const reason: string = exitCode === null ? `reached its ${deadlineMs} ms deadline` : `exited ${exitCode}`;
+  throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}`);
 }
