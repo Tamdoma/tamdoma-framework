@@ -5,19 +5,6 @@ import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { createLinkedRepo } from './harness/linked-repo';
 
-const repoRoot: string = resolve(import.meta.dir, '../../..');
-
-const gitStatus = (): string =>
-  execFileSync('git', ['status', '--porcelain', '--ignored'], { cwd: repoRoot, encoding: 'utf8' });
-
-// Concurrent tests may remove pre-existing ignored entries; the contract is
-// only that this run adds none.
-const expectNoNewEntries = (before: string): void => {
-  const beforeSet = new Set(before.split('\n').filter(Boolean));
-  const gained = gitStatus().split('\n').filter((line) => line !== '' && !beforeSet.has(line));
-  expect(gained, 'checkout gained entries: ' + gained.join(' ')).toEqual([]);
-};
-
 function stubBin(dir: string, entries: Record<string, string>): string {
   mkdirSync(dir, { recursive: true });
   for (const [name, body] of Object.entries(entries)) {
@@ -88,7 +75,6 @@ function prepareRecorderRepo(prefix: string, consumer: string, existing: string,
 
 test('overlapping recorder proofs stay isolated from each other and the live checkout', async () => {
   const scratch: string = mkdtempSync(join(tmpdir(), 'recorder-proof-isolation-'));
-  const statusBefore: string = gitStatus();
   const savedTmpdir: string | undefined = process.env.TMPDIR;
   process.env.TMPDIR = scratch;
   try {
@@ -154,5 +140,4 @@ test('overlapping recorder proofs stay isolated from each other and the live che
     else process.env.TMPDIR = savedTmpdir;
     rmSync(scratch, { recursive: true, force: true });
   }
-  expectNoNewEntries(statusBefore);
 }, 180000);

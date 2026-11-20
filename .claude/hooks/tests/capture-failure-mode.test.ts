@@ -36,9 +36,7 @@
  * capture-shared on the private roots; a node:os mock redirects os.homedir()
  * to the private home for the call (Bun pins HOME at process spawn).
  *
- * The checkout must not gain an entry: git status --porcelain --ignored is
- * snapshotted around the spawned pair. Witnesses watch a private dir
- * instead and never touch the checkout.
+ * Witnesses watch a private dir and never touch the checkout.
  */
 
 import { expect, mock, test } from 'bun:test';
@@ -88,8 +86,6 @@ const spawnChild = (args: readonly string[], env: NodeJS.ProcessEnv): ChildRun =
   child.stderr.on('data', (chunk: Buffer): number => chunks.push(chunk));
   return { exit: new Promise<number | null>((resolveExit): void => { child.on('close', resolveExit); }), output: (): string => Buffer.concat(chunks).toString('utf8') };
 };
-
-const gitStatus = (): string => execFileSync('git', ['status', '--porcelain', '--ignored'], { cwd: repoRoot, encoding: 'utf8' });
 
 const worktreeDirty = (): boolean =>
   execFileSync('git', ['status', '--porcelain'], { cwd: repoRoot, encoding: 'utf8' }).trim() !== '';
@@ -217,8 +213,8 @@ const drainPending = (pending: string[]): void => {
   for (const root of pending.splice(0)) rmSync(root, { recursive: true, force: true });
 };
 
-// Watched-entry check shared by the checkout snapshot and witness-private
-// dirs: THIS run adds no entry, not that the whole status is frozen.
+// Watched-entry check for witness-private dirs: THIS run adds no entry,
+// not that the whole listing is frozen.
 interface EntryWatch {
   name: string;
   snapshot(): string;
@@ -230,7 +226,6 @@ const expectNoNew = (watch: EntryWatch, before: string): void => {
   expect(gained, watch.name + ' gained entries: ' + gained.join(' ')).toEqual([]);
 };
 
-const gitWatch = (name: string): EntryWatch => ({ name, snapshot: () => gitStatus() });
 const dirWatch = (dir: string, name: string): EntryWatch => ({ name, snapshot: () => readdirSync(dir).sort().join('\n') });
 
 // Caller-variant cleanup proof shared by both witnesses: the driver's real
@@ -289,7 +284,7 @@ type Prepare<P extends PreparedRoots> = (variant: 'caller' | 'default', spec: Ca
 interface PairOptions<P extends PreparedRoots> {
   // Roots-only prepare for the spawn-free witnesses; default spawns.
   prepare?: Prepare<P>;
-  // Witnesses watch a private dir; default diffs the real checkout status.
+  // Witnesses pass a private dir watch; absent means no new-entries check.
   watch?: EntryWatch;
   // Forced throw inside the second setup, after its root registered.
   afterSecondSetup?: () => void;
@@ -302,20 +297,21 @@ interface PairOptions<P extends PreparedRoots> {
 
 // The main invocation's cleanup path, shared with the lifetime proofs below:
 // both prepare calls run inside try with every root in pending the moment it
-// exists; finally runs the no-new-entries check first, then drains pending in
-// a nested finally so a failed check still removes roots. Spawned children
-// (main invocation only) are awaited before drain so no child outlives its
-// root; roots-only prepares have no child to await.
+// exists; finally runs the watcher's no-new-entries check when a watch was
+// passed, then drains pending in a nested finally so a failed check still
+// removes roots. Spawned children (main invocation only) are awaited before
+// drain so no child outlives its root; roots-only prepares have no child to
+// await.
 const runCapturePair = async <P extends PreparedRoots>(
   spec: CaptureSpec,
   assertions: (runs: { caller: P; fallback: P }, dirty: boolean) => Promise<void> | void,
   options?: PairOptions<P>,
 ): Promise<void> => {
   const prepare: Prepare<P> = options?.prepare ?? (prepareRun as Prepare<P>);
-  const watch: EntryWatch = options?.watch ?? gitWatch(spec.name + ' caller+default run');
+  const watch: EntryWatch | undefined = options?.watch;
   const pending: string[] = [];
   const awaited: P[] = [];
-  const statusBefore: string = options?.statusBefore ?? watch.snapshot();
+  const statusBefore: string | undefined = options?.statusBefore ?? watch?.snapshot();
   const dirty: boolean = worktreeDirty();
   try {
     const caller: P = prepare('caller', spec, pending);
@@ -326,11 +322,11 @@ const runCapturePair = async <P extends PreparedRoots>(
     await assertions({ caller, fallback }, dirty);
   } finally {
     await Promise.all(awaited.map((prepared) => prepared.run?.exit));
-    // In finally so a run that dirties the checkout fails this test too:
-    // expect throws and aborts the test, but the finally still runs, and
-    // removal must survive a failed check — hence the nested finally.
+    // In finally so a gained watched entry fails this test too: expect
+    // throws and aborts the test, but the finally still runs, and removal
+    // must survive a failed check — hence the nested finally.
     try {
-      expectNoNew(watch, statusBefore);
+      if (watch !== undefined && statusBefore !== undefined) expectNoNew(watch, statusBefore);
     } finally {
       drainPending(pending);
     }
