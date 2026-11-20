@@ -435,6 +435,11 @@ async function main() {
 
   const findings = [];
   let sentinelFailure = null;
+  const recordSentinelFailure = (index, code) => {
+    if (sentinelFailure === null || index < sentinelFailure.index) {
+      sentinelFailure = { index, code };
+    }
+  };
   const traceDir = process.env.FIRST_PAINT_TRACE_DIR || '';
   const tracePath = (route, viewport, passName) => traceDir === '' ? '' : path.join(
     traceDir,
@@ -444,7 +449,7 @@ async function main() {
   // Each route x viewport pair runs in its own isolated contexts, so pairs
   // run PARALLEL_PAIRS at a time in the one browser; serial reads took
   // about 2.3 s per pair and outgrew the gate timeout on 134-route sites.
-  const checkPair = async (route, vp) => {
+  const checkPair = async (route, vp, index) => {
     const url = baseUrl + route;
 
     const contextA = await browser.newContext(vp.options);
@@ -458,10 +463,7 @@ async function main() {
       if (traceA !== '') await contextA.tracing.stop({ path: traceA });
       await contextA.close();
     }
-    if (!readA.sentinel) {
-      sentinelFailure = 'FIRST_PAINT_PASS_A_SENTINEL_MISSING';
-      return;
-    }
+    if (!readA.sentinel) return recordSentinelFailure(index, 'FIRST_PAINT_PASS_A_SENTINEL_MISSING');
 
     const contextB = await browser.newContext(vp.options);
     const traceB = tracePath(route, vp.name, 'passB');
@@ -474,10 +476,7 @@ async function main() {
       if (traceB !== '') await contextB.tracing.stop({ path: traceB });
       await contextB.close();
     }
-    if (resultB.sentinel) {
-      sentinelFailure = 'FIRST_PAINT_PASS_B_SENTINEL_PRESENT';
-      return;
-    }
+    if (resultB.sentinel) return recordSentinelFailure(index, 'FIRST_PAINT_PASS_B_SENTINEL_PRESENT');
     const shown = new Set();
     for (const list of resultB.reads) {
       for (const candidate of list) {
@@ -501,20 +500,22 @@ async function main() {
       const index = nextPair;
       const { route, vp } = pairs[index];
       nextPair += 1;
-      finished.set(index, await checkPair(route, vp));
+      const result = await checkPair(route, vp, index);
+      // Leave a gap at the failed pair so only its predecessors can report.
+      if (result === undefined) return;
+      finished.set(index, result);
 
       // Publish completed pairs in serial order so image deduplication picks
       // the same viewport even when the second viewport finishes first.
       while (finished.has(nextReport)) {
         const pair = pairs[nextReport];
-        const result = finished.get(nextReport);
+        const completed = finished.get(nextReport);
         finished.delete(nextReport);
         nextReport += 1;
-        if (result === undefined) continue;
 
-        reportMissing(pair.route, pair.vp.name, result.imgs);
-        if (result.hidden.length > 0) failedRoutes.add(pair.route);
-        for (const line of result.hidden) {
+        reportMissing(pair.route, pair.vp.name, completed.imgs);
+        if (completed.hidden.length > 0) failedRoutes.add(pair.route);
+        for (const line of completed.hidden) {
           findings.push(line);
           console.log(line);
         }
@@ -532,7 +533,7 @@ async function main() {
     console.log('first-paint: blocked ' + blocked + ' off-host request(s)');
   }
   if (sentinelFailure !== null) {
-    fail(sentinelFailure);
+    fail(sentinelFailure.code);
     return 1;
   }
   for (const route of toRun) {
