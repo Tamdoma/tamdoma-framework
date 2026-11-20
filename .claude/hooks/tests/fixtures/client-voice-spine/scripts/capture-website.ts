@@ -760,19 +760,24 @@ const isBodyLine = (line: string): boolean => {
   const text: string = line.trim();
   return text !== '' && !/^<!--.*-->$/.test(text) && !/^(#|\*\*|-|\|)/.test(text);
 };
+// A line find-repeated-passages.ts reads as prose: step, bullet and bold lines count.
+const isProseLine = (line: string): boolean => {
+  const text: string = line.trim();
+  return text !== '' && !/^<!--.*-->$/.test(text) && !/^(#|>|\|)/.test(text);
+};
 
-// Line indexes of the body lines in one `<!-- section: <id> -->` section.
-function sectionBodyLines(lines: readonly string[], section: string): number[] {
+// Line indexes of the lines passing `keep` in one `<!-- section: <id> -->` section.
+function sectionLines(lines: readonly string[], section: string, keep: (line: string) => boolean): number[] {
   const start: number = lines.findIndex((line) => line.trim() === '<!-- section: ' + section + ' -->');
   if (start === -1) return [];
   const rest: number = lines.slice(start + 1).findIndex((line) => SECTION_END.test(line.trim()));
   const end: number = rest === -1 ? lines.length : start + 1 + rest;
-  return lines.map((_, index) => index).filter((index) => index > start && index < end && isBodyLine(lines[index]));
+  return lines.map((_, index) => index).filter((index) => index > start && index < end && keep(lines[index]));
 }
 
 /**
  * Plants a cross-page repeat the --units evidence lists: a sentence of a source
- * body line with at least PLANT_MIN_WORDS words, no digit, no quote mark, no
+ * prose line (step and bullet lines included, past a bullet and bold lead-in) with at least PLANT_MIN_WORDS words, no digit, no quote mark, no
  * link and no word of the source title, absent from the target. Sections are
  * searched what-to-expect, service-intro, faq, then every other source section
  * in page order except hero and cta (the hero CTA line is no repeat defect).
@@ -785,19 +790,19 @@ export function plantRepeat(source: string, target: string, others: readonly str
   const titleWords: ReadonlySet<string> = new Set(sourceTitle.toLowerCase().split(/\W+/).filter((w) => w !== ''));
   const qualifies = (sentence: string): boolean =>
     (sentence.toLowerCase().match(/[a-z']+/g) ?? []).length >= PLANT_MIN_WORDS
-    && !/[\d"“\[]/.test(sentence)
+    && !/[\d"“\[*]/.test(sentence)
     && !sentence.toLowerCase().split(/\W+/).some((w) => titleWords.has(w))
     && !target.includes(sentence);
   const sectionIds = (lines: readonly string[]): string[] =>
     lines.map((line) => line.trim().match(/^<!-- section: (\S+) -->$/)?.[1]).filter((id): id is string => id !== undefined);
   const sourceLines: string[] = source.split('\n');
   const targetLines: string[] = target.split('\n');
-  const anchor: number | undefined = ['what-to-expect', ...sectionIds(targetLines)].flatMap((id) => sectionBodyLines(targetLines, id))[0];
+  const anchor: number | undefined = ['what-to-expect', ...sectionIds(targetLines)].flatMap((id) => sectionLines(targetLines, id, isBodyLine))[0];
   if (anchor === undefined) return null;
   const sections: string[] = [...PLANT_SECTIONS, ...sectionIds(sourceLines).filter((id) => !PLANT_SECTIONS.includes(id) && !PLANT_SKIPPED_SECTIONS.includes(id))];
   const candidates: Array<{ section: string; sentence: string }> = sections.flatMap((section) =>
-    sectionBodyLines(sourceLines, section)
-      .flatMap((index) => sourceLines[index].trim().split(/(?<=[.!?])\s+/))
+    sectionLines(sourceLines, section, isProseLine)
+      .flatMap((index) => sourceLines[index].trim().replace(/^(-\s+)?(\*\*[^*]+\*\*\s*)?/, '').split(/(?<=[.!?])\s+/))
       .filter(qualifies)
       .map((sentence) => ({ section, sentence })),
   );
