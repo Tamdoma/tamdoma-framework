@@ -10,7 +10,7 @@
 // Page selection: every built route outside 404 at any depth is a
 // candidate. The home route ('/' else the first candidate) is sampled first,
 // then one route per multi-route page file resolved through the project's
-// .page-map.json, then the single-route pool, capped at five. A missing or
+// .page-map.json, then single-route pages as needed to reach five. A missing or
 // malformed .page-map.json fails the gate before any Lighthouse work;
 // candidates that resolve to no single src/pages source join the single-route
 // pool. Fail-closed codes: PAGE_MAP_MISSING, PAGE_MAP_SHAPE_MISMATCH,
@@ -61,8 +61,8 @@ function routeFor(rel) {
 // single-pool routes sorted first, then one block per multi-route page file
 // in the order its first route appears in .page-map.json. The sample is home
 // ('/' when a candidate, else the first candidate), then each multi-route
-// page file's first candidate, then the remaining single-pool routes, deduped
-// and capped at PAGE_LIMIT. Rows resolving to zero or several src/pages
+// page file's first candidate, then single-pool routes until PAGE_LIMIT
+// is reached. Rows resolving to zero or several src/pages
 // sources and routes with no map entry sit in the single-route pool. Returns
 // {pages, candidates, pageFiles}; null when no candidates exist; {error} when
 // the page map is missing or malformed.
@@ -114,18 +114,16 @@ function selectPages(projectPath, distRoot) {
   ];
 
   const home = candidates.includes('/') ? '/' : candidates[0];
-  const pages = [
-    home,
-    ...families.map((block) => block.items[0].route),
-    ...candidates.filter((route) => !familyRoutes.has(route)),
-  ]
-    .filter((route, index, list) => list.indexOf(route) === index)
-    .slice(0, PAGE_LIMIT);
+  const pages = new Set([home, ...families.map((block) => block.items[0].route)]);
+  for (const route of candidates) {
+    if (pages.size >= PAGE_LIMIT) break;
+    if (!familyRoutes.has(route)) pages.add(route);
+  }
 
   const pageFiles = new Set(
-    resolved.filter((item) => pages.includes(item.route) && item.file).map((item) => item.file)
+    resolved.filter((item) => pages.has(item.route) && item.file).map((item) => item.file)
   );
-  return { pages, candidates, pageFiles: pageFiles.size };
+  return { pages: [...pages], candidates, pageFiles: pageFiles.size };
 }
 
 // Floor verdict for one parsed Lighthouse report: the exact lines main()
