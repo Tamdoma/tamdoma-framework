@@ -1,0 +1,54 @@
+---
+---
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>font-shift</title>
+  <link rel="stylesheet" href="/motion/pattern-motion-styles.css">
+  <style>
+    /* The loaded face is deliberately compressed: the swap shrinks every
+       line, so the reveal element below crosses the fold upward. The real
+       woff2 is required here — document.fonts.ready never waits for a
+       family that only synthetic metrics describe. */
+    @font-face {
+      font-family: 'FixtureShift';
+      src: url('/fonts/merriweather-latin-400-normal.woff2') format('woff2');
+      font-display: swap;
+      size-adjust: 55%;
+      ascent-override: 75%;
+      descent-override: 25%;
+      line-gap-override: 0%;
+    }
+    .lead {
+      font-family: 'FixtureShift', 'DejaVu Sans', sans-serif;
+      font-size: 34px;
+      line-height: 1.5;
+      width: 640px;
+      margin: 0;
+    }
+    .font-shift-item {
+      font-size: 40px;
+      margin: 0;
+      padding: 24px 0;
+    }
+  </style>
+</head>
+<body>
+  <p class="lead">
+    The gate holds this font back until DOMContentLoaded, so the observer
+    that measures at document ready records the taller fallback layout.
+    When the swap lands, every line of this paragraph collapses to the
+    compressed metrics and the element below is pulled up across the fold:
+    armed while out of view, then inside the first viewport while still
+    hidden. Extra words keep the paragraph long enough to sit across the
+    fold line at both gate viewports.
+  </p>
+  <p class="font-shift-item" data-animate="fade-up">Moved across the fold</p>
+  <div style="height: 150vh"></div>
+  <script type="module" is:inline>
+    import { initMotion } from '/motion/pattern-motion-observer.js';
+    initMotion();
+  </script>
+</body>
+</html>
