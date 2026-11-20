@@ -928,14 +928,15 @@ function renderBlueprintBindings(bindings: Record<string, string>): string {
 }
 
 /**
- * Checked blueprint entry: refuses while any blueprint-mode record is
- * unfinished (naming each key), writes the leaving walk's receipt before
- * deleting the previous blueprint's records (a failed write refuses with
- * no state mutation), then requests one state.md rewrite carrying the
- * admin-select-blueprint
- * step 5 fields plus blueprint_bindings, index 0 or the declared entry
- * phase's index, a fresh phase_entered_at, and the pending-checkpoint body
- * lines cleared. Clears checkpoint_gate as an inline state write.
+ * Checked blueprint entry names each unfinished blueprint-mode record that
+ * blocks entry. An unfinished record passes this check when its handoff names
+ * the leaving blueprint and the saved phase is 'completed'. The function
+ * writes the leaving walk's receipt before deleting the blueprint-mode records
+ * and their deferrals. A failed receipt write refuses with no state mutation.
+ * Entry clears checkpoint_gate and requests one state.md rewrite with the
+ * admin-select-blueprint step 5 fields plus blueprint_bindings, index 0 or the
+ * declared entry phase's index, a fresh phase_entered_at, and the
+ * pending-checkpoint body lines cleared.
  *
  * Runs only inside withProgression.
  */

@@ -1,12 +1,14 @@
 #!/usr/bin/env bun
 /**
  * enter-blueprint.ts - checked blueprint selection. Runs the shared entry
- * function inside withProgression: it refuses while any blueprint-mode record
- * is unfinished (naming each), writes the leaving walk's receipt, deletes the
- * previous blueprint's records, writes
- * the admin-select-blueprint step 5 fields plus blueprint_bindings with index 0
- * or the declared entry phase's index and a fresh phase_entered_at, and clears
- * checkpoint_gate plus the pending-checkpoint lines in one callback.
+ * function inside withProgression. Unfinished blueprint-mode records block
+ * entry unless their handoffs name the leaving blueprint and its saved phase
+ * is 'completed'. The function writes the leaving walk's receipt before
+ * deleting the blueprint-mode records and their deferrals. In the same
+ * callback it writes the admin-select-blueprint step 5 fields plus
+ * blueprint_bindings with index 0 or the declared entry phase's index and a
+ * fresh phase_entered_at and clears checkpoint_gate and the pending-checkpoint
+ * lines.
  *
  *   enter-blueprint.ts <blueprint> [--bind <key>=<value> ...] [--at <phase>]
  *
