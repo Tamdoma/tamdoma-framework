@@ -1,0 +1,17 @@
+{
+  "session_id": "c1c9e703-ba88-47ec-ab57-4fcbb4103f48",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-run-oQgk5R-copy-gates-cleanup-iLPxug-website-opus55-medium-consumer/c1c9e703-ba88-47ec-ab57-4fcbb4103f48.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "b3455796-7ee1-4c40-aae4-cfd228c9e9d1",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/stage-6-website-verify-001.json"
+  },
+  "tool_use_id": "toolu_01PkAuAaDHzki3w5J8fYZqSp"
+}

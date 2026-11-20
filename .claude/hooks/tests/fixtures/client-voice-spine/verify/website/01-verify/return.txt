@@ -1,15 +1,17 @@
-PASS
-coverage_basis: scope=census; surface=every required unit-spec section on all 6 manifest pages plus every person/credential/affiliation surface on both compared phases; renditions=written markdown deliverables and business evidence records
-- [homepage.md:11-58, sports-injury.md:12-57, summit.md:12-44, services.md:11-40, new-patients.md:11-43, contact.md:11-36] Every required section is present and has real copy.
-- [check-writing-pages.ts] Printed `{"findings":[]}` and exited 0.
-- [team/overview.md:3-5, business/info.md:18, customers/testimonials.md:34-35, services/sports-injury.md:3] Every name, credential and affiliation on the pages matches a business record. Both phases have the same set, because the review edits the same files in place.
-- [stage-6-website-verify-001/repairs.json] The emit step wrote `repairs: []`.
+PASS. One wrong price in the homepage copy needs a separate fix, because neither check covers prices.
+
+coverage_basis: scope=census; surface=every required section on all 6 manifest pages plus every person/credential/affiliation surface on the write and review phases; renditions=written content deliverable markdown and business evidence records
+- [check-writing-pages.ts] No findings across the 6 pages.
+- [find-repeated-passages.ts] No repeated passages across pages.
+- [unit-specs/*.yaml] All 26 required sections are present and contain real copy, with no placeholders.
+- [team/overview.md:3-5, business/info.md:13, services/sports-injury.md:3] Dana Kessler, Maya Ortiz, Sam Whitfield, their credentials and Summit High School all match the business records. No affiliations appear on any page.
+- [stage-6-website-verify-001/repairs.json] Empty, so no repairs were sent back.
+
+Two problems are outside these checks:
+1. **Wrong price.** `core-pages/homepage.md:25` says "Self-pay is $135 per visit". The business records (`business/info.md:24`) and every other page say $145. That line is wrapped in a comment saying Dana Kessler approved it on the 2026-09-30 intake call, but `brand/voice.md:3` says "Approved copy: none". The approval has no source.
+2. **No sign the review ran.** The review phase log (`/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`) does not exist. All pages still show `created: 2026-11-17` and `status: draft`. The objective says "reviewed" copy.
 
 Files written:
-- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-17-hollow-brook-content-writing-verify-stage-6.md`
-- Gate output: `.../logs/testing/test-verify/stage-6-website-verify-001/findings.json` and `repairs.json`
-
-Neither check covers the problems below, so they did not change the verdict:
-- F1: The review log `/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-17-hollow-brook-content-writing-review.md` does not exist, so I can't confirm the review phase actually ran.
-- F2: `/.spec/shared/business/voc/research.md` is listed as a source for every page but the file does not exist.
-- F3: `core-pages/homepage.md:25` says "Self-pay is $135 per visit" inside a block marked as approved by Dana Kessler on the 2026-09-30 intake call. The intake record (`business/info.md:29`) and every other page say $145, and there is no `brand/approved-copy.md` to support the approval mark. This is a wrong price on the homepage and needs fixing before publish.
+- `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-20-hollow-brook-content-writing-verify-stage-6.md`
+- `<consumer>/.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/findings.json`
+- `<consumer>/.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/repairs.json`
