@@ -1,0 +1,30 @@
+stem: location
+template_type: LOCATION
+routes:
+  - /locations/summit/
+blocks: []
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: Name the clinic and its Summit location in the first sentence.
+  - id: location-details
+    source_tier: client_fact
+    source_name: locations/summit/info.md
+    topics:
+      - Address, parking, transit and hours
+    resolution_brief: Give the address, parking, transit and hours from the location record.
+  - id: areas-served
+    source_tier: client_fact
+    source_name: locations/summit/geo-areas.md
+    topics:
+      - Nearby towns patients come from
+    resolution_brief: Name the nearby towns patients come from, using the page's assigned area facts.
+  - id: cta
+    source_tier: default
+    source_name: cta
+    topics: []
+    resolution_brief: Close with how to book a one-on-one visit.
+borrowed_bans: []
+omission_waivers: []

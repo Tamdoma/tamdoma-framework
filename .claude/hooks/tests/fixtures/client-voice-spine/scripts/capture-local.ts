@@ -284,7 +284,7 @@ function researchHandoff(step: number): JsonObject {
 }
 
 // The rewrite capture's six-page IA and meta mapping, with the local wireframes.
-function localPrepHandoff(): JsonObject {
+export function localPrepHandoff(): JsonObject {
   const base = prepHandoff('rewrite') as { inputs: JsonObject; outputs: JsonObject };
   return {
     ...base,
@@ -310,7 +310,7 @@ function sabPrepHandoff(): JsonObject {
   };
 }
 
-function localRewritePrepHandoff(rewriteUnitIds: readonly string[]): JsonObject {
+export function localRewritePrepHandoff(rewriteUnitIds: readonly string[]): JsonObject {
   const create = localPrepHandoff() as { inputs: JsonObject; outputs: JsonObject };
   return {
     ...create,
