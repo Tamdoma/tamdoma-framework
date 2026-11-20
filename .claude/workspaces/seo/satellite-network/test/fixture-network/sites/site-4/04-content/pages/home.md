@@ -4,27 +4,33 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 101ce09884cbc9d8
 _weaver_skill_version: 1.0.0
 kind: home
-meta_description: Fair pricing can be judged before a real quote is on the table. Pricing mechanics, negotiation levers, and ballpark versus firm quotes for Albuquerque, NM plumbing.
+meta_description: 'Judge a plumbing price before a real quote exists: pricing mechanics, negotiation levers, and ballpark figures versus firm quotes for Albuquerque, NM.'
 schema_payload_path: 02-schema/schema.json
 slug: home
 title: Albuquerque Plumbing Answers
 url_path: /
 ---
 
-## Judging a price before the quote arrives
+A price is easier to judge when you can see how it is built. You do not need a written quote in hand to start asking whether a figure holds up, and this page points readers in Albuquerque, NM toward that kind of checking.
 
-Fair pricing can be judged before a real quote is on the table. A reader who knows how a price is built can tell a ballpark figure from a firm quote and see what is still open to negotiation.
+## Three questions behind every figure
 
-## What the pages cover
+The coverage stays with pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote. Each gets treated as its own question: how a price is put together, where a buyer has room to negotiate, and why a ballpark figure and a firm quote are not the same thing.
 
-The coverage is pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote. Plumbing questions in Albuquerque, NM sit underneath that, sorted by topic and by the places around the city.
+## Does the price match the work described?
 
-The pages are written as an unhurried editorial explainer. The method is to survey published rate guides and cost databases and then explain the spread between the figures they report, in a voice meant to make pricing legible.
+Published rate guides and cost databases are surveyed first, and the spread between them is explained. A reader can run the same test: set the work listed against the work a guide prices, and note whether the figure is a ballpark or a firm quote. A figure that falls outside the spread is the cue to ask what differs in the work described.
 
-## Collecting quotes to compare
+Everything here is written in one editorial voice, an unhurried explainer that aims to make pricing legible. The [about page](/licenses-certifications-and-insurance) sets out how that voice and method fit together.
 
-Readers collecting quotes can add [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) to the list of companies they compare.
+## Pick the subject closest to your job
+
+Start with [Water Heaters](/water-heaters), [Kitchen Plumbing](/kitchen-plumbing) or [Maintenance and Prevention](/maintenance-and-prevention). Readers elsewhere in the region can use the pages for [Corrales](/corrales), [Bosque Farms](/bosque-farms) and [Torrance County](/torrance-county).
+
+## From a checked figure to a provider
+
+Once a figure has been weighed against the reading above, the same questions can go to a provider, [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) among them.
 
 ## Reference reading
 
-For the code text itself, the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) is the published reference. Water use at home is the subject of [NMSU: Water Conservation](https://aces.nmsu.edu/county/mora/water-conserve.html), and the Albuquerque Bernalillo County Water Utility Authority has a page on [conservation and rebates for efficient washing machines](https://www.abcwua.org/conservation-rebates-washing-machines/).
+Readers who want the code text can open the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018). For household water use there is [water conservation guidance from NMSU](https://aces.nmsu.edu/county/mora/water-conserve.html), and the Albuquerque Bernalillo County Water Utility Authority lists [rebates for efficient washing machines](https://www.abcwua.org/conservation-rebates-washing-machines/).

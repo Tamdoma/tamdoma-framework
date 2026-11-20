@@ -24,6 +24,88 @@
       "title": "Residential Permits City of Tucson"
     }
   ],
+  "routes": [
+    {
+      "slug": "home",
+      "title": "Rio Grande Pipe Notes",
+      "url_path": "/"
+    },
+    {
+      "slug": "water-heater-upkeep-hub",
+      "title": "Water Heater Upkeep",
+      "url_path": "/water-heater-upkeep-hub"
+    },
+    {
+      "slug": "drain-and-sewer-care-hub",
+      "title": "Drain and Sewer Care",
+      "url_path": "/drain-and-sewer-care-hub"
+    },
+    {
+      "slug": "draining-scale-fast",
+      "title": "Draining Scale Fast",
+      "url_path": "/water-heater-upkeep-hub/draining-scale-fast"
+    },
+    {
+      "slug": "decoding-gurgle-sounds",
+      "title": "Decoding Gurgle Sounds",
+      "url_path": "/drain-and-sewer-care-hub/decoding-gurgle-sounds"
+    },
+    {
+      "slug": "calibrating-a-heater-thermostat",
+      "title": "Calibrating a Heater Thermostat",
+      "url_path": "/water-heater-upkeep-hub/calibrating-a-heater-thermostat"
+    },
+    {
+      "slug": "choosing-a-safer-drain-cleaner",
+      "title": "Choosing a Safer Drain Cleaner",
+      "url_path": "/drain-and-sewer-care-hub/choosing-a-safer-drain-cleaner"
+    },
+    {
+      "slug": "removing-hair-from-a-shower-trap",
+      "title": "Removing Hair From a Shower Trap",
+      "url_path": "/drain-and-sewer-care-hub/removing-hair-from-a-shower-trap"
+    },
+    {
+      "slug": "bleeding-the-radiant-loop",
+      "title": "Bleeding the Radiant Loop",
+      "url_path": "/water-heater-upkeep-hub/bleeding-the-radiant-loop"
+    },
+    {
+      "slug": "reading-a-main-cleanout-cap",
+      "title": "Reading a Main Cleanout Cap",
+      "url_path": "/drain-and-sewer-care-hub/reading-a-main-cleanout-cap"
+    },
+    {
+      "slug": "testing-high-limit-switch",
+      "title": "Testing High Limit Switch",
+      "url_path": "/water-heater-upkeep-hub/testing-high-limit-switch"
+    },
+    {
+      "slug": "cleaning-the-pop-up-stopper",
+      "title": "Cleaning the Pop Up Stopper",
+      "url_path": "/drain-and-sewer-care-hub/cleaning-the-pop-up-stopper"
+    },
+    {
+      "slug": "testing-the-pressure-relief-valve",
+      "title": "Testing the Pressure Relief Valve",
+      "url_path": "/water-heater-upkeep-hub/testing-the-pressure-relief-valve"
+    },
+    {
+      "slug": "our-story",
+      "title": "Where Our Cost Numbers Come From",
+      "url_path": "/our-story"
+    },
+    {
+      "slug": "contact",
+      "title": "Contact",
+      "url_path": "/contact"
+    },
+    {
+      "slug": "thank-you",
+      "title": "Thank You",
+      "url_path": "/contact/thank-you"
+    }
+  ],
   "proper_noun_allowlist": [
     "Cottonwood Plumbing & Drain",
     "Residential Permits City",

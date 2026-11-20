@@ -1,11 +1,11 @@
 {
   "slug": "awards-and-recognition",
-  "meta_description": "How the planning on this site is done: stage-by-stage focus, timelines built from published guidance, and the outside sources behind them.",
+  "meta_description": "How this site moves a reader from one plumbing stage to the next: the Tucson providers read, how timelines are drawn from published guidance, and the outside sources behind them.",
   "applied_ideas": [],
   "claim_bindings": [],
   "anchor_judgments": [
     {
-      "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+      "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components",
       "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
       "verdict": "YES",
       "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
@@ -27,14 +27,20 @@
       "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
       "verdict": "YES",
       "rationale": "Anchor restates the US EPA title about approaches to identify lead service lines."
+    },
+    {
+      "anchor_text": "contact page",
+      "target_url": "/contact",
+      "verdict": "YES",
+      "rationale": "Internal link copies the Contact route; the sentence invites questions, which is what that page is for."
     }
   ],
-  "anchor_judgments_body_sha256": "076917dc4d524bbacb928b71f20ac30ef552a2861614d9d7e9a1285a1837ff8d",
+  "anchor_judgments_body_sha256": "0b09059ee0dd47e74c7dde39b4fc95b7290ea6277b0b881a8dd80ed43eb47bf7",
   "_schema_version": "1.0.0",
   "topic_bindings": [],
   "refusals": [],
   "generation": {
     "source": "session",
-    "body_sha256": "076917dc4d524bbacb928b71f20ac30ef552a2861614d9d7e9a1285a1837ff8d"
+    "body_sha256": "0b09059ee0dd47e74c7dde39b4fc95b7290ea6277b0b881a8dd80ed43eb47bf7"
   }
 }

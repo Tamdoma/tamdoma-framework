@@ -6,25 +6,25 @@
       "site_id": "site-2",
       "page_slug": "home",
       "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-2",
       "page_slug": "home",
       "url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-2",
       "page_slug": "home",
       "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-2",
       "page_slug": "home",
       "url": "https://www.epa.gov/lead/lead-drinking-water",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-2",
@@ -252,13 +252,13 @@
       "site_id": "site-2",
       "page_slug": "licensed-bonded-and-insured",
       "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-2",
       "page_slug": "licensed-bonded-and-insured",
       "url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-2",
@@ -291,7 +291,7 @@
       "kind": "home",
       "generation": {
         "source": "session",
-        "body_sha256": "0b90018113a6f1f55161811ff660fad58268b5d194a1e511c6548c952cb08a29"
+        "body_sha256": "5f17661c11bbf2cdf89a72586ac31009c279caed103b012979d36d2bd3c2524b"
       },
       "links": [
         {
@@ -323,31 +323,67 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "0b90018113a6f1f55161811ff660fad58268b5d194a1e511c6548c952cb08a29",
+      "anchor_judgments_body_sha256": "5f17661c11bbf2cdf89a72586ac31009c279caed103b012979d36d2bd3c2524b",
       "anchor_judgments": [
         {
           "anchor_text": "tankless or demand-type water heaters",
           "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
           "verdict": "YES",
-          "rationale": "The sentence names the publisher and describes the linked page by its title, so the anchor tells the reader where the link goes."
+          "rationale": "The sentence names Energy.gov as the publisher and the anchor matches the linked page title, so the reader knows where the link goes."
         },
         {
           "anchor_text": "EPA revising its specification for WaterSense-labeled faucets",
           "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
           "verdict": "YES",
-          "rationale": "The sentence names the publisher and describes the linked page by its title, so the anchor tells the reader where the link goes."
+          "rationale": "The sentence names ASPE Pipeline as the publisher and the anchor matches the linked page title."
         },
         {
           "anchor_text": "WaterSense labeled bathroom sink faucets and accessories",
           "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
           "verdict": "YES",
-          "rationale": "The sentence names the publisher and describes the linked page by its title, so the anchor tells the reader where the link goes."
+          "rationale": "The sentence names US EPA as the publisher and the anchor matches the linked factsheet title."
         },
         {
           "anchor_text": "lead in drinking water",
           "target_url": "https://www.epa.gov/lead/lead-drinking-water",
           "verdict": "YES",
-          "rationale": "The sentence names the publisher and describes the linked page by its title, so the anchor tells the reader where the link goes."
+          "rationale": "The sentence names US EPA as the publisher and the anchor matches the linked page title."
+        },
+        {
+          "anchor_text": "leak detection services",
+          "target_url": "/leak-detection-services",
+          "verdict": "YES",
+          "rationale": "The anchor names the subject of the internal page it links to."
+        },
+        {
+          "anchor_text": "tank water heater sizing",
+          "target_url": "/tank-water-heater-sizing",
+          "verdict": "YES",
+          "rationale": "The anchor names the subject of the internal page it links to."
+        },
+        {
+          "anchor_text": "water heater installers",
+          "target_url": "/water-heater-installers",
+          "verdict": "YES",
+          "rationale": "The anchor names the subject of the internal page it links to."
+        },
+        {
+          "anchor_text": "drain specialists",
+          "target_url": "/drain-specialists",
+          "verdict": "YES",
+          "rationale": "The anchor names the subject of the internal page it links to."
+        },
+        {
+          "anchor_text": "how we handle situations that do not fit the guide",
+          "target_url": "/licensed-bonded-and-insured",
+          "verdict": "YES",
+          "rationale": "The anchor repeats the title of the internal page it links to."
+        },
+        {
+          "anchor_text": "contact page",
+          "target_url": "/contact",
+          "verdict": "YES",
+          "rationale": "The anchor describes the contact page it links to."
         }
       ]
     },
@@ -1062,37 +1098,37 @@
       "kind": "about",
       "generation": {
         "source": "session",
-        "body_sha256": "5200bdc300566f6a7376ef624557d1e000b9aa12ca97fc22a83fd7edee3f348d"
+        "body_sha256": "60ad417a4601ee763db7d8753ac695a6c8ca8482050b03848441631a60411e2d"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "ASPE Pipeline's report on the revised WaterSense faucet specification",
+          "anchor_text": "the revision of the WaterSense-labeled faucet specification at the U.S. EPA",
           "anchor_type": "dilutor",
           "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "overview of tankless or demand-type water heaters",
+          "anchor_text": "the Department of Energy page on tankless or demand-type water heaters",
           "anchor_type": "dilutor",
           "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "5200bdc300566f6a7376ef624557d1e000b9aa12ca97fc22a83fd7edee3f348d",
+      "anchor_judgments_body_sha256": "60ad417a4601ee763db7d8753ac695a6c8ca8482050b03848441631a60411e2d",
       "anchor_judgments": [
         {
-          "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
-          "anchor_text": "overview of tankless or demand-type water heaters",
+          "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+          "anchor_text": "the revision of the WaterSense-labeled faucet specification at the U.S. EPA",
           "verdict": "YES",
-          "rationale": "The anchor repeats the topic of the linked Department of Energy page, and the sentence presents it as published guidance the pages read."
+          "rationale": "The anchor repeats the topic of the linked ASPE Pipeline article, and the sentence presents it as published guidance the comparison starts from."
         },
         {
-          "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
-          "anchor_text": "ASPE Pipeline's report on the revised WaterSense faucet specification",
+          "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+          "anchor_text": "the Department of Energy page on tankless or demand-type water heaters",
           "verdict": "YES",
-          "rationale": "The anchor names the publisher and topic of the linked ASPE Pipeline article, presented as published guidance the pages read."
+          "rationale": "The anchor names the publisher and topic of the linked Department of Energy page, presented as published guidance the comparison starts from."
         }
       ]
     },

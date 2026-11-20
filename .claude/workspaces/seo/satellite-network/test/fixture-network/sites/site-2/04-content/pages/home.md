@@ -4,29 +4,33 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: 0c04b7a801f8c82a
 _weaver_skill_version: 1.0.0
 kind: home
-meta_description: Tucson Plumbing Scout reads Tucson plumbing questions where leaks, drains and water heaters overlap, and where standard advice needs changes.
+meta_description: Tucson plumbing guidance for messy situations where a leak, a drain and a water heater overlap, with public sources and ranked local companies.
 schema_payload_path: 02-schema/schema.json
 slug: home
 title: Tucson Plumbing Scout
 url_path: /
 ---
 
-Complicated situations call for changes to standard advice. If a plumbing decision in Tucson, AZ involves a leak, a drain and a water heater at the same time, these pages are written for you.
+A job with several limits at once often needs a different answer than the textbook one. If your Tucson plumbing problem touches a leak, a drain and a water heater together, a generic checklist will leave gaps.
 
-## Four subjects where tidy rules meet untidy houses
+## When the usual advice stops fitting
 
-Tucson Plumbing Scout reads plumbing questions the way they show up in a real house: interacting constraints, competing priorities, and the compromises a simple guide leaves out. Four subjects get their own pages here, which are leak detection services, tank water heater sizing, water heater installers, and drain specialists. Each is a place where a tidy rule meets an untidy house.
+Most plumbing guides describe the clean case. Real houses add competing priorities, and each trade-off changes the next decision. Here the starting point is the published guidance, and the work is to show where a messier situation pulls away from it.
 
-The site is written as a practical explainer that assumes real messes. The editors behind each page work from published guidance and from documented complex cases, and they keep every claim to what those sources support.
+Four subjects get a full page: [leak detection services](/leak-detection-services), [tank water heater sizing](/tank-water-heater-sizing), [water heater installers](/water-heater-installers) and [drain specialists](/drain-specialists). Pick the one closest to your problem and read it first.
 
-## Where the standard rule stops working
+## Public guidance to read alongside
 
-The method is a comparison. Published guidance sets the baseline, documented complex cases show which assumptions no longer hold, and the page reports the difference. Where a page ranks Tucson plumbing providers, it orders them by Google rating and names the source of each figure beside it.
+Several public sources cover ground near these questions. Energy.gov keeps a page on [tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962), which is useful if you are weighing a tank against another type. ASPE Pipeline reported on the [EPA revising its specification for WaterSense-labeled faucets](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/).
 
-## Published guidance worth reading alongside
+US EPA also publishes a factsheet on [WaterSense labeled bathroom sink faucets and accessories](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf) and a page on [lead in drinking water](https://www.epa.gov/lead/lead-drinking-water).
 
-Several public sources sit near the questions this site takes up. Energy.gov keeps a page on [tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962), which suits readers weighing a tank against another type. ASPE Pipeline reported on the [EPA revising its specification for WaterSense-labeled faucets](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/). U.S. EPA also publishes a factsheet on [WaterSense labeled bathroom sink faucets and accessories](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf) and a page on [lead in drinking water](https://www.epa.gov/lead/lead-drinking-water).
+## What does the order of the eight Tucson providers tell you?
 
-## Where to go next
+Pages here that rank Tucson plumbing companies use one ordering, Google rating from highest to lowest. You get a quick read on how customers rated each company, and nothing about whether a company can handle a case with several limits at once. Each page names the source beside every figure it prints, and claims stay inside what those sources show.
 
-Start with the page that matches the problem in front of you, then read the provider notes for the Tucson plumbing companies that appear on it. If two problems overlap, read both pages before you call anyone.
+We write these pages as local editors who read the guidance first and the cases second. No page here tells you what a stranger's house needs.
+
+## When your case is not on the list
+
+Some situations match none of the pages. Read [how we handle situations that do not fit the guide](/licensed-bonded-and-insured), then use the [contact page](/contact) if you still have a question.

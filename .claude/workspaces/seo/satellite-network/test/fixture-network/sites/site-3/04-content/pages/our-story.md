@@ -4,23 +4,21 @@ _weave_run_id: content-batch-site-3
 _weaver_seed: aa99a344ebecd20c
 _weaver_skill_version: 1.0.0
 kind: about
-meta_description: 'Where the cost numbers on these pages come from: published price ranges and fee schedules, rebuilt into realistic totals.'
+meta_description: 'How the cost pages on this site are built: line-item breakdowns, hidden fees, and totals reconstructed from published price ranges and fee schedules.'
 schema_payload_path: 02-schema/schema.json
 slug: our-story
 title: Where Our Cost Numbers Come From
 url_path: /our-story
 ---
 
-Three questions bring readers to this page: how a plumbing quote breaks into lines, which fees sit between those lines, and where a quote and a final bill part ways. The pages here answer them for readers in Albuquerque, NM.
+A quote is one number, and your budget is a limit that number has to fit under. The two meet badly when a quote leaves out costs your budget still has to carry.
 
-## What these pages cover
+## Every total is a sum of named line items
 
-Coverage stays with line-item cost breakdowns, hidden fees, and where quotes diverge from final bills. Each article takes one task and splits it into the parts a quote should name. For the rule language behind plumbing work, the [IAPMO Codes](https://codes.iapmo.org/) library is a reference.
+Each total on this site is a sum, and each part of the sum has a name. A cost that cannot be named as a line item stays out of the total. We start from published price ranges and official fee schedules, reconstruct a realistic total from them, and show each step of the arithmetic so you can follow the math and swap in your own numbers. We state only what those sources support. When a source gives a range, we print a range and not a single figure.
 
-## Where each figure comes from
+Named parts also make fees easy to see. A fee that is easy to overlook becomes a line you can look for on your own estimate, and a spot where a quote and a final bill can part ways becomes a line you can ask about. For a homeowner in Albuquerque, NM, a single quoted number turns into a list to check.
 
-The method has two steps. First, collect published price ranges and official fee schedules. Second, reconstruct realistic totals from them. Totals are shown with their math, so each one can be traced back to its parts. Code references such as the [IPC overview at ICC](https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/) give background for the work being priced.
+## Outside pages to keep open beside a total
 
-## Why these pages exist
-
-Honest budgeting counts the costs quotes tend to leave out. Where a task has a published walkthrough, we link it, for example [This Old House on fixing a leaking toilet](https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet).
+Prices are only part of a plumbing job, and these outside pages speak to other parts of it. [Why the IPC](https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/) comes from ICC, and the [IAPMO Codes](https://codes.iapmo.org/) site comes from IAPMO. For a hands-on look at one common repair, This Old House has a guide on [how to fix a leaking toilet](https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet).

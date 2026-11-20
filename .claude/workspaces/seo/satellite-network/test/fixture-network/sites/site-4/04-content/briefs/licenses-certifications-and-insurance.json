@@ -16,6 +16,158 @@
       "title": "NMSU: Water Conservation"
     }
   ],
+  "routes": [
+    {
+      "slug": "home",
+      "title": "Albuquerque Plumbing Answers",
+      "url_path": "/"
+    },
+    {
+      "slug": "water-heaters",
+      "title": "Water Heaters",
+      "url_path": "/water-heaters"
+    },
+    {
+      "slug": "kitchen-plumbing",
+      "title": "Kitchen Plumbing",
+      "url_path": "/kitchen-plumbing"
+    },
+    {
+      "slug": "maintenance-and-prevention",
+      "title": "Maintenance and Prevention",
+      "url_path": "/maintenance-and-prevention"
+    },
+    {
+      "slug": "corrales",
+      "title": "Corrales",
+      "url_path": "/corrales"
+    },
+    {
+      "slug": "bosque-farms",
+      "title": "Bosque Farms",
+      "url_path": "/bosque-farms"
+    },
+    {
+      "slug": "torrance-county",
+      "title": "Torrance County",
+      "url_path": "/torrance-county"
+    },
+    {
+      "slug": "licenses-certifications-and-insurance",
+      "title": "How We Make Pricing Legible",
+      "url_path": "/licenses-certifications-and-insurance"
+    },
+    {
+      "slug": "contact",
+      "title": "Contact",
+      "url_path": "/contact"
+    },
+    {
+      "slug": "whats-the-importance-of-water-pressure-maintenance",
+      "title": "What's the importance of water pressure maintenance?",
+      "url_path": "/maintenance-and-prevention/whats-the-importance-of-water-pressure-maintenance"
+    },
+    {
+      "slug": "whats-the-best-way-to-thaw-frozen-pipes",
+      "title": "What's the best way to thaw frozen pipes?",
+      "url_path": "/maintenance-and-prevention/whats-the-best-way-to-thaw-frozen-pipes"
+    },
+    {
+      "slug": "what-are-the-signs-of-a-hidden-water-leak",
+      "title": "What are the signs of a hidden water leak?",
+      "url_path": "/maintenance-and-prevention/what-are-the-signs-of-a-hidden-water-leak"
+    },
+    {
+      "slug": "what-is-the-anode-rod-in-a-water-heater",
+      "title": "What is the anode rod in a water heater?",
+      "url_path": "/water-heaters/what-is-the-anode-rod-in-a-water-heater"
+    },
+    {
+      "slug": "what-are-some-tips-to-conserve-water-at-home",
+      "title": "What are some tips to conserve water at home?",
+      "url_path": "/maintenance-and-prevention/what-are-some-tips-to-conserve-water-at-home"
+    },
+    {
+      "slug": "how-to-prevent-my-kitchen-sink-from-getting-clogged",
+      "title": "How to prevent my kitchen sink from getting clogged?",
+      "url_path": "/kitchen-plumbing/how-to-prevent-my-kitchen-sink-from-getting-clogged"
+    },
+    {
+      "slug": "how-can-i-prevent-foul-odors-from-my-drains",
+      "title": "How can I prevent foul odors from my drains?",
+      "url_path": "/maintenance-and-prevention/how-can-i-prevent-foul-odors-from-my-drains"
+    },
+    {
+      "slug": "how-often-should-i-flush-my-tankless-water-heater",
+      "title": "How often should I flush my tankless water heater?",
+      "url_path": "/water-heaters/how-often-should-i-flush-my-tankless-water-heater"
+    },
+    {
+      "slug": "how-can-i-extend-the-lifespan-of-my-water-heater",
+      "title": "How can I extend the lifespan of my water heater?",
+      "url_path": "/maintenance-and-prevention/how-can-i-extend-the-lifespan-of-my-water-heater"
+    },
+    {
+      "slug": "how-do-i-shut-off-the-water-supply-to-my-house",
+      "title": "How do I shut off the water supply to my house?",
+      "url_path": "/maintenance-and-prevention/how-do-i-shut-off-the-water-supply-to-my-house"
+    },
+    {
+      "slug": "how-to-maintain-my-plumbing-system-to-prevent-issues",
+      "title": "How to maintain my plumbing system to prevent issues?",
+      "url_path": "/maintenance-and-prevention/how-to-maintain-my-plumbing-system-to-prevent-issues"
+    },
+    {
+      "slug": "how-can-i-avoid-clogs-in-my-garbage-disposal",
+      "title": "How can I avoid clogs in my garbage disposal?",
+      "url_path": "/maintenance-and-prevention/how-can-i-avoid-clogs-in-my-garbage-disposal"
+    },
+    {
+      "slug": "why-is-there-water-under-my-kitchen-sink",
+      "title": "Why is there water under my kitchen sink?",
+      "url_path": "/kitchen-plumbing/why-is-there-water-under-my-kitchen-sink"
+    },
+    {
+      "slug": "should-i-turn-off-the-water-for-vacations",
+      "title": "Should I turn off the water for vacations?",
+      "url_path": "/maintenance-and-prevention/should-i-turn-off-the-water-for-vacations"
+    },
+    {
+      "slug": "how-do-i-prevent-a-smelly-kitchen-sink",
+      "title": "How do I prevent a smelly kitchen sink?",
+      "url_path": "/kitchen-plumbing/how-do-i-prevent-a-smelly-kitchen-sink"
+    },
+    {
+      "slug": "what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base",
+      "title": "What to do if kitchen sink is leaking from the faucet base?",
+      "url_path": "/kitchen-plumbing/what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base"
+    },
+    {
+      "slug": "why-do-i-not-have-hot-water",
+      "title": "Why do I not have hot water?",
+      "url_path": "/water-heaters/why-do-i-not-have-hot-water"
+    },
+    {
+      "slug": "why-is-my-water-heater-making-strange-noises",
+      "title": "Why is my water heater making strange noises?",
+      "url_path": "/water-heaters/why-is-my-water-heater-making-strange-noises"
+    },
+    {
+      "slug": "how-can-i-prevent-plumbing-leaks",
+      "title": "How can I prevent plumbing leaks?",
+      "url_path": "/maintenance-and-prevention/how-can-i-prevent-plumbing-leaks"
+    },
+    {
+      "slug": "what-can-go-into-the-garbage-disposal",
+      "title": "What can go into the garbage disposal?",
+      "url_path": "/kitchen-plumbing/what-can-go-into-the-garbage-disposal"
+    },
+    {
+      "slug": "thank-you",
+      "title": "Thank You",
+      "url_path": "/contact/thank-you"
+    }
+  ],
   "proper_noun_allowlist": [
     "Cottonwood Plumbing & Drain",
     "How We Make Pricing Legible",

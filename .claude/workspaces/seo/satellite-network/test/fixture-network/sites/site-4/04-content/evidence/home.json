@@ -1,6 +1,6 @@
 {
   "slug": "home",
-  "meta_description": "Fair pricing can be judged before a real quote is on the table. Pricing mechanics, negotiation levers, and ballpark versus firm quotes for Albuquerque, NM plumbing.",
+  "meta_description": "Judge a plumbing price before a real quote exists: pricing mechanics, negotiation levers, and ballpark figures versus firm quotes for Albuquerque, NM.",
   "applied_ideas": [],
   "claim_bindings": [],
   "topic_bindings": [],
@@ -10,7 +10,7 @@
       "anchor_text": "Cottonwood Plumbing & Drain",
       "target_url": "https://cottonwood-plumbing.example/",
       "verdict": "YES",
-      "rationale": "Branded anchor naming the client in a neutral comparison sentence; the site is not presented as recommending the client."
+      "rationale": "Branded anchor naming the client as one provider among others; the sentence sits outside any paragraph where the site describes itself or its method and does not present the client as the one provider recommended."
     },
     {
       "anchor_text": "2018 International Plumbing Code",
@@ -19,23 +19,65 @@
       "rationale": "Anchor names the linked code title."
     },
     {
-      "anchor_text": "NMSU: Water Conservation",
+      "anchor_text": "water conservation guidance from NMSU",
       "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
       "verdict": "YES",
-      "rationale": "Anchor is the linked page title and the sentence names water use as its subject."
+      "rationale": "Anchor describes the linked page, titled NMSU: Water Conservation, and names its publisher."
     },
     {
-      "anchor_text": "conservation and rebates for efficient washing machines",
+      "anchor_text": "rebates for efficient washing machines",
       "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
       "verdict": "YES",
-      "rationale": "Anchor restates the linked page title."
+      "rationale": "Anchor restates the linked page title, Conservation and Rebates for Efficient Washing Machines, from the named utility authority."
+    },
+    {
+      "anchor_text": "about page",
+      "target_url": "/licenses-certifications-and-insurance",
+      "verdict": "YES",
+      "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+    },
+    {
+      "anchor_text": "Water Heaters",
+      "target_url": "/water-heaters",
+      "verdict": "YES",
+      "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+    },
+    {
+      "anchor_text": "Kitchen Plumbing",
+      "target_url": "/kitchen-plumbing",
+      "verdict": "YES",
+      "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+    },
+    {
+      "anchor_text": "Maintenance and Prevention",
+      "target_url": "/maintenance-and-prevention",
+      "verdict": "YES",
+      "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+    },
+    {
+      "anchor_text": "Corrales",
+      "target_url": "/corrales",
+      "verdict": "YES",
+      "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+    },
+    {
+      "anchor_text": "Bosque Farms",
+      "target_url": "/bosque-farms",
+      "verdict": "YES",
+      "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+    },
+    {
+      "anchor_text": "Torrance County",
+      "target_url": "/torrance-county",
+      "verdict": "YES",
+      "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
     }
   ],
-  "anchor_judgments_body_sha256": "dd628cbbda403ae8d3e6ad307d4d474c491c56b5ed8a11e9a155603ad5bb6276",
+  "anchor_judgments_body_sha256": "24c753dd3e4ac52e82eb4effaa315b1f8b96bbae87bd956ebee5328c89a7baeb",
   "_schema_version": "1.0.0",
   "refusals": [],
   "generation": {
     "source": "session",
-    "body_sha256": "dd628cbbda403ae8d3e6ad307d4d474c491c56b5ed8a11e9a155603ad5bb6276"
+    "body_sha256": "24c753dd3e4ac52e82eb4effaa315b1f8b96bbae87bd956ebee5328c89a7baeb"
   }
 }

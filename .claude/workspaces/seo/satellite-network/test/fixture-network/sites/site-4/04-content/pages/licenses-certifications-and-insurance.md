@@ -4,25 +4,23 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 795a4ab9dda7c9cd
 _weaver_skill_version: 1.0.0
 kind: about
-meta_description: 'How Albuquerque Plumbing Answers makes pricing legible: the method, the coverage and the voice behind its pricing explainers.'
+meta_description: What to check on a plumbing price before relying on it, and where the figures on Albuquerque Plumbing Answers come from.
 schema_payload_path: 02-schema/schema.json
 slug: licenses-certifications-and-insurance
 title: How We Make Pricing Legible
 url_path: /licenses-certifications-and-insurance
 ---
 
-## How a price becomes readable
+A plumbing price can be tested before a written quote exists. The sections below show what a reader can check on a figure and where each figure comes from.
 
-Fair pricing can be judged before a real quote is on the table. The pages here are built to give a reader that footing.
+## Checking a figure before you rely on it
 
-## Where the figures come from
+First decide whether the number in front of you is a ballpark figure or a firm quote, because the two answer different questions. Then look at the published rate guides and cost databases the figure draws on. When two of them disagree, the spread is explained next to the figure, so a reader sees the gap and not a single tidy number.
 
-The method is to survey published rate guides and cost databases and then explain the spread between the figures they report. Two references used for code and water-use context are the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) and [NMSU: Water Conservation](https://aces.nmsu.edu/county/mora/water-conserve.html).
+## Where each figure's source comes from
 
-## What the pages take up
+Where a figure appears, its publisher is named in the sentence. For code context the pages point to the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018) from ICC. For household water use they point to [water conservation guidance from NMSU](https://aces.nmsu.edu/county/mora/water-conserve.html). Plumbing questions in Albuquerque, NM supply the examples around them.
 
-The subject matter is pricing mechanics, negotiation levers, and the difference between a ballpark figure and a firm quote. Plumbing questions in Albuquerque, NM supply the examples.
+## Negotiation levers and quotes
 
-## How the pages read
-
-The voice is an unhurried explainer that makes pricing legible. Pages stay inside the coverage above and state what the method supports.
+Negotiation levers are presented as questions a buyer can raise, not as promises about what any provider will accept. A ballpark figure from a guide is kept apart from a firm quote, so a published number is never read as an offer. [Water Heaters](/water-heaters) and [Kitchen Plumbing](/kitchen-plumbing) show these checks applied, and the [home page](/) lists where to start.

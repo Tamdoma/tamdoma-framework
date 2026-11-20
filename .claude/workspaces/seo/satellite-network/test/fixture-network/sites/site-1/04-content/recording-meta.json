@@ -5,15 +5,16 @@
     "--grant",
     "fixture-weave re-record under the 2026-11-11 operator grant",
     "--max-sessions",
-    "3"
+    "16"
   ],
   "grant": "fixture-weave re-record under the 2026-11-11 operator grant",
-  "source_revision": "92e07d1d907817b2a185ba7cc9ecc87d674053a4",
-  "consumer_revision": "92e07d1d907817b2a185ba7cc9ecc87d674053a4",
-  "recorded_at_utc": "2026-11-11T16:16:30.163Z",
-  "cycle_id": "fixture-weave-rerecord-2026-11-11T16-15-09-046Z",
+  "source_revision": "f0a3bf9c66b58566e3e19460232f7cd1b156ecb3",
+  "consumer_revision": "f0a3bf9c66b58566e3e19460232f7cd1b156ecb3",
+  "recorded_at_utc": "2026-11-20T09:07:02.229Z",
+  "cycle_id": "fixture-weave-rerecord-2026-11-20T08-45-46-666Z",
   "units": [
-    "chrome"
+    "home",
+    "awards-and-recognition"
   ],
   "model": {
     "batch": {
@@ -30,7 +31,154 @@
   ],
   "sessions": [
     {
-      "session_id": "a3446877-dd8a-4948-93f3-cd06c9673d78",
+      "session_id": "e8081205-733a-4cc0-b183-b1c613407ab4",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b1.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "meta-batch-slot-6",
+          "tool_use_id": "toolu_01K4C4RVGorvxRbk7Q8ApQva"
+        }
+      ]
+    },
+    {
+      "session_id": "4dd01941-c8f7-4423-898d-eb75a56324be",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-7\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b3.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "meta-batch-slot-7",
+          "tool_use_id": "toolu_01Nn1NNBje34wevXRZ4CEs5F"
+        }
+      ]
+    },
+    {
+      "session_id": "49f19ac7-bd71-45c7-b505-8e88851c83c0",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-8\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b4.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "meta-batch-slot-8",
+          "tool_use_id": "toolu_01J1tyNDNWZzXGDNxbuviCUp"
+        }
+      ]
+    },
+    {
+      "session_id": "845f367b-d714-4848-b395-418186568c4a",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-9\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b6.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "meta-batch-slot-9",
+          "tool_use_id": "toolu_01UtWXwDDkuTRehQ1iCJnznh"
+        }
+      ]
+    },
+    {
+      "session_id": "d4f7f5dd-9f54-4c17-84ea-1cfd3d913e7f",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-10\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b7.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "meta-batch-slot-10",
+          "tool_use_id": "toolu_016jsCDZn7uAYowp8jzA4TrX"
+        }
+      ]
+    },
+    {
+      "session_id": "a18ff64b-2975-4b01-844a-48169759ecf2",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b8.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "meta-batch-slot-6",
+          "tool_use_id": "toolu_01TngrhFHyWnkNUJTRf4H1aN"
+        }
+      ]
+    },
+    {
+      "session_id": "b2358cab-4d09-435b-8280-87dca4ac4f2b",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"write-satellite-content\" and args \".spec/workspaces/seo/orchestrator/handoffs/content-verify-copy-judgment-1.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "write-satellite-content",
+          "tool_use_id": "toolu_01Xc45FSGRrJXpV7xGSh9rYP"
+        }
+      ]
+    },
+    {
+      "session_id": "36b9c9ec-9e02-46a9-8ab9-781165f8909b",
       "argv": [
         "claude",
         "-p",
@@ -46,12 +194,12 @@
       "dispatches": [
         {
           "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_011coxF1bhopNRZCmJ2sDE5i"
+          "tool_use_id": "toolu_01CGLNZSLxeHrYsTvEWc74aL"
         }
       ]
     },
     {
-      "session_id": "8682d30e-b902-4118-864c-8d731aeaa7d7",
+      "session_id": "4cb47af6-e74d-445a-8634-1b9c6ab0de54",
       "argv": [
         "claude",
         "-p",
@@ -61,29 +209,85 @@
         "claude-sonnet-5-5",
         "--effort",
         "high",
-        "Invoke the Skill tool with skill \"write-satellite-content\" and args \".spec/workspaces/seo/orchestrator/handoffs/content-verify-copy-judgment-2.json\". Then stop.",
+        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-3/content-fixture-network-2026-q1-r3-b2.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "meta-batch-slot-6",
+          "tool_use_id": "toolu_01GK7hLY95iHQepHP6o5fpu9"
+        }
+      ]
+    },
+    {
+      "session_id": "0d8b0afd-2354-495c-969e-a8e734eff085",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-3/content-fixture-network-2026-q1-r3-b3.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "meta-batch-slot-6",
+          "tool_use_id": "toolu_01XKPt6E9Uf7rJog9pehMaeh"
+        }
+      ]
+    },
+    {
+      "session_id": "f352a494-3bfa-4657-bbd2-447d51e4ce2c",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-3/content-fixture-network-2026-q1-r3-b4.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "dispatches": [
+        {
+          "skill": "meta-batch-slot-6",
+          "tool_use_id": "toolu_01F8WykGyLvqm4jmV986mg5b"
+        }
+      ]
+    },
+    {
+      "session_id": "3f519830-8525-45f5-88d6-dee314165c57",
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"write-satellite-content\" and args \".spec/workspaces/seo/orchestrator/handoffs/content-verify-copy-judgment-3.json\". Then stop.",
         "--dangerously-skip-permissions"
       ],
       "dispatches": [
         {
           "skill": "write-satellite-content",
-          "tool_use_id": "toolu_012jHZYUNsY6ACrBzKbJY12n"
+          "tool_use_id": "toolu_01DJVxY5ChFH8asQ7zk9SfQc"
         }
       ]
     }
   ],
-  "total_cost_usd": 0.569553,
-  "planted_chrome_defects": [
-    {
-      "siteId": "site-1",
-      "field": "nav_labels:/appliance-installation",
-      "before_sha256": "2eaf199ee7f5db4266f8cc36e642c25af2eab1d8d5a10e6c196b77902cceddf3",
-      "after_sha256": "c41d29c3c52ff769ae09786fb787ea1baabd75fa1619d46e8859a73f0bbb6948"
-    }
-  ],
-  "verify_gate_rounds": 3,
-  "copy_judgment_sessions": 1,
+  "total_cost_usd": 4.4758189999999995,
+  "planted_chrome_defects": [],
+  "verify_gate_rounds": 4,
+  "copy_judgment_sessions": 2,
   "verify_baseline_findings": {},
   "carried_copy_findings": [],
-  "wall_seconds": 96
+  "wall_seconds": 1279
 }
