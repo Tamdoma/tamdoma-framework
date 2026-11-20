@@ -164,6 +164,22 @@ function selectionProject(name: string, routes: string[], mapRows: unknown[]): {
   return makeProject(name, pages, mapRows);
 }
 
+test('selection: keeps every multi-route page file when home and its representatives exceed five', () => {
+  const families: string[] = ['blog', 'brands', 'categories', 'locations', 'products'];
+  const rows: PageMapEntry[] = [
+    mapRow('/', ['src/pages/index.astro']),
+    mapRow('/about/', ['src/pages/about.astro']),
+    ...families.flatMap((family) => ['a', 'b'].map((slug) =>
+      mapRow('/' + family + '/' + slug + '/', ['src/pages/' + family + '/[slug].astro']))),
+  ];
+  const { project, dist } = selectionProject('over-five', rows.map((row) => row.route), rows);
+
+  expect(gate.selectPages(project, dist)).toMatchObject({
+    pages: ['/', '/blog/a/', '/brands/a/', '/categories/a/', '/locations/a/', '/products/a/'],
+    pageFiles: 6,
+  });
+});
+
 test('selection: home first, one route per multi-route page file, then single-route pool, five-page limit', () => {
   // product/category/brand/blog page files each render several routes sorted
   // after the single pages; the sample must hold home plus one route of each
