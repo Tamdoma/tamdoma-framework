@@ -438,6 +438,7 @@ async function runLane(consumer: ReplayConsumer, laneName: ReviewLane, plants: L
   if (withVerify && laneName === 'satellite') {
     const verify = spawnBun(consumer, [SATELLITE_SCRIPTS + 'verify-network.ts', NETWORK_ID, path.join(root, SATELLITE_GATE_HANDOFF_REL)]);
     writeJson(path.join(laneDir, 'verify-network.json'), { status: verify.status, stdout: recordText(root, verify.stdout), stderr: recordText(root, verify.stderr) });
+    if (verify.status !== 0) fail('verify-network (reviewed) exited ' + verify.status + ': ' + verify.stdout + verify.stderr);
   }
   for (const [index, outcome] of outcomes.entries()) recordSession(root, laneDir, index, outcome);
 
