@@ -434,33 +434,29 @@ function repairAcceptedByGateRerun(
     ?? null;
   if (origin === null) return false;
   const originSkill = origin.skill;
-  // Candidate: same skill, scope and route as the origin, opened after the
-  // failed record closed, clear, carrying a bound repairs.json with
-  // repairs: []. Live records are already phase and blueprint admitted, so
-  // the pair is checked only for attempt candidates.
-  const candidateOk = (candidateHandoff: ParsedHandoff | null, candidateView: HandoffView | null, openedAt: number): boolean =>
-    candidateHandoff !== null && candidateView !== null
-    && openedAt > closedAt
-    && candidateView.skill === originSkill
+  const matchesOrigin = (candidateHandoff: ParsedHandoff | null, candidateView: HandoffView | null): candidateHandoff is ParsedHandoff =>
+    candidateHandoff !== null
+    && candidateView?.skill === originSkill
     && candidateHandoff.scope === origin.scope
-    && candidateHandoff.route === origin.route
-    && boundGateRepairs(candidateHandoff).found?.envelope.repairs.length === 0;
-  // Every live record opened after the failed record closed must be a
-  // qualifying rerun (repair siblings of the same round aside): a different
-  // producer's success or an unresolvable record in that window means the
-  // clean rerun never superseded anything.
+    && candidateHandoff.route === origin.route;
+  const hasEmptyReceipt = (handoff: ParsedHandoff): boolean =>
+    boundGateRepairs(handoff).found?.envelope.repairs.length === 0;
+  // The live window must resolve to the issuing gate's identity. One clear
+  // rerun supplies acceptance even when earlier reruns reported findings.
   const postClose = records.filter((other) =>
     other.record.opened_at > closedAt && !isRepairRecord(viewOf(other)));
-  if (postClose.length > 0 && postClose.every((other) => candidateOk(other.handoff, viewOf(other), other.record.opened_at)
-    && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh))) {
+  if (postClose.every((other): other is PhaseRecord & { handoff: ParsedHandoff } => matchesOrigin(other.handoff, viewOf(other)))
+    && postClose.some((other) => hasEmptyReceipt(other.handoff)
+      && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh))) {
     return true;
   }
   return Object.values(state.attempt_records ?? {}).some((attempt) => {
+    if (attempt.opened_at <= closedAt) return false;
     const parsed = parseHandoffFile(attempt.handoff_path)?.handoff ?? null;
-    const attemptView = viewFor(attempt);
-    if (!candidateOk(parsed, attemptView, attempt.opened_at)) return false;
-    if (attemptView!.phase !== view.phase) return false;
-    if (typeof attemptView!.blueprint !== 'string' || typeof view.blueprint !== 'string' || !sameBlueprintIdentity(attemptView!.blueprint, view.blueprint)) return false;
+    const attemptView = viewFor(attempt, parsed);
+    if (attemptView === null || !matchesOrigin(parsed, attemptView) || !hasEmptyReceipt(parsed)) return false;
+    if (attemptView.phase !== view.phase) return false;
+    if (typeof attemptView.blueprint !== 'string' || typeof view.blueprint !== 'string' || !sameBlueprintIdentity(attemptView.blueprint, view.blueprint)) return false;
     return candidateClear(state, { key: attempt.dispatch_id, log_path: attempt.log_path ?? null, opened_at: attempt.opened_at, completed_at: attempt.completed_at, failure_evidence: attempt.failure_evidence, completion_outcome: attempt.completion_outcome }, fresh);
   });
 }
