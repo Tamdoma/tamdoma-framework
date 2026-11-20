@@ -289,10 +289,8 @@ test('missing arguments exit 2 with usage', () => {
 });
 
 
-// The client-voice-spine fixture keeps its flat list; the case maps a tree copy of the same rows, all roots.
 test('editorial Page Names containing format or legend remain mapped', () => {
-  const source: string = tree(fs.readFileSync(path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md'), 'utf8')
-    .split('\n').filter((line: string) => line.startsWith('- ')).map((line: string) => line.slice(2)));
+  const source: string = fs.readFileSync(path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md'), 'utf8');
   for (const title of ['Patient Information', 'Legend']) {
     const result: CliResult = run(planOf(source.replace('Patient Resources | /new-patients/', `${title} | /new-patients/`)), 'LOCAL');
     expect(result.code, result.stderr).toBe(0);

@@ -10,16 +10,16 @@ business_type: PLB
 
 Business: Hollow Brook Physical Therapy. Scope: LOCAL. One clinic patients visit in person in Summit, NJ.
 
-## Page Inventory
+## Page Hierarchy
 
-Line format: Page Name | /url/ | TYPE | pageType | "keyword"
-
-- Home | / | HOME | HOME | "physical therapy summit nj"
-- Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "sports injury physical therapy summit"
-- Summit | /locations/summit/ | LOCATION | LOCATION | "physical therapist summit nj"
-- Services | /services/ | CUSTOM | CUSTOM | "physical therapy services summit"
-- Patient Resources | /new-patients/ | CUSTOM | CUSTOM | "new patient information summit"
-- Contact | /contact/ | CONTACT | CONTACT | "contact hollow brook physical therapy"
+```
+Home | / | HOME | HOME | "physical therapy summit nj"
+├── Services | /services/ | CUSTOM | CUSTOM | "physical therapy services summit"
+│   └── Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "sports injury physical therapy summit"
+├── Summit | /locations/summit/ | LOCATION | LOCATION | "physical therapist summit nj"
+├── Patient Resources | /new-patients/ | CUSTOM | CUSTOM | "new patient information summit"
+└── Contact | /contact/ | SECONDARY | SECONDARY | "contact hollow brook physical therapy"
+```
 
 ## Template Summary
 
@@ -29,4 +29,4 @@ Line format: Page Name | /url/ | TYPE | pageType | "keyword"
 | SERVICE | 1 | sports-injury |
 | LOCATION | 1 | summit |
 | CUSTOM | 2 | services, new-patients |
-| CONTACT | 1 | contact |
+| SECONDARY | 1 | contact |
