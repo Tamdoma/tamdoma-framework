@@ -179,6 +179,14 @@ async function finishSites(options: RunDomainReadyOptions, config: SatelliteNetw
         if (log.status === "planned" || log.status === "approved" || log.status === "registering") {
           throw new DomainPurchaseHalt("CF_REGISTRATION_PENDING", `The registration for ${domain} is not confirmed (log status ${log.status}). Next: run scripts/purchase-domains.ts, then rerun.`, { site_id: site.site_id, domain, status: log.status, step: "run scripts/purchase-domains.ts" });
         }
+        if (site.domain.status !== "purchased") {
+          throw new DomainPurchaseHalt("POST_PURCHASE_VALIDATION_FAILED", "The ledger does not record the domain as purchased. Run scripts/purchase-domains.ts to reconcile the confirmed registration, then rerun.", {
+            site_id: site.site_id,
+            domain,
+            domain_status: site.domain.status,
+            step: "run scripts/purchase-domains.ts"
+          });
+        }
         if (log.status === "registered" || log.status === "zone_ready") {
           const { zone, propagation } = await lookup(poolEntry(log.cf_assigned_hosting_account_id, site.site_id), domain);
           writeTerminal(logPath, {
