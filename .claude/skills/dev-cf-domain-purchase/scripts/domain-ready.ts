@@ -18,7 +18,7 @@ import { dirname, join } from "node:path";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import { writeLogFacts } from "../../../hooks/infrastructure/log-facts";
 import { readJsonFile } from "../../dev-cf-pages-deploy/scripts/libraries/atomic-write";
-import { resolveSecret } from "../../_shared/libraries/secret-env";
+import { resolveSecret, SecretHalt } from "../../_shared/libraries/secret-env";
 import { ledgerBuildContract } from "../../_shared/libraries/build-record";
 import { cloudflareTransport } from "../../_shared/libraries/cf-transport";
 import {
@@ -61,7 +61,7 @@ export interface RunDomainReadyOptions {
   now?: () => string;
 }
 
-const failedOutcome = (siteId: string, halt: DomainPurchaseHalt): SiteOutcome =>
+const failedOutcome = (siteId: string, halt: Pick<DomainPurchaseHalt, "code" | "message" | "context">): SiteOutcome =>
   ({ site_id: siteId, result: "failed", code: halt.code, message: halt.message, context: halt.context });
 
 type DomainReadyResult = { ok: true; site_outcomes: SiteOutcome[] };
@@ -203,6 +203,14 @@ async function finishSites(options: RunDomainReadyOptions, config: SatelliteNetw
       } catch (error) {
         if (error instanceof DomainPurchaseHalt) {
           siteOutcomes.push(failedOutcome(site.site_id, error));
+          continue;
+        }
+        if (error instanceof SecretHalt) {
+          siteOutcomes.push(failedOutcome(site.site_id, {
+            code: error.code,
+            message: error.message,
+            context: { env_var: error.envVar, remediation: error.remediation }
+          }));
           continue;
         }
         throw error;
