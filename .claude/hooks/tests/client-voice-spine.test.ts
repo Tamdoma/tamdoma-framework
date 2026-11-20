@@ -651,7 +651,7 @@ type LocalCaptureProvenance = {
   sessions: { label: string }[];
 };
 const TIE_RULE_LANDED: string = '2026-11-19T00:00:00.000Z';
-const LOCAL_SESSION_LABELS: readonly string[] = [
+const LOCAL_SESSION_LABELS: string[] = [
   's1-research-build', 's2-research-reuse', 's3-research-gap', 's4-prep', 's5-write-1', 's6-review', 's7-prep-rewrite',
 ];
 
