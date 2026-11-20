@@ -795,7 +795,10 @@ export function executeVerificationGates(input: {
       });
 
       if (result.status !== 0) {
-        const output = (result.stderr?.toString() || '') + (result.stdout?.toString() || '');
+        const timeoutLine = result.error && (result.error as NodeJS.ErrnoException).code === 'ETIMEDOUT'
+          ? '\nGate "' + String(gate.id || 'unknown') + '" killed at its timeout_ms of ' + String(timeout)
+          : '';
+        const output = (result.stderr?.toString() || '') + (result.stdout?.toString() || '') + timeoutLine;
         emit('WARN', 'verification-gate-fail', `Gate "${String(gate.id || 'unknown')}" FAILED for ${input.skillName}. Fix issues before proceeding.`, {
           gateId: gate.id,
           skill: input.skillName,
