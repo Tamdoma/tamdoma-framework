@@ -256,13 +256,21 @@ async function loadRoute(page, url) {
   }
 }
 
+// Fonts are held until DOMContentLoaded, so page scripts always run before
+// the font swap (the cold-cache order), and the read waits for the swap.
 async function passA(context, url) {
   await context.addInitScript(PASS_A_INIT);
   const page = await context.newPage();
+  const domReady = new Promise((resolve) => page.once('domcontentloaded', resolve));
+  await page.route('**/*', async (routeHandler) => {
+    if (routeHandler.request().resourceType() === 'font') await domReady;
+    await routeHandler.fallback();
+  });
   const cdp = await context.newCDPSession(page);
   await cdp.send('Animation.enable');
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
   await loadRoute(page, url);
+  await page.evaluate(() => document.fonts.ready);
   return page.evaluate(READ_CANDIDATES);
 }
 
@@ -469,6 +477,14 @@ async function main() {
     return 1;
   }
   if (findings.length > 0) {
+    const siteObserver = path.join(projectPath, 'src', 'scripts', 'motion-observer.js');
+    const kitObserver = path.join(__dirname, '..', 'kit', 'pattern-motion-observer.js');
+    if (findings.some((line) => line.startsWith('FIRST_PAINT_HIDDEN'))
+      && fs.existsSync(siteObserver)
+      && fs.existsSync(kitObserver)
+      && !fs.readFileSync(siteObserver).equals(fs.readFileSync(kitObserver))) {
+      console.log('first-paint: src/scripts/motion-observer.js differs from kit/pattern-motion-observer.js. Re-copy the kit file when the site copy is an unmodified older kit copy (libraries/motion-mount-guide.md)');
+    }
     return 1;
   }
   console.log('first-paint: ok (' + routes.length + ' routes x ' + VIEWPORTS.length + ' viewports)');
