@@ -180,12 +180,12 @@ test('selection: keeps every multi-route page file when home and its representat
   });
 });
 
-test('selection: home first, one route per multi-route page file, then single-route pool, five-page limit', () => {
+test('selection: home first, one route per multi-route page file, then single-route pool to five', () => {
   // product/category/brand/blog page files each render several routes sorted
   // after the single pages; the sample must hold home plus one route of each
   // multi-route page file (criterion 1).
   const routes = ['/', '/about/', '/legal/', '/products/a/', '/products/b/', '/products/c/',
-    '/categories/a/', '/categories/b/', '/brands/a/', '/brands/b/', '/blog/one/', '/blog/two/', '/404'];
+    '/categories/a/', '/categories/b/', '/brands/a/', '/brands/b/', '/blog/one/', '/blog/two/'];
   const rows = [
     mapRow('/', ['src/pages/index.astro']),
     mapRow('/about/', ['src/pages/about.astro']),
@@ -201,11 +201,17 @@ test('selection: home first, one route per multi-route page file, then single-ro
     mapRow('/blog/two/', ['src/pages/blog.astro']),
   ];
   const { project, dist } = selectionProject('families', routes, rows);
+  // Root and nested 404.html files are excluded as error documents.
+  fs.writeFileSync(path.join(dist, '404.html'), TINY_PAGE);
+  fs.mkdirSync(path.join(dist, 'x'), { recursive: true });
+  fs.writeFileSync(path.join(dist, 'x', '404.html'), TINY_PAGE);
   const selected = gate.selectPages(project, dist);
   if (selected === null || 'error' in selected) throw new Error('expected selection, got ' + JSON.stringify(selected));
-  expect(selected.candidates).toEqual(['/', '/about/', '/legal/', '/products/a/', '/products/b/', '/products/c/',
-    '/categories/a/', '/categories/b/', '/brands/a/', '/brands/b/', '/blog/one/', '/blog/two/']);
-  expect(selected.pages).toEqual(['/', '/products/a/', '/categories/a/', '/brands/a/', '/blog/one/']);
+  // Candidates keep built-path order; family representatives follow it too,
+  // and every multi-route page file is sampled even past five (criterion 1).
+  expect(selected.candidates).toEqual(['/', '/about/', '/blog/one/', '/blog/two/', '/brands/a/', '/brands/b/',
+    '/categories/a/', '/categories/b/', '/legal/', '/products/a/', '/products/b/', '/products/c/']);
+  expect(selected.pages).toEqual(['/', '/blog/one/', '/brands/a/', '/categories/a/', '/products/a/']);
   expect(selected.pageFiles).toBe(5);
 
   // Home counts once: when index.html shares a page file with other routes it
@@ -220,10 +226,11 @@ test('selection: home first, one route per multi-route page file, then single-ro
   expect(sel2.pages).toEqual(['/', '/z/']);
 
   // No index.html: the first candidate takes the home slot (criterion 1, D4).
-  const { project: p3, dist: d3 } = selectionProject('noidx', ['/b/', '/a/', '/404'], [
+  const { project: p3, dist: d3 } = selectionProject('noidx', ['/b/', '/a/'], [
     mapRow('/b/', ['src/pages/b.astro']),
     mapRow('/a/', ['src/pages/a.astro']),
   ]);
+  fs.writeFileSync(path.join(d3, '404.html'), TINY_PAGE);
   const sel3 = gate.selectPages(p3, d3);
   if (sel3 === null || 'error' in sel3) throw new Error('expected selection, got ' + JSON.stringify(sel3));
   expect(sel3.pages).toEqual(['/a/', '/b/']);
@@ -262,7 +269,7 @@ test('selection: ambiguous sources join the single-route pool and no built route
   // Rows naming zero, layout-only, or two page files are valid map rows but
   // resolve to no single page file: they are candidates in the single-route
   // pool, never family members and never an invalid map (criterion 2).
-  const routes = ['/', '/empty/', '/layout/', '/pair/', '/orphan/', '/404', '/deep/404'];
+  const routes = ['/', '/empty/', '/layout/', '/pair/', '/orphan/'];
   const rows = [
     mapRow('/', ['src/pages/index.astro']),
     mapRow('/empty/', []),
@@ -271,6 +278,10 @@ test('selection: ambiguous sources join the single-route pool and no built route
     // /orphan/ deliberately has no map row.
   ];
   const { project, dist } = selectionProject('pool', routes, rows);
+  // Root and nested 404.html error documents are the only exclusions.
+  fs.writeFileSync(path.join(dist, '404.html'), TINY_PAGE);
+  fs.mkdirSync(path.join(dist, 'deep'), { recursive: true });
+  fs.writeFileSync(path.join(dist, 'deep', '404.html'), TINY_PAGE);
   const selected = gate.selectPages(project, dist);
   if (selected === null || 'error' in selected) throw new Error('expected selection, got ' + JSON.stringify(selected));
   expect(selected.candidates).toEqual(['/', '/empty/', '/layout/', '/orphan/', '/pair/']);
@@ -324,6 +335,17 @@ test('map failure: the spawned gate prints exactly one PAGE_MAP line and no Ligh
   expect(result.stderr.split('\n').filter(Boolean)).toHaveLength(1);
   expect(result.stderr).toMatch(/^PAGE_MAP_MISSING:/);
   expect(result.stdout).not.toMatch(/lighthouse-floor: route=/);
+
+  // A shape-failing row (two findings) is the same one-line contract at the
+  // CLI boundary, with no Lighthouse output.
+  const { project: shapeP, dist: shapeD } = makeProject('shapemap-cli', { '/': TINY_PAGE }, [
+    { route: 5, unit_id: null, data_file: null, template: null, sources: 5 },
+  ]);
+  const shape = runGate(shapeP, shapeD);
+  expect(shape.status).toBe(1);
+  expect(shape.stderr.split('\n').filter(Boolean)).toHaveLength(1);
+  expect(shape.stderr).toMatch(/^PAGE_MAP_SHAPE_MISMATCH:/);
+  expect(shape.stdout).not.toMatch(/lighthouse-floor: route=/);
 });
 
 test('map failure: a Node parser message containing line breaks produces one diagnostic', () => {
@@ -381,6 +403,14 @@ test('floor verdict on captured real Lighthouse output: below floor names page, 
   expect(missing.scoreMissing).toBe('LIGHTHOUSE_SCORE_MISSING:/x/:runtimeError=NO_LCP');
   expect(missing.floorLine).toBeNull();
   expect(missing.routeLine).toMatch(/ score=missing benchmarkIndex=missing load1=\d+(\.\d+)?$/);
+
+  // The sampled product representative fails evaluatePage under the same
+  // committed LHR (criterion 1's below-floor product representative).
+  const product = gate.evaluatePage('/products/a/', below.report);
+  expect(product.scoreMissing).toBeNull();
+  expect(product.floorLine).toMatch(/^LIGHTHOUSE_FLOOR:\/products\/a\/:score=\d+:lcp_ms=\d+$/);
+  expect(product.blockingLines.join('\n')).toContain('LIGHTHOUSE_FLOOR_BLOCKING:/products/a/:');
+  expect(product.routeLine).toMatch(/^lighthouse-floor: route=\/products\/a\//);
 });
 
 // Run-policy sequences feed decidePageRun the committed real reports with
