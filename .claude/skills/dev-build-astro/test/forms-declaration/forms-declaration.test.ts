@@ -208,6 +208,34 @@ test('a refused run leaves forms.yaml and offers.yaml byte-identical', () => {
   }
 });
 
+test('the CLI refuses --offer-slug without a value before writing either manifest', () => {
+  const offer: Row = { key: 'offer/offer-a/lead', owner: 'offer/offer-a', form_id: 'Yy', routes: ['/offer-a'] };
+  const s = scratch([offer], [READY(offer)]);
+  try {
+    const formsBefore = yaml.dump({ $schema: 'forms-config-v1', generated: '2026-11-20', forms: [{
+      provider: 'formspark', form_id: SITE.form_id, form_key: SITE.key, name: 'Quote', owner: SITE.owner,
+      action: `https://submit-form.com/${SITE.form_id}`, source: '/', source_ref: '/.spec/shared/business/integrations/formspark.yaml',
+    }] });
+    const offersBefore = yaml.dump({ $schema: 'offers-v1', offers: [{ slug: 'offer-a', form_entries: [] }] });
+    fs.mkdirSync(path.dirname(formsPath(s)), { recursive: true });
+    fs.writeFileSync(formsPath(s), formsBefore);
+    fs.writeFileSync(offersPath(s), offersBefore);
+
+    const result = Bun.spawnSync([
+      process.execPath, path.join(SKILL_ROOT, 'scripts', 'declare-forms.ts'),
+      '--workspace-root', s.workspace, '--form-keys', s.formKeys, '--repo-root', s.repo, '--offer-slug',
+    ], { cwd: s.repo, stdout: 'pipe', stderr: 'pipe' });
+
+    expect({
+      exitedSuccessfully: result.success,
+      forms: fs.readFileSync(formsPath(s), 'utf8'),
+      offers: fs.readFileSync(offersPath(s), 'utf8'),
+    }).toEqual({ exitedSuccessfully: false, forms: formsBefore, offers: offersBefore });
+  } finally {
+    cleanup(s);
+  }
+});
+
 test('an offer run stamps its entries and sets only its own offers.yaml form_entries', () => {
   const offer: Row = { key: 'offer/offer-a/lead', owner: 'offer/offer-a', form_id: 'Yy', routes: ['/offer-a', '/offer-a/v/b'] };
   const s = scratch([offer], [READY(offer)]);
