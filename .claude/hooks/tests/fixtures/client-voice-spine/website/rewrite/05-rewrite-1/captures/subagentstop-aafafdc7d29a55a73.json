@@ -1,0 +1,18 @@
+{
+  "session_id": "d5d45428-3686-44dc-bc60-f164dea3363b",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-claude-1000--home-ivan--akrogon-worktrees-framework-repeats-move-to-verify-978d660e-89d2-4434-aeb2-7755a062e147-scratchpad-rewrite-evidence-4-rewrite-sonnet-5-5-high-co-k05hjd/d5d45428-3686-44dc-bc60-f164dea3363b.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d2c50fad-d5de-49e4-8499-54edfca5ab58",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "aafafdc7d29a55a73",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-claude-1000--home-ivan--akrogon-worktrees-framework-repeats-move-to-verify-978d660e-89d2-4434-aeb2-7755a062e147-scratchpad-rewrite-evidence-4-rewrite-sonnet-5-5-high-co-k05hjd/d5d45428-3686-44dc-bc60-f164dea3363b/subagents/agent-aafafdc7d29a55a73.jsonl",
+  "last_assistant_message": "PARTIAL\nLog: /.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r2-b1.md\nCoverage: residue: summit areas-served: nearby towns not named, spec has no inputs.area_facts",
+  "background_tasks": [],
+  "session_crons": []
+}

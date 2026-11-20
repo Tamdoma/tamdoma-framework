@@ -1,21 +1,24 @@
-I reviewed both pages and fixed 11 problems in place: 9 on sports-injury and 2 on summit. The structure check passed with exit 0 after the edits. Neither page has approved text, so there are no conflicts.
+I reviewed the two pages (sports-injury and summit) and fixed 9 defects in place. The structure check passes with exit 0, and the repeat finder now returns no candidates.
 
-**sports-injury**
-1. I removed a stray line copied from the pelvic-floor page: "These can be hard things to talk about."
-2. I removed five passages that said the same thing twice on the page: four FAQ answers and the "Cost and insurance" block. Each fact still appears once.
-3. I rewrote two passages that matched the untouched sibling service pages almost word for word. The facts are unchanged.
-4. I narrowed the video gait review description to what the business record says. The record does not say the review is done with the patient.
-5. I gave Sam his full name and role, because the block that introduced him was removed.
+**Sports injury page** (`service-pages/sports-injury.md`), 7 edits:
+1. One sentence talked about "the private room". That is a fact from the pelvic floor record, not the sports injury one, and the sentence was also copied from the pelvic floor page. I cut it. It stays on the pelvic floor page.
+2. Several things were said two or three times on the page, so I kept each one once. These were the Run Lab details, the one-on-one full hour, the same therapist, and an FAQ answer that repeated the top of the page. Two FAQ questions remain, which still fits the brief's two or three.
+3. I cut a sentence that just repeated itself ("so you finish with your return to sport tested").
 
-**summit**
-1. The "areas served" section only repeated the address, train and parking lines, and it named no towns. I rewrote it to list the five towns in `geo-areas.md`.
-2. I split a sentence about Dana Kessler that had a confusing double "and".
+**Summit page** (`location-pages/summit.md`), 2 edits:
+1. The brief asks the areas-served section to name the nearby towns, and it named none. The writer thought it needed area facts that were never set up. The towns are already in the business record `locations/summit/geo-areas.md`, so I added New Providence, Chatham, Berkeley Heights and Madison with the owner's notes on each.
+2. I removed the writer's open note saying no town could be named, since that is no longer true.
 
-The two record changes this rewrite was for are on the pages and correct: the Maple Street Run Lab and the Saturday walk-in screening.
+The headings, addresses, hours, prices and the new Run Lab and Saturday walk-in facts all match the records. Neither page has approved text, so there are no approved-text conflicts.
 
-The sports-injury FAQ is now down to two questions. The records don't yet hold facts that would support more questions without repeating the page. I noted this in the log's Handoff Notes.
+One thing is left for the client. The sports injury intro says "Summit athletes", but the record says "Summit High School athletes".
 
-The log hook rejected my first draft because it listed `units`. This handoff has no `work.items`, so I left that key out.
+Files are in `<consumer>/`:
+- `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md`
+- `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md`
+- `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.before.json`
 
+```text
 DONE
-Log: <consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-15-hollow-brook-content-writing-review.md
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md
+```

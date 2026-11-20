@@ -12,44 +12,44 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r1-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/pages/homepage.json": "b0828849e2a5ed0b240afb350280a53b4e01b39a76fdb1ad3b27428c1adcfffc"
+            "/website/hollow-brook-site/src/data/pages/homepage.json": "fd9ca407a47a4d7c5b40f7387f1a219bc9f33d276e872005eb0231ba51d5e9e8"
           },
-          "input_revision": "sha256:b34680b198eff5de07c6e02b6144947dc95a45022451adb8eb307e711f1012c4",
+          "input_revision": "sha256:054ae8efc5253b97754d8ca711cafb068860fbc0c5d2700f372b405e81332fc4",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r1-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/pages/homepage.json"
             ],
             "findings": [
-              "SectionContent blocks have no link slot: the services-overview H3 links are preserved as block.headingHref.",
-              "SectionCta Props carry one CTA: the primary (call) CTA is ctaText/ctaHref and the full three-link row is kept in links[]."
+              "Testimonials section carries cost and insurance facts, not patient quotes. items is [] because no sourced quotes exist in the spec (writer handoff open item). The cost text is kept in blocks.",
+              "CTA ctaText and ctaHref come from the writer's inline Contact link (Contact, /contact/) because the spec has no standalone CTA button."
             ]
           },
-          "recorded_at": "2026-11-15T01:10:50.279Z",
-          "log_fingerprint": "e5f44f1757fe399b70513df126072090e497976e02c8178f222d4cb9847fd13f",
+          "recorded_at": "2026-11-20T12:44:32.715Z",
+          "log_fingerprint": "d43e4beadf673274f04bd839f63c393fdb65fa5f96ba06921c261c5f5e85d4c9",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/pages/homepage.json": "b0828849e2a5ed0b240afb350280a53b4e01b39a76fdb1ad3b27428c1adcfffc"
+                "/website/hollow-brook-site/src/data/pages/homepage.json": "fd9ca407a47a4d7c5b40f7387f1a219bc9f33d276e872005eb0231ba51d5e9e8"
               },
-              "input_revision": "sha256:b34680b198eff5de07c6e02b6144947dc95a45022451adb8eb307e711f1012c4",
+              "input_revision": "sha256:054ae8efc5253b97754d8ca711cafb068860fbc0c5d2700f372b405e81332fc4",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/pages/homepage.json"
                 ],
                 "findings": [
-                  "SectionContent blocks have no link slot: the services-overview H3 links are preserved as block.headingHref.",
-                  "SectionCta Props carry one CTA: the primary (call) CTA is ctaText/ctaHref and the full three-link row is kept in links[]."
+                  "Testimonials section carries cost and insurance facts, not patient quotes. items is [] because no sourced quotes exist in the spec (writer handoff open item). The cost text is kept in blocks.",
+                  "CTA ctaText and ctaHref come from the writer's inline Contact link (Contact, /contact/) because the spec has no standalone CTA button."
                 ]
               },
-              "recorded_at": "2026-11-15T01:10:50.279Z",
-              "log_fingerprint": "e5f44f1757fe399b70513df126072090e497976e02c8178f222d4cb9847fd13f"
+              "recorded_at": "2026-11-20T12:44:32.715Z",
+              "log_fingerprint": "d43e4beadf673274f04bd839f63c393fdb65fa5f96ba06921c261c5f5e85d4c9"
             }
           ]
         },
@@ -60,67 +60,68 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r2-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/services/sports-injury.json": "8c163d82af42306effbfe7ecc674032c6d47d5ed4b2b1a3b56a3573db6b364e8"
+            "/website/hollow-brook-site/src/data/services/sports-injury.json": "7d99e973d8866c99340eb880ccf7784e2e71c9d26d846d28b8f4832d86876b73"
           },
-          "input_revision": "sha256:cb9fa4b3b3e6d81b863f288037ae0bc316420061f4941a7ce8c0de84b3045988",
+          "input_revision": "sha256:c683f51b0488b2f1cbfe432657ea04ae5d80168d099989f733a5e4cb43b61efa",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r2-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r2-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/services/sports-injury.json"
             ],
             "findings": [
-              "Page was rewritten from the new spec. All sections replaced; prior FAQ, steps, and hero/cta text no longer present in the spec were dropped.",
-              "Prior hero image binding dropped: no assignment-manifest.json was in context and the composition declares no images, so no media_path was emitted. Media integration (Step 5) owns image binding.",
-              "cta: SectionCta requires ctaText and ctaHref but the spec cta has no button. Took ctaText 'Contact us' and ctaHref '/contact/' from the body link.",
-              "No META_PLAN_OVERRIDE: meta-lookup values for /services/sports-injury/ match the written meta."
+              "Re-extracted from the current spec: added the Maple Street Run Lab step and the Saturday Walk-in Screening FAQ, replaced the earlier FAQ and intro content that the spec no longer carries.",
+              "Hero and cta ctaHref set to /contact/ from the spec's Contact link; cta ctaText set to Contact from the same link text. The spec carries no explicit cta button fields.",
+              "No images emitted: the services template composition declares no image slots and the spec carries none."
             ]
           },
-          "recorded_at": "2026-11-15T01:16:18.706Z",
-          "log_fingerprint": "1df44157b3cc1a5684e9fcb3476e117222b2e84232cd9a45f177a2495a8ab4e5",
+          "recorded_at": "2026-11-20T12:50:20.125Z",
+          "log_fingerprint": "5e9ce5011f6d7a9f4810470a728a1976f591001e4a2600edecece07ef5603003",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/services/sports-injury.json": "8056eb43ad022f5b64b581a8c4dc9f95083aad0eca42477d31a1e75a00a7f5d6"
+                "/website/hollow-brook-site/src/data/services/sports-injury.json": "12967939d460b182d94677edc50724ab5604256a2910e124b385f8fc0ab42b46"
               },
-              "input_revision": "sha256:e89445e6112cb447846a782d4dfd9e466ab0655fb8bb0b554266ad153986d992",
+              "input_revision": "sha256:55374040a7bbdfa6ef261605b1e3cdda846d7aa5dbbf507a161f5b7786b287b6",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/services/sports-injury.json"
                 ],
-                "findings": []
+                "findings": [
+                  "CTA ctaText and ctaHref come from the writer's inline Contact link (Contact, /contact/).",
+                  "Step numbers dropped from items[].title and kept in blocks[].heading. Array order carries the sequence."
+                ]
               },
-              "recorded_at": "2026-11-15T01:10:50.279Z",
-              "log_fingerprint": "e5f44f1757fe399b70513df126072090e497976e02c8178f222d4cb9847fd13f"
+              "recorded_at": "2026-11-20T12:44:32.715Z",
+              "log_fingerprint": "d43e4beadf673274f04bd839f63c393fdb65fa5f96ba06921c261c5f5e85d4c9"
             },
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r2-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/services/sports-injury.json": "8c163d82af42306effbfe7ecc674032c6d47d5ed4b2b1a3b56a3573db6b364e8"
+                "/website/hollow-brook-site/src/data/services/sports-injury.json": "7d99e973d8866c99340eb880ccf7784e2e71c9d26d846d28b8f4832d86876b73"
               },
-              "input_revision": "sha256:cb9fa4b3b3e6d81b863f288037ae0bc316420061f4941a7ce8c0de84b3045988",
+              "input_revision": "sha256:c683f51b0488b2f1cbfe432657ea04ae5d80168d099989f733a5e4cb43b61efa",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r2-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r2-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/services/sports-injury.json"
                 ],
                 "findings": [
-                  "Page was rewritten from the new spec. All sections replaced; prior FAQ, steps, and hero/cta text no longer present in the spec were dropped.",
-                  "Prior hero image binding dropped: no assignment-manifest.json was in context and the composition declares no images, so no media_path was emitted. Media integration (Step 5) owns image binding.",
-                  "cta: SectionCta requires ctaText and ctaHref but the spec cta has no button. Took ctaText 'Contact us' and ctaHref '/contact/' from the body link.",
-                  "No META_PLAN_OVERRIDE: meta-lookup values for /services/sports-injury/ match the written meta."
+                  "Re-extracted from the current spec: added the Maple Street Run Lab step and the Saturday Walk-in Screening FAQ, replaced the earlier FAQ and intro content that the spec no longer carries.",
+                  "Hero and cta ctaHref set to /contact/ from the spec's Contact link; cta ctaText set to Contact from the same link text. The spec carries no explicit cta button fields.",
+                  "No images emitted: the services template composition declares no image slots and the spec carries none."
                 ]
               },
-              "recorded_at": "2026-11-15T01:16:18.706Z",
-              "log_fingerprint": "1df44157b3cc1a5684e9fcb3476e117222b2e84232cd9a45f177a2495a8ab4e5"
+              "recorded_at": "2026-11-20T12:50:20.125Z",
+              "log_fingerprint": "5e9ce5011f6d7a9f4810470a728a1976f591001e4a2600edecece07ef5603003"
             }
           ]
         },
@@ -131,42 +132,44 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r1-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/services/pelvic-floor.json": "a03e4dc94eb6d720f86208ba3d8d31d610d05da6c325cf4fd881ab3ff47ea472"
+            "/website/hollow-brook-site/src/data/services/pelvic-floor.json": "c00dd272e5cb78a355e3df958d1e94bfe635151ae941e98512267fda94353538"
           },
-          "input_revision": "sha256:0de525f71901fe071768bf743ccae139bd80d1b094f9209ab1eaa7ee76977e07",
+          "input_revision": "sha256:6c3578f544edda2897b8ff574b9c16c644e821afae6e964ca6a311e0f5d4da48",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r1-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/services/pelvic-floor.json"
             ],
             "findings": [
-              "SectionContent Props have no slot for list items: the service-intro bullet list is kept as block.items[] with its lead-in line in block.content."
+              "CTA ctaText and ctaHref come from the writer's inline Contact link (Contact, /contact/).",
+              "Step numbers dropped from items[].title and kept in blocks[].heading. Array order carries the sequence."
             ]
           },
-          "recorded_at": "2026-11-15T01:10:50.279Z",
-          "log_fingerprint": "e5f44f1757fe399b70513df126072090e497976e02c8178f222d4cb9847fd13f",
+          "recorded_at": "2026-11-20T12:44:32.715Z",
+          "log_fingerprint": "d43e4beadf673274f04bd839f63c393fdb65fa5f96ba06921c261c5f5e85d4c9",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/services/pelvic-floor.json": "a03e4dc94eb6d720f86208ba3d8d31d610d05da6c325cf4fd881ab3ff47ea472"
+                "/website/hollow-brook-site/src/data/services/pelvic-floor.json": "c00dd272e5cb78a355e3df958d1e94bfe635151ae941e98512267fda94353538"
               },
-              "input_revision": "sha256:0de525f71901fe071768bf743ccae139bd80d1b094f9209ab1eaa7ee76977e07",
+              "input_revision": "sha256:6c3578f544edda2897b8ff574b9c16c644e821afae6e964ca6a311e0f5d4da48",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/services/pelvic-floor.json"
                 ],
                 "findings": [
-                  "SectionContent Props have no slot for list items: the service-intro bullet list is kept as block.items[] with its lead-in line in block.content."
+                  "CTA ctaText and ctaHref come from the writer's inline Contact link (Contact, /contact/).",
+                  "Step numbers dropped from items[].title and kept in blocks[].heading. Array order carries the sequence."
                 ]
               },
-              "recorded_at": "2026-11-15T01:10:50.279Z",
-              "log_fingerprint": "e5f44f1757fe399b70513df126072090e497976e02c8178f222d4cb9847fd13f"
+              "recorded_at": "2026-11-20T12:44:32.715Z",
+              "log_fingerprint": "d43e4beadf673274f04bd839f63c393fdb65fa5f96ba06921c261c5f5e85d4c9"
             }
           ]
         },
@@ -177,44 +180,46 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r1-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json": "97f122001efbe4e87442c1d27fd897a05fec2e25d51132de8556df7283b70513"
+            "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json": "5ea7f5272dbc00d5863446aba1cc6967acadafaebff52293c07fc2639c17eaea"
           },
-          "input_revision": "sha256:45b0705ec2f8838fef52357c1e224b6e891160e28fd01749dfe35e3288562a25",
+          "input_revision": "sha256:7a530c9aa8583cde1f429c2e72842b9ba5e27295f9cc3a6cf3752e134521dee0",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r1-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json"
             ],
             "findings": [
-              "SectionContent Props have no slot for list items: the service-intro bullet list is kept as block.items[] with its lead-in line in block.content.",
-              "SectionSteps items have no number field: step numbers are stripped from titles and carried as block.number."
+              "Hero has one paragraph, so body is omitted. No writer line exists for it.",
+              "CTA ctaText and ctaHref come from the writer's inline Contact link (Contact, /contact/).",
+              "Step numbers dropped from items[].title and kept in blocks[].heading. Array order carries the sequence."
             ]
           },
-          "recorded_at": "2026-11-15T01:10:50.279Z",
-          "log_fingerprint": "e5f44f1757fe399b70513df126072090e497976e02c8178f222d4cb9847fd13f",
+          "recorded_at": "2026-11-20T12:44:32.715Z",
+          "log_fingerprint": "d43e4beadf673274f04bd839f63c393fdb65fa5f96ba06921c261c5f5e85d4c9",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json": "97f122001efbe4e87442c1d27fd897a05fec2e25d51132de8556df7283b70513"
+                "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json": "5ea7f5272dbc00d5863446aba1cc6967acadafaebff52293c07fc2639c17eaea"
               },
-              "input_revision": "sha256:45b0705ec2f8838fef52357c1e224b6e891160e28fd01749dfe35e3288562a25",
+              "input_revision": "sha256:7a530c9aa8583cde1f429c2e72842b9ba5e27295f9cc3a6cf3752e134521dee0",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/services/post-surgical-rehab.json"
                 ],
                 "findings": [
-                  "SectionContent Props have no slot for list items: the service-intro bullet list is kept as block.items[] with its lead-in line in block.content.",
-                  "SectionSteps items have no number field: step numbers are stripped from titles and carried as block.number."
+                  "Hero has one paragraph, so body is omitted. No writer line exists for it.",
+                  "CTA ctaText and ctaHref come from the writer's inline Contact link (Contact, /contact/).",
+                  "Step numbers dropped from items[].title and kept in blocks[].heading. Array order carries the sequence."
                 ]
               },
-              "recorded_at": "2026-11-15T01:10:50.279Z",
-              "log_fingerprint": "e5f44f1757fe399b70513df126072090e497976e02c8178f222d4cb9847fd13f"
+              "recorded_at": "2026-11-20T12:44:32.715Z",
+              "log_fingerprint": "d43e4beadf673274f04bd839f63c393fdb65fa5f96ba06921c261c5f5e85d4c9"
             }
           ]
         },
@@ -225,72 +230,68 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r2-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/locations/summit.json": "0a8208fd40ddc5a5d2b1bcd2df9b851aac0c81a4b99c54ac2956fce8cb381160"
+            "/website/hollow-brook-site/src/data/locations/summit.json": "eb0a552139d40855fbefa1723163ff5a192b0d7d325171aae63517481d5baa1f"
           },
-          "input_revision": "sha256:452e61f3e8e8c93b0f207ee2b948e97b2499d7fc3553f8a391387aa6c9afdddf",
+          "input_revision": "sha256:1effb6096d55898d8052101d6104ec4409ad36e1a9481932c687caa5ceae65d4",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r2-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r2-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/locations/summit.json"
             ],
             "findings": [
-              "Page was rewritten from the new spec. Hours are now a table block with headers and cell arrays; the Saturday Walk-in Screening is its own block; services are a list block with items.",
-              "Prior hero image binding dropped: no assignment-manifest.json was in context and the composition declares no images, so no media_path was emitted. Media integration (Step 5) owns image binding.",
-              "cta: SectionCta requires ctaText and ctaHref but the spec cta has no button. Took ctaText 'Contact us' and ctaHref '/contact/' from the body link.",
-              "The services block carries a trailing prose line (same therapist, insurance, self-pay) in content because the spec places it under the 'Our services in Summit' H3.",
-              "No META_PLAN_OVERRIDE: meta-lookup values for /locations/summit/ match the written meta."
+              "Re-extracted from the current spec: added the Saturday Walk-in Screening to location-details, replaced the earlier areas-served and phone block content with the spec text.",
+              "Hero and cta ctaHref set to /contact/ from the spec's Contact link; cta ctaText set to Contact from the same link text. The spec carries no explicit cta button fields.",
+              "No images emitted: the locations template composition declares no image slots and the spec carries none."
             ]
           },
-          "recorded_at": "2026-11-15T01:16:18.706Z",
-          "log_fingerprint": "1df44157b3cc1a5684e9fcb3476e117222b2e84232cd9a45f177a2495a8ab4e5",
+          "recorded_at": "2026-11-20T12:50:20.125Z",
+          "log_fingerprint": "5e9ce5011f6d7a9f4810470a728a1976f591001e4a2600edecece07ef5603003",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/locations/summit.json": "ab3959d09dec3292070a0871d295233ac1e87ae156effc2db741af14a7a86a36"
+                "/website/hollow-brook-site/src/data/locations/summit.json": "73a89d4a39b9b039b0f7e70b49e18ddf2697142cb0c534dfff4218eee33a26f2"
               },
-              "input_revision": "sha256:fcb23925674d5f14d670ae852cc953edf2e8565d642237fb7aa43d9cdc0b630e",
+              "input_revision": "sha256:b33c9f65bc246f5bb82e981d5654121e8cda5ccf5f718aebac04aac7f67b2285",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/locations/summit.json"
                 ],
                 "findings": [
-                  "SectionContent Props have no slot for table rows: the location-details table is kept as block.rows[] of {label, value}.",
-                  "The Vestibular and Balance Therapy block has no link because the writer spec has no service page for it."
+                  "areas-served names no nearby town because the writer had no area facts (writer handoff open item). Content is kept verbatim.",
+                  "CTA ctaText and ctaHref come from the writer's inline Contact link (Contact, /contact/)."
                 ]
               },
-              "recorded_at": "2026-11-15T01:10:50.279Z",
-              "log_fingerprint": "e5f44f1757fe399b70513df126072090e497976e02c8178f222d4cb9847fd13f"
+              "recorded_at": "2026-11-20T12:44:32.715Z",
+              "log_fingerprint": "d43e4beadf673274f04bd839f63c393fdb65fa5f96ba06921c261c5f5e85d4c9"
             },
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r2-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/locations/summit.json": "0a8208fd40ddc5a5d2b1bcd2df9b851aac0c81a4b99c54ac2956fce8cb381160"
+                "/website/hollow-brook-site/src/data/locations/summit.json": "eb0a552139d40855fbefa1723163ff5a192b0d7d325171aae63517481d5baa1f"
               },
-              "input_revision": "sha256:452e61f3e8e8c93b0f207ee2b948e97b2499d7fc3553f8a391387aa6c9afdddf",
+              "input_revision": "sha256:1effb6096d55898d8052101d6104ec4409ad36e1a9481932c687caa5ceae65d4",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r2-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r2-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/locations/summit.json"
                 ],
                 "findings": [
-                  "Page was rewritten from the new spec. Hours are now a table block with headers and cell arrays; the Saturday Walk-in Screening is its own block; services are a list block with items.",
-                  "Prior hero image binding dropped: no assignment-manifest.json was in context and the composition declares no images, so no media_path was emitted. Media integration (Step 5) owns image binding.",
-                  "cta: SectionCta requires ctaText and ctaHref but the spec cta has no button. Took ctaText 'Contact us' and ctaHref '/contact/' from the body link.",
-                  "The services block carries a trailing prose line (same therapist, insurance, self-pay) in content because the spec places it under the 'Our services in Summit' H3.",
-                  "No META_PLAN_OVERRIDE: meta-lookup values for /locations/summit/ match the written meta."
+                  "Re-extracted from the current spec: added the Saturday Walk-in Screening to location-details, replaced the earlier areas-served and phone block content with the spec text.",
+                  "Hero and cta ctaHref set to /contact/ from the spec's Contact link; cta ctaText set to Contact from the same link text. The spec carries no explicit cta button fields.",
+                  "No images emitted: the locations template composition declares no image slots and the spec carries none."
                 ]
               },
-              "recorded_at": "2026-11-15T01:16:18.706Z",
-              "log_fingerprint": "1df44157b3cc1a5684e9fcb3476e117222b2e84232cd9a45f177a2495a8ab4e5"
+              "recorded_at": "2026-11-20T12:50:20.125Z",
+              "log_fingerprint": "5e9ce5011f6d7a9f4810470a728a1976f591001e4a2600edecece07ef5603003"
             }
           ]
         },
@@ -301,42 +302,42 @@
           "request_id": "sha256:f5f11291d9582eba7caaef1ac2ed79279e4259ff65b35dc5680a4f4e753ace44",
           "attempt_id": "website-extract-r1-b1",
           "artifact_revision": {
-            "/website/hollow-brook-site/src/data/pages/contact.json": "e1d3cfffd31e639086065245e50e3865f37d13a0e882de4977f485b6652cae01"
+            "/website/hollow-brook-site/src/data/pages/contact.json": "cecae42834f70a367533011e8046410279c91a8ed04d0b8ab8f9ac0fa2a75618"
           },
-          "input_revision": "sha256:e3025dd354dde9c53f39b3f13e4063cf8444e4d3512e1bacabc1341061dae46d",
+          "input_revision": "sha256:d5c83d99dd28410bd7b686f96d0fd9348d24f1f16fc197257854c309905035fa",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r1-b1.md",
             "result": "done",
             "outputs": [
               "/website/hollow-brook-site/src/data/pages/contact.json"
             ],
             "findings": [
-              "SectionContent Props have no slot for list items: the Hours list is kept as block.items[]."
+              "Hero CTA is the writer's phone link (Call (908) 555-0142, tel:+19085550142)."
             ]
           },
-          "recorded_at": "2026-11-15T01:10:50.279Z",
-          "log_fingerprint": "e5f44f1757fe399b70513df126072090e497976e02c8178f222d4cb9847fd13f",
+          "recorded_at": "2026-11-20T12:44:32.715Z",
+          "log_fingerprint": "d43e4beadf673274f04bd839f63c393fdb65fa5f96ba06921c261c5f5e85d4c9",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-extract-r1-b1",
               "artifact_revision": {
-                "/website/hollow-brook-site/src/data/pages/contact.json": "e1d3cfffd31e639086065245e50e3865f37d13a0e882de4977f485b6652cae01"
+                "/website/hollow-brook-site/src/data/pages/contact.json": "cecae42834f70a367533011e8046410279c91a8ed04d0b8ab8f9ac0fa2a75618"
               },
-              "input_revision": "sha256:e3025dd354dde9c53f39b3f13e4063cf8444e4d3512e1bacabc1341061dae46d",
+              "input_revision": "sha256:d5c83d99dd28410bd7b686f96d0fd9348d24f1f16fc197257854c309905035fa",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-15-website-extract-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/website/hollow-brook-site/src/data/pages/contact.json"
                 ],
                 "findings": [
-                  "SectionContent Props have no slot for list items: the Hours list is kept as block.items[]."
+                  "Hero CTA is the writer's phone link (Call (908) 555-0142, tel:+19085550142)."
                 ]
               },
-              "recorded_at": "2026-11-15T01:10:50.279Z",
-              "log_fingerprint": "e5f44f1757fe399b70513df126072090e497976e02c8178f222d4cb9847fd13f"
+              "recorded_at": "2026-11-20T12:44:32.715Z",
+              "log_fingerprint": "d43e4beadf673274f04bd839f63c393fdb65fa5f96ba06921c261c5f5e85d4c9"
             }
           ]
         }

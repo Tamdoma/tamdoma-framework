@@ -1,14 +1,18 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-15-hollow-brook-rewrite-prep.md
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-20-hollow-brook-rewrite-prep.md
 
-The prep route ran and produced six unit specs, the link map and the manifest. `batch-lane.ts fit` passed, so `_batch-assignments.yaml` is published. I did not run `log-facts unresolved` on the log.
+Prep is finished. It wrote 6 specs, initialized the manifest with 6 pending units in 1 batch, and published `_batch-assignments.yaml` after `batch-lane.ts fit` passed.
 
-- **Units:** homepage, sports-injury, pelvic-floor, post-surgical-rehab, summit and contact. All six sit in one batch, and all are pending in the manifest.
-- **Files:** the specs, `internal-links.yaml` and `_batch-assignments.yaml` are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`. The manifest is at `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
-- **Voice and customer words:** there is no `approved-copy.md`, so voice comes from `voice.md` alone. The VOC research file is usable.
+All paths below are under `<consumer>`.
 
-**Flags for you:**
-1. **No area facts for the `summit` location page.** `facts/local.md` does not exist, so Step 5b was skipped and the `areas-served` section has no sourced text on nearby towns. The writer may not read `geo-areas.md`. Run the `write-research-voc` local route, then re-prep `summit` in rewrite mode.
-2. **Homepage `sections` is the HOME wireframe list, not `null`.** Step 2.6 and Step 3 make wireframes the section authority. The existing homepage composition map also uses those exact section ids. The `kit/contracts.md` and `units/core-homepage.md` text says `null`. If you want `null`, change that one spec.
-3. **Extra spec fields beyond the contract tables.** Writers may not read business files, so I added phone and email, service facts, homepage testimonials and services, and parking and transit. The log lists each one.
-4. **Unit id mismatch with the extraction manifest.** `.temp/website-inputs/rewrite/site/manifest.yaml` uses `services-<slug>` ids. The mapping script gives `<slug>`, for example `sports-injury`. I used the script's ids and left the extraction manifest alone.
+- **Specs and batch file:** `.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`, including `internal-links.yaml`. Units are `homepage`, `sports-injury`, `pelvic-floor`, `post-surgical-rehab`, `summit` and `contact`.
+- **Manifest:** `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
+- **Voice and customer words:** The only voice source is `brand/voice.md`, because `approved-copy.md` does not exist. `voc/research.md` passed as `usable`.
+
+## Gaps for you
+
+- **G1, `summit` areas-served:** `facts/local.md` is missing, so no area facts were allocated. The brief asks for nearby towns, and the writer cannot read `geo-areas.md`. Run the `write-research-voc` local route, then rewrite `summit`.
+- **G2, homepage testimonials:** The brief wants sourced patient quotes from `customers/testimonials.md`. Only `google-reviews-by-page.md` rows enter specs, and that file is absent, so every spec has `reviews: []`. The writer will list the testimonials section under Open.
+- **G3, spec fields beyond the contract:** I added `location_details.email`, `parking`, `transit` and descriptive `services` strings, plus `service_description` on service pages. The briefs need those facts and writers cannot read business files. Confirm you want them, or tell me where else they should go.
+
+Vestibular and balance therapy has no IA page, so it appears only in `location_details.services`.

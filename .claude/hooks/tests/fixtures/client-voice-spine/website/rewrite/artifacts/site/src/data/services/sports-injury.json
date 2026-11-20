@@ -1,122 +1,140 @@
 {
+  "unit_id": "services-sports-injury",
+  "pageType": "TEMPLATE",
+  "templateType": "services",
+  "route": "/services/sports-injury/",
+  "slug": "sports-injury",
+  "title": "Sports Injury Rehabilitation",
   "meta": {
     "title": "Sports Injury Rehabilitation",
     "description": "Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge."
   },
-  "slug": "sports-injury",
-  "route": "/services/sports-injury/",
-  "pageType": "TEMPLATE",
-  "templateType": "services",
   "hero": {
     "sectionId": "hero",
-    "component": "comp-hero",
     "parseStatus": "structured",
-    "heading": "Sports Injury Rehabilitation",
-    "subheadline": "Getting back to your sport is the point.",
-    "body": "At Hollow Brook Physical Therapy in Summit, NJ, every visit is one-on-one with a licensed physical therapist for the full hour. Before you are discharged, we test whether you are ready to return to your sport.",
-    "ctaText": "Contact us",
+    "component": "comp-hero",
+    "heading": "Sports Injury Rehabilitation in Summit",
+    "subheadline": "Sports injury rehab for Summit athletes and recreational runners, so you can get back to the thing you love.",
+    "body": "Every visit is one-on-one with a licensed physical therapist for the full hour. You see the same therapist from evaluation to discharge.",
+    "ctaText": "Book your evaluation",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Getting back to your sport is the point.",
-        "shape": "prose"
+        "content": "Sports injury rehab for Summit athletes and recreational runners, so you can get back to the thing you love.",
+        "shape": "paragraph"
       },
       {
-        "content": "At Hollow Brook Physical Therapy in Summit, NJ, every visit is one-on-one with a licensed physical therapist for the full hour. Before you are discharged, we test whether you are ready to return to your sport.",
-        "shape": "prose"
+        "content": "Every visit is one-on-one with a licensed physical therapist for the full hour. You see the same therapist from evaluation to discharge.",
+        "shape": "paragraph"
       }
     ]
   },
   "service-intro": {
     "sectionId": "service-intro",
-    "component": "comp-section-content",
     "parseStatus": "structured",
-    "headline": "What Is Sports Injury Rehabilitation?",
+    "component": "comp-section-content",
+    "headline": "Who Sports Injury Rehabilitation Helps",
     "blocks": [
       {
-        "content": "Sports injury rehabilitation is physical therapy for the injuries that keep you out of your sport. We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.\n\nWe work with Summit High School athletes and adult recreational runners. If an injury has you on the sideline, we will tell you what is going on and what it will take to get you back.",
-        "shape": "prose"
+        "content": "We treat Summit High School athletes and adult recreational runners. We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.",
+        "shape": "paragraph"
       },
       {
-        "heading": "Runners finish in the Maple Street Run Lab",
-        "content": "The Maple Street Run Lab is our return-to-run program. Before discharge, runners do graded treadmill runs, which build up in steps, and a video gait review, where we film how you run and review it.",
-        "shape": "heading-body"
+        "content": "Dana Kessler, PT, DPT, OCS, owns the clinic and works in orthopaedics and sports.",
+        "shape": "paragraph"
       },
       {
-        "heading": "Led by an orthopaedic and sports specialist",
-        "content": "Dana Kessler, our owner, is a PT, DPT and OCS (board-certified orthopaedic clinical specialist). Her focus is orthopaedics and sports.",
-        "shape": "heading-body"
+        "content": "Your rehab includes return-to-sport testing before discharge.",
+        "shape": "paragraph"
       }
     ]
   },
   "what-to-expect": {
     "sectionId": "what-to-expect",
-    "component": "comp-section-steps",
     "parseStatus": "structured",
-    "headline": "What to Expect",
+    "component": "comp-section-steps",
+    "headline": "Your Path From Evaluation to Discharge",
     "items": [
       {
-        "title": "One therapist, one hour, every visit",
-        "body": "The therapist who evaluates you is the one who discharges you. No aide takes over your exercises, and your therapist is never double-booked."
+        "title": "Evaluation",
+        "body": "We tell you what is going on and what it will take."
       },
       {
-        "title": "Testing before you go back",
-        "body": "Your rehab includes return-to-sport testing before discharge. You do not leave on a guess about whether you are ready."
+        "title": "Treatment",
+        "body": "No aides run your exercises, and no one is double-booked."
+      },
+      {
+        "title": "Return-to-sport testing",
+        "body": "Before discharge, we test your return to sport."
+      },
+      {
+        "title": "Maple Street Run Lab, for runners",
+        "body": "Runners finish rehab in the Maple Street Run Lab, our return-to-run program: graded treadmill runs and a video gait review before discharge."
       }
     ],
     "blocks": [
       {
-        "heading": "One therapist, one hour, every visit",
-        "content": "The therapist who evaluates you is the one who discharges you. No aide takes over your exercises, and your therapist is never double-booked.",
-        "shape": "heading-body"
+        "heading": "1. Evaluation",
+        "content": "We tell you what is going on and what it will take.",
+        "shape": "numbered-step"
       },
       {
-        "heading": "Testing before you go back",
-        "content": "Your rehab includes return-to-sport testing before discharge. You do not leave on a guess about whether you are ready.",
-        "shape": "heading-body"
+        "heading": "2. Treatment",
+        "content": "No aides run your exercises, and no one is double-booked.",
+        "shape": "numbered-step"
+      },
+      {
+        "heading": "3. Return-to-sport testing",
+        "content": "Before discharge, we test your return to sport.",
+        "shape": "numbered-step"
+      },
+      {
+        "heading": "4. Maple Street Run Lab, for runners",
+        "content": "Runners finish rehab in the Maple Street Run Lab, our return-to-run program: graded treadmill runs and a video gait review before discharge.",
+        "shape": "numbered-step"
       }
     ]
   },
   "faq": {
     "sectionId": "faq",
-    "component": "comp-section-faq",
     "parseStatus": "structured",
+    "component": "comp-section-faq",
     "headline": "Common Questions About Sports Injury Rehabilitation",
     "items": [
       {
-        "question": "Will this just be exercises I could do at home?",
-        "answer": "No. Your therapist stays with you for the whole hour instead of handing you off to an aide."
+        "question": "Do you take my insurance, and what does it cost without it?",
+        "answer": "We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions through our [Contact](/contact/) page or at (908) 555-0142."
       },
       {
-        "question": "Do you take my insurance, and what if I pay myself?",
-        "answer": "We accept most commercial plans, and self-pay is $145 per visit. Call us at [(908) 555-0142](tel:+19085550142) or write to [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) and Sam Whitfield at our front desk will help."
+        "question": "Can I get an injury looked at without an appointment?",
+        "answer": "Yes. Our Saturday Walk-in Screening runs 8:00 to 10:00 at our [Summit](/locations/summit/) clinic. Screens are free, last 15 minutes and need no appointment."
       }
     ],
     "blocks": [
       {
-        "heading": "Will this just be exercises I could do at home?",
-        "content": "No. Your therapist stays with you for the whole hour instead of handing you off to an aide.",
-        "shape": "faq"
+        "heading": "Do you take my insurance, and what does it cost without it?",
+        "content": "We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions through our [Contact](/contact/) page or at (908) 555-0142.",
+        "shape": "qa"
       },
       {
-        "heading": "Do you take my insurance, and what if I pay myself?",
-        "content": "We accept most commercial plans, and self-pay is $145 per visit. Call us at [(908) 555-0142](tel:+19085550142) or write to [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) and Sam Whitfield at our front desk will help.",
-        "shape": "faq"
+        "heading": "Can I get an injury looked at without an appointment?",
+        "content": "Yes. Our Saturday Walk-in Screening runs 8:00 to 10:00 at our [Summit](/locations/summit/) clinic. Screens are free, last 15 minutes and need no appointment.",
+        "shape": "qa"
       }
     ]
   },
   "cta": {
     "sectionId": "cta",
-    "component": "comp-section-cta",
     "parseStatus": "structured",
-    "headline": "Start Your Rehab",
-    "body": "See where we are and how to get here at [Our Summit clinic](/locations/summit/). When you are ready, [Contact us](/contact/) or call [(908) 555-0142](tel:+19085550142).",
-    "ctaText": "Contact us",
+    "component": "comp-section-cta",
+    "headline": "Book a One-on-One Visit",
+    "body": "Call [(908) 555-0142](tel:9085550142) or use our [Contact](/contact/) page to book your evaluation at 41 Maple Street, Suite 2, [Summit](/locations/summit/). Parking is free in the lot behind the building.",
+    "ctaText": "Contact",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "See where we are and how to get here at [Our Summit clinic](/locations/summit/). When you are ready, [Contact us](/contact/) or call [(908) 555-0142](tel:+19085550142).",
-        "shape": "prose"
+        "content": "Call [(908) 555-0142](tel:9085550142) or use our [Contact](/contact/) page to book your evaluation at 41 Maple Street, Suite 2, [Summit](/locations/summit/). Parking is free in the lot behind the building.",
+        "shape": "paragraph"
       }
     ]
   }

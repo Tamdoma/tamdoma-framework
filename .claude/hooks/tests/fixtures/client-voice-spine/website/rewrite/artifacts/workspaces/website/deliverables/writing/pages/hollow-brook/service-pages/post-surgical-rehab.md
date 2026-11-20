@@ -1,84 +1,66 @@
 ---
-created: 2026-11-15
+created: 2026-11-20
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
 page_type: service
 slug: "post-surgical-rehab"
 route: "/services/post-surgical-rehab/"
-target_location: "Summit, NJ"
+target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Post-Surgical Rehabilitation
+# Post-Surgical Rehabilitation in Summit
 
-Your surgeon fixed the joint. We help you get back to using it.
+If you are recovering from joint replacement, ACL reconstruction, rotator cuff repair or spinal surgery in Summit, you get one licensed physical therapist for the full hour, following your surgeon's protocol.
 
-Rehab that follows your surgeon's protocol, one-on-one with the same licensed physical therapist for the full hour.
-
-[Contact us](/contact/)
+[Book a one-on-one visit](/contact/)
 
 <!-- section: service-intro -->
-## What Is Post-Surgical Rehabilitation?
+## Who post-surgical rehabilitation helps
 
-Post-surgical rehabilitation is physical therapy after an operation. It is how you rebuild strength and movement once you are cleared to start.
+We help people after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
 
-We see people after:
+We follow your surgeon's protocol. Dana Kessler, PT, DPT, OCS, coordinates with it and sends progress notes after each re-evaluation.
 
-- Joint replacement
-- ACL reconstruction
-- Rotator cuff repair
-- Spinal surgery
-
-Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), coordinates with your surgeon's protocol. After each re-evaluation she sends your surgeon a progress note.
+A typical plan is 2 visits per week for 8 to 12 weeks. Your therapist tells you what it will take for your surgery. Also see [Sports Injury Rehabilitation](/services/sports-injury/) and [Pelvic Floor Therapy](/services/pelvic-floor/).
 
 <!-- section: what-to-expect -->
-## What to Expect
+## From evaluation to discharge
 
-**1. An evaluation**
-You start with an evaluation. The same therapist stays with you through discharge.
+**1. Evaluation**
+Your licensed physical therapist evaluates you and reviews your surgeon's protocol.
 
-**2. One-on-one visits**
-Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises and there is no double-booking. A typical plan is 2 visits per week for 8 to 12 weeks.
+**2. One-on-one treatment**
+Typically 2 visits per week. Every visit is the full hour with the same therapist. No aides run your exercises.
 
-**3. Re-evaluations and progress notes**
-Dana follows your surgeon's protocol and sends progress notes after each re-evaluation, so your surgeon sees how you are doing.
+**3. Re-evaluation**
+Your therapist re-evaluates your progress and sends progress notes after each re-evaluation.
 
 **4. Discharge**
-We'll tell you what's going on and what it will take, from the first visit to the last. Recovery is a long road. We plan it with you and we do not promise it will be quick.
+A typical plan runs 8 to 12 weeks, and you finish with the therapist who evaluated you.
 
 <!-- section: faq -->
 ## Common Questions About Post-Surgical Rehabilitation
 
-### Which surgeries do you rehab?
-Joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
+**Will you follow my surgeon's protocol?**
+Yes. We follow your surgeon's protocol.
 
-### Will you follow my surgeon's instructions?
-Yes. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation.
+**How long will rehab take?**
+A typical plan is 2 visits per week for 8 to 12 weeks. Your therapist will tell you what to expect for your surgery.
 
-### How long will rehab take?
-A typical plan is 2 visits per week for 8 to 12 weeks. That is a typical plan, not a promise. Your timeline depends on your surgery and your recovery.
-
-### Will an aide run my exercises?
-No. Every visit is one-on-one with a licensed physical therapist for the full hour, and you see the same therapist from evaluation to discharge.
-
-### Do you take my insurance, and what does it cost without it?
-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions, so [contact us](/contact/) and ask.
-
-### Where are you?
-At [Our Summit clinic](/locations/summit/), 41 Maple Street in Summit, NJ.
+**Do you take insurance?**
+We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions. We are in [Summit](/locations/summit/).
 
 <!-- section: cta -->
-## Ready to Start Rehab?
+## Book a one-on-one visit
 
-Call (908) 555-0142 or [contact us](/contact/). Bring your surgeon's protocol and we'll take it from there.
-
-[Call (908) 555-0142](tel:9085550142)
+Call [(908) 555-0142](tel:+19085550142) or use our [Contact](/contact/) page.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, what-to-expect, faq, cta.
-- Decisions: H1 is `inputs.primary_service` verbatim. VOC objections shaped the copy: hand-offs to aides, rehab that feels like home exercises, and cost. The page answers them with the records' one-on-one and pricing facts. No forum quote is reproduced. Timeline is framed as typical, not promised, per the voice file.
-- Open: the records do not say how the evaluation or the re-evaluation schedule works beyond "progress notes after each re-evaluation".
+- Decisions: The 2 visits per week for 8 to 12 weeks plan is labeled typical, as the record states. No guarantee of results. Dry needling is not mentioned per the prohibited topic.
+- Open: No patient reviews in the spec, so none were quoted. The record does not say who receives the progress notes, so the page does not say.

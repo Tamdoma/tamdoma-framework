@@ -1,63 +1,65 @@
 ---
-created: 2026-11-15
+created: 2026-11-20
 skill: write-content
 status: draft
-business: "Hollow Brook Physical Therapy"
-page_type: "service"
-slug: "sports-injury"
-route: "/services/sports-injury/"
-target_location: "Summit, NJ"
+business: Hollow Brook Physical Therapy
+page_type: service
+slug: sports-injury
+route: /services/sports-injury/
+target_location: Summit
 ---
 
 <!-- section: hero -->
-# Sports Injury Rehabilitation
+# Sports Injury Rehabilitation in Summit
 
-Getting back to your sport is the point.
+Sports injury rehab for Summit athletes and recreational runners, so you can get back to the thing you love.
 
-At Hollow Brook Physical Therapy in Summit, NJ, every visit is one-on-one with a licensed physical therapist for the full hour. Before you are discharged, we test whether you are ready to return to your sport.
+Every visit is one-on-one with a licensed physical therapist for the full hour. You see the same therapist from evaluation to discharge.
 
-[Contact us](/contact/)
+Book your evaluation
 
 <!-- section: service-intro -->
-## What Is Sports Injury Rehabilitation?
+## Who Sports Injury Rehabilitation Helps
 
-Sports injury rehabilitation is physical therapy for the injuries that keep you out of your sport. We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
+We treat Summit High School athletes and adult recreational runners. We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
 
-We work with Summit High School athletes and adult recreational runners. If an injury has you on the sideline, we will tell you what is going on and what it will take to get you back.
+Dana Kessler, PT, DPT, OCS, owns the clinic and works in orthopaedics and sports.
 
-### Runners finish in the Maple Street Run Lab
-The Maple Street Run Lab is our return-to-run program. Before discharge, runners do graded treadmill runs, which build up in steps, and a video gait review, where we film how you run and review it.
-
-### Led by an orthopaedic and sports specialist
-Dana Kessler, our owner, is a PT, DPT and OCS (board-certified orthopaedic clinical specialist). Her focus is orthopaedics and sports.
+Your rehab includes return-to-sport testing before discharge.
 
 <!-- section: what-to-expect -->
-## What to Expect
+## Your Path From Evaluation to Discharge
 
-### One therapist, one hour, every visit
-The therapist who evaluates you is the one who discharges you. No aide takes over your exercises, and your therapist is never double-booked.
+**1. Evaluation**
+We tell you what is going on and what it will take.
 
-### Testing before you go back
-Your rehab includes return-to-sport testing before discharge. You do not leave on a guess about whether you are ready.
+**2. Treatment**
+No aides run your exercises, and no one is double-booked.
+
+**3. Return-to-sport testing**
+Before discharge, we test your return to sport.
+
+**4. Maple Street Run Lab, for runners**
+Runners finish rehab in the Maple Street Run Lab, our return-to-run program: graded treadmill runs and a video gait review before discharge.
 
 <!-- section: faq -->
 ## Common Questions About Sports Injury Rehabilitation
 
-**Will this just be exercises I could do at home?**
-No. Your therapist stays with you for the whole hour instead of handing you off to an aide.
+**Do you take my insurance, and what does it cost without it?**
+We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions through our [Contact](/contact/) page or at (908) 555-0142.
 
-**Do you take my insurance, and what if I pay myself?**
-We accept most commercial plans, and self-pay is $145 per visit. Call us at [(908) 555-0142](tel:+19085550142) or write to [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) and Sam Whitfield at our front desk will help.
+**Can I get an injury looked at without an appointment?**
+Yes. Our Saturday Walk-in Screening runs 8:00 to 10:00 at our [Summit](/locations/summit/) clinic. Screens are free, last 15 minutes and need no appointment.
 
 <!-- section: cta -->
-## Start Your Rehab
+## Book a One-on-One Visit
 
-See where we are and how to get here at [Our Summit clinic](/locations/summit/). When you are ready, [Contact us](/contact/) or call [(908) 555-0142](tel:+19085550142).
+Call [(908) 555-0142](tel:9085550142) or use our [Contact](/contact/) page to book your evaluation at 41 Maple Street, Suite 2, [Summit](/locations/summit/). Parking is free in the lot behind the building.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, service-intro, what-to-expect, faq, cta. Rewritten for the new record fact: the Maple Street Run Lab return-to-run program (graded treadmill runs and video gait review before discharge) now appears in service-intro and the FAQ.
-- Decisions: Plain, warm voice per voice.md. No guarantees and no timelines. No customer quotes used, because the research file holds only competitor and market quotes and none describe Hollow Brook. FAQ answers the "exercises I could do at home" and "who sees me" concerns with spec facts only. Dana Kessler's credentials are taken from the unit spec team entry.
-- Open: No `area_facts` in the spec, so no local area claims. The spec gives no session length for the Run Lab and no timelines, so none are stated.
+- Completed: hero, service-intro, what-to-expect, faq, cta.
+- Decisions: Added the Maple Street Run Lab (return-to-run program) to service-intro and what-to-expect, and the Saturday Walk-in Screening to the FAQ, from the updated service and location records in the spec. Voice follows voice.md: plain, short sentences, no guarantees or timelines. Dry needling is a prohibited topic and is not mentioned.
+- Open: No reviews were assigned to this page (`inputs.reviews` is empty), so none are quoted. The voc/research.md quotes are competitor and market quotes and are not used as this client's reviews. The spec has no timelines for rehab, so none are stated. Related service links (Pelvic Floor Therapy, Post-Surgical Rehabilitation) are not placed because no section's brief calls for them.

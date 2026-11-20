@@ -1,29 +1,31 @@
 {
+  "unit_id": "services-pelvic-floor",
+  "pageType": "TEMPLATE",
+  "templateType": "services",
+  "route": "/services/pelvic-floor/",
+  "slug": "pelvic-floor",
+  "title": "Pelvic Floor Therapy",
   "meta": {
     "title": "Pelvic Floor Therapy",
     "description": "Pelvic floor therapy for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery, in a private treatment room."
   },
-  "slug": "pelvic-floor",
-  "route": "/services/pelvic-floor/",
-  "pageType": "TEMPLATE",
-  "templateType": "services",
   "hero": {
     "sectionId": "hero",
-    "component": "comp-hero",
     "parseStatus": "structured",
-    "heading": "Pelvic Floor Therapy",
-    "subheadline": "A private room, one therapist, and the time to talk it through.",
-    "body": "Pelvic floor therapy with Maya Ortiz, PT, DPT, in a private treatment room. Every visit is one-on-one for the full hour.",
-    "ctaText": "Contact us",
+    "component": "comp-hero",
+    "heading": "Pelvic Floor Therapy in Summit",
+    "subheadline": "If you are dealing with postpartum recovery, incontinence, pelvic pain or recovery after prostatectomy, you see Maya Ortiz, PT, DPT, in a private treatment room in Summit.",
+    "body": "Every visit is one-on-one for the full hour.",
+    "ctaText": "Book a one-on-one visit",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "A private room, one therapist, and the time to talk it through.",
-        "shape": "prose"
+        "content": "If you are dealing with postpartum recovery, incontinence, pelvic pain or recovery after prostatectomy, you see Maya Ortiz, PT, DPT, in a private treatment room in Summit.",
+        "shape": "paragraph"
       },
       {
-        "content": "Pelvic floor therapy with Maya Ortiz, PT, DPT, in a private treatment room. Every visit is one-on-one for the full hour.",
-        "shape": "prose"
+        "content": "Every visit is one-on-one for the full hour.",
+        "shape": "paragraph"
       }
     ],
     "images": [
@@ -45,143 +47,119 @@
   },
   "service-intro": {
     "sectionId": "service-intro",
-    "component": "comp-section-content",
     "parseStatus": "structured",
-    "headline": "What Is Pelvic Floor Therapy?",
+    "component": "comp-section-content",
+    "headline": "Who pelvic floor therapy helps",
     "blocks": [
       {
-        "content": "Your pelvic floor is the group of muscles at the base of your pelvis. Pelvic floor therapy is physical therapy for those muscles.",
-        "shape": "prose"
+        "content": "We treat postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.",
+        "shape": "paragraph"
       },
       {
-        "content": "We see people for:",
-        "items": [
-          "Postpartum recovery",
-          "Incontinence (leaks you cannot control)",
-          "Pelvic pain",
-          "Post-prostatectomy recovery (recovery after prostate surgery)"
-        ],
-        "shape": "list"
+        "content": "Every visit takes place in a private treatment room. You work with one licensed physical therapist for the full hour, with no aides and no double-booking.",
+        "shape": "paragraph"
       },
       {
-        "content": "These can be hard things to talk about. You are seen by Maya Ortiz, PT, DPT, in a private treatment room.",
-        "shape": "prose"
+        "content": "Maya Ortiz, PT, DPT, sees our pelvic floor patients. Looking for other care? See [Sports Injury Rehabilitation](/services/sports-injury/) and [Post-Surgical Rehabilitation](/services/post-surgical-rehab/).",
+        "shape": "paragraph"
       }
     ]
   },
   "what-to-expect": {
     "sectionId": "what-to-expect",
-    "component": "comp-section-steps",
     "parseStatus": "structured",
-    "headline": "What to Expect",
+    "component": "comp-section-steps",
+    "headline": "From evaluation to discharge",
     "items": [
       {
-        "title": "A private treatment room",
-        "body": "Your visit takes place in a private treatment room, not out on an open floor."
+        "title": "Evaluation",
+        "body": "Your therapist talks with you in the private room and tells you what is going on and what it will take."
       },
       {
-        "title": "One therapist, the whole hour",
-        "body": "Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises and there is no double-booking. You see the same therapist from evaluation to discharge."
+        "title": "One-on-one treatment",
+        "body": "Every visit is the full hour with your licensed physical therapist."
       },
       {
-        "title": "Plain answers",
-        "body": "We'll tell you what's going on and what it will take. We name things in plain words and we do not promise a cure."
+        "title": "Same therapist throughout",
+        "body": "You see the same therapist at each visit."
+      },
+      {
+        "title": "Discharge",
+        "body": "You finish with the therapist who evaluated you."
       }
     ],
     "blocks": [
       {
-        "heading": "A private treatment room",
-        "content": "Your visit takes place in a private treatment room, not out on an open floor.",
-        "shape": "heading-body"
+        "heading": "1. Evaluation",
+        "content": "Your therapist talks with you in the private room and tells you what is going on and what it will take.",
+        "shape": "numbered-step"
       },
       {
-        "heading": "One therapist, the whole hour",
-        "content": "Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises and there is no double-booking. You see the same therapist from evaluation to discharge.",
-        "shape": "heading-body"
+        "heading": "2. One-on-one treatment",
+        "content": "Every visit is the full hour with your licensed physical therapist.",
+        "shape": "numbered-step"
       },
       {
-        "heading": "Plain answers",
-        "content": "We'll tell you what's going on and what it will take. We name things in plain words and we do not promise a cure.",
-        "shape": "heading-body"
+        "heading": "3. Same therapist throughout",
+        "content": "You see the same therapist at each visit.",
+        "shape": "numbered-step"
+      },
+      {
+        "heading": "4. Discharge",
+        "content": "You finish with the therapist who evaluated you.",
+        "shape": "numbered-step"
       }
     ]
   },
   "faq": {
     "sectionId": "faq",
-    "component": "comp-section-faq",
     "parseStatus": "structured",
+    "component": "comp-section-faq",
     "headline": "Common Questions About Pelvic Floor Therapy",
     "items": [
       {
-        "question": "Who will I see?",
-        "answer": "Maya Ortiz, PT, DPT. She works in pelvic floor and vestibular care."
+        "question": "Will my visit be private?",
+        "answer": "Yes. Every visit is in a private treatment room."
       },
       {
-        "question": "Is the visit private?",
-        "answer": "Yes. You are seen in a private treatment room."
+        "question": "Who will treat me?",
+        "answer": "Maya Ortiz, PT, DPT. You see the same therapist from evaluation to discharge."
       },
       {
-        "question": "Is this only for women after childbirth?",
-        "answer": "No. We see people for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery."
-      },
-      {
-        "question": "Will I see the same therapist each time?",
-        "answer": "Yes. You see the same licensed physical therapist from evaluation to discharge, one-on-one for the full hour."
-      },
-      {
-        "question": "Do you take my insurance, and what does it cost without it?",
-        "answer": "Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions, so [contact us](/contact/) and ask."
-      },
-      {
-        "question": "Where are you?",
-        "answer": "At [Our Summit clinic](/locations/summit/), 41 Maple Street in Summit, NJ."
+        "question": "Do you take insurance?",
+        "answer": "We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions. Our clinic is in [Summit](/locations/summit/)."
       }
     ],
     "blocks": [
       {
-        "heading": "Who will I see?",
-        "content": "Maya Ortiz, PT, DPT. She works in pelvic floor and vestibular care.",
-        "shape": "faq"
+        "heading": "Will my visit be private?",
+        "content": "Yes. Every visit is in a private treatment room.",
+        "shape": "qa"
       },
       {
-        "heading": "Is the visit private?",
-        "content": "Yes. You are seen in a private treatment room.",
-        "shape": "faq"
+        "heading": "Who will treat me?",
+        "content": "Maya Ortiz, PT, DPT. You see the same therapist from evaluation to discharge.",
+        "shape": "qa"
       },
       {
-        "heading": "Is this only for women after childbirth?",
-        "content": "No. We see people for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.",
-        "shape": "faq"
-      },
-      {
-        "heading": "Will I see the same therapist each time?",
-        "content": "Yes. You see the same licensed physical therapist from evaluation to discharge, one-on-one for the full hour.",
-        "shape": "faq"
-      },
-      {
-        "heading": "Do you take my insurance, and what does it cost without it?",
-        "content": "Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions, so [contact us](/contact/) and ask.",
-        "shape": "faq"
-      },
-      {
-        "heading": "Where are you?",
-        "content": "At [Our Summit clinic](/locations/summit/), 41 Maple Street in Summit, NJ.",
-        "shape": "faq"
+        "heading": "Do you take insurance?",
+        "content": "We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions. Our clinic is in [Summit](/locations/summit/).",
+        "shape": "qa"
       }
     ]
   },
   "cta": {
     "sectionId": "cta",
-    "component": "comp-section-cta",
     "parseStatus": "structured",
-    "headline": "Start With a Call",
-    "body": "Call (908) 555-0142 or [contact us](/contact/). Tell us what is going on and we'll tell you what it will take.",
-    "ctaText": "Call (908) 555-0142",
-    "ctaHref": "tel:9085550142",
+    "component": "comp-section-cta",
+    "headline": "Book a one-on-one visit",
+    "body": "Call [(908) 555-0142](tel:+19085550142) or use our [Contact](/contact/) page.",
+    "ctaText": "Contact",
+    "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Call (908) 555-0142 or [contact us](/contact/). Tell us what is going on and we'll tell you what it will take.",
-        "shape": "prose"
+        "content": "Call [(908) 555-0142](tel:+19085550142) or use our [Contact](/contact/) page.",
+        "shape": "paragraph"
       }
     ]
   }

@@ -1,0 +1,32 @@
+{
+  "lane": "website",
+  "pages": {
+    "location-pages/summit.md": {
+      "kind": "website",
+      "sha256": "1ceed136d4629e8b37b0f57a32cb4cdc6147f5dc15ace926a01705d8a691a563",
+      "frontmatter": "---\ncreated: 2026-11-20\nskill: write-content\nstatus: draft\nbusiness: Hollow Brook Physical Therapy\npage_type: location\nslug: summit\nroute: /locations/summit/\ntarget_location: Summit\n---\n",
+      "section_ids": [
+        "hero",
+        "location-details",
+        "areas-served",
+        "cta"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    },
+    "service-pages/sports-injury.md": {
+      "kind": "website",
+      "sha256": "f0fc47c4eb300de02ac69736390ebc594a8fb60f67c37b99acb5f5d05e56b6c3",
+      "frontmatter": "---\ncreated: 2026-11-20\nskill: write-content\nstatus: draft\nbusiness: Hollow Brook Physical Therapy\npage_type: service\nslug: sports-injury\nroute: /services/sports-injury/\ntarget_location: Summit\n---\n",
+      "section_ids": [
+        "hero",
+        "service-intro",
+        "what-to-expect",
+        "faq",
+        "cta"
+      ],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    }
+  }
+}

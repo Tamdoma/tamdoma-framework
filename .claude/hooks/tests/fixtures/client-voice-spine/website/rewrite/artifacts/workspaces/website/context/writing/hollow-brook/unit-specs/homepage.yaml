@@ -12,6 +12,7 @@ inputs:
       - physical therapy summit nj
       - physical therapist summit
       - one-on-one physical therapy
+    h1: One-on-One Physical Therapy in Summit, NJ
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
@@ -19,37 +20,28 @@ inputs:
       - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
       - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    year_founded: 2014
   team:
     people:
       - display_name: Dana Kessler
-        aliases:
-          - Dana
+        aliases: []
         credentials:
           - PT
           - DPT
-          - OCS (board-certified orthopaedic clinical specialist)
+          - OCS
         affiliations: []
-        role: Owner. Orthopaedics and sports.
-        source_note: team/overview.md; credential expansion from business/info.md
+        role: Owner, orthopaedics and sports
       - display_name: Maya Ortiz
-        aliases:
-          - Maya
+        aliases: []
         credentials:
           - PT
           - DPT
         affiliations: []
-        role: Pelvic floor and vestibular.
-        source_note: team/overview.md
+        role: Pelvic floor and vestibular
       - display_name: Sam Whitfield
-        aliases:
-          - Sam
+        aliases: []
         credentials: []
         affiliations: []
-        role: Front desk and insurance.
-        source_note: team/overview.md
+        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -57,12 +49,6 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  sections:
-    - hero
-    - what-makes-us-different
-    - services-overview
-    - testimonials
-    - cta
   content_research: null
   internal_links:
     - to_route: /services/sports-injury/
@@ -72,45 +58,81 @@ inputs:
     - to_route: /services/post-surgical-rehab/
       anchor_text: Post-Surgical Rehabilitation
     - to_route: /locations/summit/
-      anchor_text: Our Summit clinic
+      anchor_text: Summit
     - to_route: /contact/
-      anchor_text: Contact us
-  primary_location: Summit, NJ
-  services:
-    - name: Sports Injury Rehabilitation
-      route: /services/sports-injury/
-      facts:
-        - Running injuries, tennis and golf elbow, ankle sprains, hamstring strains.
-        - Includes return-to-sport testing before discharge.
-        - The clinic works with Summit High School athletes and adult recreational runners.
-    - name: Pelvic Floor Therapy
-      route: /services/pelvic-floor/
-      facts:
-        - For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
-        - Seen by Maya Ortiz, PT, DPT, in a private treatment room.
-    - name: Post-Surgical Rehabilitation
-      route: /services/post-surgical-rehab/
-      facts:
-        - Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
-        - Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation.
-        - 'Typical plan: 2 visits per week for 8 to 12 weeks.'
-  testimonials:
-    - quote: I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.
-      attribution: R.M., New Providence
-      source_path: /.spec/shared/business/customers/testimonials.md
-    - quote: Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.
-      attribution: J.T., Chatham
-      source_path: /.spec/shared/business/customers/testimonials.md
-    - quote: The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear.
-      attribution: P.L., Berkeley Heights
-      source_path: /.spec/shared/business/customers/testimonials.md
+      anchor_text: Contact
+  primary_service: null
+  primary_location: Summit
+  location_details:
+    address: 41 Maple Street, Suite 2, Summit, NJ 07901
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
+    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+    parking: Free lot behind the building, entrance on Maple Street
+    transit: Two blocks from Summit train station
+    services:
+      - 'Post-surgical rehabilitation: rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery'
+      - 'Sports injury rehabilitation: running injuries, tennis and golf elbow, ankle sprains, hamstring strains'
+      - 'Pelvic floor therapy: postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery'
+      - 'Vestibular and balance therapy: dizziness, vertigo (including BPPV) and fall risk in older adults'
+  sections:
+    - hero
+    - what-makes-us-different
+    - services-overview
+    - testimonials
+    - cta
   target_word_count: null
+  page_brief:
+    stem: home
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
 source:
   path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Inventory: Home'
+  section: Page Hierarchy
   notes: null
+status: pending
+reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
+      word_ceiling: 70
+  what-makes-us-different:
+    brief:
+      required_topics:
+        - topic: Same licensed therapist for the full hour
+          source:
+            kind: client_fact
+            ref: business/info.md
+      heading_directive: Say how a visit works here
+      resolution_brief: 'Explain how visits work: one therapist, the full hour, evaluation to discharge.'
+      word_ceiling: 160
+  services-overview:
+    brief:
+      required_topics:
+        - topic: Each service the clinic offers
+          source:
+            kind: client_fact
+            ref: services/categories.md
+      resolution_brief: One short paragraph per service page, each linking to it.
+      word_ceiling: 200
+  testimonials:
+    brief:
+      required_topics:
+        - topic: Sourced patient quotes
+          source:
+            kind: client_fact
+            ref: customers/testimonials.md
+      resolution_brief: Use one or two sourced patient quotes as written.
+      word_ceiling: 120
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60
 batch:
   batch_id: 1
   sequence: 0
-status: pending
-reason: null

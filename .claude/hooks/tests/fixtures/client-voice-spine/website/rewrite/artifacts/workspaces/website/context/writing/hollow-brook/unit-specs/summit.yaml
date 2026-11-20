@@ -11,6 +11,7 @@ inputs:
     keywords:
       - physical therapist summit nj
       - physical therapy near summit station
+    h1: Our Physical Therapy Clinic in Summit, NJ
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
@@ -18,36 +19,28 @@ inputs:
       - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
       - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
   team:
     people:
       - display_name: Dana Kessler
-        aliases:
-          - Dana
+        aliases: []
         credentials:
           - PT
           - DPT
-          - OCS (board-certified orthopaedic clinical specialist)
+          - OCS
         affiliations: []
-        role: Owner. Orthopaedics and sports.
-        source_note: team/overview.md; credential expansion from business/info.md
+        role: Owner, orthopaedics and sports
       - display_name: Maya Ortiz
-        aliases:
-          - Maya
+        aliases: []
         credentials:
           - PT
           - DPT
         affiliations: []
-        role: Pelvic floor and vestibular.
-        source_note: team/overview.md
+        role: Pelvic floor and vestibular
       - display_name: Sam Whitfield
-        aliases:
-          - Sam
+        aliases: []
         credentials: []
         affiliations: []
-        role: Front desk and insurance.
-        source_note: team/overview.md
+        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -55,11 +48,6 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  sections:
-    - hero
-    - location-details
-    - areas-served
-    - cta
   content_research: null
   internal_links:
     - to_route: /services/sports-injury/
@@ -69,26 +57,68 @@ inputs:
     - to_route: /services/post-surgical-rehab/
       anchor_text: Post-Surgical Rehabilitation
     - to_route: /contact/
-      anchor_text: Contact us
+      anchor_text: Contact
+  primary_service: null
   primary_location: Summit
   location_details:
     address: 41 Maple Street, Suite 2, Summit, NJ 07901
     phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
     hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00, with the Saturday Walk-in Screening from 8:00 to 10:00 (free 15-minute injury screens, no appointment needed)
+    parking: Free lot behind the building, entrance on Maple Street
+    transit: Two blocks from Summit train station
     services:
-      - Post-surgical rehabilitation
-      - Sports injury rehabilitation
-      - Pelvic floor therapy
-      - Vestibular and balance therapy
-    parking: Free lot behind the building, entrance on Maple Street.
-    transit: Two blocks from Summit train station.
+      - 'Post-surgical rehabilitation: rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery'
+      - 'Sports injury rehabilitation: running injuries, tennis and golf elbow, ankle sprains, hamstring strains'
+      - 'Pelvic floor therapy: postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery'
+      - 'Vestibular and balance therapy: dizziness, vertigo (including BPPV) and fall risk in older adults'
+  sections:
+    - hero
+    - location-details
+    - areas-served
+    - cta
   target_word_count: null
+  page_brief:
+    stem: location
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
 source:
   path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Inventory: Summit'
-  notes: null
+  section: Page Hierarchy
+  notes: 'area_facts not allocated: facts/local.md missing; the areas-served section has no area data in this spec'
+status: pending
+reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Name the clinic and its Summit location in the first sentence.
+      word_ceiling: 70
+  location-details:
+    brief:
+      required_topics:
+        - topic: Address, parking, transit and hours
+          source:
+            kind: client_fact
+            ref: locations/summit/info.md
+      resolution_brief: Give the address, parking, transit and hours from the location record.
+      word_ceiling: 120
+  areas-served:
+    brief:
+      required_topics:
+        - topic: Nearby towns patients come from
+          source:
+            kind: client_fact
+            ref: locations/summit/geo-areas.md
+      resolution_brief: Name the nearby towns patients come from.
+      word_ceiling: 90
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60
 batch:
   batch_id: 1
   sequence: 4
-status: pending
-reason: null
