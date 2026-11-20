@@ -737,6 +737,13 @@ function checkGateRule(
   if (found === null) {
     return `no repairs.json bound to gate handoff ${latest.handoff.id} for phase ${from}${tried.length > 0 ? ` (tried: ${tried.join(', ')})` : ''}`;
   }
+  const receipt = found;
+  const accept = (): null => {
+    for (const d of receipt.envelope.operator_dispositions) {
+      process.stdout.write('OPERATOR_DISPOSITION:' + d.unit_id + ':' + d.judgment + ':' + receipt.path + '\n');
+    }
+    return null;
+  };
   // Gate envelope over the active scope: a failed run that covered now-retired
   // designs refuses until a post-selection rerun passes. Dropping the retired
   // repairs without that rerun never passes.
@@ -758,12 +765,12 @@ function checkGateRule(
     if (live.length > 0) {
       return `gate ${from} did not accept: ${found.path} lists ${live.length} repair unit(s)`;
     }
-    return null;
+    return accept();
   }
   if (found.envelope.repairs.length > 0) {
     return `gate ${from} did not accept: ${found.path} lists ${found.envelope.repairs.length} repair unit(s)`;
   }
-  return null;
+  return accept();
 }
 
 // Failed windows whose units are all proven complete at the current
