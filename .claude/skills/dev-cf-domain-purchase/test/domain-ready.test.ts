@@ -12,7 +12,7 @@ import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
 import { DomainPurchaseHalt, validateTerminalPurchaseLog, type FetchLike, type FetchLikeResponse, type SiteOutcome, type TerminalPurchaseLog } from '../libraries/domain-purchase-core';
 import { runDomainReady } from '../scripts/domain-ready';
-import type { NetworkLedger, SatelliteNetworkConfig, SiteLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { writeSiteDomainAt, type NetworkLedger, type SatelliteNetworkConfig, type SiteLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 const NETWORK_ID = 'domain-ready-2026-11';
 const NOW = '2026-11-20T00:00:00.000Z';
@@ -238,6 +238,28 @@ test('C1: a zone_ready new-mode site also ends domain_ready with branch explicit
     expect(log.status).toBe('domain_ready');
     expect(log.zone?.branch).toBe('explicit');
     expect(log.approval).toEqual(APPROVAL);
+    expect(ledgerSite(net, 'site-1').current_state).toBe('domain_ready');
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('F2: an interrupted purchase stays unready until its ledger status is reconciled', async () => {
+  const domain = 'site-1.fixture-2026.com';
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned', domain }]);
+  try {
+    const path = writeLog(net, 'site-1', domain, { status: 'registered' });
+    const confirmedLog = readFileSync(path, 'utf8');
+    const stub = zonesStub();
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      expect(failedSites(await runIncomplete(net, stub))).toEqual({ 'site-1': 'POST_PURCHASE_VALIDATION_FAILED' });
+      expect(ledgerSite(net, 'site-1').current_state).toBe('approved');
+      expect(readFileSync(path, 'utf8')).toBe(confirmedLog);
+    }
+    expect(stub.calls).toEqual([]);
+
+    await writeSiteDomainAt(net.ledgerPath, 'site-1', { mode: 'new', name: domain, status: 'purchased' });
+    expect((await run(net, stub)).ok).toBe(true);
     expect(ledgerSite(net, 'site-1').current_state).toBe('domain_ready');
   } finally {
     rmSync(net.root, { recursive: true, force: true });
