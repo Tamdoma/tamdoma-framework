@@ -210,6 +210,25 @@ test('criterion 2: a fake fresh run whose third step throws keeps the prior reco
   }
 });
 
+test('a recording write failure after the last step preserves the prior recording', async () => {
+  const dirs: Scratch = scratchDirs();
+  try {
+    priorRecording(dirs.recording);
+    const before: Record<string, string> = files(dirs.recording);
+    const completeStep = fakeStep(1, 'new');
+    const stepWithMissingHandoff = async (state: RunState): Promise<void> => {
+      await completeStep(state);
+      rmSync(join(state.consumer.root, '.spec/handoffs/s1-fake.json'));
+    };
+    await withStubClaude(dirs.scratch, async (): Promise<void> => {
+      await expect(runCapture(dirs, [stepWithMissingHandoff], 1)).rejects.toMatchObject({ code: 'ENOENT' });
+    });
+    expect(files(dirs.recording)).toEqual(before);
+  } finally {
+    rmSync(dirs.scratch, { recursive: true, force: true });
+  }
+});
+
 test('criterion 3: a run resumed --from S3 on an interrupted case dir commits the earlier staged output and no prior-recording file', async () => {
   const dirs: Scratch = scratchDirs();
   try {
