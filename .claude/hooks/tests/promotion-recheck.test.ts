@@ -1533,6 +1533,28 @@ test('recheck blocks an accepted missing file that now exists and still fails', 
   expect(fs.existsSync(path.join(f.root, SHARED_ROOT)), 'no promotion ran').toBe(false);
 });
 
+test('recheck blocks an accepted missing file that now exists but cannot be read', () => {
+  const f: Fixture = buildFixture();
+  const artifact: string = `${LOCAL_ROOT}/tokens.yaml`;
+  const artifactPath: string = path.join(f.root, artifact);
+  writeIn(f.root, LOG_PATH, inventoryLog([artifact]));
+  fs.unlinkSync(artifactPath);
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  const summary = acceptProblems(f, (problem) => problem.obligation === artifact);
+  writeIn(f.root, artifact, '# [TODO]\n');
+  fs.chmodSync(artifactPath, 0o000);
+  expect(() => fs.readFileSync(artifactPath)).toThrow(/EACCES/);
+
+  const result = runPrintedCommand(f, summary.recheck_command as string);
+  const output: string = `${result.stdout}\n${result.stderr}`;
+  expect(result.status, output).toBe(1);
+  expect(output).toContain('VERIFICATION_FAILED');
+  expect(output).toContain(artifact);
+  expect(f.phase()).toBe('promote');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT))).toBe(false);
+});
+
 // Criterion 3: the same handoff over unchanged bytes keeps its answer; a
 // placeholder found under an output root binds the resolved path.
 
