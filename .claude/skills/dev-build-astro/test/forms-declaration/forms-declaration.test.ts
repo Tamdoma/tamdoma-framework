@@ -208,6 +208,26 @@ test('a refused run leaves forms.yaml and offers.yaml byte-identical', () => {
   }
 });
 
+test('the documented CLI writes forms.yaml with the required generated date', () => {
+  const s = scratch([SITE], [READY(SITE)]);
+  try {
+    const result = Bun.spawnSync([
+      process.execPath, path.join(SKILL_ROOT, 'scripts', 'declare-forms.ts'),
+      '--workspace-root', s.workspace, '--form-keys', s.formKeys, '--repo-root', s.repo,
+    ], { cwd: s.repo, stdout: 'pipe', stderr: 'pipe' });
+
+    expect({ success: result.success, stderr: result.stderr.toString() }).toEqual({ success: true, stderr: '' });
+    const printed = JSON.parse(result.stdout.toString()) as { formsPath: string; entries: number };
+    expect(printed).toEqual({ formsPath: formsPath(s), entries: SITE.routes.length });
+    const doc = yaml.load(fs.readFileSync(formsPath(s), 'utf8')) as { $schema: string; generated: string; forms: FormEntry[] };
+    expect(doc.$schema).toBe('forms-config-v1');
+    expect(doc.generated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(doc.forms.map((entry) => entry.source)).toEqual(SITE.routes);
+  } finally {
+    cleanup(s);
+  }
+});
+
 test('the CLI refuses --offer-slug without a value before writing either manifest', () => {
   const offer: Row = { key: 'offer/offer-a/lead', owner: 'offer/offer-a', form_id: 'Yy', routes: ['/offer-a'] };
   const s = scratch([offer], [READY(offer)]);
