@@ -312,6 +312,21 @@ test('map failure: the spawned gate prints exactly one PAGE_MAP line and no Ligh
   expect(result.stdout).not.toMatch(/lighthouse-floor: route=/);
 });
 
+test('map failure: a Node parser message containing line breaks produces one diagnostic', () => {
+  const { project, dist } = makeProject('multiline-map', { '/': TINY_PAGE }, []);
+  fs.writeFileSync(path.join(project, '.page-map.json'), '[\n{\n"route": /\n}\n]\n');
+  const result = spawnSync('node', [GATE, project, '--dist-root', dist], {
+    encoding: 'utf8',
+    timeout: 180000,
+  });
+  if (result.error) throw result.error;
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toMatch(/^PAGE_MAP_SHAPE_MISMATCH:/);
+  expect(result.stderr.trimEnd().split('\n')).toHaveLength(1);
+  expect(result.stdout).toBe('');
+});
+
 test('floor verdict on captured real Lighthouse output: below floor names page, score, LCP, blocking URLs; at floor passes', () => {
   const below = readFixture('below-floor-index.json');
   const lcpAudit = (below.report as { audits: Record<string, { numericValue?: number }> }).audits['largest-contentful-paint'];
