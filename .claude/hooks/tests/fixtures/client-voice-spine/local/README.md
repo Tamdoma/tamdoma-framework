@@ -3,8 +3,8 @@
 FIXTURE data for the local-area-facts replay tests. Hollow Brook Physical Therapy is an invented business. Never publish it.
 
 - The business is `../website/business/`, copied into the consumer at `.spec/shared/business/`. The driver then adds one FIXTURE owner claim to the Chatham row of `locations/summit/geo-areas.md`: the borough of Chatham was incorporated in 1927 (the public record says 1897). `capture-local.ts` exports the place, subject, wrong year and true year as `CONFLICT_*`.
-- `inputs/wireframes/` holds copies of `../website/inputs/wireframes/{home,service,location,contact}.md`. `service.md` adds a `local-context` section and `location.md` says its `areas-served` section uses the page's assigned area facts. `home.md` and `contact.md` had no area section, so none was removed.
-- The six-page IA, the meta mapping and `writer-objective.md` are reused by path from `../website/inputs/` (`rewrite/ia/ia.md`, `rewrite/meta-mapping.md`, `writer-objective.md`), not copied.
+- `inputs/wireframes/` is a copy of `../website/inputs/rewrite/wireframes/`: stems, stem and page briefs, section-source maps and `overrides.yaml` for the six routes. The service stem, its stem brief, all three service page briefs and the service source map add a `local-context` section after `what-to-expect`, sourced from `facts/local.md`, that ties the service to a nearby town from the page's assigned area facts. The location brief's `areas-served` section names the nearby towns using the page's assigned area facts.
+- The six-page IA, its stamped page plan, the meta mapping and `writer-objective.md` are reused by path from `../website/inputs/` (`rewrite/ia/ia.md`, `rewrite/page-plan.yaml`, `rewrite/meta-mapping.md`, `writer-objective.md`), not copied.
 - `recording/` holds one real capture: `meta.json`, one numbered folder per session (handoff, session record, child transcript, hook captures, return text), `scripts.json` (real script runs with exit status and output), `snapshots/` and `review/`. The consumer root is written as `<consumer>`.
 
 ## What each session proves

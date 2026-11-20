@@ -1,0 +1,64 @@
+route: /services/post-surgical-rehab/
+stem: service
+evidence:
+  kind: facts_only
+  reason: no_read
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Name the service and who it helps in the first sentence.
+    word_ceiling: 70
+  - section_id: service-intro
+    source:
+      kind: client_fact
+      ref: services/post-surgical-rehab.md
+    required_topics:
+      - topic: What the service treats
+        source:
+          kind: client_fact
+          ref: services/post-surgical-rehab.md
+      - topic: Following the surgeon's protocol
+        source:
+          kind: client_fact
+          ref: services/post-surgical-rehab.md
+    heading_directive: Say who the service helps
+    resolution_brief: Say who the service helps and what it covers, from the service record.
+    word_ceiling: 180
+  - section_id: what-to-expect
+    source:
+      kind: default
+      ref: what-to-expect
+    required_topics: []
+    heading_directive: Show the path from evaluation to discharge
+    resolution_brief: Walk through three to five steps from evaluation to discharge.
+    word_ceiling: 150
+  - section_id: local-context
+    source:
+      kind: client_fact
+      ref: facts/local.md
+    required_topics: []
+    resolution_brief: Tie the service to a nearby town in one short paragraph, from the page's assigned area facts.
+    word_ceiling: 90
+  - section_id: faq
+    source:
+      kind: default
+      ref: faq
+    required_topics: []
+    resolution_brief: Answer two or three questions patients ask before booking.
+    word_ceiling: 180
+  - section_id: cta
+    source:
+      kind: default
+      ref: cta
+    required_topics: []
+    resolution_brief: Close with how to book a one-on-one visit.
+    word_ceiling: 60
+prohibited_topics:
+  - topic: Dry needling
+    reason: operator
+    source: overrides.yaml#service.prohibited_topics
+prohibited_sections: []
+locks: []

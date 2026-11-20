@@ -1,0 +1,36 @@
+stem: home
+template_type: HOME
+routes:
+  - /
+blocks: []
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
+  - id: what-makes-us-different
+    source_tier: client_fact
+    source_name: business/info.md
+    topics:
+      - Same licensed therapist for the full hour
+    resolution_brief: 'Explain how visits work: one therapist, the full hour, evaluation to discharge.'
+  - id: services-overview
+    source_tier: client_fact
+    source_name: services/categories.md
+    topics:
+      - Each service the clinic offers
+    resolution_brief: One short paragraph per service page, each linking to it.
+  - id: testimonials
+    source_tier: client_fact
+    source_name: customers/testimonials.md
+    topics:
+      - Sourced patient quotes
+    resolution_brief: Use one or two sourced patient quotes as written.
+  - id: cta
+    source_tier: default
+    source_name: cta
+    topics: []
+    resolution_brief: Close with how to book a one-on-one visit.
+borrowed_bans: []
+omission_waivers: []
