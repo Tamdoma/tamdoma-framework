@@ -1070,6 +1070,18 @@ function headSha(f: Fixture): string {
   return spawnSync('git', ['rev-parse', 'HEAD'], { cwd: f.root, encoding: 'utf8' }).stdout.trim();
 }
 
+// Drives the real UserPromptSubmit hook in the fixture repo: a checkpoint
+// armed by an excused completion answers 'A' here.
+function runPrompt(f: Fixture, prompt: string): ReturnType<typeof spawnSync> {
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts')], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'recheck-session', prompt }),
+    env: fixtureEnv(f.root),
+    cwd: f.root,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+}
+
 function bumpEnteredAt(f: Fixture, enteredAt: number): void {
   const statePath = path.join(f.root, '.spec', 'workspaces', WORKSPACE, 'orchestrator', 'state.md');
   const content = fs.readFileSync(statePath, 'utf8').replace(/phase_entered_at: \d+/, `phase_entered_at: ${enteredAt}`);
@@ -1598,4 +1610,44 @@ test('an excused completion still blocks when shared promotion fails for the tre
   expect(output, 'the block names the promotion failure').toContain('shared-promotion-failed');
   expect(f.phase(), 'phase unchanged on promotion failure').toBe('promote');
   expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8'), 'foreign payload untouched').toContain('foreign');
+});
+
+// F1 reproduction (check.review B): after an excused checkpoint completion
+// promoted the local root, Approve re-verifies without promotion roots and
+// treated every healthy promoted sibling as missing. The gate must refuse
+// only the failing file whose binding moved, and clear after one fresh
+// acceptance.
+
+test('a checkpoint Approve after promotion refuses only the failing file, cleared by one fresh acceptance', () => {
+  const f = buildFixture({ checkpointPromote: true });
+  commitEligibleStep(f);
+  writeIn(f.root, LOG_PATH, inventoryLog([`${LOCAL_ROOT}/draft.md`, `${LOCAL_ROOT}/valid.md`], ['unit-a']));
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+  writeIn(f.root, `${LOCAL_ROOT}/draft.md`, '# Draft [TODO]\n');
+  writeIn(f.root, `${LOCAL_ROOT}/valid.md`, '# Valid\n');
+
+  const first = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(`${first.stdout}\n${first.stderr}`, 'blocked on deliverable verification').toContain('VERIFICATION_FAILED');
+  acceptProblems(f, (problem) => isDeliverableChecker(problem));
+
+  const recheck = f.runRecheck('promote');
+  expect(recheck.status, `excused recheck exited ${recheck.status}: ${recheck.stderr}\n${recheck.stdout}`).toBe(0);
+  const gate = readState(f.root).checkpoint_gate as { status?: string } | undefined;
+  expect(gate?.status, 'checkpoint armed by the excused completion').toBe('awaiting_user');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'draft.md')), 'promotion moved the failing file').toBe(true);
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'valid.md')), 'promotion moved the valid sibling').toBe(true);
+
+  const refused = runPrompt(f, 'A');
+  const refusedOut = `${refused.stdout}\n${refused.stderr}`;
+  expect(refused.status, `approve exited ${refused.status}`).toBe(0);
+  expect(refusedOut, 'the refusal names the failing file').toContain('draft.md');
+  expect(refusedOut, 'the refusal never names the valid sibling').not.toContain('valid.md');
+  expect(refusedOut, 'the refusal names the phase').toContain('promote');
+  expect((readState(f.root).checkpoint_gate as { status?: string } | undefined)?.status, 'gate stays armed').toBe('awaiting_user');
+
+  acceptProblems(f, (problem) => isDeliverableChecker(problem));
+  const approved = runPrompt(f, 'A');
+  expect(approved.status, `second approve exited ${approved.status}: ${approved.stdout}`).toBe(0);
+  expect(`${approved.stdout}\n${approved.stderr}`).toContain('Checkpoint approved');
+  expect(readState(f.root).checkpoint_gate, 'gate cleared by the fresh acceptance').toBeUndefined();
 });
