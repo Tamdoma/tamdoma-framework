@@ -74,10 +74,24 @@ function makeDist(siteDir, caseName, keepRoutes) {
   return target;
 }
 
-async function runGate(siteDir, distRoot, extraEnv = {}, extraArgs = []) {
+async function runGate(siteDir, distRoot, extraEnv = {}, extraArgs = [], projectDir = siteDir) {
   const env = { FIRST_PAINT_TRACE_DIR: EFFECTIVE_TRACE_DIR, ...process.env, ...extraEnv };
   delete env.NODE_PATH;
-  return run(process.execPath, [GATE, siteDir, '--dist-root', distRoot, ...extraArgs], { env });
+  return run(process.execPath, [GATE, projectDir, '--dist-root', distRoot, ...extraArgs], { env });
+}
+
+// The checker's verdict store lives under <project>/node_modules/.cache.
+// A project for reuse cases needs the published build record assertDistRoot
+// reads; everything else about it may differ.
+function reuseProject(siteDir, name) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'first-paint-' + name + '-'));
+  fs.copyFileSync(path.join(siteDir, '.build-published.json'), path.join(dir, '.build-published.json'));
+  return dir;
+}
+
+function ranReused(output) {
+  const match = /ran (\d+), reused (\d+)/.exec(output);
+  return match === null ? null : { ran: Number(match[1]), reused: Number(match[2]) };
 }
 
 function expectFinding(output, route, viewport, marker) {
@@ -178,10 +192,16 @@ async function main() {
       return () => fs.existsSync(passATrace);
     };
 
+    // Every repetition is a cold run: a fresh route-verdicts store per
+    // launch so a stored pass can never stand in for the required browser
+    // observation (correction C1). The store lives under the project's
+    // node_modules/.cache.
+    const coldStore = () => fs.rmSync(path.join(siteDir, 'node_modules', '.cache', 'route-verdicts'), { recursive: true, force: true });
     let oldBaseline = null;
     for (let i = 0; i < 3; i += 1) {
       writeObservers(oldBytes);
       const measured = freshMeasurement();
+      coldStore();
       const res = await runGate(siteDir, fontDist);
       const output = res.stdout + res.stderr;
       const lines = output.split('\n');
@@ -200,6 +220,7 @@ async function main() {
     for (let i = 0; i < 3; i += 1) {
       writeObservers(kitBytes);
       const measured = freshMeasurement();
+      coldStore();
       const res = await runGate(siteDir, fontDist);
       const output = res.stdout + res.stderr;
       const ok = res.code === 0
@@ -215,6 +236,7 @@ async function main() {
       // its finding lines are byte-identical to the run that prints it.
       fs.writeFileSync(distObserver, oldBytes);
       fs.writeFileSync(path.join(srcScripts, 'motion-observer.js'), kitBytes);
+      coldStore();
       const res = await runGate(siteDir, fontDist);
       const output = res.stdout + res.stderr;
       const ok = res.code !== 0
@@ -324,41 +346,164 @@ async function main() {
       'exit ' + child.code + ' :: ' + output.slice(-800));
   }
 
-  // Missing @playwright/test: the gate plus its local deps mirrored outside
-  // the repo, so require('@playwright/test') cannot resolve.
+  // Mirror the gate and its dependencies outside the repo so changes to
+  // checker inputs can be tested without touching the checkout.
   {
-    const mirror = fs.mkdtempSync(path.join(os.tmpdir(), 'first-paint-noplaywright-'));
-    const pairs = [
-      [GATE, 'dev-build-astro/scripts/verify-first-paint.js'],
-      [path.join(skillDir, 'scripts', 'lib', 'dist-dir.js'), 'dev-build-astro/scripts/lib/dist-dir.js'],
-      [path.join(skillDir, '..', '_shared', 'libraries', 'browser-owner', 'index.mjs'), '_shared/libraries/browser-owner/index.mjs'],
-      [path.join(skillDir, '..', '_shared', 'libraries', 'browser-owner', 'reaper.mjs'), '_shared/libraries/browser-owner/reaper.mjs'],
-      [path.join(skillDir, '..', '_shared', 'libraries', 'static-http.mjs'), '_shared/libraries/static-http.mjs'],
-      [path.join(skillDir, '..', '..', '..', 'integrations', 'lens', 'mockup-types.ts'), 'integrations/lens/mockup-types.ts'],
+    const repoRoot = path.resolve(skillDir, '..', '..', '..');
+    const libraries = path.join(skillDir, '..', '_shared', 'libraries');
+    const reaper = path.join(libraries, 'browser-owner', 'reaper.mjs');
+    const mirror = path.join(fx.root, 'checker');
+    const files = [
+      GATE,
+      path.join(skillDir, 'scripts', 'lib', 'dist-dir.js'),
+      path.join(libraries, 'browser-owner', 'index.mjs'),
+      reaper,
+      path.join(libraries, 'static-http.mjs'),
+      path.join(libraries, 'route-verdicts', 'index.cjs'),
+      path.join(repoRoot, 'integrations', 'lens', 'mockup-types.ts'),
     ];
-    const mirrorRoot = path.join(mirror, 'skill');
-    for (const [src, rel] of pairs) {
-      const dest = path.join(mirrorRoot, rel);
+    const mirrored = (src) => path.join(mirror, path.relative(repoRoot, src));
+    for (const src of files) {
+      const dest = mirrored(src);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.copyFileSync(src, dest);
     }
     const env = { ...process.env };
     delete env.NODE_PATH;
-    const res = await run(process.execPath, [path.join(mirrorRoot, 'dev-build-astro', 'scripts', 'verify-first-paint.js'), siteDir, '--dist-root', makeDist(siteDir, 'deps', new Set(['/']))], { env });
+    const dist = makeDist(siteDir, 'deps', new Set(['/', '/pass']));
+    const runMirror = () => run(process.execPath, [mirrored(GATE), siteDir, '--dist-root', dist], { env });
+    const res = await runMirror();
     const output = res.stdout + res.stderr;
     report(res.code !== 0 && output.includes('FIRST_PAINT_PLAYWRIGHT_MISSING') && output.includes('bun install'),
       'gate case playwright-missing', 'exit ' + res.code + ' :: ' + output.slice(-800));
-    fs.rmSync(mirror, { recursive: true, force: true });
+
+    fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(mirror, 'node_modules'), 'dir');
+    const cold = await runMirror();
+    const warm = await runMirror();
+    fs.appendFileSync(mirrored(reaper), '\n// Browser cleanup code changed.\n');
+    const edited = await runMirror();
+    const matchesCounts = (result, ran, reused) => {
+      const counts = ranReused(result.stdout);
+      return result.code === 0 && counts !== null && counts.ran === ran && counts.reused === reused;
+    };
+    report(matchesCounts(cold, 2, 0) && matchesCounts(warm, 0, 2) && matchesCounts(edited, 2, 0),
+      'gate reuse invalidates all routes when the browser reaper changes',
+      JSON.stringify({ cold, warm, edited }));
+
+    // The shared helper, the MIME map static-http imports and the checker
+    // script itself each invalidate every stored route.
+    fs.appendFileSync(mirrored(path.join(libraries, 'route-verdicts', 'index.cjs')), '\n// Helper code changed.\n');
+    const helperEdit = await runMirror();
+    fs.appendFileSync(mirrored(path.join(repoRoot, 'integrations', 'lens', 'mockup-types.ts')), '\n// MIME map changed.\n');
+    const mimeEdit = await runMirror();
+    fs.appendFileSync(mirrored(GATE), '\n// Checker code changed.\n');
+    const gateEdit = await runMirror();
+    report(matchesCounts(helperEdit, 2, 0) && matchesCounts(mimeEdit, 2, 0) && matchesCounts(gateEdit, 2, 0),
+      'gate reuse invalidates all routes when helper, mime map or checker code changes',
+      JSON.stringify({ helperEdit, mimeEdit, gateEdit }));
   }
 
-  // Chromium launch failure: point the browser search at an empty dir.
+  // Chromium launch failure: point the browser search at an empty dir. A
+  // stored pass would skip the browser entirely, so this case runs on a
+  // project with a cold store.
   {
     const emptyBrowsers = fs.mkdtempSync(path.join(os.tmpdir(), 'first-paint-nobrowser-'));
-    const res = await runGate(siteDir, makeDist(siteDir, 'browser', new Set(['/'])), { PLAYWRIGHT_BROWSERS_PATH: emptyBrowsers });
+    const res = await runGate(siteDir, makeDist(siteDir, 'browser', new Set(['/'])), { PLAYWRIGHT_BROWSERS_PATH: emptyBrowsers }, [], reuseProject(siteDir, 'nobrowser'));
     const output = res.stdout + res.stderr;
     report(res.code !== 0 && output.includes('FIRST_PAINT_CHROMIUM_MISSING') && output.includes('npx playwright install chromium'),
       'gate case chromium-missing', 'exit ' + res.code + ' :: ' + output.slice(-800));
     fs.rmSync(emptyBrowsers, { recursive: true, force: true });
+  }
+
+  // Reuse: an unchanged rebuild runs 0 routes (a .build-origin.json-only
+  // change included), one page's HTML reruns only that page, a shared
+  // non-HTML file reruns every route, a failed route is absent from the
+  // saved store and is measured next run, and a deleted route is dropped
+  // and measured when it returns.
+  {
+    const project = reuseProject(siteDir, 'reuse');
+    const distReuse = makeDist(siteDir, 'reuse', new Set(['/', '/pass']));
+    const storeFile = path.join(project, 'node_modules', '.cache', 'route-verdicts', 'v1', 'first-paint.json');
+    const savedRoutes = () => Object.keys(JSON.parse(fs.readFileSync(storeFile, 'utf8')).routes).sort();
+    const okLine = async (env = {}) => {
+      const res = await runGate(siteDir, distReuse, env, [], project);
+      return { res, counts: ranReused(res.stdout + res.stderr) };
+    };
+    const traceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'first-paint-reuse-traces-'));
+    const traces = () => fs.readdirSync(traceDir);
+
+    const cold = await okLine();
+    report(cold.res.code === 0 && cold.counts !== null && cold.counts.ran === 2 && cold.counts.reused === 0,
+      'gate reuse cold run measures every route', 'exit ' + cold.res.code + ' :: ' + (cold.res.stdout + cold.res.stderr).slice(-800));
+
+    // A rebuilt dist identical except .build-origin.built_at visits no page.
+    const origin = JSON.parse(fs.readFileSync(path.join(distReuse, '.build-origin.json'), 'utf8'));
+    fs.writeFileSync(path.join(distReuse, '.build-origin.json'), JSON.stringify({ ...origin, built_at: 'rebuilt' }));
+    const warm = await okLine({ FIRST_PAINT_TRACE_DIR: traceDir });
+    report(warm.res.code === 0 && warm.counts !== null && warm.counts.ran === 0 && warm.counts.reused === 2
+      && traces().length === 0,
+      'gate reuse unchanged rebuild runs 0 routes and visits no page',
+      'exit ' + warm.res.code + ' :: traces ' + JSON.stringify(traces()) + ' :: ' + (warm.res.stdout + warm.res.stderr).slice(-800));
+
+    // One page's HTML alone reruns only that page and visits only it.
+    const passHtml = fs.readFileSync(path.join(distReuse, 'pass.html'), 'utf8');
+    fs.writeFileSync(path.join(distReuse, 'pass.html'), passHtml + '<!-- one page changed -->');
+    const onePage = await okLine({ FIRST_PAINT_TRACE_DIR: traceDir });
+    const visited = traces();
+    report(onePage.res.code === 0 && onePage.counts !== null && onePage.counts.ran === 1 && onePage.counts.reused === 1
+      && visited.length === 4 && visited.every((f) => f.startsWith('pass-')),
+      'gate reuse one-page change runs and visits only that page',
+      'exit ' + onePage.res.code + ' :: traces ' + JSON.stringify(visited) + ' :: ' + (onePage.res.stdout + onePage.res.stderr).slice(-800));
+
+    // A non-HTML dist file (never .build-origin.json) reruns every route.
+    const sharedFile = fs.readdirSync(distReuse, { recursive: true })
+      .map((entry) => String(entry).split(path.sep).join('/'))
+      .find((rel) => !rel.endsWith('.html') && rel !== '.build-origin.json' && fs.statSync(path.join(distReuse, rel)).isFile());
+    fs.writeFileSync(path.join(distReuse, sharedFile), fs.readFileSync(path.join(distReuse, sharedFile)) + '/* shared asset changed */');
+    const shared = await okLine();
+    report(shared.res.code === 0 && shared.counts !== null && shared.counts.ran === 2 && shared.counts.reused === 0,
+      'gate reuse shared-asset change runs every route', 'exit ' + shared.res.code + ' :: ' + (shared.res.stdout + shared.res.stderr).slice(-800));
+
+    // A failed route is absent from the saved store and the next run
+    // measures it again (unchanged bytes fail again); once its content is
+    // repaired it passes while the untouched routes reuse.
+    fs.writeFileSync(path.join(distReuse, 'hidden-reveal.html'), fs.readFileSync(path.join(siteDir, 'dist', 'hidden-reveal.html'), 'utf8'));
+    const failRun = await okLine();
+    const failOut = failRun.res.stdout + failRun.res.stderr;
+    report(failRun.res.code !== 0 && failOut.includes('FIRST_PAINT_HIDDEN:/hidden-reveal:')
+      && fs.existsSync(storeFile) && !savedRoutes().includes('hidden-reveal.html'),
+      'gate reuse failed route leaves the store', 'exit ' + failRun.res.code + ' :: ' + failOut.slice(-800));
+    fs.writeFileSync(path.join(distReuse, 'pass.html'), passHtml);
+    const retry = await okLine();
+    const retryOut = retry.res.stdout + retry.res.stderr;
+    report(retry.res.code !== 0 && retryOut.includes('FIRST_PAINT_HIDDEN:/hidden-reveal:412x823:')
+      && retryOut.includes('FIRST_PAINT_HIDDEN:/hidden-reveal:1440x900:'),
+      'gate reuse failed route is measured again next run', 'exit ' + retry.res.code + ' :: ' + retryOut.slice(-800));
+    fs.writeFileSync(path.join(distReuse, 'hidden-reveal.html'), passHtml);
+    const healed = await okLine();
+    report(healed.res.code === 0 && healed.counts !== null && healed.counts.ran === 1 && healed.counts.reused === 2,
+      'gate reuse repaired route is measured', 'exit ' + healed.res.code + ' :: ' + (healed.res.stdout + healed.res.stderr).slice(-800));
+
+    // A deleted route leaves the store; restored bytes are measured again.
+    fs.rmSync(path.join(distReuse, 'pass.html'));
+    const gone = await okLine();
+    report(gone.res.code === 0 && gone.counts !== null && gone.counts.ran === 0 && gone.counts.reused === 2
+      && !savedRoutes().includes('pass.html'),
+      'gate reuse deleted route leaves the store', 'exit ' + gone.res.code + ' :: ' + (gone.res.stdout + gone.res.stderr).slice(-800));
+    fs.writeFileSync(path.join(distReuse, 'pass.html'), passHtml);
+    const back = await okLine();
+    report(back.res.code === 0 && back.counts !== null && back.counts.ran === 1 && back.counts.reused === 2,
+      'gate reuse returned route is measured', 'exit ' + back.res.code + ' :: ' + (back.res.stdout + back.res.stderr).slice(-800));
+    fs.rmSync(project, { recursive: true, force: true });
+  }
+
+  // The checker's dependency list names the checker itself and the dist
+  // server chain, including integrations/lens/mockup-types.ts which
+  // static-http.mjs imports.
+  {
+    const src = fs.readFileSync(GATE, 'utf8');
+    report(src.includes('mockup-types.ts') && src.includes('dependsOn'),
+      'gate reuse dependsOn names the checker and mockup-types', 'verify-first-paint.js does not list its real inputs');
   }
 
   // Registry entry.
