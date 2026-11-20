@@ -1,244 +1,236 @@
-// CHECK FORMS DECLARATION — synthetic half of the forms-declaration-scope leaf.
-// The product is a prompt document (subroutines/finalize/forms-declaration.md);
-// this suite holds an executable model of its Steps 1-3 keyed on a finalize
-// log string and a workspace tree, so the declaration contract gets real
-// assertions, and a DOC_CONTRACTS pass pins the literals the model and the
-// sensors rely on so doc drift fails here.
-//   explicit empty form_entries block → forms.yaml written (fresh: forms: []),
-//   an existing forms.yaml keeps its entries, offers.yaml untouched;
-//   absent form_entries block → HALT: MISSING_INPUT naming form_entries,
-//   nothing written;
-//   offer_slug bound → the bound offer's form_entries in offers.yaml replaced.
+// CHECK FORMS DECLARATION — finalize/forms-declaration runs
+// scripts/declare-forms.ts, which builds forms.yaml from prep's form-keys.yaml
+// and the provision receipt, one entry per (form key, route):
+//   every route of a key gets its own entry, never a shortened list;
+//   a rerun replaces its owner's entries, so a removed or renamed form leaves
+//   nothing, and entries another offer owns parse equal after the run;
+//   duplicate routes ('/x', '/x/') give one entry;
+//   forms: [] in form-keys.yaml on a fresh site writes forms: [];
+//   a missing form-keys.yaml, an unready receipt entry or an unreserved offer fails and writes nothing;
+//   a refused run leaves forms.yaml and offers.yaml byte-identical;
+//   an offer run stamps key_env and thank_you_path, replaces that offer's
+//   stale entries, and sets only that offer's form_entries in offers.yaml.
+// The gate self-test case and the landing case live in form-declarations-gate.
 
 import { expect, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import yaml from 'js-yaml';
+import { declareForms, type FormEntry } from '../../scripts/declare-forms';
 
 const SKILL_ROOT = path.join(import.meta.dir, '..', '..');
 const DECL_DOC = 'subroutines/finalize/forms-declaration.md';
 const RESERVE_DOC = 'subroutines/prep/offer-reservation.md';
 
-// The literals the declaration contract and both output sensors rely on.
-// forms-declaration.md must NOT declare offers.yaml — a site run without
-// offer_slug would otherwise be obligated to write it (criterion 4); the file
-// stays declared by prep/offer-reservation (its write obligation).
-const DOC_CONTRACTS: Record<string, { required: string[]; forbidden: string[] }> = {
-  [DECL_DOC]: {
-    required: ['forms: []', 'form_entries', 'MISSING_INPUT', 'offers.yaml', 'form_key', 'key_env'],
-    forbidden: [],
-  },
-  [RESERVE_DOC]: { required: ['offers.yaml'], forbidden: [] },
+const DOC_CONTRACTS: Record<string, string[]> = {
+  [DECL_DOC]: ['scripts/declare-forms.ts', 'form-keys.yaml', 'forms: []', 'offers.yaml', 'form_key', 'key_env', '--offer-slug'],
+  [RESERVE_DOC]: ['offers.yaml'],
 };
 
 function docText(rel: string): string {
   return fs.readFileSync(path.join(SKILL_ROOT, rel), 'utf8');
 }
 
-test('the declaration doc pins the always-write, empty, and missing-block contract', () => {
-  for (const [doc, { required, forbidden }] of Object.entries(DOC_CONTRACTS)) {
+test('the declaration doc names the script and its contract literals', () => {
+  for (const [doc, required] of Object.entries(DOC_CONTRACTS)) {
     const body = docText(doc);
     for (const lit of required) {
       expect(body.includes(lit), `${doc} missing literal ${JSON.stringify(lit)}`).toBe(true);
     }
-    for (const lit of forbidden) {
-      expect(body.includes(lit), `${doc} still carries ${JSON.stringify(lit)}`).toBe(false);
-    }
   }
 });
 
-test('only forms.yaml is a declared output of forms-declaration; offers.yaml is not', () => {
-  const body = docText(DECL_DOC);
-  const fm = /^---\n([\s\S]*?)\n---/.exec(body);
-  expect(fm, 'frontmatter unreadable').not.toBeNull();
-  const frontmatter = yaml.load(fm![1]) as {
-    outputs_written?: Array<{ path?: string }>;
-  };
-  const declared = (frontmatter.outputs_written ?? [])
-    .map((entry) => String(entry.path ?? ''));
-  expect(
-    declared.some((p) => p.includes('forms/forms.yaml')),
-    `forms.yaml not declared: ${JSON.stringify(declared)}`,
-  ).toBe(true);
-  expect(
-    declared.some((p) => p.includes('offers.yaml')),
-    `offers.yaml still declared: ${JSON.stringify(declared)}`,
-  ).toBe(false);
+test('the declaration doc takes no form_entries_log input', () => {
+  expect(docText(DECL_DOC).includes('form_entries_log')).toBe(false);
+});
 
-  const reserve = docText(RESERVE_DOC);
-  const reserveFm = yaml.load(/^---\n([\s\S]*?)\n---/.exec(reserve)![1]) as {
-    outputs_written?: Array<{ path?: string }>;
-  };
+test('only forms.yaml is a declared output of forms-declaration; offers.yaml is not', () => {
+  const frontmatter = (doc: string): { outputs_written?: Array<{ path?: string }> } =>
+    yaml.load(/^---\n([\s\S]*?)\n---/.exec(docText(doc))![1]) as { outputs_written?: Array<{ path?: string }> };
+  const declared = (frontmatter(DECL_DOC).outputs_written ?? []).map((entry) => String(entry.path ?? ''));
+  expect(declared.some((p) => p.includes('forms/forms.yaml')), JSON.stringify(declared)).toBe(true);
+  expect(declared.some((p) => p.includes('offers.yaml')), JSON.stringify(declared)).toBe(false);
   expect(
-    (reserveFm.outputs_written ?? []).some((entry) => String(entry.path).includes('offers.yaml')),
+    (frontmatter(RESERVE_DOC).outputs_written ?? []).some((entry) => String(entry.path).includes('offers.yaml')),
     'prep/offer-reservation no longer declares offers.yaml',
   ).toBe(true);
 });
 
-// ---------------------------------------------------------------------------
-// Executable model of forms-declaration.md Steps 1-3.
-// ---------------------------------------------------------------------------
+interface Row { key: string; owner: string; form_id: string; routes: string[] }
 
-interface FormEntry {
-  provider: string;
-  form_id: string;
-  form_key: string;
-  action: string;
-  source: string;
-  [key: string]: unknown;
+interface Scratch { repo: string; workspace: string; formKeys: string }
+
+function scratch(rows: Row[], receipt: Array<{ key: string; owner: string; form_id: string; protection: string; workspace_id: string }>): Scratch {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'forms-declaration-'));
+  const receiptPath = path.join(repo, '.spec', 'shared', 'business', 'integrations', 'formspark.yaml');
+  fs.mkdirSync(path.dirname(receiptPath), { recursive: true });
+  fs.writeFileSync(receiptPath, yaml.dump({
+    schema: 'formspark-receipt-v1',
+    entries: receipt.map((entry) => ({ ...entry, name: `Form ${entry.key}` })),
+  }));
+  const workspace = path.join(repo, '.spec', 'workspaces', 'w');
+  const formKeys = path.join(workspace, 'context', 'form-keys.yaml');
+  fs.mkdirSync(path.dirname(formKeys), { recursive: true });
+  fs.writeFileSync(formKeys, yaml.dump({
+    $schema: 'form-keys-v1',
+    forms: rows.map((row) => ({ ...row, botpoison_public_key: 'pk_test' })),
+  }));
+  return { repo, workspace, formKeys };
 }
 
-interface DeclarationResult {
-  halt: string | null;
-  wroteForms: boolean;
-  wroteOffers: boolean;
-}
+const formsPath = (s: Scratch): string => path.join(s.workspace, 'deliverables', 'development', 'forms', 'forms.yaml');
+const offersPath = (s: Scratch): string => path.join(s.workspace, 'deliverables', 'development', 'offers.yaml');
+const formsAt = (s: Scratch): FormEntry[] =>
+  (yaml.load(fs.readFileSync(formsPath(s), 'utf8')) as { forms: FormEntry[] }).forms;
+const run = (s: Scratch, offerSlug: string | null = null): ReturnType<typeof declareForms> =>
+  declareForms({ workspaceRoot: s.workspace, formKeysPath: s.formKeys, repoRoot: s.repo, offerSlug, generated: '2026-11-20' });
+const cleanup = (s: Scratch): void => fs.rmSync(s.repo, { recursive: true, force: true });
 
-function extractFormEntries(log: string): { kind: 'absent' } | { kind: 'entries'; entries: FormEntry[] } {
-  const fence = /```(?:yaml)?\s*\n([\s\S]*?)```/.exec(log);
-  if (fence === null || !/^form_entries:/m.test(fence[1])) return { kind: 'absent' };
-  const block = yaml.load(fence[1]) as { form_entries?: FormEntry[] | null };
-  return { kind: 'entries', entries: block.form_entries ?? [] };
-}
+const SITE: Row = { key: 'site/quote', owner: 'site', form_id: 'AbCd', routes: ['/', '/ants', '/ants/lockport-ny'] };
+const READY = (row: Row): { key: string; owner: string; form_id: string; protection: string; workspace_id: string } =>
+  ({ key: row.key, owner: row.owner, form_id: row.form_id, protection: 'ready', workspace_id: 'ws1' });
 
-function declareForms(
-  workspaceRoot: string,
-  log: string,
-  offerSlug?: string,
-): DeclarationResult {
-  const found = extractFormEntries(log);
-  const formsPath = path.join(workspaceRoot, 'deliverables', 'development', 'forms', 'forms.yaml');
-  const offersPath = path.join(workspaceRoot, 'deliverables', 'development', 'offers.yaml');
-  if (found.kind === 'absent') {
-    return { halt: 'HALT: MISSING_INPUT form_entries', wroteForms: false, wroteOffers: false };
-  }
-  const existing: FormEntry[] = fs.existsSync(formsPath)
-    ? ((yaml.load(fs.readFileSync(formsPath, 'utf8')) as { forms?: FormEntry[] }).forms ?? [])
-    : [];
-  const merged = [...existing];
-  for (const entry of found.entries) {
-    const index = merged.findIndex((e) => e.action === entry.action && e.source === entry.source);
-    if (index >= 0) merged[index] = entry;
-    else merged.push(entry);
-  }
-  fs.mkdirSync(path.dirname(formsPath), { recursive: true });
-  fs.writeFileSync(
-    formsPath,
-    yaml.dump({ $schema: 'forms-config-v1', generated: '2026-10-18', forms: merged }, { lineWidth: -1 }),
-  );
-  let wroteOffers = false;
-  if (offerSlug !== undefined && found.entries.length > 0) {
-    const offersDoc = yaml.load(fs.readFileSync(offersPath, 'utf8')) as {
-      offers: Array<{ slug: string; form_entries: string[] }>;
-    };
-    for (const offer of offersDoc.offers) {
-      if (offer.slug === offerSlug) offer.form_entries = found.entries.map((e) => e.form_key);
-    }
-    fs.writeFileSync(offersPath, yaml.dump({ $schema: 'offers-v1', ...offersDoc }, { lineWidth: -1 }));
-    wroteOffers = true;
-  }
-  return { halt: null, wroteForms: true, wroteOffers };
-}
-
-const EMPTY_LOG = 'finalize output\n```yaml\nform_entries:\n```\n';
-const ABSENT_LOG = 'finalize output without a collection block\n';
-
-function scratch(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'forms-declaration-'));
-}
-
-function formsAt(root: string): { $schema?: string; generated?: string; forms?: FormEntry[] } {
-  return yaml.load(
-    fs.readFileSync(path.join(root, 'deliverables', 'development', 'forms', 'forms.yaml'), 'utf8'),
-  ) as { $schema?: string; generated?: string; forms?: FormEntry[] };
-}
-
-test('an explicit empty block on a fresh site writes a valid forms.yaml with forms: []', () => {
-  const root = scratch();
+test('every route of a key gets its own entry', () => {
+  const s = scratch([SITE], [READY(SITE)]);
   try {
-    const result = declareForms(root, EMPTY_LOG);
-    expect(result.halt).toBeNull();
-    expect(result.wroteForms).toBe(true);
-    const doc = formsAt(root);
+    const result = run(s);
+    expect(result.entries).toBe(3);
+    const forms = formsAt(s);
+    expect(forms.map((entry) => entry.source)).toEqual(SITE.routes);
+    expect(forms[0]).toEqual({
+      provider: 'formspark', form_id: 'AbCd', form_key: 'site/quote', name: 'Form site/quote', owner: 'site',
+      action: 'https://submit-form.com/AbCd', source: '/', source_ref: '/.spec/shared/business/integrations/formspark.yaml',
+      spam_protection: 'botpoison',
+    });
+  } finally {
+    cleanup(s);
+  }
+});
+
+test('a rerun replaces its owner\'s entries and keeps other owners', () => {
+  const s = scratch([SITE], [READY(SITE)]);
+  try {
+    const removed = { provider: 'formspark', form_id: 'Zz', form_key: 'site/contact', owner: 'site', action: 'https://submit-form.com/Zz', source: '/contact' };
+    const stale = { ...removed, form_id: 'AbCd', form_key: 'site/quote', action: 'https://submit-form.com/AbCd', source: '/removed' };
+    const offer = { ...removed, form_id: 'Yy', form_key: 'offer/offer-a/lead', owner: 'offer/offer-a', action: 'https://submit-form.com/Yy', source: '/offer-a' };
+    fs.mkdirSync(path.dirname(formsPath(s)), { recursive: true });
+    fs.writeFileSync(formsPath(s), yaml.dump({ $schema: 'forms-config-v1', forms: [removed, stale, offer] }));
+    run(s);
+    const forms = formsAt(s);
+    const sources = forms.map((entry) => `${entry.form_key} ${entry.source}`);
+    expect(sources).toEqual(['offer/offer-a/lead /offer-a', 'site/quote /', 'site/quote /ants', 'site/quote /ants/lockport-ny']);
+    expect(forms.find((entry) => entry.owner === 'offer/offer-a'), 'sibling offer entry must parse equal after reserialization').toEqual(offer);
+  } finally {
+    cleanup(s);
+  }
+});
+
+test('duplicate routes give one entry each', () => {
+  const row: Row = { ...SITE, routes: ['/ants', '/ants/', '/'] };
+  const s = scratch([row], [READY(row)]);
+  try {
+    expect(run(s).entries).toBe(2);
+    expect(formsAt(s).map((entry) => entry.source)).toEqual(['/ants', '/']);
+  } finally {
+    cleanup(s);
+  }
+});
+
+test('forms: [] on a fresh site writes forms: []', () => {
+  const s = scratch([], []);
+  try {
+    expect(run(s).entries).toBe(0);
+    const doc = yaml.load(fs.readFileSync(formsPath(s), 'utf8')) as { $schema: string; forms: FormEntry[] };
     expect(doc.$schema).toBe('forms-config-v1');
-    expect(typeof doc.generated).toBe('string');
     expect(doc.forms).toEqual([]);
-    expect(result.wroteOffers).toBe(false);
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanup(s);
   }
 });
 
-test('an explicit empty block keeps every prior declaration', () => {
-  const root = scratch();
+test('a missing form-keys.yaml, an unready receipt entry or an unreserved offer fails and writes nothing', () => {
+  const missing = scratch([SITE], [READY(SITE)]);
+  const unready = scratch([SITE], [{ ...READY(SITE), protection: 'pending' }]);
+  const unreserved = scratch([SITE], [READY(SITE)]);
   try {
-    const formsDir = path.join(root, 'deliverables', 'development', 'forms');
-    fs.mkdirSync(formsDir, { recursive: true });
-    const prior: FormEntry = {
-      provider: 'formspark', form_id: 'AbCdEfGh', form_key: 'site/contact',
-      action: 'https://submit-form.com/AbCdEfGh', source: '/contact/',
-    };
-    fs.writeFileSync(
-      path.join(formsDir, 'forms.yaml'),
-      yaml.dump({ $schema: 'forms-config-v1', generated: '2026-10-10', forms: [prior] }),
-    );
-    const result = declareForms(root, EMPTY_LOG);
-    expect(result.wroteForms).toBe(true);
-    expect(formsAt(root).forms).toEqual([prior]);
+    expect(() => run(unreserved, 'offer-x')).toThrow('OFFER_NOT_RESERVED');
+    expect(fs.existsSync(formsPath(unreserved))).toBe(false);
+    fs.rmSync(missing.formKeys);
+    expect(() => run(missing)).toThrow();
+    expect(fs.existsSync(formsPath(missing))).toBe(false);
+    expect(() => run(unready)).toThrow('RECEIPT_ENTRY_NOT_READY');
+    expect(fs.existsSync(formsPath(unready))).toBe(false);
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanup(missing);
+    cleanup(unready);
+    cleanup(unreserved);
   }
 });
 
-test('a log with no form_entries block fails by name and writes nothing', () => {
-  const root = scratch();
-  try {
-    const offersDir = path.join(root, 'deliverables', 'development');
-    fs.mkdirSync(offersDir, { recursive: true });
-    fs.writeFileSync(
-      path.join(offersDir, 'offers.yaml'),
-      yaml.dump({ $schema: 'offers-v1', offers: [{ slug: 'offer-z', form_entries: [] }] }),
-    );
-    const result = declareForms(root, ABSENT_LOG, 'offer-z');
-    expect(result.halt).toContain('form_entries');
-    expect(result.wroteForms).toBe(false);
-    expect(result.wroteOffers).toBe(false);
-    expect(fs.existsSync(path.join(offersDir, 'forms', 'forms.yaml'))).toBe(false);
-    const offers = yaml.load(fs.readFileSync(path.join(offersDir, 'offers.yaml'), 'utf8')) as {
-      offers: Array<{ form_entries: string[] }>;
-    };
-    expect(offers.offers[0].form_entries).toEqual([]);
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+test('a receipt entry lacking the row\'s form_id, owner or workspace_id fails RECEIPT_ENTRY_NOT_READY', () => {
+  const cases = [
+    { ...READY(SITE), form_id: 'Wrong' },
+    { ...READY(SITE), owner: 'offer/other' },
+    { ...READY(SITE), workspace_id: '' },
+  ];
+  for (const receiptEntry of cases) {
+    const s = scratch([SITE], [receiptEntry]);
+    try {
+      expect(() => run(s), `receipt ${JSON.stringify(receiptEntry)}`).toThrow('RECEIPT_ENTRY_NOT_READY');
+      expect(fs.existsSync(formsPath(s))).toBe(false);
+    } finally {
+      cleanup(s);
+    }
   }
 });
 
-test('a bound offer run replaces the bound offer form_entries only', () => {
-  const root = scratch();
+test('a refused run leaves forms.yaml and offers.yaml byte-identical', () => {
+  const offerRow: Row = { key: 'offer/offer-a/lead', owner: 'offer/offer-a', form_id: 'Yy', routes: ['/offer-a'] };
+  const unready = scratch([offerRow], [{ ...READY(offerRow), protection: 'pending' }]);
+  const unreserved = scratch([offerRow], [READY(offerRow)]);
+  const offersText = yaml.dump({ $schema: 'offers-v1', offers: [{ slug: 'offer-b', form_entries: [] }] });
   try {
-    fs.mkdirSync(path.join(root, 'deliverables', 'development'), { recursive: true });
-    fs.writeFileSync(
-      path.join(root, 'deliverables', 'development', 'offers.yaml'),
-      yaml.dump({ $schema: 'offers-v1', offers: [
-        { slug: 'offer-a', form_entries: [] },
-        { slug: 'offer-b', form_entries: [] },
-      ] }),
-    );
-    const entries: FormEntry[] = [{
-      provider: 'formspark', form_id: 'ZzYyXx', form_key: 'offer/offer-a/lead',
-      action: 'https://submit-form.com/ZzYyXx', source: '/offer-a',
-    }];
-    const log = 'finalize output\n```yaml\nform_entries:\n' + yaml.dump(entries) + '```\n';
-    const result = declareForms(root, log, 'offer-a');
-    expect(result.wroteOffers).toBe(true);
-    const offers = yaml.load(
-      fs.readFileSync(path.join(root, 'deliverables', 'development', 'offers.yaml'), 'utf8'),
-    ) as { offers: Array<{ slug: string; form_entries: string[] }> };
-    expect(offers.offers[0].form_entries).toEqual(['offer/offer-a/lead']);
-    expect(offers.offers[1].form_entries).toEqual([]);
-    expect(formsAt(root).forms?.map((e) => e.form_key)).toEqual(['offer/offer-a/lead']);
+    for (const s of [unready, unreserved]) {
+      fs.mkdirSync(path.dirname(formsPath(s)), { recursive: true });
+      fs.writeFileSync(formsPath(s), 'FORMS-BEFORE\n');
+      fs.writeFileSync(offersPath(s), offersText);
+    }
+    expect(() => run(unready)).toThrow('RECEIPT_ENTRY_NOT_READY');
+    expect(() => run(unreserved, 'offer-a')).toThrow('OFFER_NOT_RESERVED');
+    for (const s of [unready, unreserved]) {
+      expect(fs.readFileSync(formsPath(s), 'utf8')).toBe('FORMS-BEFORE\n');
+      expect(fs.readFileSync(offersPath(s), 'utf8')).toBe(offersText);
+    }
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanup(unready);
+    cleanup(unreserved);
+  }
+});
+
+test('an offer run stamps its entries and sets only its own offers.yaml form_entries', () => {
+  const offer: Row = { key: 'offer/offer-a/lead', owner: 'offer/offer-a', form_id: 'Yy', routes: ['/offer-a', '/offer-a/v/b'] };
+  const s = scratch([offer], [READY(offer)]);
+  try {
+    fs.mkdirSync(path.dirname(formsPath(s)), { recursive: true });
+    fs.writeFileSync(formsPath(s), yaml.dump({ $schema: 'forms-config-v1', forms: [
+      { form_key: 'offer/offer-a/old', owner: 'offer/offer-a', action: 'https://submit-form.com/Old', source: '/offer-a' },
+    ] }));
+    fs.writeFileSync(offersPath(s), yaml.dump({ $schema: 'offers-v1', offers: [
+      { slug: 'offer-a', form_entries: ['offer/offer-a/old'] },
+      { slug: 'offer-b', form_entries: ['offer/offer-b/lead'] },
+    ] }));
+    run(s, 'offer-a');
+    const forms = formsAt(s);
+    expect(forms.map((entry) => entry.source)).toEqual(['/offer-a', '/offer-a/v/b']);
+    expect(forms.every((entry) => entry.key_env === 'FORM_ACCESS_KEY_OFFER_A' && entry.thank_you_path === '/offer-a/thank-you')).toBe(true);
+    const offers = yaml.load(fs.readFileSync(offersPath(s), 'utf8')) as { $schema: string; offers: Array<{ slug: string; form_entries: string[] }> };
+    expect(offers.$schema).toBe('offers-v1');
+    expect(offers.offers).toEqual([
+      { slug: 'offer-a', form_entries: ['offer/offer-a/lead'] },
+      { slug: 'offer-b', form_entries: ['offer/offer-b/lead'] },
+    ]);
+  } finally {
+    cleanup(s);
   }
 });
