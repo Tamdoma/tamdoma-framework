@@ -20,7 +20,9 @@ Every visit is with a licensed physical therapist for the full hour.
 <!-- section: intro -->
 ## Care that stays one-on-one
 
-Whatever brings you in, care starts with an evaluation and ends with discharge. You see the same licensed physical therapist the whole way. No aides run your exercises, and nobody is double-booked.
+Whatever brings you in, you see the same licensed physical therapist the whole way. No aides run your exercises, and nobody is double-booked.
+
+Most commercial plans are accepted, and self-pay is $145 per visit.
 
 <!-- section: overview -->
 ## Find the service that fits what brought you in
@@ -30,7 +32,7 @@ Each service has its own page. It says who the service helps and what care looks
 <!-- section: body -->
 ## Choosing a service and your first visit
 
-You do not need to have it all figured out. Your first visit is an evaluation with a licensed physical therapist. If you come in for dizziness or balance, the first visit includes a balance assessment.
+You do not need to have it all figured out. Your first visit is an evaluation. Your therapist tells you what is going on and what it will take. If you come in for dizziness or balance, the first visit includes a balance assessment.
 
 Read [what to expect at your first visit](/new-patients/), or see [our Summit clinic](/locations/summit/) for the address, parking and hours.
 

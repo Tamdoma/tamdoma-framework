@@ -1,8 +1,14 @@
 PASS
-coverage_basis: scope=census; surface=every required IA/wireframe section in 6 unit specs, every manifest page checked by check-writing-pages.ts, and every person/credential/affiliation surface on the 6 reviewed pages, their unit specs and the review edit log; renditions=reviewed markdown deliverables, unit-spec YAML, review log and before snapshot, business evidence records
-- [check-writing-pages.ts] printed `{"findings":[]}` and exited 0 for all 6 manifest units.
-- [unit-specs/*.yaml `inputs.sections`] All 26 required sections are present with real copy in `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`. The section ids match the review's `.before.json` snapshot, so the 20 review edits removed no section.
-- [/.spec/shared/business/team/overview.md:3-5, business/info.md:13, services/pelvic-floor.md:3, services/sports-injury.md:3, customers/testimonials.md:5-6, locations/summit/geo-areas.md:6-9] Every proper noun on the pages matches a business record. The review made one proper-noun change: on the homepage it replaced "Sam Whitfield, PT, DPT" with "Maya Ortiz, PT, DPT". Sam is front desk with no credentials, and Maya is the pelvic floor therapist, so the reviewed text now matches the records.
-- [repairs] `/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/repairs.json` was written with 0 units. `findings.json` is in the same directory, and the emit step exited 0.
-- [log] The log is at `/.spec/workspaces/website/logs/testing/test-verify/2026-11-17-hollow-brook-content-writing-verify-reviewed.md` with `result: DONE` and `coverage: complete`.
-- [core-pages/homepage.md:25] One issue is outside these checks. The approved line on the homepage says self-pay is $135, but `business/info.md:24` and every other page say $145. The review already flagged this for Dana Kessler to decide. It is a price, not a section or a proper noun, so it does not fail this gate.
+coverage_basis: scope=census; surface=every required unit-spec section on all 6 manifest pages plus every person/credential/affiliation surface on the reviewed pages; renditions=written content deliverable markdown and business evidence records
+- [check-writing-pages.ts] 0 findings across the 6 manifest pages (exit 0).
+- [find-repeated-passages.ts] 0 candidates (exit 0).
+- [section census] All 26 required sections are present with real copy on homepage, sports-injury, summit, services, new-patients and contact. None are empty or placeholders.
+- [proper-noun] Every name, credential and affiliation on the reviewed pages matches a record in `/.spec/shared/business/`: Dana Kessler, Maya Ortiz, Sam Whitfield, Summit High School and the testimonial initials. The earlier error "Sam Whitfield, PT, DPT" was fixed in the review and no longer appears.
+- [repairs] `/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/repairs.json` was written with 0 units, alongside `findings.json` in the same folder.
+- [log] `/.spec/workspaces/website/logs/testing/test-verify/2026-11-20-hollow-brook-content-writing-verify-reviewed.md`
+
+Not part of what this gate checks, so neither one fails it:
+1. `core-pages/homepage.md:25` has an approved line saying self-pay is $135. `business/info.md:24` and every other page say $145. The review log already flags this for the owner to settle.
+2. Every unit spec lists `/.spec/shared/business/voc/research.md` as a source, but that file does not exist.
+
+`find-repeated-passages.ts` only worked when given the manifest path without the leading `/`. With the `/.spec/...` form it fails to find the file and exits 2.

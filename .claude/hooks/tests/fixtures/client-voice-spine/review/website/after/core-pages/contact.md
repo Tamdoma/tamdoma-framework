@@ -13,6 +13,8 @@ route: "/contact/"
 
 Call (908) 555-0142 or email hello@hollowbrookpt.example to book a one-on-one visit in Summit, NJ.
 
+Every visit is with a licensed physical therapist for the full hour.
+
 [Call (908) 555-0142](tel:+19085550142)
 
 <!-- section: contact-methods -->
@@ -22,7 +24,7 @@ Call (908) 555-0142 or email hello@hollowbrookpt.example to book a one-on-one vi
 
 **Email:** [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
-Your first visit is an evaluation, one-on-one with a licensed physical therapist. Read [what to expect at your first visit](/new-patients/). Sam Whitfield at the front desk handles insurance questions.
+Your first visit is an evaluation. Read [what to expect at your first visit](/new-patients/). Sam Whitfield at the front desk handles insurance questions.
 
 <!-- section: visit-info -->
 ## Visit us in Summit

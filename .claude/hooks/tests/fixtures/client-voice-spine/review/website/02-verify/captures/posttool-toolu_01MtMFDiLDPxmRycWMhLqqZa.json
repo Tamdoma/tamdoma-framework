@@ -1,0 +1,26 @@
+{
+  "session_id": "ffb4e202-f971-46a1-90e2-e154673262c3",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-run-W6pLUH-copy-review-step-3Fv7vX-record-opus55-medium-consumer/ffb4e202-f971-46a1-90e2-e154673262c3.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "26e06e37-d91b-43ed-a086-f09cd127680d",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "ab93dbc68093fee25",
+    "result": "PASS\ncoverage_basis: scope=census; surface=every required unit-spec section on all 6 manifest pages plus every person/credential/affiliation surface on the reviewed pages; renditions=written content deliverable markdown and business evidence records\n- [check-writing-pages.ts] 0 findings across the 6 manifest pages (exit 0).\n- [find-repeated-passages.ts] 0 candidates (exit 0).\n- [section census] All 26 required sections are present with real copy on homepage, sports-injury, summit, services, new-patients and contact. None are empty or placeholders.\n- [proper-noun] Every name, credential and affiliation on the reviewed pages matches a record in `/.spec/shared/business/`: Dana Kessler, Maya Ortiz, Sam Whitfield, Summit High School and the testimonial initials. The earlier error \"Sam Whitfield, PT, DPT\" was fixed in the review and no longer appears.\n- [repairs] `/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/repairs.json` was written with 0 units, alongside `findings.json` in the same folder.\n- [log] `/.spec/workspaces/website/logs/testing/test-verify/2026-11-20-hollow-brook-content-writing-verify-reviewed.md`\n\nNot part of what this gate checks, so neither one fails it:\n1. `core-pages/homepage.md:25` has an approved line saying self-pay is $135. `business/info.md:24` and every other page say $145. The review log already flags this for the owner to settle.\n2. Every unit spec lists `/.spec/shared/business/voc/research.md` as a source, but that file does not exist.\n\n`find-repeated-passages.ts` only worked when given the manifest path without the leading `/`. With the `/.spec/...` form it fails to find the file and exits 2.",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Edit, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01MtMFDiLDPxmRycWMhLqqZa",
+  "duration_ms": 99669
+}

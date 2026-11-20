@@ -136,21 +136,21 @@
           "kind": "ordinary",
           "disposition": "complete",
           "request_id": "sha256:2e71875adfad424b67630f4f3c932dc179a2be358b192ae1fadb356173dfea57",
-          "attempt_id": "website-writing-r1-b1",
+          "attempt_id": "review-website-001",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md": "c2e505e8536f09900ea214ae5db3049a9c7b857a56391aba244e3ec4f180eb82"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md": "34482b20c072b3df404c832cbe68c832337797ecf224278e1503892224f39a83"
           },
           "input_revision": "sha256:e724f9ca174ed536d2f6e5bb0cf7b64430571155f4302c2929b2ef6001d6cc08",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-17-website-writing-r1-b1.md",
-            "result": "done",
+            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
+            "result": "reviewed",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-17T18:29:38.790Z",
-          "log_fingerprint": "00174617c631851216d8745ef3a8e5c28b9448a74e3f7ad665e6928134cd4c01",
+          "recorded_at": "2026-11-20T08:28:12.800Z",
+          "log_fingerprint": "2897537f0042a59564283ffc01aca7915c3f8791888f59a17c142375b16cc747",
           "attempts": [
             {
               "kind": "ordinary",
@@ -170,6 +170,25 @@
               },
               "recorded_at": "2026-11-17T18:29:38.790Z",
               "log_fingerprint": "00174617c631851216d8745ef3a8e5c28b9448a74e3f7ad665e6928134cd4c01"
+            },
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "review-website-001",
+              "artifact_revision": {
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md": "34482b20c072b3df404c832cbe68c832337797ecf224278e1503892224f39a83"
+              },
+              "input_revision": "sha256:e724f9ca174ed536d2f6e5bb0cf7b64430571155f4302c2929b2ef6001d6cc08",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
+                "result": "reviewed",
+                "outputs": [
+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md"
+                ],
+                "findings": []
+              },
+              "recorded_at": "2026-11-20T08:28:12.800Z",
+              "log_fingerprint": "2897537f0042a59564283ffc01aca7915c3f8791888f59a17c142375b16cc747"
             }
           ]
         },
@@ -178,23 +197,21 @@
           "kind": "ordinary",
           "disposition": "complete",
           "request_id": "sha256:2e71875adfad424b67630f4f3c932dc179a2be358b192ae1fadb356173dfea57",
-          "attempt_id": "website-writing-r1-b1",
+          "attempt_id": "review-website-001",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md": "721063a1633d19de959dbfd18ca62054fccc4ff533b78d67c97d2863a31c8bfc"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md": "80057699ef3cf6949dc7777e0af01ec523ad56b102345832fece340666a190e1"
           },
           "input_revision": "sha256:4df78652661b96ca7acf68f8911c3f56d99e270322d331530633a4e4b8a210ff",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-17-website-writing-r1-b1.md",
-            "result": "done",
+            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
+            "result": "reviewed",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md"
             ],
-            "findings": [
-              "Records are silent on what to bring to a first visit. The page makes no claim and points the reader to the phone number."
-            ]
+            "findings": []
           },
-          "recorded_at": "2026-11-17T18:29:38.790Z",
-          "log_fingerprint": "00174617c631851216d8745ef3a8e5c28b9448a74e3f7ad665e6928134cd4c01",
+          "recorded_at": "2026-11-20T08:28:12.800Z",
+          "log_fingerprint": "2897537f0042a59564283ffc01aca7915c3f8791888f59a17c142375b16cc747",
           "attempts": [
             {
               "kind": "ordinary",
@@ -216,6 +233,25 @@
               },
               "recorded_at": "2026-11-17T18:29:38.790Z",
               "log_fingerprint": "00174617c631851216d8745ef3a8e5c28b9448a74e3f7ad665e6928134cd4c01"
+            },
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "review-website-001",
+              "artifact_revision": {
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md": "80057699ef3cf6949dc7777e0af01ec523ad56b102345832fece340666a190e1"
+              },
+              "input_revision": "sha256:4df78652661b96ca7acf68f8911c3f56d99e270322d331530633a4e4b8a210ff",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
+                "result": "reviewed",
+                "outputs": [
+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md"
+                ],
+                "findings": []
+              },
+              "recorded_at": "2026-11-20T08:28:12.800Z",
+              "log_fingerprint": "2897537f0042a59564283ffc01aca7915c3f8791888f59a17c142375b16cc747"
             }
           ]
         },
