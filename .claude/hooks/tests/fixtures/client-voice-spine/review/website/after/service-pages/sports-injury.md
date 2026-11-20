@@ -25,7 +25,7 @@ We treat running injuries, tennis and golf elbow, ankle sprains and hamstring st
 
 Before you are discharged, you go through return-to-sport testing. Getting back to the thing you love is the point.
 
-Dana Kessler, PT, DPT, OCS, our owner, is a board-certified orthopaedic clinical specialist who focuses on orthopaedics and sports. You can see more about [our Summit clinic](/locations/summit/) or [all of our physical therapy services](/services/).
+Dana Kessler, PT, DPT, OCS, is our owner and a board-certified orthopaedic clinical specialist (OCS) whose focus is orthopaedics and sports. You can see more about [our Summit clinic](/locations/summit/) or [all of our physical therapy services](/services/).
 
 <!-- section: what-to-expect -->
 ## From evaluation to discharge
@@ -34,10 +34,10 @@ Dana Kessler, PT, DPT, OCS, our owner, is a board-certified orthopaedic clinical
 Your therapist looks at the injury and tells you what is going on and what it will take.
 
 **2. One-on-one visits**
-No aides run your exercises, and nobody is double-booked.
+You see the same therapist each time, and no aides run your exercises.
 
 **3. Return-to-sport testing**
-The last step before discharge checks that you are ready to go back to your sport.
+This is the last step before discharge.
 
 **4. Discharge**
 You finish with the same therapist you started with. Read [what to expect at your first visit](/new-patients/).
@@ -46,7 +46,7 @@ You finish with the same therapist you started with. Read [what to expect at you
 ## Common questions about sports injury rehabilitation
 
 ### Will I see the same therapist every visit?
-Yes. The therapist who evaluates you is the one who discharges you.
+Yes. You see the same therapist from evaluation to discharge.
 
 ### Do you take my insurance?
 Most commercial plans are accepted. Self-pay is $145 per visit. Call (908) 555-0142 and the front desk can answer questions about your plan.

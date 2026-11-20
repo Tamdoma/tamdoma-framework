@@ -1,21 +1,22 @@
-I reviewed all 6 hollow-brook pages and made 19 fixes in place. The structure check passes, and one approved-text conflict needs the owner.
+I reviewed all 6 hollow-brook pages and made 17 edits. The structure check passed (exit 0), and frontmatter, section markers, titles and the approved span are unchanged.
 
-Main fixes:
-- **F1, homepage:** removed "Our patients recover twice as fast as the national average." No record backs it.
-- **F2, homepage:** the pelvic floor section named Sam Whitfield, PT, DPT. I changed it to Maya Ortiz, PT, DPT. Sam is the front desk.
-- **F3, sports-injury:** step 2 said visits were "shared with two other patients". That contradicts one-on-one with no double-booking, so I removed it. I also rewrote the jargon evaluation step in Dana's plain words.
-- **F4, summit:** the hours were missing, though the brief requires them and the writer's note said they were added. I added them from the business record.
-- **F5, all pages:** I removed sentences repeated within the same page. The most common was the "one-on-one for the full hour" line. On contact, the parking line appeared twice and I kept the one in the visit section.
+**Main fixes**
+1. **Homepage:** I removed "Our patients recover twice as fast as the national average." No record backs it, and the voice file rules out promises like that. I also changed the pelvic floor therapist from Sam Whitfield to Maya Ortiz, PT, DPT. Sam works the front desk.
+2. **Sports injury:**
+   - I removed "shared with two other patients". It contradicts the one-on-one promise.
+   - I replaced a jargon sentence ("biomechanical evaluation leveraging evidence-based modalities") with Dana's plain wording.
+   - I cut the FAQ "What injuries do you treat?" because it copied the intro word for word.
+3. **Summit:** I added the clinic hours. The section's brief requires them, and they were missing.
+4. **All 6 pages:** I cut passages repeated within the same page, such as hero lines that repeated body sections and the parking line on contact. I did not judge repeats across pages, because the verify phase owns those.
 
-Other results:
-- All six H1s match the spec.
-- Dry needling, the banned topic on sports-injury, does not appear.
-- The testimonials match the records word for word.
-- `voc/research.md` does not exist, so there were no customer research quotes to check.
+**Price conflict:** the marked-approved homepage text says self-pay is $135 per visit. The business record (`business/info.md:24`) and all unit specs say $145. I did not edit it because approved text can't be changed. Also, `brand/voice.md` says "Approved copy: none", so the owner needs to confirm both the price and the approval.
 
-The open conflict: the approved span on the homepage says self-pay is $135 per visit. The business record (`info.md:24`) and every other page say $145. Also, `brand/voice.md` says "Approved copy: none", so the owner should confirm where that approval came from. Per the rules, I did not edit the approved text.
+The `voc/research.md` and `brand/approved-copy.md` files don't exist, so I judged voice against `brand/voice.md` only.
 
-The edit log is at `<consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`, and the before record is the `.before.json` file next to it.
+Files are in `<consumer>/`:
+- Log: `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`
+- Before record: `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.before.json`
+- Edited pages: `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`
 
 ```text
 DONE

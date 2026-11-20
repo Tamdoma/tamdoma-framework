@@ -18,7 +18,7 @@ Recovering from surgery, an injury or dizziness in Summit? Every visit is one-on
 <!-- section: what-makes-us-different -->
 ## How a visit works here
 
-Your licensed physical therapist works with you alone for that hour. No aides run your exercises, and nobody is double-booked.
+Your therapist works with you, and only you, for the whole hour. No aides run your exercises, and nobody is double-booked.
 
 You see the same therapist from evaluation to discharge. They tell you what is going on and what it will take.
 

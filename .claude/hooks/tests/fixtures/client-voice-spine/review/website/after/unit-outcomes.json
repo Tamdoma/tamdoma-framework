@@ -138,7 +138,7 @@
           "request_id": "sha256:2e71875adfad424b67630f4f3c932dc179a2be358b192ae1fadb356173dfea57",
           "attempt_id": "review-website-001",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md": "34482b20c072b3df404c832cbe68c832337797ecf224278e1503892224f39a83"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md": "93fa15e3a345e0148d84a3066338d73dc3fad415f555493da592d85f1e3b772c"
           },
           "input_revision": "sha256:e724f9ca174ed536d2f6e5bb0cf7b64430571155f4302c2929b2ef6001d6cc08",
           "evidence": {
@@ -149,8 +149,8 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-20T08:28:12.800Z",
-          "log_fingerprint": "2897537f0042a59564283ffc01aca7915c3f8791888f59a17c142375b16cc747",
+          "recorded_at": "2026-11-20T13:13:04.708Z",
+          "log_fingerprint": "17d45e9340670f62da6461e76fe1ed9ac3a8f77c89809f47042021e21f03ed07",
           "attempts": [
             {
               "kind": "ordinary",
@@ -176,7 +176,7 @@
               "disposition": "complete",
               "attempt_id": "review-website-001",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md": "34482b20c072b3df404c832cbe68c832337797ecf224278e1503892224f39a83"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md": "93fa15e3a345e0148d84a3066338d73dc3fad415f555493da592d85f1e3b772c"
               },
               "input_revision": "sha256:e724f9ca174ed536d2f6e5bb0cf7b64430571155f4302c2929b2ef6001d6cc08",
               "evidence": {
@@ -187,8 +187,8 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-20T08:28:12.800Z",
-              "log_fingerprint": "2897537f0042a59564283ffc01aca7915c3f8791888f59a17c142375b16cc747"
+              "recorded_at": "2026-11-20T13:13:04.708Z",
+              "log_fingerprint": "17d45e9340670f62da6461e76fe1ed9ac3a8f77c89809f47042021e21f03ed07"
             }
           ]
         },
@@ -199,7 +199,7 @@
           "request_id": "sha256:2e71875adfad424b67630f4f3c932dc179a2be358b192ae1fadb356173dfea57",
           "attempt_id": "review-website-001",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md": "80057699ef3cf6949dc7777e0af01ec523ad56b102345832fece340666a190e1"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md": "91f90bd9d43dc7c7a194f640203cf2696713f791c675db86050eecdefe43e078"
           },
           "input_revision": "sha256:4df78652661b96ca7acf68f8911c3f56d99e270322d331530633a4e4b8a210ff",
           "evidence": {
@@ -210,8 +210,8 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-20T08:28:12.800Z",
-          "log_fingerprint": "2897537f0042a59564283ffc01aca7915c3f8791888f59a17c142375b16cc747",
+          "recorded_at": "2026-11-20T13:13:04.708Z",
+          "log_fingerprint": "17d45e9340670f62da6461e76fe1ed9ac3a8f77c89809f47042021e21f03ed07",
           "attempts": [
             {
               "kind": "ordinary",
@@ -239,7 +239,7 @@
               "disposition": "complete",
               "attempt_id": "review-website-001",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md": "80057699ef3cf6949dc7777e0af01ec523ad56b102345832fece340666a190e1"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md": "91f90bd9d43dc7c7a194f640203cf2696713f791c675db86050eecdefe43e078"
               },
               "input_revision": "sha256:4df78652661b96ca7acf68f8911c3f56d99e270322d331530633a4e4b8a210ff",
               "evidence": {
@@ -250,8 +250,8 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-20T08:28:12.800Z",
-              "log_fingerprint": "2897537f0042a59564283ffc01aca7915c3f8791888f59a17c142375b16cc747"
+              "recorded_at": "2026-11-20T13:13:04.708Z",
+              "log_fingerprint": "17d45e9340670f62da6461e76fe1ed9ac3a8f77c89809f47042021e21f03ed07"
             }
           ]
         },

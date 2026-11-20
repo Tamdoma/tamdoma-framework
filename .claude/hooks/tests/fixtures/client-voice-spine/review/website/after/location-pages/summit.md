@@ -12,7 +12,7 @@ target_location: "Summit, NJ"
 <!-- section: hero -->
 # Our Physical Therapy Clinic in Summit, NJ
 
-Hollow Brook Physical Therapy is one clinic in Summit, NJ, that patients visit in person.
+Hollow Brook Physical Therapy is at 41 Maple Street in Summit.
 
 Every visit is one-on-one with a licensed physical therapist for the full hour.
 
