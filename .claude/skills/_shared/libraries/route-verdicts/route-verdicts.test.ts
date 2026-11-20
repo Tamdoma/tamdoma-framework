@@ -142,6 +142,18 @@ test('a completed save keeps only routes reused or passed in that run', (): void
   expect(Object.keys(saved.routes).sort()).toEqual(['index.html']);
 });
 
+test('key() returns the pre-measurement key after the route changes within the same open store', (): void => {
+  const s: Site = site();
+  const verdicts: RouteVerdicts<null> = openRouteVerdicts({ checker: 'snapshot', projectPath: s.project, distRoot: s.dist, dependsOn: [], settings: null });
+  const measured: string = verdicts.key('index.html');
+  fs.writeFileSync(path.join(s.dist, 'index.html'), '<h1>home v2</h1>');
+  expect(verdicts.key('index.html')).toBe(measured);
+  verdicts.pass('index.html');
+  verdicts.save();
+  const saved: { routes: Record<string, { key: string }> } = JSON.parse(fs.readFileSync(storePath(s.project, 'snapshot'), 'utf8'));
+  expect(saved.routes['index.html'].key).toBe(measured);
+});
+
 test('key() returns the key the store records for that route', (): void => {
   const s: Site = site();
   const verdicts: RouteVerdicts<null> = openRouteVerdicts({ checker: 'keyed', projectPath: s.project, distRoot: s.dist, dependsOn: [], settings: null });

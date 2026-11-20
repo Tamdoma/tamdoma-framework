@@ -381,6 +381,18 @@ async function main() {
     report(matchesCounts(cold, 2, 0) && matchesCounts(warm, 0, 2) && matchesCounts(edited, 2, 0),
       'gate reuse invalidates all routes when the browser reaper changes',
       JSON.stringify({ cold, warm, edited }));
+
+    // The shared helper, the MIME map static-http imports and the checker
+    // script itself each invalidate every stored route.
+    fs.appendFileSync(mirrored(path.join(libraries, 'route-verdicts', 'index.cjs')), '\n// Helper code changed.\n');
+    const helperEdit = await runMirror();
+    fs.appendFileSync(mirrored(path.join(repoRoot, 'integrations', 'lens', 'mockup-types.ts')), '\n// MIME map changed.\n');
+    const mimeEdit = await runMirror();
+    fs.appendFileSync(mirrored(GATE), '\n// Checker code changed.\n');
+    const gateEdit = await runMirror();
+    report(matchesCounts(helperEdit, 2, 0) && matchesCounts(mimeEdit, 2, 0) && matchesCounts(gateEdit, 2, 0),
+      'gate reuse invalidates all routes when helper, mime map or checker code changes',
+      JSON.stringify({ helperEdit, mimeEdit, gateEdit }));
   }
 
   // Chromium launch failure: point the browser search at an empty dir. A
@@ -405,28 +417,35 @@ async function main() {
     const distReuse = makeDist(siteDir, 'reuse', new Set(['/', '/pass']));
     const storeFile = path.join(project, 'node_modules', '.cache', 'route-verdicts', 'v1', 'first-paint.json');
     const savedRoutes = () => Object.keys(JSON.parse(fs.readFileSync(storeFile, 'utf8')).routes).sort();
-    const okLine = async () => {
-      const res = await runGate(siteDir, distReuse, {}, [], project);
+    const okLine = async (env = {}) => {
+      const res = await runGate(siteDir, distReuse, env, [], project);
       return { res, counts: ranReused(res.stdout + res.stderr) };
     };
+    const traceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'first-paint-reuse-traces-'));
+    const traces = () => fs.readdirSync(traceDir);
 
     const cold = await okLine();
     report(cold.res.code === 0 && cold.counts !== null && cold.counts.ran === 2 && cold.counts.reused === 0,
       'gate reuse cold run measures every route', 'exit ' + cold.res.code + ' :: ' + (cold.res.stdout + cold.res.stderr).slice(-800));
 
-    // A rebuilt dist identical except .build-origin.built_at.
+    // A rebuilt dist identical except .build-origin.built_at visits no page.
     const origin = JSON.parse(fs.readFileSync(path.join(distReuse, '.build-origin.json'), 'utf8'));
     fs.writeFileSync(path.join(distReuse, '.build-origin.json'), JSON.stringify({ ...origin, built_at: 'rebuilt' }));
-    const warm = await okLine();
-    report(warm.res.code === 0 && warm.counts !== null && warm.counts.ran === 0 && warm.counts.reused === 2,
-      'gate reuse unchanged rebuild runs 0 routes', 'exit ' + warm.res.code + ' :: ' + (warm.res.stdout + warm.res.stderr).slice(-800));
+    const warm = await okLine({ FIRST_PAINT_TRACE_DIR: traceDir });
+    report(warm.res.code === 0 && warm.counts !== null && warm.counts.ran === 0 && warm.counts.reused === 2
+      && traces().length === 0,
+      'gate reuse unchanged rebuild runs 0 routes and visits no page',
+      'exit ' + warm.res.code + ' :: traces ' + JSON.stringify(traces()) + ' :: ' + (warm.res.stdout + warm.res.stderr).slice(-800));
 
-    // One page's HTML alone reruns only that page.
+    // One page's HTML alone reruns only that page and visits only it.
     const passHtml = fs.readFileSync(path.join(distReuse, 'pass.html'), 'utf8');
     fs.writeFileSync(path.join(distReuse, 'pass.html'), passHtml + '<!-- one page changed -->');
-    const onePage = await okLine();
-    report(onePage.res.code === 0 && onePage.counts !== null && onePage.counts.ran === 1 && onePage.counts.reused === 1,
-      'gate reuse one-page change runs only that page', 'exit ' + onePage.res.code + ' :: ' + (onePage.res.stdout + onePage.res.stderr).slice(-800));
+    const onePage = await okLine({ FIRST_PAINT_TRACE_DIR: traceDir });
+    const visited = traces();
+    report(onePage.res.code === 0 && onePage.counts !== null && onePage.counts.ran === 1 && onePage.counts.reused === 1
+      && visited.length === 4 && visited.every((f) => f.startsWith('pass-')),
+      'gate reuse one-page change runs and visits only that page',
+      'exit ' + onePage.res.code + ' :: traces ' + JSON.stringify(visited) + ' :: ' + (onePage.res.stdout + onePage.res.stderr).slice(-800));
 
     // A non-HTML dist file (never .build-origin.json) reruns every route.
     const sharedFile = fs.readdirSync(distReuse, { recursive: true })
@@ -437,29 +456,35 @@ async function main() {
     report(shared.res.code === 0 && shared.counts !== null && shared.counts.ran === 2 && shared.counts.reused === 0,
       'gate reuse shared-asset change runs every route', 'exit ' + shared.res.code + ' :: ' + (shared.res.stdout + shared.res.stderr).slice(-800));
 
-    // A failed route is absent from the saved store; restoring the passing
-    // bytes measures only it while the untouched route reuses.
+    // A failed route is absent from the saved store and the next run
+    // measures it again (unchanged bytes fail again); once its content is
+    // repaired it passes while the untouched routes reuse.
     fs.writeFileSync(path.join(distReuse, 'hidden-reveal.html'), fs.readFileSync(path.join(siteDir, 'dist', 'hidden-reveal.html'), 'utf8'));
     const failRun = await okLine();
     const failOut = failRun.res.stdout + failRun.res.stderr;
     report(failRun.res.code !== 0 && failOut.includes('FIRST_PAINT_HIDDEN:/hidden-reveal:')
       && fs.existsSync(storeFile) && !savedRoutes().includes('hidden-reveal.html'),
       'gate reuse failed route leaves the store', 'exit ' + failRun.res.code + ' :: ' + failOut.slice(-800));
-    fs.rmSync(path.join(distReuse, 'hidden-reveal.html'));
     fs.writeFileSync(path.join(distReuse, 'pass.html'), passHtml);
     const retry = await okLine();
-    report(retry.res.code === 0 && retry.counts !== null && retry.counts.ran === 1 && retry.counts.reused === 1,
-      'gate reuse returned failed route is measured', 'exit ' + retry.res.code + ' :: ' + (retry.res.stdout + retry.res.stderr).slice(-800));
+    const retryOut = retry.res.stdout + retry.res.stderr;
+    report(retry.res.code !== 0 && retryOut.includes('FIRST_PAINT_HIDDEN:/hidden-reveal:412x823:')
+      && retryOut.includes('FIRST_PAINT_HIDDEN:/hidden-reveal:1440x900:'),
+      'gate reuse failed route is measured again next run', 'exit ' + retry.res.code + ' :: ' + retryOut.slice(-800));
+    fs.writeFileSync(path.join(distReuse, 'hidden-reveal.html'), passHtml);
+    const healed = await okLine();
+    report(healed.res.code === 0 && healed.counts !== null && healed.counts.ran === 1 && healed.counts.reused === 2,
+      'gate reuse repaired route is measured', 'exit ' + healed.res.code + ' :: ' + (healed.res.stdout + healed.res.stderr).slice(-800));
 
     // A deleted route leaves the store; restored bytes are measured again.
     fs.rmSync(path.join(distReuse, 'pass.html'));
     const gone = await okLine();
-    report(gone.res.code === 0 && gone.counts !== null && gone.counts.ran === 0 && gone.counts.reused === 1
+    report(gone.res.code === 0 && gone.counts !== null && gone.counts.ran === 0 && gone.counts.reused === 2
       && !savedRoutes().includes('pass.html'),
       'gate reuse deleted route leaves the store', 'exit ' + gone.res.code + ' :: ' + (gone.res.stdout + gone.res.stderr).slice(-800));
     fs.writeFileSync(path.join(distReuse, 'pass.html'), passHtml);
     const back = await okLine();
-    report(back.res.code === 0 && back.counts !== null && back.counts.ran === 1 && back.counts.reused === 1,
+    report(back.res.code === 0 && back.counts !== null && back.counts.ran === 1 && back.counts.reused === 2,
       'gate reuse returned route is measured', 'exit ' + back.res.code + ' :: ' + (back.res.stdout + back.res.stderr).slice(-800));
     fs.rmSync(project, { recursive: true, force: true });
   }
