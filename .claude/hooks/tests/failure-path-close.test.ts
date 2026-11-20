@@ -813,6 +813,28 @@ test('gate: an unsplit-envelope repair record closes on the rerun that overwrote
   expect(outcome.status).toBe('advanced');
 });
 
+test('gate: a clean rerun closes after an earlier rerun still lists repairs', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const issuingGate: Seeded = seedGate(10, { id: 'grs-gate-multi-1' });
+  const { emitted } = stageRepair('repairs.json', issuingGate, [
+    { unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['shared file needs repair'] }
+  ]);
+  expect(emitted).toHaveLength(1);
+  seedRecordForHandoff(OTHER, emitted[0], 30, { failure: 'repair batch reported failed', completionOutcome: 'blocked' });
+
+  const gateWithFindings: Seeded = seedRecord(WORKER, 'review', 'test-fp-gate', 40, {
+    id: 'grs-gate-multi-2', reportDir: RECEIPT_REF, extra: GATE_SCOPE, completionOutcome: 'passed'
+  });
+  writeEnvelope(path.join(specRel(RECEIPT_REF), 'repairs.json'), gateWithFindings.handoff.id,
+    [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['shared file still needs repair'] }]);
+  expect(runDecide({ from: 'review', gateHandoff: gateWithFindings.arg }).status).toBe('refused');
+
+  const cleanGate: Seeded = seedGate(60, { id: 'grs-gate-multi-3' });
+  expect(runDecide({ from: 'review', gateHandoff: cleanGate.arg }).status).toBe('advanced');
+  expect(Object.keys(readHookState(true).residue_acceptances ?? {})).toEqual([]);
+});
+
 test('gate: a rerun that still lists repairs does not supersede the failed repair record', () => {
   resetAll();
   blueprintState('test-fp-gate', 'review', 1);
