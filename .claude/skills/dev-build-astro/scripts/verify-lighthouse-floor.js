@@ -257,7 +257,7 @@ async function main() {
 
   const selected = selectPages(projectPath, distRoot);
   if (selected !== null && selected.error) {
-    fail(selected.error.code, selected.error.detail);
+    fail(selected.error.code, selected.error.detail.replace(/[\r\n\u2028\u2029]+/g, ' '));
     return 1;
   }
   if (selected === null) {
