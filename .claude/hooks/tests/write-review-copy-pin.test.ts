@@ -100,17 +100,11 @@ describe('live write-review-copy pin (criterion 2)', () => {
   });
 });
 
-// Exemption: local-recording-tie-rerecord re-records local/recording at the
-// live pin after this leaf merges, and removes this entry (brief criterion 3,
-// operator relay t1xw 2026-11-20).
-const EXEMPT: string = path.join(SPINE, 'local/recording');
-
 // Every NN-label session folder under the spine whose one dispatch is write-review-copy.
 function reviewSessionDirs(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry): string[] => {
     if (!entry.isDirectory()) return [];
     const child: string = path.join(dir, entry.name);
-    if (child === EXEMPT) return [];
     const sessionFile: string = path.join(child, 'session.json');
     if (/^\d{2}-/.test(entry.name) && fs.existsSync(sessionFile)) {
       const session = JSON.parse(fs.readFileSync(sessionFile, 'utf8')) as SessionRecord;
