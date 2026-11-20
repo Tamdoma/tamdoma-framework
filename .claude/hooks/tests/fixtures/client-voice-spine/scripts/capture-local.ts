@@ -593,11 +593,14 @@ const CASES: Readonly<Record<CaseName, CaptureCase>> = {
 // ---------------------------------------------------------------------------
 
 const statePath = (evidenceDir: string): string => path.join(evidenceDir, 'run-state.json');
+const stagePath = (evidenceDir: string): string => path.join(evidenceDir, 'stage');
+
+class MissingResumeStageError extends Error {}
 
 async function freshState(evidenceDir: string, captureCase: CaptureCase, createConsumer: CaptureRun['createConsumer']): Promise<RunState> {
   fs.rmSync(evidenceDir, { recursive: true, force: true });
   const consumer = await createConsumer(evidenceDir);
-  const stage = path.join(evidenceDir, 'stage');
+  const stage: string = stagePath(evidenceDir);
   fs.mkdirSync(stage, { recursive: true });
   return { consumer, stage, completed: 0, outcomes: [], scripts: captureCase.seed(consumer), hashes: {} };
 }
@@ -606,13 +609,17 @@ async function freshState(evidenceDir: string, captureCase: CaptureCase, createC
 function resumedState(evidenceDir: string, from: number): RunState {
   const file = statePath(evidenceDir);
   if (!fs.existsSync(file)) fail('--from S' + from + ' needs the run state at ' + file + '; run without --from');
-  const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as RunState;
+  const stage: string = stagePath(evidenceDir);
+  if (!fs.statSync(stage, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new MissingResumeStageError('--from S' + from + ' requires staged step output at ' + stage + '. Checkpoint kept at ' + file);
+  }
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as Omit<RunState, 'stage'>;
   if (!fs.existsSync(saved.consumer.root)) fail('--from S' + from + ' needs the intact consumer at ' + saved.consumer.root);
   if (from > saved.completed + 1) fail('--from S' + from + ' but the run state completed only S' + saved.completed);
   const keep = (label: string): boolean => stepOf(label) < from;
   return {
     consumer: saved.consumer,
-    stage: saved.stage,
+    stage,
     completed: from - 1,
     outcomes: saved.outcomes.filter((o) => keep(o.label)),
     scripts: saved.scripts.filter((s) => keep(s.label)),
@@ -740,15 +747,16 @@ async function main(): Promise<number> {
   log('evidence root: ' + EVIDENCE_ROOT);
   const evidenceDir: string = path.join(EVIDENCE_ROOT, caseName + '-' + pinLabel(declaredPin(ROOT, RESEARCH_SKILL)));
   const command: string = 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts ' + args.join(' ');
-  let status = 0;
+  let status: number = 0;
+  let keepCheckpoint: boolean = false;
   try {
     await capture({ cases: CASES, createConsumer: (dir: string) => createReplayConsumer(dir), evidenceRoot: EVIDENCE_ROOT, evidenceDir, from, command, caseName });
   } catch (error) {
     console.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
+    keepCheckpoint = error instanceof MissingResumeStageError;
     status = 1;
   } finally {
-    // The root stays only when failure evidence was written under it.
-    if (!cleanup(EVIDENCE_ROOT, evidenceDir)) status = 1;
+    if (!keepCheckpoint && !cleanup(EVIDENCE_ROOT, evidenceDir)) status = 1;
   }
   return status;
 }
