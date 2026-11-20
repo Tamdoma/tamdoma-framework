@@ -69,4 +69,4 @@ Repairs mapping (route `development-render-verify`):
 | `EMPTY`, `BROKEN_SRC`, or `UNAPPROVED_SRC` per-page citation | `failing_checks` | the check code, the page, and the cited slot or src |
 | `IMAGE_COVERAGE_NO_DIST` | `unmappable` | the code plus the missing dist path |
 
-Resolve each flagged page to its page-assembly batch unit per the page-unit derivation in `verify/render-coverage.md` (slug from the cited page or built file). `IMAGE_COVERAGE_NO_DIST` and any per-page citation that names no batch unit are unmappable: record them with `kind: unmappable`; emit exits 1 with the finding named and no repairs file is written.
+Resolve each flagged page to its page-assembly batch unit per the page-unit derivation in `verify/render-coverage.md`. `IMAGE_COVERAGE_NO_DIST` and any per-page citation that names no batch unit are unmappable: record them with `kind: unmappable`; emit exits 1 with the finding named and no repairs file is written.
