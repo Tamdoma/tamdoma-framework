@@ -1,23 +1,25 @@
-I reviewed all 6 hollow-brook pages, made 20 edits in place, and found 1 approved-text conflict that needs the owner. The structure check passed (exit 0) on the final copy.
+I reviewed all 6 hollow-brook pages and made 17 edits. The structure check passed (exit 0), and frontmatter, section markers, titles and the approved span are unchanged.
 
-**Approved-text conflict:** the homepage has an approved passage saying "Self-pay is $135 per visit." The business record (`business/info.md:24`) and every other page say $145. I did not edit it because approved text is never changed. `brand/voice.md` also says "Approved copy: none", so the approval itself needs checking. Dana Kessler needs to decide which price is right.
+**Main fixes**
+1. **Homepage:** I removed "Our patients recover twice as fast as the national average." No record backs it, and the voice file rules out promises like that. I also changed the pelvic floor therapist from Sam Whitfield to Maya Ortiz, PT, DPT. Sam works the front desk.
+2. **Sports injury:**
+   - I removed "shared with two other patients". It contradicts the one-on-one promise.
+   - I replaced a jargon sentence ("biomechanical evaluation leveraging evidence-based modalities") with Dana's plain wording.
+   - I cut the FAQ "What injuries do you treat?" because it copied the intro word for word.
+3. **Summit:** I added the clinic hours. The section's brief requires them, and they were missing.
+4. **All 6 pages:** I cut passages repeated within the same page, such as hero lines that repeated body sections and the parking line on contact. I did not judge repeats across pages, because the verify phase owns those.
 
-**Main fixes:**
-- **Removed false claims:**
-  - "Our patients recover twice as fast as the national average" (homepage). No record backs it.
-  - "Shared with two other patients" (sports-injury). It contradicts the one-on-one, no double-booking record.
-  - "online" booking (homepage). No record mentions online booking.
-- **Fixed a wrong name:** the homepage said Sam Whitfield, PT, DPT, treats pelvic floor. It is Maya Ortiz. Sam is front desk.
-- **Rewrote jargon:** the sports-injury evaluation step said "biomechanical evaluation leveraging evidence-based modalities." It now says the therapist looks at the injury and explains what is going on, which matches Dana's plain voice.
-- **Added missing hours:** the Summit page's brief asks for address, parking, transit and hours. Hours were missing, so I added them from the business record.
-- **Removed repeats:** the same sentence often appeared twice on one page, or on two pages of the same type (services and new-patients, homepage and contact). I kept one copy each time, and the log names the page where it stays.
+**Price conflict:** the marked-approved homepage text says self-pay is $135 per visit. The business record (`business/info.md:24`) and all unit specs say $145. I did not edit it because approved text can't be changed. Also, `brand/voice.md` says "Approved copy: none", so the owner needs to confirm both the price and the approval.
 
-**Still open:**
-- No record says what to bring to a first visit, so the new-patients page still can't cover it.
-- No record says what return-to-sport testing includes.
-- `brand/approved-copy.md` and `voc/research.md` don't exist. Voice was checked against `voice.md` only, and no customer research quotes were checked.
+The `voc/research.md` and `brand/approved-copy.md` files don't exist, so I judged voice against `brand/voice.md` only.
 
+Files are in `<consumer>/`:
+- Log: `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`
+- Before record: `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.before.json`
+- Edited pages: `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`
+
+```text
 DONE
-Log: <consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-17-hollow-brook-content-writing-review.md
-
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md
 APPROVED_TEXT_CONFLICT core-pages/homepage.md
+```

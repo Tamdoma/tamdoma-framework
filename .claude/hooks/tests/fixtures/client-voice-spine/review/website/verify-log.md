@@ -21,67 +21,82 @@ Gate handoff `review-website-verify-001` carries no route entries, so the plan w
 ```yaml
 execution_log_entry:
   chosen_plan: ["verify/content-writing-coverage", "verify/proper-noun-consistency"]
-  rationale: "Objective names required-section coverage and proper nouns kept to business records, checked on the copy after write-review-copy edited it in place."
+  rationale: "Objective names required-section coverage and proper nouns kept to business records."
 ```
 
-Both checks pass on the reviewed pages. All 6 pages keep every required section with real copy after the 20 review edits, and every person, credential and affiliation resolves to a record under `/.spec/shared/business/`.
+Both checks pass on the copy after `write-review-copy` (`review-website-001`). All 6 pages carry every required section with real copy. Every person, credential and affiliation resolves to a record under `/.spec/shared/business/`.
 
 ## Deliverables Reviewed
 
-- Write handoff: `/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json` (write-batch, 6 units)
-- Review handoff: `/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json` (write-review-copy, same deliverable dir)
-- Review log: `/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-17-hollow-brook-content-writing-review.md` and its `.before.json` snapshot
-- Manifest: `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`
-- Batch assignments: `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml`
-- Unit specs (required sections): `homepage.yaml`, `sports-injury.yaml`, `summit.yaml`, `services.yaml`, `new-patients.yaml`, `contact.yaml`
+- Write handoff: `/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json` (skill `write-batch`, 6 work items)
+- Previous phase handoff: `/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json` (skill `write-review-copy`, same deliverable dir, edits in place)
+- Review log: `/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`
+- Manifest: `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml` (6 units)
+- Unit specs (required sections): `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/{homepage,sports-injury,summit,services,new-patients,contact}.yaml`
 - Pages: `core-pages/homepage.md`, `service-pages/sports-injury.md`, `location-pages/summit.md`, `custom-pages/services.md`, `custom-pages/new-patients.md`, `core-pages/contact.md`
-- Evidence: every file under `/.spec/shared/business/` (team, business, customers, services, locations, brand, goals)
+- Evidence: `/.spec/shared/business/` (team/overview.md, business/info.md, customers/testimonials.md, services/*.md, locations/summit/*.md)
 
 ## Coverage Findings
 
-### verify/content-writing-coverage
+### Script results
 
-`check-writing-pages.ts` printed `{"findings":[]}` and exited 0.
+- `bun .claude/skills/test-verify/scripts/check-writing-pages.ts /.spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json` printed `{"findings":[]}`, exit 0.
+- `bun .claude/skills/test-verify/scripts/find-repeated-passages.ts .spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml` printed `{"candidates":[]}`, exit 0.
 
-| unit | required sections | present after review | result |
-|---|---|---|---|
-| homepage | hero, what-makes-us-different, services-overview, testimonials, cta | all 5, real copy | PASS |
-| sports-injury | hero, service-intro, what-to-expect, faq, cta | all 5, real copy (FAQ keeps 2 questions, brief asks 2 or 3) | PASS |
-| summit | hero, location-details, areas-served, cta | all 4, real copy (hours added by review) | PASS |
-| services | hero, intro, overview, body, cta | all 5, real copy | PASS |
-| new-patients | hero, intro, body, cta | all 4, real copy | PASS |
-| contact | hero, contact-methods, visit-info | all 3, real copy | PASS |
+### Required sections
 
-Section ids on every page match the review's `.before.json` snapshot, so no review edit removed a section. No placeholder text found.
-
-### verify/proper-noun-consistency
-
-| surface | pages | evidence |
+| page | required sections | result |
 |---|---|---|
-| Dana Kessler, PT, DPT, OCS, owner, orthopaedics and sports | homepage:31, sports-injury:28, new-patients:30 | `team/overview.md:3`, `business/info.md:13` |
-| Maya Ortiz, PT, DPT, pelvic floor | homepage:37 | `team/overview.md:4`, `services/pelvic-floor.md:3` |
-| Sam Whitfield, front desk and insurance, no credentials | contact:25 | `team/overview.md:5` |
-| Summit High School (athletes) | homepage:34, sports-injury:24 | `services/sports-injury.md:3` |
-| J.T., Chatham and R.M., New Providence | homepage:47-53 | `customers/testimonials.md:5-6` |
-| Hollow Brook Physical Therapy, 41 Maple Street, Suite 2, Summit, NJ 07901 | summit, contact, new-patients | `business/info.md:6,16`, `locations/summit/info.md:3` |
-| New Providence, Chatham, Berkeley Heights, Madison | summit:37 | `locations/summit/geo-areas.md:6-9` |
+| core-pages/homepage.md | hero, what-makes-us-different, services-overview, testimonials, cta | all present with real copy |
+| service-pages/sports-injury.md | hero, service-intro, what-to-expect, faq, cta | all present with real copy |
+| location-pages/summit.md | hero, location-details, areas-served, cta | all present with real copy |
+| custom-pages/services.md | hero, intro, overview, body, cta | all present with real copy |
+| custom-pages/new-patients.md | hero, intro, body, cta | all present with real copy |
+| core-pages/contact.md | hero, contact-methods, visit-info | all present with real copy |
 
-Writer phase vs review phase: the review changed one proper-noun surface. It replaced "Sam Whitfield, PT, DPT" with "Maya Ortiz, PT, DPT" on the homepage pelvic floor paragraph (review log edit row 3). The writer's version was a credential mismatch against `team/overview.md:5`. The reviewed version resolves to `team/overview.md:4` and `services/pelvic-floor.md:3`. Every surface on the reviewed pages is also allocated in that unit's spec, so the two phases agree on source-record keys.
+No placeholder text found. Square-bracket text on every page is markdown link text with a target, not a placeholder.
 
-Sanctions: no findings, so the resolver was not called.
+### Cross-page repeats
 
-### Outside these checks
+The script returned no candidates, so there is nothing to judge.
 
-The homepage approved span states self-pay $135 (`core-pages/homepage.md:25`). `business/info.md:24` and every other page state $145. The review flagged this as an approved-text conflict for Dana Kessler to decide. It is a price, not a section or a proper noun, so neither subroutine fails on it.
+### Proper nouns
+
+| surface | pages | source-record key |
+|---|---|---|
+| Dana Kessler, PT, DPT, OCS (owner, orthopaedics and sports) | homepage.md:25,31,51; sports-injury.md:28; new-patients.md:30 | team/overview.md:3, business/info.md:13, services/post-surgical-rehab.md:3 |
+| Maya Ortiz, PT, DPT | homepage.md:37 | team/overview.md:4, services/pelvic-floor.md:3 |
+| Sam Whitfield (front desk and insurance) | contact.md:27 | team/overview.md:5 |
+| Summit High School | homepage.md:34; sports-injury.md:15 | services/sports-injury.md:3 |
+| J.T., Chatham and R.M., New Providence | homepage.md:49,53 | customers/testimonials.md:5-6 |
+| Hollow Brook Physical Therapy | all pages | business/info.md:6 |
+| Summit, New Providence, Chatham, Berkeley Heights, Madison | summit.md:37 and others | locations/summit/geo-areas.md:5-9 |
+
+Phase comparison: the review edited the write-phase pages in place, so both phases end on the same files. The one pre-review credential mismatch ("Sam Whitfield, PT, DPT" on the homepage pelvic-floor line) was corrected by the review to "Maya Ortiz, PT, DPT" (review log edit row 4). The reviewed copy has no unresolved surface and no key divergence.
+
+### Sanctions
+
+No findings, so the sanctions resolver had nothing to check.
+
+### Outside this gate's checks
+
+- `core-pages/homepage.md:25` approved span says self-pay is $135. `business/info.md:24` says $145, and the other pages say $145. The review log already lists this as an open approved-text conflict for the owner. It is a price fact, not a section or proper noun, so it does not change this verdict.
+- Every unit's `source_paths` names `/.spec/shared/business/voc/research.md`, which does not exist. The review log notes this too.
+
+### Repairs epilogue
+
+- `gate-repairs.ts run-dir` printed `/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001`.
+- `write-findings` wrote `findings.json` with verdict `pass` and `findings: []`.
+- `emit` printed `WRITTEN .../review-website-verify-001/repairs.json 0`.
 
 ## Final Verdict
 
 PASS
-- [check-writing-pages.ts] `{"findings":[]}`, exit 0 across all 6 manifest units
-- [unit-specs/*.yaml `inputs.sections`] all 26 required sections present in reviewed pages under `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`
-- [/.spec/shared/business/team/overview.md, business/info.md, customers/testimonials.md, services/*.md, locations/summit/*.md] every proper-noun surface resolves
-- [repairs] `/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/repairs.json` written with 0 units
+- [check-writing-pages.ts] `{"findings":[]}`, exit 0 across all 6 manifest pages
+- [find-repeated-passages.ts] `{"candidates":[]}`, exit 0
+- [proper nouns] every surface resolves to `/.spec/shared/business/` records (table above)
+- [repairs] `/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/repairs.json` with `repairs: []`
 
 ## Coverage Basis
 
-coverage_basis: scope=census; surface=every required IA/wireframe section in 6 unit specs, every manifest page checked by check-writing-pages.ts, and every person/credential/affiliation surface on the 6 reviewed pages, their unit specs and the review edit log; renditions=reviewed markdown deliverables, unit-spec YAML, review log and before snapshot, business evidence records
+coverage_basis: scope=census; surface=every required unit-spec section on all 6 manifest pages, every cross-page repeat candidate, and every person/credential/affiliation surface on the reviewed pages compared against write-phase and review-phase records; renditions=written content deliverable markdown and /.spec/shared/business/ evidence records

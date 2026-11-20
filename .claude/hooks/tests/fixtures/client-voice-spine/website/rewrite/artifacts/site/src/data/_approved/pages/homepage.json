@@ -9,21 +9,21 @@
   "sections": {
     "hero": {
       "sectionId": "hero",
-      "component": "comp-hero",
       "parseStatus": "structured",
-      "heading": "Hollow Brook Physical Therapy",
-      "subheadline": "The same therapist, the whole hour, every visit.",
-      "body": "Physical therapy in Summit, NJ, one-on-one with a licensed physical therapist. You see the same therapist from evaluation to discharge.",
+      "component": "comp-hero",
+      "heading": "One-on-One Physical Therapy in Summit, NJ",
+      "subheadline": "Recovering in Summit? You get the same licensed physical therapist for the whole hour.",
+      "body": "Every visit is one-on-one. No aides run your exercises, and no one double-books your time.",
       "ctaText": "Contact us",
       "ctaHref": "/contact/",
       "blocks": [
         {
-          "content": "The same therapist, the whole hour, every visit.",
+          "content": "Recovering in Summit? You get the same licensed physical therapist for the whole hour.\n\nEvery visit is one-on-one. No aides run your exercises, and no one double-books your time.",
           "shape": "prose"
         },
         {
-          "content": "Physical therapy in Summit, NJ, one-on-one with a licensed physical therapist. You see the same therapist from evaluation to discharge.",
-          "shape": "prose"
+          "content": "[Contact us](/contact/) to book a one-on-one visit.",
+          "shape": "cta"
         }
       ],
       "images": [
@@ -45,62 +45,54 @@
     },
     "what-makes-us-different": {
       "sectionId": "what-makes-us-different",
-      "component": "comp-section-content",
       "parseStatus": "structured",
-      "headline": "One Therapist. No Hand-Offs.",
+      "component": "comp-section-content",
+      "heading": "How a Visit Works Here",
+      "headline": "How a Visit Works Here",
       "blocks": [
         {
-          "heading": "The whole hour is yours",
-          "content": "Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises. No double-booking.",
-          "shape": "heading-body"
-        },
-        {
-          "heading": "The same therapist from start to finish",
-          "content": "You see the same therapist from your evaluation to your discharge. Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), founded the practice in 2014 and works in orthopaedics and sports. Maya Ortiz, PT, DPT, works in pelvic floor and vestibular care. Sam Whitfield runs the front desk and handles insurance.",
-          "shape": "heading-body"
-        },
-        {
-          "heading": "Plans and prices you can check",
-          "content": "Most commercial plans are accepted. Self-pay is $145 per visit. Call and Sam will tell you where your plan stands.",
-          "shape": "heading-body"
+          "content": "Your therapist is with you for the full hour. Not an aide. A licensed physical therapist works with you one-on-one, and your time is never double-booked.\n\nYou see the same therapist from evaluation to discharge, so the person who sizes up your problem is the person who sees you through it. We'll tell you what's going on and what it will take.\n\nMost commercial plans are accepted. Self-pay is $145 per visit.",
+          "shape": "prose"
         }
       ]
     },
     "services-overview": {
       "sectionId": "services-overview",
-      "component": "comp-section-content",
       "parseStatus": "structured",
-      "headline": "Care for Your Recovery",
+      "component": "comp-section-content",
+      "heading": "What We Treat",
+      "headline": "What We Treat",
       "blocks": [
         {
-          "heading": "Post-Surgical Rehabilitation",
-          "headingHref": "/services/post-surgical-rehab/",
-          "content": "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.",
-          "shape": "heading-body"
-        },
-        {
           "heading": "Sports Injury Rehabilitation",
-          "headingHref": "/services/sports-injury/",
-          "content": "Running injuries, tennis and golf elbow, ankle sprains and hamstring strains. Care includes return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners.",
-          "shape": "heading-body"
+          "href": "/services/sports-injury/",
+          "content": "running injuries, tennis and golf elbow, ankle sprains and hamstring strains. It includes return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners.",
+          "shape": "link-lead"
         },
         {
           "heading": "Pelvic Floor Therapy",
-          "headingHref": "/services/pelvic-floor/",
-          "content": "For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. You are seen by Maya in a private treatment room.",
-          "shape": "heading-body"
+          "href": "/services/pelvic-floor/",
+          "content": "for postpartum recovery, incontinence, pelvic pain and recovery after prostatectomy. You are seen by Maya Ortiz, PT, DPT, in a private treatment room.",
+          "shape": "link-lead"
         },
         {
-          "content": "Find us at [Our Summit clinic](/locations/summit/).",
+          "heading": "Post-Surgical Rehabilitation",
+          "href": "/services/post-surgical-rehab/",
+          "content": "rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana Kessler, PT, DPT, OCS, coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.",
+          "shape": "link-lead"
+        },
+        {
+          "content": "We also treat dizziness, vertigo (including BPPV) and fall risk in older adults, with a balance assessment at your first visit.",
           "shape": "prose"
         }
       ]
     },
     "testimonials": {
       "sectionId": "testimonials",
-      "component": "comp-section-testimonials",
       "parseStatus": "structured",
-      "headline": "What Our Patients Say",
+      "component": "comp-section-testimonials",
+      "heading": "What Patients Say",
+      "headline": "What Patients Say",
       "items": [
         {
           "quote": "I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.",
@@ -109,55 +101,33 @@
         {
           "quote": "Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.",
           "attribution": "J.T., Chatham"
-        },
-        {
-          "quote": "The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear.",
-          "attribution": "P.L., Berkeley Heights"
         }
       ],
       "blocks": [
         {
           "content": "I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.",
           "attribution": "R.M., New Providence",
-          "shape": "blockquote"
+          "shape": "testimonial"
         },
         {
           "content": "Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.",
           "attribution": "J.T., Chatham",
-          "shape": "blockquote"
-        },
-        {
-          "content": "The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear.",
-          "attribution": "P.L., Berkeley Heights",
-          "shape": "blockquote"
+          "shape": "testimonial"
         }
       ]
     },
     "cta": {
       "sectionId": "cta",
-      "component": "comp-section-cta",
       "parseStatus": "structured",
-      "headline": "Tell Us What You Want to Get Back To",
-      "body": "Call (908) 555-0142 or email hello@hollowbrookpt.example. We'll tell you what's going on and what it will take.",
-      "ctaText": "Call (908) 555-0142",
-      "ctaHref": "tel:9085550142",
-      "links": [
-        {
-          "text": "Call (908) 555-0142",
-          "href": "tel:9085550142"
-        },
-        {
-          "text": "Email us",
-          "href": "mailto:hello@hollowbrookpt.example"
-        },
-        {
-          "text": "Contact us",
-          "href": "/contact/"
-        }
-      ],
+      "component": "comp-section-cta",
+      "heading": "Book a One-on-One Visit",
+      "headline": "Book a One-on-One Visit",
+      "body": "Call [(908) 555-0142](tel:+19085550142) or go to [Contact us](/contact/). [Our Summit clinic](/locations/summit/) is two blocks from Summit train station.",
+      "ctaText": "Contact us",
+      "ctaHref": "/contact/",
       "blocks": [
         {
-          "content": "Call (908) 555-0142 or email hello@hollowbrookpt.example. We'll tell you what's going on and what it will take.",
+          "content": "Call [(908) 555-0142](tel:+19085550142) or go to [Contact us](/contact/). [Our Summit clinic](/locations/summit/) is two blocks from Summit train station.",
           "shape": "prose"
         }
       ]

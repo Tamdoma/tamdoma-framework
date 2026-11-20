@@ -1,15 +1,24 @@
+The gate passes, but the homepage gives the wrong self-pay price. That check is outside this gate, so it did not fail it.
+
+**Price conflict:** `core-pages/homepage.md` says "Self-pay is $135 per visit", inside an `approved` marker crediting Dana Kessler's intake call on 2026-09-30. The business record from that same call (`business/info.md:24`) says $145. The other five pages and all six unit specs also say $145. The review step should have flagged this conflict, and its log is missing (see below). Someone needs to fix the price before the homepage is published.
+
+```
 PASS
-coverage_basis: scope=census; surface=every required unit-spec section on all 6 manifest pages plus every person/credential/affiliation surface on both compared phases; renditions=written markdown deliverables and business evidence records
-- [homepage.md:11-58, sports-injury.md:12-57, summit.md:12-44, services.md:11-40, new-patients.md:11-43, contact.md:11-36] Every required section is present and has real copy.
-- [check-writing-pages.ts] Printed `{"findings":[]}` and exited 0.
-- [team/overview.md:3-5, business/info.md:18, customers/testimonials.md:34-35, services/sports-injury.md:3] Every name, credential and affiliation on the pages matches a business record. Both phases have the same set, because the review edits the same files in place.
-- [stage-6-website-verify-001/repairs.json] The emit step wrote `repairs: []`.
+coverage_basis: scope=census; surface=every required IA/wireframe section in 6 unit specs, every manifest page checked by check-writing-pages.ts and find-repeated-passages.ts, and every person/credential/affiliation surface on the 6 pages; renditions=written markdown deliverables, unit-spec YAML, business evidence records
+- [check-writing-pages.ts] {"findings":[]}, exit 0 across all 6 manifest units
+- [find-repeated-passages.ts] {"candidates":[]}, exit 0
+- [unit-specs/*.yaml inputs.sections] all 26 required sections present with real copy
+- [/.spec/shared/business/] every proper-noun surface resolves (Dana Kessler, Maya Ortiz, Sam Whitfield, Summit High School, J.T., R.M., clinic address, nearby towns)
+- [repairs] /.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/repairs.json written with 0 units
+```
 
-Files written:
-- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-17-hollow-brook-content-writing-verify-stage-6.md`
-- Gate output: `.../logs/testing/test-verify/stage-6-website-verify-001/findings.json` and `repairs.json`
+- **Coverage:** all 6 pages have every required section, with no placeholder text.
+- **Names:** every person, credential and affiliation on the pages matches a business record.
+- **Missing review log:** `review-website-001.json` names `/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`, but that file does not exist. The review step may not have run.
 
-Neither check covers the problems below, so they did not change the verdict:
-- F1: The review log `/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-17-hollow-brook-content-writing-review.md` does not exist, so I can't confirm the review phase actually ran.
-- F2: `/.spec/shared/business/voc/research.md` is listed as a source for every page but the file does not exist.
-- F3: `core-pages/homepage.md:25` says "Self-pay is $135 per visit" inside a block marked as approved by Dana Kessler on the 2026-09-30 intake call. The intake record (`business/info.md:29`) and every other page say $145, and there is no `brand/approved-copy.md` to support the approval mark. This is a wrong price on the homepage and needs fixing before publish.
+Both problems are recorded as observations in the gate log, not as gate findings.
+
+Files are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/`:
+- `2026-11-20-hollow-brook-content-writing-verify-stage-6.md` (the log)
+- `stage-6-website-verify-001/findings.json`
+- `stage-6-website-verify-001/repairs.json`

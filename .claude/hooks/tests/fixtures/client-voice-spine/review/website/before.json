@@ -3,6 +3,7 @@
   "pages": {
     "core-pages/contact.md": {
       "kind": "website",
+      "sha256": "933e09db9e9600aca48a15d55944c0bd5fa96004b1e3529842cdad621a202779",
       "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: contact\nroute: \"/contact/\"\n---\n",
       "section_ids": [
         "hero",
@@ -14,6 +15,7 @@
     },
     "core-pages/homepage.md": {
       "kind": "website",
+      "sha256": "6eff82756f4b70fe37662db09dce59e36d5a8ad200fce833c902aa038b98764a",
       "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: homepage\nroute: \"/\"\n---\n",
       "section_ids": [
         "hero",
@@ -29,6 +31,7 @@
     },
     "custom-pages/new-patients.md": {
       "kind": "website",
+      "sha256": "721063a1633d19de959dbfd18ca62054fccc4ff533b78d67c97d2863a31c8bfc",
       "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: custom\nslug: new-patients\nroute: \"/new-patients/\"\n---\n",
       "section_ids": [
         "hero",
@@ -41,6 +44,7 @@
     },
     "custom-pages/services.md": {
       "kind": "website",
+      "sha256": "c2e505e8536f09900ea214ae5db3049a9c7b857a56391aba244e3ec4f180eb82",
       "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: custom\nslug: services\nroute: \"/services/\"\n---\n",
       "section_ids": [
         "hero",
@@ -54,6 +58,7 @@
     },
     "location-pages/summit.md": {
       "kind": "website",
+      "sha256": "fdfd9899b43b06b4f0e83006e7fc5a25c842b9dd56e2f35064eaec70bc137ff6",
       "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: location\nslug: summit\nroute: \"/locations/summit/\"\ntarget_location: \"Summit, NJ\"\n---\n",
       "section_ids": [
         "hero",
@@ -66,6 +71,7 @@
     },
     "service-pages/sports-injury.md": {
       "kind": "website",
+      "sha256": "b331430e6f601524f9aa2b358e40393b2495f0f5dda2dbfbfac1c7b49747e23c",
       "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: sports-injury\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit, NJ\"\n---\n",
       "section_ids": [
         "hero",

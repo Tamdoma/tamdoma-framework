@@ -12,7 +12,7 @@ target_location: "Summit, NJ"
 <!-- section: hero -->
 # Sports Injury Rehabilitation in Summit
 
-Sports injury rehabilitation for athletes and runners in Summit who are sidelined by an injury.
+Sports injury rehabilitation for adult recreational runners, Summit High School athletes and anyone else sidelined by an injury.
 
 Every visit is one-on-one with a licensed physical therapist for the full hour, from evaluation to return-to-sport testing.
 
@@ -21,23 +21,23 @@ Every visit is one-on-one with a licensed physical therapist for the full hour, 
 <!-- section: service-intro -->
 ## Who sports injury rehabilitation helps
 
-We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains. The clinic works with Summit High School athletes and adult recreational runners.
+We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
 
 Before you are discharged, you go through return-to-sport testing. Getting back to the thing you love is the point.
 
-Dana Kessler, PT, DPT, OCS, is our owner and a board-certified orthopaedic clinical specialist whose focus is orthopaedics and sports. You can see more about [our Summit clinic](/locations/summit/) or [all of our physical therapy services](/services/).
+Dana Kessler, PT, DPT, OCS, is our owner and a board-certified orthopaedic clinical specialist (OCS) whose focus is orthopaedics and sports. You can see more about [our Summit clinic](/locations/summit/) or [all of our physical therapy services](/services/).
 
 <!-- section: what-to-expect -->
 ## From evaluation to discharge
 
 **1. Evaluation**
-Your therapist looks at the injury and explains what is going on.
+Your therapist looks at the injury and tells you what is going on and what it will take.
 
 **2. One-on-one visits**
-Your therapist works with you for the full hour, and no aides run your exercises.
+You see the same therapist each time, and no aides run your exercises.
 
 **3. Return-to-sport testing**
-Testing checks that you are ready to go back to your sport.
+This is the last step before discharge.
 
 **4. Discharge**
 You finish with the same therapist you started with. Read [what to expect at your first visit](/new-patients/).
@@ -46,7 +46,7 @@ You finish with the same therapist you started with. Read [what to expect at you
 ## Common questions about sports injury rehabilitation
 
 ### Will I see the same therapist every visit?
-Yes. You see the same licensed physical therapist from evaluation to discharge.
+Yes. You see the same therapist from evaluation to discharge.
 
 ### Do you take my insurance?
 Most commercial plans are accepted. Self-pay is $145 per visit. Call (908) 555-0142 and the front desk can answer questions about your plan.

@@ -1,51 +1,45 @@
 ---
-created: 2026-11-15
+created: 2026-11-20
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
 page_type: core
 slug: "homepage"
 route: "/"
-target_location: "Summit, NJ"
+target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Hollow Brook Physical Therapy
+# One-on-One Physical Therapy in Summit, NJ
 
-The same therapist, the whole hour, every visit.
+Recovering in Summit? You get the same licensed physical therapist for the whole hour.
 
-Physical therapy in Summit, NJ, one-on-one with a licensed physical therapist. You see the same therapist from evaluation to discharge.
+Every visit is one-on-one. No aides run your exercises, and no one double-books your time.
 
-[Contact us](/contact/)
+[Contact us](/contact/) to book a one-on-one visit.
 
 <!-- section: what-makes-us-different -->
-## One Therapist. No Hand-Offs.
+## How a Visit Works Here
 
-### The whole hour is yours
-Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises. No double-booking.
+Your therapist is with you for the full hour. Not an aide. A licensed physical therapist works with you one-on-one, and your time is never double-booked.
 
-### The same therapist from start to finish
-You see the same therapist from your evaluation to your discharge. Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), founded the practice in 2014 and works in orthopaedics and sports. Maya Ortiz, PT, DPT, works in pelvic floor and vestibular care. Sam Whitfield runs the front desk and handles insurance.
+You see the same therapist from evaluation to discharge, so the person who sizes up your problem is the person who sees you through it. We'll tell you what's going on and what it will take.
 
-### Plans and prices you can check
-Most commercial plans are accepted. Self-pay is $145 per visit. Call and Sam will tell you where your plan stands.
+Most commercial plans are accepted. Self-pay is $145 per visit.
 
 <!-- section: services-overview -->
-## Care for Your Recovery
+## What We Treat
 
-### [Post-Surgical Rehabilitation](/services/post-surgical-rehab/)
-Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
+[Sports Injury Rehabilitation](/services/sports-injury/): running injuries, tennis and golf elbow, ankle sprains and hamstring strains. It includes return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners.
 
-### [Sports Injury Rehabilitation](/services/sports-injury/)
-Running injuries, tennis and golf elbow, ankle sprains and hamstring strains. Care includes return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners.
+[Pelvic Floor Therapy](/services/pelvic-floor/): for postpartum recovery, incontinence, pelvic pain and recovery after prostatectomy. You are seen by Maya Ortiz, PT, DPT, in a private treatment room.
 
-### [Pelvic Floor Therapy](/services/pelvic-floor/)
-For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. You are seen by Maya in a private treatment room.
+[Post-Surgical Rehabilitation](/services/post-surgical-rehab/): rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana Kessler, PT, DPT, OCS, coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
 
-Find us at [Our Summit clinic](/locations/summit/).
+We also treat dizziness, vertigo (including BPPV) and fall risk in older adults, with a balance assessment at your first visit.
 
 <!-- section: testimonials -->
-## What Our Patients Say
+## What Patients Say
 
 > I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.
 
@@ -55,21 +49,15 @@ R.M., New Providence
 
 J.T., Chatham
 
-> The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear.
-
-P.L., Berkeley Heights
-
 <!-- section: cta -->
-## Tell Us What You Want to Get Back To
+## Book a One-on-One Visit
 
-Call (908) 555-0142 or email hello@hollowbrookpt.example. We'll tell you what's going on and what it will take.
-
-[Call (908) 555-0142](tel:9085550142) · [Email us](mailto:hello@hollowbrookpt.example) · [Contact us](/contact/)
+Call [(908) 555-0142](tel:+19085550142) or go to [Contact us](/contact/). [Our Summit clinic](/locations/summit/) is two blocks from Summit train station.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, what-makes-us-different, services-overview, testimonials, cta.
-- Decisions: H1 is the business name. Testimonials are used as recorded in the spec, with the spec's attribution. No competitor or forum quote appears on the page. VOC objections (hand-offs to aides, cost) shaped the headings and the plans-and-prices block.
-- Open: the spec's services list has no vestibular and balance therapy, though the Summit location lists it. Not mentioned on this page.
+- Decisions: Used the first two spec testimonials (R.M., J.T.) as written. Vestibular and balance therapy has no IA page, so it appears as one unlinked sentence in services-overview. Voice follows brand/voice.md (plain, direct, no guarantees).
+- Open: `inputs.reviews` is empty and the spec carries `testimonials`, so no review rows were quoted. The third testimonial (P.L., Berkeley Heights) was left out for the word ceiling. No `area_facts` rows in the spec, so no area claims beyond the town named in the testimonials.

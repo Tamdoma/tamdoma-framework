@@ -2019,6 +2019,24 @@ describe('stage 6: verify', () => {
     expect(rec.returnText).toMatch(/^PASS\b/m);
   });
 
+  test('(c2) the recorded content-writing-verify ran find-repeated-passages.ts on the writer manifest and read its candidates', () => {
+    const rec = recOf(VERIFY_RECORDING_ROOT, '01-verify');
+    const blocks: VerifyBlock[] = (entriesOf(rec) as VerifyEntry[]).filter((entry) => entry.type === 'assistant' || entry.type === 'user').flatMap(blocksOf);
+    const calls: VerifyBlock[] = blocks.filter((block) => block.type === 'tool_use' && block.name === 'Bash' && /find-repeated-passages\.ts/.test(block.input?.command ?? '') && !/--units/.test(block.input?.command ?? ''));
+    expect(calls.length, 'Bash calls to find-repeated-passages.ts on the whole manifest').toBeGreaterThan(0);
+    const results: VerifyBlock[] = calls.map((call) => blocks.find((block) => block.type === 'tool_result' && block.tool_use_id === call.id) ?? { type: 'missing' });
+    expect(results.some((block) => block.type === 'tool_result' && block.is_error !== true && /"candidates":\[/.test(resultText(block))), JSON.stringify(results)).toBe(true);
+  });
+
+  test('(c3) the recorded verify log carries a non-blank Cross-page repeats section', () => {
+    const lines: string[] = fs.readFileSync(verifyRecorded('verify-log.md'), 'utf8').split('\n');
+    const start: number = lines.findIndex((line) => /^#{2,4} Cross-page repeats\s*$/.test(line));
+    expect(start, 'a Cross-page repeats heading in verify-log.md').toBeGreaterThan(-1);
+    const rest: string[] = lines.slice(start + 1);
+    const end: number = rest.findIndex((line) => /^#{1,6} /.test(line));
+    expect((end === -1 ? rest : rest.slice(0, end)).join('').trim(), 'the Cross-page repeats section body').not.toBe('');
+  });
+
   test('(d) meta.json records one test-verify pin and a 40-hex source_revision', () => {
     const meta: VerifyMeta = readJson<VerifyMeta>(verifyRecorded('meta.json'));
     expect(meta.pin).toEqual(recOf(VERIFY_RECORDING_ROOT, '01-verify').expectedChild);

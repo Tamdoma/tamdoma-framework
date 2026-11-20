@@ -1,0 +1,17 @@
+{
+  "session_id": "863fdba2-315f-4d4b-94ce-946bbf11c35c",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-run-dhtFpi-copy-gates-cleanup-9Ty0AO-website-opus55-medium-consumer/863fdba2-315f-4d4b-94ce-946bbf11c35c.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "b1d0497e-9407-460d-96e0-9ecbefdaccea",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/stage-6-website-verify-001.json"
+  },
+  "tool_use_id": "toolu_01BE3P41pfQzCXRc1pDDTwUK"
+}

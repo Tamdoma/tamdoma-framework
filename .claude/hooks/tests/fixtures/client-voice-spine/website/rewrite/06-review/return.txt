@@ -1,21 +1,22 @@
-I reviewed both pages and fixed 11 problems in place: 9 on sports-injury and 2 on summit. The structure check passed with exit 0 after the edits. Neither page has approved text, so there are no conflicts.
+I reviewed the two pages (sports-injury and summit) and made 5 edits. Every claim on both pages matches the business records. The structure check (`check-review-edit.ts check`) passes. The 5 edits all remove repeated passages:
 
-**sports-injury**
-1. I removed a stray line copied from the pelvic-floor page: "These can be hard things to talk about."
-2. I removed five passages that said the same thing twice on the page: four FAQ answers and the "Cost and insurance" block. Each fact still appears once.
-3. I rewrote two passages that matched the untouched sibling service pages almost word for word. The facts are unchanged.
-4. I narrowed the video gait review description to what the business record says. The record does not say the review is done with the patient.
-5. I gave Sam his full name and role, because the block that introduced him was removed.
+1. **Sports-injury, step 1:** cut "Each visit is the full hour with the same therapist, from evaluation to discharge." The repeat finder flagged it as a copy of a line on the pelvic-floor page, which keeps it. It also repeated step 2.
+2. **Sports-injury, intro:** cut the Run Lab sentence and the same-therapist sentence. The Run Lab stays in step 3, and the same-therapist point stays in the first FAQ answer.
+3. **Sports-injury, step 4 "Discharge":** removed, because it repeated step 2 and the FAQ. Three steps remain, which is within the brief's 3 to 5.
+4. **Sports-injury, runner FAQ:** removed, because it repeated step 3 and the intro. Two questions remain, which is within the brief's 2 or 3.
+5. **Summit, call-to-action section:** cut the Saturday walk-in sentence. It repeats the walk-in line in the details section, which stays, and a walk-in isn't a booking.
 
-**summit**
-1. The "areas served" section only repeated the address, train and parking lines, and it named no towns. I rewrote it to list the five towns in `geo-areas.md`.
-2. I split a sentence about Dana Kessler that had a confusing double "and".
+My cuts also removed some blank lines, and step 1 ran into step 2 as one paragraph. I put the blank lines back.
 
-The two record changes this rewrite was for are on the pages and correct: the Maple Street Run Lab and the Saturday walk-in screening.
+Both new record facts now appear once each on their page: the Maple Street Run Lab on sports-injury and the Saturday Walk-in Screening on summit. Both H1s match the spec. Dry needling, which the spec prohibits, doesn't appear. There are no approved-text conflicts.
 
-The sports-injury FAQ is now down to two questions. The records don't yet hold facts that would support more questions without repeating the page. I noted this in the log's Handoff Notes.
-
-The log hook rejected my first draft because it listed `units`. This handoff has no `work.items`, so I left that key out.
-
+```text
 DONE
-Log: <consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-15-hollow-brook-content-writing-review.md
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md
+```
+
+Files are in `<consumer>/`:
+- `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md`
+- `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md`
+- `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`
+- `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.before.json`

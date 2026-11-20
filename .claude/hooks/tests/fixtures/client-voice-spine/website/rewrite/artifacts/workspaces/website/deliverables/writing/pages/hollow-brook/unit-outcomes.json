@@ -12,38 +12,38 @@
           "request_id": "sha256:4f787daa5677565aae49cf660303511a26b994fcac6c52ec9207ea1101824e21",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "2b854c879b8a9fc680d0fafba8306e58b1e79d407b744457e33befdb7a909967"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "e2069d1b7cd78df45060dae0494ecfd61ed6f1055d85ef3704c488b2bf11ada5"
           },
-          "input_revision": "sha256:40fc8b615557fe3a0b2b43a8103357594d376dadfc94bef44a570db78c78ee7f",
+          "input_revision": "sha256:e87845c235aaf3a116aee7fff6f580bbfe49edcf62fa989859ae7b1fc5bcbafb",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
             "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-15T01:08:34.745Z",
-          "log_fingerprint": "10050bcd2a01fefe8467da35e63513eb6d4cd34752300bfc0a5ed9d1de676fe2",
+          "recorded_at": "2026-11-20T13:41:13.753Z",
+          "log_fingerprint": "6ddddb306f38be626cb6ed3fef8e490d8b66278b9fda801b399474b909d29075",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "2b854c879b8a9fc680d0fafba8306e58b1e79d407b744457e33befdb7a909967"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "e2069d1b7cd78df45060dae0494ecfd61ed6f1055d85ef3704c488b2bf11ada5"
               },
-              "input_revision": "sha256:40fc8b615557fe3a0b2b43a8103357594d376dadfc94bef44a570db78c78ee7f",
+              "input_revision": "sha256:e87845c235aaf3a116aee7fff6f580bbfe49edcf62fa989859ae7b1fc5bcbafb",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-15T01:08:34.745Z",
-              "log_fingerprint": "10050bcd2a01fefe8467da35e63513eb6d4cd34752300bfc0a5ed9d1de676fe2"
+              "recorded_at": "2026-11-20T13:41:13.753Z",
+              "log_fingerprint": "6ddddb306f38be626cb6ed3fef8e490d8b66278b9fda801b399474b909d29075"
             }
           ]
         },
@@ -54,57 +54,57 @@
           "request_id": "sha256:4f787daa5677565aae49cf660303511a26b994fcac6c52ec9207ea1101824e21",
           "attempt_id": "website-writing-r2-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "d35733c71f08bb4c924e28036b7730bc714f781e6d2e1bb14e8143d74d31dbf0"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "1f1727a60332c2291fb439dbe7f595ea35531a798cff5de12bde5a637bb1c8dd"
           },
-          "input_revision": "sha256:539424b3ff1b7ba13b6a62017683ae49f3a0e3e26ff69501e725ce57ad6ac063",
+          "input_revision": "sha256:8b905cf0c7fd73840848b327c0f96b4b0017c15bdddfbdc20622f7d0d97d264f",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r2-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r2-b1.md",
             "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-15T01:12:49.958Z",
-          "log_fingerprint": "2e62fc2dd5c4283aee71f31db23f7b398fe57578a6ddd0b10c076cc1a0306ed7",
+          "recorded_at": "2026-11-20T13:46:34.268Z",
+          "log_fingerprint": "7a3e347f73b192a3295c1f7d881ef9b4e7f37a43b6095e3add458a41d97bb2d5",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "d8f6c449413839e71c5494430de41454cd54e5676c99f3eacce40d44dcbda1d5"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "037e34021ef0691c40e72c2b1203b82b62dc93792a634c3cca3256a4b344fc3c"
               },
-              "input_revision": "sha256:38dfa43a70e2fa2735dd8aa171dc2a1af2487f067a9416ea24cda0d5b61d9f48",
+              "input_revision": "sha256:df6f2b51580daacf7f66fe92b12d05e7437ce3ee3233a7221c0f7a4054d47dc4",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-15T01:08:34.745Z",
-              "log_fingerprint": "10050bcd2a01fefe8467da35e63513eb6d4cd34752300bfc0a5ed9d1de676fe2"
+              "recorded_at": "2026-11-20T13:41:13.753Z",
+              "log_fingerprint": "6ddddb306f38be626cb6ed3fef8e490d8b66278b9fda801b399474b909d29075"
             },
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r2-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "d35733c71f08bb4c924e28036b7730bc714f781e6d2e1bb14e8143d74d31dbf0"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "1f1727a60332c2291fb439dbe7f595ea35531a798cff5de12bde5a637bb1c8dd"
               },
-              "input_revision": "sha256:539424b3ff1b7ba13b6a62017683ae49f3a0e3e26ff69501e725ce57ad6ac063",
+              "input_revision": "sha256:8b905cf0c7fd73840848b327c0f96b4b0017c15bdddfbdc20622f7d0d97d264f",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r2-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r2-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-15T01:12:49.958Z",
-              "log_fingerprint": "2e62fc2dd5c4283aee71f31db23f7b398fe57578a6ddd0b10c076cc1a0306ed7"
+              "recorded_at": "2026-11-20T13:46:34.268Z",
+              "log_fingerprint": "7a3e347f73b192a3295c1f7d881ef9b4e7f37a43b6095e3add458a41d97bb2d5"
             }
           ]
         },
@@ -115,38 +115,38 @@
           "request_id": "sha256:4f787daa5677565aae49cf660303511a26b994fcac6c52ec9207ea1101824e21",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/pelvic-floor.md": "7c3909ad5c8697e25123b15211c891bd519e4b3df59e4cf312dd37a6f1281160"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/pelvic-floor.md": "bd3d0fd877d35da7d16ad1ffce386e57f91a157c6647dd79fe8e4755adcc29bd"
           },
-          "input_revision": "sha256:864bc8ce2ad34de07357a186853a338549de9d255b28f75927d4fc2492a61eb2",
+          "input_revision": "sha256:d254e79d4f3243ed196104fc0ff0df8224786a9d37c715bddcf12c4966eacdd9",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
             "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/pelvic-floor.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-15T01:08:34.745Z",
-          "log_fingerprint": "10050bcd2a01fefe8467da35e63513eb6d4cd34752300bfc0a5ed9d1de676fe2",
+          "recorded_at": "2026-11-20T13:41:13.753Z",
+          "log_fingerprint": "6ddddb306f38be626cb6ed3fef8e490d8b66278b9fda801b399474b909d29075",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/pelvic-floor.md": "7c3909ad5c8697e25123b15211c891bd519e4b3df59e4cf312dd37a6f1281160"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/pelvic-floor.md": "bd3d0fd877d35da7d16ad1ffce386e57f91a157c6647dd79fe8e4755adcc29bd"
               },
-              "input_revision": "sha256:864bc8ce2ad34de07357a186853a338549de9d255b28f75927d4fc2492a61eb2",
+              "input_revision": "sha256:d254e79d4f3243ed196104fc0ff0df8224786a9d37c715bddcf12c4966eacdd9",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/pelvic-floor.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-15T01:08:34.745Z",
-              "log_fingerprint": "10050bcd2a01fefe8467da35e63513eb6d4cd34752300bfc0a5ed9d1de676fe2"
+              "recorded_at": "2026-11-20T13:41:13.753Z",
+              "log_fingerprint": "6ddddb306f38be626cb6ed3fef8e490d8b66278b9fda801b399474b909d29075"
             }
           ]
         },
@@ -157,38 +157,38 @@
           "request_id": "sha256:4f787daa5677565aae49cf660303511a26b994fcac6c52ec9207ea1101824e21",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md": "191c0089ba206bce16e2bb79dfd608f8a3b4548ee721feb8faa8572fb9c84c7d"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md": "774c651c057bec3b3c04383506fed2bf67cf462b81fa624f8ce948d9430a9879"
           },
-          "input_revision": "sha256:311cf6d7483ae7770acbe54bd121cf4b0453b630179c2e80bf5847cbe1f84f77",
+          "input_revision": "sha256:e04e745da1493e61c8df1bba618c16b427cc3c3215050cc2f8e11f1261620083",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
             "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-15T01:08:34.745Z",
-          "log_fingerprint": "10050bcd2a01fefe8467da35e63513eb6d4cd34752300bfc0a5ed9d1de676fe2",
+          "recorded_at": "2026-11-20T13:41:13.753Z",
+          "log_fingerprint": "6ddddb306f38be626cb6ed3fef8e490d8b66278b9fda801b399474b909d29075",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md": "191c0089ba206bce16e2bb79dfd608f8a3b4548ee721feb8faa8572fb9c84c7d"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md": "774c651c057bec3b3c04383506fed2bf67cf462b81fa624f8ce948d9430a9879"
               },
-              "input_revision": "sha256:311cf6d7483ae7770acbe54bd121cf4b0453b630179c2e80bf5847cbe1f84f77",
+              "input_revision": "sha256:e04e745da1493e61c8df1bba618c16b427cc3c3215050cc2f8e11f1261620083",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-15T01:08:34.745Z",
-              "log_fingerprint": "10050bcd2a01fefe8467da35e63513eb6d4cd34752300bfc0a5ed9d1de676fe2"
+              "recorded_at": "2026-11-20T13:41:13.753Z",
+              "log_fingerprint": "6ddddb306f38be626cb6ed3fef8e490d8b66278b9fda801b399474b909d29075"
             }
           ]
         },
@@ -197,59 +197,78 @@
           "kind": "ordinary",
           "disposition": "complete",
           "request_id": "sha256:4f787daa5677565aae49cf660303511a26b994fcac6c52ec9207ea1101824e21",
-          "attempt_id": "website-writing-r2-b1",
+          "attempt_id": "review-website-001",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md": "f744518351604b5710a8f951de95179469a2b5f7451cb06d27b4b5e52135b237"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md": "bc19a5d82305ad74d5c727488dba239a6e382bd210f92fc938e5a9896c11be42"
           },
-          "input_revision": "sha256:f38c30b0cf5f160f86c219c9efd97546c30d831c43134b5add408d344094d45c",
+          "input_revision": "sha256:003c775f93efaa672cf0f6b10f63113827cec14a9ef067569cef243de4a3a069",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r2-b1.md",
-            "result": "done",
+            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
+            "result": "reviewed",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-15T01:12:49.958Z",
-          "log_fingerprint": "2e62fc2dd5c4283aee71f31db23f7b398fe57578a6ddd0b10c076cc1a0306ed7",
+          "recorded_at": "2026-11-20T13:49:10.143Z",
+          "log_fingerprint": "8cb7d5585069d7e011ebaf7e222cf99ea2cc99f0fd74aba36544d35466788d3f",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md": "b5297fdfeea4e68bed3ca3737efc9c3cba212df6efcacd7b931f4e4ab9c94af5"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md": "a44822504bf3e6ea33dbe1317457d0192dacff5688917360089b00b554f37449"
               },
-              "input_revision": "sha256:a4f407484d412a681eeb3d2174011bffd803329e86445e2bf3c4d20769021a0c",
+              "input_revision": "sha256:767f30212cb87ae9c5caae7c17aa5457117a780dd88d119121462a23e520eacb",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-15T01:08:34.745Z",
-              "log_fingerprint": "10050bcd2a01fefe8467da35e63513eb6d4cd34752300bfc0a5ed9d1de676fe2"
+              "recorded_at": "2026-11-20T13:41:13.753Z",
+              "log_fingerprint": "6ddddb306f38be626cb6ed3fef8e490d8b66278b9fda801b399474b909d29075"
             },
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r2-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md": "f744518351604b5710a8f951de95179469a2b5f7451cb06d27b4b5e52135b237"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md": "3fc3aa8d28688372c2b29e5efb0b82a8054782ca2ac704491262de5241fafe03"
               },
-              "input_revision": "sha256:f38c30b0cf5f160f86c219c9efd97546c30d831c43134b5add408d344094d45c",
+              "input_revision": "sha256:003c775f93efaa672cf0f6b10f63113827cec14a9ef067569cef243de4a3a069",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r2-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r2-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-15T01:12:49.958Z",
-              "log_fingerprint": "2e62fc2dd5c4283aee71f31db23f7b398fe57578a6ddd0b10c076cc1a0306ed7"
+              "recorded_at": "2026-11-20T13:46:34.268Z",
+              "log_fingerprint": "7a3e347f73b192a3295c1f7d881ef9b4e7f37a43b6095e3add458a41d97bb2d5"
+            },
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "review-website-001",
+              "artifact_revision": {
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md": "bc19a5d82305ad74d5c727488dba239a6e382bd210f92fc938e5a9896c11be42"
+              },
+              "input_revision": "sha256:003c775f93efaa672cf0f6b10f63113827cec14a9ef067569cef243de4a3a069",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
+                "result": "reviewed",
+                "outputs": [
+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md"
+                ],
+                "findings": []
+              },
+              "recorded_at": "2026-11-20T13:49:10.143Z",
+              "log_fingerprint": "8cb7d5585069d7e011ebaf7e222cf99ea2cc99f0fd74aba36544d35466788d3f"
             }
           ]
         },
@@ -260,38 +279,38 @@
           "request_id": "sha256:4f787daa5677565aae49cf660303511a26b994fcac6c52ec9207ea1101824e21",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md": "6f2ce25ae7d194f6d047fcc65f0553f6dda9727fa604044409c13cf39aa61c7a"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md": "7cf40b11db1c5551d19a28412a061a7a83a4cbe2b8b441fedfe9fe8b5d42244d"
           },
-          "input_revision": "sha256:e033927903e935da0af5838e6e465ba556ee706ba5e24f20197d0ff78b55d25a",
+          "input_revision": "sha256:bd8dc806115ce8213abbedd5eab6759fe9a4315452fa1063f91b490b141ef5a9",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r1-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
             "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-15T01:08:34.745Z",
-          "log_fingerprint": "10050bcd2a01fefe8467da35e63513eb6d4cd34752300bfc0a5ed9d1de676fe2",
+          "recorded_at": "2026-11-20T13:41:13.753Z",
+          "log_fingerprint": "6ddddb306f38be626cb6ed3fef8e490d8b66278b9fda801b399474b909d29075",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md": "6f2ce25ae7d194f6d047fcc65f0553f6dda9727fa604044409c13cf39aa61c7a"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md": "7cf40b11db1c5551d19a28412a061a7a83a4cbe2b8b441fedfe9fe8b5d42244d"
               },
-              "input_revision": "sha256:e033927903e935da0af5838e6e465ba556ee706ba5e24f20197d0ff78b55d25a",
+              "input_revision": "sha256:bd8dc806115ce8213abbedd5eab6759fe9a4315452fa1063f91b490b141ef5a9",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-15-website-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-15T01:08:34.745Z",
-              "log_fingerprint": "10050bcd2a01fefe8467da35e63513eb6d4cd34752300bfc0a5ed9d1de676fe2"
+              "recorded_at": "2026-11-20T13:41:13.753Z",
+              "log_fingerprint": "6ddddb306f38be626cb6ed3fef8e490d8b66278b9fda801b399474b909d29075"
             }
           ]
         }

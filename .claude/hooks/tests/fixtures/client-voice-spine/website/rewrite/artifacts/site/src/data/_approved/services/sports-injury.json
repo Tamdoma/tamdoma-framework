@@ -9,113 +9,119 @@
   "templateType": "services",
   "hero": {
     "sectionId": "hero",
-    "component": "comp-hero",
     "parseStatus": "structured",
-    "heading": "Sports Injury Rehabilitation",
-    "subheadline": "Getting back to your sport is the point.",
-    "body": "At Hollow Brook Physical Therapy in Summit, NJ, every visit is one-on-one with a licensed physical therapist for the full hour. Before you are discharged, we test whether you are ready to return to your sport.",
+    "component": "comp-hero",
+    "heading": "Sports Injury Rehabilitation in Summit",
+    "subheadline": "Sports injury rehab in Summit for adult recreational runners and Summit High School athletes. Getting back to the thing you love is the point.",
+    "body": "One-on-one with a licensed physical therapist for the full hour, with return-to-sport testing before you are discharged.",
     "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Getting back to your sport is the point.",
+        "content": "Sports injury rehab in Summit for adult recreational runners and Summit High School athletes. Getting back to the thing you love is the point.\n\nOne-on-one with a licensed physical therapist for the full hour, with return-to-sport testing before you are discharged.",
         "shape": "prose"
       },
       {
-        "content": "At Hollow Brook Physical Therapy in Summit, NJ, every visit is one-on-one with a licensed physical therapist for the full hour. Before you are discharged, we test whether you are ready to return to your sport.",
-        "shape": "prose"
+        "content": "[Contact us](/contact/) to book your evaluation.",
+        "shape": "cta"
       }
     ]
   },
   "service-intro": {
     "sectionId": "service-intro",
-    "component": "comp-section-content",
     "parseStatus": "structured",
-    "headline": "What Is Sports Injury Rehabilitation?",
+    "component": "comp-section-content",
+    "heading": "Who Sports Injury Rehabilitation Helps",
+    "headline": "Who Sports Injury Rehabilitation Helps",
     "blocks": [
       {
-        "content": "Sports injury rehabilitation is physical therapy for the injuries that keep you out of your sport. We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.\n\nWe work with Summit High School athletes and adult recreational runners. If an injury has you on the sideline, we will tell you what is going on and what it will take to get you back.",
+        "content": "We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains. Our patients include Summit High School athletes and adult recreational runners.\n\nBefore you are discharged, we run return-to-sport testing, so the decision to go back is based on a test and not a guess.",
         "shape": "prose"
-      },
-      {
-        "heading": "Runners finish in the Maple Street Run Lab",
-        "content": "The Maple Street Run Lab is our return-to-run program. Before discharge, runners do graded treadmill runs, which build up in steps, and a video gait review, where we film how you run and review it.",
-        "shape": "heading-body"
-      },
-      {
-        "heading": "Led by an orthopaedic and sports specialist",
-        "content": "Dana Kessler, our owner, is a PT, DPT and OCS (board-certified orthopaedic clinical specialist). Her focus is orthopaedics and sports.",
-        "shape": "heading-body"
       }
     ]
   },
   "what-to-expect": {
     "sectionId": "what-to-expect",
-    "component": "comp-section-steps",
     "parseStatus": "structured",
-    "headline": "What to Expect",
+    "component": "comp-section-steps",
+    "heading": "From Evaluation to Discharge",
+    "headline": "From Evaluation to Discharge",
     "items": [
       {
-        "title": "One therapist, one hour, every visit",
-        "body": "The therapist who evaluates you is the one who discharges you. No aide takes over your exercises, and your therapist is never double-booked."
+        "title": "Evaluation",
+        "body": "Your licensed physical therapist looks at your injury and tells you what's going on and what it will take."
       },
       {
-        "title": "Testing before you go back",
-        "body": "Your rehab includes return-to-sport testing before discharge. You do not leave on a guess about whether you are ready."
+        "title": "One-on-one visits",
+        "body": "Each visit is the full hour with the same therapist. No aide runs your exercises."
+      },
+      {
+        "title": "Return-to-sport testing",
+        "body": "Before discharge, we test whether you are ready to go back to your sport. For runners, this happens in the Maple Street Run Lab: graded treadmill runs and a video gait review."
       }
     ],
     "blocks": [
       {
-        "heading": "One therapist, one hour, every visit",
-        "content": "The therapist who evaluates you is the one who discharges you. No aide takes over your exercises, and your therapist is never double-booked.",
-        "shape": "heading-body"
+        "heading": "Evaluation",
+        "step": 1,
+        "content": "Your licensed physical therapist looks at your injury and tells you what's going on and what it will take.",
+        "shape": "numbered-step"
       },
       {
-        "heading": "Testing before you go back",
-        "content": "Your rehab includes return-to-sport testing before discharge. You do not leave on a guess about whether you are ready.",
-        "shape": "heading-body"
+        "heading": "One-on-one visits",
+        "step": 2,
+        "content": "Each visit is the full hour with the same therapist. No aide runs your exercises.",
+        "shape": "numbered-step"
+      },
+      {
+        "heading": "Return-to-sport testing",
+        "step": 3,
+        "content": "Before discharge, we test whether you are ready to go back to your sport. For runners, this happens in the Maple Street Run Lab: graded treadmill runs and a video gait review.",
+        "shape": "numbered-step"
       }
     ]
   },
   "faq": {
     "sectionId": "faq",
-    "component": "comp-section-faq",
     "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "heading": "Common Questions About Sports Injury Rehabilitation",
     "headline": "Common Questions About Sports Injury Rehabilitation",
     "items": [
       {
-        "question": "Will this just be exercises I could do at home?",
-        "answer": "No. Your therapist stays with you for the whole hour instead of handing you off to an aide."
+        "question": "Will I see the same therapist every visit?",
+        "answer": "Yes. You see the same licensed physical therapist from evaluation to discharge, one-on-one for the full hour. Visits are never double-booked."
       },
       {
-        "question": "Do you take my insurance, and what if I pay myself?",
-        "answer": "We accept most commercial plans, and self-pay is $145 per visit. Call us at [(908) 555-0142](tel:+19085550142) or write to [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) and Sam Whitfield at our front desk will help."
+        "question": "Do you take my insurance, and what does it cost?",
+        "answer": "Most commercial plans are accepted. Self-pay is $145 per visit. To check your plan, [Contact us](/contact/)."
       }
     ],
     "blocks": [
       {
-        "heading": "Will this just be exercises I could do at home?",
-        "content": "No. Your therapist stays with you for the whole hour instead of handing you off to an aide.",
-        "shape": "faq"
+        "heading": "Will I see the same therapist every visit?",
+        "content": "Yes. You see the same licensed physical therapist from evaluation to discharge, one-on-one for the full hour. Visits are never double-booked.",
+        "shape": "bold-lead"
       },
       {
-        "heading": "Do you take my insurance, and what if I pay myself?",
-        "content": "We accept most commercial plans, and self-pay is $145 per visit. Call us at [(908) 555-0142](tel:+19085550142) or write to [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) and Sam Whitfield at our front desk will help.",
-        "shape": "faq"
+        "heading": "Do you take my insurance, and what does it cost?",
+        "content": "Most commercial plans are accepted. Self-pay is $145 per visit. To check your plan, [Contact us](/contact/).",
+        "shape": "bold-lead"
       }
     ]
   },
   "cta": {
     "sectionId": "cta",
-    "component": "comp-section-cta",
     "parseStatus": "structured",
-    "headline": "Start Your Rehab",
-    "body": "See where we are and how to get here at [Our Summit clinic](/locations/summit/). When you are ready, [Contact us](/contact/) or call [(908) 555-0142](tel:+19085550142).",
+    "component": "comp-section-cta",
+    "heading": "Book a One-on-One Visit",
+    "headline": "Book a One-on-One Visit",
+    "body": "Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). [Our Summit clinic](/locations/summit/) is at 41 Maple Street, Suite 2, Summit.",
     "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "See where we are and how to get here at [Our Summit clinic](/locations/summit/). When you are ready, [Contact us](/contact/) or call [(908) 555-0142](tel:+19085550142).",
+        "content": "Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). [Our Summit clinic](/locations/summit/) is at 41 Maple Street, Suite 2, Summit.",
         "shape": "prose"
       }
     ]

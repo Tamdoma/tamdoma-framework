@@ -2,51 +2,51 @@ rules:
   service_to_location: true
   location_to_services: true
 links:
-  - from_slug: sports-injury
-    to_route: /locations/summit/
-    anchor_text: Our Summit clinic
-  - from_slug: pelvic-floor
-    to_route: /locations/summit/
-    anchor_text: Our Summit clinic
-  - from_slug: post-surgical-rehab
-    to_route: /locations/summit/
-    anchor_text: Our Summit clinic
-  - from_slug: sports-injury
-    to_route: /contact/
-    anchor_text: Contact us
-  - from_slug: pelvic-floor
-    to_route: /contact/
-    anchor_text: Contact us
-  - from_slug: post-surgical-rehab
-    to_route: /contact/
-    anchor_text: Contact us
-  - from_slug: summit
-    to_route: /services/sports-injury/
-    anchor_text: Sports Injury Rehabilitation
-  - from_slug: summit
-    to_route: /services/pelvic-floor/
-    anchor_text: Pelvic Floor Therapy
-  - from_slug: summit
-    to_route: /services/post-surgical-rehab/
-    anchor_text: Post-Surgical Rehabilitation
-  - from_slug: summit
-    to_route: /contact/
-    anchor_text: Contact us
-  - from_slug: homepage
-    to_route: /services/sports-injury/
-    anchor_text: Sports Injury Rehabilitation
-  - from_slug: homepage
-    to_route: /services/pelvic-floor/
-    anchor_text: Pelvic Floor Therapy
-  - from_slug: homepage
-    to_route: /services/post-surgical-rehab/
-    anchor_text: Post-Surgical Rehabilitation
-  - from_slug: homepage
-    to_route: /locations/summit/
-    anchor_text: Our Summit clinic
-  - from_slug: homepage
-    to_route: /contact/
-    anchor_text: Contact us
-  - from_slug: contact
-    to_route: /locations/summit/
-    anchor_text: Our Summit clinic
+  - from_slug: "homepage"
+    to_route: "/services/sports-injury/"
+    anchor_text: "Sports Injury Rehabilitation"
+  - from_slug: "homepage"
+    to_route: "/services/pelvic-floor/"
+    anchor_text: "Pelvic Floor Therapy"
+  - from_slug: "homepage"
+    to_route: "/services/post-surgical-rehab/"
+    anchor_text: "Post-Surgical Rehabilitation"
+  - from_slug: "homepage"
+    to_route: "/locations/summit/"
+    anchor_text: "Our Summit clinic"
+  - from_slug: "homepage"
+    to_route: "/contact/"
+    anchor_text: "Contact us"
+  - from_slug: "sports-injury"
+    to_route: "/locations/summit/"
+    anchor_text: "Our Summit clinic"
+  - from_slug: "sports-injury"
+    to_route: "/contact/"
+    anchor_text: "Contact us"
+  - from_slug: "pelvic-floor"
+    to_route: "/locations/summit/"
+    anchor_text: "Our Summit clinic"
+  - from_slug: "pelvic-floor"
+    to_route: "/contact/"
+    anchor_text: "Contact us"
+  - from_slug: "post-surgical-rehab"
+    to_route: "/locations/summit/"
+    anchor_text: "Our Summit clinic"
+  - from_slug: "post-surgical-rehab"
+    to_route: "/contact/"
+    anchor_text: "Contact us"
+  - from_slug: "summit"
+    to_route: "/services/sports-injury/"
+    anchor_text: "Sports Injury Rehabilitation"
+  - from_slug: "summit"
+    to_route: "/services/pelvic-floor/"
+    anchor_text: "Pelvic Floor Therapy"
+  - from_slug: "summit"
+    to_route: "/services/post-surgical-rehab/"
+    anchor_text: "Post-Surgical Rehabilitation"
+  - from_slug: "summit"
+    to_route: "/contact/"
+    anchor_text: "Contact us"
+  - from_slug: "contact"
+    to_route: "/locations/summit/"
+    anchor_text: "Our Summit clinic"

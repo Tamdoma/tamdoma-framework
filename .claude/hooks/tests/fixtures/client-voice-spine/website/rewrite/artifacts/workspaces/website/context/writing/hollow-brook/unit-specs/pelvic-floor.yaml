@@ -12,43 +12,34 @@ inputs:
       - pelvic floor physical therapy summit
       - postpartum pelvic floor therapy
       - incontinence physical therapy
+    h1: Pelvic Floor Therapy in Summit
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
     phone: (908) 555-0142
     email: hello@hollowbrookpt.example
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted. Self-pay is $145 per visit.
   team:
     people:
       - display_name: Dana Kessler
-        aliases:
-          - Dana
         credentials:
           - PT
           - DPT
-          - OCS (board-certified orthopaedic clinical specialist)
-        affiliations: []
-        role: Owner. Orthopaedics and sports.
-        source_note: team/overview.md; credential expansion from business/info.md
+          - OCS
+        role: Owner
+        notes: Orthopaedics and sports. OCS is board-certified orthopaedic clinical specialist (business/info.md).
       - display_name: Maya Ortiz
-        aliases:
-          - Maya
         credentials:
           - PT
           - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular.
-        source_note: team/overview.md
+        role: Physical therapist
+        notes: Pelvic floor and vestibular.
       - display_name: Sam Whitfield
-        aliases:
-          - Sam
         credentials: []
-        affiliations: []
-        role: Front desk and insurance.
-        source_note: team/overview.md
+        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -56,31 +47,83 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  sections:
-    - hero
-    - service-intro
-    - what-to-expect
-    - faq
-    - cta
-  content_research: null
   internal_links:
     - to_route: /locations/summit/
       anchor_text: Our Summit clinic
     - to_route: /contact/
       anchor_text: Contact us
   primary_service: Pelvic Floor Therapy
-  primary_location: Summit, NJ
-  service_facts:
-    - For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
-    - Seen by Maya Ortiz, PT, DPT, in a private treatment room.
-  service_record_path: /.spec/shared/business/services/pelvic-floor.md
+  primary_location: Summit
   target_word_count: null
+  location_details:
+    address: 41 Maple Street, Suite 2, Summit, NJ 07901
+    phone: (908) 555-0142
+    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+  service_facts:
+    - service: Pelvic floor therapy
+      source_path: /.spec/shared/business/services/pelvic-floor.md
+      statements:
+        - For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
+        - Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+  sections:
+    - hero
+    - service-intro
+    - what-to-expect
+    - faq
+    - cta
+  page_brief:
+    stem: service
+    blocks:
+      - steps
+      - faq
+    prohibited_topics:
+      - topic: Dry needling
+        reason: operator
+        source: overrides.yaml#service.prohibited_topics
+    prohibited_sections: []
+  reviews: []
 source:
   path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Inventory: Pelvic Floor Therapy'
+  section: 'Page Hierarchy: Pelvic Floor Therapy | /services/pelvic-floor/ | SERVICE'
   notes: null
+status: pending
+reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Name the service and who it helps in the first sentence.
+      word_ceiling: 70
+  service-intro:
+    brief:
+      required_topics:
+        - topic: What the service treats
+          source:
+            kind: client_fact
+            ref: services/pelvic-floor.md
+        - topic: Private treatment room for every visit
+          source:
+            kind: client_fact
+            ref: services/pelvic-floor.md
+      heading_directive: Say who the service helps
+      resolution_brief: Say who the service helps and what it covers, from the service record.
+      word_ceiling: 180
+  what-to-expect:
+    brief:
+      required_topics: []
+      heading_directive: Show the path from evaluation to discharge
+      resolution_brief: Walk through three to five steps from evaluation to discharge.
+      word_ceiling: 150
+  faq:
+    brief:
+      required_topics: []
+      resolution_brief: Answer two or three questions patients ask before booking.
+      word_ceiling: 180
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60
 batch:
   batch_id: 1
   sequence: 2
-status: pending
-reason: null

@@ -3,7 +3,8 @@
   "pages": {
     "location-pages/summit.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-11-15\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"location\"\nslug: \"summit\"\nroute: \"/locations/summit/\"\ntarget_location: \"Summit\"\n---\n",
+      "sha256": "3fc3aa8d28688372c2b29e5efb0b82a8054782ca2ac704491262de5241fafe03",
+      "frontmatter": "---\ncreated: 2026-11-20\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: location\nslug: \"summit\"\nroute: \"/locations/summit/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "location-details",
@@ -15,7 +16,8 @@
     },
     "service-pages/sports-injury.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-11-15\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"service\"\nslug: \"sports-injury\"\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit, NJ\"\n---\n",
+      "sha256": "6523450dad8e68f83cd29fcc4e35bfa3987c84639dad99ca47e034c9b1ae22c8",
+      "frontmatter": "---\ncreated: 2026-11-20\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"sports-injury\"\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "service-intro",
