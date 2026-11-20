@@ -506,8 +506,15 @@ test('traps after every entry-managed field survive blueprint entry', () => {
   expect(entered.status).toBe('entered');
   const after = frontmatterLines();
   for (const [key] of managed) {
-    expectTrapsAfterKey(after, key, key);
+    if (key !== 'blueprint_bindings') {
+      expectTrapsAfterKey(after, key, key);
+    }
   }
+  // blueprint_bindings renders a block value, so its traps sit one line
+  // further down than a scalar field's.
+  const bindingsIndex = after.findIndex((l) => l.startsWith('  network_id:'));
+  expect(bindingsIndex, 'rendered bindings data line present').toBeGreaterThan(-1);
+  expect(after.slice(bindingsIndex + 1, bindingsIndex + 5)).toEqual(traps('blueprint_bindings'));
 });
 
 // ============================================================================
