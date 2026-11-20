@@ -980,6 +980,51 @@ test('repair stages each call from a frozen per-call envelope copy', () => {
   expect(parsedB.envelope.repairs[0].unit_id).toBe('u-b');
   expect(JSON.parse(fs.readFileSync(receiptB, 'utf8')).repairs[0].unit_id,
     'the source file is never rewritten').toBe('u-b');
+
+  // Second repair round: a new gate whose bound receipt dir is this same
+  // folder (the shared canonical dir live for gates like
+  // network-review-verify) restages a previously used filtered basename.
+  // Every earlier frozen copy's bytes must survive the new call untouched,
+  // and the new handoff must parse to the envelope this call validated.
+  const receiptDir = path.dirname(receiptA);
+  const bytesA = fs.readFileSync(frozenA);
+  const frozenB = path.join(receiptDir, 'gate-frozen-1.repairs.prod-a.json');
+  const bytesB = fs.readFileSync(frozenB);
+  const handoff2 = writeJson('gate-handoff', gateHandoffDoc('gate-frozen-2', 'content-writing-verify', {
+    log_path: rootRef('logs/complete-old.md'),
+    report_dir: rootRef(path.relative(fixtureRoot, receiptDir)),
+  }));
+  const docC = {
+    blueprint: 'bp', output_dir: rootRef('frozen-out'), units_per_batch: 2,
+    gate_handoff_id: 'gate-frozen-2',
+    repairs: [{ unit_id: 'u-c', path: 'u-c.md', kind: 'violations', items: ['z'], producer: 'prod-a', spec_path: rootRef('specs/stale1.md') }],
+  };
+  writeFixture('frozen-out/u-c.md', '# c\n');
+  const receiptC = path.join(receiptDir, 'repairs.prod-a.json');
+  fs.writeFileSync(receiptC, JSON.stringify(docC, null, 2) + '\n');
+  const dirC = path.join(fixtureRoot, 'handoffs-frozen-c');
+  const runC = runRepair(receiptC, handoff2, dirC);
+  expect(runC.code === 0, runC.stderr).toBe(true);
+  const frozenC = path.join(receiptDir, 'gate-frozen-2.repairs.prod-a.json');
+  expect(fs.existsSync(frozenC), 'the round-two copy freezes under the new gate id').toBe(true);
+  const emittedC = emittedIn(dirC).map((f) => path.join(dirC, f));
+  expect(emittedC.length).toBe(1);
+  const handC = JSON.parse(fs.readFileSync(emittedC[0], 'utf8'));
+  expect(path.basename(handC.inputs.manifest_path)).toBe('gate-frozen-2.repairs.prod-a.json');
+  resetRepoRootCache();
+  setRepoRootOverride(scratch.root);
+  let parsedC: ReturnType<typeof parseRepairsEnvelope>;
+  try {
+    parsedC = parseRepairsEnvelope(resolveRepoPathField(handC.inputs.manifest_path));
+  } finally {
+    resetRepoRootCache();
+  }
+  expect(parsedC.envelope.gate_handoff_id).toBe('gate-frozen-2');
+  // parseRepairsEnvelope normalizes each entry with group: null; compare
+  // every validated field, not just ids.
+  expect(parsedC.envelope.repairs).toEqual(docC.repairs.map((r) => ({ group: null, ...r })));
+  expect(fs.readFileSync(frozenA).equals(bytesA), 'round two must not touch round one\'s first copy').toBe(true);
+  expect(fs.readFileSync(frozenB).equals(bytesB), 'round two must not touch the shared-basename copy').toBe(true);
 });
 
 test('a repair unit staged from a frozen copy reads complete at close', () => {
