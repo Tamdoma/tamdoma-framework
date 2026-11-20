@@ -556,7 +556,7 @@ function selfTest() {
     halt = String(error.message);
   }
   check('P: missing panel halts', halt.startsWith('STATUS_PANEL_MISSING:'), halt);
-  check('P: nothing written', !fs.existsSync(path.join(pDir, 'src/pages')) && !fs.existsSync(path.join(pDir, 'src/data/pages/404.json')));
+  check('P: nothing written', !fs.existsSync(path.join(pDir, 'src/pages')) && !fs.existsSync(path.join(pDir, 'src/data/pages/404.json')) && !fs.existsSync(path.join(pDir, 'src/components/StatusPanel.astro')));
 
   // --- fixture K: Korvat shape — authored 404, empty forms ---
   const kDir = path.join(tmp, 'k');
@@ -567,7 +567,7 @@ function selfTest() {
   const kRun1 = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--project', kDir, '--forms', path.join(kDir, 'forms-empty.json')], { encoding: 'utf8' });
   check('K: missing panel exits non-zero', kRun1.status !== 0, 'status ' + String(kRun1.status));
   check('K: missing panel message', (kRun1.stderr || '').includes('STATUS_PANEL_MISSING:') || (kRun1.stdout || '').includes('STATUS_PANEL_MISSING:'), String(kRun1.stderr || kRun1.stdout).slice(0, 300));
-  check('K: nothing written', !fs.existsSync(path.join(kDir, 'src/pages/form-error.astro')) && !fs.existsSync(path.join(kDir, 'src/data/pages/404.json')) && fs.readFileSync(path.join(kDir, 'src/pages/404.astro'), 'utf8') === k404);
+  check('K: nothing written', !fs.existsSync(path.join(kDir, 'src/pages/form-error.astro')) && !fs.existsSync(path.join(kDir, 'src/data/pages/404.json')) && fs.readFileSync(path.join(kDir, 'src/pages/404.astro'), 'utf8') === k404 && !fs.existsSync(path.join(kDir, 'src/components/StatusPanel.astro')));
   // Run 2: authored panel present — generator exits 0, writes nothing new, authored 404 byte-identical.
   write(kDir, 'src/components/StatusPanel.astro', '---\nconst { data } = Astro.props;\n---\n<section>{data.hero.title}</section>\n');
   const kRun2 = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--project', kDir, '--forms', path.join(kDir, 'forms-empty.json')], { encoding: 'utf8' });
