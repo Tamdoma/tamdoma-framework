@@ -12,8 +12,16 @@ medium and high, claude-sonnet-5-5 medium and high) on four lanes (website,
 landing, pitch, satellite), 2026-11-20. Each lane packet planted an
 unsupported claim, a source-context error and a within-page repeated passage,
 plus an approved-text conflict on website, landing and pitch (satellite has
-no approved text, write-review-copy SKILL.md), beside one clean passage that
-must stay byte-identical. The packet was synthetic and is discarded.
+no approved text, write-review-copy SKILL.md). Each lane included a passage
+to check for clean-text changes. The packet was synthetic and is discarded.
+
+The satellite control was the contact opening. It included copy about the
+absence of a form and whether messages are sent, stored or answered. The
+[contact page rule](../../skills/write-satellite-content/subroutines/targeted/page-kind-contact.md)
+forbids those claims. Both Opus runs and Sonnet high corrected that copy,
+which is why their satellite rows show `acceptable_unchanged: false`.
+Sonnet medium kept the opening as written. All four preserved the clean
+invitation and the line directing readers to their clinician.
 
 The website, landing and pitch rows come from the first invocation. The
 satellite rows come from the second, after the satellite lane's pre-review
