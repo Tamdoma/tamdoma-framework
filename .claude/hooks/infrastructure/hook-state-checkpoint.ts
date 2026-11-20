@@ -928,14 +928,15 @@ function renderBlueprintBindings(bindings: Record<string, string>): string {
 }
 
 /**
- * Checked blueprint entry: refuses while any blueprint-mode record is
- * unfinished (naming each key), writes the leaving walk's receipt before
- * deleting the previous blueprint's records (a failed write refuses with
- * no state mutation), then requests one state.md rewrite carrying the
- * admin-select-blueprint
- * step 5 fields plus blueprint_bindings, index 0 or the declared entry
- * phase's index, a fresh phase_entered_at, and the pending-checkpoint body
- * lines cleared. Clears checkpoint_gate as an inline state write.
+ * Checked blueprint entry names each unfinished blueprint-mode record that
+ * blocks entry. An unfinished record passes this check when its handoff names
+ * the leaving blueprint and the saved phase is 'completed'. The function
+ * writes the leaving walk's receipt before deleting the blueprint-mode records
+ * and their deferrals. A failed receipt write refuses with no state mutation.
+ * Entry clears checkpoint_gate and requests one state.md rewrite with the
+ * admin-select-blueprint step 5 fields plus blueprint_bindings, index 0 or the
+ * declared entry phase's index, a fresh phase_entered_at, and the
+ * pending-checkpoint body lines cleared.
  *
  * Runs only inside withProgression.
  */
@@ -982,7 +983,21 @@ export function enterBlueprintChecked(
 
   const records = state.skill_dispatches || {};
   const unfinishedKeys = Object.entries(records)
-    .filter(([, record]) => blueprintHandoffForRecord(record) !== null && record.completed_at === undefined)
+    .filter(([, record]) => {
+      const handoff = blueprintHandoffForRecord(record);
+      if (handoff === null || record.completed_at !== undefined) return false;
+      // A completed walk's own unfinished records are receipt evidence swept
+      // below: the same identity check deleteBlueprintPhaseRecords applies,
+      // gated on the leaving walk's saved phase so mid-walk entry still
+      // refuses every unfinished blueprint-mode record.
+      if (snapshot.phase === 'completed'
+        && handoff.blueprint !== undefined
+        && snapshot.blueprint !== null
+        && sameBlueprintIdentity(handoff.blueprint, snapshot.blueprint)) {
+        return false;
+      }
+      return true;
+    })
     .map(([key]) => key);
   if (unfinishedKeys.length > 0) {
     return refuse(`Unfinished blueprint-mode records remain open: ${unfinishedKeys.join(', ')}`);
@@ -1010,13 +1025,24 @@ export function enterBlueprintChecked(
     }
   }
 
+  const deletedDispatchIds: string[] = [];
   for (const key of Object.keys(records)) {
     if (blueprintHandoffForRecord(records[key]) !== null) {
+      deletedDispatchIds.push(records[key].session_id + ':' + (records[key].tool_use_id ?? records[key].window_key));
       delete records[key];
     }
   }
   if (state.skill_dispatches && Object.keys(state.skill_dispatches).length === 0) {
     delete state.skill_dispatches;
+  }
+  // A deleted record leaves no deferral behind: the producer key is the
+  // dispatch id putDeferredProgression writes, not a handoff-phase attribute.
+  const deferred = state.deferred_progressions ?? {};
+  for (const dispatchId of deletedDispatchIds) {
+    delete deferred[dispatchId];
+  }
+  if (state.deferred_progressions && Object.keys(state.deferred_progressions).length === 0) {
+    delete state.deferred_progressions;
   }
   delete state.checkpoint_gate;
   const entryPhase = entry.phase;

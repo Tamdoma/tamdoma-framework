@@ -90,6 +90,22 @@ test('buildWalkReceipt assembles previous-walk fields and dispatches', () => {
   expect(first).toEqual({ key: 'k-one', skill: 'dev-worker', handoff_path: h1, log_path: '/.spec/logs/1.log', opened_at: 300, completed_at: 400 });
 });
 
+test('buildWalkReceipt carries an unfinished record without a completed_at stamp', () => {
+  const h = blueprintHandoffPath('h-unfinished.json');
+  const state = {
+    skill_dispatches: {
+      'k-open': record({ handoff_path: h, opened_at: 500, completed_at: undefined }),
+      'k-done': record({ handoff_path: h, opened_at: 100, completed_at: 700 })
+    }
+  };
+  const receipt = buildWalkReceipt(state, snapshot({ phase: 'completed' }));
+  expect(receipt.dispatches).toHaveLength(2);
+  const open = receipt.dispatches.find((d: any) => d.key === 'k-open');
+  expect('completed_at' in open).toBe(false);
+  const done = receipt.dispatches.find((d: any) => d.key === 'k-done');
+  expect(done.completed_at).toBe(700);
+});
+
 test('finished is true only when phase is completed', () => {
   const h = blueprintHandoffPath('h3.json');
   const state = { skill_dispatches: { k: record({ handoff_path: h }) } };

@@ -79,7 +79,8 @@ This command requires Claude Code to run from inside the `tamdoma-framework` fol
    - Read the selected blueprint's declared `bindings:` keys. Ask the operator for a value for each declared binding and collect the answers as `--bind <key>=<value>` pairs. A missing or undeclared key refuses with `BLUEPRINT_BINDING_INVALID`.
    - When the blueprint declares `entry_phases:` and the operator picked one, pass `--at <phase>`; an undeclared value refuses with `ENTRY_PHASE_NOT_DECLARED`. Omit the flag for index 0.
    - Run: `bun .claude/workflow/scripts/enter-blueprint.ts <blueprint> [--bind <key>=<value> ...] [--at <phase>]`
-   - The script writes these fields to the workspace runtime state and refuses while any blueprint-mode dispatch record is unfinished:
+   - An unfinished blueprint-mode dispatch blocks entry unless its handoff names the leaving blueprint and the saved phase is `completed`. The script includes those unfinished dispatches in the leaving walk's receipt, then removes them and their deferrals from hook state.
+   - On success, the script writes these fields to the workspace runtime state:
      ```yaml
      mode: blueprint
      blueprint: <blueprint-name>

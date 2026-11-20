@@ -135,6 +135,9 @@ beforeAll(() => {
   skillMd('test-pa-worker', 'model: claude-opus-5-5\neffort: medium\ncontext: fork\n');
   skillMd('test-pa-pinned', 'model: sonnet\neffort: high\ncontext: fork\n');
   skillMd('test-pa-haiku', 'model: claude-haiku-5-5\neffort: medium\ncontext: fork\n');
+  // Registry-inline skill (no context: fork) for the completed-walk recheck
+  // case: isInlineSkill distinguishes it from every test-pa-* fork fixture.
+  skillMd('test-pa-inline');
 
   writeBlueprint('test-adv-basic.md', [
     'blueprint: test-adv-basic',
@@ -2543,3 +2546,110 @@ test('rewind cli: --to rewinds the tuple, a later target is refused, and usage e
   expect(refused.status).toBe(1);
   expect(refused.stderr).toContain('refused');
 });
+
+// ============================================================================
+// finished-walk-orphan-entry (#765): recheck-completion on a record the
+// completed walk left behind. An unfinished record refuses naming the left
+// phase, for inline and deferred records alike; a passed record keeps
+// 'completion already passed'. Synthetic seeds, labelled.
+// ============================================================================
+
+function completedWalkState(blueprintName: string, index: number): void {
+  writeState(
+    'mode: blueprint\n' +
+    'blueprint: ' + blueprintName + '\n' +
+    'phase: completed\n' +
+    'current_phase_index: ' + index + '\n' +
+    'phase_entered_at: ' + Date.now() + '\n'
+  );
+}
+
+// An unfinished, never-claimed blueprint-mode record: the orphan shape the
+// late handback leaves behind.
+function seedOrphanRecord(skill: string, phase: string, blueprintName: string) {
+  const h = phaseHandoff(skill, phase, blueprintName);
+  writeHandoff(h.abs, h.handoff);
+  const key = dispatchKey(h.abs);
+  const opened = readState().phaseEnteredAt + 1;
+  setHookField((s: any) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[key] = {
+      session_id: 'sess-orphan', skill,
+      handoff_path: handoffArg(h.abs), log_path: h.handoff.outputs.log_path,
+      window_key: key, opened_at: opened
+    };
+  });
+  return { abs: h.abs, handoff: h.handoff, key };
+}
+
+test('recheck completed-walk: an unfinished record refuses naming the left phase, inline and deferred; a passed record keeps the old refusal', () => {
+  resetAll();
+  completedWalkState('test-adv-basic', 4);
+
+  // Inline route: an unclaimed blueprint-mode record.
+  const orphan = seedOrphanRecord('test-pa-worker', 'a4', 'test-adv-basic');
+  const inline = runRecheck(selectorArgs('a4', dispatches()[orphan.key]));
+  expect(inline.status, inline.stdout + inline.stderr).toBe(1);
+  expect(inline.stdout + inline.stderr).toContain("refused: phase 'a4' cannot be replayed: the walk completed and left it");
+  expect(dispatches()[orphan.key], 'refused record kept').toBeDefined();
+
+  // Deferred route: a record carrying a deferral reaches the same refusal
+  // before replayDeferred runs its transcript work.
+  const deferral = seedDeferredRecord('test-pa-worker', 'a4', 'test-adv-basic',
+    { session_id: 'sess-orphan-def', agent_id: 'agent-orphan-def', transcript_path: '/.temp/no-such-transcript.jsonl' });
+  setHookField((s: any) => { delete s.skill_dispatches[deferral.key].completed_at; });
+  const deferred = runRecheck(selectorArgs('a4', dispatches()[deferral.key]));
+  expect(deferred.status, deferred.stdout + deferred.stderr).toBe(1);
+  expect(deferred.stdout + deferred.stderr).toContain("phase 'a4' cannot be replayed: the walk completed and left it");
+  expect(Object.keys(hookState().deferred_progressions ?? {})).toContain('sess-orphan-def:' + deferral.toolUseId);
+
+  // Passed sibling: the old refusal text stays.
+  const passed = seedRecordPassed();
+  const again = runRecheck(selectorArgs('a4', dispatches()[passed.key]));
+  expect(again.status, again.stdout + again.stderr).toBe(1);
+  expect(again.stdout + again.stderr).toContain('completion already passed');
+}, 90000);
+
+test('recheck completed-walk: an unfinished inline-skill record refuses naming the left phase', () => {
+  resetAll();
+  completedWalkState('test-adv-basic', 4);
+  const orphan = seedOrphanRecord('test-pa-inline', 'a4', 'test-adv-basic');
+  const r = runRecheck(selectorArgs('a4', dispatches()[orphan.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr).toContain("refused: phase 'a4' cannot be replayed: the walk completed and left it");
+  expect(dispatches()[orphan.key], 'refused record kept').toBeDefined();
+}, 90000);
+
+test('recheck completed-walk: a persisted blocked deferral refuses naming the left phase without transcript replay', () => {
+  resetAll();
+  completedWalkState('test-adv-haiku', 2);
+  // The deferral's persisted shape: completion_outcome blocked and
+  // completed_at stamped (the deferral is written for an effort-blocked
+  // completion at skill-completion.ts:400, the dispatch finalized at :824).
+  const deferral = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-orphan-def2', agent_id: 'agent-orphan-def2', transcript_path: '/.temp/no-such-transcript.jsonl' });
+  const r = runRecheck(selectorArgs('hp1', dispatches()[deferral.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr).toContain("refused: phase 'hp1' cannot be replayed: the walk completed and left it");
+  expect(Object.keys(hookState().deferred_progressions ?? {})).toContain('sess-orphan-def2:' + deferral.toolUseId);
+}, 90000);
+
+// A passed blueprint-mode record of phase a4: the sibling whose success
+// completed the walk.
+function seedRecordPassed() {
+  const h = phaseHandoff('test-pa-worker', 'a4', 'test-adv-basic');
+  writeHandoff(h.abs, h.handoff);
+  const key = dispatchKey(h.abs);
+  const opened = readState().phaseEnteredAt + 1;
+  setHookField((s: any) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[key] = {
+      session_id: 'sess-passed', skill: 'test-pa-worker',
+      handoff_path: handoffArg(h.abs), log_path: h.handoff.outputs.log_path,
+      window_key: key, opened_at: opened,
+      claimed_at: opened + 1, completed_at: opened + 2,
+      completion_outcome: 'passed'
+    };
+  });
+  return { abs: h.abs, handoff: h.handoff, key };
+}
