@@ -740,17 +740,19 @@ test('C6: no .claude file references the removed purchase surface', () => {
   expect(hits).toEqual([]);
 });
 
-test('C6: route texts and blueprint name scripts/purchase-domains.ts', () => {
-  const perNetwork = readFileSync(join(REPO_ROOT, '.claude/skills/dev-cf-domain-purchase/subroutines/phases/per-network.md'), 'utf8');
+test('C6: route texts and blueprint name scripts/purchase-domains.ts then scripts/domain-ready.ts', () => {
+  const skillText = (path: string): string => readFileSync(join(REPO_ROOT, '.claude/skills/dev-cf-domain-purchase', path), 'utf8');
+  const perNetwork = skillText('subroutines/phases/per-network.md');
   expect(perNetwork).toContain('scripts/purchase-domains.ts');
-  const order = ['cf-zone-resolve', 'verify-activation', 'writeTerminalPurchaseState', 'write-site-state domain_ready', 'post-purchase'];
-  let lastIndex = -1;
-  for (const token of order) {
-    const index = perNetwork.indexOf(token);
-    expect(index).toBeGreaterThan(lastIndex);
-    lastIndex = index;
-  }
+  expect(perNetwork.lastIndexOf('scripts/domain-ready.ts')).toBeGreaterThan(perNetwork.indexOf('scripts/purchase-domains.ts'));
+  expect(perNetwork).toContain('DONE');
   expect(perNetwork).toContain('current_state');
+  for (const path of ['subroutines/phases/per-site.md', 'subroutines/prep/adopt-existing-zone.md', 'subroutines/connectors/cf-zone-resolve.md', 'subroutines/validation/verify-activation.md', 'subroutines/validation/post-purchase.md', 'SKILL.md']) {
+    expect(skillText(path), path + ' names the finishing command').toContain('scripts/domain-ready.ts');
+  }
+  expect(skillText('subroutines/connectors/cf-zone-resolve.md')).not.toMatch(/\bcreates?\b/i);
+  expect(skillText('subroutines/validation/post-purchase.md')).toContain('configured');
+  expect(skillText('subroutines/validation/verify-activation.md')).toContain('null');
   const blueprint = readFileSync(join(REPO_ROOT, '.claude/workspaces/seo/blueprints/satellite-network-v2.md'), 'utf8');
   const phase = blueprint.split('\n').find((line) => line.includes('per-site-domain-purchase'));
   expect(phase).toBeDefined();
