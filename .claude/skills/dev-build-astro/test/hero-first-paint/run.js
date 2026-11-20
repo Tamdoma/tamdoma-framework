@@ -338,32 +338,49 @@ async function main() {
       'exit ' + child.code + ' :: ' + output.slice(-800));
   }
 
-  // Missing @playwright/test: the gate plus its local deps mirrored outside
-  // the repo, so require('@playwright/test') cannot resolve.
+  // Mirror the gate and its dependencies outside the repo so changes to
+  // checker inputs can be tested without touching the checkout.
   {
-    const mirror = fs.mkdtempSync(path.join(os.tmpdir(), 'first-paint-noplaywright-'));
-    const pairs = [
-      [GATE, 'dev-build-astro/scripts/verify-first-paint.js'],
-      [path.join(skillDir, 'scripts', 'lib', 'dist-dir.js'), 'dev-build-astro/scripts/lib/dist-dir.js'],
-      [path.join(skillDir, '..', '_shared', 'libraries', 'browser-owner', 'index.mjs'), '_shared/libraries/browser-owner/index.mjs'],
-      [path.join(skillDir, '..', '_shared', 'libraries', 'browser-owner', 'reaper.mjs'), '_shared/libraries/browser-owner/reaper.mjs'],
-      [path.join(skillDir, '..', '_shared', 'libraries', 'static-http.mjs'), '_shared/libraries/static-http.mjs'],
-      [path.join(skillDir, '..', '_shared', 'libraries', 'route-verdicts', 'index.cjs'), '_shared/libraries/route-verdicts/index.cjs'],
-      [path.join(skillDir, '..', '..', '..', 'integrations', 'lens', 'mockup-types.ts'), 'integrations/lens/mockup-types.ts'],
+    const repoRoot = path.resolve(skillDir, '..', '..', '..');
+    const libraries = path.join(skillDir, '..', '_shared', 'libraries');
+    const reaper = path.join(libraries, 'browser-owner', 'reaper.mjs');
+    const mirror = path.join(fx.root, 'checker');
+    const files = [
+      GATE,
+      path.join(skillDir, 'scripts', 'lib', 'dist-dir.js'),
+      path.join(libraries, 'browser-owner', 'index.mjs'),
+      reaper,
+      path.join(libraries, 'static-http.mjs'),
+      path.join(libraries, 'route-verdicts', 'index.cjs'),
+      path.join(repoRoot, 'integrations', 'lens', 'mockup-types.ts'),
     ];
-    const mirrorRoot = path.join(mirror, 'skill');
-    for (const [src, rel] of pairs) {
-      const dest = path.join(mirrorRoot, rel);
+    const mirrored = (src) => path.join(mirror, path.relative(repoRoot, src));
+    for (const src of files) {
+      const dest = mirrored(src);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.copyFileSync(src, dest);
     }
     const env = { ...process.env };
     delete env.NODE_PATH;
-    const res = await run(process.execPath, [path.join(mirrorRoot, 'dev-build-astro', 'scripts', 'verify-first-paint.js'), siteDir, '--dist-root', makeDist(siteDir, 'deps', new Set(['/']))], { env });
+    const dist = makeDist(siteDir, 'deps', new Set(['/', '/pass']));
+    const runMirror = () => run(process.execPath, [mirrored(GATE), siteDir, '--dist-root', dist], { env });
+    const res = await runMirror();
     const output = res.stdout + res.stderr;
     report(res.code !== 0 && output.includes('FIRST_PAINT_PLAYWRIGHT_MISSING') && output.includes('bun install'),
       'gate case playwright-missing', 'exit ' + res.code + ' :: ' + output.slice(-800));
-    fs.rmSync(mirror, { recursive: true, force: true });
+
+    fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(mirror, 'node_modules'), 'dir');
+    const cold = await runMirror();
+    const warm = await runMirror();
+    fs.appendFileSync(mirrored(reaper), '\n// Browser cleanup code changed.\n');
+    const edited = await runMirror();
+    const matchesCounts = (result, ran, reused) => {
+      const counts = ranReused(result.stdout);
+      return result.code === 0 && counts !== null && counts.ran === ran && counts.reused === reused;
+    };
+    report(matchesCounts(cold, 2, 0) && matchesCounts(warm, 0, 2) && matchesCounts(edited, 2, 0),
+      'gate reuse invalidates all routes when the browser reaper changes',
+      JSON.stringify({ cold, warm, edited }));
   }
 
   // Chromium launch failure: point the browser search at an empty dir. A
