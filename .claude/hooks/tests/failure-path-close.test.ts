@@ -855,9 +855,12 @@ test('gate: a rerun over a different scope does not supersede the failed repair 
   const frozen = writeEnvelope(path.join(specRel(RECEIPT_REF), 'grs-gate-4a.repairs.json'), g1.handoff.id,
     [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['x'] }]);
   seedFailedRepair(g1, 30, frozen);
-  // The wrong-scope run sits beside a clean correct rerun: removing the
-  // scope comparison turns this case advanced, so the refusal names scope.
-  seedGate(35, { id: 'grs-gate-4b', extra: { scope: 'other', route: 'development-render-verify' } });
+  const wrongScope = seedGate(35, { id: 'grs-gate-4b', extra: { scope: 'other', route: 'development-render-verify' } });
+  // The wrong-scope run's own close while it is latest refuses: it cannot
+  // supersede the failed repair record its identity does not match.
+  expect(runDecide({ from: 'review', gateHandoff: wrongScope.arg }).status).toBe('refused');
+  // A clean correct rerun beside it still refuses: removing the scope
+  // comparison turns this case advanced, so the refusal names scope.
   const g2 = seedGate(40, { id: 'grs-gate-4c' });
   expect(runDecide({ from: 'review', gateHandoff: g2.arg }).status).toBe('refused');
 });
@@ -869,9 +872,12 @@ test('gate: a rerun over a different route does not supersede the failed repair 
   const frozen = writeEnvelope(path.join(specRel(RECEIPT_REF), 'grs-gate-4d.repairs.json'), g1.handoff.id,
     [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['x'] }]);
   seedFailedRepair(g1, 30, frozen);
-  // The wrong-route run is the only identity mismatch in the window, beside
-  // a clean correct rerun: without the route comparison this advances.
-  seedGate(35, { id: 'grs-gate-4e', extra: { scope: 'prep', route: 'other-route' } });
+  const wrongRoute = seedGate(35, { id: 'grs-gate-4e', extra: { scope: 'prep', route: 'other-route' } });
+  // The wrong-route run's own close while it is latest refuses: it cannot
+  // supersede the failed repair record its identity does not match.
+  expect(runDecide({ from: 'review', gateHandoff: wrongRoute.arg }).status).toBe('refused');
+  // A clean correct rerun beside it still refuses: removing the route
+  // comparison turns this case advanced, so the refusal names route.
   const g2 = seedGate(40, { id: 'grs-gate-4f' });
   expect(runDecide({ from: 'review', gateHandoff: g2.arg }).status).toBe('refused');
 });
