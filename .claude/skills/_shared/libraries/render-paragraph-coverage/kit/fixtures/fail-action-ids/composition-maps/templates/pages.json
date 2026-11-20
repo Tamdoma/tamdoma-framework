@@ -1,0 +1,16 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "fixture",
+  "pages": ["buy-drop", "label-drop"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-buy",
+        "consumer": "panel",
+        "shape": "cta",
+        "binding": { "consumer_id": "panel", "sources": [], "props": {}, "shown": [] }
+      }
+    ]
+  }
+}

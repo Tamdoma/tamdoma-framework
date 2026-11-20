@@ -1,0 +1,16 @@
+[
+  {
+    "route": "/",
+    "unit_id": "home",
+    "data_file": "src/data/pages/home.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": ["src/data/pages/home.json", "src/pages/index.astro"]
+  },
+  {
+    "route": "/privacy",
+    "unit_id": null,
+    "data_file": "src/data/pages/privacy.json",
+    "template": null,
+    "sources": ["src/data/pages/privacy.json", "src/pages/privacy.astro"]
+  }
+]

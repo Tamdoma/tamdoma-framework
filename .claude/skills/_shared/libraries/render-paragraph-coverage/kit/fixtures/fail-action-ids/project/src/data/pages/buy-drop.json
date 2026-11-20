@@ -1,0 +1,12 @@
+{
+  "meta": { "title": "Buy drop" },
+  "sections": {
+    "panel": {
+      "sectionId": "panel",
+      "parseStatus": "structured",
+      "component": "comp-section-buy",
+      "blocks": [],
+      "buyAction": "Buy"
+    }
+  }
+}

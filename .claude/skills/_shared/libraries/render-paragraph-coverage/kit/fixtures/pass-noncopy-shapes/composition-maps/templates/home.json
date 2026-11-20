@@ -1,0 +1,30 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "fixture",
+  "pages": ["home"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-nav",
+        "consumer": "nav",
+        "shape": "cta",
+        "binding": { "consumer_id": "nav", "sources": [], "props": {}, "shown": [] }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-hero",
+        "consumer": "hero",
+        "shape": "hero",
+        "binding": { "consumer_id": "hero", "sources": [], "props": {}, "shown": [] }
+      },
+      {
+        "order": 3,
+        "component": "comp-section-prices",
+        "consumer": "prices",
+        "shape": "stats",
+        "binding": { "consumer_id": "prices", "sources": [], "props": {}, "shown": [] }
+      }
+    ]
+  }
+}

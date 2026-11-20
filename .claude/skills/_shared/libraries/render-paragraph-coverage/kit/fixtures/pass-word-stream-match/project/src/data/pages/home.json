@@ -1,0 +1,32 @@
+{
+  "meta": { "title": "Home" },
+  "sections": {
+    "crumbs": {
+      "sectionId": "crumbs",
+      "parseStatus": "structured",
+      "component": "comp-section-crumbs",
+      "blocks": [
+        { "content": "Početna / Trgovina / [Noževi](/trgovina/nozevi/) / Bunka nož 25,5 cm – XinZuo X03", "shape": "paragraphs" },
+        { "content": "Početna > Trgovina > Oštrenje > Brusni kamenovi", "shape": "paragraphs" }
+      ]
+    },
+    "steps": {
+      "sectionId": "steps",
+      "parseStatus": "structured",
+      "component": "comp-section-steps",
+      "blocks": [],
+      "items": [
+        { "title": "1. Measure the workspace first" }
+      ]
+    },
+    "notes": {
+      "sectionId": "notes",
+      "parseStatus": "structured",
+      "component": "comp-section-notes",
+      "blocks": [
+        { "content": "Dispatch note: call before noon to confirm.", "shape": "paragraphs" }
+      ],
+      "tableCells": ["First visit covers the full inspection"]
+    }
+  }
+}

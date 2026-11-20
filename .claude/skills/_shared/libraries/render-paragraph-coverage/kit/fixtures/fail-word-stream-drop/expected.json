@@ -1,0 +1,7 @@
+{
+  "status": "fail",
+  "checked_routes": ["/crumb-removed/", "/crumbs-swapped/", "/word-dropped/", "/decimal-shift/", "/below-floor/"],
+  "failed_routes": ["/crumb-removed/", "/crumbs-swapped/", "/word-dropped/", "/decimal-shift/", "/below-floor/"],
+  "missing_counts": { "/crumb-removed/": 1, "/crumbs-swapped/": 1, "/word-dropped/": 1, "/decimal-shift/": 1, "/below-floor/": 1 },
+  "skipped_files": 0
+}

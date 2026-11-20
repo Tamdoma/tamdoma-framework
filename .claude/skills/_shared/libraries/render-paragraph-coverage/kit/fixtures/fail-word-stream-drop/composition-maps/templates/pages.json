@@ -1,0 +1,16 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "fixture",
+  "pages": ["crumb-removed", "crumbs-swapped", "word-dropped", "decimal-shift", "below-floor"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-crumbs",
+        "consumer": "crumbs",
+        "shape": "body-prose",
+        "binding": { "consumer_id": "crumbs", "sources": [], "props": {}, "shown": [] }
+      }
+    ]
+  }
+}

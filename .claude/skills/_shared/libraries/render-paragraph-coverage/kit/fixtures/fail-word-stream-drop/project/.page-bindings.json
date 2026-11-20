@@ -1,0 +1,7 @@
+[
+  { "route": "/crumb-removed", "unit_id": "crumb-removed", "data_file": "src/data/pages/crumb-removed.json", "template": null, "sources": ["src/data/pages/crumb-removed.json"] },
+  { "route": "/crumbs-swapped", "unit_id": "crumbs-swapped", "data_file": "src/data/pages/crumbs-swapped.json", "template": null, "sources": ["src/data/pages/crumbs-swapped.json"] },
+  { "route": "/word-dropped", "unit_id": "word-dropped", "data_file": "src/data/pages/word-dropped.json", "template": null, "sources": ["src/data/pages/word-dropped.json"] },
+  { "route": "/decimal-shift", "unit_id": "decimal-shift", "data_file": "src/data/pages/decimal-shift.json", "template": null, "sources": ["src/data/pages/decimal-shift.json"] },
+  { "route": "/below-floor", "unit_id": "below-floor", "data_file": "src/data/pages/below-floor.json", "template": null, "sources": ["src/data/pages/below-floor.json"] }
+]

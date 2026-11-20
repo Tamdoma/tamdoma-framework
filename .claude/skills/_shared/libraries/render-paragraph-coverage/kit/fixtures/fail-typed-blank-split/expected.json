@@ -1,0 +1,7 @@
+{
+  "status": "fail",
+  "checked_routes": ["/"],
+  "failed_routes": ["/"],
+  "missing_counts": { "/": 1 },
+  "skipped_files": 0
+}

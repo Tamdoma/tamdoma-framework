@@ -1,0 +1,13 @@
+{
+  "meta": { "title": "Unbound" },
+  "sections": {
+    "panel": {
+      "sectionId": "panel",
+      "parseStatus": "structured",
+      "component": "comp-section-buy",
+      "blocks": [],
+      "action": "shopify-cart-add",
+      "ctaText": "Ready when you are"
+    }
+  }
+}

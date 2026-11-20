@@ -1,0 +1,16 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "fixture",
+  "pages": ["home"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-prices",
+        "consumer": "prices",
+        "shape": "stats",
+        "binding": { "consumer_id": "prices", "sources": [], "props": {}, "shown": [] }
+      }
+    ]
+  }
+}

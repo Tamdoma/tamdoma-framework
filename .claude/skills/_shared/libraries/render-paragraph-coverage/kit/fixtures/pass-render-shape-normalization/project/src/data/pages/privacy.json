@@ -1,0 +1,7 @@
+{
+  "meta": { "title": "Privacy" },
+  "pageType": "secondary",
+  "route": "/privacy",
+  "slug": "privacy",
+  "content": "# Privacy notice\n\n**Scope first.** This page explains what the intake form collects.\n\n1. We store the name and email you submit.\n2. We keep them for twelve months.\n\n| Item | Kept |\n| --- | --- |\n| Contact details | Only for replies |\n| Visit counts | Anonymous totals |\n\n> \"We never sell visitor details to anyone.\"\n\nRequests marked (\\*) need written confirmation."
+}

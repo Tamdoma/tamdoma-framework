@@ -1,0 +1,47 @@
+{
+  "meta": { "title": "Home" },
+  "sections": {
+    "nav": {
+      "sectionId": "nav",
+      "parseStatus": "structured",
+      "component": "comp-section-nav",
+      "blocks": [],
+      "primaryHref": "#services",
+      "mapUrl": "https://maps.example.com/depot",
+      "ctaHref": "/contact",
+      "phoneHref": "tel:+15550101010",
+      "mailHref": "mailto:crew@example.com",
+      "title": "Find us across the county"
+    },
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-section-hero",
+      "blocks": [],
+      "heading": "Repairs done right the first visit",
+      "image": {
+        "src": "/public/truck.png",
+        "alt": "Service truck at a job site",
+        "width": 1200,
+        "height": 800,
+        "candidates": [
+          { "src": "/public/truck-480.png", "width": 480 },
+          { "src": "/public/truck-960.png", "width": 960 }
+        ]
+      }
+    },
+    "prices": {
+      "sectionId": "prices",
+      "parseStatus": "structured",
+      "component": "comp-section-prices",
+      "blocks": [
+        {
+          "shape": "table",
+          "headers": ["Service", "Price"],
+          "columns": ["Service", "Price"],
+          "rows": [["Drain clearing", "$140"], ["Valve swap", "$220"]]
+        }
+      ]
+    }
+  }
+}

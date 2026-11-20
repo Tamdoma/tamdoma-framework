@@ -1,0 +1,9 @@
+[
+  {
+    "route": "/privacy",
+    "unit_id": null,
+    "data_file": "src/data/pages/privacy.json",
+    "template": null,
+    "sources": ["src/data/pages/privacy.json", "src/pages/privacy.astro"]
+  }
+]

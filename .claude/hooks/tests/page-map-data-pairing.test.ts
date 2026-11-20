@@ -88,40 +88,26 @@ test('a mapped data_file whose route has no built page halts PAIRING_UNMATCHED_F
   }
 });
 
-test('a data_file without the _approved segment resolves through an existing mirror', () => {
+test('claims resolve verbatim: an approved-mirror page and a finalize status page pair side by side', () => {
+  const statusData: string = '{"meta":{"title":"Page Not Found"},"hero":{"title":"Page Not Found"},"block":{"body":"Try the home page."},"home":"Return Home"}';
   const { root, compositionMaps } = makeProject(
-    { '_approved/pages/home.json': HOME_DATA },
-    [entry('/', 'src/data/pages/home.json')],
+    { '_approved/pages/home.json': HOME_DATA, 'pages/home.json': HOME_DATA, 'pages/404.json': statusData },
+    [entry('/', 'src/data/_approved/pages/home.json'), entry('/404', 'src/data/pages/404.json', null)],
   );
   try {
     const data: DataExtraction = extractDataFiles(root, compositionMaps);
-    expect(data.dataFiles.length).toBe(1);
-    expect(repoRelative(root, data.dataFiles[0].file)).toBe('src/data/_approved/pages/home.json');
-    expect(pairingError(data, root)).toBeNull();
+    expect(data.dataFiles.map((file) => repoRelative(root, file.file))).toEqual(['src/data/_approved/pages/home.json', 'src/data/pages/404.json']);
+    expect(data.dataFiles.flatMap((file) => file.unclassified)).toEqual([]);
+    expect(pairingError(data, root, ['/', '/404'])).toBeNull();
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('a mirrored data_file missing under _approved halts PAIRING_UNMATCHED_FILE with no plain fallback', () => {
-  const { root, compositionMaps } = makeProject(
-    { '_approved/pages/home.json': HOME_DATA, 'pages/about.json': HOME_DATA },
-    [entry('/', 'src/data/pages/home.json'), entry('/about', 'src/data/pages/about.json', 'about')],
-  );
-  try {
-    const error: RenderCoverageHalt | null = extractError(root, compositionMaps);
-    expect(error).not.toBeNull();
-    expect(error?.code).toBe('PAIRING_UNMATCHED_FILE');
-    expect(error?.message).toContain('_approved/pages/about.json');
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('two spellings resolving to the same file claimed by two routes halt PAIRING_AMBIGUOUS_ROUTE', () => {
+test('one data file claimed by two routes halts PAIRING_AMBIGUOUS_ROUTE', () => {
   const { root, compositionMaps } = makeProject(
     { '_approved/pages/home.json': HOME_DATA },
-    [entry('/', 'src/data/pages/home.json'), entry('/alt', 'src/data/_approved/pages/home.json', 'alt')],
+    [entry('/', 'src/data/_approved/pages/home.json'), entry('/alt', 'src/data/_approved/pages/home.json', 'alt')],
   );
   try {
     const error: RenderCoverageHalt | null = extractError(root, compositionMaps);
