@@ -2019,6 +2019,15 @@ describe('stage 6: verify', () => {
     expect(rec.returnText).toMatch(/^PASS\b/m);
   });
 
+  test('(c2) the recorded content-writing-verify ran find-repeated-passages.ts on the writer manifest and read its candidates', () => {
+    const rec = recOf(VERIFY_RECORDING_ROOT, '01-verify');
+    const blocks: VerifyBlock[] = (entriesOf(rec) as VerifyEntry[]).filter((entry) => entry.type === 'assistant' || entry.type === 'user').flatMap(blocksOf);
+    const calls: VerifyBlock[] = blocks.filter((block) => block.type === 'tool_use' && block.name === 'Bash' && /find-repeated-passages\.ts/.test(block.input?.command ?? '') && !/--units/.test(block.input?.command ?? ''));
+    expect(calls.length, 'Bash calls to find-repeated-passages.ts on the whole manifest').toBeGreaterThan(0);
+    const results: VerifyBlock[] = calls.map((call) => blocks.find((block) => block.type === 'tool_result' && block.tool_use_id === call.id) ?? { type: 'missing' });
+    expect(results.some((block) => block.type === 'tool_result' && block.is_error !== true && /"candidates":\[/.test(resultText(block))), JSON.stringify(results)).toBe(true);
+  });
+
   test('(d) meta.json records one test-verify pin and a 40-hex source_revision', () => {
     const meta: VerifyMeta = readJson<VerifyMeta>(verifyRecorded('meta.json'));
     expect(meta.pin).toEqual(recOf(VERIFY_RECORDING_ROOT, '01-verify').expectedChild);

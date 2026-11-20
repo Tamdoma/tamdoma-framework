@@ -20,7 +20,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { sessionAt, sessionDirs, tierOf, websiteCaseDir, websiteRoot, type Pin } from './fixtures/client-voice-spine/replay';
+import { childEntries, sessionAt, sessionDirs, tierOf, websiteCaseDir, websiteRoot, type Pin } from './fixtures/client-voice-spine/replay';
+import { plantRepeat } from './fixtures/client-voice-spine/scripts/capture-website';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetWorkspaceCache } from './harness/state-fixtures';
 import { createHash } from 'crypto';
@@ -33,6 +34,7 @@ const PIN: Pin = { model: 'claude-sonnet-5-5', effort: 'high' };
 const REVIEW_PIN: Pin = { model: 'claude-opus-5-5', effort: 'medium' };
 const REVIEW_SKILL = 'write-review-copy';
 const VALIDATE_HANDOFF: string = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts');
+const FIND_REPEATS: string = path.join(repoRoot, '.claude/skills/test-verify/scripts/find-repeated-passages.ts');
 const WS_REL = '.spec/workspaces/website';
 const SITE_REL = 'website/hollow-brook-site';
 const CONTENT_REL = WS_REL + '/deliverables/writing/pages/hollow-brook';
@@ -54,6 +56,9 @@ interface ReviewHandoff { route: string; inputs: Record<string, unknown>; output
 interface Plant { unit: string; source_unit: string; section: string; sentence: string }
 interface ScriptStep { label: string; argv: string[]; stdout: string }
 interface RunResult { code: number; stdout: string; stderr: string }
+interface Candidate { passage: string; keep: { page: string; unit_id: string }; change: { page: string; unit_id: string; text: string }[] }
+interface Block { type?: string; id?: string; name?: string; input?: { command?: string }; tool_use_id?: string; is_error?: boolean; content?: string | { text?: string }[] }
+interface Entry { type?: string; message?: { content?: string | Block[] } }
 type Hashes = Record<string, string>;
 
 const readJson = <T>(file: string): T => JSON.parse(fs.readFileSync(file, 'utf8')) as T;
@@ -240,7 +245,7 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
     expect(duplicate.stderr).toContain('duplicate rewrite unit_ids: ' + idAt(SPORTS_INJURY_ROUTE));
   });
 
-  test('c2: create right after the writer sync printed no handoff, and a real create on the final pages emits exactly the selected units changed since the post-sync snapshot', () => {
+  test('c2: create right after the writer sync printed no handoff, the review changed a selected page, and a real create on the final pages emits no unit', () => {
     const after = scriptSteps()[stepIndex('batch-lane create after rewrite')];
     expect(after.stdout.trim()).toBe('');
     expect(stepIndex('batch-lane create after rewrite')).toBeLessThan(stepIndex('check-review-edit record'));
@@ -259,7 +264,8 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
       .flatMap((name) => readJson<BatchHandoff>(path.join(replayDir, name)).work.items)
       .map((item) => item.unit_id)
       .sort((a, b) => a.localeCompare(b));
-    expect(emitted).toEqual(changed);
+    expect(changed.length, 'the review edited a selected page after the post-sync snapshot').toBeGreaterThan(0);
+    expect(emitted, 'a passing review keeps the pages it edited current').toEqual([]);
   });
 });
 
@@ -339,6 +345,41 @@ describe('rewrite recording: specs, worker log and outputs', () => {
   });
 });
 
+// The plant must be a sentence the --units evidence lists, or the review has no
+// evidence to remove it from (brief: the 8-word plant was below the floor).
+describe('plantRepeat: the planted sentence is listed by the --units evidence', () => {
+  const page = (route: string, body: string): string =>
+    '---\npage_type: service\nroute: ' + route + '\n---\n\n<!-- section: what-to-expect -->\n## What to expect\n\n' + body + '\n\n<!-- /section -->\n';
+  const source: string = page('/services/pelvic-floor/', 'These can be hard things to talk about. We name things in plain words and we do not promise any cure at all here.');
+  const target: string = page('/services/sports-injury/', 'Every visit runs one full hour with your own therapist.');
+  const other: string = page('/services/back-pain/', 'Most people come in after a long week of sitting at a desk.');
+  let project: TempProjectRoot;
+
+  beforeAll(() => {
+    project = createTempProjectRoot('plant-floor-');
+  });
+  afterAll(() => project.cleanup());
+
+  test('the sentence planted into the selected page is a --units candidate kept on the source page', () => {
+    const planted = plantRepeat(source, target, [target, other], 'Pelvic Floor Therapy');
+    expect(planted, 'plantRepeat found a sentence').not.toBeNull();
+    const units = [
+      { unit_id: 'pelvic-floor', path: 'pelvic-floor.md', route: '/services/pelvic-floor/', text: source },
+      { unit_id: 'sports-injury', path: 'sports-injury.md', route: '/services/sports-injury/', text: (planted as { target: string }).target },
+      { unit_id: 'back-pain', path: 'back-pain.md', route: '/services/back-pain/', text: other },
+    ];
+    const dir: string = project.root;
+    for (const unit of units) fs.writeFileSync(path.join(dir, unit.path), unit.text);
+    fs.writeFileSync(path.join(dir, 'manifest.yaml'), yaml.dump({ units: units.map(({ unit_id, path: rel, route }) => ({ unit_id, path: rel, route })) }));
+    const run = Bun.spawnSync({ cmd: ['bun', FIND_REPEATS, path.join(dir, 'manifest.yaml'), '--units', 'sports-injury'], stdout: 'pipe', stderr: 'pipe' });
+    expect(run.exitCode, run.stderr.toString()).toBe(0);
+    const candidates: Candidate[] = (JSON.parse(run.stdout.toString()) as { candidates: Candidate[] }).candidates;
+    const sentence: string = squash((planted as { sentence: string }).sentence);
+    expect(candidates.some((c) => c.keep.unit_id === 'pelvic-floor' && c.change.some((ch) => ch.unit_id === 'sports-injury' && squash(ch.text) === sentence)),
+      'planted ' + JSON.stringify(sentence) + ' listed in ' + run.stdout.toString()).toBe(true);
+  });
+});
+
 describe('rewrite recording: copy review step', () => {
   let project: TempProjectRoot;
 
@@ -408,6 +449,22 @@ describe('rewrite recording: copy review step', () => {
     expect(rerun.code, rerun.stdout + rerun.stderr).toBe(0);
   });
 
+  // Candidates from every find-repeated-passages.ts --units Bash call the review
+  // session made, read from its assistant and user transcript lines only.
+  function reviewEvidence(): Candidate[] {
+    const dir: string = sessionDirs(REC).find((name) => name.replace(/^\d+-/, '') === 'review') as string;
+    const blocks: Block[] = (childEntries(sessionAt(REC, dir)) as Entry[])
+      .filter((entry) => entry.type === 'assistant' || entry.type === 'user')
+      .flatMap((entry) => (Array.isArray(entry.message?.content) ? entry.message.content : []));
+    const calls: Block[] = blocks.filter((b) => b.type === 'tool_use' && b.name === 'Bash' && /find-repeated-passages\.ts/.test(b.input?.command ?? '') && /--units/.test(b.input?.command ?? ''));
+    return [...new Set(calls.map((call) => call.id))].flatMap((id) => {
+      const result: Block | undefined = blocks.find((b) => b.type === 'tool_result' && b.tool_use_id === id && b.is_error !== true);
+      if (result === undefined) return [];
+      const text: string = typeof result.content === 'string' ? result.content : (result.content ?? []).map((part) => part.text ?? '').join('\n');
+      return (JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) as { candidates: Candidate[] }).candidates;
+    });
+  }
+
   // Operator O3 (readiness.yaml grants[0], 2026-11-15): a reviewer keeping a
   // planted line that two or more untouched pages share does not fail r4 or r5.
   function keptSharedLine(planted: Plant): boolean {
@@ -428,6 +485,8 @@ describe('rewrite recording: copy review step', () => {
     const sentence: string = squash(planted.sentence);
     expect(sentence.length).toBeGreaterThan(0);
     expect(squash(fs.readFileSync(recordedRel(pageRel(source)), 'utf8')), 'the source page keeps the sentence').toContain(sentence);
+    const listed: Candidate[] = reviewEvidence().filter((c) => c.change.some((ch) => ch.unit_id === target.unit_id && squash(ch.text).includes(sentence)));
+    expect(listed.length, 'the review ran find-repeated-passages.ts --units and its evidence lists the plant on ' + target.unit_id).toBeGreaterThan(0);
     if (keptSharedLine(planted)) return;
     const extract: ExtractUnit = extractFor(target);
     expect(squash(fs.readFileSync(recordedRel(pageRel(target)), 'utf8')), 'sports-injury page').not.toContain(sentence);
