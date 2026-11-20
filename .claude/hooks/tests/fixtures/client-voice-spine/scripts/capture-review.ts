@@ -8,7 +8,7 @@
  * route, and judges the reviewed copy with the same pure checks stage 5 uses.
  *
  *   pin-test  plants from --packet <dir>/<lane>.json; every lane at each of
- *             opus55-medium, opus55-high and sonnet55-medium, with the
+ *             opus55-medium, opus55-high, sonnet55-medium and sonnet55-high, with the
  *             consumer's write-review-copy pin rewritten to that pin. Evidence
  *             under <evidence-root>/pin-test/<pin>/<lane>/, a summary table
  *             and pin-test/results-<lanes>.json. --lanes limits
@@ -115,6 +115,7 @@ const PIN_TESTS: readonly Pin[] = [
   { model: 'claude-opus-5-5', effort: 'medium' },
   { model: 'claude-opus-5-5', effort: 'high' },
   { model: 'claude-sonnet-5-5', effort: 'medium' },
+  { model: 'claude-sonnet-5-5', effort: 'high' },
 ];
 const REVIEW_SKILL = 'write-review-copy';
 const CHECK_REVIEW_EDIT = '.claude/skills/write-review-copy/scripts/check-review-edit.ts';
@@ -225,7 +226,9 @@ export function stage4Files(lane: ReviewLane): Record<string, string> {
 
 // ---------------------------------------------------------------------------
 // Satellite: the stage-4 network as test (e) places it, then rebound after
-// the plants so the planted network verifies as a real writer output would.
+// the plants as a real writer output would be. verify-network is not run
+// here: in the blueprint content-verify follows content-review, and it needs
+// that phase entry and a copy verdict the planted network does not have yet.
 // ---------------------------------------------------------------------------
 
 interface SatelliteBrief { slug: string; page_kind: string; client_link?: ClientLink }
@@ -276,7 +279,6 @@ function rebindSatellite(consumer: ReplayConsumer, plantedSlugs: string[]): void
   }
   runBun(consumer, 'finalize-network', [SATELLITE_SCRIPTS + 'finalize-network.ts', NETWORK_ID]);
   placeGateHandoff(consumer);
-  runBun(consumer, 'verify-network (planted)', [SATELLITE_SCRIPTS + 'verify-network.ts', NETWORK_ID, path.join(consumer.root, SATELLITE_GATE_HANDOFF_REL)]);
 }
 
 function placeGateHandoff(consumer: ReplayConsumer): void {
@@ -366,6 +368,7 @@ interface LaneResult {
   reply_conflicts: string[];
   total_cost_usd: number | null;
   wall_ms: number;
+  model_usage: JsonObject | null;
   pass: boolean;
 }
 
@@ -435,6 +438,7 @@ async function runLane(consumer: ReplayConsumer, laneName: ReviewLane, plants: L
   if (withVerify && laneName === 'satellite') {
     const verify = spawnBun(consumer, [SATELLITE_SCRIPTS + 'verify-network.ts', NETWORK_ID, path.join(root, SATELLITE_GATE_HANDOFF_REL)]);
     writeJson(path.join(laneDir, 'verify-network.json'), { status: verify.status, stdout: recordText(root, verify.stdout), stderr: recordText(root, verify.stderr) });
+    if (verify.status !== 0) fail('verify-network (reviewed) exited ' + verify.status + ': ' + verify.stdout + verify.stderr);
   }
   for (const [index, outcome] of outcomes.entries()) recordSession(root, laneDir, index, outcome);
 
@@ -457,6 +461,7 @@ async function runLane(consumer: ReplayConsumer, laneName: ReviewLane, plants: L
     reply_conflicts: replyConflictPages(reply),
     total_cost_usd: review.total_cost_usd,
     wall_ms: review.wall_ms,
+    model_usage: review.model_usage,
     pass: [...plantChecks, ...editChecks, ...approvedChecks].every((c) => c.ok) && acceptable && check.status === 0,
   };
   writeJson(path.join(laneDir, 'result.json'), result);
