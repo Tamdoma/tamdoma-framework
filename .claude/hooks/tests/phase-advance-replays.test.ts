@@ -135,6 +135,9 @@ beforeAll(() => {
   skillMd('test-pa-worker', 'model: claude-opus-5-5\neffort: medium\ncontext: fork\n');
   skillMd('test-pa-pinned', 'model: sonnet\neffort: high\ncontext: fork\n');
   skillMd('test-pa-haiku', 'model: claude-haiku-5-5\neffort: medium\ncontext: fork\n');
+  // Registry-inline skill (no context: fork) for the completed-walk recheck
+  // case: isInlineSkill distinguishes it from every test-pa-* fork fixture.
+  skillMd('test-pa-inline');
 
   writeBlueprint('test-adv-basic.md', [
     'blueprint: test-adv-basic',
@@ -2607,6 +2610,33 @@ test('recheck completed-walk: an unfinished record refuses naming the left phase
   const again = runRecheck(selectorArgs('a4', dispatches()[passed.key]));
   expect(again.status, again.stdout + again.stderr).toBe(1);
   expect(again.stdout + again.stderr).toContain('completion already passed');
+}, 90000);
+
+test('recheck completed-walk: an unfinished inline-skill record refuses naming the left phase', () => {
+  resetAll();
+  completedWalkState('test-adv-basic', 4);
+  const orphan = seedOrphanRecord('test-pa-inline', 'a4', 'test-adv-basic');
+  const r = runRecheck(selectorArgs('a4', dispatches()[orphan.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr).toContain("the walk completed and left it");
+  expect(r.stdout + r.stderr).toContain("a4");
+  expect(dispatches()[orphan.key], 'refused record kept').toBeDefined();
+}, 90000);
+
+test('recheck completed-walk: a persisted blocked deferral refuses naming the left phase without transcript replay', () => {
+  resetAll();
+  completedWalkState('test-adv-haiku', 2);
+  // The deferral the producer really saves: completion_outcome blocked and
+  // completed_at stamped (skill-completion.ts finalizes the blocked dispatch
+  // before putDeferredProgression writes the entry).
+  const deferral = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-orphan-def2', agent_id: 'agent-orphan-def2', transcript_path: '/.temp/no-such-transcript.jsonl' });
+  const r = runRecheck(selectorArgs('hp1', dispatches()[deferral.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr).toContain('refused:');
+  expect(r.stdout + r.stderr).toContain("the walk completed and left it");
+  expect(r.stdout + r.stderr).toContain('hp1');
+  expect(Object.keys(hookState().deferred_progressions ?? {})).toContain('sess-orphan-def2:' + deferral.toolUseId);
 }, 90000);
 
 // A passed blueprint-mode record of phase a4: the sibling whose success
