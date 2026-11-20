@@ -15,3 +15,5 @@ In leaf local-recording-tie-rerecord, implement A ran `capture-local.ts --case l
 ## Learning
 
 When a cleanup step moves from before a run to after it, every write the run makes into the cleaned path has to move too, or be rewritten after the cleanup. A paid capture driver that is only exercised on success by a paid run needs a $0 dry run of its success path that checks the committed layout.
+
+Applied 2026-11-20 by 602d05e735 (capture-local-keeps-step-output): steps write through stepOutputDir into a staging dir and the recording is published whole after the last step (exchangeRecording, 233b106871), guarded by .claude/hooks/tests/capture-local-staging.test.ts fake runs on success, failure and resume.
