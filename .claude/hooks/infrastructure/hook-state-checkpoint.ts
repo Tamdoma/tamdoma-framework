@@ -719,7 +719,7 @@ function flowDepthDelta(valueText: string): number {
  * Replace the value of one top-level frontmatter field, or append it.
  *
  * The replaced field's old value loses exactly its own lines: indented
- * lines, column-zero `- ` sequence items and flow continuations (tracked by
+ * lines, column-zero sequence items and flow continuations (tracked by
  * bracket depth outside quotes and comments, so a `]`/`}` closing a
  * multi-line flow value at column zero goes with it). Blank and
  * comment-only lines are held pending and dropped only when the next
@@ -742,7 +742,7 @@ function upsertProgressionField(frontmatter: string, key: string, renderedValue:
         pending.push(line);
         continue;
       }
-      const isSequenceItem = /^-/.test(line);
+      const isSequenceItem = /^-(?:[ \t]|$)/.test(line);
       const isContinuation = /^\s+\S/.test(line) || isSequenceItem || depth > 0;
       if (isContinuation) {
         pending = [];
