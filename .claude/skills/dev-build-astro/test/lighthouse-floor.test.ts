@@ -233,6 +233,17 @@ test('selection: home first, one route per multi-route page file, then single-ro
   expect(gate.selectPages(p4, d4)).toBeNull();
 });
 
+test('selection: preserves a built product route whose ID is 404', () => {
+  const { project, dist } = selectionProject('product-404', ['/', '/products/404/'], [
+    mapRow('/', ['src/pages/index.astro']),
+    mapRow('/products/404/', ['src/pages/products/[id].astro']),
+  ]);
+  fs.writeFileSync(path.join(dist, '404.html'), TINY_PAGE);
+  fs.writeFileSync(path.join(dist, 'products', '404.html'), TINY_PAGE);
+
+  expect(gate.selectPages(project, dist)).toMatchObject({ candidates: ['/', '/products/404/'] });
+});
+
 test('selection: ambiguous sources join the single-route pool and no built route outside 404 is dropped', () => {
   // Rows naming zero, layout-only, or two page files are valid map rows but
   // resolve to no single page file: they are candidates in the single-route
