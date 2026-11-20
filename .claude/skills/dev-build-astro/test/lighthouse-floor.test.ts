@@ -233,6 +233,20 @@ test('selection: home first, one route per multi-route page file, then single-ro
   expect(gate.selectPages(p4, d4)).toBeNull();
 });
 
+test('selection: chooses the first built path as home when a family sorts before a single route', () => {
+  const rows: PageMapEntry[] = [
+    mapRow('/a/first/', ['src/pages/a/[id].astro']),
+    mapRow('/a/second/', ['src/pages/a/[id].astro']),
+    mapRow('/z/', ['src/pages/z.astro']),
+  ];
+  const { project, dist } = selectionProject('no-home-family', rows.map((row) => row.route), rows);
+
+  expect(gate.selectPages(project, dist)).toMatchObject({
+    candidates: ['/a/first/', '/a/second/', '/z/'],
+    pages: ['/a/first/', '/z/'],
+  });
+});
+
 test('selection: preserves a built product route whose ID is 404', () => {
   const { project, dist } = selectionProject('product-404', ['/', '/products/404/'], [
     mapRow('/', ['src/pages/index.astro']),
