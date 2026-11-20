@@ -118,7 +118,9 @@ function deliverableRefusal(gate: { blueprint: string; phase: string; skill: str
     skill: gate.skill,
     logPath,
     failed: verification.failed,
-    unknown: verification.unknown
+    unknown: verification.unknown,
+    handoff: handoff as unknown as Record<string, unknown>,
+    handoffPath: latest.windowKey
   });
   const open = openDeliverableProblems(controls.readHookState(true), { phase: gate.phase, dispatch: latest.windowKey }, fresh);
   return open.length === 0 ? null : formatDeliverableRefusal(gate.phase, gate.skill, open, logPath);

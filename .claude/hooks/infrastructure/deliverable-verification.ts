@@ -16,7 +16,7 @@
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
-import { resolveInRepo, resolveRepoPathField } from './paths';
+import { normalizeRepoRelative, repoRelativePath, resolveInRepo, resolveRepoPathField } from './paths';
 import { emit } from './hook-logger';
 import { resolveHandoffRouteEntries } from './handoff-route';
 import {
@@ -28,16 +28,21 @@ import {
 import { contextFromHandoff, readLogFacts, UnresolvedLogFacts } from './log-facts';
 import {
   buildTriageProblems,
+  canonicalJson,
   residueDisposition,
   saveTriageProblems
 } from './residue-triage';
 import type { DispositionFreshness } from './residue-triage';
 import { mutateHookStateStrict } from './hook-state-core';
-import type { HookStateData, TriageProblem } from './hook-state-core';
+import type { HookStateData, TriageBindings, TriageProblem } from './hook-state-core';
 
 export interface ObligationFailure {
   path: string;
   source: string;
+  // The repo-relative path and sha of the regular file the scan read, when
+  // the failure was judged on real bytes (missing paths and directories
+  // carry none).
+  read?: { path: string; sha: string };
 }
 
 export interface ObligationUnknown {
@@ -235,7 +240,11 @@ function findPlaceholderPattern(content: string): string | null {
   return null;
 }
 
-export function obligationSatisfied(obligation: DeclaredObligation, promotion?: PromotionRoots, extraRoots?: string[]): boolean {
+// The resolved candidates one obligation is probed at: the declared path
+// (remapped under a validated promotion) then each declared output root. The
+// satisfied probe and the scan-read binding share this walk so they never
+// diverge on where an obligation's bytes live.
+function obligationCandidates(obligation: DeclaredObligation, promotion?: PromotionRoots, extraRoots?: string[]): string[] {
   const normalized = remappedObligationPath(normalizeDeclaredOutputPath(obligation.path), promotion);
   const candidates = [resolveRepoRelativePath(normalized)];
   // A unit's log outputs may be written relative to the handoff's output
@@ -244,6 +253,27 @@ export function obligationSatisfied(obligation: DeclaredObligation, promotion?: 
   for (const root of extraRoots ?? []) {
     candidates.push(resolveRepoRelativePath(normalizeDeclaredOutputPath(root) + '/' + normalized));
   }
+  return candidates;
+}
+
+// The repo-relative path and sha of the regular file a check read; undefined
+// for missing paths, directories and unreadable files.
+function scannedArtifact(resolved: string): { path: string; sha: string } | undefined {
+  try {
+    if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+      return undefined;
+    }
+    return {
+      path: repoRelativePath(resolved),
+      sha: crypto.createHash('sha256').update(fs.readFileSync(resolved)).digest('hex')
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+export function obligationSatisfied(obligation: DeclaredObligation, promotion?: PromotionRoots, extraRoots?: string[]): boolean {
+  const candidates = obligationCandidates(obligation, promotion, extraRoots);
   for (const resolved of candidates) {
     if (!fs.existsSync(resolved)) {
       continue;
@@ -302,7 +332,7 @@ export function runDeliverableVerification(
           checks.push({ name: 'log_exists', passed: true, detail: `Log exists (${stat.size} bytes)` });
         } else {
           checks.push({ name: 'log_exists', passed: false, detail: 'Log file is empty' });
-          failed.push({ path: logPath, source: 'log file is empty' });
+          failed.push({ path: logPath, source: 'log file is empty', read: scannedArtifact(resolved) });
         }
       } else {
         checks.push({ name: 'log_exists', passed: false, detail: `Log not found: ${logPath}` });
@@ -330,7 +360,7 @@ export function runDeliverableVerification(
         }
       } else {
         checks.push({ name: 'deliverable_dir', passed: false, detail: `Directory not found: ${handoff.deliverable_dir}` });
-        failed.push({ path: handoff.deliverable_dir, source: 'deliverable directory not found' });
+        failed.push({ path: handoff.deliverable_dir, source: 'deliverable directory not found', read: scannedArtifact(resolved) });
       }
     } catch (e) {
       checks.push({ name: 'deliverable_dir', passed: false, detail: `Directory check error: ${(e as Error).message}` });
@@ -392,7 +422,10 @@ export function runDeliverableVerification(
         : `Obligation not found (${obligation.source}): ${obligation.path}`
     });
     if (!satisfied) {
-      failed.push({ path: obligation.path, source: obligation.source });
+      const read = obligationCandidates(obligation, promotion, outputRoots)
+        .map((candidate) => scannedArtifact(candidate))
+        .find((entry) => entry !== undefined);
+      failed.push({ path: obligation.path, source: obligation.source, read });
     }
   }
 
@@ -426,7 +459,7 @@ export function runDeliverableVerification(
           : `Placeholder text found in ${resolved}: ${placeholderPattern}`
       });
       if (placeholderPattern !== null) {
-        failed.push({ path: key, source: `placeholder text ${placeholderPattern}` });
+        failed.push({ path: key, source: `placeholder text ${placeholderPattern}`, read: scannedArtifact(resolved) });
       }
     } catch (error) {
       checks.push({
@@ -434,7 +467,7 @@ export function runDeliverableVerification(
         passed: false,
         detail: `Placeholder scan error for ${resolved}: ${(error as Error).message}`
       });
-      failed.push({ path: key, source: `placeholder scan error: ${(error as Error).message}` });
+      failed.push({ path: key, source: `placeholder scan error: ${(error as Error).message}`, read: scannedArtifact(resolved) });
     }
   }
 
@@ -471,15 +504,25 @@ export interface DeliverableOutcomeInput {
   logPath: string | null;
   failed: ObligationFailure[];
   unknown: ObligationUnknown[];
+  handoff: Record<string, unknown> | null;
+  handoffPath: string | null;
 }
 
 /**
  * Record one verification outcome in the triage store. Failed checks save one
  * acceptable checker problem each; unknown checks save unrun problems; a pass
  * (or a narrower failure) drops this dispatch's records that no longer apply.
- * Deterministic ids make re-recording the same outcome idempotent.
+ * Every saved problem carries bindings: the attempt the handoff names, and
+ * the artifacts map holding the regular file its scan read ({} when none),
+ * so an acceptance voids the moment the bound bytes change. Returns the
+ * saved problems.
  */
-export function recordDeliverableOutcome(input: DeliverableOutcomeInput): void {
+export function recordDeliverableOutcome(input: DeliverableOutcomeInput): TriageProblem[] {
+  const attempt = {
+    path: input.handoffPath === null ? null : normalizeRepoRelative(input.handoffPath),
+    id: typeof input.handoff?.id === 'string' ? input.handoff.id : '',
+    inputs_sha: crypto.createHash('sha256').update(canonicalJson(input.handoff?.inputs ?? null)).digest('hex')
+  };
   const problems = buildTriageProblems({
     leftovers: [],
     gateFindings: input.failed.map((item) => {
@@ -508,6 +551,16 @@ export function recordDeliverableOutcome(input: DeliverableOutcomeInput): void {
     }),
     hardBreaks: []
   }, { phase: input.phase });
+  input.failed.forEach((item, index) => {
+    const bindings: TriageBindings = {
+      artifacts: item.read !== undefined ? { [item.read.path]: item.read.sha } : {},
+      attempt
+    };
+    problems[index].bindings = bindings;
+  });
+  for (let index = input.failed.length; index < problems.length; index++) {
+    problems[index].bindings = { artifacts: {}, attempt };
+  }
   for (const problem of problems) {
     problem.dispatch = input.dispatchKey;
     problem.skill = input.skill;
@@ -532,6 +585,7 @@ export function recordDeliverableOutcome(input: DeliverableOutcomeInput): void {
       delete state.residue_acceptances;
     }
   });
+  return problems;
 }
 
 export interface DeliverableProblemFilter {
