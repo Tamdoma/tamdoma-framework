@@ -54,7 +54,7 @@ Route selection: when the write handoff's `skill` is `write-draft-landing-copy`,
 
 The script prints `{"findings":[...]}`. Manifest findings name `page`, `unit_id`, `check` (`authoring-label-leak`, `structure`, `section-missing` or `proper-noun-source`), `kind` and `detail`; landing findings carry `page`, `section` and `producer` in place of `unit_id`, with the same `check`, `kind` and `detail`. Exit 0 means no findings, exit 1 means findings, exit 2 is a usage error or unreadable input named on stderr and is a `HALT:` outcome.
 
-Cross-page repeats (write-content route only): with the manifest resolved as below, run:
+Cross-page repeats (write-content route only): resolve the manifest from the verified write handoff as below. Run from the repository root, passing a `/.spec/...` manifest path as `.spec/...` whether it was declared or derived:
 
 ```bash
 bun .claude/skills/test-verify/scripts/find-repeated-passages.ts <manifest.yaml>
