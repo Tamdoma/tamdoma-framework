@@ -1,0 +1,18 @@
+{
+  "$schema": "handoff-v1",
+  "mode": "direct",
+  "route": "apply-change",
+  "id": "apply-change-write-content-no-change",
+  "skill": "write-content",
+  "objective": "In drain-cleaning.md make sure the first paragraph's sentence about drain clearing speed reads \"Our licensed plumbers clear drains fast.\" Change only that passage.",
+  "inputs": {
+    "content_path": ".temp/apply-change-proof/writing/pages/drain-cleaning.md"
+  },
+  "verified_inputs": [
+    "content_path"
+  ],
+  "outputs": {
+    "log_path": ".temp/apply-change-proof/logs/write-content-no-change.log.md",
+    "deliverable_dir": ".temp/apply-change-proof/writing/pages"
+  }
+}

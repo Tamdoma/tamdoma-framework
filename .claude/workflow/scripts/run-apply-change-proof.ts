@@ -16,7 +16,7 @@
  * the checker's job; this script records raw evidence only.
  *
  * Usage:
- *   bun .claude/workflow/scripts/run-apply-change-proof.ts --case compositions|write-content|all [--evidence-dir <abs>]
+ *   bun .claude/workflow/scripts/run-apply-change-proof.ts --case compositions|write-content|write-content-no-change|all [--evidence-dir <abs>]
  *   bun .claude/workflow/scripts/run-apply-change-proof.ts --help
  *
  * --evidence-dir defaults to .temp/apply-change-proof/evidence under the leaf
@@ -44,16 +44,17 @@ const FIXTURES_ABS = path.join(LEAF_ROOT, '.claude', 'hooks', 'tests', 'fixtures
 const PROOF_PIN = { model: 'claude-sonnet-5-5', effort: 'medium' };
 const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS'];
 
-const CASE_NAMES = ['compositions', 'write-content'] as const;
+const CASE_NAMES = ['compositions', 'write-content', 'write-content-no-change'] as const;
 type CaseName = (typeof CASE_NAMES)[number];
 
 const TARGET_DIR: Record<CaseName, string> = {
   compositions: '.temp/apply-change-proof/compositions',
   'write-content': '.temp/apply-change-proof/writing',
+  'write-content-no-change': '.temp/apply-change-proof/writing',
 };
 
 const USAGE = [
-  'usage: run-apply-change-proof.ts --case compositions|write-content|all [--evidence-dir <abs>]',
+  'usage: run-apply-change-proof.ts --case compositions|write-content|write-content-no-change|all [--evidence-dir <abs>]',
   '       run-apply-change-proof.ts --help',
   '',
   'Rebuilds the trusted consumer at ' + CONSUMER_ROOT + ' from the leaf',
@@ -79,6 +80,21 @@ function handoffFor(name: CaseName): Record<string, unknown> {
       outputs: {
         log_path: '.temp/apply-change-proof/logs/compositions.log.md',
         deliverable_dir: '.temp/apply-change-proof/compositions/composition-maps'
+      },
+    };
+  }
+  if (name === 'write-content-no-change') {
+    // The fixture already holds this sentence, so the objective needs no edit.
+    return {
+      ...envelope,
+      id: 'apply-change-write-content-no-change',
+      skill: 'write-content',
+      objective: 'In drain-cleaning.md make sure the first paragraph\'s sentence about drain clearing speed reads "Our licensed plumbers clear drains fast." Change only that passage.',
+      inputs: { content_path: '.temp/apply-change-proof/writing/pages/drain-cleaning.md' },
+      verified_inputs: ['content_path'],
+      outputs: {
+        log_path: '.temp/apply-change-proof/logs/write-content-no-change.log.md',
+        deliverable_dir: '.temp/apply-change-proof/writing/pages'
       },
     };
   }
@@ -198,12 +214,10 @@ function releaseConsumerLease(): void {
 async function runCase(name: CaseName, revision: string, evidenceDir: string): Promise<CaseEvidence> {
   releaseConsumerLease();
   const stagingAbs = path.join(CONSUMER, STAGING_REL);
-  // The consumer path is shared with other leaf proof drivers; a sibling
-  // createAcceptanceConsumer rebuild deletes the whole folder. Re-stage the
-  // fixtures when they vanished since main() copied them.
   for (const fixture of ['compositions', 'writing']) {
     const dest = path.join(stagingAbs, fixture);
-    if (!fs.existsSync(dest)) copyDir(path.join(FIXTURES_ABS, fixture), dest);
+    fs.rmSync(dest, { recursive: true, force: true });
+    copyDir(path.join(FIXTURES_ABS, fixture), dest);
   }
   const handoff = handoffFor(name);
   const handoffAbs = path.join(stagingAbs, 'handoff-' + name + '.json');
@@ -301,10 +315,6 @@ async function main(): Promise<void> {
   // createAcceptanceConsumer (DirtyWorktreeError / ConsumerTrustError).
   const consumer = await createAcceptanceConsumer({ root: LEAF_ROOT });
   try {
-    for (const fixture of ['compositions', 'writing']) {
-      copyDir(path.join(FIXTURES_ABS, fixture), path.join(CONSUMER, STAGING_REL, fixture));
-    }
-
     // Session env: strip names that would leak this checkout's context into the
     // child session, then apply the consumer env (same pattern as
     // run-context-acceptance).

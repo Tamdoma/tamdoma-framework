@@ -112,7 +112,9 @@ const writers: readonly WriterCase[] = [
     prepare: (scratch: string): void => {
       // Cases must exist before the checker mounts its scratch repo; the
       // empty evidence fails validation but the mount/absent path is proven.
-      for (const name of ['compositions', 'write-content']) {
+      // One folder per committed recording case: the checker requires them all.
+      const recordings: string = resolve(__dirname, 'fixtures/apply-change-routes/recordings');
+      for (const name of readdirSync(recordings, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)) {
         const dir: string = join(scratch, 'evidence', 'cases', name);
         mkdirSync(dir, { recursive: true });
         writeFileSync(join(dir, 'evidence.json'), '{}');

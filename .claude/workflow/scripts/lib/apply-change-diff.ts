@@ -10,7 +10,7 @@
 // absent side.
 
 type FileDiff = Record<string, { before: string; after: string }>;
-export type ApplyChangeCase = 'compositions' | 'write-content';
+export type ApplyChangeCase = 'compositions' | 'write-content' | 'write-content-no-change';
 
 // First-paragraph marker for the write-content fixture page
 // (writing/pages/drain-cleaning.md). The paragraph is the contiguous
@@ -22,9 +22,9 @@ export function diffTrees(before: Record<string, string>, after: Record<string, 
   const changed: FileDiff = {};
   const paths = new Set([...Object.keys(before), ...Object.keys(after)]);
   for (const relpath of [...paths].sort()) {
-    const a = before[relpath] ?? '';
-    const b = after[relpath] ?? '';
-    if (a !== b) changed[relpath] = { before: a, after: b };
+    const a = before[relpath];
+    const b = after[relpath];
+    if (a !== b) changed[relpath] = { before: a ?? '', after: b ?? '' };
   }
   return changed;
 }
@@ -135,9 +135,14 @@ function assertWriteContentDiff(relpath: string, before: string, after: string):
 }
 
 // Exactly one changed path, and the change stays inside the case's declared
-// target. Throws a descriptive error on any violation.
+// target; the no-change case changes no path. Throws a descriptive error on
+// any violation.
 export function assertDiffTouchesOnlyTarget(caseName: ApplyChangeCase, changed: FileDiff): void {
   const paths = Object.keys(changed);
+  if (caseName === 'write-content-no-change') {
+    if (paths.length !== 0) throw new Error(caseName + ' diff must touch no path; observed ' + paths.join(', '));
+    return;
+  }
   if (paths.length !== 1) {
     throw new Error(
       caseName + ' diff must touch exactly one path; observed ' + paths.length

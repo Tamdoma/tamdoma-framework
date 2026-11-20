@@ -319,7 +319,7 @@ test('repair unit missing spec_path refused naming batch-missing-read', () => {
   expect(r.stderr.includes('spec_path'), `stderr should name the key: ${r.stderr}`).toBeTruthy();
 });
 
-for (const caseName of ['compositions', 'write-content']) {
+for (const caseName of ['compositions', 'write-content', 'write-content-no-change']) {
   test(`recorded worker log is retained: ${caseName}`, () => {
     const log: string = fs.readFileSync(path.join(recordingsRoot, caseName, 'worker.log.md'), 'utf8');
     expect(log.trim().length).toBeGreaterThan(0);
@@ -334,7 +334,7 @@ test('recorded apply-change runs replay: handoff validates and diff touches only
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  expect(cases).toEqual(['compositions', 'write-content']);
+  expect(cases).toEqual(['compositions', 'write-content', 'write-content-no-change']);
   const { assertDiffTouchesOnlyTarget } = await import('../../workflow/scripts/lib/apply-change-diff') as {
     assertDiffTouchesOnlyTarget: (
       caseName: 'compositions' | 'write-content',
