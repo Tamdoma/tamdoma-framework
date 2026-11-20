@@ -114,6 +114,9 @@ type CaseName = (typeof CASES)[number];
 const PREP_ONLY_CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved'] as const;
 type PrepCaseName = (typeof PREP_ONLY_CASES)[number];
 const isPrepCase = (caseName: CaseName): caseName is PrepCaseName => (PREP_ONLY_CASES as readonly string[]).includes(caseName);
+// The cases whose create prep runs on prepHandoff: the prep-only cases plus rewrite.
+export const PREP_HANDOFF_CASES = [...PREP_ONLY_CASES, 'rewrite'] as const;
+type PrepHandoffCase = (typeof PREP_HANDOFF_CASES)[number];
 
 // Evidence folder pin per case: the pin of the case's first dispatched skill.
 const CASE_PIN: Record<CaseName, string> = {
@@ -156,7 +159,7 @@ const EXTRACT_MANIFEST_REL = SITE_REL + '/manifest.yaml';
 const EXTRACT_ASSIGNMENTS_REL = WS_REL + '/context/development/' + PROJECT + '/_content-batch-assignments.yaml';
 const EXTRACT_LOG_DIR_REL = WS_REL + '/logs/development/dev-extract-batch';
 const REWRITE_INPUTS_REL = INPUTS_REL + '/rewrite';
-const REWRITE_ROUTES: readonly string[] = ['/services/sports-injury/', '/locations/summit/'];
+export const REWRITE_ROUTES: readonly string[] = ['/services/sports-injury/', '/locations/summit/'];
 const REWRITE_REVIEW_REL = HANDOFF_DIR_REL + '/review-website-001.json';
 const REWRITE_BEFORE_RECORD_REL = WS_REL + '/logs/writing/check-review-edit/rewrite-before.json';
 const REWRITE_REVIEW_WRITER_REL = HANDOFF_DIR_REL + '/website-writing-r2-b1.json';
@@ -352,7 +355,7 @@ function seedHookState(consumer: string): void {
 // Handoffs
 // ---------------------------------------------------------------------------
 
-export function prepHandoff(caseName: PrepCaseName | 'rewrite'): JsonObject {
+export function prepHandoff(caseName: PrepHandoffCase): JsonObject {
   const withVoicePath = caseName === 'happy' || caseName === 'rewrite' || caseName === 'no-voc' || caseName === 'no-voc-approved';
   const iaRoot = caseName === 'rewrite' ? REWRITE_INPUTS_REL : INPUTS_REL;
   const inputs: JsonObject = {
