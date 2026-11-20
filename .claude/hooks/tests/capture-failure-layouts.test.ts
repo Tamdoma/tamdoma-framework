@@ -200,12 +200,14 @@ test('local failure recording is the flat recording dir under failure-<case>-<st
   const { scratch, holder }: Holder = holderWithSentinel();
   try {
     const dest: string = localFailureDir(holder, 'sab');
+    const stage: string = join(scratch, 'stage');
+    writeFile(join(stage, 'snapshots', 's1', 'log.md'), 'staged step output\n');
     withStubClaude(scratch, (): void => {
       localWriteRecording(
         dest,
         {
           consumer: fakeConsumer(scratch),
-          recording: join(scratch, 'recording-unused'),
+          stage,
           completed: 0,
           outcomes: [],
           scripts: [{ label: 'seed', argv: ['bun', 'x.ts'], stdout: 'ok', stderr: '', status: 0 }],
@@ -219,7 +221,12 @@ test('local failure recording is the flat recording dir under failure-<case>-<st
       holder,
       {
         failurePrefix: /^failure-sab-[^/]+$/,
-        requiredRel: [/^failure-sab-[^/]+\/scripts\.json$/, /^failure-sab-[^/]+\/meta\.json$/, /^failure-sab-[^/]+\/snapshots\/hashes\.json$/],
+        requiredRel: [
+          /^failure-sab-[^/]+\/scripts\.json$/,
+          /^failure-sab-[^/]+\/meta\.json$/,
+          /^failure-sab-[^/]+\/snapshots\/hashes\.json$/,
+          /^failure-sab-[^/]+\/snapshots\/s1\/log\.md$/,
+        ],
       },
       'local',
     );

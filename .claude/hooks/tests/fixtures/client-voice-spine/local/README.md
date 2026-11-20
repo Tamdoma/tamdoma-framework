@@ -47,6 +47,10 @@ Sessions run one at a time and are never retried. A failed session fails the run
 
 `--from S<n>` (n from 1 to 7, or 1 to 2 for `sab`) resumes at step n on the intact consumer and its `run-state.json`, both under `<evidence-root>/<case>-<pin>/`. Sessions, scripts and hashes from step n onward are dropped and run again. The run state is saved after each completed step, so a step that stopped partway reruns whole. Cleanup deletes the consumer when a run ends, so `--from` works only after a run that was interrupted before cleanup ran.
 
+Steps write `snapshots/` and `review/` into `<case>-<pin>/stage/`. After the last step, the driver builds a complete replacement beside the recording and publishes it with a single filesystem operation. Replacing an existing recording uses Linux directory exchange. A resumed run keeps the stage of the steps before n, and a step failure's evidence folder holds the stage beside its sessions.
+
+Resume requires the stage directory. If it is missing, the driver exits before starting a session and keeps the checkpoint for recovery.
+
 ```bash
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case local --from S4
 ```
