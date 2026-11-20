@@ -110,7 +110,7 @@ test('batch capture gives the no-change case the original writing fixture', () =
     fs.mkdirSync(workflow, { recursive: true });
     fs.writeFileSync(path.join(workflow, 'release-session-lease.ts'), '');
 
-    const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync(
+    const result: Bun.ReadableSyncSubprocess = Bun.spawnSync(
       ['bun', script, '--case', 'all', '--evidence-dir', path.join(root, 'evidence')],
       { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' },
     );
