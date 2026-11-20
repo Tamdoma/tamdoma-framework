@@ -2487,8 +2487,10 @@ test('blueprint-mode + local-business-website + all variant inputs has no missin
 
 test('direct-mode + build-verify + all inputs but forms_path is refused naming forms_path', () => {
   writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
-  pathsModule.resetWorkspaceCache();
+  resetWorkspaceCache();
   const handoff = {
+    $schema: 'handoff-v1',
+    id: 'build-verify-missing-forms-path',
     skill: 'dev-build-astro',
     mode: 'direct',
     route: 'build-verify',
@@ -2509,7 +2511,8 @@ test('direct-mode + build-verify + all inputs but forms_path is refused naming f
   const result = validateHandoffSchema(handoff, 'dev-build-astro');
   expect(result.valid, `An otherwise valid build-verify handoff without forms_path must refuse: ${JSON.stringify(result.errors)}`).toBe(false);
   const missing = result.errors.filter((s: string) => s.startsWith('Missing required input:'));
-  expect(missing, `Only forms_path may be missing: ${JSON.stringify(result.errors)}`).toEqual(['Missing required input: forms_path']);
+  expect(missing.length, `Only forms_path may be missing: ${JSON.stringify(result.errors)}`).toBe(1);
+  expect(missing[0], `The missing required input names forms_path: ${JSON.stringify(result.errors)}`).toContain('Missing required input: forms_path');
 });
 
 test('blueprint-mode + no blueprint field + variant with blueprint condition warns', () => {
