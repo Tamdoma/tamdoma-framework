@@ -347,6 +347,28 @@ async function main() {
     report(ok, 'gate case ' + c.name, 'exit ' + res.code + ' :: ' + output.slice(-1200));
   }
 
+  // The mobile animation makes the desktop pair finish first. The missing
+  // candidate still belongs to the first viewport in the serial scan.
+  {
+    const distRoot = makeDist(siteDir, 'media-viewport-order', new Set(['/media-plain']));
+    const page = path.join(distRoot, 'media-plain.html');
+    const head = [
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      '<style>',
+      '@keyframes mobile-enter { from { transform: translateX(-8px); } to { transform: translateX(0); } }',
+      '@media (max-width: 767px) { h1 { animation: mobile-enter 1s ease-out; } }',
+      '</style>',
+      '</head>'
+    ].join('\n');
+    fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace('</head>', head));
+    const res = await runGate(siteDir, distRoot);
+    const output = res.stdout + res.stderr;
+    const missing = output.split('\n').filter((line) => line.startsWith('FIRST_PAINT_CANDIDATE_MISSING:'));
+    const ok = res.code === 1 && missing.length === 1
+      && missing[0].startsWith('FIRST_PAINT_CANDIDATE_MISSING:/media-plain:412x823:');
+    report(ok, 'gate case media-viewport-order', 'exit ' + res.code + ' :: ' + output.slice(-800));
+  }
+
   // A dist without any site media map carries no candidate-bearing photos
   // and passes as before.
   {
