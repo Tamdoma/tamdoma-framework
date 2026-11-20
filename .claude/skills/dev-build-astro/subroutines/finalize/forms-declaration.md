@@ -79,7 +79,7 @@ Log: [handoff.outputs.log_path]
 
 ## Output
 
-`forms.yaml` declares every provisioned form on every route its key lists (`forms: []` when none), with other runs' keys preserved. The `form-declarations` build-verify gate then compares it with the forms the built pages render, both ways.
+`forms.yaml` declares every provisioned form on every route its key lists (`forms: []` when none), with other runs' keys preserved.
 
 ## Validation Checklist
 
