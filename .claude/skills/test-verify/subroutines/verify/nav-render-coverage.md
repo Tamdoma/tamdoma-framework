@@ -61,4 +61,4 @@ Repairs mapping (route `development-render-verify`):
 |---|---|---|
 | typed panel item missing its `data-nav-panel-type`/`data-nav-panel-label` marker, a sampled nested label, or a sampled nested href in built HTML | `failing_checks` | the missing element (marker name, sampled label, or sampled href), the `_navigation-spec.json` source item, and the cited built page |
 
-Resolve each flagged page to its page-assembly batch unit per the page-unit derivation in `verify/render-coverage.md` (slug from the cited built file). A FAIL finding whose built file names no batch unit is unmappable: record it with `kind: unmappable`, emit exits 1 with the finding named, and no repairs file is written.
+Resolve each flagged page to its page-assembly batch unit per the page-unit derivation in `verify/render-coverage.md`. A FAIL finding whose built file names no batch unit is unmappable: record it with `kind: unmappable`, emit exits 1 with the finding named, and no repairs file is written.
