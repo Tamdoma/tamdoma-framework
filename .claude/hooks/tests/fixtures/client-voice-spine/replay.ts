@@ -85,7 +85,9 @@ const PRINTF_JSON = /printf\s+'%s'\s+'([^']*)'\s*$/;
 
 /** The request JSON a recorded session piped into allocate-area-facts.ts, read from the printf argument. Runs nothing. */
 export function allocateRequestOf(rec: RecordedSession): AllocateRequest {
+  // Claude Code copies earlier tool calls into api-request-blob lines; the call itself is the assistant line.
   const commands: string[] = childEntries(rec)
+    .filter((entry) => (entry as { type?: string }).type === 'assistant')
     .flatMap((entry) => {
       const content = (entry as { message?: { content?: unknown } }).message?.content;
       return Array.isArray(content) ? (content as { type: string; name?: string; input?: { command?: string } }[]) : [];
