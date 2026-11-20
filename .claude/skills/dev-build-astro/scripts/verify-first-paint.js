@@ -478,30 +478,47 @@ async function main() {
       sentinelFailure = 'FIRST_PAINT_PASS_B_SENTINEL_PRESENT';
       return;
     }
-    reportMissing(route, vp.name, resultB.imgs);
-
     const shown = new Set();
     for (const list of resultB.reads) {
       for (const candidate of list) {
         if (!candidate.hidden) shown.add(candidate.path);
       }
     }
+    const hidden = [];
     for (const candidate of readA.candidates) {
       if (candidate.hidden && shown.has(candidate.path)) {
-        const line = 'FIRST_PAINT_HIDDEN:' + route + ':' + vp.name + ':' + candidate.selector + ':' + candidate.hiding;
-        failedRoutes.add(route);
-        findings.push(line);
-        console.log(line);
+        hidden.push('FIRST_PAINT_HIDDEN:' + route + ':' + vp.name + ':' + candidate.selector + ':' + candidate.hiding);
       }
     }
+    return { imgs: resultB.imgs, hidden };
   };
   const pairs = toRun.flatMap((route) => VIEWPORTS.map((vp) => ({ route, vp })));
+  const finished = new Map();
   let nextPair = 0;
+  let nextReport = 0;
   const worker = async () => {
     while (sentinelFailure === null && nextPair < pairs.length) {
-      const { route, vp } = pairs[nextPair];
+      const index = nextPair;
+      const { route, vp } = pairs[index];
       nextPair += 1;
-      await checkPair(route, vp);
+      finished.set(index, await checkPair(route, vp));
+
+      // Publish completed pairs in serial order so image deduplication picks
+      // the same viewport even when the second viewport finishes first.
+      while (finished.has(nextReport)) {
+        const pair = pairs[nextReport];
+        const result = finished.get(nextReport);
+        finished.delete(nextReport);
+        nextReport += 1;
+        if (result === undefined) continue;
+
+        reportMissing(pair.route, pair.vp.name, result.imgs);
+        if (result.hidden.length > 0) failedRoutes.add(pair.route);
+        for (const line of result.hidden) {
+          findings.push(line);
+          console.log(line);
+        }
+      }
     }
   };
   try {
