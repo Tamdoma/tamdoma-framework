@@ -245,7 +245,7 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
     expect(duplicate.stderr).toContain('duplicate rewrite unit_ids: ' + idAt(SPORTS_INJURY_ROUTE));
   });
 
-  test('c2: create right after the writer sync printed no handoff, the review changed a selected page, and a real create on the final pages emits no unit', () => {
+  test('c2: create right after the writer sync printed no handoff, the review changed a selected page, and a real create on the final pages emits only the planted unit, the one changed outside the writer before the review', () => {
     const after = scriptSteps()[stepIndex('batch-lane create after rewrite')];
     expect(after.stdout.trim()).toBe('');
     expect(stepIndex('batch-lane create after rewrite')).toBeLessThan(stepIndex('check-review-edit record'));
@@ -265,7 +265,7 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
       .map((item) => item.unit_id)
       .sort((a, b) => a.localeCompare(b));
     expect(changed.length, 'the review edited a selected page after the post-sync snapshot').toBeGreaterThan(0);
-    expect(emitted, 'a passing review keeps the pages it edited current').toEqual([]);
+    expect(emitted, 'a passing review keeps the pages it edited current unless an edit outside the writer moved them first').toEqual(changed.filter((id) => id === plant().unit));
   });
 });
 
