@@ -764,6 +764,9 @@ function upsertProgressionField(frontmatter: string, key: string, renderedValue:
       depth = flowDepthDelta(line.slice(key.length + 1));
     }
   }
+  for (const p of pending) {
+    out.push(p);
+  }
   if (!replaced) {
     while (out.length > 0 && out[out.length - 1].trim() === '') {
       out.pop();
