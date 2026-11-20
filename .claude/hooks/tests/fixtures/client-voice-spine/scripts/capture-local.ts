@@ -677,7 +677,9 @@ function exchangeRecording(replacement: string, recording: string): void {
 }
 
 function publishRecording(recording: string, state: RunState, command: string, caseName: CaseName): void {
-  const holder: string = fs.mkdtempSync(recording + '.pending-');
+  const scratch: string = path.join(path.dirname(recording), '.temp');
+  fs.mkdirSync(scratch, { recursive: true });
+  const holder: string = fs.mkdtempSync(path.join(scratch, path.basename(recording) + '-'));
   const replacement: string = path.join(holder, 'recording');
   try {
     writeRecording(replacement, state, command, caseName);
