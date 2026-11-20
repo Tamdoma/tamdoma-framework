@@ -950,7 +950,9 @@ export function finalizeDispatch(
       }
       return;
     }
-    dispatch.completed_at = now;
+    if (dispatch.completed_at === undefined || (outcome !== undefined && dispatch.completion_outcome !== outcome)) {
+      dispatch.completed_at = now;
+    }
     if (outcome !== undefined) {
       dispatch.completion_outcome = outcome;
     }
