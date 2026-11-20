@@ -89,7 +89,10 @@ Enumerate the forms the build renders from the composition maps under
   the same token Gate 12 admits and wiring replaces with the provisioned
   endpoint. Record the form's
   rendered route: the composition's `page` route for custom maps, and each
-  `pages[]` member's projected route for template maps.
+  `pages[]` member's projected route for template maps. An offer form also
+  renders on every `/<slug>/v/<variant>` route the offer reserves in
+  `offers.yaml`; record those too. `routes` is the source of every per-route
+  `forms.yaml` entry (`scripts/declare-forms.ts`).
 - **Alternate provider:** a form section explicitly marked for a provider
   other than Formspark is skipped — Formspark is the default. Such a form is
   not provisioned here and does not halt.

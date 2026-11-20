@@ -68,7 +68,7 @@ outputs:
     description: "Indexability intent manifest at .indexability-intent.json"
   - key: form_entries
     type: array
-    description: "forms-config-v1 entries collected from page batches, emitted in the log for finalize/forms-declaration"
+    description: "forms-config-v1 entries collected from page batches, emitted in the log for the Step 8 tmp JSON consumed by scripts/generate-status-pages.mjs --forms; forms.yaml is written by finalize/forms-declaration for the pre-build CSP policy compile"
 ---
 
 # Page Assembly Finalize
@@ -130,9 +130,9 @@ on thank-you pages. When `offer_slug` is bound,
 collection is per-offer: gather only this offer's batches and tag the emitted
 block with a leading `# offer_slug: <slug>` comment so the run is attributable.
 Collection is additive across runs — an offer run emits its own entries and
-never rewrites or drops entries another offer's run collected;
-`finalize/forms-declaration` merges the blocks into `forms.yaml` keyed by
-(`action`, `source`), preserving prior runs' entries. Emit them in the execution log as a fenced yaml block:
+never rewrites or drops entries another offer's run collected.
+Emit one entry per distinct `form_key`: a template page renders its form on
+many routes, and the routes are not listed here. Emit them in the execution log as a fenced yaml block:
 
 ```yaml
 # offer_slug: [slug]    # present only on offer-bound runs
@@ -145,7 +145,8 @@ form_entries:
 When no batch returned entries, emit an empty `form_entries:` block.
 
 This finalize pass only collects; `finalize/forms-declaration` is the single
-writer of `forms.yaml`. Never write `forms.yaml` here.
+writer of `forms.yaml`, and builds it per route from `form-keys.yaml` with
+`scripts/declare-forms.ts`, never from this block. Never write `forms.yaml` here.
 
 The collected entries also drive Step 8 archetype-page emission: no entries
 means no thank-you or form-error pages are emitted; the default 404 is still
