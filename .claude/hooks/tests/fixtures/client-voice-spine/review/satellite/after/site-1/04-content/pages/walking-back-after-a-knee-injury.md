@@ -13,7 +13,7 @@ url_path: /walking-back-after-a-knee-injury
 
 Walking back after a knee injury is mostly a question of what to ask, and who to ask.
 
-I walk in Summit every morning, and I began reading physical therapy research after my own knee surgery. This piece covers how I think about returning to walking, the questions I would bring to a clinician, and why I treat balance as part of the plan. It is not medical advice and it gives no schedule, because only the clinician treating your knee can set one.
+I walk in Summit every morning, and I began reading physical therapy research after my own knee surgery. This piece covers how I think about returning to walking, the questions I would bring to a clinician, and why I treat balance as part of the plan. It is not medical advice and it gives no schedule, because I do not know your injury.
 
 ## Start with the person who knows your knee
 
@@ -27,7 +27,7 @@ These are the questions I would take to an appointment. Your clinician may have 
 - Which signs mean I should ease off, and which mean I should call you?
 - Are stairs, hills or uneven ground fine yet?
 - Is a cane or other support needed for now?
-- What should I check on the knee after each walk?
+- What should I note about the knee after each walk, and when should I bring it to you?
 
 ## Why balance belongs in the plan
 

@@ -30,7 +30,7 @@ Each service has its own page. It says who the service helps and what care looks
 <!-- section: body -->
 ## Choosing a service and your first visit
 
-You do not need to have it all figured out. Your first visit is an evaluation. Your therapist tells you what is going on and what it will take. If you come in for dizziness or balance, the first visit includes a balance assessment.
+You do not need to have it all figured out. Your first visit is an evaluation with a licensed physical therapist. They tell you what is going on and what it will take. If you come in for dizziness or balance, the first visit includes a balance assessment.
 
 Read [what to expect at your first visit](/new-patients/), or see [our Summit clinic](/locations/summit/) for the address, parking and hours.
 

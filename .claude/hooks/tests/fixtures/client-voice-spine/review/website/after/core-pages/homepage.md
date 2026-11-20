@@ -18,7 +18,7 @@ Recovering from surgery, an injury or dizziness in Summit? Every visit is one-on
 <!-- section: what-makes-us-different -->
 ## How a visit works here
 
-Your therapist works with you, and only you, for the whole hour. No aides run your exercises, and nobody is double-booked.
+No aides run your exercises, and nobody is double-booked.
 
 You see the same therapist from evaluation to discharge. They tell you what is going on and what it will take.
 
@@ -55,7 +55,7 @@ See [all of our physical therapy services](/services/).
 <!-- section: cta -->
 ## Book a one-on-one visit
 
-Call [(908) 555-0142](tel:+19085550142) or [book a one-on-one visit](/contact/) online. You will find us at [our Summit clinic](/locations/summit/).
+Call [(908) 555-0142](tel:+19085550142) or [book a one-on-one visit](/contact/). You will find us at [our Summit clinic](/locations/summit/).
 
 <!-- METADATA -->
 

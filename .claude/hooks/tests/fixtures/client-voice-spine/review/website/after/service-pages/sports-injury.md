@@ -21,7 +21,7 @@ Every visit is one-on-one with a licensed physical therapist for the full hour, 
 <!-- section: service-intro -->
 ## Who sports injury rehabilitation helps
 
-We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
+We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains. The clinic works with Summit High School athletes and adult recreational runners.
 
 Before you are discharged, you go through return-to-sport testing. Getting back to the thing you love is the point.
 
@@ -31,13 +31,13 @@ Dana Kessler, PT, DPT, OCS, is our owner and a board-certified orthopaedic clini
 ## From evaluation to discharge
 
 **1. Evaluation**
-Your therapist looks at the injury and tells you what is going on and what it will take.
+Your therapist tells you what is going on and what it will take.
 
 **2. One-on-one visits**
-You see the same therapist each time, and no aides run your exercises.
+Every visit is one-on-one for the full hour. You see the same therapist each time, and no aides run your exercises.
 
 **3. Return-to-sport testing**
-This is the last step before discharge.
+Before discharge, you go through return-to-sport testing.
 
 **4. Discharge**
 You finish with the same therapist you started with. Read [what to expect at your first visit](/new-patients/).
@@ -45,8 +45,11 @@ You finish with the same therapist you started with. Read [what to expect at you
 <!-- section: faq -->
 ## Common questions about sports injury rehabilitation
 
+### What injuries do you treat?
+Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
+
 ### Will I see the same therapist every visit?
-Yes. You see the same therapist from evaluation to discharge.
+Yes. You see the same licensed physical therapist from evaluation to discharge.
 
 ### Do you take my insurance?
 Most commercial plans are accepted. Self-pay is $145 per visit. Call (908) 555-0142 and the front desk can answer questions about your plan.

@@ -1,11 +1,9 @@
 PASS
-coverage_basis: scope=census; surface=every required unit-spec section on all 6 manifest pages, every cross-page repeat candidate, and every person/credential/affiliation surface on the reviewed pages compared against write-phase and review-phase records; renditions=written content deliverable markdown and /.spec/shared/business/ evidence records
-- [check-writing-pages.ts] `{"findings":[]}`, exit 0. All 6 pages have every required section with real copy and no placeholders.
-- [find-repeated-passages.ts] `{"candidates":[]}`, exit 0.
-- [proper nouns] Every person, credential and affiliation on the pages traces to a business record: Dana Kessler, Maya Ortiz, Sam Whitfield, Summit High School, the J.T. and R.M. testimonials and the nearby towns. The one wrong credential before review ("Sam Whitfield, PT, DPT" on the homepage) was already fixed by the review.
-- [repairs] `<consumer>/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/repairs.json` was written with `repairs: []`.
-- [log] `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-20-hollow-brook-content-writing-verify-reviewed.md`
-
-Two issues fall outside this gate's checks and do not change the verdict:
-- The homepage says self-pay is $135 (`core-pages/homepage.md:25`, inside the approved span). The business record and the other pages say $145. The review log already lists this as an open conflict for the owner to settle.
-- Every unit's sources include `/.spec/shared/business/voc/research.md`, but that file does not exist.
+coverage_basis: scope=census; surface=every required IA/wireframe section in 6 unit specs, every manifest page checked by check-writing-pages.ts and find-repeated-passages.ts, and every person/credential/affiliation surface on the 6 reviewed pages and their unit specs; renditions=written markdown deliverables, unit-spec YAML, business evidence records
+- [check-writing-pages.ts] Printed `{"findings":[]}` and exited 0 for all 6 manifest units.
+- [find-repeated-passages.ts] Printed `{"candidates":[]}` and exited 0. Short shared lines like "No aides run your exercises, and nobody is double-booked." are 9 words, under the script's 12-word minimum, so it does not flag them.
+- [unit-specs/*.yaml] All 26 required sections are on the reviewed pages with real copy. The review's cuts left no section empty.
+- [/.spec/shared/business/team/overview.md, business/info.md, customers/testimonials.md, services/*.md, locations/summit/*.md] Every person, credential and place name resolves to a business record. The review fixed the one invented credential ("Sam Whitfield, PT, DPT" became "Maya Ortiz, PT, DPT").
+- [repairs] Written with 0 units to `/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/repairs.json`, next to `findings.json`. No findings, so the sanctions check was not run.
+- [log] `/.spec/workspaces/website/logs/testing/test-verify/2026-11-20-hollow-brook-content-writing-verify-reviewed.md`
+- [note, outside this check's scope] The approved text on the homepage says self-pay is $135, but `business/info.md` and the other pages say $145. The review log already flags this for Dana Kessler to confirm.

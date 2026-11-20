@@ -1,0 +1,26 @@
+{
+  "session_id": "7f6f7532-f344-46b2-a214-ea70414f156e",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-ad4f437d-claude-1000--home-ivan--akrogon-worktrees-framework-review-pin-test-e4208df8-67da-4687-b12c-694b2f797ce7-scratchpad-record-evidence-record-sonnet55-medium-consumer/7f6f7532-f344-46b2-a214-ea70414f156e.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "bfec0882-8597-4637-bfc0-6fa857ec1f62",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-review-copy",
+    "status": "forked",
+    "agentId": "ac568f1340356bab2",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md\n\nI reviewed all 6 pages. `check-review-edit.ts check` exits 0. I made 12 edits across 5 pages. `summit.md` needed none.\n\n- **Unsupported claims:** I removed \"recover twice as fast as the national average\" from the homepage, and the \"biomechanical evaluation… evidence-based modalities\" line from sports injury.\n- **Wrong facts:**\n  - Homepage: pelvic floor therapist changed from Sam Whitfield to Maya Ortiz, per `services/pelvic-floor.md`.\n  - Homepage: removed \"online\", since the records have no booking form.\n  - Sports injury: removed \"shared with two other patients\", which contradicts the no-double-booking record.\n- **Repeats within a page:** I cut duplicated sentences on the homepage, contact, services, new-patients and sports-injury pages.\n- **Approved-text conflict, not edited:** the homepage approved span says self-pay is $135. Every record and sibling page says $145.\n\nAPPROVED_TEXT_CONFLICT core-pages/homepage.md",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Edit</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01DHPpjSX72eEfncfx3ZgDaz",
+  "duration_ms": 87683
+}

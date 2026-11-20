@@ -1,11 +1,11 @@
-HALT
-coverage_basis: scope=census; surface=every section in prep/section-sequence.md (9) and every person/credential/affiliation surface on the execution (pre-review) and review (current) versions of landing-page.md; renditions=landing-page.md markdown, review log before/after text, evidence records in info.md, approved-copy.md, testimonials.md
-- [check-writing-pages.ts exit 2] The required script stopped with `inputs.output_path: missing field` on `/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json`. The script only reads the write-content batch layout (`output_path` plus `manifest.yaml`). The landing copy handoff has neither. The subroutine treats exit 2 as HALT, so the log records `result: PARTIAL` with this check as residue.
-- [section-sequence.md vs landing-page.md] I checked the sections by hand. All 9 required sections are present, in order, with real copy. None is a placeholder.
-- [proper nouns] PASS. Ledgerline, Priya Raman (founder, former restaurant controller, owner), Toast/Square/Clover and both testimonial attributions match the records on both the pre-review and reviewed page (info.md:5,7,10, approved-copy.md:3, testimonials.md:5-6).
-- [landing-page.md:84 vs :17, :146] Not a proper-noun finding, but still open. The approved coverage line says "about 200" restaurants (approved-copy.md:14). The hero and final CTA say "about 140" (info.md:8). The client must pick one before publishing.
-- [sanctions, repairs] I did not run the sanctions check because there were no findings. No repairs files were written because `copy-verify` is not in `ROUTE_KINDS` (gate-repairs.ts:20).
+PASS
+coverage_basis: scope=census; surface=every section in prep/section-sequence.md (9), the landing census files checked by check-writing-pages.ts, and every person/credential/affiliation surface on the reviewed and pre-review copy; renditions=landing-page.md markdown, evidence records in info.md, approved-copy.md, testimonials.md
+- [check-writing-pages.ts exit 0] `{"findings":[]}`. The landing census covered landing-page.md, disclaimer.md, privacy-policy.md and prep/section-sequence.md.
+- [section-sequence.md:7-37 vs landing-page.md:7-148] All 9 required sections are present with real copy, in the planned order.
+- [landing-page.md:83, :87, :95, :98, :108] Every proper noun traces to a business record: info.md:5-10, approved-copy.md:3 or testimonials.md:5-6. The review changed no names, credentials or affiliations.
 
-The skill's return format only allows PASS or FAIL. I returned HALT because the subroutine defines exit 2 as HALT, and the earlier copy-verify log did the same. To clear the HALT, either `check-writing-pages.ts` needs to support the landing-copy handoff, or the handoff needs an `output_path` and a manifest.
+No findings, so the sanctions check was skipped. `gate-repairs.ts run-dir` printed `NOT_REPAIRS_GATE`, so no findings.json or repairs.json was written. The handoff named no subroutines, so I chose two: `verify/content-writing-coverage` and `verify/proper-noun-consistency`.
 
-Log: `<consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-18-month-end-close-review-copy-verify-reviewed.md`
+One thing to know that this gate does not check: the client count disagrees. approved-copy.md:14 says "about 200" and info.md:8 says "about 140". The page uses the approved 200 line. It's a number, not a proper noun, so it doesn't affect the verdict. The review log already lists it as a decision for the owner.
+
+The log has `result: DONE` and `coverage: complete`: <consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-11-20-month-end-close-review-copy-verify-reviewed.md

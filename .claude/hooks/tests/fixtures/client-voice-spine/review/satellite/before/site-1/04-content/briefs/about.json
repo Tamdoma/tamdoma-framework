@@ -12,10 +12,34 @@
       "title": "National Institute on Aging: exercise and physical activity"
     }
   ],
+  "routes": [
+    {
+      "slug": "home",
+      "title": "Summit Movement Notes",
+      "url_path": "/"
+    },
+    {
+      "slug": "about",
+      "title": "About",
+      "url_path": "/about"
+    },
+    {
+      "slug": "walking-back-after-a-knee-injury",
+      "title": "Walking back after a knee injury",
+      "url_path": "/walking-back-after-a-knee-injury"
+    },
+    {
+      "slug": "contact",
+      "title": "Contact",
+      "url_path": "/contact"
+    }
+  ],
   "proper_noun_allowlist": [
     "Hollow Brook Physical Therapy",
+    "National Institute",
     "Mara Ellison",
-    "Summit"
+    "Summit",
+    "NJ"
   ],
   "provider_context": null,
   "client_url": "https://hollowbrookpt.example/",

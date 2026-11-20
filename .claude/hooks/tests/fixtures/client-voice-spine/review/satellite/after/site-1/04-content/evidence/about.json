@@ -9,20 +9,20 @@
     {
       "target_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
       "anchor_text": "this page on exercise and physical activity",
-      "session_id": "review-satellite-001",
-      "tool_use_id": "review-satellite-001:site-1/about:anchor-1",
+      "session_id": "content-summit-notes-2026-q4-r1-b1",
+      "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about:anchor-1",
       "verdict": "YES",
       "rationale": "The link sits in the Summit paragraph as further reading and matches the linked page title on exercise and physical activity."
     }
   ],
   "claim_bindings": [],
-  "anchor_judgments_body_sha256": "3150b287400689ee89eb129fcea1dabf0cbd21cd669a4ad447d46301be196eb7",
+  "anchor_judgments_body_sha256": "ec807954f21e94fe9038b3e57e7ca196b2d19f65c9fc4823b174f7f07dfeb9d3",
   "topic_bindings": [],
   "refusals": [],
   "generation": {
     "source": "session",
     "session_id": "review-satellite-001",
     "tool_use_id": "review-satellite-001:site-1/about",
-    "body_sha256": "3150b287400689ee89eb129fcea1dabf0cbd21cd669a4ad447d46301be196eb7"
+    "body_sha256": "ec807954f21e94fe9038b3e57e7ca196b2d19f65c9fc4823b174f7f07dfeb9d3"
   }
 }

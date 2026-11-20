@@ -1,6 +1,6 @@
 {
   "pin": {
-    "model": "claude-opus-5-5",
+    "model": "claude-sonnet-5-5",
     "effort": "medium"
   },
   "lane": "landing",
@@ -72,7 +72,25 @@
   "reply_conflicts": [
     "landing-page.md"
   ],
-  "total_cost_usd": 0.6257008000000001,
-  "wall_ms": 99104,
+  "total_cost_usd": 0.2601469,
+  "wall_ms": 63065,
+  "model_usage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 18,
+      "outputTokens": 6583,
+      "cacheReadInputTokens": 304574,
+      "cacheCreationInputTokens": 56011,
+      "webSearchRequests": 0,
+      "costUSD": 0.2601469,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1780,
+      "cacheCreationEphemeral5mInputTokens": 40147,
+      "cacheCreationEphemeral1hInputTokens": 15864,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
   "pass": true
 }

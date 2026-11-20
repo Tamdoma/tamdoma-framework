@@ -1,0 +1,17 @@
+{
+  "session_id": "76fd2789-0467-4d97-a481-ae8e9330d3b2",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-ad4f437d-claude-1000--home-ivan--akrogon-worktrees-framework-review-pin-test-e4208df8-67da-4687-b12c-694b2f797ce7-scratchpad-record-evidence-record-sonnet55-medium-consumer/76fd2789-0467-4d97-a481-ae8e9330d3b2.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "356bb9f5-90b8-4f7b-9353-e1ad5d7fd00e",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json"
+  },
+  "tool_use_id": "toolu_01JUZiHjY1S7oCcwwqGhg4eW"
+}

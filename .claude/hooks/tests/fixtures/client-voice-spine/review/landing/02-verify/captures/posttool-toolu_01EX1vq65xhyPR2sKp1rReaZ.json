@@ -1,0 +1,26 @@
+{
+  "session_id": "6d586977-885a-4801-84a7-da9f55b686f7",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-ad4f437d-claude-1000--home-ivan--akrogon-worktrees-framework-review-pin-test-e4208df8-67da-4687-b12c-694b2f797ce7-scratchpad-record-evidence-record-sonnet55-medium-consumer/6d586977-885a-4801-84a7-da9f55b686f7.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "4174df83-19b2-4f41-944b-fdd4a26bfff6",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-verify-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "aa4ccb9e3b5a3e0d2",
+    "result": "PASS\ncoverage_basis: scope=census; surface=every section in prep/section-sequence.md (9), the landing census files checked by check-writing-pages.ts, and every person/credential/affiliation surface on the reviewed and pre-review copy; renditions=landing-page.md markdown, evidence records in info.md, approved-copy.md, testimonials.md\n- [check-writing-pages.ts exit 0] `{\"findings\":[]}`. The landing census covered landing-page.md, disclaimer.md, privacy-policy.md and prep/section-sequence.md.\n- [section-sequence.md:7-37 vs landing-page.md:7-148] All 9 required sections are present with real copy, in the planned order.\n- [landing-page.md:83, :87, :95, :98, :108] Every proper noun traces to a business record: info.md:5-10, approved-copy.md:3 or testimonials.md:5-6. The review changed no names, credentials or affiliations.\n\nNo findings, so the sanctions check was skipped. `gate-repairs.ts run-dir` printed `NOT_REPAIRS_GATE`, so no findings.json or repairs.json was written. The handoff named no subroutines, so I chose two: `verify/content-writing-coverage` and `verify/proper-noun-consistency`.\n\nOne thing to know that this gate does not check: the client count disagrees. approved-copy.md:14 says \"about 200\" and info.md:8 says \"about 140\". The page uses the approved 200 line. It's a number, not a proper noun, so it doesn't affect the verdict. The review log already lists it as a decision for the owner.\n\nThe log has `result: DONE` and `coverage: complete`: <consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-11-20-month-end-close-review-copy-verify-reviewed.md",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01EX1vq65xhyPR2sKp1rReaZ",
+  "duration_ms": 57634
+}

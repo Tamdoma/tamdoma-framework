@@ -12,11 +12,34 @@
       "title": "CDC: preventing falls among older adults"
     }
   ],
+  "routes": [
+    {
+      "slug": "home",
+      "title": "Summit Movement Notes",
+      "url_path": "/"
+    },
+    {
+      "slug": "about",
+      "title": "About",
+      "url_path": "/about"
+    },
+    {
+      "slug": "walking-back-after-a-knee-injury",
+      "title": "Walking back after a knee injury",
+      "url_path": "/walking-back-after-a-knee-injury"
+    },
+    {
+      "slug": "contact",
+      "title": "Contact",
+      "url_path": "/contact"
+    }
+  ],
   "proper_noun_allowlist": [
     "Centers for Disease Control and Prevention",
     "Hollow Brook Physical Therapy",
     "Mara Ellison",
-    "Summit"
+    "Summit",
+    "NJ"
   ],
   "topic_facts": [
     {

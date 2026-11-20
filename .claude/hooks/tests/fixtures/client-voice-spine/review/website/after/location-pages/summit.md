@@ -12,9 +12,9 @@ target_location: "Summit, NJ"
 <!-- section: hero -->
 # Our Physical Therapy Clinic in Summit, NJ
 
-Hollow Brook Physical Therapy is at 41 Maple Street in Summit.
+Hollow Brook Physical Therapy is at 41 Maple Street in Summit, two blocks from the train station.
 
-Every visit is one-on-one with a licensed physical therapist for the full hour.
+Every visit is one-on-one with a licensed physical therapist for the full hour, with free parking behind the building.
 
 [Book a one-on-one visit](/contact/)
 
@@ -26,8 +26,6 @@ Every visit is one-on-one with a licensed physical therapist for the full hour.
 **Parking:** Free lot behind the building, entrance on Maple Street.
 
 **Transit:** Two blocks from Summit train station.
-
-**Hours:** Monday to Thursday 7:00 a.m. to 7:00 p.m., Friday 7:00 a.m. to 3:00 p.m., Saturday 8:00 a.m. to 12:00 p.m.
 
 **Phone:** [(908) 555-0142](tel:+19085550142)
 
