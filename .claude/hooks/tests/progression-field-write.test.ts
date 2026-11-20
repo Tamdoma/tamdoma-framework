@@ -611,7 +611,7 @@ test('advance, rewind and reconcile remove every line of the old value on their 
   expect(close.status).toBe('advanced');
   let lines = frontmatterLines();
   for (const stale of ['inner_one: "v1"', 'inner_two: "v2"', '  # interior comment']) {
-    expect(lines.some((l) => l.trim() === stale), `advance removed old-value line ${stale}`).toBe(false);
+    expect(lines.some((l) => l === stale || l.trim() === stale.trim()), `advance removed old-value line ${stale}`).toBe(false);
   }
   expect(lines, 'interior blank removed').not.toContain('');
   expect(() => loadYaml(lines.join('\n'))).not.toThrow();
@@ -631,7 +631,7 @@ test('advance, rewind and reconcile remove every line of the old value on their 
   expect(rewound.status).toBe('rewound');
   lines = frontmatterLines();
   for (const stale of ['- item-one', '-', '"first",']) {
-    expect(lines.some((l) => l.trim() === stale), `rewind removed old-value line ${stale}`).toBe(false);
+    expect(lines.some((l) => l === stale || l.trim() === stale.trim()), `rewind removed old-value line ${stale}`).toBe(false);
   }
   expect(lines, 'no stray blank').not.toContain('');
   expect(() => loadYaml(lines.join('\n'))).not.toThrow();
@@ -653,7 +653,7 @@ test('advance, rewind and reconcile remove every line of the old value on their 
   expect(result.status).toBe('realigned');
   lines = frontmatterLines();
   for (const stale of ['"x",', '"y"', ']', 'inner_one: "v1"', 'inner_two: "v2"', '  # interior comment']) {
-    expect(lines.some((l) => l.trim() === stale), `reconcile removed old-value line ${stale}`).toBe(false);
+    expect(lines.some((l) => l === stale || l.trim() === stale.trim()), `reconcile removed old-value line ${stale}`).toBe(false);
   }
   expect(lines, 'interior blank removed').not.toContain('');
   const parsed = loadYaml(lines.join('\n')) as Record<string, unknown>;

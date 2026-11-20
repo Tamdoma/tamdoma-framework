@@ -209,7 +209,7 @@ describe('processProgression blueprint check-first', () => {
     // top-level tuple, plus an entry_phase decoy (brief #773 ordering).
     const nested = ['url_indexing_status:', '  phase: frozen', '  current_phase_index: 7'];
     const content = '---\nmode: blueprint\nblueprint: ' + BLUEPRINT + '\nworkflow_state: ready\n' +
-      nested.join('\n') + '\nphase: phase-b\nentry_phase: phase-c\ncurrent_phase_index: 1\n' +
+      nested.join('\n') + '\nphase: phase-b\nentry_phase: phase-a\ncurrent_phase_index: 1\n' +
       'phase_entered_at: 1000\nblueprint_bindings: {}\nselected_extension_ids: []\n---\n\n# state\n';
     const statePath = writeBlueprintState(content);
     const before = Date.now();
@@ -221,7 +221,7 @@ describe('processProgression blueprint check-first', () => {
     expect(Number(stateField('phase_entered_at'))).toBeGreaterThanOrEqual(before);
     const after = fs.readFileSync(statePath, 'utf8');
     expect(after).toContain(nested.join('\n'));
-    expect(after).toContain('entry_phase: phase-c');
+    expect(after).toContain('entry_phase: phase-a');
     expect(stepCommits()).toEqual([]);
   });
 
