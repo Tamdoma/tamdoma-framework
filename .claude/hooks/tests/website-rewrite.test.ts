@@ -360,7 +360,8 @@ describe('plantRepeat: the planted sentence is listed by the --units evidence', 
   });
   afterAll(() => project.cleanup());
 
-  test('the sentence planted into the selected page is a --units candidate kept on the source page', () => {
+  // Plants from `source` into the target and checks the --units evidence lists the plant.
+  function expectPlantListed(source: string): void {
     const planted = plantRepeat(source, target, [target, other], 'Pelvic Floor Therapy');
     expect(planted, 'plantRepeat found a sentence').not.toBeNull();
     const units = [
@@ -377,6 +378,15 @@ describe('plantRepeat: the planted sentence is listed by the --units evidence', 
     const sentence: string = squash((planted as { sentence: string }).sentence);
     expect(candidates.some((c) => c.keep.unit_id === 'pelvic-floor' && c.change.some((ch) => ch.unit_id === 'sports-injury' && squash(ch.text) === sentence)),
       'planted ' + JSON.stringify(sentence) + ' listed in ' + run.stdout.toString()).toBe(true);
+  }
+
+  test('the sentence planted into the selected page is a --units candidate kept on the source page', () => {
+    expectPlantListed(source);
+  });
+
+  // Rewrite capture run #5 (0abc9a356): the writer page held its only 12-word sentences after bold step lead-ins.
+  test('a sentence after a bold step lead-in is planted and listed', () => {
+    expectPlantListed(page('/services/pelvic-floor/', "**1. Evaluation.** In a private treatment room, Maya tells you what's going on and what it will take.\n\n**2. Discharge.** You see the same therapist."));
   });
 });
 
