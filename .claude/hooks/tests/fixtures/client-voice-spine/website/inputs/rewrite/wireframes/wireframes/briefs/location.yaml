@@ -1,0 +1,43 @@
+stem: location
+template_type: LOCATION
+routes:
+  - /locations/summit/
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Name the clinic and its Summit location in the first sentence.
+    word_ceiling: 70
+  - section_id: location-details
+    source:
+      kind: client_fact
+      ref: locations/summit/info.md
+    required_topics:
+      - topic: Address, parking, transit and hours
+        source:
+          kind: client_fact
+          ref: locations/summit/info.md
+    resolution_brief: Give the address, parking, transit and hours from the location record.
+    word_ceiling: 120
+  - section_id: areas-served
+    source:
+      kind: client_fact
+      ref: locations/summit/geo-areas.md
+    required_topics:
+      - topic: Nearby towns patients come from
+        source:
+          kind: client_fact
+          ref: locations/summit/geo-areas.md
+    resolution_brief: Name the nearby towns patients come from.
+    word_ceiling: 90
+  - section_id: cta
+    source:
+      kind: default
+      ref: cta
+    required_topics: []
+    resolution_brief: Close with how to book a one-on-one visit.
+    word_ceiling: 60
+prohibited_sections: []

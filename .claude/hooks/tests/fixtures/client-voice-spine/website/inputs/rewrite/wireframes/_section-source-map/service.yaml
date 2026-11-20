@@ -1,0 +1,38 @@
+stem: service
+template_type: SERVICE
+routes:
+  - /services/sports-injury/
+  - /services/pelvic-floor/
+  - /services/post-surgical-rehab/
+blocks:
+  - steps
+  - faq
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: Name the service and who it helps in the first sentence.
+  - id: service-intro
+    source_tier: client_fact
+    source_name: services/categories.md
+    topics:
+      - What the service treats
+    resolution_brief: Say who the service helps and what it covers, from the service record.
+  - id: what-to-expect
+    source_tier: default
+    source_name: what-to-expect
+    topics: []
+    resolution_brief: Walk through three to five steps from evaluation to discharge.
+  - id: faq
+    source_tier: default
+    source_name: faq
+    topics: []
+    resolution_brief: Answer two or three questions patients ask before booking.
+  - id: cta
+    source_tier: default
+    source_name: cta
+    topics: []
+    resolution_brief: Close with how to book a one-on-one visit.
+borrowed_bans: []
+omission_waivers: []

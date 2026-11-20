@@ -10,16 +10,16 @@ business_type: PLB
 
 Business: Hollow Brook Physical Therapy. Scope: LOCAL. One clinic patients visit in person in Summit, NJ.
 
-## Page Inventory
+## Page Hierarchy
 
-Line format: Page Name | /url/ | TYPE | pageType | "keyword"
-
-- Home | / | HOME | HOME | "physical therapy summit nj"
-- Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "sports injury physical therapy summit"
-- Pelvic Floor Therapy | /services/pelvic-floor/ | SERVICE | SERVICE | "pelvic floor physical therapy summit"
-- Post-Surgical Rehabilitation | /services/post-surgical-rehab/ | SERVICE | SERVICE | "post surgical rehab summit nj"
-- Summit | /locations/summit/ | LOCATION | LOCATION | "physical therapist summit nj"
-- Contact | /contact/ | CONTACT | CONTACT | "contact hollow brook physical therapy"
+```
+Home | / | HOME | HOME | "physical therapy summit nj"
+├── Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "sports injury physical therapy summit"
+├── Pelvic Floor Therapy | /services/pelvic-floor/ | SERVICE | SERVICE | "pelvic floor physical therapy summit"
+├── Post-Surgical Rehabilitation | /services/post-surgical-rehab/ | SERVICE | SERVICE | "post surgical rehab summit nj"
+├── Summit | /locations/summit/ | LOCATION | LOCATION | "physical therapist summit nj"
+└── Contact | /contact/ | SECONDARY | SECONDARY | "contact hollow brook physical therapy"
+```
 
 ## Template Summary
 
@@ -28,4 +28,4 @@ Line format: Page Name | /url/ | TYPE | pageType | "keyword"
 | HOME | 1 | home |
 | SERVICE | 3 | sports-injury, pelvic-floor, post-surgical-rehab |
 | LOCATION | 1 | summit |
-| CONTACT | 1 | contact |
+| SECONDARY | 1 | contact |
