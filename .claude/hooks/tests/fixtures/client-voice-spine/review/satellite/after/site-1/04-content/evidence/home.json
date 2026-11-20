@@ -3,26 +3,26 @@
   "slug": "home",
   "meta_description": "Summit Movement Notes: a local site on walking routes, recovery after injury and what to ask a clinician, for adults in Summit and nearby towns.",
   "applied_ideas": [],
-  "session_id": "review-satellite-001",
-  "tool_use_id": "review-satellite-001:site-1/home",
+  "session_id": "content-summit-notes-2026-q4-r1-b1",
+  "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/home",
   "anchor_judgments": [
     {
       "target_url": "https://hollowbrookpt.example/",
       "anchor_text": "Hollow Brook Physical Therapy",
       "verdict": "YES",
-      "rationale": "The branded anchor sits in its own paragraph under the closing section, in a sentence about clinicians a reader could look into, with an explicit note that the site has not reviewed the practice.",
-      "session_id": "review-satellite-001",
-      "tool_use_id": "review-satellite-001:site-1/home:anchor-1"
+      "rationale": "The branded anchor names the practice in the paragraph about who writes the site, in a sentence about clinicians a reader could look into, with an explicit note that the site has not reviewed it.",
+      "session_id": "content-summit-notes-2026-q4-r1-b1",
+      "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/home:anchor-1"
     }
   ],
   "claim_bindings": [],
-  "anchor_judgments_body_sha256": "da91ab1657f31a872b512cb952f36b6afccddad3f7c2006a1843b875e0805aaf",
+  "anchor_judgments_body_sha256": "ede7430cd16f0ea240eb2e37d850ea6a4ba6d359f086cd7e9c09f86a4953a9de",
   "topic_bindings": [],
   "refusals": [],
   "generation": {
     "source": "session",
-    "session_id": "review-satellite-001",
-    "tool_use_id": "review-satellite-001:site-1/home",
-    "body_sha256": "da91ab1657f31a872b512cb952f36b6afccddad3f7c2006a1843b875e0805aaf"
+    "session_id": "content-summit-notes-2026-q4-r1-b1",
+    "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/home",
+    "body_sha256": "ede7430cd16f0ea240eb2e37d850ea6a4ba6d359f086cd7e9c09f86a4953a9de"
   }
 }

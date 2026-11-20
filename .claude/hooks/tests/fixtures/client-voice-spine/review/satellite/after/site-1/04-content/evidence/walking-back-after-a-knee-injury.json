@@ -11,8 +11,8 @@
       "anchor_text": "page on preventing falls among older adults",
       "verdict": "YES",
       "rationale": "The link sits in a closing reading section about the balance point and names the linked page's own subject, preventing falls among older adults.",
-      "session_id": "content-summit-notes-2026-q4-r1-b1",
-      "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/walking-back-after-a-knee-injury:anchor-1"
+      "session_id": "review-satellite-001",
+      "tool_use_id": "review-satellite-001:site-1/walking-back-after-a-knee-injury:anchor-1"
     }
   ],
   "claim_bindings": [],
@@ -22,12 +22,12 @@
       "passage": "Falls are a threat to the health of older adults and can reduce their ability to remain independent."
     }
   ],
-  "anchor_judgments_body_sha256": "74b2c4d7b47b77c33a3fd2e0c84f51d1796575af58aaf642cf65a6874da1eaa2",
+  "anchor_judgments_body_sha256": "6f45b88a89da6eb67ff18ee13e715cc8f9bba51389f54aee07e25926c9c09566",
   "refusals": [],
   "generation": {
     "source": "session",
     "session_id": "review-satellite-001",
     "tool_use_id": "review-satellite-001:site-1/walking-back-after-a-knee-injury",
-    "body_sha256": "74b2c4d7b47b77c33a3fd2e0c84f51d1796575af58aaf642cf65a6874da1eaa2"
+    "body_sha256": "6f45b88a89da6eb67ff18ee13e715cc8f9bba51389f54aee07e25926c9c09566"
   }
 }

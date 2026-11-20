@@ -1,27 +1,15 @@
 diff --git 1/before/pitch-copy.json 2/after/pitch-copy.json
-index 78c11ae..74e9371 100644
+index 78c11ae46..2d0aee349 100644
 --- 1/before/pitch-copy.json
 +++ 2/after/pitch-copy.json
-@@ -2,7 +2,10 @@
-   "pitch_id": "northgate-hollow-brook",
-   "client_slug": "hollow-brook",
-   "genre": "audit",
--  "markdownFields": ["headline", "body"],
-+  "markdownFields": [
-+    "headline",
-+    "body"
-+  ],
-   "proper_noun_allowlist": [
-     {
-       "name": "Northgate Studio",
-@@ -40,21 +43,21 @@
+@@ -40,21 +40,21 @@
        "id": "s1",
        "headline": "Referred patients check three clinics before they call one",
        "clip_kind": "hook-intro",
 -      "body": "About 60% of your new patients come from surgeon referrals. Dana told us what they do next: they compare clinics online.\n\nYour site was built in 2015 and is not mobile friendly. It has no service pages, and each therapist gets one page. That is the page a referred patient judges you on.",
 -      "narration": "About seventy percent of your new patients come from surgeon referrals. Dana told us what they do next. They Google Hollow Brook and two other clinics, then call whoever looks most real. Your site was built in 2015 and is not mobile friendly. It has no service pages. That is the page a referred patient judges you on."
-+      "body": "About 70% of your new patients come from surgeon referrals. Dana told us what they do next: \"Google us and two other clinics, then call whoever looks most real.\"\n\nYour site was built in 2015 and is not mobile friendly. It has no service pages, and each therapist gets one page. That is the page a referred patient judges you on.",
-+      "narration": "About seventy percent of your new patients come from surgeon referrals. Dana told us what they do next. They Google us and two other clinics, then call whoever looks most real. Your site was built in 2015 and is not mobile friendly. It has no service pages. That is the page a referred patient judges you on."
++      "body": "About 70% of your new patients come from surgeon referrals. Dana told us what they do next: they \"Google us and two other clinics, then call whoever looks most real.\"\n\nYour site was built in 2015 and is not mobile friendly. It has no service pages, and each therapist gets one page. That is the site a referred patient judges you on.",
++      "narration": "About seventy percent of your new patients come from surgeon referrals. Dana told us what they do next. They Google Hollow Brook and two other clinics, then call whoever looks most real. Your site was built in 2015 and is not mobile friendly. It has no service pages. That is the site a referred patient judges you on."
      },
      {
        "id": "s2",

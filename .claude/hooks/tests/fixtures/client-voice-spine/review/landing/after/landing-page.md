@@ -14,7 +14,7 @@ Copy mode: Long. One offer (free month-end close review), one audience (owner-op
 
 **CTA Button:** Get my free review
 
-**Click Trigger:** Free, and the form is the only ask: name, restaurant, POS system, email. Ledgerline works with independent restaurants in 22 states.
+**Click Trigger:** Free, and the form is the only ask: name, restaurant, POS system, email. Ledgerline works with about 140 independent restaurants in 22 states.
 
 ---
 
@@ -26,7 +26,7 @@ It's Sunday night. The restaurant is closed, you're tired, and you're still doin
 
 Or you pay a general bookkeeper who doesn't know restaurant food and labor cost.
 
-Either way, you don't know your real food cost and labor percentages until the accountant calls in April. By then the month is long gone. Food cost may have crept up. Labor may have gotten away from you. Some of the spend may not add up at all.
+Either way, you don't know your real food cost and labor percentages until the accountant calls in April. By then the month is long gone, and it's too late to fix it. Food cost may have crept up. Labor may have gotten away from you. Some of the spend may not add up at all.
 
 So the question sits there all year: am I on target?
 
@@ -38,8 +38,6 @@ So the question sits there all year: am I on target?
 A free look at one past month, by a firm that only does restaurants.
 
 ### Copy
-The free month-end close review is simple. Ledgerline reconciles one past month of your restaurant's books and sends back a one-page list of what was wrong and what it cost.
-
 Ledgerline is a bookkeeping firm for restaurants only. It works with Toast, Square and Clover POS data.
 
 ---
@@ -67,7 +65,7 @@ How the free review works
 
 ### Steps
 1. **Fill in the form.** Four fields: name, restaurant, POS system, email.
-2. **Ledgerline reconciles one past month.** Ledgerline works with Toast, Square and Clover POS data.
+2. **Ledgerline reconciles one past month.** It uses the POS data from the system you named on the form.
 3. **You get one page back.** It lists what was wrong and what it cost.
 
 ---
@@ -84,7 +82,7 @@ Who is behind the review
 
 ### Stats
 - Ledgerline keeps the books for about 200 independent restaurants.
-- Restaurants only. Founded in 2019 by Priya Raman, a former restaurant controller.
+- Restaurants only. Founded in 2019.
 
 ### What Ledgerline does for its clients
 Your books, closed by the 10th. Every month.
@@ -105,7 +103,7 @@ Your books, closed by the 10th. Every month.
 Am I on target? Get a free review of one past month.
 
 ### Lead-in
-Ledgerline was founded by Priya Raman, a former restaurant controller. Tell us who you are and which POS system you use. The review is free, and this form is the only ask.
+Ledgerline was founded by Priya Raman, a former restaurant controller. Tell us who you are and which POS system you use.
 
 ### Form Fields
 1. Name - so we know who the review is for
@@ -122,7 +120,7 @@ Ledgerline was founded by Priya Raman, a former restaurant controller. Tell us w
 ## Objection Handling / FAQ
 
 ### Is it really free?
-**Answer:** Yes. The review is free, and the form is the only ask.
+**Answer:** Yes. The review costs nothing.
 
 ### What do I get back?
 **Answer:** A one-page list of what was wrong in the month and what it cost.
@@ -131,7 +129,7 @@ Ledgerline was founded by Priya Raman, a former restaurant controller. Tell us w
 **Answer:** One past month.
 
 ### My bookkeeper already does my books.
-**Answer:** The review looks at one past month and returns a one-page list of what was wrong and what it cost. Ledgerline works only with restaurants.
+**Answer:** The review is a second look at one past month, by a firm that works only with restaurants.
 
 ### Which POS systems do you work with?
 **Answer:** Toast, Square and Clover. The form asks which one you use.
@@ -145,7 +143,7 @@ Find out what your books are telling you, before April.
 
 ### CTA
 **Button:** Get my free review
-**Click Trigger:** Free, and the form is the only ask. Independent restaurants in 22 states already work with Ledgerline.
+**Click Trigger:** Free, and the form is the only ask. About 140 independent restaurants in 22 states already work with Ledgerline.
 
 ---
 
@@ -165,7 +163,7 @@ No market quote appears on the page as a quote or as proof.
 
 ## Notes for Designer/Developer
 
-- Hero: headline and subheadline lead. Put the button and its click trigger directly beneath. Keep the state count in the click trigger line, visually quiet.
+- Hero: headline and subheadline lead. Put the button and its click trigger directly beneath. Keep the client count in the click trigger line, visually quiet.
 - The page carries no price. Do not add one.
 - Proof section: set the About paragraph as the largest proof element, with Priya Raman's name and role. Show the two testimonials smaller and keep their role-and-place attributions as written.
 - Set "Your books, closed by the 10th. Every month." as a standalone line under a label that says it describes Ledgerline's service, so it does not read as the free review's deliverable.

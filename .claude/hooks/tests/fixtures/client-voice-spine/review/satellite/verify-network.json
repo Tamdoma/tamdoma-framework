@@ -1,5 +1,5 @@
 {
-  "status": 1,
-  "stdout": "",
-  "stderr": "unknown format \"uri\" ignored in schema at path \"#/properties/source_url\"\nunknown format \"uri\" ignored in schema at path \"#/properties/source_url\"\nVERIFY_PHASE_ENTRY: blueprint_bindings.network_id is undefined, expected a content-verify entry for summit-notes-2026-q4\n"
+  "status": 0,
+  "stdout": "WRITTEN <consumer>/seo/satellite-network/summit-notes-2026-q4/08-review/repairs.json 0\n",
+  "stderr": ""
 }

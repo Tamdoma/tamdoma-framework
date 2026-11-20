@@ -7,34 +7,11 @@
   "title": "Summit Movement Notes",
   "schema_payload_path": "02-schema/schema.json",
   "dilutors": [],
-  "routes": [
-    {
-      "slug": "home",
-      "title": "Summit Movement Notes",
-      "url_path": "/"
-    },
-    {
-      "slug": "about",
-      "title": "About",
-      "url_path": "/about"
-    },
-    {
-      "slug": "walking-back-after-a-knee-injury",
-      "title": "Walking back after a knee injury",
-      "url_path": "/walking-back-after-a-knee-injury"
-    },
-    {
-      "slug": "contact",
-      "title": "Contact",
-      "url_path": "/contact"
-    }
-  ],
   "proper_noun_allowlist": [
     "Hollow Brook Physical Therapy",
     "Summit Movement Notes",
     "Mara Ellison",
-    "Summit",
-    "NJ"
+    "Summit"
   ],
   "provider_context": null,
   "client_url": "https://hollowbrookpt.example/",

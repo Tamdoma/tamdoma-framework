@@ -1,0 +1,29 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-1",
+  "slug": "contact",
+  "page_kind": "contact",
+  "url_path": "/contact",
+  "title": "Contact",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [],
+  "proper_noun_allowlist": [
+    "Hollow Brook Physical Therapy",
+    "Mara Ellison",
+    "Summit"
+  ],
+  "provider_context": null,
+  "client_url": "https://hollowbrookpt.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-07",
+    "site_reason": "A local editorial site for people in Summit and nearby towns who want to keep moving as they age: walking routes, recovery after injury, and what to ask a clinician.",
+    "topic_focus": "everyday movement, injury recovery and balance for adults in Union and Morris counties, New Jersey",
+    "research_method": "Walks the routes it writes about, reads town and county parks pages, and quotes clinicians only from their published material.",
+    "voice": "A neighbour who walks every morning and reads too much about knees. Curious, specific about places, honest about what it does not know."
+  },
+  "supplied_facts": {
+    "author_name": "Mara Ellison",
+    "background": "Retired middle-school science teacher who walks in Summit every morning and began reading physical therapy research after her own knee surgery."
+  }
+}

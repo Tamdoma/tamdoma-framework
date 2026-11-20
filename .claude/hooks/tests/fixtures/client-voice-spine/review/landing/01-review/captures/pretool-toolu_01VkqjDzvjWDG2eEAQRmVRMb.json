@@ -1,0 +1,17 @@
+{
+  "session_id": "29267e01-1709-4e87-b815-f7526c7f70cc",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-aed064f7-run-K12n4L-copy-review-step-fz9U9g-record-opus55-medium-consumer/29267e01-1709-4e87-b815-f7526c7f70cc.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "32913663-65f4-4d9b-9f68-64dc3d12aaaa",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-001.json"
+  },
+  "tool_use_id": "toolu_01VkqjDzvjWDG2eEAQRmVRMb"
+}

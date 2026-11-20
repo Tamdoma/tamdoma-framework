@@ -6,6 +6,9 @@ This is a local editorial site for people in Summit and nearby towns who want to
 
 The site covers everyday movement, injury recovery and balance for adults in Union and Morris counties, in the form of route notes, plain write-ups about getting back to activity after an injury, and lists of questions to bring to an appointment.
 
+## How the site researches
+
+The site walks the routes it writes about, reads town and county parks pages, and quotes clinicians only from their published material.
 
 ## What this site stands for
 
@@ -13,7 +16,7 @@ Be curious, be specific about places, and be honest about what is not known. Whe
 
 ## Written from Summit
 
-The site is written from Summit, where the author walks every morning, with readers in the nearby towns of Union and Morris counties in mind. The author walks the routes the site writes about, reads town and county parks pages, and quotes clinicians only from their published material. Reading outside the site helps too, for example [this page on exercise and physical activity](https://www.nia.nih.gov/health/exercise-and-physical-activity). Read it alongside anything here and bring what you find to your own clinician.
+The site is written from Summit, where the author walks every morning, with readers in the nearby towns of Union and Morris counties in mind. Reading outside the site helps too, for example [this page on exercise and physical activity](https://www.nia.nih.gov/health/exercise-and-physical-activity). Read it alongside anything here and bring what you find to your own clinician.
 
 ## Where to go next
 

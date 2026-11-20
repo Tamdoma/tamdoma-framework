@@ -2,10 +2,7 @@
   "pitch_id": "northgate-hollow-brook",
   "client_slug": "hollow-brook",
   "genre": "audit",
-  "markdownFields": [
-    "headline",
-    "body"
-  ],
+  "markdownFields": ["headline", "body"],
   "proper_noun_allowlist": [
     {
       "name": "Northgate Studio",
@@ -43,8 +40,8 @@
       "id": "s1",
       "headline": "Referred patients check three clinics before they call one",
       "clip_kind": "hook-intro",
-      "body": "About 70% of your new patients come from surgeon referrals. Dana told us what they do next: \"Google us and two other clinics, then call whoever looks most real.\"\n\nYour site was built in 2015 and is not mobile friendly. It has no service pages, and each therapist gets one page. That is the page a referred patient judges you on.",
-      "narration": "About seventy percent of your new patients come from surgeon referrals. Dana told us what they do next. They Google us and two other clinics, then call whoever looks most real. Your site was built in 2015 and is not mobile friendly. It has no service pages. That is the page a referred patient judges you on."
+      "body": "About 70% of your new patients come from surgeon referrals. Dana told us what they do next: they \"Google us and two other clinics, then call whoever looks most real.\"\n\nYour site was built in 2015 and is not mobile friendly. It has no service pages, and each therapist gets one page. That is the site a referred patient judges you on.",
+      "narration": "About seventy percent of your new patients come from surgeon referrals. Dana told us what they do next. They Google Hollow Brook and two other clinics, then call whoever looks most real. Your site was built in 2015 and is not mobile friendly. It has no service pages. That is the site a referred patient judges you on."
     },
     {
       "id": "s2",

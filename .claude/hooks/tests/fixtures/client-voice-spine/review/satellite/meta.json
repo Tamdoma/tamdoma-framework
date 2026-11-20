@@ -1,47 +1,77 @@
 {
   "lane": "satellite",
   "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record",
-  "source_revision": "6eed5d2308993a0766e8296eea3af068b8fd15b3",
-  "recorded_at": "2026-11-20T15:54:34.370Z",
+  "source_revision": "d77838dd7d52dd69095e39679be861e73dd6dddc",
+  "recorded_at": "2026-10-23T17:36:50.510Z",
   "pin": {
-    "model": "claude-sonnet-5-5",
+    "model": "claude-opus-5-5",
     "effort": "medium"
   },
   "parent": {
     "model": "claude-sonnet-5-5",
     "effort": "high"
   },
-  "claude_version": "2.1.329 (Claude Code)",
+  "claude_version": "2.1.309 (Claude Code)",
   "sessions": [
     {
       "label": "review",
       "skill": "write-review-copy",
       "handoff_rel": ".spec/workspaces/seo/orchestrator/handoffs/review-satellite-001.json",
-      "session_id": "17af3a5f-3434-4b8f-8fc5-3818a28aa487",
-      "wall_ms": 98108,
-      "total_cost_usd": 0.33987590000000006,
+      "session_id": "a3f2d03a-9892-49a0-aada-6d49180b5cce",
+      "wall_ms": 82092,
+      "total_cost_usd": 0.6769181,
       "model_usage": {
         "claude-sonnet-5-5": {
-          "inputTokens": 25,
-          "outputTokens": 9647,
-          "cacheReadInputTokens": 536754,
-          "cacheCreationInputTokens": 66316,
+          "inputTokens": 4,
+          "outputTokens": 605,
+          "cacheReadInputTokens": 42639,
+          "cacheCreationInputTokens": 21125,
           "webSearchRequests": 0,
-          "costUSD": 0.33987590000000006,
+          "costUSD": 0.09482189999999999,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 2193,
-          "cacheCreationEphemeral5mInputTokens": 50389,
-          "cacheCreationEphemeral1hInputTokens": 15927,
+          "thinkingTokens": 0,
           "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 28,
+          "outputTokens": 8189,
+          "cacheReadInputTokens": 641996,
+          "cacheCreationInputTokens": 57961,
+          "webSearchRequests": 0,
+          "costUSD": 0.5820962000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 992,
+          "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
       "expected_child": {
-        "model": "claude-sonnet-5-5",
+        "model": "claude-opus-5-5",
         "effort": "medium"
       }
     }
-  ]
+  ],
+  "post_capture": {
+    "adapted_in": "leaf editorial-direction (2026-10-26)",
+    "adapted_at_revision": "8899ebeab2f7785138807adf7cb79591fb9edd2a",
+    "note": "Capture-derived before/after trees were adapted after capture, not re-recorded: briefs gained the direction/voice fields the tightened schema requires, part-label-colliding headings were renamed to reader-facing text with hash-bound artifacts rebound, and diff.txt was regenerated as `git diff --no-index --src-prefix=1/ --dst-prefix=2/ --abbrev=9 before/ after/` over the adapted trees. The review session capture under 01-review/ is untouched.",
+    "original_dir": "original/",
+    "transforms": ".claude/hooks/tests/client-voice-spine-adaptations.test.ts",
+    "brief_fields_added": [
+      "direction",
+      "temperament",
+      "tone_of_voice",
+      "voice_seed",
+      "writing_instructions"
+    ],
+    "direction_source": "../../satellite-write/seed/artifact/site-1/04-content/editorial-direction.json",
+    "voice_source": "../../satellite-write/seed/artifact/site-1/01-persona/persona.json",
+    "proof": "bun test .claude/hooks/tests/client-voice-spine-adaptations.test.ts replays each declared transform over original/ and reproduces the committed file byte-for-byte; the diff.txt case regenerates it from the live before/after trees",
+    "consumers": "expectSatelliteVerifies places the untouched reviewer output first via reviewCaptured() and asserts its clean assembly, finalize and verify at real assembly now that the part-label mirror is deleted, then reruns on the adapted copies as an explicitly labeled compatibility example."
+  }
 }

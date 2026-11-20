@@ -1,24 +1,26 @@
+I reviewed all 4 satellite pages for summit-notes-2026-q4 and made 6 fixes on 2 of them. Both edited pages reassembled cleanly (`ASSEMBLY_OK`), the network was refinalized so the page hashes rebind, and the final structure check exited 0.
+
+The edits:
+1. **About page:** the "How it researches" section required for an about page was missing. I restored it from the brief's research method.
+2. **Knee-injury article:** it said "my own hip surgery", but the author's record says knee surgery. Changed to knee.
+3. **Knee-injury article:** "our clinical team will determine the optimal threshold for your rehabilitation protocol" spoke as a clinic, not as the neighbour who writes the site. It now says "only the clinician treating your knee can set one."
+4. **Knee-injury article:** the broken question "weigh the knee after each walk?" became "What should I check on the knee after each walk?"
+5. **Knee-injury article:** one sentence appeared twice in a row. I removed the second copy.
+6. **Knee-injury article:** "The CDC says daily walking prevents falls entirely" had no record behind it, so I removed it. The CDC record only says falls threaten older adults' independence.
+
+Home and contact needed no edits, and there were no approved-text conflicts.
+
+I don't have access to a real session ID, so the two edited evidence files now use the review handoff ID `review-satellite-001` as `session_id` and as the base of `tool_use_id`. If verification expects the actual session's IDs, that will need correcting.
+
+```
 DONE
-Log: /.spec/workspaces/seo/logs/writing/write-review-copy/2026-11-20-summit-notes-2026-q4-content-review.md
+Log: /.spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-notes-2026-q4-content-review.md
+```
 
-I reviewed site-1 (home, about, the knee-injury article and contact) and edited home, about and the article. The `check-review-edit.ts check` run exits 0. All four pages print `ASSEMBLY_OK`, and I ran `finalize-network.ts` once, which printed "4 pending".
-
-**Article**
-- The article said "hip surgery", but the brief's background says knee surgery. Fixed.
-- I replaced the corporate line about "our clinical team" with a neighbour-voice sentence.
-- I fixed the broken "weigh the knee…" question.
-- I removed a repeated sentence.
-- I removed "CDC says daily walking prevents falls entirely". The CDC excerpt doesn't back it.
-
-**Home**
-- The client link sat in the paragraph where the publisher describes itself and its method. I moved it to its own paragraph under "A good place to begin" and clarified "its work".
-- The opening now shows the morning walk, as the home page's `section_intents` asks.
-
-**About**
-- I added the site's research method (walks the routes, reads parks pages, quotes clinicians from published material).
-
-**Evidence drafts:** I updated `session_id`, `tool_use_id` and the body hashes in the home, about and article drafts, and rewrote the home anchor judgment for the new link paragraph. The article's `topic_bindings` are unchanged.
-
-**Contact:** left unchanged. Its section intent "say when the business details on file apply" has no business details to use. That is noted in the log.
-
-There are no approved-text conflicts, so the reply has no `APPROVED_TEXT_CONFLICT` lines.
+Files are in `<consumer>/`:
+- seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/about.body.md
+- seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
+- seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/about.json
+- seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
+- .spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-notes-2026-q4-content-review.md
+- .spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-notes-2026-q4-content-review.before.json

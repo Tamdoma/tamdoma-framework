@@ -1,45 +1,57 @@
 {
   "lane": "pitch",
   "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record",
-  "source_revision": "6eed5d2308993a0766e8296eea3af068b8fd15b3",
-  "recorded_at": "2026-11-20T15:52:54.119Z",
+  "source_revision": "008953085d53debe2384bf161e596edf7c974058",
+  "recorded_at": "2026-10-09T13:57:29.089Z",
   "pin": {
-    "model": "claude-sonnet-5-5",
+    "model": "claude-opus-5-5",
     "effort": "medium"
   },
   "parent": {
     "model": "claude-sonnet-5-5",
     "effort": "high"
   },
-  "claude_version": "2.1.329 (Claude Code)",
+  "claude_version": "2.1.295 (Claude Code)",
   "sessions": [
     {
       "label": "review",
       "skill": "write-review-copy",
       "handoff_rel": ".spec/workspaces/pitch/orchestrator/handoffs/review-pitch-001.json",
-      "session_id": "40eb1539-5daa-4a4b-b7c7-2a81fd3c0d71",
-      "wall_ms": 75077,
-      "total_cost_usd": 0.28631540000000005,
+      "session_id": "859aed30-95f2-4898-853d-cbae6cb78d00",
+      "wall_ms": 71703,
+      "total_cost_usd": 0.5327531999999999,
       "model_usage": {
         "claude-sonnet-5-5": {
-          "inputTokens": 23,
-          "outputTokens": 6352,
-          "cacheReadInputTokens": 464894,
-          "cacheCreationInputTokens": 61105,
+          "inputTokens": 4,
+          "outputTokens": 725,
+          "cacheReadInputTokens": 42506,
+          "cacheCreationInputTokens": 21644,
           "webSearchRequests": 0,
-          "costUSD": 0.28631540000000005,
+          "costUSD": 0.10233519999999999,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 1255,
-          "cacheCreationEphemeral5mInputTokens": 45440,
-          "cacheCreationEphemeral1hInputTokens": 15665,
+          "thinkingTokens": 54,
           "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 18,
+          "outputTokens": 7033,
+          "cacheReadInputTokens": 340680,
+          "cacheCreationInputTokens": 44310,
+          "webSearchRequests": 0,
+          "costUSD": 0.430418,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1191,
+          "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
       "expected_child": {
-        "model": "claude-sonnet-5-5",
+        "model": "claude-opus-5-5",
         "effort": "medium"
       }
     }
