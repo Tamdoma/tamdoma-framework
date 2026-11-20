@@ -171,7 +171,9 @@ if (import.meta.main) {
   const workspaceRoot = argValue(args, '--workspace-root');
   const formKeysPath = argValue(args, '--form-keys');
   const repoRoot = argValue(args, '--repo-root');
-  if (workspaceRoot === null || formKeysPath === null || repoRoot === null) {
+  const offerSlug = argValue(args, '--offer-slug');
+  const missingOfferSlug = offerSlug === null && args.includes('--offer-slug');
+  if (workspaceRoot === null || formKeysPath === null || repoRoot === null || missingOfferSlug) {
     console.error('usage: declare-forms.ts --workspace-root <dir> --form-keys <form-keys.yaml> --repo-root <dir> [--offer-slug <slug>]');
     process.exit(2);
   }
@@ -179,7 +181,7 @@ if (import.meta.main) {
     workspaceRoot,
     formKeysPath,
     repoRoot,
-    offerSlug: argValue(args, '--offer-slug'),
+    offerSlug,
     generated: new Date().toISOString().slice(0, 10),
   });
   console.log(JSON.stringify(result));
