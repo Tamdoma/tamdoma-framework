@@ -134,6 +134,14 @@ for (const route of ['default', 'build-verify', 'page-assembly-finalize']) {
   });
 }
 
+for (const route of ['default', 'build-verify', 'page-assembly-finalize']) {
+  test('form-declarations actually launches on ' + route, (): void => {
+    runCompletion('form-declarations-' + route, 'direct', route);
+    const launches = runOrder().filter((script: string): boolean => script === 'scripts/verify-form-declarations.js');
+    expect(launches.length, 'the gate launches only on build-verify').toBe(route === 'build-verify' ? 1 : 0);
+  });
+}
+
 test('form-declarations is bound to build-verify only and claims no artifacts', (): void => {
   const gate = gates.find((candidate: Gate): boolean => candidate.id === 'form-declarations');
   expect(gate, 'verification-gates.json must carry form-declarations').toBeDefined();

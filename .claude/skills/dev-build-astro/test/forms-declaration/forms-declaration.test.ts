@@ -14,8 +14,9 @@
 //   the gate self-test produces one case per finding code;
 //   a YAML syntax error and a null row each report FORMS_YAML_INVALID,
 //   exiting non-zero with no thrown stack;
-//   a reserved-variant offer declaration passes the gate against the built
-//   project and its shortened forms.yaml fails FORM_UNDECLARED per missing route.
+//   a reserved-variant offer declaration (seeded by reserveOffer) passes the
+//   gate against the built project and its shortened forms.yaml fails
+//   FORM_UNDECLARED per missing route.
 
 import { expect, test } from 'bun:test';
 import * as fs from 'node:fs';
@@ -23,6 +24,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import yaml from 'js-yaml';
 import { declareForms, type FormEntry } from '../../scripts/declare-forms';
+import { reserveOffer } from '../../scripts/reserve-offer';
 
 const SKILL_ROOT = path.join(import.meta.dir, '..', '..');
 const DECL_DOC = 'subroutines/finalize/forms-declaration.md';
@@ -323,14 +325,24 @@ test('a reserved-variant offer declaration passes the gate and its shortened for
   const s = scratch([offer], [READY(offer)]);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'form-declarations-'));
   try {
-    fs.mkdirSync(path.dirname(offersPath(s)), { recursive: true });
-    fs.writeFileSync(offersPath(s), yaml.dump({ $schema: 'offers-v1', offers: [{ slug: 'offer-a', form_entries: [] }] }));
+    const reserved = reserveOffer({
+      workspaceRoot: s.workspace,
+      slug: 'offer-a',
+      variants: ['b'],
+      formsSourceRef: 'context/form-keys.yaml',
+      projectRoot: path.join(s.repo, 'project'),
+      reservedAt: '2026-11-20T00:00:00.000Z',
+    });
+    expect(reserved.ok, `reserveOffer failed: ${JSON.stringify(reserved)}`).toBe(true);
     const declared = Bun.spawnSync([
       process.execPath, path.join(SKILL_ROOT, 'scripts', 'declare-forms.ts'),
       '--workspace-root', s.workspace, '--form-keys', s.formKeys, '--repo-root', s.repo, '--offer-slug', 'offer-a',
     ], { stdout: 'pipe', stderr: 'pipe' });
     expect({ success: declared.success, stderr: declared.stderr.toString() }).toEqual({ success: true, stderr: '' });
     const printed = JSON.parse(declared.stdout.toString()) as { formsPath: string };
+    const sources = (yaml.load(fs.readFileSync(printed.formsPath, 'utf8')) as { forms: FormEntry[] }).forms
+      .map((entry) => entry.source).sort();
+    expect(sources, 'the declaration carries the reserved index and variant routes').toEqual(['/offer-a', '/offer-a/v/b']);
 
     const action = 'https://submit-form.com/Yy';
     const page = `<form method="POST" action="${action}"><button>Send</button></form>`;
