@@ -2209,9 +2209,11 @@ describe('stage 12: rendered typed-payload coverage', () => {
     const report = spineCoverage(droppedScalarBuild());
     expect(report.status).toBe('fail');
     expect([...report.failed_routes].sort()).toEqual(['/services/drain-cleaning/', '/services/plumbing/']);
-    const missing = report.reports.flatMap((route) =>
-      route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
-    expect(missing.some((text) => text.includes('Harrison plumbers'))).toBe(true);
+    for (const route of ['/services/plumbing/', '/services/drain-cleaning/']) {
+      const routeReport = report.reports.find((candidate) => candidate.route === route);
+      const missing = (routeReport?.paragraphs ?? []).filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text);
+      expect(missing.some((text) => text.includes('Harrison plumbers')), 'missing Harrison plumbers on ' + route).toBe(true);
+    }
   }, 300000);
 
   // Synthetic variation (criterion 1): canonical SectionImage metadata

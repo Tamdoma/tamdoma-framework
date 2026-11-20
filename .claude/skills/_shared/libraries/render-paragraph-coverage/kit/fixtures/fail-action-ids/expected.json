@@ -1,0 +1,8 @@
+{
+  "status": "fail",
+  "checked_routes": ["/buy-drop/", "/label-drop/", "/unbound/"],
+  "failed_routes": ["/buy-drop/", "/label-drop/", "/unbound/"],
+  "missing_counts": { "/buy-drop/": 1, "/label-drop/": 1, "/unbound/": 0 },
+  "unclassified": 1,
+  "skipped_files": 0
+}

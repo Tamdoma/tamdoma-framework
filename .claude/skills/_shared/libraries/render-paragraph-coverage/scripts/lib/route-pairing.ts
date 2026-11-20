@@ -4,17 +4,17 @@ import { normalizeRoute, PageMapError, readPageMap, toRepoRelativePosix, type Pa
 import { RenderCoverageHalt, type DataFile, type HtmlPage, type SkippedFile } from './types';
 
 const SRC_DATA_PREFIX = 'src/data/';
-const APPROVED_SEGMENT = '_approved';
 
+// Each claim resolves verbatim: the page map records the data file each page
+// imports (assembled pages their _approved mirror file, finalize status pages
+// their src/data/pages file).
 export function resolveDataFileClaims(projectPath: string): { claims: Map<string, string>; skipped: SkippedFile[] } {
-  const mirrorRoot = join(projectPath, 'src', 'data', APPROVED_SEGMENT);
-  const mirrorExists = existsSync(mirrorRoot);
   const seen = new Map<string, string>();
   const claims = new Map<string, string>();
   const skipped: SkippedFile[] = [];
   for (const entry of readMap(projectPath)) {
     if (entry.data_file === null) continue;
-    const resolved = resolveClaimPath(projectPath, entry.data_file, mirrorExists);
+    const resolved = join(projectPath, entry.data_file);
     const claimingRoute = seen.get(resolved);
     if (claimingRoute !== undefined) {
       const resolvedPath = toRepoRelativePosix(projectPath, resolved);
@@ -33,17 +33,6 @@ export function resolveDataFileClaims(projectPath: string): { claims: Map<string
     claims.set(resolved, entry.route);
   }
   return { claims, skipped };
-}
-
-function resolveClaimPath(projectPath: string, dataFile: string, mirrorExists: boolean): string {
-  if (dataFile.startsWith(SRC_DATA_PREFIX) && mirrorExists && !hasApprovedSegment(dataFile.slice(SRC_DATA_PREFIX.length))) {
-    return join(projectPath, 'src', 'data', APPROVED_SEGMENT, dataFile.slice(SRC_DATA_PREFIX.length));
-  }
-  return join(projectPath, dataFile);
-}
-
-function hasApprovedSegment(rest: string): boolean {
-  return rest.split('/').includes(APPROVED_SEGMENT);
 }
 
 function skipReason(relativePath: string): string | null {

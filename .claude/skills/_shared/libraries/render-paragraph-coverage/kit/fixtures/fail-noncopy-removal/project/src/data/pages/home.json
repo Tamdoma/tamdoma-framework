@@ -1,0 +1,19 @@
+{
+  "meta": { "title": "Home" },
+  "sections": {
+    "prices": {
+      "sectionId": "prices",
+      "parseStatus": "structured",
+      "component": "comp-section-prices",
+      "blocks": [
+        {
+          "shape": "table",
+          "headers": ["Service", "Price"],
+          "columns": ["Service", "Price"],
+          "rows": [["Drain clearing", "$140"], ["Valve swap", "$220"]]
+        }
+      ],
+      "warrantyDays": 30
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "fixture",
+  "pages": ["home"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-buy",
+        "consumer": "buyPanel",
+        "shape": "cta",
+        "binding": {
+          "consumer_id": "buyPanel",
+          "sources": [],
+          "props": { "ctaLabel": { "literal": "Send the request" }, "formAction": { "literal": "formspark" } },
+          "shown": ["ctaLabel", "formAction"]
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-review",
+        "consumer": "reviewPanel",
+        "shape": "cta",
+        "binding": { "consumer_id": "reviewPanel", "sources": [], "props": {}, "shown": [] }
+      }
+    ]
+  }
+}

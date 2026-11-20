@@ -1,0 +1,30 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "fixture",
+  "pages": ["home"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-crumbs",
+        "consumer": "crumbs",
+        "shape": "body-prose",
+        "binding": { "consumer_id": "crumbs", "sources": [], "props": {}, "shown": [] }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-steps",
+        "consumer": "steps",
+        "shape": "process-steps",
+        "binding": { "consumer_id": "steps", "sources": [], "props": {}, "shown": [] }
+      },
+      {
+        "order": 3,
+        "component": "comp-section-notes",
+        "consumer": "notes",
+        "shape": "body-prose",
+        "binding": { "consumer_id": "notes", "sources": [], "props": {}, "shown": [] }
+      }
+    ]
+  }
+}

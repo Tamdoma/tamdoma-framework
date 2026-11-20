@@ -1,0 +1,22 @@
+{
+  "meta": { "title": "Home" },
+  "sections": {
+    "buyPanel": {
+      "sectionId": "buyPanel",
+      "parseStatus": "structured",
+      "component": "comp-section-buy",
+      "blocks": [],
+      "ctaText": "Order the starter kit",
+      "ctaHref": "/checkout",
+      "action": "shopify-cart-add"
+    },
+    "reviewPanel": {
+      "sectionId": "reviewPanel",
+      "parseStatus": "structured",
+      "component": "comp-section-review",
+      "blocks": [],
+      "title": "Share your visit notes",
+      "reviewCtaAction": "judgeme-write-review"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "status": "fail",
+  "checked_routes": ["/privacy/"],
+  "failed_routes": ["/privacy/"],
+  "missing_counts": { "/privacy/": 1 },
+  "skipped_files": 0
+}

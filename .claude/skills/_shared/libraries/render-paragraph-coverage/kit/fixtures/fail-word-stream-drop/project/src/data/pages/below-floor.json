@@ -1,0 +1,13 @@
+{
+  "meta": { "title": "Below floor" },
+  "sections": {
+    "crumbs": {
+      "sectionId": "crumbs",
+      "parseStatus": "structured",
+      "component": "comp-section-crumbs",
+      "blocks": [
+        { "content": "Price 1234,56", "shape": "paragraphs" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "route": "/buy-drop",
+    "unit_id": "buy-drop",
+    "data_file": "src/data/pages/buy-drop.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": ["src/data/pages/buy-drop.json", "src/pages/buy-drop.astro"]
+  },
+  {
+    "route": "/label-drop",
+    "unit_id": "label-drop",
+    "data_file": "src/data/pages/label-drop.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": ["src/data/pages/label-drop.json", "src/pages/label-drop.astro"]
+  },
+  {
+    "route": "/unbound",
+    "unit_id": "unbound",
+    "data_file": "src/data/pages/unbound.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": ["src/data/pages/unbound.json", "src/pages/unbound.astro"]
+  }
+]

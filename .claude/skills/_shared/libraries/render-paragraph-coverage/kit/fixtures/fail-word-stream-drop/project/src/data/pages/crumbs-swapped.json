@@ -1,0 +1,13 @@
+{
+  "meta": { "title": "Crumbs swapped" },
+  "sections": {
+    "crumbs": {
+      "sectionId": "crumbs",
+      "parseStatus": "structured",
+      "component": "comp-section-crumbs",
+      "blocks": [
+        { "content": "Početna > Trgovina > Oštrenje > Brusni kamenovi", "shape": "paragraphs" }
+      ]
+    }
+  }
+}

@@ -47,11 +47,17 @@ interface WalkState {
 type LeafClass = SectionFieldRole | 'unclassified';
 
 const ARCHETYPE_KIT_PATH = '.claude/skills/dev-build-astro/kit/nonindexable-archetypes.json';
-const SECONDARY_PROSE_KEYS = new Set(['eyebrow', 'title', 'lead', 'heading', 'body']);
+const SECONDARY_PROSE_KEYS = new Set(['eyebrow', 'title', 'lead', 'heading', 'body', 'home']);
 const PAGE_ENVELOPE_KEYS = new Set(['slug', 'route', 'pageType', 'id']);
 const ENTRY_ENVELOPE_KEYS = new Set(['sectionId', 'parseStatus', 'component']);
-const SECTION_IMAGE_KEYS = new Set(['slot', 'src', 'alt', 'source']);
+const SECTION_IMAGE_KEYS = new Set(['slot', 'src', 'alt', 'source', 'width', 'height']);
+// A whole-value link target renders as an href, never as text.
+const LINK_VALUE_PATTERN = /^(#|\/|tel:|mailto:|https?:)\S*$/;
 const BLOCK_SHAPE_PATH = /(^|\.)blocks\[\]\.shape$/;
+// A typed table's header row labels its columns; a renderer may draw the rows
+// as tiles with no header, as the markdown table splitter already skips it.
+const TABLE_HEADER_PATH = /(^|\.)blocks\[\]\.(headers|columns)\[\]$/;
+const ACTION_ID_PATTERN = /^[a-z0-9]+([_-][a-z0-9]+)*$/;
 const CONTENT_REFERENCE_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 export function extractDataFiles(projectPath: string, compositionMapsPath: string): DataExtraction {
@@ -150,7 +156,7 @@ function emitLeaf(
   parent: Record<string, unknown>,
 ): void {
   const text = typeof value === 'number' ? String(value) : value;
-  const leafClass = classifyLeaf(state, scope);
+  const leafClass = classifyLeaf(state, scope, value);
   if (leafClass === 'unclassified') {
     state.unclassified.add(scope.path);
     return;
@@ -165,22 +171,35 @@ function emitLeaf(
   state.copyValues.push(text);
 }
 
-function classifyLeaf(state: WalkState, scope: WalkScope): LeafClass {
+function classifyLeaf(state: WalkState, scope: WalkScope, value: string | number): LeafClass {
   const entry = scope.entry;
   const relativePath = entry === null ? scope.path : scope.path.slice(entry.path.length + 1);
   if (scope.path === scope.fieldName && PAGE_ENVELOPE_KEYS.has(scope.fieldName)) return 'structure';
+  // A root content string is a secondary page's {meta, content} body.
+  if (scope.path === 'content') return 'copy';
   if (entry !== null && ENTRY_ENVELOPE_KEYS.has(scope.fieldName) && relativePath === scope.fieldName) {
     return 'structure';
   }
-  if (BLOCK_SHAPE_PATH.test(relativePath)) return 'structure';
+  if (BLOCK_SHAPE_PATH.test(relativePath) || TABLE_HEADER_PATH.test(relativePath)) return 'structure';
   const relativeToImage = scope.imagePath === null ? null : scope.path.slice(scope.imagePath.length + 1);
   if (relativeToImage !== null) {
-    if (relativeToImage.startsWith('treatment.')) return 'asset';
+    if (relativeToImage.startsWith('treatment.') || relativeToImage.startsWith('candidates[].')) return 'asset';
     if (!relativeToImage.includes('.') && SECTION_IMAGE_KEYS.has(scope.fieldName)) return 'asset';
   }
   const role = vocabularyRole(relativePath, entry === null ? [] : entry.roles);
   if (role !== null) return role;
-  if (entry !== null && entry.bound) return 'copy';
+  if (typeof value === 'string' && LINK_VALUE_PATTERN.test(value)) return 'link';
+  if (entry !== null) {
+    if (
+      entry.bound &&
+      typeof value === 'string' &&
+      (scope.fieldName === 'action' || scope.fieldName.endsWith('Action')) &&
+      ACTION_ID_PATTERN.test(value)
+    ) {
+      return 'structure';
+    }
+    if (entry.bound) return 'copy';
+  }
   if (state.archetype && SECONDARY_PROSE_KEYS.has(scope.fieldName)) return 'copy';
   return 'unclassified';
 }
@@ -297,13 +316,16 @@ function buildParagraphs(file: string, state: WalkState): WriterParagraph[] {
       .replace(/\r\n/g, '\n')
       .split('\n')
       .map((text, index) => ({ text, line: lineOffset + index + 1 }));
-    paragraphs.push(...extractParagraphsFromLines(lines, file));
+    paragraphs.push(...extractParagraphsFromLines(lines, file).map(withLabelBodyPair));
     lineOffset += lines.length;
   }
   for (const typed of state.copyValues) {
-    lineOffset += 1;
-    const paragraph = toTypedParagraph(typed, file, lineOffset);
-    if (paragraph !== null) paragraphs.push(paragraph);
+    const parts = stripHtmlComments(typed).replace(/\r\n/g, '\n').split(/\n\s*\n/);
+    parts.forEach((part, index) => {
+      const paragraph = toTypedParagraph(part, file, lineOffset + index + 1);
+      if (paragraph !== null) paragraphs.push(paragraph);
+    });
+    lineOffset += parts.length;
   }
   return paragraphs;
 }
@@ -316,12 +338,13 @@ function isContentReference(record: Record<string, unknown>, content: string): b
 }
 
 function toTypedParagraph(value: string, file: string, line: number): WriterParagraph | null {
-  // A typed value may keep a markdown heading at its head (worker-kept H3);
-  // the renderer strips the marker, so the census strips it line-wise too.
+  // A typed value may keep a markdown heading or ordered-list marker at its
+  // head (worker-kept H3, "1. Step"); the renderer strips the marker or shows
+  // the number as its own element, so the census strips it line-wise too.
   const text = stripInlineMarkdown(stripHtmlComments(value))
     .replace(/\r\n/g, '\n')
     .split('\n')
-    .map((lineText) => lineText.replace(/^#{1,6}\s+/, ''))
+    .map((lineText) => lineText.replace(/^#{1,6}\s+/, '').replace(/^\d+[.)]\s+/, ''))
     .join(' ')
     .trim();
   if (text.length === 0) return null;
@@ -337,6 +360,11 @@ function toTypedParagraph(value: string, file: string, line: number): WriterPara
     typed: true,
     ...(pair === undefined ? {} : { pair }),
   };
+}
+
+function withLabelBodyPair(paragraph: WriterParagraph): WriterParagraph {
+  const pair = labelBodyPair(paragraph.text);
+  return pair === undefined ? paragraph : { ...paragraph, pair };
 }
 
 // A value shaped "label: body" renders as two elements in some components;
