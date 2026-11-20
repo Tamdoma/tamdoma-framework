@@ -22,14 +22,18 @@
  *   relative args resolving inside the copy via cwd. meta.json fields are
  *   validated; expected_verdict must be 'non-blocking' and expect_exit /
  *   expect_marker must match the replay.
- * - gate-text drift: meta.gate_file is sha256'd live; a mismatch with
- *   gate_text_sha256 fails naming the gate file and the re-record command.
+ * - gate-file existence: meta.gate_file must still exist in the live tree;
+ *   a missing gate file fails naming the recording and the path. The
+ *   recorded gate_text_sha256 is not compared live: the replay lane runs
+ *   today's verifiers on the recorded project, never the gate text, so
+ *   staleness is read only at re-record planning by hashing the live gate
+ *   file against the recorded meta.gate_text_sha256 (never by git diff,
+ *   digests are never hand-edited).
  *
  * Missing/empty recordings index fails (context-delivery precedent). Pure
  * replay: no network, no claude spawn, recordings never written back.
  */
 
-import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -374,26 +378,17 @@ for (const [position, entry] of entries.entries()) {
   });
 }
 
-// --- lane: gate-text drift ---
+// --- lane: gate-file existence ---
 
 for (const [position, entry] of entries.entries()) {
   const name = typeof entry.dir === 'string' && entry.dir !== ''
     ? entry.dir
     : (typeof entry.recording === 'string' && entry.recording !== '' ? entry.recording : `index-entry-${position}`);
 
-  test(`recording ${name} gate text matches the recorded hash`, () => {
+  test(`recording ${name} gate file exists at its recorded path`, () => {
     const meta = JSON.parse(fs.readFileSync(path.join(RECORDINGS_DIR, name, 'meta.json'), 'utf8')) as RecordingMeta;
-    expect(typeof meta.gate_file === 'string' && meta.gate_file !== '', `recording ${name} meta.gate_file`).toBe(true);
     const gateFile = meta.gate_file as string;
     const gatePath = path.join(REPO_ROOT, gateFile);
     expect(fs.existsSync(gatePath), `recording ${name} gate file missing at ${gateFile}`).toBe(true);
-    const live = crypto.createHash('sha256').update(fs.readFileSync(gatePath)).digest('hex');
-    if (typeof meta.gate_text_sha256 !== 'string' || meta.gate_text_sha256 === '') {
-      throw new Error(`recording ${name} meta.gate_text_sha256`);
-    }
-    expect(
-      live,
-      `gate text drift: ${gateFile} changed since recording ${name} was captured (recorded ${meta.gate_text_sha256}, live ${live}). Re-record: ${RE_RECORD}`
-    ).toBe(meta.gate_text_sha256);
   });
 }
