@@ -782,7 +782,7 @@ describe('stage 2: research', () => {
   test('local capture metadata names the capture command, a 40-hex source revision, a date on or after the tie rule and the seven sessions, with no post-capture edit', () => {
     const meta: LocalCaptureProvenance = readJson<LocalCaptureProvenance>(path.join(LOCAL_REC, 'meta.json'));
     expect(meta.case).toBe('local');
-    expect(meta.capture_command).toBe('bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case local');
+    expect(meta.capture_command).toMatch(/^bun \.claude\/hooks\/tests\/fixtures\/client-voice-spine\/scripts\/capture-local\.ts --case local( --evidence-root \S+)?$/);
     expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
     expect(Date.parse(meta.recorded_at)).toBeGreaterThanOrEqual(Date.parse(TIE_RULE_LANDED));
     expect(meta.sessions.map((session) => session.label)).toEqual(LOCAL_SESSION_LABELS);
