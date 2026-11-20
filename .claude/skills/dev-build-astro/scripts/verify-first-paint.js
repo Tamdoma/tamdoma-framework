@@ -204,6 +204,8 @@ const SETTLE = () => Promise.race([
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const PARALLEL_PAIRS = 4;
+
 function listHtmlFiles(root) {
   const entries = fs.readdirSync(root, { withFileTypes: true });
   return entries.flatMap((entry) => {
@@ -439,61 +441,71 @@ async function main() {
     (route === '/' ? 'index' : route.replace(/^\/+|\/+$/g, '').replace(/[^\w-]/g, '-'))
       + '-' + viewport + '-' + passName + '.zip'
   );
-  try {
-    for (const route of toRun) {
-      for (const vp of VIEWPORTS) {
-        if (sentinelFailure !== null) break;
-        const url = baseUrl + route;
+  // Each route x viewport pair runs in its own isolated contexts, so pairs
+  // run PARALLEL_PAIRS at a time in the one browser; serial reads took
+  // about 2.3 s per pair and outgrew the gate timeout on 134-route sites.
+  const checkPair = async (route, vp) => {
+    const url = baseUrl + route;
 
-        const contextA = await browser.newContext(vp.options);
-        const traceA = tracePath(route, vp.name, 'passA');
-        let readA;
-        try {
-          if (traceA !== '') await contextA.tracing.start({ screenshots: true, snapshots: true });
-          await guard(contextA);
-          readA = await passA(contextA, url);
-        } finally {
-          if (traceA !== '') await contextA.tracing.stop({ path: traceA });
-          await contextA.close();
-        }
-        if (!readA.sentinel) {
-          sentinelFailure = 'FIRST_PAINT_PASS_A_SENTINEL_MISSING';
-          break;
-        }
+    const contextA = await browser.newContext(vp.options);
+    const traceA = tracePath(route, vp.name, 'passA');
+    let readA;
+    try {
+      if (traceA !== '') await contextA.tracing.start({ screenshots: true, snapshots: true });
+      await guard(contextA);
+      readA = await passA(contextA, url);
+    } finally {
+      if (traceA !== '') await contextA.tracing.stop({ path: traceA });
+      await contextA.close();
+    }
+    if (!readA.sentinel) {
+      sentinelFailure = 'FIRST_PAINT_PASS_A_SENTINEL_MISSING';
+      return;
+    }
 
-        const contextB = await browser.newContext(vp.options);
-        const traceB = tracePath(route, vp.name, 'passB');
-        let resultB;
-        try {
-          if (traceB !== '') await contextB.tracing.start({ screenshots: true, snapshots: true });
-          await guard(contextB);
-          resultB = await passB(contextB, url);
-        } finally {
-          if (traceB !== '') await contextB.tracing.stop({ path: traceB });
-          await contextB.close();
-        }
-        if (resultB.sentinel) {
-          sentinelFailure = 'FIRST_PAINT_PASS_B_SENTINEL_PRESENT';
-          break;
-        }
-        reportMissing(route, vp.name, resultB.imgs);
+    const contextB = await browser.newContext(vp.options);
+    const traceB = tracePath(route, vp.name, 'passB');
+    let resultB;
+    try {
+      if (traceB !== '') await contextB.tracing.start({ screenshots: true, snapshots: true });
+      await guard(contextB);
+      resultB = await passB(contextB, url);
+    } finally {
+      if (traceB !== '') await contextB.tracing.stop({ path: traceB });
+      await contextB.close();
+    }
+    if (resultB.sentinel) {
+      sentinelFailure = 'FIRST_PAINT_PASS_B_SENTINEL_PRESENT';
+      return;
+    }
+    reportMissing(route, vp.name, resultB.imgs);
 
-        const shown = new Set();
-        for (const list of resultB.reads) {
-          for (const candidate of list) {
-            if (!candidate.hidden) shown.add(candidate.path);
-          }
-        }
-        for (const candidate of readA.candidates) {
-          if (candidate.hidden && shown.has(candidate.path)) {
-            const line = 'FIRST_PAINT_HIDDEN:' + route + ':' + vp.name + ':' + candidate.selector + ':' + candidate.hiding;
-            failedRoutes.add(route);
-            findings.push(line);
-            console.log(line);
-          }
-        }
+    const shown = new Set();
+    for (const list of resultB.reads) {
+      for (const candidate of list) {
+        if (!candidate.hidden) shown.add(candidate.path);
       }
     }
+    for (const candidate of readA.candidates) {
+      if (candidate.hidden && shown.has(candidate.path)) {
+        const line = 'FIRST_PAINT_HIDDEN:' + route + ':' + vp.name + ':' + candidate.selector + ':' + candidate.hiding;
+        failedRoutes.add(route);
+        findings.push(line);
+        console.log(line);
+      }
+    }
+  };
+  const pairs = toRun.flatMap((route) => VIEWPORTS.map((vp) => ({ route, vp })));
+  let nextPair = 0;
+  const worker = async () => {
+    while (sentinelFailure === null && nextPair < pairs.length) {
+      const { route, vp } = pairs[nextPair];
+      nextPair += 1;
+      await checkPair(route, vp);
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(PARALLEL_PAIRS, pairs.length) }, worker));
   } finally {
     await browser.close();
     await server.close();
