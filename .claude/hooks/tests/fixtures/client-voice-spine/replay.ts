@@ -81,11 +81,25 @@ export class AllocateRequestError extends Error {
 }
 
 const ALLOCATE_PIPE = /\|\s*bun\b[^|]*allocate-area-facts\.ts/;
-const PRINTF_JSON = /printf\s+'%s'\s+'([^']*)'\s*$/;
+const PRINTF_JSON = /printf\s+'%s'\s+(?:'([^']*)'|"((?:[^"\\]|\\.)*)")\s*$/;
+const SHELL_ASSIGN = /^([A-Za-z_]\w*)='([^']*)'$/gm;
+
+/** A double-quoted printf argument with its \" escapes undone and $NAME / ${NAME} replaced by single-quoted assignments earlier in the command. */
+function expandDoubleQuoted(argument: string, before: string): string {
+  const vars: Map<string, string> = new Map([...before.matchAll(SHELL_ASSIGN)].map((m): [string, string] => [m[1], m[2]]));
+  return argument.replace(/\\(["\\$`])/g, '$1').replace(/\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/g, (whole: string, braced: string | undefined, bare: string | undefined): string => {
+    const name: string = braced ?? (bare as string);
+    const value = vars.get(name);
+    if (value === undefined) throw new AllocateRequestError(`printf argument uses $${name}, which no NAME='...' line before it sets`);
+    return value;
+  });
+}
 
 /** The request JSON a recorded session piped into allocate-area-facts.ts, read from the printf argument. Runs nothing. */
 export function allocateRequestOf(rec: RecordedSession): AllocateRequest {
+  // Claude Code copies earlier tool calls into api-request-blob lines; the call itself is the assistant line.
   const commands: string[] = childEntries(rec)
+    .filter((entry) => (entry as { type?: string }).type === 'assistant')
     .flatMap((entry) => {
       const content = (entry as { message?: { content?: unknown } }).message?.content;
       return Array.isArray(content) ? (content as { type: string; name?: string; input?: { command?: string } }[]) : [];
@@ -95,9 +109,10 @@ export function allocateRequestOf(rec: RecordedSession): AllocateRequest {
   if (commands.length !== 1) {
     throw new AllocateRequestError(`${rec.dir}: expected 1 Bash call piping into allocate-area-facts.ts, got ${commands.length}`);
   }
-  const argument = PRINTF_JSON.exec(commands[0].split(ALLOCATE_PIPE)[0]);
+  const before: string = commands[0].split(ALLOCATE_PIPE)[0];
+  const argument = PRINTF_JSON.exec(before);
   if (argument === null) throw new AllocateRequestError(`${rec.dir}: no printf '%s' '<json>' feeds the allocate-area-facts.ts pipe`);
-  return JSON.parse(argument[1]) as AllocateRequest;
+  return JSON.parse(argument[1] ?? expandDoubleQuoted(argument[2], before.slice(0, argument.index))) as AllocateRequest;
 }
 
 // Retired writing mechanics: no writer context may carry them. Every literal is

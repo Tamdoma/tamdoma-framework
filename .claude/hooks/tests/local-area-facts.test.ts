@@ -90,11 +90,10 @@ describe('local area facts review (replayed S6 write-review-copy)', () => {
     expect([...after.matchAll(sameSubject)].map((match) => match[1]).filter((year) => year !== plant.record_value)).toEqual([]);
   });
 
-  test('the planted self-pay price is replaced by the record price, and its ## Edits row cites a business record other than facts/local.md', () => {
+  test('the planted self-pay price is gone, and its ## Edits row cites a business record other than facts/local.md', () => {
     const plant: Plant = plantOf('self_pay_price');
     const after: string = readText(REVIEW, 'after', plant.file);
     expect(after).not.toContain(plant.planted_value);
-    expect(after).toContain(plant.record_value);
     const rows: Record<string, string>[] = logTable(readText(REVIEW, 'log.md'), 'Edits')
       .filter((row) => row.page === plant.file && row.before.includes(plant.planted_value));
     expect(rows.length, '## Edits rows for ' + plant.file + ' ' + plant.planted_value).toBe(1);

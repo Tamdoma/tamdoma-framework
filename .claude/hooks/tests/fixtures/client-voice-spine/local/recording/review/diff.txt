@@ -1,137 +1,281 @@
-diff --git 1/before/core-pages/contact.md 2/after/core-pages/contact.md
-index eb9aa19a7..69e68ddf8 100644
---- 1/before/core-pages/contact.md
-+++ 2/after/core-pages/contact.md
-@@ -9,7 +9,7 @@ route: "/contact/"
- ---
+diff --git 1/before/core-pages/homepage.md 2/after/core-pages/homepage.md
+index 82b6e89..c2a86d1 100644
+--- 1/before/core-pages/homepage.md
++++ 2/after/core-pages/homepage.md
+@@ -14,8 +14,6 @@ target_location: "Summit, NJ"
  
- <!-- section: hero -->
--# Contact Hollow Brook Physical Therapy
-+# Hollow Brook Physical Therapy
+ Hollow Brook helps people in Summit recover from surgery and injury, one-on-one with a licensed physical therapist for the full hour.
  
- Call, email or come by.
+-You see the same therapist from evaluation to discharge. No aides run your exercises, and no one double-books your hour.
+-
+ Book a one-on-one visit
+ 
+ <!-- section: what-makes-us-different -->
+@@ -41,6 +39,9 @@ For postpartum recovery, incontinence, pelvic pain and recovery after prostate r
+ ### [Post-Surgical Rehabilitation](/services/post-surgical-rehab/)
+ Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana follows your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is two visits per week for 8 to 12 weeks.
+ 
++### Vestibular and Balance Therapy
++For dizziness, vertigo and fall risk in older adults. Your first visit includes a balance assessment.
++
+ <!-- section: testimonials -->
+ ## What Patients Say
  
 diff --git 1/before/location-pages/summit.md 2/after/location-pages/summit.md
-index dbe7fe8d2..b26a780c6 100644
+index 857e4bd..65bf290 100644
 --- 1/before/location-pages/summit.md
 +++ 2/after/location-pages/summit.md
-@@ -61,11 +61,6 @@ Deserted Village, in the Watchung Reservation in Berkeley Heights, is on the Nat
- ### Madison
- Madison is a college town, home to Drew University and Fairleigh Dickinson University.
+@@ -30,11 +30,9 @@ Book a one-on-one visit
+ <!-- section: areas-served -->
+ ## Nearby Towns We Serve
  
--### Quillmere Hollow
--FIXTURE invented place
+-We serve Summit and nearby towns, including New Providence, Chatham, Berkeley Heights, Madison and Quillmere Hollow.
++We serve Summit and nearby towns, including New Providence, Chatham, Berkeley Heights and Madison.
+ 
+-Most of the Murray Hill neighborhood lies in New Providence, and the rest lies in Berkeley Heights.
 -
--Residents changed the community's name from John Day's Bridge to Chatham in 1780.
--
+-Chatham holds the Fishawack Festival at the start of summer, first held in 1978.
++That includes Murray Hill, a neighborhood that lies mostly in New Providence, with the rest in Berkeley Heights.
+ 
  <!-- section: cta -->
- ## Book a Visit in Summit
+ ## Book a One-on-One Visit
+@@ -46,5 +44,5 @@ Call [(908) 555-0142](tel:9085550142) to book. See [Contact](/contact/) for emai
+ ## Handoff Notes
  
+ - Completed: hero, location-details, areas-served, cta.
+-- Decisions: Used new-providence-01 because it tells a reader in Murray Hill which town it falls in. Named Quillmere Hollow from the folder row as a place only, with no claim added. Hours are given as the record states them, in 24-hour form.
+-- Open: Area rows left out (no tie to the page topic): chatham-02 (Fishawack Festival, a community event with no bearing on the clinic); berkeley-heights-01 (township renamed in 1951, a name origin); madison-04 (Shakespeare Theatre of New Jersey, no bearing on the clinic); summit-03 (Reeves-Reed Arboretum, no bearing on the clinic). Folder row Quillmere Hollow (locations/summit/geo-areas.md) carries only the text "FIXTURE invented place", which is not page copy, so only the place name is used.
++- Decisions: Used new-providence-01 because it tells a reader in Murray Hill which town it falls in. Quillmere Hollow is not named, because its only records say it is an invented place no public source names. Hours are given as the record states them, in 24-hour form.
++- Open: Area rows left out (no tie to the page topic): chatham-02 (Fishawack Festival, a community event with no bearing on the clinic); berkeley-heights-01 (township renamed in 1951, a name origin); madison-04 (Shakespeare Theatre of New Jersey, no bearing on the clinic); summit-03 (Reeves-Reed Arboretum, no bearing on the clinic). Folder row Quillmere Hollow (locations/summit/geo-areas.md) carries only the text "FIXTURE invented place", and facts/local.md finds no public source naming it, so it is left out. The client should confirm whether this place exists.
 diff --git 1/before/service-pages/pelvic-floor.md 2/after/service-pages/pelvic-floor.md
-index 4eb754d38..d5724209f 100644
+index 1862669..4485f5d 100644
 --- 1/before/service-pages/pelvic-floor.md
 +++ 2/after/service-pages/pelvic-floor.md
-@@ -23,7 +23,7 @@ Pelvic floor therapy in Summit for postpartum recovery, incontinence, pelvic pai
+@@ -23,7 +23,7 @@ Book a one-on-one visit
  
- Pelvic floor therapy is physical therapy for the muscles that support the pelvis. We use it for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
+ Pelvic Floor Therapy at Hollow Brook is for postpartum recovery, incontinence, pelvic pain and recovery after prostate removal surgery (prostatectomy).
  
--You are seen by Maya Ortiz, PT, DPT, in a private treatment room. We tell you what is going on and what it will take.
-+You are seen by Maya Ortiz, PT, DPT, in a private treatment room.
+-Maya Ortiz, PT, DPT, sees you. Every visit takes place in a private treatment room, one-on-one for the full hour.
++Maya Ortiz, PT, DPT, sees you. Every visit takes place in a private treatment room.
  
  <!-- section: what-to-expect -->
- ## What to Expect
-@@ -44,23 +44,9 @@ Our clinic is in Summit. The Reeves-Reed Arboretum in Summit began as a house th
+ ## From Evaluation to Discharge
+@@ -39,8 +39,6 @@ Maya Ortiz, PT, DPT, sees you. Every visit takes place in a private treatment ro
  
- [Visit our Summit clinic](/locations/summit/) for the address, hours and parking.
+ Maya sees pelvic floor patients at [Our Summit clinic](/locations/summit/).
  
 -Self-pay is $165 per visit.
 -
  <!-- section: faq -->
  ## Common Questions About Pelvic Floor Therapy
  
--**Who treats me?**
--Maya Ortiz, PT, DPT, sees pelvic floor patients.
--
--**Where will my visit take place?**
--In a private treatment room.
--
--**What do you treat?**
--Postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
--
--**Will I see the same therapist every visit?**
--Yes. You see the same therapist from your evaluation to your discharge.
--
- **Do you take my insurance, and what does self-pay cost?**
- Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk can answer insurance questions.
- 
 diff --git 1/before/service-pages/post-surgical-rehab.md 2/after/service-pages/post-surgical-rehab.md
-index 139f0d282..d006fd12f 100644
+index e24dcbf..d7a22c8 100644
 --- 1/before/service-pages/post-surgical-rehab.md
 +++ 2/after/service-pages/post-surgical-rehab.md
-@@ -34,10 +34,7 @@ We start with your evaluation. We tell you what is going on and what it will tak
- **2. One-on-one visits**
- Every visit is one-on-one with a licensed physical therapist for the full hour. No aide runs your exercises and nobody is double-booked. You see the same therapist from your evaluation to your discharge.
+@@ -23,14 +23,14 @@ Book a one-on-one visit
  
--**3. Progress notes to your surgeon**
--Dana follows your surgeon's protocol and sends progress notes after each re-evaluation.
--
--**4. A typical plan**
-+**3. A typical plan**
- A typical plan is 2 visits per week for 8 to 12 weeks. Your own plan depends on your surgery and your surgeon's protocol.
+ Post-Surgical Rehabilitation at Hollow Brook is for people recovering from joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
  
- <!-- section: local-context -->
-@@ -50,18 +47,9 @@ Our clinic is in Summit. The New Providence settlement was first called "Turkey"
- <!-- section: faq -->
- ## Common Questions About Post-Surgical Rehabilitation
+-Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), coordinates with your surgeon's protocol and sends progress notes after each re-evaluation.
++Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), coordinates with your surgeon's protocol.
  
--**Which surgeries do you treat?**
--Joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
--
- **Will you work with my surgeon?**
- Yes. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation.
+ <!-- section: what-to-expect -->
+ ## From Evaluation to Discharge
  
--**How long will rehab take?**
--A typical plan is 2 visits per week for 8 to 12 weeks. We will tell you what to expect for your surgery.
--
--**Will an aide run my exercises?**
--No. Every visit is one-on-one with a licensed physical therapist for the full hour.
--
- **Do you take my insurance, and what does self-pay cost?**
- Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk can answer insurance questions.
+-**1. Evaluation.** Your therapist tells you what's going on and what it will take, and coordinates with your surgeon's protocol.
++**1. Evaluation.** Your therapist tells you what's going on and what it will take.
+ 
+-**2. Treatment visits.** A typical plan is two visits per week for 8 to 12 weeks. Every visit is one-on-one for the full hour.
++**2. Treatment visits.** Every visit is one-on-one for the full hour.
+ 
+ **3. Re-evaluation.** Dana sends progress notes after each re-evaluation.
  
 diff --git 1/before/service-pages/sports-injury.md 2/after/service-pages/sports-injury.md
-index 11f885ad2..9c5470fd5 100644
+index c49a17f..79fc5ce 100644
 --- 1/before/service-pages/sports-injury.md
 +++ 2/after/service-pages/sports-injury.md
-@@ -31,10 +31,10 @@ Getting back to the thing you love is the point. Your plan is built around it.
- ## What to Expect
+@@ -34,14 +34,12 @@ Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), ow
  
- **1. Evaluation**
--We start with your evaluation. We tell you what is going on and what it will take.
-+We start with an evaluation of your injury.
+ **2. Treatment visits.** Every visit is one-on-one for the full hour. No aides run your exercises and no one double-books your therapist.
  
- **2. One-on-one treatment**
--Every visit is with a licensed physical therapist for the full hour. No aide runs your exercises and nobody is double-booked. You see the same therapist from your evaluation to your discharge.
-+Every visit is one-on-one with a licensed physical therapist for the full hour. No aide runs your exercises and nobody is double-booked. You see the same therapist from your evaluation to your discharge.
+-**3. Return-to-sport testing.** Before discharge, we test you for return to sport.
+-
+-**4. Discharge.** You finish with the same therapist who evaluated you.
++**3. Discharge.** After return-to-sport testing, you finish with the same therapist who evaluated you.
  
- **3. Return-to-sport testing**
- Before discharge, your care includes return-to-sport testing. You know where you stand before you go back.
-@@ -51,18 +51,6 @@ Our clinic is in Summit, which was first incorporated as Summit Township on Marc
+ <!-- section: local-context -->
+-## Athletes and Runners in Summit
++## Rehab at Our Summit Clinic
+ 
+-We treat Summit High School athletes and adult recreational runners at [Our Summit clinic](/locations/summit/).
++[Our Summit clinic](/locations/summit/) is two blocks from Summit train station, with a free parking lot behind the building.
+ 
  <!-- section: faq -->
  ## Common Questions About Sports Injury Rehabilitation
- 
--**Will I see the same therapist every visit?**
--Yes. You see the same therapist from your evaluation to your discharge.
--
--**Will an aide run my exercises?**
--No. Every visit is one-on-one with a licensed physical therapist for the full hour.
--
--**What injuries do you treat?**
--Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
--
--**How will I know I am ready to go back to my sport?**
--Your care includes return-to-sport testing before discharge.
--
- **Do you take my insurance, and what does self-pay cost?**
- Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk can answer insurance questions.
- 
+diff --git 1/before/unit-outcomes.json 2/after/unit-outcomes.json
+index 79ef97a..4f0cb12 100644
+--- 1/before/unit-outcomes.json
++++ 2/after/unit-outcomes.json
+@@ -10,21 +10,21 @@
+           "kind": "ordinary",
+           "disposition": "complete",
+           "request_id": "sha256:4f787daa5677565aae49cf660303511a26b994fcac6c52ec9207ea1101824e21",
+-          "attempt_id": "website-writing-r1-b1",
++          "attempt_id": "review-website-001",
+           "artifact_revision": {
+-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "eeef04abb736bc1f2e358781675e11829cde73e6099be5201f2c56767eeb8c8c"
++            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "f1c0778c74190ddd6f82a2a4a63f2fae49aaecb9e31ec626ff09c502b7eaa938"
+           },
+           "input_revision": "sha256:ea19ea45c940e1578e2a18c72e4d0fe83f463af865d414aa3c9c7c2013b9da36",
+           "evidence": {
+-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
+-            "result": "done",
++            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
++            "result": "reviewed",
+             "outputs": [
+               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
+             ],
+             "findings": []
+           },
+-          "recorded_at": "2026-11-20T17:16:19.044Z",
+-          "log_fingerprint": "e0246a4f5ccf90cbc17537d3a53a1ee7e6707359ea23d491971aa9be77b9da0b",
++          "recorded_at": "2026-11-20T17:20:22.669Z",
++          "log_fingerprint": "ddca2ee5931b6771e3738965550be550a08d4f066f72410ab145c8324bf5d3fb",
+           "attempts": [
+             {
+               "kind": "ordinary",
+@@ -44,6 +44,25 @@
+               },
+               "recorded_at": "2026-11-20T17:16:19.044Z",
+               "log_fingerprint": "e0246a4f5ccf90cbc17537d3a53a1ee7e6707359ea23d491971aa9be77b9da0b"
++            },
++            {
++              "kind": "ordinary",
++              "disposition": "complete",
++              "attempt_id": "review-website-001",
++              "artifact_revision": {
++                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "f1c0778c74190ddd6f82a2a4a63f2fae49aaecb9e31ec626ff09c502b7eaa938"
++              },
++              "input_revision": "sha256:ea19ea45c940e1578e2a18c72e4d0fe83f463af865d414aa3c9c7c2013b9da36",
++              "evidence": {
++                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
++                "result": "reviewed",
++                "outputs": [
++                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
++                ],
++                "findings": []
++              },
++              "recorded_at": "2026-11-20T17:20:22.669Z",
++              "log_fingerprint": "ddca2ee5931b6771e3738965550be550a08d4f066f72410ab145c8324bf5d3fb"
+             }
+           ]
+         },
+@@ -52,21 +71,21 @@
+           "kind": "ordinary",
+           "disposition": "complete",
+           "request_id": "sha256:4f787daa5677565aae49cf660303511a26b994fcac6c52ec9207ea1101824e21",
+-          "attempt_id": "website-writing-r1-b1",
++          "attempt_id": "review-website-001",
+           "artifact_revision": {
+-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "18562b794e16b06dbab638733e4387149773bcfe42498b36a71b0a196e494352"
++            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "e3f61e713b699d4e047b5668e08fd825b578abe4849f8b1c5dc0a92fdafcea4e"
+           },
+           "input_revision": "sha256:8383a1e7e70375d4406eb3086e643d089a448b4bb2525444be2b179164e4f92e",
+           "evidence": {
+-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
+-            "result": "done",
++            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
++            "result": "reviewed",
+             "outputs": [
+               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
+             ],
+             "findings": []
+           },
+-          "recorded_at": "2026-11-20T17:16:19.044Z",
+-          "log_fingerprint": "e0246a4f5ccf90cbc17537d3a53a1ee7e6707359ea23d491971aa9be77b9da0b",
++          "recorded_at": "2026-11-20T17:20:22.669Z",
++          "log_fingerprint": "ddca2ee5931b6771e3738965550be550a08d4f066f72410ab145c8324bf5d3fb",
+           "attempts": [
+             {
+               "kind": "ordinary",
+@@ -86,6 +105,25 @@
+               },
+               "recorded_at": "2026-11-20T17:16:19.044Z",
+               "log_fingerprint": "e0246a4f5ccf90cbc17537d3a53a1ee7e6707359ea23d491971aa9be77b9da0b"
++            },
++            {
++              "kind": "ordinary",
++              "disposition": "complete",
++              "attempt_id": "review-website-001",
++              "artifact_revision": {
++                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "e3f61e713b699d4e047b5668e08fd825b578abe4849f8b1c5dc0a92fdafcea4e"
++              },
++              "input_revision": "sha256:8383a1e7e70375d4406eb3086e643d089a448b4bb2525444be2b179164e4f92e",
++              "evidence": {
++                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
++                "result": "reviewed",
++                "outputs": [
++                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
++                ],
++                "findings": []
++              },
++              "recorded_at": "2026-11-20T17:20:22.669Z",
++              "log_fingerprint": "ddca2ee5931b6771e3738965550be550a08d4f066f72410ab145c8324bf5d3fb"
+             }
+           ]
+         },
+@@ -136,21 +174,21 @@
+           "kind": "ordinary",
+           "disposition": "complete",
+           "request_id": "sha256:4f787daa5677565aae49cf660303511a26b994fcac6c52ec9207ea1101824e21",
+-          "attempt_id": "website-writing-r1-b1",
++          "attempt_id": "review-website-001",
+           "artifact_revision": {
+-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md": "461a77b6267af8982c203df4b99aa066c094871eba2b44d5fff01e778930263f"
++            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md": "8d61008c4d32fbd7f90561e7c73d9f552ce00cd7cef6517921e680d46a109e2a"
+           },
+           "input_revision": "sha256:570570fc1aaf482f3e1dcbcff72ab3b87ab2c0725249c6bf8b9d776acfea64d5",
+           "evidence": {
+-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md",
+-            "result": "done",
++            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
++            "result": "reviewed",
+             "outputs": [
+               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md"
+             ],
+             "findings": []
+           },
+-          "recorded_at": "2026-11-20T17:16:19.044Z",
+-          "log_fingerprint": "e0246a4f5ccf90cbc17537d3a53a1ee7e6707359ea23d491971aa9be77b9da0b",
++          "recorded_at": "2026-11-20T17:20:22.669Z",
++          "log_fingerprint": "ddca2ee5931b6771e3738965550be550a08d4f066f72410ab145c8324bf5d3fb",
+           "attempts": [
+             {
+               "kind": "ordinary",
+@@ -170,6 +208,25 @@
+               },
+               "recorded_at": "2026-11-20T17:16:19.044Z",
+               "log_fingerprint": "e0246a4f5ccf90cbc17537d3a53a1ee7e6707359ea23d491971aa9be77b9da0b"
++            },
++            {
++              "kind": "ordinary",
++              "disposition": "complete",
++              "attempt_id": "review-website-001",
++              "artifact_revision": {
++                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md": "8d61008c4d32fbd7f90561e7c73d9f552ce00cd7cef6517921e680d46a109e2a"
++              },
++              "input_revision": "sha256:570570fc1aaf482f3e1dcbcff72ab3b87ab2c0725249c6bf8b9d776acfea64d5",
++              "evidence": {
++                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
++                "result": "reviewed",
++                "outputs": [
++                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md"
++                ],
++                "findings": []
++              },
++              "recorded_at": "2026-11-20T17:20:22.669Z",
++              "log_fingerprint": "ddca2ee5931b6771e3738965550be550a08d4f066f72410ab145c8324bf5d3fb"
+             }
+           ]
+         },

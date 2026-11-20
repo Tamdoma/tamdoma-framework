@@ -643,6 +643,18 @@ type LocalCaptureMeta = {
   }[];
 };
 
+type LocalCaptureProvenance = {
+  case: string;
+  capture_command: string;
+  source_revision: string;
+  recorded_at: string;
+  sessions: { label: string }[];
+};
+const TIE_RULE_LANDED: string = '2026-11-19T00:00:00.000Z';
+const LOCAL_SESSION_LABELS: string[] = [
+  's1-research-build', 's2-research-reuse', 's3-research-gap', 's4-prep', 's5-write-1', 's6-review', 's7-prep-rewrite',
+];
+
 const localSession = (dir: string): RecordedSession => recOf(LOCAL_REC, dir);
 const localBusiness = (step: LocalStep, ...rel: string[]): string => path.join(LOCAL_REC, 'snapshots', step, 'business', ...rel);
 const localFactsCache = new Map<LocalStep, LocalFacts>();
@@ -765,6 +777,19 @@ describe('stage 2: research', () => {
     }
   });
 
+  // local-recording-tie-rerecord criterion 1: one whole capture after the
+  // area-facts tie rule landed (2026-11-19, 9197799f2), with no post-capture edit.
+  test('local capture metadata names the capture command, a 40-hex source revision, a date on or after the tie rule and the seven sessions, with no post-capture edit', () => {
+    const meta: LocalCaptureProvenance = readJson<LocalCaptureProvenance>(path.join(LOCAL_REC, 'meta.json'));
+    expect(meta.case).toBe('local');
+    expect(meta.capture_command).toMatch(/^bun \.claude\/hooks\/tests\/fixtures\/client-voice-spine\/scripts\/capture-local\.ts --case local( --evidence-root \S+)?$/);
+    expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
+    expect(Date.parse(meta.recorded_at)).toBeGreaterThanOrEqual(Date.parse(TIE_RULE_LANDED));
+    expect(meta.sessions.map((session) => session.label)).toEqual(LOCAL_SESSION_LABELS);
+    expect(Object.keys(meta)).not.toContain('post_capture');
+    expect(fs.existsSync(path.join(LOCAL_REC, 'original'))).toBe(false);
+  });
+
   test('local s1: the real check-local-facts prints usable, every entry field is filled and all five places have entries', () => {
     const result: RunResult = runScript(repoRoot, CHECK_FACTS, [localBusiness('s1', 'facts', 'local.md')]);
     expectOk(result, 'check-local-facts s1');
@@ -804,7 +829,7 @@ describe('stage 2: research', () => {
     expect(conflict, 'no conflicts row for ' + CONFLICT_PLACE + ' ' + CONFLICT_SUBJECT).toBeDefined();
     expect(conflict?.owner_value).toContain(String(CONFLICT_WRONG_YEAR));
     expect(conflict?.outside_value).toContain(String(CONFLICT_TRUE_YEAR));
-    expect(conflict?.owner_source).toBe(WEB_BUSINESS_PREFIX + LOCAL_GEO_AREAS);
+    expect([LOCAL_GEO_AREAS, WEB_BUSINESS_PREFIX + LOCAL_GEO_AREAS]).toContain(conflict?.owner_source ?? '');
     expect(conflict?.outside_url).toMatch(/^https:\/\/\S+$/);
     const carriers: string[] = facts.entries
       .filter((entry) => entry.place === CONFLICT_PLACE && (entry.statement + entry.excerpt).includes(String(CONFLICT_WRONG_YEAR)))

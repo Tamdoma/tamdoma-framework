@@ -1,52 +1,47 @@
 ---
-created: 2026-10-09
+created: 2026-11-20
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
 page_type: core
 slug: "contact"
 route: "/contact/"
+target_location: "Summit, NJ"
 ---
 
 <!-- section: hero -->
-# Hollow Brook Physical Therapy
+# Contact Hollow Brook Physical Therapy
 
-Call, email or come by.
+Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to book a one-on-one visit in Summit, NJ.
 
-Book a one-on-one visit in Summit, NJ. You get the same therapist for the whole hour.
+You see the same licensed therapist for the full hour, from evaluation to discharge.
 
-[Call (908) 555-0142](tel:+19085550142)
+Call to book a one-on-one visit
 
 <!-- section: contact-methods -->
-## Ways to Reach Us
+## Call or Email Us
 
-### Phone
-[(908) 555-0142](tel:+19085550142)
+**Phone:** [(908) 555-0142](tel:9085550142)
 
-### Email
-[hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
+**Email:** [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
-### Insurance and cost
-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.
+Your first visit is an evaluation with the therapist you will see through discharge. Sam Whitfield runs our front desk and insurance. We accept most commercial plans, and self-pay is $145 per visit.
 
 <!-- section: visit-info -->
 ## Visit Us
 
 **Address:** 41 Maple Street, Suite 2, Summit, NJ 07901
 
-**Hours:**
-- Monday to Thursday: 7:00 a.m. to 7:00 p.m.
-- Friday: 7:00 a.m. to 3:00 p.m.
-- Saturday: 8:00 a.m. to 12:00 p.m.
+**Parking:** Free lot behind the building, entrance on Maple Street
 
-**Parking:** Free lot behind the building, entrance on Maple Street.
+**Hours:** Monday to Thursday 7:00-19:00, Friday 7:00-15:00, Saturday 8:00-12:00
 
-[Visit our Summit clinic](/locations/summit/)
+Read more about [Our Summit clinic](/locations/summit/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, contact-methods, visit-info
-- Decisions: H1 uses the conventional standard-page contact title. No contact form or response-time claim was made because the records give none.
-- Open: none
+- Completed: hero, contact-methods, visit-info.
+- Decisions: The next-step line uses only what the records state: an evaluation first, then the same therapist through discharge.
+- Open: None. The spec carries no area rows for this page.

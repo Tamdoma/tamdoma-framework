@@ -1,26 +1,25 @@
-I reviewed all 6 hollow-brook pages and made 12 edits on 5 of them. The structure check (`check-review-edit.ts check`) passed with exit 0, and there were no approved-text conflicts.
+I reviewed all 6 pages and made 13 fixes on 5 of them. The contact page had no problems and is untouched. The structure check (`check-review-edit.ts check website`) passed after the edits. No titles, frontmatter, section markers or approved text changed. There are no approved-text conflicts because there is no approved copy.
 
-The fixes that matter most:
-1. **Contact page H1:** it read "Contact Hollow Brook Physical Therapy". The contract says the contact page H1 is the business name, so it is now "Hollow Brook Physical Therapy".
-2. **Summit page, wrong date:** a second Chatham line gave the renaming year as 1780. The area fact says 1773, and that correct line was already on the page, so I removed the wrong one.
-3. **Summit page, placeholder:** the "Quillmere Hollow" subsection only said "FIXTURE invented place", and no outside source names the place. I removed it.
-4. **Pelvic floor page, wrong price:** "Self-pay is $165 per visit" contradicts the $145 in `business/info.md`. I removed it, and the correct $145 is still in that page's FAQ.
-5. **Sports injury page:** the "one-on-one" step dropped the words "one-on-one" from its sentence. I put them back.
-6. **Repeats:** on the three service pages I removed FAQ entries that repeated the body word for word. On the post-surgical page I instead dropped the step that repeated the surgeon-coordination line and kept that FAQ, because customers often complain that therapists don't talk to their surgeon. "We tell you what is going on and what it will take" now appears on only one service page.
+The fixes, by type:
 
-I left the shared business facts on every service page: one-on-one visits, same therapist, insurance and $145 self-pay, the contact line and the required internal links. Each page needs these on its own.
+1. **Wrong facts**
+   - The pelvic floor page said self-pay was $165 per visit. The records say $145, and that page's FAQ already says so, so I removed the line.
+   - The Summit page said Chatham's Fishawack Festival was first held in 1978. The source says 1971. The fact also had nothing to do with the clinic, so I removed it.
+   - The Summit page named Quillmere Hollow as a town served. The only records about it say it is an invented place that no public source names, so I removed it.
+
+2. **Unlinked area fact:** on the Summit page, the Murray Hill sentence now says the area is covered because it lies inside New Providence and Berkeley Heights, which the clinic already serves.
+
+3. **Missing content:** the homepage services list left out vestibular and balance therapy, which the brief asked for. I added a short paragraph with no link, because there is no vestibular page.
+
+4. **Repeats within a page:** I removed sentences that repeated another sentence on the same page on the homepage hero, sports-injury (two), pelvic-floor (one) and post-surgical-rehab (three). Each fact stays in the section whose brief asks for it.
+
+Two judgment calls the next phase should know about:
+- FAQ answers that restate a fact from another section in their own words were left alone, because they answer a separate patient question.
+- I didn't judge repeats across pages, because no unit list was given. The verify phase decides those.
 
 Open items for the client:
-- **Missing place text:** Quillmere Hollow and Larkspur Glen have only placeholder notes in `geo-areas.md`. The owner needs to supply real text before either can go on the Summit page.
-- **Missing service page:** vestibular and balance therapy is a listed service but has no page in the site plan.
+- **Invented places:** Quillmere Hollow and Larkspur Glen are both marked as invented in the records, so the client should confirm whether either exists.
+- **Taste notes:** the homepage hero only mentions surgery and injury, which undersells pelvic floor and balance care. The Summit areas list could name the patient groups the records give for each town. Both are logged as suggestions, not edits.
 
-Reply:
-```
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md
-```
-
-Files are in `<consumer>/.spec/workspaces/website/`:
-- Edited pages: `deliverables/writing/pages/hollow-brook/`
-- Log: `logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md`
-- Before record: the `.before.json` file next to the log
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md

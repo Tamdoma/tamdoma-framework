@@ -1,5 +1,5 @@
 ---
-created: 2026-10-09
+created: 2026-11-20
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -10,64 +10,58 @@ target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Sports Injury Rehabilitation
+# Sports Injury Rehabilitation in Summit
 
-Back to the run, the court and the course.
+Sports injury rehabilitation for runners and recreational athletes, so you can get back to the thing you love.
 
-Rehab for running injuries, tennis and golf elbow, ankle sprains and hamstring strains in Summit, one-on-one for the full hour.
+One-on-one with the same licensed physical therapist for the full hour, with return-to-sport testing before discharge.
 
-[Call (908) 555-0142](tel:+19085550142)
+Book a one-on-one visit
 
 <!-- section: service-intro -->
-## What Is Sports Injury Rehabilitation?
+## Who Sports Injury Rehabilitation Helps
 
-Sports injury rehabilitation is physical therapy that helps you recover from an injury and return to your sport. We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
+Sports Injury Rehabilitation at Hollow Brook is for people with running injuries, tennis and golf elbow, ankle sprains and hamstring strains. We work with Summit High School athletes and adult recreational runners.
 
-Sports and orthopaedic care is Dana Kessler's focus. Dana is a PT, DPT and a board-certified orthopaedic clinical specialist (OCS).
+Before discharge, we test you for return to sport.
 
-Getting back to the thing you love is the point. Your plan is built around it.
+Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), owns the clinic and covers orthopaedics and sports.
 
 <!-- section: what-to-expect -->
-## What to Expect
+## From Evaluation to Discharge
 
-**1. Evaluation**
-We start with an evaluation of your injury.
+**1. Evaluation.** Your therapist tells you what's going on and what it will take.
 
-**2. One-on-one treatment**
-Every visit is one-on-one with a licensed physical therapist for the full hour. No aide runs your exercises and nobody is double-booked. You see the same therapist from your evaluation to your discharge.
+**2. Treatment visits.** Every visit is one-on-one for the full hour. No aides run your exercises and no one double-books your therapist.
 
-**3. Return-to-sport testing**
-Before discharge, your care includes return-to-sport testing. You know where you stand before you go back.
+**3. Discharge.** After return-to-sport testing, you finish with the same therapist who evaluated you.
 
 <!-- section: local-context -->
-## Sports Rehab in Summit
+## Rehab at Our Summit Clinic
 
-We work with Summit High School athletes and adult recreational runners.
-
-Our clinic is in Summit, which was first incorporated as Summit Township on March 23, 1869, from parts of New Providence Township and Springfield Township. Nokia Bell Labs, formerly Bell Telephone Laboratories, is in the Murray Hill section of New Providence.
-
-[Visit our Summit clinic](/locations/summit/) for the address, hours and parking.
+[Our Summit clinic](/locations/summit/) is two blocks from Summit train station, with a free parking lot behind the building.
 
 <!-- section: faq -->
 ## Common Questions About Sports Injury Rehabilitation
 
-**Do you take my insurance, and what does self-pay cost?**
-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk can answer insurance questions.
+**Will I see the same therapist every visit?**
+Yes. You see the same licensed physical therapist from evaluation to discharge.
 
-**Do you treat other conditions?**
-We also offer [Pelvic Floor Therapy](/services/pelvic-floor/) and [Post-Surgical Rehabilitation](/services/post-surgical-rehab/).
+**How do I know I'm ready to go back to my sport?**
+We test you for return to sport before discharge.
+
+**Do you take insurance?**
+We accept most commercial plans. Self-pay is $145 per visit.
 
 <!-- section: cta -->
-## Start Your Sports Injury Rehabilitation
+## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example).
-
-[Contact Hollow Brook Physical Therapy](/contact/)
+Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). See [Contact](/contact/) for hours and directions.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, service-intro, what-to-expect, local-context, faq, cta
-- Decisions: Area claims use only the two area_facts rows, each within its stated place and time. The Dana Kessler focus line comes from the team role "Orthopaedics and sports."
-- Open: none
+- Completed: hero, service-intro, what-to-expect, local-context, faq, cta.
+- Decisions: Dry needling left out per the page brief. Local-context is written from the service record because no assigned area row ties to sports injury rehab.
+- Open: Area rows left out (no tie to the page topic): summit-01 (railroad land gift, 1837, a founding fact with no bearing on rehab); new-providence-02 (Nokia Bell Labs location, no bearing on rehab).

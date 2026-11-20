@@ -1,93 +1,143 @@
-unit_id: "homepage"
-unit_type: "core-homepage"
+unit_id: homepage
+unit_type: core-homepage
 content_origin: authored
-prep_run: "local-prep-001"
-output_relpath: "core-pages/homepage.md"
-route: "/"
-
+prep_run: local-prep-001
+output_relpath: core-pages/homepage.md
+route: /
 inputs:
   seo:
-    title: "Physical Therapy in Summit, NJ"
-    description: "One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge."
-    keywords: ["physical therapy summit nj", "physical therapist summit", "one-on-one physical therapy"]
+    title: Physical Therapy in Summit, NJ
+    description: One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge.
+    keywords:
+      - physical therapy summit nj
+      - physical therapist summit
+      - one-on-one physical therapy
+    h1: One-on-One Physical Therapy in Summit, NJ
   business:
-    name: "Hollow Brook Physical Therapy"
-    type: "PLB"
+    name: Hollow Brook Physical Therapy
+    type: PLB
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
     usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
-      - "You see the same therapist from your evaluation to your discharge."
-      - "Most commercial plans are accepted, and self-pay is $145 per visit."
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
     people:
-      - display_name: "Dana Kessler"
-        aliases: ["Dana"]
-        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
-        affiliations: []
-        role: "Owner. Orthopaedics and sports."
-      - display_name: "Maya Ortiz"
-        aliases: ["Maya"]
-        credentials: ["PT", "DPT"]
-        affiliations: []
-        role: "Pelvic floor and vestibular."
-      - display_name: "Sam Whitfield"
-        aliases: ["Sam"]
-        credentials: []
-        affiliations: []
-        role: "Front desk and insurance."
+      - display_name: Dana Kessler
+        credentials:
+          - PT
+          - DPT
+          - OCS (board-certified orthopaedic clinical specialist)
+        role: Owner. Orthopaedics and sports.
+      - display_name: Maya Ortiz
+        credentials:
+          - PT
+          - DPT
+        role: Pelvic floor and vestibular
+      - display_name: Sam Whitfield
+        role: Front desk and insurance
   voice:
-    sources: ["/.spec/shared/business/brand/voice.md"]
+    sources:
+      - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
   voc:
-    research_path: "/.spec/shared/business/voc/research.md"
+    research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  sections:
-    - "hero"
-    - "what-makes-us-different"
-    - "services-overview"
-    - "testimonials"
-    - "cta"
   content_research: null
   internal_links:
-    - to_route: "/services/sports-injury/"
-      anchor_text: "Sports Injury Rehabilitation"
-    - to_route: "/services/pelvic-floor/"
-      anchor_text: "Pelvic Floor Therapy"
-    - to_route: "/services/post-surgical-rehab/"
-      anchor_text: "Post-Surgical Rehabilitation"
-    - to_route: "/locations/summit/"
-      anchor_text: "Visit our Summit clinic"
-    - to_route: "/contact/"
-      anchor_text: "Contact Hollow Brook Physical Therapy"
-  primary_location: "Summit"
+    - to_route: /services/sports-injury/
+      anchor_text: Sports Injury Rehabilitation
+    - to_route: /services/pelvic-floor/
+      anchor_text: Pelvic Floor Therapy
+    - to_route: /services/post-surgical-rehab/
+      anchor_text: Post-Surgical Rehabilitation
+    - to_route: /locations/summit/
+      anchor_text: Our Summit clinic
+    - to_route: /contact/
+      anchor_text: Contact
+  primary_location: Summit, NJ
   services:
-    - name: "Sports Injury Rehabilitation"
-      summary: "Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners."
-    - name: "Pelvic Floor Therapy"
-      summary: "For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room."
-    - name: "Post-Surgical Rehabilitation"
-      summary: "Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation. Typical plan: 2 visits per week for 8 to 12 weeks."
+    - label: Sports Injury Rehabilitation
+      route: /services/sports-injury/
+      record_path: /.spec/shared/business/services/sports-injury.md
+      record: Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners.
+    - label: Pelvic Floor Therapy
+      route: /services/pelvic-floor/
+      record_path: /.spec/shared/business/services/pelvic-floor.md
+      record: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+    - label: Post-Surgical Rehabilitation
+      route: /services/post-surgical-rehab/
+      record_path: /.spec/shared/business/services/post-surgical-rehab.md
+      record: 'Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with the surgeon''s protocol and sends progress notes after each re-evaluation. Typical plan: 2 visits per week for 8 to 12 weeks.'
   testimonials:
-    - quote: "I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station."
-      attribution: "R.M., New Providence"
-      source_path: "/.spec/shared/business/customers/testimonials.md"
-    - quote: "Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour."
-      attribution: "J.T., Chatham"
-      source_path: "/.spec/shared/business/customers/testimonials.md"
-    - quote: "The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear."
-      attribution: "P.L., Berkeley Heights"
-      source_path: "/.spec/shared/business/customers/testimonials.md"
-  phone: "(908) 555-0142"
-  email: "hello@hollowbrookpt.example"
+    - quote: I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.
+      attribution: R.M., New Providence
+      source: /.spec/shared/business/customers/testimonials.md
+    - quote: Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.
+      attribution: J.T., Chatham
+      source: /.spec/shared/business/customers/testimonials.md
+    - quote: The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear.
+      attribution: P.L., Berkeley Heights
+      source: /.spec/shared/business/customers/testimonials.md
+  sections:
+    - hero
+    - what-makes-us-different
+    - services-overview
+    - testimonials
+    - cta
   target_word_count: null
-
+  page_brief:
+    stem: home
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
 source:
-  path: "/.temp/website-inputs/rewrite/ia/ia.md"
-  section: "Page Inventory: Home | / | HOME"
+  path: /.temp/website-inputs/rewrite/ia/ia.md
+  section: 'Page Hierarchy: Home | / | HOME'
   notes: null
-
 batch:
   batch_id: 1
   sequence: 0
-
 status: pending
 reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
+      word_ceiling: 70
+  what-makes-us-different:
+    brief:
+      required_topics:
+        - topic: Same licensed therapist for the full hour
+          source:
+            kind: client_fact
+            ref: business/info.md
+      heading_directive: Say how a visit works here
+      resolution_brief: 'Explain how visits work: one therapist, the full hour, evaluation to discharge.'
+      word_ceiling: 160
+  services-overview:
+    brief:
+      required_topics:
+        - topic: Each service the clinic offers
+          source:
+            kind: client_fact
+            ref: services/categories.md
+      resolution_brief: One short paragraph per service page, each linking to it.
+      word_ceiling: 200
+  testimonials:
+    brief:
+      required_topics:
+        - topic: Sourced patient quotes
+          source:
+            kind: client_fact
+            ref: customers/testimonials.md
+      resolution_brief: Use one or two sourced patient quotes as written.
+      word_ceiling: 120
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60

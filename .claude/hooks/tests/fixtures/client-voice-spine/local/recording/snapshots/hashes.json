@@ -1,22 +1,22 @@
 {
   "s1-after": {
-    ".spec/shared/business/voc/research.md": "83dee941267bd4e87f458d857c60dec320481831c3e716eadcd9394e7c63da70",
-    ".spec/shared/business/facts/local.md": "7dbaa2e1ca8dc55e1a7a3e1b31c219e9908493c381127fde454e46c810977717"
+    ".spec/shared/business/voc/research.md": "157d6d564916bd7052cabd39cf7285216909d1c3731b96303a446c092f52196f",
+    ".spec/shared/business/facts/local.md": "304730380d04f3da5b6860f95c46ed4849a42ea44036c39f1f2f5c64490246bf"
   },
   "s2-before": {
-    ".spec/shared/business/voc/research.md": "83dee941267bd4e87f458d857c60dec320481831c3e716eadcd9394e7c63da70",
-    ".spec/shared/business/facts/local.md": "7dbaa2e1ca8dc55e1a7a3e1b31c219e9908493c381127fde454e46c810977717"
+    ".spec/shared/business/voc/research.md": "157d6d564916bd7052cabd39cf7285216909d1c3731b96303a446c092f52196f",
+    ".spec/shared/business/facts/local.md": "304730380d04f3da5b6860f95c46ed4849a42ea44036c39f1f2f5c64490246bf"
   },
   "s2-after": {
-    ".spec/shared/business/voc/research.md": "83dee941267bd4e87f458d857c60dec320481831c3e716eadcd9394e7c63da70",
-    ".spec/shared/business/facts/local.md": "7dbaa2e1ca8dc55e1a7a3e1b31c219e9908493c381127fde454e46c810977717"
+    ".spec/shared/business/voc/research.md": "157d6d564916bd7052cabd39cf7285216909d1c3731b96303a446c092f52196f",
+    ".spec/shared/business/facts/local.md": "304730380d04f3da5b6860f95c46ed4849a42ea44036c39f1f2f5c64490246bf"
   },
   "s3-before": {
-    ".spec/shared/business/voc/research.md": "83dee941267bd4e87f458d857c60dec320481831c3e716eadcd9394e7c63da70",
-    ".spec/shared/business/facts/local.md": "7dbaa2e1ca8dc55e1a7a3e1b31c219e9908493c381127fde454e46c810977717"
+    ".spec/shared/business/voc/research.md": "157d6d564916bd7052cabd39cf7285216909d1c3731b96303a446c092f52196f",
+    ".spec/shared/business/facts/local.md": "304730380d04f3da5b6860f95c46ed4849a42ea44036c39f1f2f5c64490246bf"
   },
   "s3-after": {
-    ".spec/shared/business/voc/research.md": "83dee941267bd4e87f458d857c60dec320481831c3e716eadcd9394e7c63da70",
-    ".spec/shared/business/facts/local.md": "3266904a044945bf006a55f98c2fee05fcd2163c1689779ac0f503f61c6c506a"
+    ".spec/shared/business/voc/research.md": "157d6d564916bd7052cabd39cf7285216909d1c3731b96303a446c092f52196f",
+    ".spec/shared/business/facts/local.md": "a0b2c19c9b759e85f58bfa1e36298d73b516ffc58101a8d3cf57d48dc386aad8"
   }
 }

@@ -1,16 +1,19 @@
-The run is finished. Both research files are saved, each matches its checked draft exactly, and both checks return `usable`.
+Both files are built and saved: the customer-quotes file and the local-facts file. Both checks passed on the drafts (`usable`), and each saved file matches its checked draft byte for byte.
 
-1. **Customer quotes:** `<consumer>/.spec/shared/business/voc/research.md`
-   - 43 quotes copied word for word: 11 are Google reviews of nearby PT clinics, and 32 come from Reddit threads, a Houston Methodist blog and a FOX Carolina story.
-   - There are no quotes from the clinic's own clients.
-   - Yelp, The Bump and Google search blocked access. Google Maps only shows short, cut-off reviews when signed out, so I used only the text it showed.
-2. **Local facts:** `<consumer>/.spec/shared/business/facts/local.md`
-   - 23 facts covering Summit, New Providence, Chatham, Berkeley Heights and Madison, with at least 4 per place.
-   - They come from 5 Wikipedia articles and a 2015 Congressional Record entry. Every quoted excerpt was checked word for word against the fetched page.
-3. **Run log:** `<consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-10-09-hollow-brook-local-s1.md`
-4. **Drafts:** `<consumer>/.spec/workspaces/website/user/research/hollow-brook/`
-5. **Cleanup:** the owner's folder was not edited. My browser tab (E27D39C9) is closed, and I deleted the temp folders `/tmp/voc`, `/tmp/vocgen` and `/tmp/facts`.
+**Customer quotes** (`/.spec/shared/business/voc/research.md`, decision `build`)
+- There are no client quotes. The business folder marks Hollow Brook as an invented test business, so it has no reviews online.
+- 25 quotes in total: 4 from the Summit Physical Therapy Inc reviews on MapQuest, cut off where the page cuts them, and 21 from the wider market. The market quotes come from the PriceScope and MetaFilter forums, the Patient.info and Straight Dope boards, and the Motherly and The Everymom first-person articles.
+- By bucket: 8 pains, 7 desired outcomes, 3 tried before, 1 trigger, 6 objections. Before saving, I checked every quote word for word against the page I downloaded.
+- The strongest theme is high-volume clinics versus the same therapist one-on-one, which matches the clinic's pitch.
+- Blocked (HTTP 403 or no response): Yelp, JAG, Zocdoc, Mayo Clinic Connect and Reddit. People-Also-Ask was not reachable with these tools, so the source table records it with a reason.
 
-One owner claim is wrong. The owner says the borough of Chatham was incorporated in 1927. The Congressional Record and Wikipedia both say March 1, 1897. It is saved as a conflict, not as a fact.
+**Local facts** (`/.spec/shared/business/facts/local.md`, decision `build`)
+- 5 places from `locations/summit/geo-areas.md`, 19 facts: Summit 4, New Providence 4, Chatham 3, Berkeley Heights 4, Madison 4.
+- All facts come from Wikipedia, and each excerpt is copied word for word. Using one source per place is the main weakness. The borough's official code page for Chatham returned 403.
+- 8 outside calls. No browser pages were opened.
 
-OWNER_CONFLICT Chatham incorporation date of the borough
+**Log** (`/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-20-hollow-brook-local-s1.md`): result DONE, coverage complete, all `facts_*` fields filled. Temporary files are deleted.
+
+OWNER_CONFLICT Chatham borough incorporation year
+
+The owner's folder says Chatham became a borough in 1927. Wikipedia says March 1, 1897, and a search snippet of the borough's seal text says "Incorporated 1897". It is recorded as a conflict, and the owner's folder was not changed.

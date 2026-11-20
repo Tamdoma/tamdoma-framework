@@ -12,38 +12,31 @@ inputs:
       - sports injury physical therapy summit
       - running injury rehab
       - ankle sprain therapy
+    h1: Sports Injury Rehabilitation in Summit
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
-      - You see the same therapist from your evaluation to your discharge.
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
     people:
       - display_name: Dana Kessler
-        aliases:
-          - Dana
         credentials:
           - PT
           - DPT
           - OCS (board-certified orthopaedic clinical specialist)
-        affiliations: []
         role: Owner. Orthopaedics and sports.
       - display_name: Maya Ortiz
-        aliases:
-          - Maya
         credentials:
           - PT
           - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular.
+        role: Pelvic floor and vestibular
       - display_name: Sam Whitfield
-        aliases:
-          - Sam
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance.
+        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -51,6 +44,44 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
+  content_research: null
+  internal_links:
+    - to_route: /locations/summit/
+      anchor_text: Our Summit clinic
+    - to_route: /contact/
+      anchor_text: Contact
+  primary_service: Sports Injury Rehabilitation
+  primary_location: Summit
+  service_record:
+    source_path: /.spec/shared/business/services/sports-injury.md
+    text: Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners.
+  area_facts:
+    - origin: research
+      id: summit-01
+      place: Summit
+      type: history
+      statement: Jonathan Crane Bonnell, a local saw-mill owner, gave land for free to the Morris and Essex Railroad in 1837.
+      excerpt: In 1837 Jonathan Crane Bonnell, a local saw-mill owner, donated some of his land for free to the Morris and Essex Railroad
+      context: Wikipedia, Summit, New Jersey, History, 19th century section
+      url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
+      retrieved: '2026-11-20'
+      subject: Summit railroad origins
+      qualifications:
+        place: Summit, NJ
+        time: '1837'
+    - origin: research
+      id: new-providence-02
+      place: New Providence
+      type: landmark
+      statement: Nokia Bell Labs is in the Murray Hill neighborhood of New Providence.
+      excerpt: Nokia Bell Labs, formerly known as Bell Telephone Laboratories, is located in the New Providence neighborhood of Murray Hill.
+      context: Wikipedia, New Providence, New Jersey, Landmarks section
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-11-20'
+      subject: Bell Labs
+      qualifications:
+        place: Murray Hill, New Providence, NJ
+        time: current
   sections:
     - hero
     - service-intro
@@ -58,56 +89,65 @@ inputs:
     - local-context
     - faq
     - cta
-  content_research: null
-  internal_links:
-    - to_route: /locations/summit/
-      anchor_text: Visit our Summit clinic
-    - to_route: /services/pelvic-floor/
-      anchor_text: Pelvic Floor Therapy
-    - to_route: /services/post-surgical-rehab/
-      anchor_text: Post-Surgical Rehabilitation
-    - to_route: /contact/
-      anchor_text: Contact Hollow Brook Physical Therapy
-  primary_service: Sports Injury Rehabilitation
-  primary_location: Summit
-  service_details:
-    description: Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners.
-  phone: (908) 555-0142
-  email: hello@hollowbrookpt.example
   target_word_count: null
-  area_facts:
-    - origin: research
-      id: summit-01
-      place: Summit
-      type: history
-      statement: Summit was first incorporated as Summit Township on March 23, 1869, from parts of New Providence Township and Springfield Township.
-      excerpt: Originally incorporated as Summit Township by an act of the New Jersey Legislature on March 23, 1869, from portions of New Providence Township (now Berkeley Heights) and Springfield Township
-      context: 'Wikipedia, "Summit, New Jersey", section: lead section'
-      url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
-      retrieved: '2026-10-09'
-      subject: incorporation as a township
-      qualifications:
-        place: City of Summit
-        time: '1869'
-    - origin: research
-      id: new-providence-04
-      place: New Providence
-      type: landmark
-      statement: Nokia Bell Labs, formerly Bell Telephone Laboratories, is in the Murray Hill section of New Providence.
-      excerpt: Nokia Bell Labs, formerly known as Bell Telephone Laboratories, is located in the New Providence neighborhood of Murray Hill.
-      context: 'Wikipedia, "New Providence, New Jersey", section: History, Landmarks'
-      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
-      retrieved: '2026-10-09'
-      subject: Nokia Bell Labs
-      qualifications:
-        place: Murray Hill, New Providence
-        time: current
+  page_brief:
+    stem: service
+    blocks:
+      - steps
+      - faq
+    prohibited_topics:
+      - topic: Dry needling
+        reason: operator
+        source: overrides.yaml#service.prohibited_topics
+    prohibited_sections: []
+  reviews: []
 source:
   path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Inventory: Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE'
+  section: 'Page Hierarchy: Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE'
   notes: null
 batch:
   batch_id: 1
   sequence: 1
 status: pending
 reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Name the service and who it helps in the first sentence.
+      word_ceiling: 70
+  service-intro:
+    brief:
+      required_topics:
+        - topic: Injuries the service treats
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+        - topic: Return-to-sport testing before discharge
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+      heading_directive: Say who the service helps
+      resolution_brief: Say who the service helps and what it covers, from the service record.
+      word_ceiling: 180
+  what-to-expect:
+    brief:
+      required_topics: []
+      heading_directive: Show the path from evaluation to discharge
+      resolution_brief: Walk through three to five steps from evaluation to discharge.
+      word_ceiling: 150
+  local-context:
+    brief:
+      required_topics: []
+      resolution_brief: Tie the service to a nearby town in one short paragraph, from the page's assigned area facts.
+      word_ceiling: 90
+  faq:
+    brief:
+      required_topics: []
+      resolution_brief: Answer two or three questions patients ask before booking.
+      word_ceiling: 180
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60

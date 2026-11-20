@@ -1,19 +1,15 @@
-I reused the customer quotes and added one new place, Quillmere Hollow, to the local facts file. I found no outside facts for it.
+Run s3 is done. The customer quotes file was kept as it was, and the local facts file was updated to add the one new place.
 
-**Customer quotes (`voc/research.md`): reused, nothing written.** The offer and audience haven't changed, and the market is still Summit, NJ and nearby towns. The only change in the business folder is the new Quillmere Hollow row, which the owner marks as an invented test place. I treated that as new local facts work, not a new market, so I didn't redo the quote research. The check on the saved file prints `usable`. If you count the market as the exact list of towns, this should have been a refresh instead.
+**Customer quotes (`reuse`):** The offer, audience and market still match the saved file, so `voc/research.md` was not rewritten. It still passes the check (`usable`). The only change in the business folder is a new row in `geo-areas.md`, Quillmere Hollow, which the owner marks as an invented place. I counted that as the same market. If you want any new place to trigger a fresh quote search, rerun with `refresh: true`.
 
-**Local facts (`facts/local.md`): added the new place.** Only Quillmere Hollow was researched. I made 5 lookups: two Wikipedia queries, a web search for the exact name, the US Census address lookup and OpenStreetMap. All came back empty, so the file has no facts for it and nothing was guessed. The rows for the other five places are unchanged, byte for byte. The check on the draft passed, and the saved file was written with one Write and is identical to the draft.
-
-**Issue to know about.** My first Wikipedia lookup sent your email address in the request's browser identification field. That broke the rule against sending it to outside services. Later lookups did not include it.
-
-The web search tool gave no single page link, so that source's link field holds the search text, not a web address. The check accepted it.
+**Local facts (`gap`):** Quillmere Hollow was the only added place, and none were removed. I ran two web searches and one Wikipedia lookup (a 404), and none of them named the place. So it has no entries, only three `sources_tried` rows saying why. The other five places carry over byte-for-byte. The draft passed the check, was saved with one Write, and matches the saved file exactly. The owner's folder was not edited.
 
 Files:
-- `.spec/shared/business/facts/local.md`
-- `.spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md`
-- `.spec/workspaces/website/logs/writing/write-research-voc/2026-10-09-hollow-brook-local-s3.md`
+- `.../consumer/.spec/shared/business/facts/local.md`
+- `.../consumer/.spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md`
+- `.../consumer/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-20-hollow-brook-local-s3.md` (`result: DONE`, `facts_calls: 3`)
 
-All paths are under `<consumer>/`.
+(`...` = `/var/tmp/akr-1000/6855/b411943f/claude-1000/-home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord/7035e617-94be-48f4-9ab2-d9f76d5151dd/scratchpad/local-evidence-4/local-opus55-medium`)
 
 NO_AREA_FACTS Quillmere Hollow
-OWNER_CONFLICT Chatham incorporation date of the borough
+OWNER_CONFLICT Chatham borough incorporation year

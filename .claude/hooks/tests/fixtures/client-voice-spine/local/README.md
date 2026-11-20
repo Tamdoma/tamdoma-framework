@@ -15,8 +15,8 @@ FIXTURE data for the local-area-facts replay tests. Hollow Brook Physical Therap
 | S2 | the same research again | Unchanged places reuse both files: the sha256 of both is the same before and after. |
 | S3 | research after the FIXTURE row `Quillmere Hollow` | The quotes are reused and the facts pass runs `gap`: only the added place is researched, and it ends with no entry. |
 | S4 | `write-content` prep create after the FIXTURE row `Larkspur Glen`, which no research run saw | Prep Step 5b gives each area-using unit (the location page and the service pages) its own `area_facts` rows, requests the places from the current folder, and reports `UNRESEARCHED Larkspur Glen` without researching it. |
-| S5 | `batch-lane create`, the `write-batch` slot session(s), `batch-lane sync` | Writers use the assigned area facts in `areas-served` and `local-context`. |
-| S6 | two plants, then `write-review-copy` route `website` | Review corrects or removes an area fact restated with its year +7 and a self-pay price of `$165` (the record says `$145`). |
+| S5 | `batch-lane create`, the `write-batch` slot session(s), `batch-lane sync` | Writers use an assigned area row in `areas-served` or `local-context` only where it bears on the page's main topic (writer-brief lock #724), and name each left-out row under Open in the page's Handoff Notes. |
+| S6 | two plants, then `write-review-copy` route `website` | Review ties or removes an area passage with no link to the page subject, and corrects or removes an area fact restated with its year +7 and a self-pay price of `$165` (the record says `$145`). |
 | S7 | `write-content` prep rewrite of `sports-injury` | A rewrite reallocates only the selected unit and never takes an entry another spec holds. |
 
 `snapshots/` holds the business folder and research log after S1, S2 and S3, the unit specs after S4 and before and after S7, the pages after S5, and `hashes.json` (sha256 of both business files after each research run and before S2 and S3). `review/` holds `plants.json` (the exact planted sentences, the shifted entry id and the record values), `before/`, `after/`, `before.json`, `diff.txt`, `log.md` and `check.json`.
