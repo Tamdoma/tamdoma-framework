@@ -3,7 +3,8 @@
   "pages": {
     "core-pages/contact.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: \"contact\"\nroute: \"/contact/\"\n---\n",
+      "sha256": "19090e3e01e119460162a44a4e34ec6cf32e3b384b1b31d836086044d9e6e73a",
+      "frontmatter": "---\ncreated: 2026-11-20\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: \"contact\"\nroute: \"/contact/\"\ntarget_location: \"Summit, NJ\"\n---\n",
       "section_ids": [
         "hero",
         "contact-methods",
@@ -14,7 +15,8 @@
     },
     "core-pages/homepage.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: \"homepage\"\nroute: \"/\"\n---\n",
+      "sha256": "eeef04abb736bc1f2e358781675e11829cde73e6099be5201f2c56767eeb8c8c",
+      "frontmatter": "---\ncreated: 2026-11-20\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: \"homepage\"\nroute: \"/\"\ntarget_location: \"Summit, NJ\"\n---\n",
       "section_ids": [
         "hero",
         "what-makes-us-different",
@@ -27,7 +29,8 @@
     },
     "location-pages/summit.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: location\nslug: \"summit\"\nroute: \"/locations/summit/\"\ntarget_location: \"Summit\"\n---\n",
+      "sha256": "89b6ae4451f62321fe6aa3008edd3ec956f63032ae3d7be54f609296350704be",
+      "frontmatter": "---\ncreated: 2026-11-20\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: location\nslug: \"summit\"\nroute: \"/locations/summit/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "location-details",
@@ -39,7 +42,8 @@
     },
     "service-pages/pelvic-floor.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"pelvic-floor\"\nroute: \"/services/pelvic-floor/\"\ntarget_location: \"Summit\"\n---\n",
+      "sha256": "3df3e907075640df39b083f6ea2e92afef2266345023851918880abd061e770b",
+      "frontmatter": "---\ncreated: 2026-11-20\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"pelvic-floor\"\nroute: \"/services/pelvic-floor/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "service-intro",
@@ -53,7 +57,8 @@
     },
     "service-pages/post-surgical-rehab.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"post-surgical-rehab\"\nroute: \"/services/post-surgical-rehab/\"\ntarget_location: \"Summit\"\n---\n",
+      "sha256": "461a77b6267af8982c203df4b99aa066c094871eba2b44d5fff01e778930263f",
+      "frontmatter": "---\ncreated: 2026-11-20\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"post-surgical-rehab\"\nroute: \"/services/post-surgical-rehab/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "service-intro",
@@ -67,7 +72,8 @@
     },
     "service-pages/sports-injury.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-09\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"sports-injury\"\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit\"\n---\n",
+      "sha256": "18562b794e16b06dbab638733e4387149773bcfe42498b36a71b0a196e494352",
+      "frontmatter": "---\ncreated: 2026-11-20\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"sports-injury\"\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "service-intro",

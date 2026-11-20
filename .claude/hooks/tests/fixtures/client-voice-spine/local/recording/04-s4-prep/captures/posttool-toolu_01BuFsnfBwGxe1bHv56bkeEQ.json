@@ -1,0 +1,26 @@
+{
+  "session_id": "f489231f-057a-4fc4-abe9-207e7a48845c",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-b411943f-claude-1000--home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord-7035e617-94be-48f4-9ab2-d9f76d5151dd-scratchpad-local-evidence-4-local-opus55-medium-co-maej8i/f489231f-057a-4fc4-abe9-207e7a48845c.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "2e579b69-f099-49df-bbd5-e488c53a6087",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/local-prep-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-content",
+    "status": "forked",
+    "agentId": "afea74c7657e7eec3",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-20-hollow-brook-local-prep.md\n\nPrep is finished: 6 unit specs, a manifest with 6 pending units, and one published batch. `batch-lane.ts fit` passed, then I renamed the candidate to `_batch-assignments.yaml`. The old candidate held only `batches: []`, so I overwrote it. I confirmed the log's facts block parses as DONE with complete coverage.\n\n- **Units:** `homepage`, `sports-injury`, `pelvic-floor`, `post-surgical-rehab`, `summit` and `contact`, all in batch 1. Specs and the link map are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`. The manifest is `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.\n- **Gates:** Voice comes from `voice.md` only, since `approved-copy.md` doesn't exist. The customer-words check returned `usable`. Unit-type mapping, wireframe briefs and reviews carry all exited 0.\n- **Reviews:** `customers/google-reviews-by-page.md` doesn't exist, so every spec has `reviews: []`.\n- **Larkspur Glen has no area fact:** It is a row in `geo-areas.md` but isn't in `facts/local.md`, so the Summit location page gets no fact for it. Rerun `write-research-voc` on the local route to cover it.\n- **Quillmere Hollow has no research:** Every source tried came back empty, so the Summit page carries only its folder text, \"FIXTURE invented place\".\n- **Spec fields I added:** Unit writers can't read business files outside their spec, so the specs carry some fields the contract doesn't list. The homepage gets `services` and `testimonials`, the service pages get `service_record`, and the location and contact specs get parking and transit. The log lists them all.\n- **Fixture banners:** `testimonials.md` and `info.md` are marked \"FIXTURE ... Never publish\". The specs carry their content as recorded, so the operator should decide before anything is published.",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Edit, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01BuFsnfBwGxe1bHv56bkeEQ",
+  "duration_ms": 240678
+}

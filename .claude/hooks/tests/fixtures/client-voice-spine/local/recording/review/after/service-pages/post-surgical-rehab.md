@@ -1,5 +1,5 @@
 ---
-created: 2026-10-09
+created: 2026-11-20
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -10,63 +10,58 @@ target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Post-Surgical Rehabilitation
+# Post-Surgical Rehabilitation in Summit
 
-Your surgeon's plan, carried out one-on-one.
+Rehab after joint replacement, ACL reconstruction, rotator cuff repair or spinal surgery, built around your surgeon's protocol.
 
-Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery in Summit, following your surgeon's protocol.
+One-on-one with the same licensed physical therapist for the full hour.
 
-[Call (908) 555-0142](tel:+19085550142)
+Book a one-on-one visit
 
 <!-- section: service-intro -->
-## What Is Post-Surgical Rehabilitation?
+## Who Post-Surgical Rehabilitation Helps
 
-Post-surgical rehabilitation is physical therapy after an operation. It helps you rebuild strength and movement step by step. We treat patients after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
+Post-Surgical Rehabilitation at Hollow Brook is for people recovering from joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
 
-Dana Kessler, PT, DPT, OCS, coordinates with your surgeon's protocol. After each re-evaluation, Dana sends progress notes.
+Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), coordinates with your surgeon's protocol.
 
 <!-- section: what-to-expect -->
-## What to Expect
+## From Evaluation to Discharge
 
-**1. Evaluation**
-We start with your evaluation. We tell you what is going on and what it will take.
+**1. Evaluation.** Your therapist tells you what's going on and what it will take.
 
-**2. One-on-one visits**
-Every visit is one-on-one with a licensed physical therapist for the full hour. No aide runs your exercises and nobody is double-booked. You see the same therapist from your evaluation to your discharge.
+**2. Treatment visits.** Every visit is one-on-one for the full hour.
 
-**3. A typical plan**
-A typical plan is 2 visits per week for 8 to 12 weeks. Your own plan depends on your surgery and your surgeon's protocol.
+**3. Re-evaluation.** Dana sends progress notes after each re-evaluation.
+
+**4. Discharge.** You finish with the same therapist who evaluated you.
 
 <!-- section: local-context -->
-## Post-Surgical Rehab in Summit
+## Post-Surgical Rehab at Our Summit Clinic
 
-Our clinic is in Summit. The New Providence settlement was first called "Turkey" or "Turkey Town" in the 18th century because of the wild turkeys in the area. The Passaic River flows north along the eastern boundary of Chatham Borough today.
-
-[Visit our Summit clinic](/locations/summit/) for the address, hours and parking.
+You do your rehab at [Our Summit clinic](/locations/summit/), with the same therapist at every visit.
 
 <!-- section: faq -->
 ## Common Questions About Post-Surgical Rehabilitation
 
-**Will you work with my surgeon?**
-Yes. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation.
+**Will you follow my surgeon's protocol?**
+Yes. Dana coordinates with your surgeon's protocol.
 
-**Do you take my insurance, and what does self-pay cost?**
-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk can answer insurance questions.
+**How long will rehab take?**
+A typical plan is two visits per week for 8 to 12 weeks. At your evaluation, we tell you what it will take for you.
 
-**Do you treat other conditions?**
-We also offer [Sports Injury Rehabilitation](/services/sports-injury/) and [Pelvic Floor Therapy](/services/pelvic-floor/).
+**Do you take insurance?**
+We accept most commercial plans. Self-pay is $145 per visit.
 
 <!-- section: cta -->
-## Start Your Post-Surgical Rehabilitation
+## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example).
-
-[Contact Hollow Brook Physical Therapy](/contact/)
+Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). See [Contact](/contact/) for hours and directions.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, service-intro, what-to-expect, local-context, faq, cta
-- Decisions: Area claims use only the two area_facts rows, each within its stated place and time. The 8 to 12 week plan is stated as typical and not as a promise.
-- Open: none
+- Completed: hero, service-intro, what-to-expect, local-context, faq, cta.
+- Decisions: Dry needling left out per the page brief. Local-context is written from the service record because no assigned area row ties to post-surgical rehab.
+- Open: Area rows left out (no tie to the page topic): summit-04 (Summit sits on a ridge, no claim the records connect to rehab); chatham-01 (town renamed Chatham in 1773, a name origin).

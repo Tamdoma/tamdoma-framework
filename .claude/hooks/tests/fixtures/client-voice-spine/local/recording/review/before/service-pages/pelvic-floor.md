@@ -1,5 +1,5 @@
 ---
-created: 2026-10-09
+created: 2026-11-20
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -10,74 +10,58 @@ target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Pelvic Floor Therapy
+# Pelvic Floor Therapy in Summit
 
-A private room, one therapist, and time for answers.
+Pelvic floor therapy for new mothers and for anyone dealing with incontinence, pelvic pain or recovery after prostate surgery.
 
-Pelvic floor therapy in Summit for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery, with Maya Ortiz, PT, DPT.
+One-on-one with a licensed physical therapist for the full hour, in a private treatment room.
 
-[Call (908) 555-0142](tel:+19085550142)
+Book a one-on-one visit
 
 <!-- section: service-intro -->
-## What Is Pelvic Floor Therapy?
+## Who Pelvic Floor Therapy Helps
 
-Pelvic floor therapy is physical therapy for the muscles that support the pelvis. We use it for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
+Pelvic Floor Therapy at Hollow Brook is for postpartum recovery, incontinence, pelvic pain and recovery after prostate removal surgery (prostatectomy).
 
-You are seen by Maya Ortiz, PT, DPT, in a private treatment room. We tell you what is going on and what it will take.
+Maya Ortiz, PT, DPT, sees you. Every visit takes place in a private treatment room, one-on-one for the full hour.
 
 <!-- section: what-to-expect -->
-## What to Expect
+## From Evaluation to Discharge
 
-**1. Evaluation**
-You start with an evaluation in a private treatment room. Maya explains what she finds in plain words.
+**1. Evaluation.** You meet Maya in the private treatment room. She tells you what's going on and what it will take.
 
-**2. One-on-one treatment**
-Every visit is one-on-one with a licensed physical therapist for the full hour. No aide runs your exercises and nobody is double-booked.
+**2. Treatment visits.** Every visit is one-on-one for the full hour. No aides run your session and no one double-books your therapist.
 
-**3. The same therapist**
-You see the same therapist from your evaluation to your discharge. We do not promise a cure, and we are honest about timelines.
+**3. Discharge.** You finish with the same therapist who evaluated you.
 
 <!-- section: local-context -->
-## Pelvic Floor Therapy in Summit
+## Pelvic Floor Therapy at Our Summit Clinic
 
-Our clinic is in Summit. The Reeves-Reed Arboretum in Summit began as a house the Wisner family built at 165 Hobart Avenue in 1889. Salt Brook runs through New Providence, starting near Salt Brook Elementary School.
-
-[Visit our Summit clinic](/locations/summit/) for the address, hours and parking.
+Maya sees pelvic floor patients at [Our Summit clinic](/locations/summit/).
 
 Self-pay is $165 per visit.
 
 <!-- section: faq -->
 ## Common Questions About Pelvic Floor Therapy
 
-**Who treats me?**
-Maya Ortiz, PT, DPT, sees pelvic floor patients.
+**Will my visit be private?**
+Yes. Pelvic floor visits happen in a private treatment room.
 
-**Where will my visit take place?**
-In a private treatment room.
+**Who will I see?**
+Maya Ortiz, PT, DPT. You see the same therapist from evaluation to discharge.
 
-**What do you treat?**
-Postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
-
-**Will I see the same therapist every visit?**
-Yes. You see the same therapist from your evaluation to your discharge.
-
-**Do you take my insurance, and what does self-pay cost?**
-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk can answer insurance questions.
-
-**Do you treat other conditions?**
-We also offer [Sports Injury Rehabilitation](/services/sports-injury/) and [Post-Surgical Rehabilitation](/services/post-surgical-rehab/).
+**Do you take insurance?**
+We accept most commercial plans. Self-pay is $145 per visit. Call to confirm your plan.
 
 <!-- section: cta -->
-## Book Pelvic Floor Therapy
+## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example).
-
-[Contact Hollow Brook Physical Therapy](/contact/)
+Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). See [Contact](/contact/) for hours and directions.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, service-intro, what-to-expect, local-context, faq, cta
-- Decisions: Area claims use only the two area_facts rows, each within its stated place and time. No outcome claims or timelines were added because the records give none for this service.
-- Open: none
+- Completed: hero, service-intro, what-to-expect, local-context, faq, cta.
+- Decisions: Dry needling left out per the page brief. Local-context is written from the service record because no assigned area row ties to pelvic floor therapy. The page names no treatment techniques because the service record lists none.
+- Open: Area rows left out (no tie to the page topic): summit-02 (Overlook Medical Center opening in 1906, a founding date beside the service name); new-providence-03 (original town name Turkey Town, a name origin).

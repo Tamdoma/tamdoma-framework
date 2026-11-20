@@ -1,0 +1,18 @@
+{
+  "session_id": "d3d341bd-75f6-47bd-bfca-d16f871adce1",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-b411943f-claude-1000--home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord-7035e617-94be-48f4-9ab2-d9f76d5151dd-scratchpad-local-evidence-4-local-opus55-medium-co-maej8i/d3d341bd-75f6-47bd-bfca-d16f871adce1.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "84b273ff-3b34-4188-8919-677f5ea4ff9b",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ae96bf59c5ad3a306",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-b411943f-claude-1000--home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord-7035e617-94be-48f4-9ab2-d9f76d5151dd-scratchpad-local-evidence-4-local-opus55-medium-co-maej8i/d3d341bd-75f6-47bd-bfca-d16f871adce1/subagents/agent-ae96bf59c5ad3a306.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

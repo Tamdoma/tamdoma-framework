@@ -1,30 +1,37 @@
 ---
 skill: write-research-voc
-handoff: "/.spec/workspaces/website/orchestrator/handoffs/local-research-s2-001.json"
-route: local
-date: "2026-10-09"
 result: DONE
+status: success
 coverage: complete
+units: []
 research_decision: reuse
-reason: "voc/research.md scope matches the folder: same four services and one-on-one hour offer, same audience in goals/audience.md, same market (Summit plus the four towns in locations/summit/geo-areas.md). refresh not requested."
+reason: "saved voc/research.md scope matches the current offer, audience and market from business/info.md, goals/audience.md, services/ and business/competitors.md; refresh not set"
 facts_decision: reuse
-facts_reason: "facts/local.md scope.places matches the current places by place and location: Summit, New Providence, Chatham, Berkeley Heights, Madison, all location summit. refresh not requested."
+facts_reason: "saved facts/local.md scope.places matches the 5 current rows of locations/summit/geo-areas.md (Summit, New Providence, Chatham, Berkeley Heights, Madison, location summit); refresh not set"
 facts_calls: 0
-facts_started: "2026-10-09T20:11:27+02:00"
-facts_finished: "2026-10-09T20:11:27+02:00"
+facts_started: "2026-11-20T17:06:40Z"
+facts_finished: "2026-11-20T17:06:47Z"
+check_result: usable
+facts_check_result: usable
+inventory: []
 local_plans:
   - discovery/gather-local-facts
-inventory: []
 ---
 
-# write-research-voc: Hollow Brook PT, local route, s2
+# write-research-voc: Hollow Brook Physical Therapy (route local, run s2)
 
-## Voice of customer
-- Decision: reuse. Nothing under the business folder was written.
-- Sources tried: none this run. The saved file lists 23 sources from the earlier build.
-- check-voc-research.ts on the saved file: `usable`.
+## VOC pass
 
-## Local facts
-- Decision: reuse. No draft written, no outside reads, facts/local.md not written.
-- check-local-facts.ts on the saved file: `usable`, no NO_AREA_FACTS lines.
-- One saved conflict: Chatham, incorporation date of the borough (owner 1927, Congressional Record March 1, 1897). Not researched again. Owner folder not edited.
+Decision `reuse`. The saved scope (built 2026-11-20) has the same offer, audience and market as the current business folder, and `refresh` was not set. `discovery/gather-quotes` and `finalize/save-research` were skipped. Nothing under the business folder was written.
+
+Check on the saved `voc/research.md`: `usable` (25 entries). Sources tried are the ones recorded in the saved file's `sources_tried` (18 rows from the s1 build). No new sources were searched in this run.
+
+## Facts pass
+
+Decision `reuse`. The current places from `locations/summit/geo-areas.md` match the saved `scope.places` by place and location. No outside reads were made, no draft was written, and `finalize/save-local-facts` was skipped.
+
+Check on the saved `facts/local.md`: `usable`, with no `NO_AREA_FACTS` lines.
+
+Reply lines:
+
+OWNER_CONFLICT Chatham borough incorporation year

@@ -1,68 +1,96 @@
-unit_id: "contact"
-unit_type: "core-contact"
+unit_id: contact
+unit_type: core-contact
 content_origin: authored
-prep_run: "local-prep-001"
-output_relpath: "core-pages/contact.md"
-route: "/contact/"
-
+prep_run: local-prep-001
+output_relpath: core-pages/contact.md
+route: /contact/
 inputs:
   seo:
-    title: "Contact Hollow Brook Physical Therapy"
-    description: "Call (908) 555-0142 or email the clinic to book a one-on-one visit in Summit, NJ."
-    keywords: ["contact hollow brook physical therapy", "book physical therapy summit"]
+    title: Contact Hollow Brook Physical Therapy
+    description: Call (908) 555-0142 or email the clinic to book a one-on-one visit in Summit, NJ.
+    keywords:
+      - contact hollow brook physical therapy
+      - book physical therapy summit
+    h1: Contact Hollow Brook Physical Therapy
   business:
-    name: "Hollow Brook Physical Therapy"
-    type: "PLB"
+    name: Hollow Brook Physical Therapy
+    type: PLB
     usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking."
-      - "You see the same therapist from your evaluation to your discharge."
-      - "Most commercial plans are accepted, and self-pay is $145 per visit."
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
     people:
-      - display_name: "Dana Kessler"
-        aliases: ["Dana"]
-        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
-        affiliations: []
-        role: "Owner. Orthopaedics and sports."
-      - display_name: "Maya Ortiz"
-        aliases: ["Maya"]
-        credentials: ["PT", "DPT"]
-        affiliations: []
-        role: "Pelvic floor and vestibular."
-      - display_name: "Sam Whitfield"
-        aliases: ["Sam"]
-        credentials: []
-        affiliations: []
-        role: "Front desk and insurance."
+      - display_name: Dana Kessler
+        credentials:
+          - PT
+          - DPT
+          - OCS (board-certified orthopaedic clinical specialist)
+        role: Owner. Orthopaedics and sports.
+      - display_name: Maya Ortiz
+        credentials:
+          - PT
+          - DPT
+        role: Pelvic floor and vestibular
+      - display_name: Sam Whitfield
+        role: Front desk and insurance
   voice:
-    sources: ["/.spec/shared/business/brand/voice.md"]
+    sources:
+      - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
   voc:
-    research_path: "/.spec/shared/business/voc/research.md"
+    research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  sections:
-    - "hero"
-    - "contact-methods"
-    - "visit-info"
   content_research: null
   internal_links:
-    - to_route: "/locations/summit/"
-      anchor_text: "Visit our Summit clinic"
-  phone: "(908) 555-0142"
-  email: "hello@hollowbrookpt.example"
-  address: "41 Maple Street, Suite 2, Summit, NJ 07901"
-  parking: "Free lot behind the building, entrance on Maple Street"
-  hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
+    - to_route: /locations/summit/
+      anchor_text: Our Summit clinic
+  phone: (908) 555-0142
+  email: hello@hollowbrookpt.example
+  address: 41 Maple Street, Suite 2, Summit, NJ 07901
+  hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+  parking: Free lot behind the building, entrance on Maple Street
+  sections:
+    - hero
+    - contact-methods
+    - visit-info
   target_word_count: null
-
+  page_brief:
+    stem: secondary-contact
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
 source:
-  path: "/.temp/website-inputs/rewrite/ia/ia.md"
-  section: "Page Inventory: Contact | /contact/ | CONTACT"
+  path: /.temp/website-inputs/rewrite/ia/ia.md
+  section: 'Page Hierarchy: Contact | /contact/ | SECONDARY'
   notes: null
-
 batch:
   batch_id: 1
   sequence: 5
-
 status: pending
 reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say how to reach the clinic in the first sentence.
+      word_ceiling: 70
+  contact-methods:
+    brief:
+      required_topics:
+        - topic: Phone and email
+          source:
+            kind: client_fact
+            ref: business/info.md
+      resolution_brief: Give phone and email with one line on what happens next.
+      word_ceiling: 80
+  visit-info:
+    brief:
+      required_topics:
+        - topic: Address, parking and hours
+          source:
+            kind: client_fact
+            ref: locations/summit/info.md
+      resolution_brief: Give the address, parking and hours.
+      word_ceiling: 80

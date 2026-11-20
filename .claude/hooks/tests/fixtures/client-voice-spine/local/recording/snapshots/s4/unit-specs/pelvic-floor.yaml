@@ -12,38 +12,31 @@ inputs:
       - pelvic floor physical therapy summit
       - postpartum pelvic floor therapy
       - incontinence physical therapy
+    h1: Pelvic Floor Therapy in Summit
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
-      - You see the same therapist from your evaluation to your discharge.
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
     people:
       - display_name: Dana Kessler
-        aliases:
-          - Dana
         credentials:
           - PT
           - DPT
           - OCS (board-certified orthopaedic clinical specialist)
-        affiliations: []
         role: Owner. Orthopaedics and sports.
       - display_name: Maya Ortiz
-        aliases:
-          - Maya
         credentials:
           - PT
           - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular.
+        role: Pelvic floor and vestibular
       - display_name: Sam Whitfield
-        aliases:
-          - Sam
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance.
+        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -51,6 +44,44 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
+  content_research: null
+  internal_links:
+    - to_route: /locations/summit/
+      anchor_text: Our Summit clinic
+    - to_route: /contact/
+      anchor_text: Contact
+  primary_service: Pelvic Floor Therapy
+  primary_location: Summit
+  service_record:
+    source_path: /.spec/shared/business/services/pelvic-floor.md
+    text: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+  area_facts:
+    - origin: research
+      id: summit-02
+      place: Summit
+      type: landmark
+      statement: Overlook Medical Center opened in Summit in 1906.
+      excerpt: In 1906 the Overlook Medical Center opened in the city while in 1912 a YMCA opened.
+      context: Wikipedia, Summit, New Jersey, History, 20th century section
+      url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
+      retrieved: '2026-11-20'
+      subject: Overlook Medical Center
+      qualifications:
+        place: Summit, NJ
+        time: 1906 to current
+    - origin: research
+      id: new-providence-03
+      place: New Providence
+      type: history
+      statement: The settlement that became New Providence was first called Turkey or Turkey Town.
+      excerpt: The settlement was originally called "Turkey" or "Turkey Town", due to the presence of wild turkeys in the area.
+      context: Wikipedia, New Providence, New Jersey, History section
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-11-20'
+      subject: original name
+      qualifications:
+        place: New Providence, NJ
+        time: colonial era
   sections:
     - hero
     - service-intro
@@ -58,56 +89,65 @@ inputs:
     - local-context
     - faq
     - cta
-  content_research: null
-  internal_links:
-    - to_route: /locations/summit/
-      anchor_text: Visit our Summit clinic
-    - to_route: /services/sports-injury/
-      anchor_text: Sports Injury Rehabilitation
-    - to_route: /services/post-surgical-rehab/
-      anchor_text: Post-Surgical Rehabilitation
-    - to_route: /contact/
-      anchor_text: Contact Hollow Brook Physical Therapy
-  primary_service: Pelvic Floor Therapy
-  primary_location: Summit
-  service_details:
-    description: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
-  phone: (908) 555-0142
-  email: hello@hollowbrookpt.example
   target_word_count: null
-  area_facts:
-    - origin: research
-      id: summit-04
-      place: Summit
-      type: landmark
-      statement: The Reeves-Reed Arboretum began as a house the Wisner family built at 165 Hobart Avenue in 1889.
-      excerpt: In 1889 the Wisner family built a house at 165 Hobart Avenue which later became the Reeves-Reed Arboretum.
-      context: 'Wikipedia, "Summit, New Jersey", section: History, 19th century'
-      url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
-      retrieved: '2026-10-09'
-      subject: Reeves-Reed Arboretum
-      qualifications:
-        place: 165 Hobart Avenue, Summit
-        time: built 1889, current arboretum
-    - origin: research
-      id: new-providence-05
-      place: New Providence
-      type: geography
-      statement: Salt Brook runs through New Providence, starting near Salt Brook Elementary School.
-      excerpt: Salt Brook winds through town, starting near the eponymous Salt Brook Elementary School.
-      context: 'Wikipedia, "New Providence, New Jersey", section: History'
-      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
-      retrieved: '2026-10-09'
-      subject: Salt Brook
-      qualifications:
-        place: New Providence
-        time: current
+  page_brief:
+    stem: service
+    blocks:
+      - steps
+      - faq
+    prohibited_topics:
+      - topic: Dry needling
+        reason: operator
+        source: overrides.yaml#service.prohibited_topics
+    prohibited_sections: []
+  reviews: []
 source:
   path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Inventory: Pelvic Floor Therapy | /services/pelvic-floor/ | SERVICE'
+  section: 'Page Hierarchy: Pelvic Floor Therapy | /services/pelvic-floor/ | SERVICE'
   notes: null
 batch:
   batch_id: 1
   sequence: 2
 status: pending
 reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Name the service and who it helps in the first sentence.
+      word_ceiling: 70
+  service-intro:
+    brief:
+      required_topics:
+        - topic: What the service treats
+          source:
+            kind: client_fact
+            ref: services/pelvic-floor.md
+        - topic: Private treatment room for every visit
+          source:
+            kind: client_fact
+            ref: services/pelvic-floor.md
+      heading_directive: Say who the service helps
+      resolution_brief: Say who the service helps and what it covers, from the service record.
+      word_ceiling: 180
+  what-to-expect:
+    brief:
+      required_topics: []
+      heading_directive: Show the path from evaluation to discharge
+      resolution_brief: Walk through three to five steps from evaluation to discharge.
+      word_ceiling: 150
+  local-context:
+    brief:
+      required_topics: []
+      resolution_brief: Tie the service to a nearby town in one short paragraph, from the page's assigned area facts.
+      word_ceiling: 90
+  faq:
+    brief:
+      required_topics: []
+      resolution_brief: Answer two or three questions patients ask before booking.
+      word_ceiling: 180
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60
