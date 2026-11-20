@@ -16,7 +16,8 @@ Every `##` heading you write is written for the reader: choose headings a reader
 
 Duties:
 
-- Identity statements state only their `editorial_identity` field (`site_reason`, `topic_focus`, `research_method`, `voice`). The page never opens with the site describing itself.
+- Identity statements state only their `editorial_identity` field (`topic_focus`, `research_method`, `voice`). The page never opens with the site describing itself.
+- Give the site's `site_reason` in this page's own words, whether it arrives as the `editorial_identity` field or inside a `direction.section_intents` intent that quotes it; never copy a sentence of it.
 - Local claims come only from the brief's supplied geography or `supplied_facts` evidence; invent no place, number or proof.
 - Never place `[[BODY_LINK_HOST]]` in the page's final paragraph. Footer client links are renderer-owned and never authored.
 - One editorial paragraph on who writes the site, anywhere in the body and under no heading of its own; named people only when present in `proper_noun_allowlist[]` or the brief's provider fact claims.
@@ -35,6 +36,7 @@ Internal body links copy a `url_path` from the brief's `routes` list exactly —
 
 - The page covers its kind's duties per the writing brief and `direction.section_intents`.
 - The opening never has the site describing itself.
+- The page gives `site_reason` in its own words and copies no sentence of it from the `editorial_identity` field or a direction intent.
 - Sentinel count is 0 or 1.
 - Dilutor link count stays inside the anatomy's dilutor count range.
 - Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

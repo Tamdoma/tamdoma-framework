@@ -16,7 +16,8 @@ Every `##` heading you write is written for the reader: choose headings a reader
 
 Duties:
 
-- Identity statements state only their `editorial_identity` field (`site_reason`, `topic_focus`, `research_method`, `voice`); invent no founding dates or origin claims. The page never opens with the site describing itself.
+- Identity statements state only their `editorial_identity` field (`topic_focus`, `research_method`, `voice`); invent no founding dates or origin claims. The page never opens with the site describing itself.
+- Give the site's `site_reason` in this page's own words, whether it arrives as the `editorial_identity` field or inside a `direction.section_intents` intent that quotes it; never copy a sentence of it.
 - A timeline only when supplied facts support it.
 
 The section plan comes from `direction.section_intents`.
@@ -35,7 +36,8 @@ Internal body links copy a `url_path` from the brief's `routes` list exactly —
 
 - The page covers its kind's duties per the writing brief and `direction.section_intents`.
 - The page never opens with the site describing itself.
-- Every identity statement states only its `editorial_identity` field; supplied facts appear only when the brief carries them.
+- Every identity statement states only its `editorial_identity` field (`topic_focus`, `research_method`, `voice`); supplied facts appear only when the brief carries them.
+- The page gives `site_reason` in its own words and copies no sentence of it from the `editorial_identity` field or a direction intent.
 - Sentinel count is 0 or 1.
 - No invented dates, names, headcounts, or credentials are claimed.
 - Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.
