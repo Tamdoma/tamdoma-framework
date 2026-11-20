@@ -18,6 +18,7 @@ const TRACE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'first-paint-traces-'));
 const EFFECTIVE_TRACE_DIR = process.env.FIRST_PAINT_TRACE_DIR || TRACE_DIR;
 const GATES_JSON = path.join(skillDir, 'verification-gates.json');
 const KIT_DIR = path.join(skillDir, 'kit');
+const PRE_LEAF_OBSERVER = path.join(sourceDir, 'motion-observer-pre-leaf.js');
 
 let failures = 0;
 function report(ok, name, detail) {
@@ -142,6 +143,89 @@ async function main() {
       }
     }
     report(ok, 'gate case ' + c.name, ok ? '' : detail);
+  }
+
+  // Font-shift case (#776): the page carries a real woff2 held by the gate
+  // until DOMContentLoaded; the swap compresses the lead text and pulls the
+  // [data-animate] item up across the fold. The observer that measures before
+  // fonts settle (the frozen pre-leaf copy) records the taller fallback
+  // layout and arms the item while it is out of view: FIRST_PAINT_HIDDEN
+  // every run. The kit observer measures after document.fonts.ready and
+  // reveals it. Three cold runs per observer copy (no route-verdicts store
+  // exists, so every run measures), plus the re-copy line: it prints once
+  // after findings only when the site copy differs from the kit bytes, and
+  // the finding lines are byte-identical with or without it.
+  {
+    const fontDist = makeDist(siteDir, 'font-shift', new Set(['/font-shift']));
+    const srcScripts = path.join(siteDir, 'src', 'scripts');
+    const distObserver = path.join(fontDist, 'motion', 'pattern-motion-observer.js');
+    const writeObservers = (observerBytes) => {
+      fs.writeFileSync(distObserver, observerBytes);
+      fs.mkdirSync(srcScripts, { recursive: true });
+      fs.writeFileSync(path.join(srcScripts, 'motion-observer.js'), observerBytes);
+    };
+    const kitBytes = fs.readFileSync(path.join(KIT_DIR, 'pattern-motion-observer.js'));
+    const oldBytes = fs.readFileSync(PRE_LEAF_OBSERVER);
+    const hiddenLinesOf = (output) => output.split('\n').filter((l) => l.startsWith('FIRST_PAINT_'));
+    const recopyLinesOf = (output) => output.split('\n')
+      .filter((l) => l.startsWith('first-paint: src/scripts/motion-observer.js differs'));
+    // Proof the target route was actually measured at 1440x900 on this run:
+    // the gate writes a pass-A trace per measured route x viewport, so a
+    // stored-verdict skip (or a route drop) shows up as a missing file.
+    const passATrace = path.join(EFFECTIVE_TRACE_DIR, 'font-shift-1440x900-passA.zip');
+    const freshMeasurement = () => {
+      fs.rmSync(passATrace, { force: true });
+      return () => fs.existsSync(passATrace);
+    };
+
+    let oldBaseline = null;
+    for (let i = 0; i < 3; i += 1) {
+      writeObservers(oldBytes);
+      const measured = freshMeasurement();
+      const res = await runGate(siteDir, fontDist);
+      const output = res.stdout + res.stderr;
+      const lines = output.split('\n');
+      const lastHiddenIdx = lines.reduce((acc, l, idx) => l.startsWith('FIRST_PAINT_') ? idx : acc, -1);
+      const recopy = recopyLinesOf(output);
+      const recopyIdx = lines.findIndex((l) => l.startsWith('first-paint: src/scripts/motion-observer.js differs'));
+      const ok = res.code !== 0
+        && expectFinding(output, '/font-shift', '1440x900', 'font-shift-item')
+        && recopy.length === 1
+        && recopyIdx > lastHiddenIdx
+        && measured();
+      report(ok, 'gate case font-shift-old run ' + (i + 1),
+        ok ? '' : 'exit ' + res.code + ' :: ' + output.slice(-1200));
+      oldBaseline = output;
+    }
+    for (let i = 0; i < 3; i += 1) {
+      writeObservers(kitBytes);
+      const measured = freshMeasurement();
+      const res = await runGate(siteDir, fontDist);
+      const output = res.stdout + res.stderr;
+      const ok = res.code === 0
+        && output.includes('first-paint: ok')
+        && !output.includes('FIRST_PAINT_HIDDEN')
+        && recopyLinesOf(output).length === 0
+        && measured();
+      report(ok, 'gate case font-shift-kit run ' + (i + 1),
+        ok ? '' : 'exit ' + res.code + ' :: ' + output.slice(-1200));
+    }
+    {
+      // Same hidden run, but src copy equals the kit: no re-copy line, and
+      // its finding lines are byte-identical to the run that prints it.
+      fs.writeFileSync(distObserver, oldBytes);
+      fs.writeFileSync(path.join(srcScripts, 'motion-observer.js'), kitBytes);
+      const res = await runGate(siteDir, fontDist);
+      const output = res.stdout + res.stderr;
+      const ok = res.code !== 0
+        && expectFinding(output, '/font-shift', '1440x900', 'font-shift-item')
+        && recopyLinesOf(output).length === 0
+        && oldBaseline !== null
+        && JSON.stringify(hiddenLinesOf(output)) === JSON.stringify(hiddenLinesOf(oldBaseline));
+      report(ok, 'gate case font-shift-no-recopy-line',
+        ok ? '' : 'exit ' + res.code + ' :: ' + output.slice(-1200));
+    }
+    fs.rmSync(srcScripts, { recursive: true, force: true });
   }
 
   // External request containment.

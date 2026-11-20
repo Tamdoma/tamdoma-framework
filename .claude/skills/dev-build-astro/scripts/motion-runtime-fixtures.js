@@ -58,8 +58,6 @@ const FIXTURES = [
       // arming transitions opacity 1 -> 0 (pre-existing behavior); wait for
       // the armed state instead of asserting it instantly.
       await page.waitForFunction((el) => getComputedStyle(el).opacity === '0', low);
-      // center the element: a minimal scrollIntoView leaves it below the
-      // observer's -10% bottom rootMargin line at the document bottom.
       await low.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await page.waitForFunction((el) => getComputedStyle(el).opacity === '1', low);
     },
@@ -88,6 +86,7 @@ const FIXTURES = [
   {
     name: 'init-failure',
     async check(page) {
+      await page.waitForFunction(() => '__initThrew' in window);
       assert.strictEqual(await page.evaluate(() => window.__initThrew), true,
         'sabotaged init must throw');
       assert.strictEqual(await armedCount(page), 0,
