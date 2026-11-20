@@ -1,6 +1,6 @@
 {
   "slug": "home",
-  "meta_description": "A long-view guide to plumbing in Tucson, AZ, with stage-by-stage expectations, warning signs of change, and the outside references behind them.",
+  "meta_description": "A long-view guide to plumbing in Tucson, AZ: where to start from first signs or a later decision, and the published sources behind the timelines.",
   "applied_ideas": [],
   "claim_bindings": [],
   "anchor_judgments": [
@@ -8,7 +8,7 @@
       "anchor_text": "plumbing",
       "target_url": "https://cottonwood-plumbing.example/",
       "verdict": "YES",
-      "rationale": "Partial-match anchor 'plumbing' sits in a sentence drawn from provider listing facts naming plumbing as a primary service category; the client is not presented as the one provider recommended."
+      "rationale": "Partial-match anchor 'plumbing' sits in a sentence drawn from provider listing facts naming plumbing as a primary service category; three other Tucson providers are named in the same paragraph, so the client is not presented as the one provider read or recommended."
     },
     {
       "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components and their health effects",
@@ -33,14 +33,32 @@
       "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
       "verdict": "YES",
       "rationale": "Anchor restates the US EPA title about approaches to identify lead service lines."
+    },
+    {
+      "anchor_text": "water heater services",
+      "target_url": "/water-heater-services",
+      "verdict": "YES",
+      "rationale": "Internal link copies the Water Heater Services route and names its topic."
+    },
+    {
+      "anchor_text": "plumbing installation services",
+      "target_url": "/plumbing-installation-services",
+      "verdict": "YES",
+      "rationale": "Internal link copies the Plumbing Installation Services route and names its topic."
+    },
+    {
+      "anchor_text": "appliance installation",
+      "target_url": "/appliance-installation",
+      "verdict": "YES",
+      "rationale": "Internal link copies the Appliance Installation route and names its topic."
     }
   ],
-  "anchor_judgments_body_sha256": "6281cb02bf07996a6715aa96b5a89ba0b6b5bbd6772bbb84cf86e9f2c1d5931b",
+  "anchor_judgments_body_sha256": "382e077dbd2ef0c2da8dabaf584590072c8f0a8581e6ecbd50564030ae775acb",
   "_schema_version": "1.0.0",
   "topic_bindings": [],
   "refusals": [],
   "generation": {
     "source": "session",
-    "body_sha256": "6281cb02bf07996a6715aa96b5a89ba0b6b5bbd6772bbb84cf86e9f2c1d5931b"
+    "body_sha256": "382e077dbd2ef0c2da8dabaf584590072c8f0a8581e6ecbd50564030ae775acb"
   }
 }

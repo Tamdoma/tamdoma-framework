@@ -1,29 +1,29 @@
 {
   "_schema_version": "1.0.0",
   "slug": "licensed-bonded-and-insured",
-  "meta_description": "How the pages here handle plumbing situations that do not fit standard advice: what they cover, how published guidance is checked, and where to start.",
+  "meta_description": "For plumbing cases with demands that pull against each other: when published guidance stops applying and why the Tucson ranking order looks the way it does.",
   "applied_ideas": [],
   "claim_bindings": [],
   "topic_bindings": [],
   "quotations": [],
   "anchor_judgments": [
     {
-      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
-      "anchor_text": "overview of tankless or demand-type water heaters",
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "anchor_text": "the revision of the WaterSense-labeled faucet specification at the U.S. EPA",
       "verdict": "YES",
-      "rationale": "The anchor repeats the topic of the linked Department of Energy page, and the sentence presents it as published guidance the pages read."
+      "rationale": "The anchor repeats the topic of the linked ASPE Pipeline article, and the sentence presents it as published guidance the comparison starts from."
     },
     {
-      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
-      "anchor_text": "ASPE Pipeline's report on the revised WaterSense faucet specification",
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "anchor_text": "the Department of Energy page on tankless or demand-type water heaters",
       "verdict": "YES",
-      "rationale": "The anchor names the publisher and topic of the linked ASPE Pipeline article, presented as published guidance the pages read."
+      "rationale": "The anchor names the publisher and topic of the linked Department of Energy page, presented as published guidance the comparison starts from."
     }
   ],
-  "anchor_judgments_body_sha256": "5200bdc300566f6a7376ef624557d1e000b9aa12ca97fc22a83fd7edee3f348d",
+  "anchor_judgments_body_sha256": "60ad417a4601ee763db7d8753ac695a6c8ca8482050b03848441631a60411e2d",
   "refusals": [],
   "generation": {
     "source": "session",
-    "body_sha256": "5200bdc300566f6a7376ef624557d1e000b9aa12ca97fc22a83fd7edee3f348d"
+    "body_sha256": "60ad417a4601ee763db7d8753ac695a6c8ca8482050b03848441631a60411e2d"
   }
 }

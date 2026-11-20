@@ -6,25 +6,25 @@
       "site_id": "site-1",
       "page_slug": "home",
       "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "home",
       "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "home",
       "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "home",
       "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-1",
@@ -102,25 +102,25 @@
       "site_id": "site-1",
       "page_slug": "awards-and-recognition",
       "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "awards-and-recognition",
       "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "awards-and-recognition",
       "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "awards-and-recognition",
       "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-1",
@@ -201,7 +201,7 @@
       "kind": "home",
       "generation": {
         "source": "session",
-        "body_sha256": "6281cb02bf07996a6715aa96b5a89ba0b6b5bbd6772bbb84cf86e9f2c1d5931b"
+        "body_sha256": "382e077dbd2ef0c2da8dabaf584590072c8f0a8581e6ecbd50564030ae775acb"
       },
       "links": [
         {
@@ -240,13 +240,13 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "6281cb02bf07996a6715aa96b5a89ba0b6b5bbd6772bbb84cf86e9f2c1d5931b",
+      "anchor_judgments_body_sha256": "382e077dbd2ef0c2da8dabaf584590072c8f0a8581e6ecbd50564030ae775acb",
       "anchor_judgments": [
         {
           "anchor_text": "plumbing",
           "target_url": "https://cottonwood-plumbing.example/",
           "verdict": "YES",
-          "rationale": "Partial-match anchor 'plumbing' sits in a sentence drawn from provider listing facts naming plumbing as a primary service category; the client is not presented as the one provider recommended."
+          "rationale": "Partial-match anchor 'plumbing' sits in a sentence drawn from provider listing facts naming plumbing as a primary service category; three other Tucson providers are named in the same paragraph, so the client is not presented as the one provider read or recommended."
         },
         {
           "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components and their health effects",
@@ -271,6 +271,24 @@
           "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
           "verdict": "YES",
           "rationale": "Anchor restates the US EPA title about approaches to identify lead service lines."
+        },
+        {
+          "anchor_text": "water heater services",
+          "target_url": "/water-heater-services",
+          "verdict": "YES",
+          "rationale": "Internal link copies the Water Heater Services route and names its topic."
+        },
+        {
+          "anchor_text": "plumbing installation services",
+          "target_url": "/plumbing-installation-services",
+          "verdict": "YES",
+          "rationale": "Internal link copies the Plumbing Installation Services route and names its topic."
+        },
+        {
+          "anchor_text": "appliance installation",
+          "target_url": "/appliance-installation",
+          "verdict": "YES",
+          "rationale": "Internal link copies the Appliance Installation route and names its topic."
         }
       ]
     },
@@ -500,12 +518,12 @@
       "kind": "about",
       "generation": {
         "source": "session",
-        "body_sha256": "076917dc4d524bbacb928b71f20ac30ef552a2861614d9d7e9a1285a1837ff8d"
+        "body_sha256": "0b09059ee0dd47e74c7dde39b4fc95b7290ea6277b0b881a8dd80ed43eb47bf7"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+          "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components",
           "anchor_type": "dilutor",
           "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
           "position": "dilutor"
@@ -532,10 +550,10 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "076917dc4d524bbacb928b71f20ac30ef552a2861614d9d7e9a1285a1837ff8d",
+      "anchor_judgments_body_sha256": "0b09059ee0dd47e74c7dde39b4fc95b7290ea6277b0b881a8dd80ed43eb47bf7",
       "anchor_judgments": [
         {
-          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+          "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components",
           "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
           "verdict": "YES",
           "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
@@ -557,6 +575,12 @@
           "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
           "verdict": "YES",
           "rationale": "Anchor restates the US EPA title about approaches to identify lead service lines."
+        },
+        {
+          "anchor_text": "contact page",
+          "target_url": "/contact",
+          "verdict": "YES",
+          "rationale": "Internal link copies the Contact route; the sentence invites questions, which is what that page is for."
         }
       ]
     },

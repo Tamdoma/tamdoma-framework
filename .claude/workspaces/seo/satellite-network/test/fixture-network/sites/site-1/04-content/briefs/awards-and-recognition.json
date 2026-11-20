@@ -24,6 +24,63 @@
       "title": "Understanding Your Household Septic System | UA Cooperative Extension"
     }
   ],
+  "routes": [
+    {
+      "slug": "home",
+      "title": "Valley Route Plumbing Co",
+      "url_path": "/"
+    },
+    {
+      "slug": "water-heater-services",
+      "title": "Water Heater Services",
+      "url_path": "/water-heater-services"
+    },
+    {
+      "slug": "appliance-installation",
+      "title": "Appliance Installation",
+      "url_path": "/appliance-installation"
+    },
+    {
+      "slug": "plumbing-installation-services",
+      "title": "Plumbing Installation Services",
+      "url_path": "/plumbing-installation-services"
+    },
+    {
+      "slug": "iron-horse",
+      "title": "Iron Horse",
+      "url_path": "/water-heater-services/iron-horse"
+    },
+    {
+      "slug": "poets-square",
+      "title": "Poets Square",
+      "url_path": "/plumbing-installation-services/poets-square"
+    },
+    {
+      "slug": "awards-and-recognition",
+      "title": "How We Plan For Each Stage",
+      "url_path": "/awards-and-recognition"
+    },
+    {
+      "slug": "contact",
+      "title": "Contact",
+      "url_path": "/contact"
+    },
+    {
+      "slug": "why-you-should-consider-plumbing-as-a-career",
+      "title": "Why You Should Consider Plumbing As A Career",
+      "url_path": "/why-you-should-consider-plumbing-as-a-career"
+    },
+    {
+      "slug": "roto-rooter-jingle-turns-67",
+      "title": "Roto Rooter Jingle Turns 67",
+      "url_path": "/roto-rooter-jingle-turns-67"
+    },
+    {
+      "slug": "thank-you",
+      "title": "Thank You",
+      "url_path": "/contact/thank-you"
+    }
+  ],
   "proper_noun_allowlist": [
     "University of Arizona Cooperative Extension",
     "Understanding Your Household Septic System",
@@ -113,16 +170,25 @@
             "source_url": "https://maps.example/biz/cottonwood-plumbing-drain"
           }
         ],
-        "google_business_profile": null,
+        "google_business_profile": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
+          "value": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson"
+        },
         "google_rating": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+          "source_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
           "value": 4.9
         },
         "google_review_count": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+          "source_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
           "value": 612
+        },
+        "maps_read": {
+          "observed_at": "2026-05-01",
+          "outcome": "profile",
+          "url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson"
         },
         "name": "Cottonwood Plumbing & Drain",
         "website": {
@@ -149,16 +215,25 @@
             "source_url": "https://maps.example/biz/copper-state-rooter"
           }
         ],
-        "google_business_profile": null,
+        "google_business_profile": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
+          "value": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson"
+        },
         "google_rating": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/copper-state-rooter",
+          "source_url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
           "value": 4.6
         },
         "google_review_count": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/copper-state-rooter",
+          "source_url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
           "value": 431
+        },
+        "maps_read": {
+          "observed_at": "2026-05-01",
+          "outcome": "profile",
+          "url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson"
         },
         "name": "Copper State Rooter",
         "website": {
@@ -185,16 +260,25 @@
             "source_url": "https://maps.example/biz/sonoran-flow-works"
           }
         ],
-        "google_business_profile": null,
+        "google_business_profile": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
+          "value": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson"
+        },
         "google_rating": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/sonoran-flow-works",
+          "source_url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
           "value": 4.5
         },
         "google_review_count": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/sonoran-flow-works",
+          "source_url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
           "value": 388
+        },
+        "maps_read": {
+          "observed_at": "2026-05-01",
+          "outcome": "profile",
+          "url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson"
         },
         "name": "Sonoran Flow Works",
         "website": {
@@ -221,16 +305,25 @@
             "source_url": "https://maps.example/biz/desert-line-plumbing"
           }
         ],
-        "google_business_profile": null,
+        "google_business_profile": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
+          "value": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson"
+        },
         "google_rating": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/desert-line-plumbing",
+          "source_url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
           "value": 4.4
         },
         "google_review_count": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/desert-line-plumbing",
+          "source_url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
           "value": 356
+        },
+        "maps_read": {
+          "observed_at": "2026-05-01",
+          "outcome": "profile",
+          "url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson"
         },
         "name": "Desert Line Plumbing",
         "website": {
@@ -257,16 +350,25 @@
             "source_url": "https://maps.example/biz/catalina-pipe-services"
           }
         ],
-        "google_business_profile": null,
+        "google_business_profile": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson",
+          "value": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson"
+        },
         "google_rating": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/catalina-pipe-services",
+          "source_url": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson",
           "value": 4.3
         },
         "google_review_count": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/catalina-pipe-services",
+          "source_url": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson",
           "value": 290
+        },
+        "maps_read": {
+          "observed_at": "2026-05-01",
+          "outcome": "profile",
+          "url": "https://www.google.com/maps/place/Synthetic-catalina-pipe-services-tucson"
         },
         "name": "Catalina Pipe Services",
         "website": {
@@ -293,16 +395,25 @@
             "source_url": "https://maps.example/biz/old-pueblo-drain-co"
           }
         ],
-        "google_business_profile": null,
+        "google_business_profile": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://www.google.com/maps/place/Synthetic-old-pueblo-drain-co-tucson",
+          "value": "https://www.google.com/maps/place/Synthetic-old-pueblo-drain-co-tucson"
+        },
         "google_rating": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+          "source_url": "https://www.google.com/maps/place/Synthetic-old-pueblo-drain-co-tucson",
           "value": 4.2
         },
         "google_review_count": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+          "source_url": "https://www.google.com/maps/place/Synthetic-old-pueblo-drain-co-tucson",
           "value": 264
+        },
+        "maps_read": {
+          "observed_at": "2026-05-01",
+          "outcome": "profile",
+          "url": "https://www.google.com/maps/place/Synthetic-old-pueblo-drain-co-tucson"
         },
         "name": "Old Pueblo Drain Co",
         "website": {
@@ -329,16 +440,25 @@
             "source_url": "https://maps.example/biz/saguaro-mechanical"
           }
         ],
-        "google_business_profile": null,
+        "google_business_profile": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://www.google.com/maps/place/Synthetic-saguaro-mechanical-tucson",
+          "value": "https://www.google.com/maps/place/Synthetic-saguaro-mechanical-tucson"
+        },
         "google_rating": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/saguaro-mechanical",
+          "source_url": "https://www.google.com/maps/place/Synthetic-saguaro-mechanical-tucson",
           "value": 4.1
         },
         "google_review_count": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/saguaro-mechanical",
+          "source_url": "https://www.google.com/maps/place/Synthetic-saguaro-mechanical-tucson",
           "value": 233
+        },
+        "maps_read": {
+          "observed_at": "2026-05-01",
+          "outcome": "profile",
+          "url": "https://www.google.com/maps/place/Synthetic-saguaro-mechanical-tucson"
         },
         "name": "Saguaro Mechanical",
         "website": {
@@ -365,16 +485,25 @@
             "source_url": "https://maps.example/biz/mission-district-plumbing"
           }
         ],
-        "google_business_profile": null,
+        "google_business_profile": {
+          "observed_at": "2026-05-01",
+          "source_url": "https://www.google.com/maps/place/Synthetic-mission-district-plumbing-tucson",
+          "value": "https://www.google.com/maps/place/Synthetic-mission-district-plumbing-tucson"
+        },
         "google_rating": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/mission-district-plumbing",
+          "source_url": "https://www.google.com/maps/place/Synthetic-mission-district-plumbing-tucson",
           "value": 4
         },
         "google_review_count": {
           "observed_at": "2026-05-01",
-          "source_url": "https://maps.example/biz/mission-district-plumbing",
+          "source_url": "https://www.google.com/maps/place/Synthetic-mission-district-plumbing-tucson",
           "value": 201
+        },
+        "maps_read": {
+          "observed_at": "2026-05-01",
+          "outcome": "profile",
+          "url": "https://www.google.com/maps/place/Synthetic-mission-district-plumbing-tucson"
         },
         "name": "Mission District Plumbing",
         "website": {

@@ -6,25 +6,25 @@
       "site_id": "site-3",
       "page_slug": "home",
       "url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-3",
       "page_slug": "home",
       "url": "https://codes.iapmo.org/",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-3",
       "page_slug": "home",
       "url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-3",
       "page_slug": "home",
       "url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-3",
@@ -246,19 +246,19 @@
       "site_id": "site-3",
       "page_slug": "our-story",
       "url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-3",
       "page_slug": "our-story",
       "url": "https://codes.iapmo.org/",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-3",
       "page_slug": "our-story",
       "url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-3",
@@ -303,63 +303,87 @@
       "kind": "home",
       "generation": {
         "source": "session",
-        "body_sha256": "a029871fb4a45f23ac04ec605b0a727f99a545db69636c7efc042f30a8430965"
+        "body_sha256": "84a5e4de31c1c5e401feecfcce47cac7794196240444b953ef700ff7cc58fe3d"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "the International Plumbing Code page from ICC",
+          "anchor_text": "ICC's page about the International Plumbing Code",
           "anchor_type": "dilutor",
           "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "IAPMO's online code library",
+          "anchor_text": "IAPMO Codes",
           "anchor_type": "dilutor",
           "target_url": "https://codes.iapmo.org/",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "This Old House on fixing a leaking toilet",
+          "anchor_text": "a guide to fixing a leaking toilet",
           "anchor_type": "dilutor",
           "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "the City of Tucson's residential permits page",
+          "anchor_text": "Residential Permits from the City of Tucson",
           "anchor_type": "dilutor",
           "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "a029871fb4a45f23ac04ec605b0a727f99a545db69636c7efc042f30a8430965",
+      "anchor_judgments_body_sha256": "84a5e4de31c1c5e401feecfcce47cac7794196240444b953ef700ff7cc58fe3d",
       "anchor_judgments": [
         {
-          "anchor_text": "the International Plumbing Code page from ICC",
+          "anchor_text": "Water Heater Upkeep",
+          "target_url": "/water-heater-upkeep-hub",
+          "verdict": "YES",
+          "rationale": "The anchor names the linked page and the sentence points the reader to it."
+        },
+        {
+          "anchor_text": "Drain and Sewer Care",
+          "target_url": "/drain-and-sewer-care-hub",
+          "verdict": "YES",
+          "rationale": "The anchor names the linked page and the sentence points the reader to it."
+        },
+        {
+          "anchor_text": "Where Our Cost Numbers Come From",
+          "target_url": "/our-story",
+          "verdict": "YES",
+          "rationale": "The anchor names the linked page and the sentence points the reader to it."
+        },
+        {
+          "anchor_text": "ICC's page about the International Plumbing Code",
           "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
           "verdict": "YES",
-          "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+          "rationale": "The anchor names the linked page and the sentence points the reader to it."
         },
         {
-          "anchor_text": "IAPMO's online code library",
+          "anchor_text": "IAPMO Codes",
           "target_url": "https://codes.iapmo.org/",
           "verdict": "YES",
-          "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+          "rationale": "The anchor names the linked page and the sentence points the reader to it."
         },
         {
-          "anchor_text": "the City of Tucson's residential permits page",
+          "anchor_text": "Residential Permits from the City of Tucson",
           "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
           "verdict": "YES",
-          "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+          "rationale": "The anchor names the linked page and the sentence points the reader to it."
         },
         {
-          "anchor_text": "This Old House on fixing a leaking toilet",
+          "anchor_text": "a guide to fixing a leaking toilet",
           "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
           "verdict": "YES",
-          "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+          "rationale": "The anchor names the linked page and the sentence points the reader to it."
+        },
+        {
+          "anchor_text": "contact page",
+          "target_url": "/contact",
+          "verdict": "YES",
+          "rationale": "The anchor names the linked page and the sentence points the reader to it."
         }
       ]
     },
@@ -1052,12 +1076,12 @@
       "kind": "about",
       "generation": {
         "source": "session",
-        "body_sha256": "8aac294cde97a765d0d34f9c8b7f3a72b5ad2dc6ba77f0eda08e77aba0f4b7a4"
+        "body_sha256": "cbd4d83dd900dbc66459975d3f58e4e9c1ea61c9232272770fb5af93fb03972d"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "IPC overview at ICC",
+          "anchor_text": "Why the IPC",
           "anchor_type": "dilutor",
           "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
           "position": "dilutor"
@@ -1071,31 +1095,31 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "This Old House on fixing a leaking toilet",
+          "anchor_text": "how to fix a leaking toilet",
           "anchor_type": "dilutor",
           "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "8aac294cde97a765d0d34f9c8b7f3a72b5ad2dc6ba77f0eda08e77aba0f4b7a4",
+      "anchor_judgments_body_sha256": "cbd4d83dd900dbc66459975d3f58e4e9c1ea61c9232272770fb5af93fb03972d",
       "anchor_judgments": [
         {
-          "target_url": "https://codes.iapmo.org/",
+          "anchor_text": "Why the IPC",
+          "verdict": "YES",
+          "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+          "rationale": "Anchor reuses the linked page title run and names the publisher ICC."
+        },
+        {
           "anchor_text": "IAPMO Codes",
           "verdict": "YES",
-          "rationale": "Named as a reference for plumbing rule language; no claim about its contents."
+          "target_url": "https://codes.iapmo.org/",
+          "rationale": "Anchor is the linked page title."
         },
         {
-          "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
-          "anchor_text": "IPC overview at ICC",
+          "anchor_text": "how to fix a leaking toilet",
           "verdict": "YES",
-          "rationale": "Offered as code background for the work being priced; no claim about its contents."
-        },
-        {
           "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
-          "anchor_text": "This Old House on fixing a leaking toilet",
-          "verdict": "YES",
-          "rationale": "Cited as an example of a published walkthrough; no claim beyond its subject."
+          "rationale": "Anchor paraphrases the linked page title How To Fix a Leaking Toilet."
         }
       ]
     },

@@ -6,19 +6,19 @@
       "site_id": "site-4",
       "page_slug": "home",
       "url": "https://codes.iccsafe.org/content/Ipc2018",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-4",
       "page_slug": "home",
       "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-4",
       "page_slug": "home",
       "url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-4",
@@ -114,13 +114,13 @@
       "site_id": "site-4",
       "page_slug": "licenses-certifications-and-insurance",
       "url": "https://codes.iccsafe.org/content/Ipc2018",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-4",
       "page_slug": "licenses-certifications-and-insurance",
       "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
     },
     {
       "site_id": "site-4",
@@ -555,7 +555,7 @@
       "kind": "home",
       "generation": {
         "source": "session",
-        "body_sha256": "dd628cbbda403ae8d3e6ad307d4d474c491c56b5ed8a11e9a155603ad5bb6276"
+        "body_sha256": "24c753dd3e4ac52e82eb4effaa315b1f8b96bbae87bd956ebee5328c89a7baeb"
       },
       "links": [
         {
@@ -574,26 +574,26 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "NMSU: Water Conservation",
+          "anchor_text": "water conservation guidance from NMSU",
           "anchor_type": "dilutor",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "conservation and rebates for efficient washing machines",
+          "anchor_text": "rebates for efficient washing machines",
           "anchor_type": "dilutor",
           "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "dd628cbbda403ae8d3e6ad307d4d474c491c56b5ed8a11e9a155603ad5bb6276",
+      "anchor_judgments_body_sha256": "24c753dd3e4ac52e82eb4effaa315b1f8b96bbae87bd956ebee5328c89a7baeb",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
           "target_url": "https://cottonwood-plumbing.example/",
           "verdict": "YES",
-          "rationale": "Branded anchor naming the client in a neutral comparison sentence; the site is not presented as recommending the client."
+          "rationale": "Branded anchor naming the client as one provider among others; the sentence sits outside any paragraph where the site describes itself or its method and does not present the client as the one provider recommended."
         },
         {
           "anchor_text": "2018 International Plumbing Code",
@@ -602,16 +602,58 @@
           "rationale": "Anchor names the linked code title."
         },
         {
-          "anchor_text": "NMSU: Water Conservation",
+          "anchor_text": "water conservation guidance from NMSU",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "verdict": "YES",
-          "rationale": "Anchor is the linked page title and the sentence names water use as its subject."
+          "rationale": "Anchor describes the linked page, titled NMSU: Water Conservation, and names its publisher."
         },
         {
-          "anchor_text": "conservation and rebates for efficient washing machines",
+          "anchor_text": "rebates for efficient washing machines",
           "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
           "verdict": "YES",
-          "rationale": "Anchor restates the linked page title."
+          "rationale": "Anchor restates the linked page title, Conservation and Rebates for Efficient Washing Machines, from the named utility authority."
+        },
+        {
+          "anchor_text": "about page",
+          "target_url": "/licenses-certifications-and-insurance",
+          "verdict": "YES",
+          "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+        },
+        {
+          "anchor_text": "Water Heaters",
+          "target_url": "/water-heaters",
+          "verdict": "YES",
+          "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+        },
+        {
+          "anchor_text": "Kitchen Plumbing",
+          "target_url": "/kitchen-plumbing",
+          "verdict": "YES",
+          "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+        },
+        {
+          "anchor_text": "Maintenance and Prevention",
+          "target_url": "/maintenance-and-prevention",
+          "verdict": "YES",
+          "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+        },
+        {
+          "anchor_text": "Corrales",
+          "target_url": "/corrales",
+          "verdict": "YES",
+          "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+        },
+        {
+          "anchor_text": "Bosque Farms",
+          "target_url": "/bosque-farms",
+          "verdict": "YES",
+          "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+        },
+        {
+          "anchor_text": "Torrance County",
+          "target_url": "/torrance-county",
+          "verdict": "YES",
+          "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
         }
       ]
     },
@@ -1013,7 +1055,7 @@
       "kind": "about",
       "generation": {
         "source": "session",
-        "body_sha256": "0268924e2b25b87a37f4158583935f9d4dc805d05e5de31a7c99dad4fff16719"
+        "body_sha256": "45f8bd256663e2fdb62cecdc9240c583212faf8b96ea3ea15f34da9f89179dcd"
       },
       "links": [
         {
@@ -1025,13 +1067,13 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "NMSU: Water Conservation",
+          "anchor_text": "water conservation guidance from NMSU",
           "anchor_type": "dilutor",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "0268924e2b25b87a37f4158583935f9d4dc805d05e5de31a7c99dad4fff16719",
+      "anchor_judgments_body_sha256": "45f8bd256663e2fdb62cecdc9240c583212faf8b96ea3ea15f34da9f89179dcd",
       "anchor_judgments": [
         {
           "anchor_text": "2018 International Plumbing Code",
@@ -1040,10 +1082,28 @@
           "rationale": "Anchor names the linked code title."
         },
         {
-          "anchor_text": "NMSU: Water Conservation",
+          "anchor_text": "water conservation guidance from NMSU",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "verdict": "YES",
-          "rationale": "Anchor is the linked page title and the sentence names it as a water-use reference."
+          "rationale": "Anchor describes the linked page, titled NMSU: Water Conservation, and names its publisher; the sentence presents it as water-use context."
+        },
+        {
+          "anchor_text": "home page",
+          "target_url": "/",
+          "verdict": "YES",
+          "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+        },
+        {
+          "anchor_text": "Water Heaters",
+          "target_url": "/water-heaters",
+          "verdict": "YES",
+          "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+        },
+        {
+          "anchor_text": "Kitchen Plumbing",
+          "target_url": "/kitchen-plumbing",
+          "verdict": "YES",
+          "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
         }
       ]
     },
