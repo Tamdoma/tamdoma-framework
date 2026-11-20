@@ -204,6 +204,27 @@ describe('processProgression blueprint check-first', () => {
     expect(stepCommits()).toEqual([]);
   });
 
+  test('advance moves only the root tuple past nested phase keys (progression-field-write)', () => {
+    // A nested consumer map holding phase:/current_phase_index: above the
+    // top-level tuple, plus an entry_phase decoy (brief #773 ordering).
+    const nested = ['url_indexing_status:', '  phase: frozen', '  current_phase_index: 7'];
+    const content = '---\nmode: blueprint\nblueprint: ' + BLUEPRINT + '\nworkflow_state: ready\n' +
+      nested.join('\n') + '\nphase: phase-b\nentry_phase: phase-c\ncurrent_phase_index: 1\n' +
+      'phase_entered_at: 1000\nblueprint_bindings: {}\nselected_extension_ids: []\n---\n\n# state\n';
+    const statePath = writeBlueprintState(content);
+    const before = Date.now();
+
+    processProgression(ctxFor(1, before, statePath, content));
+
+    expect(stateField('current_phase_index')).toBe('2');
+    expect(stateField('phase')).toBe('phase-c');
+    expect(Number(stateField('phase_entered_at'))).toBeGreaterThanOrEqual(before);
+    const after = fs.readFileSync(statePath, 'utf8');
+    expect(after).toContain(nested.join('\n'));
+    expect(after).toContain('entry_phase: phase-c');
+    expect(stepCommits()).toEqual([]);
+  });
+
   test('stale completion on a checkpoint phase arms no gate', () => {
     const checkpointPhases = [makePhase('phase-a'), makePhase('phase-b', { checkpoint: true }), makePhase('phase-c')];
     const content = standardState(1, 1000);

@@ -321,7 +321,7 @@ function traps(tag: string): string[] {
 }
 
 /** Frontmatter ordering the nested consumer map above the top-level tuple. */
-function nestedTupleFrontmatter(blueprintName: string, phase: string, index: number, nestedPhase: string, nestedIndex: number): string {
+function nestedTupleFrontmatter(blueprintName: string, phase: string, index: number, nestedPhase: string, nestedIndex: number, enteredAt: number = Date.now()): string {
   return [
     'mode: blueprint',
     'blueprint: ' + blueprintName,
@@ -331,7 +331,7 @@ function nestedTupleFrontmatter(blueprintName: string, phase: string, index: num
     'phase: ' + phase,
     'entry_phase: m2',
     'current_phase_index: ' + index,
-    'phase_entered_at: ' + Date.now()
+    'phase_entered_at: ' + enteredAt
   ].join('\n');
 }
 
@@ -347,7 +347,9 @@ function nestedSlice(lines: string[]): string[] {
 
 /** One of the four old-value shapes criterion 3 names, rendered under `key`. */
 function oldValueBlock(key: string, shape: 'sequence' | 'flow-closed' | 'flow-items' | 'block'): string[] {
-  if (shape === 'sequence') return [key + ':', '- item-one'];
+  // The sequence shape carries a bare `-` item besides the named one: a
+  // writer that keeps a bare item line survives neither shape.
+  if (shape === 'sequence') return [key + ':', '- item-one', '-'];
   if (shape === 'flow-closed') return [key + ': [', '"first",', ']'];
   if (shape === 'flow-items') return [key + ': [', '"x",', '"y"', ']'];
   return [key + ':', '  inner_one: "v1"', '', '  # interior comment', '  inner_two: "v2"'];
@@ -359,7 +361,7 @@ function oldValueBlock(key: string, shape: 'sequence' | 'flow-closed' | 'flow-it
 
 test('approve with nested phase keys moves the top-level tuple only and the next approve is accepted', () => {
   resetAll();
-  writeState(nestedTupleFrontmatter('test-pf-manual', 'm1', 0, 'frozen', 7));
+  writeState(nestedTupleFrontmatter('test-pf-manual', 'm1', 0, 'frozen', 7, 1700000000000));
   seedGate('test-pf-manual', 'm1', 0);
   const nestedBefore = nestedSlice(frontmatterLines());
   const entryBefore = frontmatterLines().find((l) => l.startsWith('entry_phase:'));
@@ -371,6 +373,8 @@ test('approve with nested phase keys moves the top-level tuple only and the next
   expect(readState().currentPhaseIndex).toBe(1);
   // Normal transition effects: skill cleared, fresh entry time, next gate armed.
   expect(frontmatterLines().find((l) => l.startsWith('active_skill:'))).toBe('active_skill:');
+  const enteredAfter = frontmatterLines().find((l) => l.startsWith('phase_entered_at:'));
+  expect(Number(enteredAfter!.split(': ')[1]), 'fresh entry timestamp written').toBeGreaterThan(1700000000000);
   expect(getCheckpointGate()?.phase).toBe('m2');
   expect(nestedSlice(frontmatterLines()), 'nested lines byte-identical').toEqual(nestedBefore);
   expect(frontmatterLines().find((l) => l.startsWith('entry_phase:')), 'entry_phase decoy untouched').toBe(entryBefore);
@@ -574,9 +578,13 @@ test('entry removes every line of the old value for each written shape', () => {
   const entered = runEnter({ blueprint: 'test-pf-bind', bindings: { network_id: 'net-a' } });
   expect(entered.status).toBe('entered');
   const lines = frontmatterLines();
-  for (const stale of ['- item-one', '"first",', '"x",', '"y"', ']', 'inner_one: "v1"', 'inner_two: "v2"']) {
+  for (const stale of ['- item-one', '-', '"first",', '"x",', '"y"', ']', 'inner_one: "v1"', 'inner_two: "v2"', '  # interior comment']) {
     expect(lines.some((l) => l.trim() === stale || l === stale), `old value line ${stale} removed`).toBe(false);
   }
+  // The block's interior blank line is an old-value line too: no empty line
+  // may survive anywhere in the rewritten frontmatter (comments are checked
+  // literally above; a blank is indistinguishable so absence is asserted).
+  expect(lines, 'interior blank line removed').not.toContain('');
   const parsed = loadYaml(lines.join('\n')) as Record<string, unknown>;
   expect(parsed.custom_field, 'other keys held').toBe('keep-me');
   expect(parsed.selected_extension_ids).toEqual([]);
@@ -602,9 +610,10 @@ test('advance, rewind and reconcile remove every line of the old value on their 
   const close = runDecide({ from: 'w1' });
   expect(close.status).toBe('advanced');
   let lines = frontmatterLines();
-  for (const stale of ['inner_one: "v1"', 'inner_two: "v2"']) {
+  for (const stale of ['inner_one: "v1"', 'inner_two: "v2"', '  # interior comment']) {
     expect(lines.some((l) => l.trim() === stale), `advance removed old-value line ${stale}`).toBe(false);
   }
+  expect(lines, 'interior blank removed').not.toContain('');
   expect(() => loadYaml(lines.join('\n'))).not.toThrow();
   expect(readState().phase).toBe('w2');
 
@@ -621,9 +630,10 @@ test('advance, rewind and reconcile remove every line of the old value on their 
   const rewound = runRewind('w1');
   expect(rewound.status).toBe('rewound');
   lines = frontmatterLines();
-  for (const stale of ['- item-one', '"first",']) {
+  for (const stale of ['- item-one', '-', '"first",']) {
     expect(lines.some((l) => l.trim() === stale), `rewind removed old-value line ${stale}`).toBe(false);
   }
+  expect(lines, 'no stray blank').not.toContain('');
   expect(() => loadYaml(lines.join('\n'))).not.toThrow();
   expect(readState().phase).toBe('w1');
 
@@ -642,9 +652,10 @@ test('advance, rewind and reconcile remove every line of the old value on their 
   const result = runReconcile();
   expect(result.status).toBe('realigned');
   lines = frontmatterLines();
-  for (const stale of ['"x",', '"y"', ']', 'inner_one: "v1"', 'inner_two: "v2"']) {
+  for (const stale of ['"x",', '"y"', ']', 'inner_one: "v1"', 'inner_two: "v2"', '  # interior comment']) {
     expect(lines.some((l) => l.trim() === stale), `reconcile removed old-value line ${stale}`).toBe(false);
   }
+  expect(lines, 'interior blank removed').not.toContain('');
   const parsed = loadYaml(lines.join('\n')) as Record<string, unknown>;
   expect(parsed.current_phase_index).toBe(0);
   expect(parsed.phase).toBe('m1');
