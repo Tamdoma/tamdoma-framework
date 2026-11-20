@@ -5,6 +5,13 @@ routes:
     page_type: HOME
     keyword: physical therapy summit nj
     page_role: home
+  - route: /services/
+    name: Services
+    type: CUSTOM
+    page_type: CUSTOM
+    keyword: physical therapy services summit
+    tree_parent: /
+    page_role: hub
   - route: /services/sports-injury/
     name: Sports Injury Rehabilitation
     type: SERVICE
@@ -25,13 +32,6 @@ routes:
     offices:
       - office: summit
         office_type: plb
-  - route: /services/
-    name: Services
-    type: CUSTOM
-    page_type: CUSTOM
-    keyword: physical therapy services summit
-    tree_parent: /
-    page_role: hub
   - route: /new-patients/
     name: Patient Resources
     type: CUSTOM
