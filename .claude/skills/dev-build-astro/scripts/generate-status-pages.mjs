@@ -12,15 +12,18 @@
  * lead key is the entry's form_key verbatim (slashes survive because
  * status-lead.js URL-decodes params.get('form')); when form_key is absent the
  * key falls back to name slugified. Empty or absent file emits only the
- * default 404. Prints {written, written_data, components_written, preserved,
- * skipped, findings, ...} JSON on stdout.
- * Exits non-zero only on invocation errors (missing flags, unreadable forms file).
+ * default 404. Prints {written, written_data, preserved, skipped, findings, ...}
+ * JSON on stdout.
+ * Exits non-zero on invocation errors (missing flags, unreadable forms file) and
+ * on STATUS_PANEL_MISSING before any write.
  *
  * Page data lives at src/data/pages/<route path>.json, mirroring the page
  * under src/pages/, so two routes sharing a filename stem keep separate copy.
- * Missing data files and a missing src/components/StatusPanel.astro are
- * produced; project-authored files are never rewritten. Generated page bodies
- * hold components only.
+ * Missing data files are produced; project-authored files are never rewritten.
+ * src/components/StatusPanel.astro is a project component (authored from the
+ * design's own opening hero, so the page sits under the header like every
+ * other page); without it the generator halts STATUS_PANEL_MISSING and writes
+ * nothing. Generated page bodies hold components only.
  *
  * ponytail: the layout Props surface is read by regex on `interface Props` plus
  * the `= Astro.props` destructure (non-optional keys without a destructure
@@ -36,21 +39,6 @@ import { spawnSync } from 'node:child_process';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_STATUS_LEAD = path.resolve(HERE, '..', 'kit', 'status-lead.js');
-
-// Produced when the project ships no src/components/StatusPanel.astro.
-const STATUS_PANEL_SOURCE = `---
-const { data } = Astro.props;
----
-
-<section class="bg-surface-base text-role-body mx-auto flex min-h-[60vh] max-w-3xl flex-col justify-center px-6 py-24 text-center">
-  <p class="text-role-muted text-sm font-semibold uppercase tracking-wide">{data.hero?.eyebrow}</p>
-  <h1 class="text-role-heading mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{data.hero?.title}</h1>
-  <p class="text-role-muted mt-6 text-lg">{data.hero?.lead}</p>
-  <h2 class="text-role-heading mt-10 text-2xl font-semibold">{data.block?.heading}</h2>
-  <p class="text-role-muted mt-4 text-base">{data.block?.body}</p>
-  <a class="bg-surface-elevated text-role-link mt-8 inline-flex items-center justify-center self-center rounded-md px-5 py-3 font-semibold hover:underline" href="/">{data.home ?? 'Return Home'}</a>
-</section>
-`;
 
 const STATUS_COPY = {
   'thank-you': {
@@ -223,13 +211,16 @@ function dataRelOf(targetRel) {
 
 /**
  * @param {{project: string, entries: object[], statusLeadPath?: string}} input
- * @returns {{written: string[], written_data: string[], components_written: string[], preserved: object[], skipped: object[], findings: string[]}}
+ * @returns {{written: string[], written_data: string[], preserved: object[], skipped: object[], findings: string[]}}
  */
 function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS_LEAD }) {
+  const statusPanelPath = path.join(project, 'src', 'components', 'StatusPanel.astro');
+  if (!fs.existsSync(statusPanelPath)) {
+    throw new Error('STATUS_PANEL_MISSING: ' + statusPanelPath + ' does not exist; author it from the design\'s opening hero component before generating status pages');
+  }
   const report = {
     written: [],
     written_data: [],
-    components_written: [],
     preserved: [],
     skipped: [],
     findings: [],
@@ -255,7 +246,6 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
   }
 
   const layoutName = layoutPath ? componentName(path.basename(layoutPath, '.astro')) : 'Layout';
-  const statusPanelPath = path.join(project, 'src', 'components', 'StatusPanel.astro');
   const bindings = loadBindings(project);
   const forms = [];
   const seenKeys = new Set();
@@ -377,14 +367,6 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
         continue;
       }
       leadSrc = lead.src;
-    }
-
-    // The project ships no status component: produce it once, before the
-    // first page that renders it. A project-authored panel is never touched.
-    if (!fs.existsSync(statusPanelPath)) {
-      fs.mkdirSync(path.dirname(statusPanelPath), { recursive: true });
-      fs.writeFileSync(statusPanelPath, STATUS_PANEL_SOURCE);
-      report.components_written.push('src/components/StatusPanel.astro');
     }
 
     const attrs = [
