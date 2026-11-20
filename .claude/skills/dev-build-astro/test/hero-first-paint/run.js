@@ -192,10 +192,16 @@ async function main() {
       return () => fs.existsSync(passATrace);
     };
 
+    // Every repetition is a cold run: a fresh route-verdicts store per
+    // launch so a stored pass can never stand in for the required browser
+    // observation (correction C1). The store lives under the project's
+    // node_modules/.cache.
+    const coldStore = () => fs.rmSync(path.join(siteDir, 'node_modules', '.cache', 'route-verdicts'), { recursive: true, force: true });
     let oldBaseline = null;
     for (let i = 0; i < 3; i += 1) {
       writeObservers(oldBytes);
       const measured = freshMeasurement();
+      coldStore();
       const res = await runGate(siteDir, fontDist);
       const output = res.stdout + res.stderr;
       const lines = output.split('\n');
@@ -214,6 +220,7 @@ async function main() {
     for (let i = 0; i < 3; i += 1) {
       writeObservers(kitBytes);
       const measured = freshMeasurement();
+      coldStore();
       const res = await runGate(siteDir, fontDist);
       const output = res.stdout + res.stderr;
       const ok = res.code === 0
@@ -229,6 +236,7 @@ async function main() {
       // its finding lines are byte-identical to the run that prints it.
       fs.writeFileSync(distObserver, oldBytes);
       fs.writeFileSync(path.join(srcScripts, 'motion-observer.js'), kitBytes);
+      coldStore();
       const res = await runGate(siteDir, fontDist);
       const output = res.stdout + res.stderr;
       const ok = res.code !== 0
