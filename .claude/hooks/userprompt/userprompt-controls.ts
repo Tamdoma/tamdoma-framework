@@ -18,6 +18,7 @@ import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 import { latestCompletedPhaseDispatch } from '../infrastructure/walk-receipt';
 import { openDeliverableProblems, recordDeliverableOutcome, runDeliverableVerification } from '../infrastructure/deliverable-verification';
 import { readResidueFreshness } from '../infrastructure/residue-triage';
+import { resolveEffectiveOwnership, validatedPromotionRoots } from '../infrastructure/shared-promotion';
 
 type HookStateControls = typeof import('../infrastructure/hook-state');
 type HookReadResult = Awaited<ReturnType<typeof readHookStdinJsonResult>>;
@@ -111,7 +112,19 @@ function deliverableRefusal(gate: { blueprint: string; phase: string; skill: str
   }
   const handoff = latest.handoff;
   const logPath = typeof handoff.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
-  const verification = runDeliverableVerification(logPath, handoff as unknown as Record<string, unknown>, gate.skill);
+  // An excused completion can have promoted the shared deliverable root:
+  // obligations under the local root then resolve where the bytes live, so
+  // healthy promoted siblings pass while a moved failing file re-binds to
+  // its shared path and still needs a fresh answer.
+  const isSharedOutput = resolveEffectiveOwnership(handoff).ownership === 'shared';
+  const deliverablePath = isSharedOutput && typeof handoff.outputs?.deliverable_dir === 'string'
+    && handoff.outputs.deliverable_dir.trim() !== ''
+    ? handoff.outputs.deliverable_dir
+    : null;
+  const promotion = isSharedOutput && deliverablePath !== null
+    ? validatedPromotionRoots(deliverablePath) ?? undefined
+    : undefined;
+  const verification = runDeliverableVerification(logPath, handoff as unknown as Record<string, unknown>, gate.skill, promotion);
   recordDeliverableOutcome({
     phase: gate.phase,
     dispatchKey: latest.windowKey,
