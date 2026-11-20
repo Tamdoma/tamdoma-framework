@@ -22,9 +22,9 @@ export function diffTrees(before: Record<string, string>, after: Record<string, 
   const changed: FileDiff = {};
   const paths = new Set([...Object.keys(before), ...Object.keys(after)]);
   for (const relpath of [...paths].sort()) {
-    const a = before[relpath] ?? '';
-    const b = after[relpath] ?? '';
-    if (a !== b) changed[relpath] = { before: a, after: b };
+    const a = before[relpath];
+    const b = after[relpath];
+    if (a !== b) changed[relpath] = { before: a ?? '', after: b ?? '' };
   }
   return changed;
 }
