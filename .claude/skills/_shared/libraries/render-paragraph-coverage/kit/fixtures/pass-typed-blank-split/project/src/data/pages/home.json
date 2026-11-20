@@ -6,7 +6,7 @@
       "parseStatus": "structured",
       "component": "comp-section-offer",
       "blocks": [],
-      "priceNote": "Od 49 € fits most budgets<!-- a hidden draft\n\nline break inside the comment -->\n\nFull installation included",
+      "priceNote": "Od 49 €<!-- a hidden draft\n\nline break inside the comment -->\n\nFull installation included",
       "warrantyNote": "Every repair carries a two year warranty"
     }
   }
