@@ -10,6 +10,7 @@ import { stampPlan } from '../../skills/arch-create-ia/scripts/stamp-page-plan';
 import { toYaml } from '../../skills/arch-research-keywords/scripts/keyword-research';
 import { type MappedPage } from '../../skills/write-content/scripts/map-unit-types';
 import { CONTENT_REL, INPUTS_REL, PREP_HANDOFF_CASES, REWRITE_ROUTES, prepHandoff } from './fixtures/client-voice-spine/scripts/capture-website';
+import { localPrepHandoff, localRewritePrepHandoff } from './fixtures/client-voice-spine/scripts/capture-local';
 
 const REC_REL = '.claude/hooks/tests/fixtures/composition-spine/recordings';
 const FAMILY_REL = '.claude/hooks/tests/fixtures/composition-spine/family';
@@ -229,4 +230,69 @@ test('website capture inputs pass the scripted prep steps for every capture-webs
     expect(refs.length, page.unit_id).toBeGreaterThan(0);
     expect([...new Set(refs)], page.unit_id).toEqual(['services/' + page.unit_id + '.md']);
   }
+});
+
+// local-capture-inputs-stamped criteria 1-2: the scripted prep steps accept the inputs capture-local.ts --case local
+// sends to S4 (prep create) and S7 (prep rewrite of sports-injury), offline.
+test('local capture inputs pass the scripted prep steps for the S4 create and S7 rewrite handoffs', (): void => {
+  const root: string = path.resolve(import.meta.dir, '../../..');
+  const spine: string = path.join(root, '.claude/hooks/tests/fixtures/client-voice-spine');
+  const mapper: string = path.join(root, '.claude/skills/write-content/scripts/map-unit-types.ts');
+  const carrier: string = path.join(root, '.claude/skills/write-content/scripts/carry-wireframe-briefs.ts');
+  // capture-local.ts seed() copies website/inputs to INPUTS_REL and local/inputs to .temp/local-inputs in the consumer.
+  const mounts: [string, string][] = [
+    ['/' + INPUTS_REL + '/', path.join(spine, 'website/inputs') + '/'],
+    ['/.temp/local-inputs/', path.join(spine, 'local/inputs') + '/'],
+  ];
+  const local = (consumerPath: string): string => {
+    const mount = mounts.find(([consumer]) => consumerPath.startsWith(consumer));
+    expect(mount, consumerPath).toBeDefined();
+    return mount![1] + consumerPath.slice(mount![0].length);
+  };
+  type Paths = { plan: string; wireframes: string; meta: string };
+  type Run = { label: string; code: number | null; stderr: string };
+  const pathsOf = (handoff: object): Paths => {
+    const inputs = (handoff as { inputs: Record<string, string> }).inputs;
+    return { plan: local(inputs.page_plan_path), wireframes: local(inputs.wireframes_path), meta: local(inputs.meta_mapping_path) };
+  };
+  const create: Paths = pathsOf(localPrepHandoff());
+  expect(create.wireframes).toBe(path.join(spine, 'local/inputs/wireframes'));
+
+  const mapped = Bun.spawnSync(['bun', mapper, create.plan, 'LOCAL']);
+  expect(mapped.exitCode, mapped.stderr.toString()).toBe(0);
+  const pages: MappedPage[] = (yaml.load(mapped.stdout.toString()) as { pages: MappedPage[] }).pages;
+  const writeSpecs = (dir: string): string => {
+    for (const page of pages) {
+      writeFile(path.join(dir, page.unit_id + '.yaml'), yaml.dump({ unit_id: page.unit_id, unit_type: page.unit_type, output_relpath: page.output_relpath, route: page.route, inputs: { seo: {}, internal_links: [] } }));
+    }
+    return dir;
+  };
+  const carry = (label: string, paths: Paths, specs: string, units: readonly string[]): Run => {
+    const result = Bun.spawnSync(['bun', carrier, '--wireframes', paths.wireframes, '--meta-mapping', paths.meta, '--page-plan', paths.plan, '--specs', specs, ...units]);
+    return { label, code: result.exitCode, stderr: result.stderr.toString() };
+  };
+
+  // S7 selects the S4 spec named sports-injury or ending in -sports-injury, as capture-local.ts prepRewrite does.
+  const selected: string[] = pages.map((page: MappedPage) => page.unit_id).filter((id: string) => id === 'sports-injury' || id.endsWith('-sports-injury'));
+  expect(selected.length, JSON.stringify(pages.map((page: MappedPage) => page.unit_id))).toBe(1);
+  const rewrite: Paths = pathsOf(localRewritePrepHandoff(selected));
+
+  // Criterion 1: Step 4 and Step 5c exit 0 for the S4 create handoff and the S7 rewrite handoff.
+  const createSpecs: string = writeSpecs(path.join(scratch, 'prep-local', 'create'));
+  const runs: Run[] = [
+    carry('local carry create', create, createSpecs, []),
+    carry('local carry rewrite ' + selected.join(','), rewrite, writeSpecs(path.join(scratch, 'prep-local', 'rewrite')), selected),
+  ];
+  expect(runs.map((run: Run) => run.label + ' ' + run.code), runs.map((run: Run) => run.stderr).join('')).toEqual(runs.map((run: Run) => run.label + ' 0'));
+
+  // Criterion 2: per page, each service page carries local-context and the location page carries areas-served, each with a brief.
+  type Carried = { sections: Record<string, { brief?: { resolution_brief?: string } }> };
+  const carried = (page: MappedPage): Carried => yaml.load(fs.readFileSync(path.join(createSpecs, page.unit_id + '.yaml'), 'utf8')) as Carried;
+  const services: MappedPage[] = pages.filter((page: MappedPage) => page.unit_type === 'service-page');
+  const locations: MappedPage[] = pages.filter((page: MappedPage) => page.unit_type === 'location-page');
+  expect([services.length, locations.length]).toEqual([3, 1]);
+  const wanted: [MappedPage, string][] = [...services.map((page): [MappedPage, string] => [page, 'local-context']), ...locations.map((page): [MappedPage, string] => [page, 'areas-served'])];
+  expect(wanted.map(([page, section]) => page.unit_id + ' ' + section + ' ' + ((carried(page).sections[section]?.brief?.resolution_brief ?? '').trim() !== ''))).toEqual(
+    wanted.map(([page, section]) => page.unit_id + ' ' + section + ' true'),
+  );
 });
