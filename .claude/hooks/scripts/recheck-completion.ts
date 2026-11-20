@@ -795,6 +795,16 @@ function main(): number {
     const match = resolution.match;
 
     const { dispatch } = match;
+    const phaseNow = workspacePhase();
+    // A record whose walk completed and left its phase is refused before any
+    // route dispatch — inline, fork, suspended, killed and deferred records
+    // all reach this line — so the orphan record a late handback left behind
+    // is told the walk completed rather than 'completion already passed',
+    // which stays the passed record's and mid-walk left-phase's reason.
+    if (match.phase !== null && phaseNow === 'completed' && dispatch.completion_outcome !== 'passed') {
+      console.log(`recheck-completion: refused: phase '${match.phase}' cannot be replayed: the walk completed and left it (step '${args.step}')`);
+      return 1;
+    }
     const kind = replayKind(readHookState(true), dispatch);
 
     // Only registry-inline skills finish without worker evidence. A fork
@@ -808,7 +818,7 @@ function main(): number {
       }
       return reportVerified(state, args.step, dispatch);
     }
-    const gate = eligibility(match, workspacePhase());
+    const gate = eligibility(match, phaseNow);
     if (!gate.eligible) {
       console.log(`recheck-completion: refused: ${gate.reason} (step '${args.step}')`);
       return 1;

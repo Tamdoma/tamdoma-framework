@@ -31,7 +31,7 @@ export interface WalkReceipt {
     handoff_path: string;
     log_path: string;
     opened_at: number;
-    completed_at: number;
+    completed_at?: number;
   }>;
   step_commits: string[];
   written_at: string;
@@ -82,7 +82,7 @@ export function buildWalkReceipt(
       handoff_path: record.handoff_path,
       log_path: record.log_path,
       opened_at: record.opened_at,
-      completed_at: record.completed_at as number
+      ...(record.completed_at !== undefined ? { completed_at: record.completed_at } : {})
     }));
   if (dispatches.length === 0) {
     return null;
