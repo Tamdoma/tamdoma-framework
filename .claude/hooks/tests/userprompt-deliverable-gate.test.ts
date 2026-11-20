@@ -55,6 +55,10 @@ function stateFile(rel: string, content: string): string {
   return abs;
 }
 
+function specJson(rel: string): Record<string, unknown> {
+  return JSON.parse(fs.readFileSync(path.join(TEST_SPEC_ROOT, rel), 'utf8')) as Record<string, unknown>;
+}
+
 function writeFactsLog(missing: string): string {
   const rel = `logs/u3-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.md`;
   writeRepoFile(rel, ['---', `skill: ${SKILL}`, 'result: DONE', 'coverage: complete', 'units: []', 'inventory: []', '---', '', '# Log', '', 'worked'].join('\n'));
@@ -89,10 +93,11 @@ function seedDispatch(windowKey: string, handoffPath: string, logPath: string, e
   });
 }
 
-function seedFailure(windowKey: string, failedPath: string): void {
+function seedFailure(windowKey: string, failedPath: string, handoff: Record<string, unknown> | null = null, handoffPath: string | null = null): void {
   recordDeliverableOutcome({
     phase: PHASE, dispatchKey: windowKey, skill: SKILL, logPath: 'logs/u3.md',
-    failed: [{ path: failedPath, source: 'handoff outputs.deliverable_path' }], unknown: []
+    failed: [{ path: failedPath, source: 'handoff outputs.deliverable_path' }], unknown: [],
+    handoff, handoffPath
   });
 }
 
@@ -130,7 +135,7 @@ test('A with an unresolved failure is refused naming phase plus check; phase unc
   const logPath = writeFactsLog(missing);
   const handoffPath = writeHandoff('refuse', logPath, { deliverable_path: missing });
   seedDispatch('handoffs/u3-refuse.json', handoffPath, logPath);
-  seedFailure('handoffs/u3-refuse.json', missing);
+  seedFailure('handoffs/u3-refuse.json', missing, specJson('handoffs/u3-refuse.json'), 'handoffs/u3-refuse.json');
   seedGate();
   const stateMd = writeStateMd();
   const before = fs.readFileSync(stateMd, 'utf8');
@@ -158,7 +163,7 @@ test('A after the files are fixed clears and proceeds', () => {
   const logPath = writeFactsLog(missing);
   const handoffPath = writeHandoff('fixed', logPath, { deliverable_path: missing });
   seedDispatch('handoffs/u3-fixed.json', handoffPath, logPath);
-  seedFailure('handoffs/u3-fixed.json', missing);
+  seedFailure('handoffs/u3-fixed.json', missing, specJson('handoffs/u3-fixed.json'), 'handoffs/u3-fixed.json');
   seedGate();
   writeStateMd();
   writeRepoFile(missing, '# Fixed\n');
@@ -176,7 +181,7 @@ test('accepted failure lets A proceed', () => {
   const logPath = writeFactsLog(missing);
   const handoffPath = writeHandoff('accepted', logPath, { deliverable_path: missing });
   seedDispatch('handoffs/u3-accepted.json', handoffPath, logPath);
-  seedFailure('handoffs/u3-accepted.json', missing);
+  seedFailure('handoffs/u3-accepted.json', missing, specJson('handoffs/u3-accepted.json'), 'handoffs/u3-accepted.json');
   seedGate();
   writeStateMd();
   const problemId = Object.keys(readHookState().triage_problems ?? {})[0];
@@ -217,7 +222,7 @@ test('A preserves a failed placeholder check until its inventory file is repaire
     'units: []', `inventory: [${output}]`, '---', '# Log'].join('\n'));
   const handoffPath: string = writeHandoff('placeholder', logPath);
   seedDispatch('handoffs/u3-placeholder.json', handoffPath, logPath);
-  seedFailure('handoffs/u3-placeholder.json', output);
+  seedFailure('handoffs/u3-placeholder.json', output, specJson('handoffs/u3-placeholder.json'), 'handoffs/u3-placeholder.json');
   seedGate();
   const stateMd: string = writeStateMd();
   const before: string = fs.readFileSync(stateMd, 'utf8');
@@ -255,7 +260,8 @@ test.each(['expired dispatch', 'unparsable handoff'])('A refuses an unknown chec
     runDeliverableVerification(logPath, handoff, SKILL);
   expect(verification.unknown).toHaveLength(1);
   recordDeliverableOutcome({ phase: PHASE, dispatchKey: windowKey, skill: SKILL, logPath,
-    failed: verification.failed, unknown: verification.unknown });
+    failed: verification.failed, unknown: verification.unknown,
+    handoff, handoffPath: windowKey });
   if (scenario === 'expired dispatch') {
     mutateHookStateStrict((state: { skill_dispatches?: object }) => { delete state.skill_dispatches; });
   } else {
@@ -275,4 +281,68 @@ test.each(['expired dispatch', 'unparsable handoff'])('A refuses an unknown chec
   const problems: Array<{ skill: string }> = Object.values(readHookState().triage_problems);
   expect(problems).toHaveLength(1);
   expect(problems[0].skill).toBe(SKILL);
+});
+
+// ── deliverable-acceptance-close (#763): checkpoint Approve after an excused
+// completion. deliverableRefusal re-records through the same binding the
+// completion path wrote, so an accepted still-missing file approves with no
+// second answer while a promoted file voids the acceptance and asks once.
+
+test('Approve after an excused completion accepts a still-missing accepted file with no second answer', () => {
+  const missing = `deliverables/u3-excused-${Date.now()}.md`;
+  const logPath = writeFactsLog(missing);
+  const handoffPath = writeHandoff('excused-missing', logPath, { deliverable_path: missing });
+  seedDispatch('handoffs/u3-excused-missing.json', handoffPath, logPath);
+  seedFailure('handoffs/u3-excused-missing.json', missing,
+    specJson('handoffs/u3-excused-missing.json'), 'handoffs/u3-excused-missing.json');
+  seedGate();
+  writeStateMd();
+  const problemId = Object.keys(readHookState().triage_problems ?? {})[0];
+  const enteredMatch = /phase_entered_at: (\d+)/.exec(fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator/state.md'), 'utf8'));
+  recordAnswer(problemId, 'good enough', 'accepted missing deliverable', 'operator', { phase: PHASE, enteredAt: Number(enteredMatch![1]) });
+
+  const result = runPrompt('A');
+
+  expect(result.status).toBe(0);
+  expect(String(result.stdout)).toContain('Checkpoint approved');
+  expect(readHookState(true).checkpoint_gate).toBeUndefined();
+  const problem = readHookState(true).triage_problems?.[problemId];
+  const bindings = problem?.bindings as { attempt?: { path?: unknown; id?: unknown }; artifacts?: Record<string, string> } | undefined;
+  expect(bindings?.attempt?.path, 'the stored binding names the dispatch handoff path').toBe('handoffs/u3-excused-missing.json');
+  expect(bindings?.attempt?.id, 'the stored binding names the handoff id').toBe('u3-excused-missing');
+  expect(bindings?.artifacts, 'the still-missing file binds no artifact').toEqual({});
+});
+
+test('Approve refuses after promotion moved an accepted existing file, then one fresh acceptance clears it', () => {
+  const existing = `deliverables/u3-promoted-${Date.now()}.md`;
+  writeRepoFile(existing, '# Deliverable\n');
+  const logPath = writeFactsLog(existing);
+  const handoffPath = writeHandoff('excused-moved', logPath, { deliverable_path: existing });
+  seedDispatch('handoffs/u3-excused-moved.json', handoffPath, logPath);
+  seedFailure('handoffs/u3-excused-moved.json', existing,
+    specJson('handoffs/u3-excused-moved.json'), 'handoffs/u3-excused-moved.json');
+  seedGate();
+  const stateMd = writeStateMd();
+  const problemId = Object.keys(readHookState().triage_problems ?? {})[0];
+  const enteredAt = Number(/phase_entered_at: (\d+)/.exec(fs.readFileSync(stateMd, 'utf8'))![1]);
+  recordAnswer(problemId, 'good enough', 'accepted the scanned bytes', 'operator', { phase: PHASE, enteredAt });
+
+  // The excused completion promoted the deliverable: bytes live under the
+  // shared root now, so the local read fails the recheck the Approve runs.
+  fs.rmSync(path.join(TEMP_ROOT, existing));
+  writeRepoFile('.spec/shared/deliverables/design/tokens/moved.md', '# Deliverable\n');
+
+  const refused = runPrompt('A');
+  expect(refused.status).toBe(0);
+  expect(String(refused.stdout), 'approve refused naming the moved path').toContain(existing);
+  expect(String(refused.stdout)).toContain(PHASE);
+  expect(readHookState(true).checkpoint_gate?.status).toBe('awaiting_user');
+
+  // The refusal re-recorded the problem with an empty artifact binding; a
+  // single fresh acceptance against it clears the gate.
+  recordAnswer(problemId, 'good enough', 'accepted after the move', 'operator', { phase: PHASE, enteredAt });
+  const approved = runPrompt('A');
+  expect(approved.status).toBe(0);
+  expect(String(approved.stdout)).toContain('Checkpoint approved');
+  expect(readHookState(true).checkpoint_gate).toBeUndefined();
 });

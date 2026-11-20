@@ -118,7 +118,7 @@ function fixtureEnv(root: string): NodeJS.ProcessEnv {
   };
 }
 
-function buildFixture(options: { rel?: string; tokenFile?: string } = {}): Fixture {
+function buildFixture(options: { rel?: string; tokenFile?: string; checkpointPromote?: boolean; finalStep?: boolean } = {}): Fixture {
   const rel = options.rel ?? '';
   const tokenFile = options.tokenFile ?? 'tokens.yaml';
   const deliverableDir = rel === '' ? LOCAL_ROOT : `${LOCAL_ROOT}/${rel}`;
@@ -172,10 +172,12 @@ function buildFixture(options: { rel?: string; tokenFile?: string } = {}): Fixtu
       'phases:',
       '  - name: promote',
       `    skill: ${SKILL}`,
-      '    checkpoint: false',
+      `    checkpoint: ${options.checkpointPromote === true ? 'true' : 'false'}`,
+      ...(options.finalStep === true ? [] : [
       '  - name: finish',
       `    skill: ${SKILL}`,
       '    checkpoint: false',
+      ]),
       '---',
       ''
     ].join('\n')
@@ -953,6 +955,26 @@ const ACCEPT_SCRIPT = path.join('.claude', 'workflow', 'scripts', 'record-residu
 const GATE_FAIL_SCRIPT = ['process.exit(1);', ''].join('\n');
 const GATE_PASS_SCRIPT = ['process.exit(0);', ''].join('\n');
 
+// A DONE log carrying the named inventory entries plus optional done units;
+// inventory paths become check-4/5 obligations at verification time.
+function inventoryLog(inventory: string[], doneUnits: string[] = []): string {
+  const units = doneUnits.length === 0
+    ? 'units: []'
+    : ['units:', ...doneUnits.map((unit) => `  - unit_id: ${unit}\n    result: done`)].join('\n');
+  return [
+    '---',
+    `skill: ${SKILL}`,
+    'result: DONE',
+    'coverage: complete',
+    units,
+    `inventory: [${inventory.join(', ')}]`,
+    'local_plans: []',
+    'status: success',
+    '---',
+    ''
+  ].join('\n');
+}
+
 function residueLog(obligations: string[]): string {
   const lines = [
     '---',
@@ -999,7 +1021,7 @@ function runAccept(f: Fixture, args: string[]): { status: number; stdout: string
   return { status: run.status ?? -1, stdout: run.stdout ?? '', stderr: run.stderr ?? '' };
 }
 
-interface ReportProblem { problem_id: string; kind: string; obligation: string }
+interface ReportProblem { problem_id: string; kind: string; obligation: string; [key: string]: unknown }
 
 function blockingProblems(f: Fixture): ReportProblem[] {
   const report = runAccept(f, ['--print-report']);
@@ -1036,6 +1058,16 @@ function runPrintedCommand(f: Fixture, command: string): ReturnType<typeof spawn
 function stateProblems(f: Fixture): Array<Record<string, unknown>> {
   const state = JSON.parse(fs.readFileSync(stateFile(f.root), 'utf8')) as Record<string, any>;
   return Object.values(state.triage_problems ?? {}) as Array<Record<string, unknown>>;
+}
+
+// Deliverable-verification checker problems only: the selector every
+// acceptance predicate in this section shares.
+function isDeliverableChecker(problem: Record<string, unknown>): boolean {
+  return String(problem.location ?? '').startsWith('checker:deliverable-verification:');
+}
+
+function headSha(f: Fixture): string {
+  return spawnSync('git', ['rev-parse', 'HEAD'], { cwd: f.root, encoding: 'utf8' }).stdout.trim();
 }
 
 function bumpEnteredAt(f: Fixture, enteredAt: number): void {
@@ -1258,4 +1290,291 @@ test('B-F1 acceptance and its command stay bound to the original dispatch attemp
   const completed: ReturnType<typeof spawnSync> = runPrintedCommand(f, fresh.recheck_command as string);
   expect(completed.status, `${completed.stdout}\n${completed.stderr}`).toBe(0);
   expect(f.phase()).toBe('finish');
+});
+
+// ── deliverable-acceptance-close (#763): accepted deliverable-verification
+// problems close through the printed recheck ──
+//
+// A completion blocked on deliverable verification records one checker
+// problem per failing obligation; when every problem recorded for the
+// dispatch is accepted-current under residueDisposition, the recheck runs
+// the shared completion path: promotion, step commit, progression. The
+// acceptance stays bound to the scanned bytes through bindings.artifacts
+// and to the handoff through bindings.attempt — a changed, deleted or newly
+// created file at an accepted path, an unaccepted sibling problem, an unrun
+// check or a re-entered phase all keep blocking.
+
+function commitEligibleStep(f: Fixture): void {
+  const handoff: ParsedHandoff = JSON.parse(fs.readFileSync(path.join(f.root, HANDOFF), 'utf8'));
+  writeIn(f.root, HANDOFF, JSON.stringify({
+    ...handoff,
+    work: { items: [{ unit_id: 'unit-a', output_path: 'site/output/' }] }
+  }));
+  writeIn(f.root, LOG_PATH, inventoryLog([], ['unit-a']));
+  writeIn(f.root, 'site/output/pack.json', '{"pack":true}\n');
+  f.setDispatch({ baseline: { roots: ['site/output'], captured_at: 2000, entries: {} } });
+}
+
+function unrunRouteSkill(f: Fixture): void {
+  writeIn(f.root, `.claude/skills/${SKILL}/SKILL.md`, [
+    '---',
+    `name: ${SKILL}`,
+    'version: "1.0.0"',
+    'description: Fixture shared-output skill for promotion recheck',
+    'model: claude-opus-5-5',
+    'effort: medium',
+    'context: fork',
+    'argument-kind: handoff',
+    'output-type: log',
+    'output_scope: shared',
+    'routes:',
+    '  x:',
+    '    - broken',
+    '---',
+    '',
+    `# ${SKILL}`,
+    ''
+  ].join('\n'));
+  writeIn(f.root, `.claude/skills/${SKILL}/subroutines/broken.md`, [
+    '---',
+    'name: broken',
+    'outputs_written:',
+    "  - path: 'deliverables/[unresolved-input]/x.md'",
+    '---',
+    ''
+  ].join('\n'));
+}
+
+// Criterion 1: an accepted deliverable-verification failure closes through
+// the printed recheck command with promotion and the step commit.
+test('the printed recheck closes a step whose deliverable-verification problems are all accepted', () => {
+  const f = buildFixture();
+  commitEligibleStep(f);
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  const first = f.runPosttoolSync(SUCCESS_OUTPUT);
+  const firstOut = `${first.stdout}\n${first.stderr}`;
+  expect(firstOut, 'first completion blocked on deliverable verification').toContain('VERIFICATION_FAILED');
+  expect(f.dispatchRecord()?.completion_outcome, 'blocked record targets the recheck').toBe('blocked');
+  expect(f.phase()).toBe('promote');
+
+  const problems = stateProblems(f).filter(isDeliverableChecker);
+  expect(problems, 'one deliverable-verification problem recorded').toHaveLength(1);
+  const bindings = problems[0].bindings as { attempt?: { path?: unknown; id?: unknown }; artifacts?: Record<string, string> } | undefined;
+  expect(bindings?.attempt?.path, 'attempt binding names the handoff path').toBe(HANDOFF);
+  expect(bindings?.attempt?.id, 'attempt binding names the handoff id').toBe('promotion-recheck');
+  expect(bindings?.artifacts, 'a missing file binds no artifact').toEqual({});
+
+  const summary = acceptProblems(f, (problem) => isDeliverableChecker(problem));
+  expect(summary.recheck_command).toBe(
+    `bun .claude/hooks/scripts/recheck-completion.ts --step promote --session recheck-session --window ${HANDOFF} --opened_at 2000`);
+
+  const headBefore = headSha(f);
+  const result = runPrintedCommand(f, summary.recheck_command as string);
+  expect(result.status, `printed recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(`${result.stdout}\n${result.stderr}`).toContain("step 'promote' completed");
+
+  expect(f.phase(), 'phase advanced by the excused close').toBe('finish');
+  const commits = spawnSync('git', ['rev-list', '--count', `${headBefore}..HEAD`], { cwd: f.root, encoding: 'utf8' }).stdout.trim();
+  expect(commits, 'exactly one step commit').toBe('1');
+  expect(spawnSync('git', ['show', 'HEAD:site/output/pack.json'], { cwd: f.root, encoding: 'utf8' }).stdout,
+    'committed file carries the worker output bytes').toBe('{"pack":true}\n');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml')), 'shared deliverable promoted').toBe(true);
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'forwarding marker written').toBe(true);
+
+  const state = readState(f.root);
+  expect(Object.keys(state.residue_acceptances ?? {}), 'no second acceptance was needed').toHaveLength(1);
+});
+
+test('a final-step excused completion stores the record passed with its verified units', () => {
+  const f = buildFixture({ finalStep: true });
+  commitEligibleStep(f);
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(f.phase()).toBe('promote');
+  const summary = acceptProblems(f, (problem) => isDeliverableChecker(problem));
+
+  const result = runPrintedCommand(f, summary.recheck_command as string);
+  expect(result.status, `printed recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase(), 'final step advanced to completed').toBe('completed');
+  const record = f.dispatchRecord();
+  expect(record?.completion_outcome, 'record survives the final advance stored passed').toBe('passed');
+  expect(record?.verified_units, 'verified units stamped on the record').toEqual(['unit-a']);
+});
+
+test('a checkpoint excused completion arms the gate and stores the record passed', () => {
+  const f = buildFixture({ checkpointPromote: true });
+  commitEligibleStep(f);
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(f.phase()).toBe('promote');
+  const summary = acceptProblems(f, (problem) => isDeliverableChecker(problem));
+
+  const result = runPrintedCommand(f, summary.recheck_command as string);
+  expect(result.status, `printed recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  const state = readState(f.root);
+  expect(state.checkpoint_gate?.status, 'checkpoint gate armed by the excused completion').toBe('awaiting_user');
+  expect(f.phase(), 'checkpoint phase waits for approval').toBe('promote');
+  expect(f.dispatchRecord()?.completion_outcome).toBe('passed');
+  expect(f.dispatchRecord()?.verified_units).toEqual(['unit-a']);
+});
+
+// Criterion 2: every state the excuse must not cover still blocks.
+
+test('recheck blocks while any deliverable-verification problem stays unaccepted', () => {
+  const f = buildFixture();
+  writeIn(f.root, LOG_PATH, inventoryLog(['missing-other.md']));
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(stateProblems(f).filter(isDeliverableChecker), 'two checker problems').toHaveLength(2);
+  acceptProblems(f, (problem) => problem.obligation === `${LOCAL_ROOT}/tokens.yaml`);
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  expect(f.phase(), 'phase unchanged while a problem stays open').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('recheck blocks on a failing path first recorded after the acceptance', () => {
+  const f = buildFixture();
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => isDeliverableChecker(problem));
+  // A new declared output that does not exist: a problem the operator never
+  // answered joins the dispatch's record on the next verification.
+  const handoff = JSON.parse(fs.readFileSync(path.join(f.root, HANDOFF), 'utf8'));
+  handoff.outputs.extra_file = `${LOCAL_ROOT}/extra.yaml`;
+  writeIn(f.root, HANDOFF, JSON.stringify(handoff, null, 2) + '\n');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  expect(f.phase(), 'phase unchanged on the new failing path').toBe('promote');
+});
+
+test('recheck blocks an unrun deliverable check', () => {
+  const f = buildFixture();
+  unrunRouteSkill(f);
+  const handoff = JSON.parse(fs.readFileSync(path.join(f.root, HANDOFF), 'utf8'));
+  handoff.route = 'x';
+  writeIn(f.root, HANDOFF, JSON.stringify(handoff, null, 2) + '\n');
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  const unknownProblems = stateProblems(f).filter((problem) => problem.kind === 'unknown');
+  expect(unknownProblems, 'the unrun check was recorded').toHaveLength(1);
+  acceptProblems(f, (problem) => isDeliverableChecker(problem));
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  expect(f.phase(), 'phase unchanged on the unrun check').toBe('promote');
+});
+
+test('recheck blocks a deliverable acceptance stamped for an earlier phase entry', () => {
+  const f = buildFixture();
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => isDeliverableChecker(problem));
+  // The phase re-entered after the acceptance; the dispatch still opened
+  // strictly after the new entry time, so only the acceptance is void.
+  bumpEnteredAt(f, 1500);
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  expect(f.phase(), 'phase unchanged on a voided acceptance').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('recheck blocks an accepted existing file whose bytes changed and still fail', () => {
+  const f = buildFixture();
+  writeIn(f.root, LOG_PATH, inventoryLog([`${LOCAL_ROOT}/tokens.yaml`]));
+  writeIn(f.root, `${LOCAL_ROOT}/tokens.yaml`, '# [TODO]\n');
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => isDeliverableChecker(problem));
+  writeIn(f.root, `${LOCAL_ROOT}/tokens.yaml`, '# [PLACEHOLDER]\n');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  expect(f.phase(), 'phase unchanged: the accepted bytes are gone').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('recheck blocks an accepted existing file that was deleted', () => {
+  const f = buildFixture();
+  writeIn(f.root, LOG_PATH, inventoryLog([`${LOCAL_ROOT}/tokens.yaml`]));
+  writeIn(f.root, `${LOCAL_ROOT}/tokens.yaml`, '# [TODO]\n');
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => isDeliverableChecker(problem));
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  expect(f.phase(), 'phase unchanged: the bound file is gone').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'no promotion ran').toBe(false);
+});
+
+test('recheck blocks an accepted missing file that now exists and still fails', () => {
+  const f = buildFixture();
+  writeIn(f.root, LOG_PATH, inventoryLog([`${LOCAL_ROOT}/tokens.yaml`]));
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => isDeliverableChecker(problem));
+  writeIn(f.root, `${LOCAL_ROOT}/tokens.yaml`, '# [TODO]\n');
+
+  const result = f.runRecheck('promote');
+  expect(result.status, `recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(1);
+  expect(f.phase(), 'phase unchanged: new bytes at the accepted path were never answered').toBe('promote');
+  expect(fs.existsSync(path.join(f.root, SHARED_ROOT)), 'no promotion ran').toBe(false);
+});
+
+// Criterion 3: the same handoff over unchanged bytes keeps its answer; a
+// placeholder found under an output root binds the resolved path.
+
+test('a placeholder failure under an output root binds the resolved path so its acceptance closes', () => {
+  const f = buildFixture();
+  const handoff = JSON.parse(fs.readFileSync(path.join(f.root, HANDOFF), 'utf8'));
+  handoff.inputs = { output_dir: 'deliverables/batch' };
+  writeIn(f.root, HANDOFF, JSON.stringify(handoff, null, 2) + '\n');
+  writeIn(f.root, LOG_PATH, inventoryLog(['rel-todo.md']));
+  writeIn(f.root, 'deliverables/batch/rel-todo.md', '# [TODO]\n');
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  const problems = stateProblems(f).filter(isDeliverableChecker);
+  expect(problems, 'one checker problem for the placeholder').toHaveLength(1);
+  const artifacts = (problems[0].bindings as { artifacts?: Record<string, string> } | undefined)?.artifacts ?? {};
+  const keys = Object.keys(artifacts);
+  expect(keys, 'the binding names the resolved repo-relative path').toEqual(['deliverables/batch/rel-todo.md']);
+  const sha = spawnSync('sha256sum', [path.join(f.root, 'deliverables/batch/rel-todo.md')], { encoding: 'utf8' }).stdout.split(' ')[0];
+  expect(artifacts[keys[0]], 'bound sha is the scanned file bytes').toBe(sha);
+
+  const summary = acceptProblems(f, (problem) => isDeliverableChecker(problem));
+  const result = runPrintedCommand(f, summary.recheck_command as string);
+  expect(result.status, `printed recheck exited ${result.status}: ${result.stderr}\n${result.stdout}`).toBe(0);
+  expect(f.phase(), 'phase advanced on the bound acceptance').toBe('finish');
+});
+
+// Criterion 5: the excuse never overrides shared promotion's own result.
+
+test('an excused completion still blocks when shared promotion fails for the tree', () => {
+  const f = buildFixture();
+  writeIn(f.root, `${SHARED_ROOT}/promotion.yaml`, promotionYamlText('.spec/workspaces/other/deliverables/design/tokens/'));
+  writeIn(f.root, `${SHARED_ROOT}/tokens.yaml`, 'meta:\n  foreign: true\n');
+  fs.rmSync(path.join(f.root, LOCAL_ROOT, 'tokens.yaml'));
+
+  f.runPosttoolSync(SUCCESS_OUTPUT);
+  acceptProblems(f, (problem) => isDeliverableChecker(problem));
+
+  const result = f.runRecheck('promote');
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(result.status, `recheck exited ${result.status}: ${output}`).toBe(1);
+  expect(output, 'the block names the promotion failure').toContain('shared-promotion-failed');
+  expect(f.phase(), 'phase unchanged on promotion failure').toBe('promote');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'tokens.yaml'), 'utf8'), 'foreign payload untouched').toContain('foreign');
 });
