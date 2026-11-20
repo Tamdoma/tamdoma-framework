@@ -3,7 +3,7 @@ name: dev-cf-domain-purchase
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Registers per-site Cloudflare Registrar domains directly on each site's assigned hosting account for satellite-network sites. Buys exactly the ledger's planned domain names, re-checks availability and recorded spend caps immediately before each billable registration, records spend in a purchase log written before the POST, reconciles unconfirmed registrations from the log, performs same-account zone resolution and activation verification, and emits purchase logs plus the network index without centralizing purchasing.
+  Registers per-site Cloudflare Registrar domains directly on each site's assigned hosting account for satellite-network sites. Buys exactly the ledger's planned domain names, re-checks availability and recorded spend caps immediately before each billable registration, records spend in a purchase log written before the POST, reconciles unconfirmed registrations from the log, verifies the same-account zone by lookup and its activation, and emits purchase logs plus the network index without centralizing purchasing.
 model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
@@ -83,10 +83,10 @@ Operator setup must be beginner-friendly and repeatable. For dashboard-only setu
 | `prep/operator-approve` | Read the gate-recorded purchase approval and enforce recorded spend caps. | Purchase approval is required before billing. | yes |
 | `connectors/cf-zone-list` | List Cloudflare zones for one account with pagination. | Preflight or status reporting needs zone inventory. | yes |
 | `connectors/cf-registrar-register` | Start registration and poll registration status. | A selected domain is approved for billable registration. | yes |
-| `connectors/cf-zone-resolve` | Resolve or create the same-account zone after registration. | Registered domain needs a usable zone id and nameservers. | yes |
+| `connectors/cf-zone-resolve` | Look up the same-account zone after registration through `scripts/domain-ready.ts`. | Registered domain needs a usable zone id and nameservers. | yes |
 | `validation/preflight` | Validate accounts, locks, registrar readiness, billing, and token scope. | Before any domain purchase pass. | yes |
-| `validation/verify-activation` | Verify registrar holds clear and DNS nameservers resolve. | After registration and zone resolution. | yes |
-| `validation/post-purchase` | Validate purchase log, purchase index, and ledger advancement. | After each terminal site purchase. | yes |
+| `validation/verify-activation` | Check once per run in `scripts/domain-ready.ts` that DNS nameservers match the zone. | After registration and zone resolution. | yes |
+| `validation/post-purchase` | Validate purchase log, purchase index, and ledger advancement in `scripts/domain-ready.ts`. | After each terminal site purchase. | yes |
 
 When the resolved route carries no entries, use `handoff.objective`, `handoff.inputs.mode`, and resolved inputs to choose the best advertised route. Use `phases/per-network` for broad purchase requests, `phases/dry-run-availability` for non-billable availability research, and `phases/account-status-report` for read-only inventory. Halt with `NEEDS_CLARIFICATION` when no safe advertised route exists.
 

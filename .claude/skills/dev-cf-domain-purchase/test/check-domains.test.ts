@@ -291,14 +291,15 @@ test('a later env file wins over an earlier one, and a missing file is skipped',
   rmSync(net.root, { recursive: true, force: true });
 });
 
-// C4: every markdown launch line of the six token-reading scripts carries the
+// C4: every markdown launch line of the seven token-reading scripts carries the
 // one launch rule. Scanned across all of .claude/; shutdown.md is the design's
 // named out-of-scope entry (its run-per-site line is the teardown's spawn).
-test('every markdown launch line of the six token readers carries the env-file launch rule', () => {
+test('every markdown launch line of the seven token readers carries the env-file launch rule', () => {
   const scripts = [
     'arch-plan-satellite-network/scripts/init.ts',
     'dev-cf-domain-purchase/scripts/check-domains.ts',
     'dev-cf-domain-purchase/scripts/purchase-domains.ts',
+    'dev-cf-domain-purchase/scripts/domain-ready.ts',
     'dev-cf-pages-deploy/scripts/run-network.ts',
     'dev-cf-pages-deploy/scripts/run-per-site.ts',
     'dev-cf-pages-deploy/scripts/run-per-pitch.ts'

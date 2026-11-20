@@ -420,12 +420,16 @@ export async function writeHaltReason(networkId: string, siteId: string, reason:
 }
 
 export async function writeSiteState(networkId: string, siteId: string, state: SiteState, nowIso = new Date().toISOString()): Promise<void> {
-  await updateNetworkLedger(networkLedgerPath(networkId), (ledger) => {
+  await writeSiteStateAt(networkLedgerPath(networkId), siteId, state, nowIso);
+}
+
+export async function writeSiteStateAt(ledgerPath: string, siteId: string, state: SiteState, nowIso = new Date().toISOString()): Promise<void> {
+  await updateNetworkLedger(ledgerPath, (ledger) => {
     const site = ledger.sites.find((entry) => entry.site_id === siteId);
     if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
     if (site.current_state === state) return ledger;
     if (!canTransitionSiteState(site.current_state, state)) {
-      throw new Error(`HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [${site.current_state} -> ${state}] network_id=${networkId} site_id=${siteId}`);
+      throw new Error(`HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [${site.current_state} -> ${state}] network_id=${ledger.network_id} site_id=${siteId}`);
     }
     site.current_state = state;
     site.last_updated_at = nowIso;
@@ -441,7 +445,11 @@ export interface SiteDomainRecord {
 }
 
 export async function writeSiteDomain(networkId: string, siteId: string, domain: SiteDomainRecord, nowIso = new Date().toISOString()): Promise<void> {
-  await updateNetworkLedger(networkLedgerPath(networkId), (ledger) => {
+  await writeSiteDomainAt(networkLedgerPath(networkId), siteId, domain, nowIso);
+}
+
+export async function writeSiteDomainAt(ledgerPath: string, siteId: string, domain: SiteDomainRecord, nowIso = new Date().toISOString()): Promise<void> {
+  await updateNetworkLedger(ledgerPath, (ledger) => {
     const site = ledger.sites.find((entry) => entry.site_id === siteId);
     if (!site) throw new Error('HALT: SATELLITE_SITE_NOT_FOUND: [' + siteId + ']');
     site.domain = domain;
