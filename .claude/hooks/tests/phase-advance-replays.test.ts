@@ -2590,9 +2590,7 @@ test('recheck completed-walk: an unfinished record refuses naming the left phase
   const orphan = seedOrphanRecord('test-pa-worker', 'a4', 'test-adv-basic');
   const inline = runRecheck(selectorArgs('a4', dispatches()[orphan.key]));
   expect(inline.status, inline.stdout + inline.stderr).toBe(1);
-  expect(inline.stdout + inline.stderr).toContain('refused:');
-  expect(inline.stdout + inline.stderr).toContain("the walk completed and left it");
-  expect(inline.stdout + inline.stderr).toContain("a4");
+  expect(inline.stdout + inline.stderr).toContain("refused: phase 'a4' cannot be replayed: the walk completed and left it");
   expect(dispatches()[orphan.key], 'refused record kept').toBeDefined();
 
   // Deferred route: a record carrying a deferral reaches the same refusal
@@ -2602,7 +2600,7 @@ test('recheck completed-walk: an unfinished record refuses naming the left phase
   setHookField((s: any) => { delete s.skill_dispatches[deferral.key].completed_at; });
   const deferred = runRecheck(selectorArgs('a4', dispatches()[deferral.key]));
   expect(deferred.status, deferred.stdout + deferred.stderr).toBe(1);
-  expect(deferred.stdout + deferred.stderr).toContain("the walk completed and left it");
+  expect(deferred.stdout + deferred.stderr).toContain("phase 'a4' cannot be replayed: the walk completed and left it");
   expect(Object.keys(hookState().deferred_progressions ?? {})).toContain('sess-orphan-def:' + deferral.toolUseId);
 
   // Passed sibling: the old refusal text stays.
@@ -2618,24 +2616,21 @@ test('recheck completed-walk: an unfinished inline-skill record refuses naming t
   const orphan = seedOrphanRecord('test-pa-inline', 'a4', 'test-adv-basic');
   const r = runRecheck(selectorArgs('a4', dispatches()[orphan.key]));
   expect(r.status, r.stdout + r.stderr).toBe(1);
-  expect(r.stdout + r.stderr).toContain("the walk completed and left it");
-  expect(r.stdout + r.stderr).toContain("a4");
+  expect(r.stdout + r.stderr).toContain("refused: phase 'a4' cannot be replayed: the walk completed and left it");
   expect(dispatches()[orphan.key], 'refused record kept').toBeDefined();
 }, 90000);
 
 test('recheck completed-walk: a persisted blocked deferral refuses naming the left phase without transcript replay', () => {
   resetAll();
   completedWalkState('test-adv-haiku', 2);
-  // The deferral the producer really saves: completion_outcome blocked and
-  // completed_at stamped (skill-completion.ts finalizes the blocked dispatch
-  // before putDeferredProgression writes the entry).
+  // The deferral's persisted shape: completion_outcome blocked and
+  // completed_at stamped (the deferral is written for an effort-blocked
+  // completion at skill-completion.ts:400, the dispatch finalized at :824).
   const deferral = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
     { session_id: 'sess-orphan-def2', agent_id: 'agent-orphan-def2', transcript_path: '/.temp/no-such-transcript.jsonl' });
   const r = runRecheck(selectorArgs('hp1', dispatches()[deferral.key]));
   expect(r.status, r.stdout + r.stderr).toBe(1);
-  expect(r.stdout + r.stderr).toContain('refused:');
-  expect(r.stdout + r.stderr).toContain("the walk completed and left it");
-  expect(r.stdout + r.stderr).toContain('hp1');
+  expect(r.stdout + r.stderr).toContain("refused: phase 'hp1' cannot be replayed: the walk completed and left it");
   expect(Object.keys(hookState().deferred_progressions ?? {})).toContain('sess-orphan-def2:' + deferral.toolUseId);
 }, 90000);
 
