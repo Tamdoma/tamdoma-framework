@@ -226,7 +226,9 @@ export function stage4Files(lane: ReviewLane): Record<string, string> {
 
 // ---------------------------------------------------------------------------
 // Satellite: the stage-4 network as test (e) places it, then rebound after
-// the plants so the planted network verifies as a real writer output would.
+// the plants as a real writer output would be. verify-network is not run
+// here: in the blueprint content-verify follows content-review, and it needs
+// that phase entry and a copy verdict the planted network does not have yet.
 // ---------------------------------------------------------------------------
 
 interface SatelliteBrief { slug: string; page_kind: string; client_link?: ClientLink }
@@ -277,7 +279,6 @@ function rebindSatellite(consumer: ReplayConsumer, plantedSlugs: string[]): void
   }
   runBun(consumer, 'finalize-network', [SATELLITE_SCRIPTS + 'finalize-network.ts', NETWORK_ID]);
   placeGateHandoff(consumer);
-  runBun(consumer, 'verify-network (planted)', [SATELLITE_SCRIPTS + 'verify-network.ts', NETWORK_ID, path.join(consumer.root, SATELLITE_GATE_HANDOFF_REL)]);
 }
 
 function placeGateHandoff(consumer: ReplayConsumer): void {
