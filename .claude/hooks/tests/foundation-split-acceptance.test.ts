@@ -292,7 +292,7 @@ function blueprintState(phase: string, index: number): void {
   fs.mkdirSync(orchestratorDir(), { recursive: true });
   fs.writeFileSync(statePath(), '---\n'
     + 'mode: blueprint\n' + 'blueprint: ' + BP + '\n' + 'phase: ' + phase + '\n'
-    + 'current_phase_index: ' + index + '\n' + 'phase_entered_at: ' + Date.now() + '\n'
+    + 'current_phase_index: ' + index + '\n' + 'phase_entered_at: ' + (Date.now() - 1000) + '\n'
     + '---\n# state\n');
 }
 
