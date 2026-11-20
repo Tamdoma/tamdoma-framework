@@ -49,7 +49,7 @@ function makeTimeoutFixture(): TimeoutFixture {
   );
   fs.writeFileSync(
     path.join(skillDir, 'scripts', 'slow.js'),
-    "console.log('GATE_TIMEOUT_PARTIAL'); setTimeout(() => {}, 60000);\n"
+    "console.log('GATE_TIMEOUT_PARTIAL'); console.error('GATE_TIMEOUT_STDERR'); setTimeout(() => {}, 60000);\n"
   );
   fs.writeFileSync(
     path.join(skillDir, 'scripts', 'ordinary.js'),
@@ -113,7 +113,8 @@ test('a gate killed at its timeout_ms records gate id, timeout and pre-kill outp
   const fx = makeTimeoutFixture();
   try {
     const output = failedOutput('slow-gate');
-    expect(output, 'pre-kill child output is kept').toContain('GATE_TIMEOUT_PARTIAL');
+    expect(output, 'pre-kill child stdout is kept').toContain('GATE_TIMEOUT_PARTIAL');
+    expect(output, 'pre-kill child stderr is kept').toContain('GATE_TIMEOUT_STDERR');
     expect(output, 'the failure names the gate id').toContain('slow-gate');
     expect(output, 'the failure names the timeout_ms').toContain('500');
   } finally {
