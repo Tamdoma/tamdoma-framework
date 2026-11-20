@@ -314,13 +314,21 @@ test('Approve after an excused completion accepts a still-missing accepted file 
 });
 
 test('Approve refuses after promotion moved an accepted existing file, then one fresh acceptance clears it', () => {
+  // The accepted file carries a placeholder the scan read: its sha is bound
+  // in the recorded problem's artifacts, so promotion moving it away voids
+  // the answer.
   const existing = `deliverables/u3-promoted-${Date.now()}.md`;
-  writeRepoFile(existing, '# Deliverable\n');
-  const logPath = writeFactsLog(existing);
+  writeRepoFile(existing, '# Deliverable [TODO]\n');
+  const logPath = `logs/u3-moved-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.md`;
+  writeRepoFile(logPath, ['---', `skill: ${SKILL}`, 'result: DONE', 'coverage: complete', 'units: []', `inventory: [${existing}]`, '---', '', '# Log', '', 'worked'].join('\n'));
   const handoffPath = writeHandoff('excused-moved', logPath, { deliverable_path: existing });
   seedDispatch('handoffs/u3-excused-moved.json', handoffPath, logPath);
-  seedFailure('handoffs/u3-excused-moved.json', existing,
-    specJson('handoffs/u3-excused-moved.json'), 'handoffs/u3-excused-moved.json');
+  const verification = runDeliverableVerification(logPath, specJson('handoffs/u3-excused-moved.json'), SKILL);
+  recordDeliverableOutcome({
+    phase: PHASE, dispatchKey: 'handoffs/u3-excused-moved.json', skill: SKILL, logPath,
+    failed: verification.failed, unknown: verification.unknown,
+    handoff: specJson('handoffs/u3-excused-moved.json'), handoffPath: 'handoffs/u3-excused-moved.json'
+  });
   seedGate();
   const stateMd = writeStateMd();
   const problemId = Object.keys(readHookState().triage_problems ?? {})[0];

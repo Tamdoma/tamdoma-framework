@@ -1368,6 +1368,8 @@ test('the printed recheck closes a step whose deliverable-verification problems 
   const summary = acceptProblems(f, (problem) => isDeliverableChecker(problem));
   expect(summary.recheck_command).toBe(
     `bun .claude/hooks/scripts/recheck-completion.ts --step promote --session recheck-session --window ${HANDOFF} --opened_at 2000`);
+  expect(Object.keys(readState(f.root).residue_acceptances ?? {}),
+    'exactly one acceptance recorded before the close').toHaveLength(1);
 
   const headBefore = headSha(f);
   const result = runPrintedCommand(f, summary.recheck_command as string);
@@ -1381,9 +1383,6 @@ test('the printed recheck closes a step whose deliverable-verification problems 
     'committed file carries the worker output bytes').toBe('{"pack":true}\n');
   expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml')), 'shared deliverable promoted').toBe(true);
   expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt')), 'forwarding marker written').toBe(true);
-
-  const state = readState(f.root);
-  expect(Object.keys(state.residue_acceptances ?? {}), 'no second acceptance was needed').toHaveLength(1);
 });
 
 test('a final-step excused completion stores the record passed with its verified units', () => {
