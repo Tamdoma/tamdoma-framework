@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { expect, test } from 'bun:test';
+import { diffTrees } from '../../workflow/scripts/lib/apply-change-diff';
 
 const repoRoot: string = path.resolve(__dirname, '../../..');
 const recordingsRoot: string = path.join(__dirname, 'fixtures/apply-change-routes/recordings');
@@ -118,4 +119,13 @@ test('batch capture gives the no-change case the original writing fixture', () =
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('capture diff reports an empty file added or removed', () => {
+  const file: string = '.temp/apply-change-proof/writing/pages/empty.md';
+  const present: Record<string, string> = { [file]: '' };
+  const delta: Record<string, { before: string; after: string }> = { [file]: { before: '', after: '' } };
+
+  expect(diffTrees({}, present)).toEqual(delta);
+  expect(diffTrees(present, {})).toEqual(delta);
 });
