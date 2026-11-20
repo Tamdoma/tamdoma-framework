@@ -86,13 +86,14 @@ function remappedObligationPath(normalizedPath: string, promotion?: PromotionRoo
   if (!promotion) {
     return normalizedPath;
   }
+  const relativePath: string = normalizedPath.replace(/^\/+/, '');
   const localRoot = normalizeDeclaredOutputPath(promotion.localRootRelative);
   const sharedRoot = normalizeDeclaredOutputPath(promotion.sharedRootRelative);
-  if (normalizedPath === localRoot) {
+  if (relativePath === localRoot) {
     return sharedRoot;
   }
-  if (normalizedPath.startsWith(localRoot + '/')) {
-    return sharedRoot + '/' + normalizedPath.slice(localRoot.length + 1);
+  if (relativePath.startsWith(localRoot + '/')) {
+    return sharedRoot + '/' + relativePath.slice(localRoot.length + 1);
   }
   return normalizedPath;
 }
@@ -240,20 +241,12 @@ function findPlaceholderPattern(content: string): string | null {
   return null;
 }
 
-// The resolved candidates one obligation is probed at: the declared path
-// (remapped under a validated promotion) then each declared output root. The
-// satisfied probe and the scan-read binding share this walk so they never
-// diverge on where an obligation's bytes live.
-function obligationCandidates(obligation: DeclaredObligation, promotion?: PromotionRoots, extraRoots?: string[]): string[] {
-  const normalized = remappedObligationPath(normalizeDeclaredOutputPath(obligation.path), promotion);
-  const candidates = [resolveRepoRelativePath(normalized)];
+function obligationCandidates(declaredPath: string, promotion?: PromotionRoots, extraRoots: string[] = []): string[] {
+  const normalized: string = normalizeDeclaredOutputPath(declaredPath);
   // A unit's log outputs may be written relative to the handoff's output
-  // dir (unit paths rebase the same way), so a repo-relative miss retries
-  // under each declared root before it fails.
-  for (const root of extraRoots ?? []) {
-    candidates.push(resolveRepoRelativePath(normalizeDeclaredOutputPath(root) + '/' + normalized));
-  }
-  return candidates;
+  // directory. Resolve promotion after joining each complete path.
+  const candidates: string[] = [normalized, ...extraRoots.map((root) => normalizeDeclaredOutputPath(root) + '/' + normalized)];
+  return candidates.map((candidate) => resolveRepoRelativePath(remappedObligationPath(candidate, promotion)));
 }
 
 function artifactBinding(resolved: string, bytes: Buffer): NonNullable<ObligationFailure['read']> {
@@ -264,7 +257,7 @@ function artifactBinding(resolved: string, bytes: Buffer): NonNullable<Obligatio
 }
 
 export function obligationSatisfied(obligation: DeclaredObligation, promotion?: PromotionRoots, extraRoots?: string[]): boolean {
-  const candidates = obligationCandidates(obligation, promotion, extraRoots);
+  const candidates: string[] = obligationCandidates(obligation.path, promotion, extraRoots);
   for (const resolved of candidates) {
     if (!fs.existsSync(resolved)) {
       continue;
@@ -402,7 +395,7 @@ export function runDeliverableVerification(
     try {
       satisfied = obligationSatisfied(obligation, promotion, outputRoots);
       if (!satisfied) {
-        const resolved: string | undefined = obligationCandidates(obligation, promotion, outputRoots)
+        const resolved: string | undefined = obligationCandidates(obligation.path, promotion, outputRoots)
           .find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
         const read: ObligationFailure['read'] = resolved === undefined
           ? undefined
@@ -424,13 +417,9 @@ export function runDeliverableVerification(
 
   // Check 5: existing obligation files do not contain placeholder content
   for (const key of seen) {
-    const normalizedKey = remappedObligationPath(key, promotion);
-    const candidates = [resolveRepoRelativePath(normalizedKey)];
-    for (const root of outputRoots) {
-      candidates.push(resolveRepoRelativePath(normalizeDeclaredOutputPath(root) + '/' + normalizedKey));
-    }
     try {
-      const resolved: string | undefined = candidates.find((candidate) => fs.existsSync(candidate));
+      const resolved: string | undefined = obligationCandidates(key, promotion, outputRoots)
+        .find((candidate) => fs.existsSync(candidate));
       if (resolved === undefined || !fs.statSync(resolved).isFile()) {
         continue;
       }
