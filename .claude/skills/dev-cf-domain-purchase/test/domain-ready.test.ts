@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { expect, test } from 'bun:test';
 import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
+import { SecretHalt } from '../../_shared/libraries/secret-env';
 import { DomainPurchaseHalt, validateTerminalPurchaseLog, type FetchLike, type FetchLikeResponse, type SiteOutcome, type TerminalPurchaseLog } from '../libraries/domain-purchase-core';
 import { runDomainReady } from '../scripts/domain-ready';
 import { writeSiteDomainAt, type NetworkLedger, type SatelliteNetworkConfig, type SiteLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -363,6 +364,38 @@ test('C4: a new-mode site not yet registered counts toward NETWORK_INCOMPLETE wi
     expect(Object.keys(failedSites(halt))).toEqual(['site-1']);
     expect(stub.calls.map((call) => call.domain)).toEqual(['site-2.fixture-2026.com']);
     expect(existsSync(logPath(net, 'site-1'))).toBe(false);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('F4: a missing account token halts only the affected site', async () => {
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'existing', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'existing', state: 'approved', domainStatus: 'planned' }
+  ]);
+  try {
+    const stub = zonesStub();
+    await expect(runDomainReady({
+      configPath: net.configPath,
+      ledgerPath: net.ledgerPath,
+      networkRoot: net.networkRoot,
+      fetcher: stub.fetcher,
+      resolveToken: async (account): Promise<string> => {
+        if (account.account_id === 'acct-a') throw new SecretHalt('MISSING_ENV', account.api_token_env, '.env');
+        return 'fixture-token';
+      },
+      resolveNs: delegated()
+    })).rejects.toMatchObject({
+      code: 'NETWORK_INCOMPLETE',
+      site_outcomes: [
+        { site_id: 'site-1', result: 'failed', code: 'MISSING_ENV', context: { env_var: 'CF_A_TOKEN' } },
+        { site_id: 'site-2', result: 'done' }
+      ]
+    });
+    expect(stub.calls.map((call) => call.account)).toEqual(['acct-b']);
+    expect(ledgerSite(net, 'site-1').current_state).toBe('approved');
+    expect(ledgerSite(net, 'site-2').current_state).toBe('domain_ready');
   } finally {
     rmSync(net.root, { recursive: true, force: true });
   }
