@@ -32,6 +32,12 @@
       margin: 0;
       padding: 24px 0;
     }
+    /* Pass A freezes the animation timeline, so a transition created
+       mid-run sits at its start value forever; 0s duration makes the
+       armed opacity:0 snap instantly instead of racing the freeze. */
+    [data-animate][data-motion-armed] {
+      transition-duration: 0s;
+    }
   </style>
 </head>
 <body>
@@ -41,8 +47,16 @@
     When the swap lands, every line of this paragraph collapses to the
     compressed metrics and the element below is pulled up across the fold:
     armed while out of view, then inside the first viewport while still
-    hidden. Extra words keep the paragraph long enough to sit across the
-    fold line at both gate viewports.
+    hidden. The rest of this paragraph is deliberate ballast: enough
+    fallback-height lines to push the reveal item below the fold before
+    the swap and above it after. More words, more height, more certainty
+    that the item crosses the fold line rather than hovering near it.
+    Additional filler lines follow only to keep the geometry honest at
+    both gate viewports, padding the measured position with a margin
+    wide enough that font hinting, subpixel rounding and small metric
+    drift cannot flip the outcome. The paragraph ends well past the
+    point where the item needs to sit, so the test reads one clean
+    crossing and not a borderline pixel judgment.
   </p>
   <p class="font-shift-item" data-animate="fade-up">Moved across the fold</p>
   <div style="height: 150vh"></div>
