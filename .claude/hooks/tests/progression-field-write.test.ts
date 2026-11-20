@@ -494,6 +494,23 @@ test('reconcile preserves comments and blank lines after the final field', () =>
   expect(frontmatterLines().slice(-trailing.length)).toEqual(trailing);
 });
 
+test('reconcile preserves a following root key that starts with a hyphen', () => {
+  resetAll();
+  const following: string[] = ['-workflow-note: retained', 'custom_field: also-retained'];
+  writeState([
+    'mode: blueprint',
+    'blueprint: test-pf-manual',
+    'phase: m1',
+    'phase_entered_at: 1700000000000',
+    'current_phase_index: 2',
+    ...following
+  ].join('\n'));
+
+  expect(runReconcile().status).toBe('realigned');
+  expect(readState().currentPhaseIndex).toBe(0);
+  expect(frontmatterLines().slice(-following.length)).toEqual(following);
+});
+
 test('traps after every entry-managed field survive blueprint entry', () => {
   resetAll();
   const managed: Array<[string, string]> = [
