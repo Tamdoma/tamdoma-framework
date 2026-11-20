@@ -188,9 +188,9 @@ starts with), so a status page sits under the header exactly as every other
 page does. Never use a generic light panel: a header that is transparent over
 the hero would be invisible on it. The panel takes one `data` prop and renders
 `data.hero` (`eyebrow`, `title`, `lead`), `data.block` (`heading`, `body`) and
-`data.home` as the home link label, with defined design tokens only. The
-generator halts `STATUS_PANEL_MISSING` and writes nothing when the panel is
-absent. On offer-bound runs the entries still
+`data.home` as the home link label. Use only defined design tokens and
+existing components. The generator halts `STATUS_PANEL_MISSING` and writes
+nothing when the panel is absent. On offer-bound runs the entries still
 come from the per-offer collection in Step 6, tagged with `offer_slug`; only
 the emission mechanics change. When no batch returned entries, only the
 default 404 is emitted.
