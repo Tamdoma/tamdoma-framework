@@ -260,3 +260,35 @@ test('criterion 3: a run resumed --from S3 on an interrupted case dir commits th
     rmSync(dirs.scratch, { recursive: true, force: true });
   }
 });
+
+test('resuming a checkpoint from before staging leaves it intact and runs no steps', async () => {
+  const dirs: Scratch = scratchDirs();
+  try {
+    priorRecording(dirs.recording);
+    const before: Record<string, string> = files(dirs.recording);
+    const consumer: ReplayConsumer = await fakeConsumer(dirs.evidenceDir);
+    const saved: Omit<RunState, 'stage'> & { recording: string } = {
+      consumer,
+      recording: dirs.recording,
+      completed: 1,
+      outcomes: [],
+      scripts: seed(),
+      hashes: {},
+    };
+    const file: string = join(dirs.evidenceDir, 'run-state.json');
+    const checkpoint: string = JSON.stringify(saved);
+    writeFile(file, checkpoint);
+    let resumed: boolean = false;
+    const nextStep = fakeStep(2, 'resumed');
+    const runNext = async (state: RunState): Promise<void> => {
+      resumed = true;
+      await nextStep(state);
+    };
+    await expect(runCapture(dirs, [fakeStep(1, 'new'), runNext], 2)).rejects.toBeInstanceOf(Error);
+    expect(resumed).toBe(false);
+    expect(readFileSync(file, 'utf8')).toBe(checkpoint);
+    expect(files(dirs.recording)).toEqual(before);
+  } finally {
+    rmSync(dirs.scratch, { recursive: true, force: true });
+  }
+});
