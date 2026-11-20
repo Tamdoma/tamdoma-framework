@@ -1,0 +1,12 @@
+---
+const { data } = Astro.props;
+---
+
+<section class="status-panel">
+  <p class="eyebrow">{data.hero?.eyebrow}</p>
+  <h1>{data.hero?.title}</h1>
+  <p>{data.hero?.lead}</p>
+  <h2>{data.block?.heading}</h2>
+  <p>{data.block?.body}</p>
+  <a href="/">{data.home ?? "Return Home"}</a>
+</section>

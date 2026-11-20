@@ -32,6 +32,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_STATUS_LEAD = path.resolve(HERE, '..', 'kit', 'status-lead.js');
@@ -463,7 +464,7 @@ const PAGE_DATA = JSON.stringify({
   home: 'Home'
 }, null, 2);
 
-function buildFixture(root, { statusPanel = false } = {}) {
+function buildFixture(root, { statusPanel = true } = {}) {
   write(root, 'src/layouts/BaseLayout.astro', FIXTURE_LAYOUT);
   write(root, 'src/data/analytics.public.json', JSON.stringify({ gtm_container_id: 'GTM-TEST' }));
   write(root, 'src/data/pages/thank-you.json', PAGE_DATA);
@@ -497,7 +498,7 @@ function selfTest() {
   // Authored-but-incomplete data stays authored: /zzz/nodata has a partial
   // data file, so its page is still skipped with STATUS_PROP_UNSATISFIED.
   write(a, 'src/data/pages/zzz/nodata.json', JSON.stringify({ meta: { title: 'Partial' } }));
-  // /offers/b/thanks has no data file and no StatusPanel exists: both are produced.
+  // /offers/b/thanks has no data file: it is produced.
   const reportA = generateStatusPages({
     project: a,
     entries: [
@@ -519,9 +520,8 @@ function selfTest() {
   check('A: missing data produced', JSON.stringify(reportA.written_data ?? []) === JSON.stringify([
     'src/data/pages/404.json', 'src/data/pages/offers/b/thanks.json'
   ]), JSON.stringify(reportA.written_data));
-  check('A: missing component produced', JSON.stringify(reportA.components_written ?? []) === JSON.stringify([
-    'src/components/StatusPanel.astro'
-  ]), JSON.stringify(reportA.components_written));
+  check('A: report has no components_written', !('components_written' in reportA),
+    Object.keys(reportA).join(','));
 
   const ty = fs.readFileSync(path.join(a, 'src/pages/thank-you.astro'), 'utf8');
   check('A: layout import', ty.includes("import BaseLayout from '../layouts/BaseLayout.astro';"));
@@ -559,9 +559,40 @@ function selfTest() {
     const found = findFirstDisallowedHtmlTag(body);
     check('A: Check 2 admits ' + rel, found === null, found === null ? '' : 'denied <' + found.tag + '> line ' + String(found.line));
   }
-  const panelPath = path.join(a, 'src/components/StatusPanel.astro');
-  const panel = fs.existsSync(panelPath) ? fs.readFileSync(panelPath, 'utf8') : '';
-  check('A: produced panel renders data', panel.includes('{data.hero?.title}') && panel.includes('{data.block?.body}'));
+  // The generator itself holds no panel source and no components_written key.
+  const selfSource = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8');
+  check('A: no panel source in generator', !selfSource.includes('STATUS_PANEL_SOURCE') && !selfSource.includes('components_written'));
+
+  // --- fixture P: no StatusPanel halts before any write ---
+  const pDir = path.join(tmp, 'p');
+  buildFixture(pDir, { statusPanel: false });
+  let halt = '';
+  try {
+    generateStatusPages({ project: pDir, entries: [{ name: 'F' }], statusLeadPath: lead });
+  } catch (error) {
+    halt = String(error.message);
+  }
+  check('P: missing panel halts', halt.startsWith('STATUS_PANEL_MISSING:'), halt);
+  check('P: nothing written', !fs.existsSync(path.join(pDir, 'src/pages')) && !fs.existsSync(path.join(pDir, 'src/data/pages/404.json')));
+
+  // --- fixture K: Korvat shape — authored 404, empty forms ---
+  const kDir = path.join(tmp, 'k');
+  buildFixture(kDir, { statusPanel: false });
+  const k404 = "---\n---\n<h1>Authored 404</h1>\n";
+  write(kDir, 'src/pages/404.astro', k404);
+  // Run 1: no panel — the real CLI exits non-zero with STATUS_PANEL_MISSING and writes nothing.
+  const kRun1 = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--project', kDir, '--forms', path.join(kDir, 'forms-empty.json')], { encoding: 'utf8' });
+  check('K: missing panel exits non-zero', kRun1.status !== 0, 'status ' + String(kRun1.status));
+  check('K: missing panel message', (kRun1.stderr || '').includes('STATUS_PANEL_MISSING:') || (kRun1.stdout || '').includes('STATUS_PANEL_MISSING:'), String(kRun1.stderr || kRun1.stdout).slice(0, 300));
+  check('K: nothing written', !fs.existsSync(path.join(kDir, 'src/pages/form-error.astro')) && !fs.existsSync(path.join(kDir, 'src/data/pages/404.json')) && fs.readFileSync(path.join(kDir, 'src/pages/404.astro'), 'utf8') === k404);
+  // Run 2: authored panel present — generator exits 0, writes nothing new, authored 404 byte-identical.
+  write(kDir, 'src/components/StatusPanel.astro', '---\nconst { data } = Astro.props;\n---\n<section>{data.hero.title}</section>\n');
+  const kRun2 = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--project', kDir, '--forms', path.join(kDir, 'forms-empty.json')], { encoding: 'utf8' });
+  const kReport = kRun2.status === 0 ? JSON.parse(kRun2.stdout) : {};
+  check('K: panel present exits 0', kRun2.status === 0, 'status ' + String(kRun2.status) + ' ' + String(kRun2.stderr).slice(0, 200));
+  check('K: nothing written with authored 404', Array.isArray(kReport.written) && kReport.written.length === 0, JSON.stringify(kReport.written));
+  check('K: 404 byte-identical', fs.readFileSync(path.join(kDir, 'src/pages/404.astro'), 'utf8') === k404);
+  check('K: panel exists', fs.existsSync(path.join(kDir, 'src/components/StatusPanel.astro')));
 
   check('A: preserved target', reportA.preserved.length === 1 && reportA.preserved[0].path === 'src/pages/form-error.astro', JSON.stringify(reportA.preserved));
   check('A: owner from binding', reportA.preserved[0].owner === 'batch-unit-3', reportA.preserved[0].owner);
@@ -580,8 +611,7 @@ function selfTest() {
   check('B: StatusPanel used', tyb.includes("import StatusPanel from '../components/StatusPanel.astro';") && tyb.includes('<StatusPanel data={data} />'));
   check('B: form-error written', reportB.written.includes('src/pages/form-error.astro'));
   check('B: form-error no lead script', !feb.includes('initStatusLead') && !feb.includes('slot="head"'));
-  check('B: authored component kept', (reportB.components_written ?? []).length === 0
-    && fs.readFileSync(path.join(b, 'src/components/StatusPanel.astro'), 'utf8').includes('<section>{data.hero.title}</section>'));
+  check('B: authored component kept', fs.readFileSync(path.join(b, 'src/components/StatusPanel.astro'), 'utf8').includes('<section>{data.hero.title}</section>'));
   check('B: authored data kept', JSON.stringify(reportB.written_data ?? []) === JSON.stringify([
     'src/data/pages/404.json'
   ]), JSON.stringify(reportB.written_data));
@@ -646,6 +676,7 @@ function selfTest() {
   // --- fixture C: no layout ---
   const c = path.join(tmp, 'c');
   write(c, 'src/data/pages/thank-you.json', PAGE_DATA);
+  write(c, 'src/components/StatusPanel.astro', '---\nconst { data } = Astro.props;\n---\n<section>{data.hero.title}</section>\n');
   const reportC = generateStatusPages({ project: c, entries: [{ name: 'F' }], statusLeadPath: lead });
   check('C: layout missing', reportC.findings.includes('STATUS_LAYOUT_MISSING'), JSON.stringify(reportC.findings));
   check('C: nothing written', reportC.written.length === 0 && !fs.existsSync(path.join(c, 'src/pages/thank-you.astro')));
