@@ -1,4 +1,4 @@
-import { test, expect, beforeAll, afterAll } from 'bun:test';
+import { test, expect, beforeAll, afterAll, spyOn } from 'bun:test';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -77,6 +77,10 @@ beforeAll(() => {
   writeBlueprint('test-fp-gate.md', ['blueprint: test-fp-gate', ...head,
     '  - name: units', '    skill: ' + WORKER, '    parallelizable: true',
     '  - name: review', '    skill: ' + WORKER, '    repairs_with: ' + OTHER,
+    '  - name: done', '    skill: ' + WORKER]);
+  writeBlueprint('test-fp-cohort.md', ['blueprint: test-fp-cohort', ...head,
+    '  - name: review', '    skill: ' + WORKER, '    repairs_with: ' + OTHER, '    parallel-with: review-b',
+    '  - name: review-b', '    skill: ' + WORKER, '    repairs_with: ' + OTHER, '    parallel-with: review',
     '  - name: done', '    skill: ' + WORKER]);
 });
 
@@ -218,12 +222,29 @@ function writeManifest(name: string, units: string[]): string {
   return abs;
 }
 
-function writeRepairs(dirRef: string, gateHandoffId: string): void {
+function writeRepairs(dirRef: string, gateHandoffId: string, dispositions: Array<{ unit_id: string; judgment: string }> = [], blueprint = 'test-fp-gate'): void {
   const dirAbs = specRel(dirRef);
   fs.mkdirSync(dirAbs, { recursive: true });
   fs.writeFileSync(path.join(dirAbs, 'repairs.json'), JSON.stringify({
-    blueprint: 'test-fp-gate', output_dir: '', units_per_batch: 4, gate_handoff_id: gateHandoffId, repairs: []
+    blueprint, output_dir: '', units_per_batch: 4, gate_handoff_id: gateHandoffId, repairs: [],
+    ...(dispositions.length > 0 ? { operator_dispositions: dispositions } : {})
   }, null, 2));
+}
+
+// decide() prints one OPERATOR_DISPOSITION:<unit_id>:<judgment>:<receipt> line
+// per bound-envelope disposition when the gate rule accepts; the spy captures
+// stdout around the same runDecide call the outcome is read from.
+function runDecideCaptured(args: { from: string; manifest?: string | null; gateHandoff?: string | null }): { outcome: any; stdout: string } {
+  let stdout = '';
+  const spy = spyOn(process.stdout, 'write').mockImplementation(((chunk: unknown) => {
+    stdout += typeof chunk === 'string' ? chunk : String(chunk);
+    return true;
+  }) as typeof process.stdout.write);
+  try {
+    return { outcome: runDecide(args), stdout };
+  } finally {
+    spy.mockRestore();
+  }
 }
 
 function runDecide(args: { from: string; manifest?: string | null; gateHandoff?: string | null }): any {
@@ -359,6 +380,78 @@ test('gate: a HALT completion is accepted by the operator and the gate then clos
   const outcome = runDecide({ from: 'review', gateHandoff: failed.arg });
   expect(outcome.status).toBe('advanced');
   expect(outcome.to).toBe('done');
+});
+
+// ============================================================================
+// Gate close operator dispositions (upstream-findings-to-operator criterion 2)
+// ============================================================================
+
+test('gate: a passing close prints one OPERATOR_DISPOSITION line per bound-envelope entry and advances', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g = seedRecord(WORKER, 'review', 'test-fp-gate', 10, { reportDir: '/.spec/testing/gates/gd1' });
+  writeRepairs('/.spec/testing/gates/gd1', g.handoff.id, [
+    { unit_id: 'site-review:/contact:shape-fit', judgment: 'shape-fit' },
+    { unit_id: 'site-review:/pricing:missing-action', judgment: 'missing-action' },
+  ]);
+  const { outcome, stdout } = runDecideCaptured({ from: 'review', gateHandoff: g.arg });
+  expect(outcome.status).toBe('advanced');
+  expect(outcome.to).toBe('done');
+  const receipt = path.join(specRel('/.spec/testing/gates/gd1'), 'repairs.json');
+  const lines = stdout.split('\n').filter((l) => l.startsWith('OPERATOR_DISPOSITION:'));
+  expect(lines).toEqual([
+    'OPERATOR_DISPOSITION:site-review:/contact:shape-fit:shape-fit:' + receipt,
+    'OPERATOR_DISPOSITION:site-review:/pricing:missing-action:missing-action:' + receipt,
+  ]);
+});
+
+test('gate: a passing envelope with no operator dispositions prints none and advances', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g = seedRecord(WORKER, 'review', 'test-fp-gate', 10, { reportDir: '/.spec/testing/gates/gd2' });
+  writeRepairs('/.spec/testing/gates/gd2', g.handoff.id);
+  const { outcome, stdout } = runDecideCaptured({ from: 'review', gateHandoff: g.arg });
+  expect(outcome.status).toBe('advanced');
+  expect(stdout.includes('OPERATOR_DISPOSITION')).toBe(false);
+});
+
+test('gate: dispositions print and the result stays cohort-waiting until the sibling closes', () => {
+  resetAll();
+  blueprintState('test-fp-cohort', 'review', 0);
+  const g = seedRecord(WORKER, 'review', 'test-fp-cohort', 10, { reportDir: '/.spec/testing/gates/gd3' });
+  writeRepairs('/.spec/testing/gates/gd3', g.handoff.id, [
+    { unit_id: 'site-review:/about:rhythm', judgment: 'rhythm' },
+  ], 'test-fp-cohort');
+  const { outcome, stdout } = runDecideCaptured({ from: 'review', gateHandoff: g.arg });
+  expect(outcome.status).toBe('cohort-waiting');
+  expect(outcome.waitingOn).toEqual(['review-b']);
+  const receipt = path.join(specRel('/.spec/testing/gates/gd3'), 'repairs.json');
+  expect(stdout).toContain('OPERATOR_DISPOSITION:site-review:/about:rhythm:rhythm:' + receipt + '\n');
+});
+
+test('gate: dispositions print when the gate rule passes even though a triage problem refuses the close', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g = seedRecord(WORKER, 'review', 'test-fp-gate', 10, { reportDir: '/.spec/testing/gates/gd4' });
+  writeRepairs('/.spec/testing/gates/gd4', g.handoff.id, [
+    { unit_id: 'site-review:/faq:colors', judgment: 'colors' },
+  ]);
+  setHookField((s) => {
+    s.triage_problems = s.triage_problems || {};
+    s.triage_problems['p-gate-open'] = {
+      problem_id: 'p-gate-open', kind: 'hard-break', location: '/.spec/testing/logs/open.md',
+      obligation: 'operator must resolve', phase: 'review', skill: WORKER,
+      effect: 'blocks close', recommendation: 'resolve', evidence: 'seeded',
+      uncertainty: 'none', evidence_revision: 'rev-gate-open',
+      scope: { obligations: ['operator must resolve'], artifact_revision: 'rev-gate-open' },
+      acceptable: true
+    };
+  });
+  const { outcome, stdout } = runDecideCaptured({ from: 'review', gateHandoff: g.arg });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('p-gate-open');
+  const receipt = path.join(specRel('/.spec/testing/gates/gd4'), 'repairs.json');
+  expect(stdout).toContain('OPERATOR_DISPOSITION:site-review:/faq:colors:colors:' + receipt + '\n');
 });
 
 // ============================================================================

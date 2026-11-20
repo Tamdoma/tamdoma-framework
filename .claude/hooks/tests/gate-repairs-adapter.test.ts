@@ -256,6 +256,53 @@ for (const { route, kinds } of ROUTES) {
   });
 }
 
+test('emit routes a producer: operator rendered_review finding to operator_dispositions, never repairs', () => {
+  // upstream-findings-to-operator criterion 3: an upstream finding the
+  // reviewer redirected (write-batch/design-compose-batch -> operator) keeps
+  // kind rendered_review and must never appear in repairs[], whose entries
+  // the development-render-verify phase guard cannot dispatch.
+  const upstream = {
+    unit_id: 'core-pages/pricing.md',
+    kind: 'rendered_review',
+    path: 'core-pages/pricing.md',
+    items: ['shape-fit: writer flattened a price list into prose'],
+    producer: 'operator',
+    judgment: 'shape-fit',
+    spec_path: 'core-pages/pricing.spec.md',
+    producer_output_dir: rootRef('upstream/writer'),
+  };
+  const base = {
+    route: 'development-render-verify',
+    blueprint: 'bp-upstream',
+    output_dir: rootRef('upstream/out'),
+    gate_handoff_id: 'gate-upstream',
+  };
+
+  // Pass verdict: the upstream-only findings file emits repairs: [] with one
+  // operator disposition carrying the finding verbatim.
+  const passRun = runEmit({ ...base, verdict: 'pass', findings: [upstream] }, 'upstream-pass');
+  expect(passRun.r.code === 0, 'emit pass exited ' + passRun.r.code + ': ' + passRun.r.stderr).toBe(true);
+  const passEnv = JSON.parse(fs.readFileSync(passRun.outAbs, 'utf8'));
+  expect(passEnv.repairs).toEqual([]);
+  expect(passEnv.operator_dispositions).toEqual([upstream]);
+
+  // Fail verdict with a batch finding beside it: only the batch producer
+  // enters repairs[]; the disposition still lands verbatim.
+  const batch = {
+    unit_id: 'src-pages-contact',
+    kind: 'rendered_review',
+    path: 'src/pages/contact.astro',
+    items: ['colors: hero uses the wrong surface pair'],
+    producer: 'dev-assemble-batch',
+    judgment: 'colors',
+  };
+  const failRun = runEmit({ ...base, verdict: 'fail', findings: [upstream, batch] }, 'upstream-fail');
+  expect(failRun.r.code === 0, 'emit fail exited ' + failRun.r.code + ': ' + failRun.r.stderr).toBe(true);
+  const failEnv = JSON.parse(fs.readFileSync(failRun.outAbs, 'utf8'));
+  expect(failEnv.repairs).toEqual([batch]);
+  expect(failEnv.operator_dispositions).toEqual([upstream]);
+});
+
 test('unmappable finding exits 1 naming route, code and unit, and writes no file', () => {
   const doc = {
     route: 'content-writing-verify',
