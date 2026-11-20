@@ -7,7 +7,7 @@
 // install via createRequire (never PATH); Chrome comes from @playwright/test
 // and is passed as CHROME_PATH.
 //
-// Page selection: every built route outside 404 at any depth is a
+// Page selection: every built route except 404.html at any depth is a
 // candidate. The home route ('/' else the first candidate) is sampled first,
 // then one route per multi-route page file resolved through the project's
 // .page-map.json, then single-route pages as needed to reach five. A missing or
@@ -57,7 +57,7 @@ function routeFor(rel) {
   return '/' + rel.replace(/index\.html$/, '').replace(/\.html$/, '');
 }
 
-// Candidates are every built route outside 404 (any depth), ordered with
+// Candidates are every built route except 404.html (any depth), ordered with
 // single-pool routes sorted first, then one block per multi-route page file
 // in the order its first route appears in .page-map.json. The sample is home
 // ('/' when a candidate, else the first candidate), then each multi-route
@@ -84,8 +84,8 @@ function selectPages(projectPath, distRoot) {
 
   const resolved = listHtmlFiles(distRoot)
     .map((file) => path.relative(distRoot, file).split(path.sep).join('/'))
+    .filter((rel) => path.posix.basename(rel) !== '404.html')
     .map((rel) => routeFor(rel))
-    .filter((route) => !normalizeRoute(route).endsWith('/404'))
     .sort()
     .map((route) => {
       const entry = entryForRoute(map, route);
