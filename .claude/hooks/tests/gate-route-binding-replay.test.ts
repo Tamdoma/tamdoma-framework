@@ -134,8 +134,9 @@ describe('gate-route-binding build-verify recording', () => {
     // criterion 6), which enabled a fifth gate after it, predates the
     // hero-first-paint leaf (brief criterion 6), which enabled a sixth, and
     // predates the lighthouse-floor leaf (brief criterion 6), which enabled
-    // a seventh; re-recording needs a live claude-sonnet-5-5 run. Exclude
-    // those seven here: the full current set launching in order is covered
+    // a seventh, and predates the form-declarations gate, an eighth;
+    // re-recording needs a live claude-sonnet-5-5 run. Exclude those eight
+    // here: the full current set launching in order is covered
     // by gate-route-binding-live-list tests and the real-script pass by
     // deferred-gates-enable tests.
     const deferred = new Set([
@@ -146,6 +147,7 @@ describe('gate-route-binding build-verify recording', () => {
       'scripts/verify-href-gate.js',
       'scripts/verify-first-paint.js',
       'scripts/verify-lighthouse-floor.js',
+      'scripts/verify-form-declarations.js',
     ]);
     const expected = enabledOrder
       .filter((g) => !deferred.has(g.script))

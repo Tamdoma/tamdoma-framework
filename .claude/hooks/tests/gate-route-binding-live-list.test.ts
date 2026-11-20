@@ -26,7 +26,9 @@ const SKILL_REL: string = '.claude/skills/' + SKILL;
 const BLUEPRINT: string = 'gate-live-list';
 const GATE_FILE: string = path.join(SOURCE_ROOT, SKILL_REL, 'verification-gates.json');
 const gates: Gate[] = (JSON.parse(fs.readFileSync(GATE_FILE, 'utf8')) as { gates: Gate[] }).gates;
-const enabledScripts: string[] = gates.filter((gate: Gate): boolean => gate.enabled !== false && gate.blocking).map((gate: Gate): string => gate.script);
+const enabledScripts = (route: string): string[] => gates
+  .filter((gate: Gate): boolean => gate.enabled !== false && gate.blocking && gate.routes.includes(route))
+  .map((gate: Gate): string => gate.script);
 const sourceRoutes: string[] = ['data-extraction-prep', 'offer-data-extraction-prep', 'component-build', 'data-extraction-finalize', 'page-assembly-prep', 'finalize/forms-declaration', 'apply-change', 'site-annotations', 'analytics'];
 
 let project: TempProjectRoot;
@@ -53,7 +55,7 @@ function runCompletion(label: string, mode: 'direct' | 'blueprint', route: strin
   const handoff: ParsedHandoff = {
     id: label, skill: SKILL, mode,
     ...(mode === 'blueprint' ? { blueprint: BLUEPRINT, phase: route.replace('/', '-') } : { route }),
-    inputs: { project_path: projectPath, composition_maps_path: 'compositions', component_library_path: 'components', analytics_config_path: 'analytics', schema_recommendations_path: 'schema' },
+    inputs: { project_path: projectPath, composition_maps_path: 'compositions', component_library_path: 'components', analytics_config_path: 'analytics', schema_recommendations_path: 'schema', forms_path: 'forms' },
     outputs: { log_path: logPath },
   };
   // Gate execution left the completer (consume-only semantics): execute
@@ -128,9 +130,17 @@ afterAll((): void => {
 for (const route of ['default', 'build-verify', 'page-assembly-finalize']) {
   test('real gate list runs the full enabled set on direct ' + route, (): void => {
     runCompletion('direct-' + route, 'direct', route);
-    expect(runOrder()).toEqual(enabledScripts);
+    expect(runOrder()).toEqual(enabledScripts(route));
   });
 }
+
+test('form-declarations is bound to build-verify only and claims no artifacts', (): void => {
+  const gate = gates.find((candidate: Gate): boolean => candidate.id === 'form-declarations');
+  expect(gate, 'verification-gates.json must carry form-declarations').toBeDefined();
+  expect(gate?.blocking).toBe(true);
+  expect(gate?.routes, 'the gate runs on build-verify only').toEqual(['build-verify']);
+  expect((gate as unknown as { artifacts?: unknown }).artifacts, 'the gate claims an explicit empty artifacts list').toEqual([]);
+});
 
 for (const route of sourceRoutes) {
   test('real gate list runs no post-build gates on ' + route, (): void => {
@@ -156,17 +166,17 @@ test('real gate list runs no verification gates on the rebuild route', (): void 
 test('split phase and resumed redispatch run the same full enabled set', (): void => {
   writeBlueprintState('page-assembly-finalize');
   runCompletion('split-build', 'blueprint', 'page-assembly-finalize');
-  expect(runOrder()).toEqual(enabledScripts);
+  expect(runOrder()).toEqual(enabledScripts('page-assembly-finalize'));
   fs.writeFileSync(orderPath, '');
   runCompletion('resumed-build', 'blueprint', 'page-assembly-finalize');
-  expect(runOrder()).toEqual(enabledScripts);
+  expect(runOrder()).toEqual(enabledScripts('page-assembly-finalize'));
 });
 
 test('apply-change repair is followed by a build running the enabled set', (): void => {
   runCompletion('repair', 'direct', 'apply-change');
   expect(runOrder()).toEqual([]);
   runCompletion('following-build', 'direct', 'build-verify');
-  expect(runOrder()).toEqual(enabledScripts);
+  expect(runOrder()).toEqual(enabledScripts('build-verify'));
 });
 
 test('every real gate-file placeholder resolves to a declared type in its skill', (): void => {

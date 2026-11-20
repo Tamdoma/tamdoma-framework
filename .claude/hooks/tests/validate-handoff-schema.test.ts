@@ -2485,6 +2485,33 @@ test('blueprint-mode + local-business-website + all variant inputs has no missin
   expect(result.errors.some((s: string) => s.includes('Missing required input: composition_maps_path')), `Should NOT have missing-required error when composition_maps_path provided: ${JSON.stringify(result.errors)}`).toBe(false);
 });
 
+test('direct-mode + build-verify + all inputs but forms_path is refused naming forms_path', () => {
+  writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
+  pathsModule.resetWorkspaceCache();
+  const handoff = {
+    skill: 'dev-build-astro',
+    mode: 'direct',
+    route: 'build-verify',
+    objective: 'Verify the built project',
+    inputs: {
+      output_path: 'website/test-project',
+      project_name: 'test-project',
+      project_path: '.spec/workspaces/website/deliverables/development/site/test-project',
+      component_library_path: '.spec/workspaces/website/deliverables/design/components/test-project/_component-library.html',
+      composition_maps_path: '.spec/workspaces/website/deliverables/design/compositions/test-project/',
+      analytics_config_path: '.spec/workspaces/website/deliverables/architecture/analytics-config/test-project/analytics-config.yaml',
+      schema_recommendations_path: '.spec/workspaces/website/deliverables/testing/seo-planning/test-project/schema-recommendations.md'
+    },
+    outputs: {
+      log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md'
+    }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  expect(result.valid, `An otherwise valid build-verify handoff without forms_path must refuse: ${JSON.stringify(result.errors)}`).toBe(false);
+  const missing = result.errors.filter((s: string) => s.startsWith('Missing required input:'));
+  expect(missing, `Only forms_path may be missing: ${JSON.stringify(result.errors)}`).toEqual(['Missing required input: forms_path']);
+});
+
 test('blueprint-mode + no blueprint field + variant with blueprint condition warns', () => {
   const handoff = {
     skill: 'dev-build-astro',
