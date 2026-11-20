@@ -57,15 +57,12 @@ function routeFor(rel) {
   return '/' + rel.replace(/index\.html$/, '').replace(/\.html$/, '');
 }
 
-// Candidates are every built route except 404.html (any depth), ordered with
-// single-pool routes sorted first, then one block per multi-route page file
-// in the order its first route appears in .page-map.json. The sample is home
-// ('/' when a candidate, else the first candidate), then each multi-route
-// page file's first candidate, then single-pool routes until PAGE_LIMIT
-// is reached. Rows resolving to zero or several src/pages
-// sources and routes with no map entry sit in the single-route pool. Returns
-// {pages, candidates, pageFiles}; null when no candidates exist; {error} when
-// the page map is missing or malformed.
+// Candidates are every built route except 404.html (any depth), in path
+// order. Sample the first candidate ('/' when present), then each multi-route
+// page file's first candidate in path order, then single-route pages to reach
+// PAGE_LIMIT. Routes without exactly one src/pages source join that pool.
+// Returns {pages, candidates, pageFiles}; null when no candidates exist;
+// {error} when the page map is missing or malformed.
 function selectPages(projectPath, distRoot) {
   const mapPath = path.resolve(projectPath, '.page-map.json');
   if (!fs.existsSync(mapPath)) {
@@ -89,35 +86,25 @@ function selectPages(projectPath, distRoot) {
     .sort()
     .map((route) => {
       const entry = entryForRoute(map, route);
-      const resolvedFile = entry === null ? { finding: 'no page-map entry' } : routeFileFor(entry);
-      return { route, entryIndex: map.indexOf(entry), file: resolvedFile.file };
+      return { route, file: entry === null ? undefined : routeFileFor(entry).file };
     });
   if (resolved.length === 0) return null;
 
-  const familyBlocks = new Map();
-  for (const item of resolved) {
-    if (!item.file) continue;
-    if (!familyBlocks.has(item.file)) {
-      familyBlocks.set(item.file, { entryIndex: item.entryIndex, items: [] });
-    }
-    familyBlocks.get(item.file).items.push(item);
+  const routesByFile = new Map();
+  for (const { route, file } of resolved) {
+    if (!file) continue;
+    if (!routesByFile.has(file)) routesByFile.set(file, []);
+    routesByFile.get(file).push(route);
   }
-  const families = Array.from(familyBlocks.values())
-    .map((block) => ({ ...block, routes: new Set(block.items.map((item) => normalizeRoute(item.route))) }))
-    .filter((block) => block.routes.size >= 2)
-    .sort((a, b) => a.entryIndex - b.entryIndex);
-  const familyRoutes = new Set(families.flatMap((block) => block.items.map((item) => item.route)));
+  const families = [...routesByFile]
+    .filter(([, routes]) => new Set(routes.map(normalizeRoute)).size >= 2);
+  const familyFiles = new Set(families.map(([file]) => file));
+  const candidates = resolved.map(({ route }) => route);
 
-  const candidates = [
-    ...resolved.filter((item) => !familyRoutes.has(item.route)).map((item) => item.route),
-    ...families.flatMap((block) => block.items.map((item) => item.route)),
-  ];
-
-  const home = candidates.includes('/') ? '/' : candidates[0];
-  const pages = new Set([home, ...families.map((block) => block.items[0].route)]);
-  for (const route of candidates) {
+  const pages = new Set([candidates[0], ...families.map(([, routes]) => routes[0])]);
+  for (const { route, file } of resolved) {
     if (pages.size >= PAGE_LIMIT) break;
-    if (!familyRoutes.has(route)) pages.add(route);
+    if (!familyFiles.has(file)) pages.add(route);
   }
 
   const pageFiles = new Set(
