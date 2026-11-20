@@ -296,6 +296,26 @@ async function main() {
       'exit ' + res.code + ' measured=' + measured + '/80 :: ' + output.slice(-800));
   }
 
+  // The first route has a mobile finding and fails the desktop sentinel.
+  // The second route also has findings, but sits after the failed pair.
+  {
+    const distRoot = makeDist(siteDir, 'sentinel-finding-boundary', new Set(['/hidden-reveal']));
+    const html = fs.readFileSync(path.join(distRoot, 'hidden-reveal.html'), 'utf8');
+    const head = [
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      '<script>if (matchMedia("(min-width: 1000px)").matches) delete window.__firstPaintStub;</script>',
+      '</head>'
+    ].join('\n');
+    fs.writeFileSync(path.join(distRoot, 'aaa.html'), html.replace('</head>', head));
+    const res = await runGate(siteDir, distRoot);
+    const output = res.stdout + res.stderr;
+    const findings = output.split('\n').filter((line) => line.startsWith('FIRST_PAINT_'));
+    const ok = res.code === 1 && findings.length === 2
+      && expectFinding(output, '/aaa', '412x823', 'reveal')
+      && findings.includes('FIRST_PAINT_PASS_A_SENTINEL_MISSING');
+    report(ok, 'gate case sentinel-finding-boundary', 'exit ' + res.code + ' :: ' + output.slice(-800));
+  }
+
   // External request containment.
   {
     const distRoot = makeDist(siteDir, 'external', new Set(['/external']));
