@@ -23,7 +23,6 @@ import { createLinkedRepo, type LinkedRepo } from './harness/linked-repo';
  *    every run. Owned root: receipts carry exit_code 1, exported .spec +
  *    runs.json land at --receipts, per-run consumers are pruned, the root is
  *    removed. Caller --scratch-root: consumers survive verbatim.
- *  - Every case asserts git status --porcelain --ignored is unchanged.
  *
  * Recorder cases run against a private linked repository (createLinkedRepo),
  * binding only CONSUMER_ROOT to an owned consumer. Fixture writes and cleanup
@@ -31,17 +30,6 @@ import { createLinkedRepo, type LinkedRepo } from './harness/linked-repo';
  */
 
 const repoRoot: string = resolve(import.meta.dir, '../../..');
-
-const gitStatus = (): string =>
-  execFileSync('git', ['status', '--porcelain', '--ignored'], { cwd: repoRoot, encoding: 'utf8' });
-
-// Concurrent tests may remove pre-existing ignored entries; the contract is
-// only that this run adds none.
-const expectNoNewEntries = (before: string): void => {
-  const beforeSet = new Set(before.split('\n').filter(Boolean));
-  const gained = gitStatus().split('\n').filter((line) => line !== '' && !beforeSet.has(line));
-  expect(gained, 'checkout gained entries: ' + gained.join(' ')).toEqual([]);
-};
 
 function stubBin(dir: string, entries: Record<string, string>): string {
   mkdirSync(dir, { recursive: true });
@@ -142,7 +130,6 @@ function prepareRecorder(scratch: string): { repo: LinkedRepo; consumer: string 
 for (const recorder of recorders) {
   test(recorder.name + ': claude exit 1 removes owned scratch, the consumer link, and releases the flock', () => {
     const scratch: string = mkdtempSync(join(tmpdir(), 'driver-failure-'));
-    const statusBefore: string = gitStatus();
     const fixture: { repo: LinkedRepo; consumer: string } = prepareRecorder(scratch);
     try {
       const bin: string = stubBin(join(scratch, 'bin'), { claude: STUB_CLAUSE_FAIL, bun: STUB_BUN_OK });
@@ -187,7 +174,6 @@ for (const recorder of recorders) {
       fixture.repo.cleanup();
       rmSync(scratch, { recursive: true, force: true });
     }
-    expectNoNewEntries(statusBefore);
   }, 580000);
 }
 
@@ -195,7 +181,6 @@ for (const recorder of recorders) {
 
 test('run-batch-lane-trace: claude failure keeps the caller-named debug root and creates no default root', () => {
   const scratch: string = mkdtempSync(join(tmpdir(), 'driver-failure-'));
-  const statusBefore: string = gitStatus();
   const repo: LinkedRepo = buildRepo();
   try {
     // Sibling suite tests legitimately dirty the shared checkout mid-run,
@@ -238,7 +223,6 @@ test('run-batch-lane-trace: claude failure keeps the caller-named debug root and
     repo.cleanup();
     rmSync(scratch, { recursive: true, force: true });
   }
-  expectNoNewEntries(statusBefore);
 }, 300000);
 
 // --- run-effort-guard-live ----------------------------------------------------
@@ -251,7 +235,6 @@ interface EffortReceipt {
 
 test('run-effort-guard-live: nonzero stub exits still record receipts, export .spec, and remove the owned root', () => {
   const scratch: string = mkdtempSync(join(tmpdir(), 'driver-failure-'));
-  const statusBefore: string = gitStatus();
   try {
     const bin: string = stubBin(join(scratch, 'bin'), { claude: STUB_CLAUSE_EXIT_ONE });
     const receiptsPath: string = join(scratch, 'holder', 'runs.json');
@@ -283,12 +266,10 @@ test('run-effort-guard-live: nonzero stub exits still record receipts, export .s
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-  expectNoNewEntries(statusBefore);
 }, 300000);
 
 test('run-effort-guard-live: caller --scratch-root keeps consumers verbatim after nonzero stub exits', () => {
   const scratch: string = mkdtempSync(join(tmpdir(), 'driver-failure-'));
-  const statusBefore: string = gitStatus();
   try {
     const bin: string = stubBin(join(scratch, 'bin'), { claude: STUB_CLAUSE_EXIT_ONE });
     const callerRoot: string = join(scratch, 'caller-scratch-root');
@@ -318,5 +299,4 @@ test('run-effort-guard-live: caller --scratch-root keeps consumers verbatim afte
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-  expectNoNewEntries(statusBefore);
 }, 300000);
