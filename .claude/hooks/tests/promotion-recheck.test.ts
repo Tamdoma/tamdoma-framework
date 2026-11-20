@@ -1651,3 +1651,50 @@ test('a checkpoint Approve after promotion refuses only the failing file, cleare
   expect(`${approved.stdout}\n${approved.stderr}`).toContain('Checkpoint approved');
   expect(readState(f.root).checkpoint_gate, 'gate cleared by the fresh acceptance').toBeUndefined();
 });
+
+test.each([
+  ['output_dir', LOCAL_ROOT, ['valid.md']],
+  ['output_path', `/${LOCAL_ROOT}/`, ['valid.md', 'draft.md']]
+] as const)('a checkpoint Approve resolves promoted inventory relative to %s', (input, root, inventory) => {
+  const f: Fixture = buildFixture({ checkpointPromote: true });
+  const handoff: ParsedHandoff = JSON.parse(fs.readFileSync(path.join(f.root, HANDOFF), 'utf8'));
+  writeIn(f.root, HANDOFF, JSON.stringify({ ...handoff, inputs: { [input]: root } }));
+  writeIn(f.root, LOG_PATH, inventoryLog([...inventory]));
+  const missing: string = `${LOCAL_ROOT}/tokens.yaml`;
+  fs.unlinkSync(path.join(f.root, missing));
+  writeIn(f.root, `${LOCAL_ROOT}/valid.md`, '# Valid\n');
+  const hasDraft: boolean = inventory.length === 2;
+  if (hasDraft) {
+    writeIn(f.root, `${LOCAL_ROOT}/draft.md`, '# Draft [TODO]\n');
+  }
+
+  const first = f.runPosttoolSync(SUCCESS_OUTPUT);
+  expect(`${first.stdout}\n${first.stderr}`).toContain('VERIFICATION_FAILED');
+  expect(stateProblems(f).filter(isDeliverableChecker).map((problem) => problem.obligation).sort())
+    .toEqual(hasDraft ? [missing, 'draft.md'] : [missing]);
+  const summary = acceptProblems(f, isDeliverableChecker);
+  const recheck = runPrintedCommand(f, summary.recheck_command as string);
+  expect(recheck.status, `${recheck.stdout}\n${recheck.stderr}`).toBe(0);
+  expect(readState(f.root).checkpoint_gate?.status).toBe('awaiting_user');
+  for (const file of inventory) {
+    expect(fs.existsSync(path.join(f.root, SHARED_ROOT, file))).toBe(true);
+    expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, file))).toBe(false);
+  }
+
+  const approve = runPrompt(f, 'A');
+  const output: string = `${approve.stdout}\n${approve.stderr}`;
+  expect(approve.status, output).toBe(0);
+  expect(output).not.toContain('valid.md');
+  if (hasDraft) {
+    expect(output).toContain('draft.md');
+    expect(readState(f.root).checkpoint_gate?.status).toBe('awaiting_user');
+    const problems: ReportProblem[] = blockingProblems(f);
+    expect(problems.map((problem) => problem.obligation)).toEqual(['draft.md']);
+    const binding = problems[0].bindings as { artifacts: Record<string, string> };
+    expect(Object.keys(binding.artifacts)).toEqual([`${SHARED_ROOT}/draft.md`]);
+    acceptProblems(f, (problem) => problem.obligation === 'draft.md');
+    const approved = runPrompt(f, 'A');
+    expect(approved.status, `${approved.stdout}\n${approved.stderr}`).toBe(0);
+  }
+  expect(readState(f.root).checkpoint_gate, output).toBeUndefined();
+});
