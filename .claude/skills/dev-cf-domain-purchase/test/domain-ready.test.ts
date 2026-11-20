@@ -438,6 +438,37 @@ test('C5: a held purchase lock refuses before any outside call and changes nothi
   }
 });
 
+test('F1: a site completed by the preceding lock holder is skipped', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'existing', state: 'approved', domainStatus: 'planned' }]);
+  try {
+    const ledgerBefore = readFileSync(net.ledgerPath, 'utf8');
+    await run(net, zonesStub());
+    const ledgerAfter = readFileSync(net.ledgerPath, 'utf8');
+    const adoptionLogPath = logPath(net, 'site-1');
+    const adoptionLog = readFileSync(adoptionLogPath, 'utf8');
+    writeFileSync(net.ledgerPath, ledgerBefore);
+    const stub = zonesStub();
+    const result = await runDomainReady({
+      configPath: net.configPath,
+      ledgerPath: net.ledgerPath,
+      networkRoot: net.networkRoot,
+      fetcher: stub.fetcher,
+      resolveToken: async () => 'fixture-token',
+      resolveNs: delegated(),
+      now: () => {
+        // The preceding holder finishes just before this run creates the lock.
+        writeFileSync(net.ledgerPath, ledgerAfter);
+        return NOW;
+      }
+    });
+    expect(result.ok).toBe(true);
+    expect(stub.calls).toEqual([]);
+    expect(readFileSync(adoptionLogPath, 'utf8')).toBe(adoptionLog);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
 test('C5: a site whose state cannot reach domain_ready is refused before its lookup while the others finish', async () => {
   const net = makeNetwork([
     { siteId: 'site-1', mode: 'new', state: 'building', domainStatus: 'purchased' },
