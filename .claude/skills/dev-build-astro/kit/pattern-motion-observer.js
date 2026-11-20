@@ -6,6 +6,7 @@ const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const armedAttribute = 'data-motion-armed';
 
 let activeObserver = null;
+let initSeq = 0;
 
 function staggerStepMs() {
   const raw = getComputedStyle(document.documentElement).getPropertyValue('--motion-stagger-step').trim();
@@ -34,29 +35,36 @@ function intersectsViewport(element) {
     && rect.right > 0;
 }
 
+// Arming waits for web fonts: a font swap moves elements, so "in view" is
+// measured on the settled layout. Until then every element stays visible.
 export function initMotion() {
   teardownMotion();
 
+  const elements = Array.from(document.querySelectorAll(motionSelector));
+  if (window.matchMedia(reducedMotionQuery).matches) {
+    elements.forEach(revealElement);
+    return Promise.resolve();
+  }
+
+  const seq = initSeq;
+  return document.fonts.ready.then(() => {
+    if (seq === initSeq) armMotion();
+  });
+}
+
+function armMotion() {
   const armed = [];
   try {
     const elements = Array.from(document.querySelectorAll(motionSelector));
-    if (window.matchMedia(reducedMotionQuery).matches) {
-      elements.forEach(revealElement);
-      return;
-    }
-
     const stepMs = staggerStepMs();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries
-          .filter((entry) => entry.isIntersecting)
-          .forEach((entry) => {
-            revealElement(entry.target);
-            observer.unobserve(entry.target);
-          });
-      },
-      { rootMargin: '0px 0px -10% 0px', threshold: 0.1 }
-    );
+    const observer = new IntersectionObserver((entries) => {
+      entries
+        .filter((entry) => entry.isIntersecting)
+        .forEach((entry) => {
+          revealElement(entry.target);
+          observer.unobserve(entry.target);
+        });
+    });
     activeObserver = observer;
 
     elements.forEach((element, index) => {
@@ -76,6 +84,7 @@ export function initMotion() {
 }
 
 export function teardownMotion() {
+  initSeq += 1;
   document.querySelectorAll(motionSelector).forEach((element) => {
     element.removeAttribute(armedAttribute);
     element.style.removeProperty('--motion-delay');

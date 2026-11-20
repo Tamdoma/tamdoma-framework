@@ -15,7 +15,7 @@
   <div data-animate="fade-up" data-throw-on-observe>d</div>
   <script type="module">
     import { initMotion } from '../../pattern-motion-observer.js';
-    initMotion();
+    await initMotion();
     class SabotagedObserver extends IntersectionObserver {
       observe(element) {
         if (element.hasAttribute('data-throw-on-observe')) {
@@ -26,7 +26,7 @@
     }
     window.IntersectionObserver = SabotagedObserver;
     try {
-      initMotion();
+      await initMotion();
       window.__initThrew = false;
     } catch (error) {
       window.__initThrew = true;
