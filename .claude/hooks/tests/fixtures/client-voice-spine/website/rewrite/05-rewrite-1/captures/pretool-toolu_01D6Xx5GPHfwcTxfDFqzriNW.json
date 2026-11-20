@@ -1,0 +1,17 @@
+{
+  "session_id": "6c433c40-b656-4877-ae61-1d4b074d7438",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-claude-1000--home-ivan--akrogon-worktrees-framework-repeats-move-to-verify-978d660e-89d2-4434-aeb2-7755a062e147-scratchpad-rewrite-evidence-5-rewrite-sonnet-5-5-high-co-31lmui/6c433c40-b656-4877-ae61-1d4b074d7438.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "18cd3d88-23b6-4319-bc2a-f464e723a9ca",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-6",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-writing-r2-b1.json"
+  },
+  "tool_use_id": "toolu_01D6Xx5GPHfwcTxfDFqzriNW"
+}

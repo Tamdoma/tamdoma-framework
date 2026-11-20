@@ -8,22 +8,22 @@ units:
     outputs:
       - /website/hollow-brook-site/src/data/services/sports-injury.json
     findings:
-      - "Re-extracted from the current spec: added the Maple Street Run Lab step and the Saturday Walk-in Screening FAQ, replaced the earlier FAQ and intro content that the spec no longer carries."
-      - "Hero and cta ctaHref set to /contact/ from the spec's Contact link; cta ctaText set to Contact from the same link text. The spec carries no explicit cta button fields."
-      - "No images emitted: the services template composition declares no image slots and the spec carries none."
+      - "Re-extracted from the rewritten spec: step 3 now carries the Maple Street Run Lab sentence."
+      - "Removed content absent from the spec: the Discharge step, the third FAQ item, and the extra service-intro sentence about the same therapist."
+      - "Dropped the hero image entries: the composition declares no images and no assignment-manifest was supplied, so no media_path is emitted."
   - unit_id: locations-summit
     result: done
     outputs:
       - /website/hollow-brook-site/src/data/locations/summit.json
     findings:
-      - "Re-extracted from the current spec: added the Saturday Walk-in Screening to location-details, replaced the earlier areas-served and phone block content with the spec text."
-      - "Hero and cta ctaHref set to /contact/ from the spec's Contact link; cta ctaText set to Contact from the same link text. The spec carries no explicit cta button fields."
-      - "No images emitted: the locations template composition declares no image slots and the spec carries none."
+      - "Re-extracted from the rewritten spec: added the Saturday Walk-in Screening item after Hours in location-details."
+      - "Dropped the hero image entries: the composition declares no images and no assignment-manifest was supplied, so no media_path is emitted."
 inventory:
   - /website/hollow-brook-site/src/data/services/sports-injury.json
   - /website/hollow-brook-site/src/data/locations/summit.json
+local_plans: []
 ---
 
-# dev-extract-batch website-extract-r2-b1
+# Extract batch b1
 
-Both units extracted from their writer specs per the template compositions. meta.title and meta.description set verbatim from meta-lookup.json for both routes. No lookup value differed from a writer value, so no META_PLAN_OVERRIDE warning.
+Both units are TEMPLATE pages. Sections follow the template composition order. Meta title and description match the meta lookup entry for each route, so no META_PLAN_OVERRIDE warning applies.

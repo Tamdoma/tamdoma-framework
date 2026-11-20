@@ -1,31 +1,29 @@
 {
-  "unit_id": "locations-summit",
-  "pageType": "TEMPLATE",
-  "templateType": "locations",
-  "route": "/locations/summit/",
-  "slug": "summit",
-  "title": "Summit",
   "meta": {
     "title": "Physical Therapist in Summit, NJ",
     "description": "Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building."
   },
+  "slug": "summit",
+  "route": "/locations/summit/",
+  "pageType": "TEMPLATE",
+  "templateType": "locations",
   "hero": {
     "sectionId": "hero",
     "parseStatus": "structured",
     "component": "comp-hero",
     "heading": "Our Physical Therapy Clinic in Summit, NJ",
-    "subheadline": "Hollow Brook Physical Therapy is on Maple Street in Summit, two blocks from the train station.",
-    "body": "Here we treat [Post-Surgical Rehabilitation](/services/post-surgical-rehab/), [Sports Injury Rehabilitation](/services/sports-injury/), [Pelvic Floor Therapy](/services/pelvic-floor/), and vestibular and balance problems. Every visit is one-on-one with a licensed physical therapist for the full hour.",
-    "ctaText": "Book a one-on-one visit",
+    "subheadline": "Hollow Brook Physical Therapy is at 41 Maple Street in Summit, two blocks from the train station.",
+    "body": "Here we offer [Post-Surgical Rehabilitation](/services/post-surgical-rehab/), [Sports Injury Rehabilitation](/services/sports-injury/) and [Pelvic Floor Therapy](/services/pelvic-floor/), plus vestibular and balance therapy.",
+    "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Hollow Brook Physical Therapy is on Maple Street in Summit, two blocks from the train station.",
-        "shape": "paragraph"
+        "content": "Hollow Brook Physical Therapy is at 41 Maple Street in Summit, two blocks from the train station.\n\nHere we offer [Post-Surgical Rehabilitation](/services/post-surgical-rehab/), [Sports Injury Rehabilitation](/services/sports-injury/) and [Pelvic Floor Therapy](/services/pelvic-floor/), plus vestibular and balance therapy.",
+        "shape": "prose"
       },
       {
-        "content": "Here we treat [Post-Surgical Rehabilitation](/services/post-surgical-rehab/), [Sports Injury Rehabilitation](/services/sports-injury/), [Pelvic Floor Therapy](/services/pelvic-floor/), and vestibular and balance problems. Every visit is one-on-one with a licensed physical therapist for the full hour.",
-        "shape": "paragraph"
+        "content": "[Contact us](/contact/) to book a one-on-one visit.",
+        "shape": "cta"
       }
     ]
   },
@@ -33,32 +31,38 @@
     "sectionId": "location-details",
     "parseStatus": "structured",
     "component": "comp-section-content",
-    "headline": "Visit Us at 41 Maple Street",
+    "heading": "Visit Us in Summit",
+    "headline": "Visit Us in Summit",
     "blocks": [
       {
-        "heading": "Address",
-        "content": "41 Maple Street, Suite 2, Summit, NJ 07901",
-        "shape": "list-item"
-      },
-      {
-        "heading": "Parking",
-        "content": "Free lot behind the building, entrance on Maple Street",
-        "shape": "list-item"
-      },
-      {
-        "heading": "Transit",
-        "content": "Two blocks from Summit train station",
-        "shape": "list-item"
-      },
-      {
-        "heading": "Hours",
-        "content": "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00",
-        "shape": "list-item"
-      },
-      {
-        "heading": "Saturday Walk-in Screening",
-        "content": "8:00 to 10:00. Free 15-minute injury screens, no appointment needed.",
-        "shape": "list-item"
+        "content": "- **Address:** 41 Maple Street, Suite 2, Summit, NJ 07901\n- **Parking:** Free lot behind the building, entrance on Maple Street\n- **Transit:** Two blocks from Summit train station\n- **Hours:** Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00\n- **Saturday Walk-in Screening:** 8:00-10:00. Free 15-minute injury screens, no appointment needed.\n- **Phone:** [(908) 555-0142](tel:+19085550142)",
+        "shape": "list",
+        "items": [
+          {
+            "label": "Address",
+            "value": "41 Maple Street, Suite 2, Summit, NJ 07901"
+          },
+          {
+            "label": "Parking",
+            "value": "Free lot behind the building, entrance on Maple Street"
+          },
+          {
+            "label": "Transit",
+            "value": "Two blocks from Summit train station"
+          },
+          {
+            "label": "Hours",
+            "value": "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
+          },
+          {
+            "label": "Saturday Walk-in Screening",
+            "value": "8:00-10:00. Free 15-minute injury screens, no appointment needed."
+          },
+          {
+            "label": "Phone",
+            "value": "[(908) 555-0142](tel:+19085550142)"
+          }
+        ]
       }
     ]
   },
@@ -66,15 +70,34 @@
     "sectionId": "areas-served",
     "parseStatus": "structured",
     "component": "comp-section-content",
-    "headline": "Coming From Outside Summit?",
+    "heading": "Nearby Towns Patients Come From",
+    "headline": "Nearby Towns Patients Come From",
     "blocks": [
       {
-        "content": "Patients come to us from New Providence, Chatham, Berkeley Heights and Madison. Many of our post-surgical patients live in New Providence. Chatham sends us runners and youth athletes. Older adults from Berkeley Heights come for our balance program, and Madison sends us pelvic floor referrals.",
-        "shape": "paragraph"
-      },
-      {
-        "content": "Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) and the front desk can answer your questions about getting here.",
-        "shape": "paragraph"
+        "content": "- **Summit:** home of the clinic.\n- **New Providence:** many of our post-surgical patients come from here.\n- **Chatham:** runners and youth athletes.\n- **Berkeley Heights:** older adults, for our balance program.\n- **Madison:** pelvic floor referrals.",
+        "shape": "list",
+        "items": [
+          {
+            "label": "Summit",
+            "value": "home of the clinic."
+          },
+          {
+            "label": "New Providence",
+            "value": "many of our post-surgical patients come from here."
+          },
+          {
+            "label": "Chatham",
+            "value": "runners and youth athletes."
+          },
+          {
+            "label": "Berkeley Heights",
+            "value": "older adults, for our balance program."
+          },
+          {
+            "label": "Madison",
+            "value": "pelvic floor referrals."
+          }
+        ]
       }
     ]
   },
@@ -82,14 +105,15 @@
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
+    "heading": "Book a One-on-One Visit",
     "headline": "Book a One-on-One Visit",
-    "body": "Use our [Contact](/contact/) page or call [(908) 555-0142](tel:9085550142) to book. Most commercial plans are accepted, and self-pay is $145 per visit.",
-    "ctaText": "Contact",
+    "body": "Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). Every visit is one-on-one with a licensed physical therapist for the full hour.",
+    "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Use our [Contact](/contact/) page or call [(908) 555-0142](tel:9085550142) to book. Most commercial plans are accepted, and self-pay is $145 per visit.",
-        "shape": "paragraph"
+        "content": "Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). Every visit is one-on-one with a licensed physical therapist for the full hour.",
+        "shape": "prose"
       }
     ]
   }

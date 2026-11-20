@@ -1,17 +1,2 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-20-hollow-brook-rewrite-prep-rewrite.md
-
-- **Re-specced:** `sports-injury` and `summit`, with `prep_run: website-rewrite-prep-002`. A diff against a pre-run copy shows the other four specs, `internal-links.yaml` and `_batch-assignments.yaml` are unchanged.
-- **`sports-injury`:** `service_description` now includes the Maple Street Run Lab return-to-run sentence from the saved record.
-- **`summit`:** `location_details.hours` now includes the Saturday Walk-in Screening (8:00 to 10:00, free 15-minute injury screens, no appointment needed). I gave `sports-injury` the same hours text, because the first prep put `location_details` on every unit.
-- **Manifest:** I added `rewrite: {unit_ids: [sports-injury, summit], prep_run: website-rewrite-prep-002}`. Units, batching and statuses are unchanged. The voice-source check matched for both units (voice.md plus voc/research.md), and I did not run reconcile because there were no add or retire ids.
-- **Dispatch set for `batch-lane.ts rewrite --units`:** `sports-injury,summit`.
-
-Open items, both logged:
-- `facts/local.md` is still missing, so `summit` has no town data for its areas-served section. Run `write-research-voc` on the local route, then rewrite `summit` again.
-- `homepage`, `pelvic-floor`, `post-surgical-rehab` and `contact` still carry the old Saturday hours, since they weren't selected. Add them to `rewrite_unit_ids` if their pages should show the walk-in session.
-
-Files are in `.spec/workspaces/website/`:
-- `context/writing/hollow-brook/unit-specs/sports-injury.yaml`
-- `context/writing/hollow-brook/unit-specs/summit.yaml`
-- `deliverables/writing/pages/hollow-brook/manifest.yaml`

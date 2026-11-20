@@ -1,26 +1,29 @@
 {
-  "unit_id": "contact",
-  "pageType": "CUSTOM",
-  "route": "/contact/",
-  "slug": "contact",
-  "title": "Contact",
   "meta": {
     "title": "Contact Hollow Brook Physical Therapy",
     "description": "Call (908) 555-0142 or email the clinic to book a one-on-one visit in Summit, NJ."
   },
+  "slug": "contact",
+  "route": "/contact/",
+  "pageType": "CUSTOM",
   "sections": {
     "hero": {
       "sectionId": "hero",
       "parseStatus": "structured",
       "component": "comp-hero",
       "heading": "Contact Hollow Brook Physical Therapy",
-      "subheadline": "Call (908) 555-0142 or email hello@hollowbrookpt.example to book a one-on-one visit in Summit, NJ.",
+      "subheadline": "Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to book a one-on-one visit in Summit.",
+      "body": "Every visit is with a licensed physical therapist for the full hour.",
       "ctaText": "Call (908) 555-0142",
       "ctaHref": "tel:+19085550142",
       "blocks": [
         {
-          "content": "Call (908) 555-0142 or email hello@hollowbrookpt.example to book a one-on-one visit in Summit, NJ.",
-          "shape": "paragraph"
+          "content": "Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to book a one-on-one visit in Summit.\n\nEvery visit is with a licensed physical therapist for the full hour.",
+          "shape": "prose"
+        },
+        {
+          "content": "[Call (908) 555-0142](tel:+19085550142)",
+          "shape": "cta"
         }
       ],
       "images": [
@@ -44,25 +47,26 @@
       "sectionId": "contact-methods",
       "parseStatus": "structured",
       "component": "comp-section-content",
-      "headline": "Call or email",
+      "heading": "Phone and Email",
+      "headline": "Phone and Email",
       "blocks": [
         {
-          "heading": "Phone",
-          "content": "[(908) 555-0142](tel:+19085550142)",
-          "shape": "list-item"
+          "content": "- **Phone:** [(908) 555-0142](tel:+19085550142)\n- **Email:** [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)",
+          "shape": "list",
+          "items": [
+            {
+              "label": "Phone",
+              "value": "[(908) 555-0142](tel:+19085550142)"
+            },
+            {
+              "label": "Email",
+              "value": "[hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)"
+            }
+          ]
         },
         {
-          "heading": "Email",
-          "content": "[hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)",
-          "shape": "list-item"
-        },
-        {
-          "content": "Sam Whitfield runs our front desk and handles insurance questions. Most commercial plans are accepted, and self-pay is $145 per visit.",
-          "shape": "paragraph"
-        },
-        {
-          "content": "Not sure which service you need? We offer [Post-Surgical Rehabilitation](/services/post-surgical-rehab/), [Sports Injury Rehabilitation](/services/sports-injury/) and [Pelvic Floor Therapy](/services/pelvic-floor/).",
-          "shape": "paragraph"
+          "content": "Tell us what's going on and we'll set up your first visit. Sam Whitfield at the front desk handles insurance questions. Most commercial plans are accepted. Self-pay is $145 per visit.",
+          "shape": "prose"
         }
       ]
     },
@@ -70,26 +74,30 @@
       "sectionId": "visit-info",
       "parseStatus": "structured",
       "component": "comp-section-content",
-      "headline": "Address, parking and hours",
+      "heading": "Visiting the Clinic",
+      "headline": "Visiting the Clinic",
       "blocks": [
         {
-          "heading": "Address",
-          "content": "41 Maple Street, Suite 2, Summit, NJ 07901",
-          "shape": "list-item"
+          "content": "[Our Summit clinic](/locations/summit/) is at 41 Maple Street, Suite 2, Summit, NJ 07901.",
+          "shape": "prose"
         },
         {
-          "heading": "Parking",
-          "content": "Free lot behind the building, entrance on Maple Street",
-          "shape": "list-item"
-        },
-        {
-          "heading": "Hours",
-          "content": "Monday to Thursday 7:00 am to 7:00 pm, Friday 7:00 am to 3:00 pm, Saturday 8:00 am to 12:00 pm",
-          "shape": "list-item"
-        },
-        {
-          "content": "More on the [Summit](/locations/summit/) clinic page.",
-          "shape": "paragraph"
+          "content": "- **Parking:** Free lot behind the building, entrance on Maple Street\n- **Transit:** Two blocks from Summit train station\n- **Hours:** Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00",
+          "shape": "list",
+          "items": [
+            {
+              "label": "Parking",
+              "value": "Free lot behind the building, entrance on Maple Street"
+            },
+            {
+              "label": "Transit",
+              "value": "Two blocks from Summit train station"
+            },
+            {
+              "label": "Hours",
+              "value": "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
+            }
+          ]
         }
       ]
     }

@@ -1,0 +1,18 @@
+{
+  "session_id": "7619f23f-57a0-4a4d-ae10-59ddde1b84a1",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-claude-1000--home-ivan--akrogon-worktrees-framework-repeats-move-to-verify-978d660e-89d2-4434-aeb2-7755a062e147-scratchpad-rewrite-evidence-5-rewrite-sonnet-5-5-high-co-31lmui/7619f23f-57a0-4a4d-ae10-59ddde1b84a1.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d81b456b-3bd0-4fa9-abd2-c9ae6156cb5b",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a62d74898f4b91ef4",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-claude-1000--home-ivan--akrogon-worktrees-framework-repeats-move-to-verify-978d660e-89d2-4434-aeb2-7755a062e147-scratchpad-rewrite-evidence-5-rewrite-sonnet-5-5-high-co-31lmui/7619f23f-57a0-4a4d-ae10-59ddde1b84a1/subagents/agent-a62d74898f4b91ef4.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r2-b1.md",
+  "background_tasks": [],
+  "session_crons": []
+}

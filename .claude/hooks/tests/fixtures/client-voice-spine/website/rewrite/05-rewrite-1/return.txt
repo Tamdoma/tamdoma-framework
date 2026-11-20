@@ -1,3 +1,3 @@
-PARTIAL
+DONE
 Log: /.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r2-b1.md
-Coverage: residue: summit areas-served: nearby towns not named, spec has no inputs.area_facts
+Coverage: complete

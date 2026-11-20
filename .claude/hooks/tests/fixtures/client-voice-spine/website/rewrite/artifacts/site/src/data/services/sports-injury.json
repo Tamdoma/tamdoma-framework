@@ -1,31 +1,29 @@
 {
-  "unit_id": "services-sports-injury",
-  "pageType": "TEMPLATE",
-  "templateType": "services",
-  "route": "/services/sports-injury/",
-  "slug": "sports-injury",
-  "title": "Sports Injury Rehabilitation",
   "meta": {
     "title": "Sports Injury Rehabilitation",
     "description": "Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge."
   },
+  "slug": "sports-injury",
+  "route": "/services/sports-injury/",
+  "pageType": "TEMPLATE",
+  "templateType": "services",
   "hero": {
     "sectionId": "hero",
     "parseStatus": "structured",
     "component": "comp-hero",
     "heading": "Sports Injury Rehabilitation in Summit",
-    "subheadline": "Sports injury rehab for Summit athletes and recreational runners, so you can get back to the thing you love.",
-    "body": "Every visit is one-on-one with a licensed physical therapist for the full hour. You see the same therapist from evaluation to discharge.",
-    "ctaText": "Book your evaluation",
+    "subheadline": "Sports injury rehab in Summit for adult recreational runners and Summit High School athletes. Getting back to the thing you love is the point.",
+    "body": "One-on-one with a licensed physical therapist for the full hour, with return-to-sport testing before you are discharged.",
+    "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Sports injury rehab for Summit athletes and recreational runners, so you can get back to the thing you love.",
-        "shape": "paragraph"
+        "content": "Sports injury rehab in Summit for adult recreational runners and Summit High School athletes. Getting back to the thing you love is the point.\n\nOne-on-one with a licensed physical therapist for the full hour, with return-to-sport testing before you are discharged.",
+        "shape": "prose"
       },
       {
-        "content": "Every visit is one-on-one with a licensed physical therapist for the full hour. You see the same therapist from evaluation to discharge.",
-        "shape": "paragraph"
+        "content": "[Contact us](/contact/) to book your evaluation.",
+        "shape": "cta"
       }
     ]
   },
@@ -33,19 +31,12 @@
     "sectionId": "service-intro",
     "parseStatus": "structured",
     "component": "comp-section-content",
+    "heading": "Who Sports Injury Rehabilitation Helps",
     "headline": "Who Sports Injury Rehabilitation Helps",
     "blocks": [
       {
-        "content": "We treat Summit High School athletes and adult recreational runners. We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.",
-        "shape": "paragraph"
-      },
-      {
-        "content": "Dana Kessler, PT, DPT, OCS, owns the clinic and works in orthopaedics and sports.",
-        "shape": "paragraph"
-      },
-      {
-        "content": "Your rehab includes return-to-sport testing before discharge.",
-        "shape": "paragraph"
+        "content": "We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains. Our patients include Summit High School athletes and adult recreational runners.\n\nBefore you are discharged, we run return-to-sport testing, so the decision to go back is based on a test and not a guess.",
+        "shape": "prose"
       }
     ]
   },
@@ -53,44 +44,39 @@
     "sectionId": "what-to-expect",
     "parseStatus": "structured",
     "component": "comp-section-steps",
-    "headline": "Your Path From Evaluation to Discharge",
+    "heading": "From Evaluation to Discharge",
+    "headline": "From Evaluation to Discharge",
     "items": [
       {
         "title": "Evaluation",
-        "body": "We tell you what is going on and what it will take."
+        "body": "Your licensed physical therapist looks at your injury and tells you what's going on and what it will take."
       },
       {
-        "title": "Treatment",
-        "body": "No aides run your exercises, and no one is double-booked."
+        "title": "One-on-one visits",
+        "body": "Each visit is the full hour with the same therapist. No aide runs your exercises."
       },
       {
         "title": "Return-to-sport testing",
-        "body": "Before discharge, we test your return to sport."
-      },
-      {
-        "title": "Maple Street Run Lab, for runners",
-        "body": "Runners finish rehab in the Maple Street Run Lab, our return-to-run program: graded treadmill runs and a video gait review before discharge."
+        "body": "Before discharge, we test whether you are ready to go back to your sport. For runners, this happens in the Maple Street Run Lab: graded treadmill runs and a video gait review."
       }
     ],
     "blocks": [
       {
-        "heading": "1. Evaluation",
-        "content": "We tell you what is going on and what it will take.",
+        "heading": "Evaluation",
+        "step": 1,
+        "content": "Your licensed physical therapist looks at your injury and tells you what's going on and what it will take.",
         "shape": "numbered-step"
       },
       {
-        "heading": "2. Treatment",
-        "content": "No aides run your exercises, and no one is double-booked.",
+        "heading": "One-on-one visits",
+        "step": 2,
+        "content": "Each visit is the full hour with the same therapist. No aide runs your exercises.",
         "shape": "numbered-step"
       },
       {
-        "heading": "3. Return-to-sport testing",
-        "content": "Before discharge, we test your return to sport.",
-        "shape": "numbered-step"
-      },
-      {
-        "heading": "4. Maple Street Run Lab, for runners",
-        "content": "Runners finish rehab in the Maple Street Run Lab, our return-to-run program: graded treadmill runs and a video gait review before discharge.",
+        "heading": "Return-to-sport testing",
+        "step": 3,
+        "content": "Before discharge, we test whether you are ready to go back to your sport. For runners, this happens in the Maple Street Run Lab: graded treadmill runs and a video gait review.",
         "shape": "numbered-step"
       }
     ]
@@ -99,27 +85,28 @@
     "sectionId": "faq",
     "parseStatus": "structured",
     "component": "comp-section-faq",
+    "heading": "Common Questions About Sports Injury Rehabilitation",
     "headline": "Common Questions About Sports Injury Rehabilitation",
     "items": [
       {
-        "question": "Do you take my insurance, and what does it cost without it?",
-        "answer": "We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions through our [Contact](/contact/) page or at (908) 555-0142."
+        "question": "Will I see the same therapist every visit?",
+        "answer": "Yes. You see the same licensed physical therapist from evaluation to discharge, one-on-one for the full hour. Visits are never double-booked."
       },
       {
-        "question": "Can I get an injury looked at without an appointment?",
-        "answer": "Yes. Our Saturday Walk-in Screening runs 8:00 to 10:00 at our [Summit](/locations/summit/) clinic. Screens are free, last 15 minutes and need no appointment."
+        "question": "Do you take my insurance, and what does it cost?",
+        "answer": "Most commercial plans are accepted. Self-pay is $145 per visit. To check your plan, [Contact us](/contact/)."
       }
     ],
     "blocks": [
       {
-        "heading": "Do you take my insurance, and what does it cost without it?",
-        "content": "We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at the front desk handles insurance questions through our [Contact](/contact/) page or at (908) 555-0142.",
-        "shape": "qa"
+        "heading": "Will I see the same therapist every visit?",
+        "content": "Yes. You see the same licensed physical therapist from evaluation to discharge, one-on-one for the full hour. Visits are never double-booked.",
+        "shape": "bold-lead"
       },
       {
-        "heading": "Can I get an injury looked at without an appointment?",
-        "content": "Yes. Our Saturday Walk-in Screening runs 8:00 to 10:00 at our [Summit](/locations/summit/) clinic. Screens are free, last 15 minutes and need no appointment.",
-        "shape": "qa"
+        "heading": "Do you take my insurance, and what does it cost?",
+        "content": "Most commercial plans are accepted. Self-pay is $145 per visit. To check your plan, [Contact us](/contact/).",
+        "shape": "bold-lead"
       }
     ]
   },
@@ -127,14 +114,15 @@
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
+    "heading": "Book a One-on-One Visit",
     "headline": "Book a One-on-One Visit",
-    "body": "Call [(908) 555-0142](tel:9085550142) or use our [Contact](/contact/) page to book your evaluation at 41 Maple Street, Suite 2, [Summit](/locations/summit/). Parking is free in the lot behind the building.",
-    "ctaText": "Contact",
+    "body": "Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). [Our Summit clinic](/locations/summit/) is at 41 Maple Street, Suite 2, Summit.",
+    "ctaText": "Contact us",
     "ctaHref": "/contact/",
     "blocks": [
       {
-        "content": "Call [(908) 555-0142](tel:9085550142) or use our [Contact](/contact/) page to book your evaluation at 41 Maple Street, Suite 2, [Summit](/locations/summit/). Parking is free in the lot behind the building.",
-        "shape": "paragraph"
+        "content": "Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). [Our Summit clinic](/locations/summit/) is at 41 Maple Street, Suite 2, Summit.",
+        "shape": "prose"
       }
     ]
   }

@@ -1,0 +1,18 @@
+{
+  "session_id": "cf1df005-3416-41aa-86fa-5053cda97938",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-claude-1000--home-ivan--akrogon-worktrees-framework-repeats-move-to-verify-978d660e-89d2-4434-aeb2-7755a062e147-scratchpad-rewrite-evidence-5-rewrite-sonnet-5-5-high-co-31lmui/cf1df005-3416-41aa-86fa-5053cda97938.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "88ad1c21-78e7-4f62-b94c-e2e5a163fcd4",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a18ba31d41673ea3b",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-claude-1000--home-ivan--akrogon-worktrees-framework-repeats-move-to-verify-978d660e-89d2-4434-aeb2-7755a062e147-scratchpad-rewrite-evidence-5-rewrite-sonnet-5-5-high-co-31lmui/cf1df005-3416-41aa-86fa-5053cda97938/subagents/agent-a18ba31d41673ea3b.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-20-hollow-brook-rewrite-prep-rewrite.md",
+  "background_tasks": [],
+  "session_crons": []
+}

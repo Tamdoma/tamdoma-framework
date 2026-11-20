@@ -12,33 +12,33 @@ target_location: "Summit"
 <!-- section: hero -->
 # Contact Hollow Brook Physical Therapy
 
-Call (908) 555-0142 or email hello@hollowbrookpt.example to book a one-on-one visit in Summit, NJ.
+Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to book a one-on-one visit in Summit.
+
+Every visit is with a licensed physical therapist for the full hour.
 
 [Call (908) 555-0142](tel:+19085550142)
 
 <!-- section: contact-methods -->
-## Call or email
+## Phone and Email
 
 - **Phone:** [(908) 555-0142](tel:+19085550142)
 - **Email:** [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
-Sam Whitfield runs our front desk and handles insurance questions. Most commercial plans are accepted, and self-pay is $145 per visit.
-
-Not sure which service you need? We offer [Post-Surgical Rehabilitation](/services/post-surgical-rehab/), [Sports Injury Rehabilitation](/services/sports-injury/) and [Pelvic Floor Therapy](/services/pelvic-floor/).
+Tell us what's going on and we'll set up your first visit. Sam Whitfield at the front desk handles insurance questions. Most commercial plans are accepted. Self-pay is $145 per visit.
 
 <!-- section: visit-info -->
-## Address, parking and hours
+## Visiting the Clinic
 
-- **Address:** 41 Maple Street, Suite 2, Summit, NJ 07901
+[Our Summit clinic](/locations/summit/) is at 41 Maple Street, Suite 2, Summit, NJ 07901.
+
 - **Parking:** Free lot behind the building, entrance on Maple Street
-- **Hours:** Monday to Thursday 7:00 am to 7:00 pm, Friday 7:00 am to 3:00 pm, Saturday 8:00 am to 12:00 pm
-
-More on the [Summit](/locations/summit/) clinic page.
+- **Transit:** Two blocks from Summit train station
+- **Hours:** Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, contact-methods, visit-info.
-- Decisions: The hero CTA is the phone link because the page's next step is a call. Vestibular and balance therapy is not listed with a link because it has no service page.
-- Open: The records do not say what happens after a call or email, such as response time, so no next-step claim is made.
+- Decisions: "What happens next" is limited to booking the first visit, since the records give no reply-time or intake process. Sam Whitfield is named only for insurance, per the recorded role (Front desk and insurance).
+- Open: No contact form or reply-time record in the spec, so none is described. `inputs.reviews` is empty, so no reviews are quoted.
