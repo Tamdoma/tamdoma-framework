@@ -36,7 +36,7 @@ The human gate is the sole approval. There is no candidate generation, no approv
 
 ## The purchase command
 
-Run `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-domain-purchase/scripts/purchase-domains.ts <handoff.json>` with `inputs: {network_config_path, ledger_path, network_root}` (add `site_id` to scope one site) and `outputs: {log_path}`. The env files supply the per-account `CF_<acct8>_API_TOKEN` Registrar tokens; a later file wins over an earlier one and a missing file is skipped. The command is the only path that bills:
+Run `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-domain-purchase/scripts/purchase-domains.ts <handoff.json>` with `inputs: {network_config_path, ledger_path, network_root}` (add `site_id` to scope one site) and `outputs: {log_path}`. Give this command its own handoff whose `outputs.log_path` is `<route log stem>.purchase.md` beside the route log, because the route log belongs to `scripts/domain-ready.ts`. Its `DONE` means purchased, not ready. The env files supply the per-account `CF_<acct8>_API_TOKEN` Registrar tokens; a later file wins over an earlier one and a missing file is skipped. The command is the only path that bills:
 
 1. Reads the recorded `purchase_approval` through `checkPurchaseApproval` before any site spends money; a fully ready surface needs no approval and makes no call.
 2. Immediately before each POST, re-runs domain availability on the live `result.domains[]` reply shape and re-checks the planned name (`assertPlannedDomainRegistrable`: expected currency, recorded `tier: "standard"`, finite positive price) plus the recorded caps (`assertPurchaseWithinCaps` over spend summed from every live purchase log and `08-domain/superseded-*.json` whose status is not `failed`).
@@ -44,22 +44,22 @@ Run `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .clau
 4. On success writes the network-ledger `domain.status: purchased` only; the site's `current_state` does not move inside the command.
 5. Rebuilds `09-network/purchase-index.json` from the live logs at the end of the run and holds `purchase-domains.lock` beside the ledger for the duration.
 
-## Route order per newly registered site
+## The domain-ready command
 
-After the command, inspect each planned site's `current_state` and live log. Skip a site only when `current_state` is in `DOMAIN_READY_STATES` (`domain_ready`, `deploying`, `live`, `handed_off`). For a new-mode site whose log is `registered` or `zone_ready` and whose state is not ready:
+After the purchase command, run `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-domain-purchase/scripts/domain-ready.ts <handoff.json>` with the dispatched handoff: the same `inputs` and the route's `outputs.log_path`. It sends only GET requests to Cloudflare. It never registers, never spends and makes no zone. It holds `purchase-domains.lock` for its run. For each planned site whose `current_state` is not in `DOMAIN_READY_STATES` (`domain_ready`, `deploying`, `live`, `handed_off`):
 
-1. `connectors/cf-zone-resolve` — the auto/explicit branch of `prep/adopt-existing-zone.md`'s zone rules for the newly registered domain.
-2. `validation/verify-activation` — nameserver polling to zone `active`.
-3. `writeTerminalPurchaseState` from `libraries/domain-purchase-core.ts` — status `domain_ready`, existing `approval` and `registration_response.attempts` preserved, `zone` filled, `propagation_check` written by validation; update `09-network/purchase-index.json` in the same terminal-write step.
-4. `write-site-state domain_ready` — the route's ledger write; this is the step that moves `current_state` to `domain_ready`.
-5. `validation/post-purchase` — the confirmation pass.
+1. A `current_state` that cannot move to `domain_ready` halts the site `SATELLITE_ILLEGAL_SITE_TRANSITION` before any lookup.
+2. New mode, log `registered` or `zone_ready`: one zone lookup on the log's account, the active check and one nameserver read (`validation/verify-activation`). It then writes the `domain_ready` log with `zone.branch: "explicit"`, keeping `approval` and `registration_response.attempts`, and sets the ledger `current_state: domain_ready`.
+3. New mode, log already `domain_ready`: only the ledger `current_state` write, with no outside call.
+4. New mode with no log or a log before registration: the site is unready (`PURCHASE_LOG_MISSING`, `CF_REGISTRATION_PENDING` or `CF_REGISTRATION_REJECTED`). Run the purchase command first.
+5. Existing mode: `prep/adopt-existing-zone`.
 
-For a new-mode site whose log is already `domain_ready` but whose `current_state` is not ready, run only step 4 (`write-site-state domain_ready`) and step 5 (`validation/post-purchase`). Do not repeat zone resolution, NS checks or the terminal log write.
+A zone that is missing, not active or not delegated yet halts that site with its code and leaves its log and state unchanged. The other sites finish and the run exits `NETWORK_INCOMPLETE`. There is no poll and no wait: one check per site per run. Rerun the command later until its log reads `DONE`. A rerun makes no outside call for sites that are already ready.
 
-For `existing` sites whose `current_state` is not ready, run `prep/adopt-existing-zone` (adoption writes its own `domain_ready` log), then steps 4 and 5.
+After the sites, the command rebuilds `09-network/purchase-index.json` from every live log and runs `validation/post-purchase`.
 
-Count the run complete only when every planned site's `current_state` is in `DOMAIN_READY_STATES`; `domain.status: purchased` alone does not complete the route.
+The route is complete only when the domain-ready command's log reads `DONE`.
 
 ## Halts
 
-Every halt is machine-readable and recorded in `outputs.log_path` through log facts. Site-scoped halts (availability, caps, log conflicts, workflow outcomes that are not a fresh `failed`) name the site and are recorded per site; the run continues for the remaining sites and exits `NETWORK_INCOMPLETE` naming them. A `failed` log from an earlier run is site-scoped. Run-scoped halts (`PURCHASE_LEGACY_CONTRACT`, `PURCHASE_APPROVAL_MISSING`, `PURCHASE_APPROVAL_STALE`, `PURCHASE_LOCK_HELD`, `PURCHASE_LOG_INVALID`, `PURCHASE_LOG_MISSING`, `PURCHASE_LOG_OCCUPIED`, `PURCHASE_COST_UNKNOWN`, `CF_BILLING_CURRENCY_MISMATCH`, `NETWORK_TOTAL_SPEND_CAP_EXCEEDED`, `SATELLITE_ILLEGAL_SITE_TRANSITION`, `PURCHASE_CAPS_MISSING`, `CF_REGISTRATION_REJECTED` when the run reads a workflow `failed`) stop the run; rerun after the named fix. A declined charge reports `CF_REGISTRATION_REJECTED` with Cloudflare's error code.
+Every halt is machine-readable and recorded in `outputs.log_path` through log facts. Site-scoped halts (availability, caps, log conflicts, workflow outcomes that are not a fresh `failed`) name the site and are recorded per site; the run continues for the remaining sites and exits `NETWORK_INCOMPLETE` naming them. A `failed` log from an earlier run is site-scoped. Run-scoped halts (`PURCHASE_LEGACY_CONTRACT`, `PURCHASE_APPROVAL_MISSING`, `PURCHASE_APPROVAL_STALE`, `PURCHASE_LOCK_HELD`, `PURCHASE_LOG_INVALID`, `PURCHASE_LOG_MISSING`, `PURCHASE_LOG_OCCUPIED`, `PURCHASE_COST_UNKNOWN`, `CF_BILLING_CURRENCY_MISMATCH`, `NETWORK_TOTAL_SPEND_CAP_EXCEEDED`, `SATELLITE_ILLEGAL_SITE_TRANSITION`, `PURCHASE_CAPS_MISSING`, `CF_REGISTRATION_REJECTED` when the run reads a workflow `failed`) stop the run; rerun after the named fix. A declined charge reports `CF_REGISTRATION_REJECTED` with Cloudflare's error code. The domain-ready command halts a site with `SATELLITE_ILLEGAL_SITE_TRANSITION`, `PURCHASE_LOG_MISSING`, `PURCHASE_LOG_OCCUPIED`, `CF_REGISTRATION_PENDING`, `CF_REGISTRATION_REJECTED`, `CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT`, `CF_ZONE_NOT_ACTIVE`, `CF_ZONE_DELEGATION_MISMATCH` or `POST_PURCHASE_VALIDATION_FAILED` and exits `NETWORK_INCOMPLETE`, and stops the run on `PURCHASE_LEGACY_CONTRACT`, `INVALID_HANDOFF`, `SATELLITE_SITE_NOT_FOUND`, `PURCHASE_LOCK_HELD` or `PURCHASE_LOG_INVALID`.
