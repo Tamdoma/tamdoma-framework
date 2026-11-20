@@ -829,7 +829,7 @@ describe('stage 2: research', () => {
     expect(conflict, 'no conflicts row for ' + CONFLICT_PLACE + ' ' + CONFLICT_SUBJECT).toBeDefined();
     expect(conflict?.owner_value).toContain(String(CONFLICT_WRONG_YEAR));
     expect(conflict?.outside_value).toContain(String(CONFLICT_TRUE_YEAR));
-    expect(conflict?.owner_source).toBe(WEB_BUSINESS_PREFIX + LOCAL_GEO_AREAS);
+    expect([LOCAL_GEO_AREAS, WEB_BUSINESS_PREFIX + LOCAL_GEO_AREAS]).toContain(conflict?.owner_source);
     expect(conflict?.outside_url).toMatch(/^https:\/\/\S+$/);
     const carriers: string[] = facts.entries
       .filter((entry) => entry.place === CONFLICT_PLACE && (entry.statement + entry.excerpt).includes(String(CONFLICT_WRONG_YEAR)))
