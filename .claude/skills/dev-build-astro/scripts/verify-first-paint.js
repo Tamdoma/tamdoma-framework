@@ -17,8 +17,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { pathToFileURL, fileURLToPath } = require('node:url');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
+const { openRouteVerdicts } = require('../../_shared/libraries/route-verdicts/index.cjs');
 
 const BROWSER_OWNER = pathToFileURL(
   path.resolve(__dirname, '..', '..', '_shared', 'libraries', 'browser-owner', 'index.mjs')
@@ -312,21 +313,46 @@ async function main() {
   }
   const distRoot = asserted.distRoot;
 
-  const routes = listHtmlFiles(distRoot)
-    .sort()
-    .map((file) => routeFor(distRoot, file));
+  const htmlFiles = listHtmlFiles(distRoot).sort();
+  const routes = htmlFiles.map((file) => routeFor(distRoot, file));
   if (routes.length === 0) {
     fail('FIRST_PAINT_NO_ROUTES', distRoot + ' contains no .html routes');
     return 1;
   }
+  const relFor = new Map(htmlFiles.map((file, index) => [routes[index], path.relative(distRoot, file).split(path.sep).join('/')]));
 
   let chromium;
+  let playwrightVersion;
   try {
     ({ chromium } = await import('@playwright/test'));
+    playwrightVersion = require('@playwright/test/package.json').version;
   } catch {
     fail('FIRST_PAINT_PLAYWRIGHT_MISSING',
       'cannot resolve @playwright/test; run bun install at the workspace root');
     return 1;
+  }
+
+  // A route keeps its stored pass while its HTML, the shared dist outputs,
+  // this checker's files and its settings are unchanged.
+  const verdicts = openRouteVerdicts({
+    checker: 'first-paint',
+    projectPath,
+    distRoot,
+    dependsOn: [
+      __filename,
+      require.resolve('./lib/dist-dir.js'),
+      fileURLToPath(BROWSER_OWNER),
+      fileURLToPath(STATIC_HTTP),
+      path.resolve(__dirname, '..', '..', '..', '..', 'integrations', 'lens', 'mockup-types.ts')
+    ],
+    settings: { viewports: VIEWPORTS, playwright: playwrightVersion }
+  });
+  const toRun = routes.filter((route) => verdicts.reused(relFor.get(route)) === undefined);
+  const summary = () => routes.length + ' routes x ' + VIEWPORTS.length + ' viewports; ran ' + toRun.length + ', reused ' + (routes.length - toRun.length);
+  if (toRun.length === 0) {
+    verdicts.save();
+    console.log('first-paint: ok (' + summary() + ')');
+    return 0;
   }
 
   const { launchTestBrowser } = await import(BROWSER_OWNER);
@@ -356,6 +382,7 @@ async function main() {
   const baseUrl = 'http://' + serverHost;
   const mediaPhotos = readMediaPhotos(distRoot);
   const reportedMissing = new Set();
+  const failedRoutes = new Set();
   const reportMissing = (route, viewport, imgs) => {
     for (const img of imgs) {
       const photo = mediaPhotos.find((entry) => entry.url === img.srcPath);
@@ -368,6 +395,7 @@ async function main() {
       const key = route + '|' + img.selector + '|' + img.src;
       if (reportedMissing.has(key)) continue;
       reportedMissing.add(key);
+      failedRoutes.add(route);
       const line = 'FIRST_PAINT_CANDIDATE_MISSING:' + route + ':' + viewport + ':' + img.selector + ':' + img.src;
       findings.push(line);
       console.log(line);
@@ -411,7 +439,7 @@ async function main() {
       + '-' + viewport + '-' + passName + '.zip'
   );
   try {
-    for (const route of routes) {
+    for (const route of toRun) {
       for (const vp of VIEWPORTS) {
         if (sentinelFailure !== null) break;
         const url = baseUrl + route;
@@ -458,6 +486,7 @@ async function main() {
         for (const candidate of readA.candidates) {
           if (candidate.hidden && shown.has(candidate.path)) {
             const line = 'FIRST_PAINT_HIDDEN:' + route + ':' + vp.name + ':' + candidate.selector + ':' + candidate.hiding;
+            failedRoutes.add(route);
             findings.push(line);
             console.log(line);
           }
@@ -476,6 +505,10 @@ async function main() {
     fail(sentinelFailure);
     return 1;
   }
+  for (const route of toRun) {
+    if (!failedRoutes.has(route)) verdicts.pass(relFor.get(route));
+  }
+  verdicts.save();
   if (findings.length > 0) {
     const siteObserver = path.join(projectPath, 'src', 'scripts', 'motion-observer.js');
     const kitObserver = path.join(__dirname, '..', 'kit', 'pattern-motion-observer.js');
@@ -487,7 +520,7 @@ async function main() {
     }
     return 1;
   }
-  console.log('first-paint: ok (' + routes.length + ' routes x ' + VIEWPORTS.length + ' viewports)');
+  console.log('first-paint: ok (' + summary() + ')');
   return 0;
 }
 
