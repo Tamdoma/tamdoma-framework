@@ -64,16 +64,28 @@ export interface RunDomainReadyOptions {
 const failedOutcome = (siteId: string, halt: DomainPurchaseHalt): SiteOutcome =>
   ({ site_id: siteId, result: "failed", code: halt.code, message: halt.message, context: halt.context });
 
-export async function runDomainReady(options: RunDomainReadyOptions): Promise<{ ok: true; site_outcomes: SiteOutcome[] }> {
-  const { configPath, ledgerPath, networkRoot } = options;
+type DomainReadyResult = { ok: true; site_outcomes: SiteOutcome[] };
+
+export async function runDomainReady(options: RunDomainReadyOptions): Promise<DomainReadyResult> {
+  const { configPath, ledgerPath } = options;
+  const config = await readJsonFile<unknown>(configPath);
+  assertValidSatelliteConfig(config, configPath);
+  const now = options.now ?? (() => new Date().toISOString());
+  const lockPath = join(dirname(ledgerPath), "purchase-domains.lock");
+
+  acquirePurchaseLock(lockPath, now);
+  try {
+    return await finishSites(options, config, now);
+  } finally {
+    releasePurchaseLock(lockPath);
+  }
+}
+
+async function finishSites(options: RunDomainReadyOptions, config: SatelliteNetworkConfig, now: () => string): Promise<DomainReadyResult> {
+  const { ledgerPath, networkRoot } = options;
   const fetcher: FetchLike = options.fetcher ?? (cloudflareTransport().fetch as unknown as FetchLike);
   const resolveToken = options.resolveToken ?? (async (account: CfHostingPoolEntry) => resolveSecret(account.api_token_env));
   const resolveNs = options.resolveNs ?? resolveNsDefault;
-  const now = options.now ?? (() => new Date().toISOString());
-
-  const configParsed = await readJsonFile<unknown>(configPath);
-  assertValidSatelliteConfig(configParsed, configPath);
-  const config: SatelliteNetworkConfig = configParsed;
   const ledger = JSON.parse(await readFile(ledgerPath, "utf8")) as NetworkLedger;
 
   try {
@@ -117,11 +129,9 @@ export async function runDomainReady(options: RunDomainReadyOptions): Promise<{ 
   const logPathFor = (siteId: string): string => join(networkRoot, siteId, "08-domain", "purchase_log.json");
   const indexPath = join(networkRoot, "09-network", "purchase-index.json");
   const ledgerSiteIds = ledger.sites.map((site) => site.site_id);
-  const lockPath = join(dirname(ledgerPath), "purchase-domains.lock");
   const siteOutcomes: SiteOutcome[] = [];
   const written = new Map<string, "purchased" | "configured">();
 
-  acquirePurchaseLock(lockPath, now);
   try {
     for (const site of workSet) {
       try {
@@ -191,7 +201,6 @@ export async function runDomainReady(options: RunDomainReadyOptions): Promise<{ 
       }
     }
   } finally {
-    releasePurchaseLock(lockPath);
     rebuildPurchaseIndex(networkRoot, ledger.network_id, ledgerSiteIds, indexPath);
   }
 
