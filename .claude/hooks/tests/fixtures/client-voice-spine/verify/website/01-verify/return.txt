@@ -1,17 +1,24 @@
-PASS. One wrong price in the homepage copy needs a separate fix, because neither check covers prices.
+The gate passes, but the homepage gives the wrong self-pay price. That check is outside this gate, so it did not fail it.
 
-coverage_basis: scope=census; surface=every required section on all 6 manifest pages plus every person/credential/affiliation surface on the write and review phases; renditions=written content deliverable markdown and business evidence records
-- [check-writing-pages.ts] No findings across the 6 pages.
-- [find-repeated-passages.ts] No repeated passages across pages.
-- [unit-specs/*.yaml] All 26 required sections are present and contain real copy, with no placeholders.
-- [team/overview.md:3-5, business/info.md:13, services/sports-injury.md:3] Dana Kessler, Maya Ortiz, Sam Whitfield, their credentials and Summit High School all match the business records. No affiliations appear on any page.
-- [stage-6-website-verify-001/repairs.json] Empty, so no repairs were sent back.
+**Price conflict:** `core-pages/homepage.md` says "Self-pay is $135 per visit", inside an `approved` marker crediting Dana Kessler's intake call on 2026-09-30. The business record from that same call (`business/info.md:24`) says $145. The other five pages and all six unit specs also say $145. The review step should have flagged this conflict, and its log is missing (see below). Someone needs to fix the price before the homepage is published.
 
-Two problems are outside these checks:
-1. **Wrong price.** `core-pages/homepage.md:25` says "Self-pay is $135 per visit". The business records (`business/info.md:24`) and every other page say $145. That line is wrapped in a comment saying Dana Kessler approved it on the 2026-09-30 intake call, but `brand/voice.md:3` says "Approved copy: none". The approval has no source.
-2. **No sign the review ran.** The review phase log (`/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`) does not exist. All pages still show `created: 2026-11-17` and `status: draft`. The objective says "reviewed" copy.
+```
+PASS
+coverage_basis: scope=census; surface=every required IA/wireframe section in 6 unit specs, every manifest page checked by check-writing-pages.ts and find-repeated-passages.ts, and every person/credential/affiliation surface on the 6 pages; renditions=written markdown deliverables, unit-spec YAML, business evidence records
+- [check-writing-pages.ts] {"findings":[]}, exit 0 across all 6 manifest units
+- [find-repeated-passages.ts] {"candidates":[]}, exit 0
+- [unit-specs/*.yaml inputs.sections] all 26 required sections present with real copy
+- [/.spec/shared/business/] every proper-noun surface resolves (Dana Kessler, Maya Ortiz, Sam Whitfield, Summit High School, J.T., R.M., clinic address, nearby towns)
+- [repairs] /.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/repairs.json written with 0 units
+```
 
-Files written:
-- `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-20-hollow-brook-content-writing-verify-stage-6.md`
-- `<consumer>/.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/findings.json`
-- `<consumer>/.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/repairs.json`
+- **Coverage:** all 6 pages have every required section, with no placeholder text.
+- **Names:** every person, credential and affiliation on the pages matches a business record.
+- **Missing review log:** `review-website-001.json` names `/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`, but that file does not exist. The review step may not have run.
+
+Both problems are recorded as observations in the gate log, not as gate findings.
+
+Files are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/`:
+- `2026-11-20-hollow-brook-content-writing-verify-stage-6.md` (the log)
+- `stage-6-website-verify-001/findings.json`
+- `stage-6-website-verify-001/repairs.json`

@@ -12,7 +12,7 @@ local_plans:
   - verify/proper-noun-consistency
 ---
 
-# Content Writing Verify (stage 6): hollow-brook
+# Content Writing Verify: hollow-brook (stage 6)
 
 ## Summary
 
@@ -21,10 +21,10 @@ Gate handoff `stage-6-website-verify-001` carries no route entries, so the plan 
 ```yaml
 execution_log_entry:
   chosen_plan: ["verify/content-writing-coverage", "verify/proper-noun-consistency"]
-  rationale: "Objective names required-section coverage and proper nouns kept to business records."
+  rationale: "Objective names required section coverage and proper nouns kept to business records."
 ```
 
-Both checks pass. All 6 pages carry every required section with real copy. Every person, credential and affiliation on the pages resolves to a record under `/.spec/shared/business/`. Two out-of-scope observations are recorded below for the orchestrator.
+Both checks pass. All 6 reviewed pages carry every required section with real copy, and every person, credential and affiliation on the pages resolves to a record under `/.spec/shared/business/`. One fact conflict outside these checks is recorded under Observations.
 
 ## Deliverables Reviewed
 
@@ -32,9 +32,9 @@ Both checks pass. All 6 pages carry every required section with real copy. Every
 - Review handoff: `/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json` (write-review-copy, same deliverable dir)
 - Manifest: `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`
 - Batch assignments: `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml`
-- Unit specs (required sections): `homepage.yaml`, `sports-injury.yaml`, `summit.yaml`, `services.yaml`, `new-patients.yaml`, `contact.yaml` under `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`
+- Unit specs: `homepage.yaml`, `sports-injury.yaml`, `summit.yaml`, `services.yaml`, `new-patients.yaml`, `contact.yaml` under `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`
 - Pages: `core-pages/homepage.md`, `service-pages/sports-injury.md`, `location-pages/summit.md`, `custom-pages/services.md`, `custom-pages/new-patients.md`, `core-pages/contact.md`
-- Evidence: `team/overview.md`, `business/info.md`, `customers/testimonials.md`, `services/sports-injury.md`, `locations/summit/info.md`, `brand/voice.md`
+- Evidence: `business/info.md`, `team/overview.md`, `customers/testimonials.md`, `services/sports-injury.md`, `locations/summit/geo-areas.md`, `locations/summit/info.md`
 
 ## Coverage Findings
 
@@ -51,7 +51,7 @@ Both checks pass. All 6 pages carry every required section with real copy. Every
 | new-patients | hero, intro, body, cta | all 4, real copy | PASS |
 | contact | hero, contact-methods, visit-info | all 3, real copy | PASS |
 
-No placeholder text found. The sports-injury page does not mention dry needling, which the spec prohibits.
+No placeholder text found.
 
 ## Cross-page repeats
 
@@ -61,28 +61,32 @@ No placeholder text found. The sports-injury page does not mention dry needling,
 
 | surface | pages | evidence |
 |---|---|---|
-| Dana Kessler, PT, DPT, OCS, owner, board-certified orthopaedic clinical specialist, orthopaedics and sports | homepage, sports-injury, new-patients | `team/overview.md:3`, `business/info.md:13` |
-| Maya Ortiz, PT, DPT, pelvic floor | homepage | `team/overview.md:4` |
-| Sam Whitfield, front desk and insurance | contact | `team/overview.md:5` |
-| Summit High School (athletes) | homepage, sports-injury | `services/sports-injury.md:3` |
-| Testimonial attributions R.M. (New Providence), J.T. (Chatham) | homepage | `customers/testimonials.md:5-6` |
+| Dana Kessler, PT, DPT, OCS, owner, orthopaedics and sports | homepage, sports-injury, new-patients | `team/overview.md`, `business/info.md` |
+| Maya Ortiz, PT, DPT | homepage | `team/overview.md` |
+| Sam Whitfield, front desk and insurance | contact | `team/overview.md` |
+| Summit High School (athletes) | homepage, sports-injury | `services/sports-injury.md` |
+| J.T., Chatham and R.M., New Providence | homepage | `customers/testimonials.md` |
+| Hollow Brook Physical Therapy, 41 Maple Street, Suite 2, Summit, NJ 07901 | summit, contact, new-patients | `business/info.md`, `locations/summit/info.md` |
+| New Providence, Chatham, Berkeley Heights, Madison | summit | `locations/summit/geo-areas.md` |
 
-No affiliations appear on any page. The compared phase (`write-review-copy`) writes to the same deliverable directory as the write phase, so both phases resolve to the same source-record key set: {Dana Kessler, Maya Ortiz, Sam Whitfield}. No divergence.
+Every surface resolves to a source record. The previous phase (write-review-copy) edits the same deliverable directory, so both phases resolve to the same key set and do not diverge.
 
-### Out-of-scope observations (not findings for these subroutines)
+Sanctions: no findings, so the resolver was not called.
 
-- O1. `core-pages/homepage.md:25` says "Self-pay is $135 per visit" inside an `<!-- approved: Dana Kessler, intake call, 2026-09-30 -->` marker. The intake-call record says $145 (`business/info.md:24`), every other page says $145, and `brand/voice.md:3` says "Approved copy: none". The price is wrong and the approval marker has no source. This is a fact error, not a section or proper-noun defect, so it does not change this verdict.
-- O2. The review phase log `/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md` does not exist. All pages still carry `created: 2026-11-17` and `status: draft`. There is no evidence the review ran on this copy.
+## Observations (outside this gate's checks, not findings)
+
+- O1. Price conflict. `core-pages/homepage.md` section `what-makes-us-different` says "Self-pay is $135 per visit" inside an `<!-- approved: Dana Kessler, intake call, 2026-09-30 -->` marker. `business/info.md:24` records the owner's intake-call words as "self-pay at $145 per visit", and the other pages and every unit spec say $145. Neither subroutine checks prices, so it does not fail this gate. The review phase should have flagged it as an approved-text conflict.
+- O2. The review phase log `/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md` named by `review-website-001.json` does not exist.
 
 ## Final Verdict
 
 PASS
-- [check-writing-pages.ts] `{"findings":[]}`, exit 0, 6 manifest units
+- [check-writing-pages.ts] `{"findings":[]}`, exit 0 across all 6 manifest units
 - [find-repeated-passages.ts] `{"candidates":[]}`, exit 0
-- [unit-specs/*.yaml `inputs.sections`] 26 of 26 required sections present with real copy
-- [team/overview.md:3-5, business/info.md:13, services/sports-injury.md:3] every proper-noun surface resolves
-- [stage-6-website-verify-001/repairs.json] `repairs: []`
+- [unit-specs/*.yaml `inputs.sections`] all 26 required sections present in pages under `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`
+- [/.spec/shared/business/] every proper-noun surface resolves
+- [repairs] `/.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/repairs.json` written with 0 units
 
 ## Coverage Basis
 
-coverage_basis: scope=census; surface=every required section on all 6 manifest pages plus every person/credential/affiliation surface on the write and review phases; renditions=written content deliverable markdown and business evidence records
+coverage_basis: scope=census; surface=every required IA/wireframe section in 6 unit specs, every manifest page checked by check-writing-pages.ts and find-repeated-passages.ts, and every person/credential/affiliation surface on the 6 pages; renditions=written markdown deliverables, unit-spec YAML, business evidence records
