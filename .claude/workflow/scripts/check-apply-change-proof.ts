@@ -40,7 +40,7 @@ const RECORDINGS_ROOT = path.join(
   'recordings',
 );
 
-const CASE_NAMES = new Set<ApplyChangeCase>(['compositions', 'write-content']);
+const CASE_NAMES = new Set<ApplyChangeCase>(['compositions', 'write-content', 'write-content-no-change']);
 const EVIDENCE_FIELDS = [
   'case',
   'session_id',
@@ -96,7 +96,7 @@ function evidenceErrors(raw: Record<string, unknown>): string[] {
   if (errors.length > 0) return errors;
 
   if (typeof raw.case !== 'string' || !CASE_NAMES.has(raw.case as ApplyChangeCase)) {
-    errors.push('case must be compositions or write-content');
+    errors.push('case must be one of ' + [...CASE_NAMES].join(', '));
   }
   if (raw.session_id !== null && typeof raw.session_id !== 'string') errors.push('session_id must be a string or null');
   if (!Array.isArray(raw.argv) || raw.argv.some((a) => typeof a !== 'string')) errors.push('argv must be a string array');
