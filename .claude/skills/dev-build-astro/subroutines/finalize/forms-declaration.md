@@ -3,25 +3,25 @@ name: finalize/forms-declaration
 parent_skill: dev-build-astro
 version: "1.0.0"
 description: |
-  Single-writer merge of collected form declarations into forms.yaml. Runs
-  after page-assembly-finalize collects form entries and writes the shared
-  forms declaration file exactly once. Always writes forms.yaml: an explicit
-  empty form_entries block writes forms: [], and a missing block fails.
+  Single-writer declaration of forms.yaml. Runs scripts/declare-forms.ts, which
+  builds one forms-config-v1 entry per (form key, route) of prep's form-keys.yaml
+  and the provision receipt. Always writes forms.yaml: a form-keys.yaml with
+  forms: [] writes forms: [], and a missing form-keys.yaml fails.
 inputs:
   required:
     - key: workspace
       type: string
-      description: "Workspace name resolving [workspace] in the forms.yaml path"
-    - key: form_entries_log
-      type: path
-      description: "Path to the page-assembly-finalize execution log containing the form_entries block"
+      description: "Workspace name resolving [workspace] in the forms.yaml and form-keys.yaml paths"
+    - key: project_name
+      type: string
+      description: "Project identifier resolving [project_name] in the form-keys.yaml path"
   optional:
     - key: offer_slug
       type: string
-      description: "Bound offer slug (join mode). Collected entries are the offer's; key_env is stamped via formsKeyEnvFor(slug) and the offer's form_entries in offers.yaml are replaced with the entries' form_key values."
+      description: "Bound offer slug (join mode). Every entry owned by offer/<slug> is replaced, and the offer's form_entries in offers.yaml become its form_key values."
 outputs_written:
   - path: "/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml"
-    description: "Per-project form declaration file merged from collected form entries; always written, forms: [] on an explicit empty block"
+    description: "Per-project form declaration file built from form-keys.yaml; always written, forms: [] when no form is provisioned"
 outputs:
   - key: log_path
     type: path
@@ -32,53 +32,45 @@ outputs:
 
 ## Purpose
 
-Merges collected form declarations into the shared `forms.yaml` in a single-writer context. This subroutine owns the forms declaration file and runs once after form entries have been collected.
+Writes the shared `forms.yaml` in a single-writer context. This subroutine owns the forms declaration file. Its entries come from a script, never from entry lists an agent copied into a log: one template page renders a form on many routes, and hand-copied per-route lists get shortened.
 
 ## When to Use
 
-Invoke after `finalize/page-assembly-finalize` has collected `forms-config-v1` entries from the page batches and emitted them in its execution log. The log at `form_entries_log` carries the collected entries for this run.
+Invoke after `finalize/page-assembly-finalize` has built the site. `prep/forms-provision` published the form key map this step reads.
 
 ## Input
 
 | Input | Type | Required | Description |
 |-------|------|----------|-------------|
-| `workspace` | string | Yes | Workspace name resolving [workspace] in the forms.yaml path |
-| `form_entries_log` | path | Yes | Path to the page-assembly-finalize execution log containing the form_entries block |
-| `offer_slug` | string | No | Bound offer slug (join mode); scopes entry stamping and the offers.yaml update to this offer |
+| `workspace` | string | Yes | Workspace name resolving [workspace] in the forms.yaml and form-keys.yaml paths |
+| `project_name` | string | Yes | Project identifier resolving [project_name] in the form-keys.yaml path |
+| `offer_slug` | string | No | Bound offer slug (join mode); scopes the offer's entries and the offers.yaml update to this offer |
 
 ## Process
 
-### Step 1: Read Collected Form Entries
+### Step 1: Run the Declaration Script
 
-1. Read `form_entries` from the log at `form_entries_log`.
-2. When the `form_entries` block is absent, fail `HALT: MISSING_INPUT form_entries` and write nothing: no forms.yaml, no offers.yaml. The collector always emits the block, so its absence is an upstream defect.
-3. An explicit empty block (zero entries) is a real result: proceed to Step 2 and write `forms: []`.
-4. Log: `Form entries collected: [N] entries` or `No form entries collected: writing empty forms.yaml`.
+```bash
+bun .claude/skills/dev-build-astro/scripts/declare-forms.ts \
+  --workspace-root .spec/workspaces/[workspace] \
+  --form-keys .spec/workspaces/[workspace]/context/development/[project_name]/unit-specs/form-keys.yaml \
+  --repo-root . \
+  [--offer-slug <offer_slug>]
+```
 
-### Step 2: Merge Into forms.yaml
+The script:
 
-Per `.claude/skills/_shared/schemas/forms-config.md`:
+1. Reads `form-keys.yaml` (`form-keys-v1`). A missing or malformed file fails and writes nothing: prep always publishes it, so its absence is an upstream defect.
+2. Requires each key's receipt entry in `/.spec/shared/business/integrations/formspark.yaml` to be `protection: ready` with the row's `form_id`, `owner` and a `workspace_id`, else fails `RECEIPT_ENTRY_NOT_READY` and writes nothing. With `--offer-slug`, an offer missing from `offers.yaml` fails `OFFER_NOT_RESERVED` and writes nothing.
+3. Builds one `forms-config-v1` entry per distinct route of each key (`/x` and `/x/` are one route) (per `.claude/skills/_shared/schemas/forms-config.md`): `action` is `https://submit-form.com/<form_id>`, `name` comes from the receipt, `source_ref` names the receipt path. A row owned by `offer/<slug>` also gets `key_env` from `formsKeyEnvFor(slug)` in `scripts/reserve-offer.ts` and `thank_you_path: /<slug>/thank-you`. A row's `file_upload_field` is carried verbatim.
+4. Replaces every existing entry of the run's owner (`site`, or `offer/<slug>` with `--offer-slug`) and every entry whose `form_key` this run declares, so a removed or renamed form leaves no entry behind. All other entries stay. It updates `generated` and writes the file once. A `form-keys.yaml` with `forms: []` and no existing file writes `forms: []`.
+5. With `--offer-slug`, replaces that offer's `form_entries` in `offers.yaml` with the offer's `form_key` values (slashes preserved), leaving every other offer and field untouched.
 
-1. Read the existing `forms.yaml` when present; otherwise start a new `$schema: forms-config-v1` document.
-2. Merge each collected entry, keyed by (`action`, `source`): replace an existing entry with the same key, append otherwise. Never drop entries for pages outside this run's batches — entries from other offers' runs stay. Every field the caller put on the entry merges verbatim, including `file_upload_field` when the form's wiring declares it.
-3. When `offer_slug` is bound, stamp each merged offer entry with `key_env` from `formsKeyEnvFor(slug)` in `scripts/reserve-offer.ts` (`FORM_ACCESS_KEY_<SLUG>`); the single env-name rule lives in that function. Offer entries arrive with `source` under `/<slug>`, `thank_you_path: /<slug>/thank-you`, and `source_ref` naming the provision receipt path (`/.spec/shared/business/integrations/formspark.yaml`).
-4. Update `generated` and write the file once — including the empty document, which is written as `forms: []`.
+Record the printed JSON (`formsPath`, `entries`) in the log. A non-zero exit is a FAILED result naming the printed error.
 
-This finalize pass is the single writer of `forms.yaml`; page batches only hand entries here via the collector.
+`key_env` is a declared name only: no code reads an env value at build or request time. When `offer_slug` is absent, `offers.yaml` is untouched.
 
-`key_env` is a declared name only: no code reads an env value at build or request time.
-
-### Step 3: Update offers.yaml form_entries (offer-bound runs only)
-
-When `offer_slug` is bound and entries were merged:
-
-1. Read `/.spec/workspaces/[workspace]/deliverables/development/offers.yaml`.
-2. In the bound offer's entry, replace `form_entries` with each written entry's `form_key` verbatim (slashes preserved; the `_redirect` carries `?form=<encodeURIComponent(form_key)>`, e.g., `offer/offer-b/lead`) — this supersedes the empty `[]` reservation wrote.
-3. Leave every other offer's entry, `forms_key_env`, `forms_source_ref`, and all other fields untouched; write the file once.
-
-When `offer_slug` is absent, `offers.yaml` is untouched.
-
-### Step 4: Return
+### Step 2: Return
 
 ```
 DONE
@@ -87,19 +79,11 @@ Log: [handoff.outputs.log_path]
 
 ## Output
 
-After finalize completes, `forms.yaml` exists and declares every provider-backed form merged from the collected entries (`forms: []` when the block was empty), with prior entries from other runs preserved.
+`forms.yaml` declares every provisioned form on every route its key lists (`forms: []` when none), with other runs' keys preserved. The `form-declarations` build-verify gate then compares it with the forms the built pages render, both ways.
 
 ## Validation Checklist
 
-- [ ] Collected entries were read from `form_entries` in the log at `form_entries_log`.
-- [ ] Absent `form_entries` failed `HALT: MISSING_INPUT form_entries` and wrote nothing.
-- [ ] An explicit empty `form_entries` wrote `forms: []` (or kept existing entries), never skipping the write.
-- [ ] Existing `forms.yaml` was read when present; otherwise a new `$schema: forms-config-v1` document was started.
-- [ ] Entries merged keyed by (`action`, `source`): replaced on match, appended otherwise.
-- [ ] No entries for pages outside this run were dropped.
-- [ ] `generated` was updated and the file was written once.
-- [ ] When `offer_slug` is bound, each merged offer entry carries `key_env` from `formsKeyEnvFor(slug)`, `source` under `/<slug>`, `thank_you_path: /<slug>/thank-you`, and `source_ref` naming the provision receipt path.
-- [ ] When `offer_slug` is bound, the offer's `form_entries` in `offers.yaml` were replaced with the written entries' `form_key` values, and every other offer entry is untouched.
-- [ ] No env value was read at build or request time; `key_env` is a declared name only.
-- [ ] Finalization ran once in a single-writer context.
+- [ ] `declare-forms.ts` ran once and exited 0; its JSON is in the log.
+- [ ] No entry was copied from a log or a batch result.
+- [ ] When `offer_slug` is bound, it was passed as `--offer-slug`.
 - [ ] Log written, return is `DONE\nLog: [path]`
