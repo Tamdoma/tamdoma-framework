@@ -5,6 +5,7 @@ import { afterAll, expect, test } from 'bun:test';
 import { stage10Inputs, seedStage10Consumer, seedFamilyConsumer, seedStage6Consumer } from './fixtures/composition-spine/scripts/capture';
 import * as yaml from 'js-yaml';
 import { type Yaml } from '../../skills/admin-add-business-records/scripts/business-facts';
+import { parseIaRows } from '../../skills/arch-create-ia/scripts/ia-tree';
 import { stampPlan } from '../../skills/arch-create-ia/scripts/stamp-page-plan';
 import { toYaml } from '../../skills/arch-research-keywords/scripts/keyword-research';
 import { type MappedPage } from '../../skills/write-content/scripts/map-unit-types';
@@ -190,9 +191,11 @@ test('website capture inputs pass the scripted prep steps for every capture-webs
   expect(rewrite.pages.map((page: MappedPage) => '/' + CONTENT_REL + '/' + page.output_relpath).sort()).toEqual(extraction.units.map((unit) => unit.spec_path).sort());
 
   // Criterion 3: each committed plan is what stampPlan writes from its IA tree.
-  for (const paths of new Map(cases.map((entry) => [entry.paths.plan, entry.paths])).values()) {
+  for (const { paths, pages } of new Map(cases.map((entry) => [entry.paths.plan, entry])).values()) {
+    const ia: string = fs.readFileSync(paths.ia, 'utf8');
     const committed: string = fs.readFileSync(paths.plan, 'utf8');
-    expect(toYaml(stampPlan(fs.readFileSync(paths.ia, 'utf8'), yaml.load(committed) as Yaml, [])), paths.plan).toBe(committed);
+    expect(toYaml(stampPlan(ia, yaml.load(committed) as Yaml, [])), paths.plan).toBe(committed);
+    expect(pages.map((page: MappedPage) => page.route), paths.plan).toEqual(parseIaRows(ia).map((row) => row.route));
   }
 
   // Criterion 4: the shared inputs reproduce the recorded happy specs.
