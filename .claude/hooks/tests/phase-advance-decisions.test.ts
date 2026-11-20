@@ -1399,6 +1399,125 @@ test('enter: refuses while unfinished blueprint-mode records stay open', () => {
   expect(stale.status).toBe('refused');
 });
 
+// finished-walk-orphan-entry (#765): a completed walk's own unfinished last-phase
+// record goes into the receipt without completed_at and is swept with the walk's
+// other records; its deferral is pruned with it. A record naming a different
+// blueprint, and any record while the leaving walk is not completed, still
+// refuse. The completed-walk tuple is phase 'completed' on the leaving
+// blueprint — the shape advanceFromChecked writes at the final advance.
+
+function completedWalkState(blueprintName: string): void {
+  writeState(
+    'mode: blueprint\n' +
+    'blueprint: ' + blueprintName + '\n' +
+    'phase: completed\n' +
+    'current_phase_index: 4\n' +
+    'phase_entered_at: ' + Date.now() + '\n'
+  );
+}
+
+// The seed shape: an unfinished last-phase attempt that stayed unclaimed plus
+// a later passed attempt of the same phase. Returns the two dispatch keys so
+// callers can assert the sweep.
+function seedOrphanPair(orphanOverrides: Record<string, unknown> = {}) {
+  const orphan = seedRecord('test-pa-worker', 'a4', 'test-adv-basic', {
+    record: { completed_at: undefined, tool_use_id: 'tu-orphan', ...orphanOverrides }
+  });
+  const passed = seedRecord('test-pa-worker', 'a4', 'test-adv-basic', {
+    record: { completion_outcome: 'passed' }
+  });
+  return { orphan, passed };
+}
+
+test("enter: a completed walk's own unfinished record enters, is swept, receipts without completed_at and drops its deferral", () => {
+  resetAll();
+  completedWalkState('test-adv-basic');
+  const { orphan, passed } = seedOrphanPair();
+  // A deferral the orphan's record owns (producer key session_id:tool_use_id)
+  // plus a keep-alive deferral on a surviving direct-mode record.
+  setHookField((s) => {
+    s.deferred_progressions = {
+      'session-adv:tu-orphan': { skillName: 'test-pa-worker', logPath: '/.spec/testing/logs/x.md', handoff_path: '/.spec/orchestrator/handoffs/' + orphan.key.split('/').pop(), opened_at: 1 },
+      'sess-other:tu-direct': { skillName: 'test-pa-worker', logPath: '/.spec/testing/logs/y.md', handoff_path: null, opened_at: 2 }
+    };
+    const direct = {
+      session_id: 'sess-other', skill: 'test-pa-worker',
+      handoff_path: '/.spec/orchestrator/handoffs/direct.json', log_path: '/.spec/testing/logs/y.md',
+      window_key: 'direct-key', opened_at: 3, completed_at: 4, tool_use_id: 'tu-direct'
+    };
+    fs.mkdirSync(path.dirname(path.join(TEST_SPEC_ROOT, direct.handoff_path.slice(2))), { recursive: true });
+    fs.writeFileSync(path.join(TEST_SPEC_ROOT, direct.handoff_path.slice(2)), JSON.stringify({ id: 'd1', mode: 'direct', skill: 'test-pa-worker', inputs: {}, outputs: {} }));
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches['direct-key'] = direct;
+  });
+
+  const result = runEnter({ blueprint: 'test-adv-par' });
+  expect(result.status).toBe('entered');
+  expect(dispatches()[orphan.key], 'orphan record swept').toBeUndefined();
+  expect(dispatches()[passed.key], 'passed sibling swept').toBeUndefined();
+  expect(dispatches()['direct-key'], 'direct-mode record kept').toBeDefined();
+
+  // The saved receipt holds both records: the orphan without completed_at,
+  // the passed one with its stamp, and finished by the completed phase.
+  expect(result.receiptPath).not.toBeNull();
+  const receipt = JSON.parse(fs.readFileSync(result.receiptPath, 'utf8'));
+  expect(receipt.finished).toBe(true);
+  expect(receipt.phase).toBe('completed');
+  expect(receipt.dispatches).toHaveLength(2);
+  const orphanEntry = receipt.dispatches.find((d: any) => d.key === orphan.key);
+  expect(orphanEntry).toBeDefined();
+  expect('completed_at' in orphanEntry).toBe(false);
+  const passedEntry = receipt.dispatches.find((d: any) => d.key === passed.key);
+  expect(typeof passedEntry.completed_at).toBe('number');
+
+  const deferred = hookState().deferred_progressions ?? {};
+  expect(deferred['session-adv:tu-orphan'], 'deleted record holds no deferral').toBeUndefined();
+  expect(deferred['sess-other:tu-direct'], 'unrelated deferral kept').toBeDefined();
+});
+
+test('enter: a completed walk still refuses an unfinished record naming a different blueprint', () => {
+  resetAll();
+  completedWalkState('test-adv-basic');
+  const other = seedRecord('test-pa-worker', 'units', 'test-adv-par', { record: { completed_at: undefined } });
+  const result = runEnter({ blueprint: 'test-adv-basic' });
+  expect(result.status).toBe('refused');
+  expect(result.message).toContain('Unfinished blueprint-mode records');
+  expect(result.message).toContain(other.key);
+  expect(dispatches()[other.key], 'refused record kept').toBeDefined();
+});
+
+test('enter: a completed walk skips its own record when the leaving blueprint gained a phase', () => {
+  resetAll();
+  completedWalkState('test-adv-basic');
+  seedOrphanPair();
+  // The leaving blueprint's phase list changed after completion: the skip
+  // keys on the saved phase, never on re-resolving the blueprint's phases.
+  writeBlueprint('test-adv-basic.md', [
+    'blueprint: test-adv-basic',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: a1',
+    '    skill: test-pa-worker',
+    '  - name: ax',
+    '    skill: test-pa-worker',
+    '  - name: a2',
+    '    skill: test-pa-worker',
+    '  - name: a3',
+    '    skill: test-pa-worker',
+    '    checkpoint: true',
+    '  - name: a4',
+    '    skill: test-pa-worker',
+    '  - name: cleanup',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+  const result = runEnter({ blueprint: 'test-adv-par' });
+  expect(result.status).toBe('entered');
+});
+
 // ============================================================================
 // Offer-walk family (workspace-scoped state)
 // ============================================================================
