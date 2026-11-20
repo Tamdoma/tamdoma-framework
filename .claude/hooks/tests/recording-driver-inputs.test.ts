@@ -275,15 +275,21 @@ test('local capture inputs pass the scripted prep steps for the S4 create and S7
   // S7 selects the S4 spec named sports-injury or ending in -sports-injury, as capture-local.ts prepRewrite does.
   const selected: string[] = pages.map((page: MappedPage) => page.unit_id).filter((id: string) => id === 'sports-injury' || id.endsWith('-sports-injury'));
   expect(selected.length, JSON.stringify(pages.map((page: MappedPage) => page.unit_id))).toBe(1);
-  const rewrite: Paths = pathsOf(localRewritePrepHandoff(selected));
+  const rewriteHandoff = localRewritePrepHandoff(selected) as { inputs: { rewrite_unit_ids: string[] } };
+  const rewrite: Paths = pathsOf(rewriteHandoff);
+  const rewriteIds: string[] = rewriteHandoff.inputs.rewrite_unit_ids;
+  expect(rewriteIds).toEqual(selected);
+  const mappedRewrite = Bun.spawnSync(['bun', mapper, rewrite.plan, 'LOCAL']);
 
   // Criterion 1: Step 4 and Step 5c exit 0 for the S4 create handoff and the S7 rewrite handoff.
   const createSpecs: string = writeSpecs(path.join(scratch, 'prep-local', 'create'));
   const runs: Run[] = [
+    { label: 'local map-unit-types rewrite', code: mappedRewrite.exitCode, stderr: mappedRewrite.stderr.toString() },
     carry('local carry create', create, createSpecs, []),
-    carry('local carry rewrite ' + selected.join(','), rewrite, writeSpecs(path.join(scratch, 'prep-local', 'rewrite')), selected),
+    carry('local carry rewrite ' + rewriteIds.join(','), rewrite, writeSpecs(path.join(scratch, 'prep-local', 'rewrite')), rewriteIds),
   ];
   expect(runs.map((run: Run) => run.label + ' ' + run.code), runs.map((run: Run) => run.stderr).join('')).toEqual(runs.map((run: Run) => run.label + ' 0'));
+  expect(mappedRewrite.stdout.toString(), rewrite.plan).toBe(mapped.stdout.toString());
 
   // Criterion 2: per page, each service page carries local-context and the location page carries areas-served, each with a brief.
   type Carried = { sections: Record<string, { brief?: { resolution_brief?: string } }> };
