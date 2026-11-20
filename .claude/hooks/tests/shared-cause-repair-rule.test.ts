@@ -53,12 +53,14 @@ const build = (handoff: string): Extract<BuildResult, { status: 'ok' }> => {
   return r;
 };
 
+// A section ends at the '\n---\n\n## ' boundary before the next header; the
+// subroutine file's own frontmatter --- lines sit inside the section.
 const section = (text: string, header: string): string => {
   const start = text.indexOf('## Subroutine: ' + header);
   expect(start, 'subroutine section ' + header + ' present').toBeGreaterThanOrEqual(0);
   const rest = text.slice(start);
-  const next = rest.indexOf('\n---\n');
-  return next < 0 ? rest : rest.slice(0, next);
+  const boundary = rest.indexOf('\n---\n\n## ');
+  return boundary < 0 ? rest : rest.slice(0, boundary);
 };
 
 // Each clause the brief's criterion names, as a phrase the rule paragraph

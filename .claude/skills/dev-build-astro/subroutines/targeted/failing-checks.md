@@ -102,4 +102,5 @@ A repair unit whose `repair.kind` is `failing_checks`. `repair.items` lists the 
 1. Read the artifact at `path` and the unit spec at `spec_path`. The spec's contract defines the rules each flagged check cites.
 2. Fix only the checks named in `repair.items`, editing the flagged locations so they satisfy the contract.
 3. Change nothing else: no rewrites of unflagged markup, no reflow, no manifest updates.
+   When a flagged finding's cause sits outside the unit's page file (a shared component, util or layout under `src/`, approved data or extraction output, or the checker), change nothing for that finding and report the unit `failed`, naming the file, the missing behavior and the line when the supplied evidence shows it (otherwise the import, or the supplied finding or data citation). A route- or unit-specific branch, prop override or layout swap is not a repair.
 4. Write the result to `output_path`.
