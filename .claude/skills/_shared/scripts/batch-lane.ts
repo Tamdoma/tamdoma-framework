@@ -29,7 +29,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import * as yaml from 'js-yaml';
 import { isMap, isScalar, isSeq, parseDocument, type Pair } from 'yaml';
 import { decideSpecPath, normalizePath, specPathFamily } from '../../../hooks/validation/validate-spec-path';
@@ -453,6 +453,8 @@ const repair = (args: string[]): number => {
   if (!receiptDirs.includes(receiptDir)) {
     fail('GATE_RECEIPT_UNBOUND:' + receiptDir + ':' + receiptDirs[0]);
   }
+  const frozenAbs = join(receiptDir, String(gateId) + '.' + basename(rAbs));
+  copyFileSync(rAbs, frozenAbs);
   const logField = isRecord(gateHandoff.outputs) ? gateHandoff.outputs.log_path : undefined;
   const gateLogAbs = typeof logField === 'string' && logField !== '' ? absPath(logField) : '';
   if (gateLogAbs === '' || !fileExists(gateLogAbs)) fail('GATE_LOG_MISSING:' + jqRender(logField));
@@ -560,7 +562,7 @@ const repair = (args: string[]): number => {
     phase,
     skill,
     blueprint,
-    manifestRel: relPath(rAbs),
+    manifestRel: relPath(frozenAbs),
     assignmentsRel: relPath(batchesAbs),
     outdirRel,
     pool: workerPoolCapacity(skill),
@@ -617,7 +619,7 @@ const repair = (args: string[]): number => {
     phase,
     skill,
     blueprint,
-    manifestRel: relPath(rAbs),
+    manifestRel: relPath(frozenAbs),
     assignmentsRel: relPath(batchesAbs),
     outdirRel,
     pool: workerPoolCapacity(skill),
