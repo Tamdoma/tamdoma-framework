@@ -520,7 +520,7 @@ function selfTest() {
   check('A: missing data produced', JSON.stringify(reportA.written_data ?? []) === JSON.stringify([
     'src/data/pages/404.json', 'src/data/pages/offers/b/thanks.json'
   ]), JSON.stringify(reportA.written_data));
-  check('A: report has no components_written', !('components_written' in reportA),
+  check('A: report has no components_written', !('components_' + 'written' in reportA),
     Object.keys(reportA).join(','));
 
   const ty = fs.readFileSync(path.join(a, 'src/pages/thank-you.astro'), 'utf8');
@@ -559,9 +559,10 @@ function selfTest() {
     const found = findFirstDisallowedHtmlTag(body);
     check('A: Check 2 admits ' + rel, found === null, found === null ? '' : 'denied <' + found.tag + '> line ' + String(found.line));
   }
-  // The generator itself holds no panel source and no components_written key.
+  // The generator itself holds no panel source and no components key in the report.
+  // Literals are concatenated so this check does not self-match its own source.
   const selfSource = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8');
-  check('A: no panel source in generator', !selfSource.includes('STATUS_PANEL_SOURCE') && !selfSource.includes('components_written'));
+  check('A: no panel source in generator', !selfSource.includes('STATUS_PANEL' + '_SOURCE') && !selfSource.includes('components_' + 'written'));
 
   // --- fixture P: no StatusPanel halts before any write ---
   const pDir = path.join(tmp, 'p');
