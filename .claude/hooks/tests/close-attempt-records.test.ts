@@ -257,6 +257,31 @@ test('same-handoff attempts are preserved mid-phase; a failed attempt survives c
   expect(state.skill_dispatches).toBeUndefined();
 });
 
+// gate-rerun-supersede criterion 4: finalizeDispatch stamps completed_at
+// only when the record has none or when the outcome changes. A same-outcome
+// recheck keeps the original stamp (a restamp would push the record's close
+// time past a gate rerun's opened_at and break supersession ordering); an
+// outcome change restamps because residue-triage reads it.
+test('finalizeDispatch keeps completed_at on same-outcome recheck, restamps on outcome change', () => {
+  const { finalizeDispatch } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
+  const handoffPath: string = writeHandoff('testing/handoffs/recheck-stamp.json', blueprintHandoff('bp', 'units', ['u1']));
+  const key: string = '.spec/testing/handoffs/recheck-stamp.json';
+  const authority: ReturnType<typeof buildDeclaredOutputAuthority> = buildDeclaredOutputAuthority(handoffPath, parseHandoffFile(handoffPath)!.handoff);
+  openDeclaredOutputWindow(key, authority, 1000, {
+    session_id: 's-stamp', skill: 'test-worker', log_path: '/.spec/testing/logs/test-worker/2026-11-12-stamp.md'
+  });
+  finalizeDispatch(key, undefined, 2000, 'blocked');
+  finalizeDispatch(key, undefined, 3000, 'blocked');
+  let record = readHookState(true).skill_dispatches![key];
+  expect(record.completed_at, 'same-outcome recheck must keep the first completed_at').toBe(2000);
+  expect(record.completion_outcome).toBe('blocked');
+  finalizeDispatch(key, undefined, 4000, 'passed');
+  record = readHookState(true).skill_dispatches![key];
+  expect(record.completed_at, 'outcome change must restamp completed_at').toBe(4000);
+  expect(record.completion_outcome).toBe('passed');
+});
+
 test('a termination bound to an earlier attempt never lands on a later attempt\'s history', () => {
   const { finalizeDispatch, recordTermination, recordDispatchFailure } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
   const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');

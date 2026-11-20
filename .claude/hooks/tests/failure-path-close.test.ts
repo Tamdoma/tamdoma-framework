@@ -30,11 +30,14 @@ const { applyAnswerToState } = require('../infrastructure/residue-triage');
 const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes');
 const { loadRules } = require('../infrastructure/enforcement/engine');
 const { completeDispatch } = require('../posttool/skill-completion');
+const { finalizeDispatch } = require('../infrastructure/hook-state-tracking');
 const { decide } = require('../../workflow/scripts/advance-phase');
 
 const WORKER = 'test-fp-worker';
 const OTHER = 'test-fp-other';
+const THIRD = 'test-fp-third';
 const BP_DIR = path.join(TEMP_ROOT, '.claude/workspaces/global/blueprints');
+const TEMP_SCRIPTS = path.join(TEMP_ROOT, '.claude', 'skills', '_shared', 'scripts');
 
 function skillMd(name: string): void {
   const dir = path.join(TEMP_ROOT, '.claude/skills', name);
@@ -49,6 +52,52 @@ function skillMd(name: string): void {
     '# ' + name,
     ''
   ].join('\n'));
+}
+
+// The repair batch worker needs a batch frontmatter block so a spawned
+// batch-lane.ts repair can render and fit its staged handoffs against the
+// copied parent skill (write-content, targeted/violations for the fixtures).
+function repairSkillMd(name: string): void {
+  const dir = path.join(TEMP_ROOT, '.claude/skills', name);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), [
+    '---',
+    'name: ' + name,
+    'description: failure path fixture repair worker',
+    'argument-kind: handoff',
+    'output-type: log',
+    'model: claude-opus-5-5',
+    'effort: medium',
+    'batch:',
+    '  parent: write-content',
+    '  repairs:',
+    '    violations: targeted/violations',
+    '---',
+    '# ' + name,
+    '',
+    ...Array.from({ length: 10 }, (_, i) =>
+      '!`bun .claude/skills/_shared/scripts/inject-context.ts ' + name + ' $ARGUMENTS --page ' + (i + 1) + '`'),
+    ''
+  ].join('\n'));
+}
+
+// batch-lane.ts repair and its context-build import anchor every .claude
+// lookup at the script's own location plus the detected repo root, so the
+// spawned call must run a copy of the whole skills tree under TEMP_ROOT and
+// reach the real hooks modules through a symlink.
+function installRepairSkillTrees(): void {
+  const src = path.join(SOURCE_ROOT, '.claude');
+  const dst = path.join(TEMP_ROOT, '.claude');
+  fs.mkdirSync(dst, { recursive: true });
+  for (const rel of ['skills', 'workflow', 'workspaces']) {
+    fs.cpSync(path.join(src, rel), path.join(dst, rel), { recursive: true });
+  }
+  if (!fs.existsSync(path.join(dst, 'hooks'))) {
+    fs.symlinkSync(path.join(src, 'hooks'), path.join(dst, 'hooks'), 'dir');
+  }
+  if (!fs.existsSync(path.join(dst, 'workflow', 'orchestrator.md'))) {
+    fs.writeFileSync(path.join(dst, 'workflow', 'orchestrator.md'), '# orchestrator fixture\n');
+  }
 }
 
 function writeBlueprint(file: string, lines: string[]): void {
@@ -70,6 +119,9 @@ beforeAll(() => {
   );
   skillMd(WORKER);
   skillMd(OTHER);
+  skillMd(THIRD);
+  installRepairSkillTrees();
+  repairSkillMd(OTHER);
   const head = ['workspace_package: global', 'workspace_scope: global', 'artifact_root: testing/', 'planning_root: /testing/plans/', 'phases:'];
   writeBlueprint('test-fp-plain.md', ['blueprint: test-fp-plain', ...head,
     '  - name: p1', '    skill: ' + WORKER,
@@ -150,14 +202,14 @@ function specRef(absInSpec: string): string {
   return '/.spec/' + path.relative(TEST_SPEC_ROOT, absInSpec).split(path.sep).join('/');
 }
 
-function writeHandoff(skill: string, phase: string, blueprintName: string, opts: { units?: string[]; manifestPath?: string; reportDir?: string } = {}): Seeded {
+function writeHandoff(skill: string, phase: string, blueprintName: string, opts: { units?: string[]; manifestPath?: string; reportDir?: string; id?: string; extra?: Record<string, any> } = {}): Seeded {
   const n = ++seq;
   const outputs: Record<string, string> = { log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md' };
   if (opts.units || opts.manifestPath) outputs.deliverable_dir = '/.temp/outputs/' + phase + '-' + n;
   if (opts.reportDir) outputs.report_dir = opts.reportDir;
   const handoff: Record<string, any> = {
     $schema: 'handoff-v1',
-    id: 'h-' + n,
+    id: opts.id ?? 'h-' + n,
     mode: 'blueprint',
     skill,
     blueprint: blueprintName,
@@ -166,6 +218,7 @@ function writeHandoff(skill: string, phase: string, blueprintName: string, opts:
     inputs: opts.manifestPath ? { manifest_path: opts.manifestPath } : {},
     outputs
   };
+  if (opts.extra) Object.assign(handoff, opts.extra);
   if (opts.units) handoff.work = { items: opts.units.map((unitId) => ({ unit_id: unitId })) };
   const abs = path.join(orchestratorDir(), 'handoffs', 'h-' + n + '-' + phase + '.json');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
@@ -190,10 +243,12 @@ function writeFactsLog(handoff: Record<string, any>, units: Array<{ unit_id: str
 // A completed dispatch record written straight into hook state. `at` orders
 // records inside the phase window.
 function seedRecord(skill: string, phase: string, blueprintName: string, at: number,
-  opts: { units?: string[]; manifestPath?: string; reportDir?: string; failure?: string } = {}): Seeded {
+  opts: { units?: string[]; manifestPath?: string; reportDir?: string; failure?: string; id?: string;
+    extra?: Record<string, any>; completionOutcome?: string; completedAt?: number;
+    recordSkill?: string; workIdentity?: Record<string, any> } = {}): Seeded {
   const h = writeHandoff(skill, phase, blueprintName, opts);
-  if (opts.manifestPath !== undefined) {
-    writeFactsLog(h.handoff, (opts.units ?? []).map((unit_id) => ({ unit_id, result: 'done' as const })));
+  if (opts.manifestPath !== undefined && opts.units !== undefined) {
+    writeFactsLog(h.handoff, opts.units.map((unit_id) => ({ unit_id, result: 'done' as const })));
     evaluateAttempt(h.arg, h.handoff.outputs.log_path);
   }
   const opened = readState().phaseEnteredAt + at;
@@ -201,16 +256,43 @@ function seedRecord(skill: string, phase: string, blueprintName: string, at: num
     s.skill_dispatches = s.skill_dispatches || {};
     s.skill_dispatches[h.key] = {
       session_id: 'session-fp',
-      skill,
+      skill: opts.recordSkill ?? skill,
       handoff_path: h.arg,
       log_path: h.handoff.outputs.log_path,
       window_key: h.key,
       opened_at: opened,
-      completed_at: opened + 1,
+      completed_at: opts.completedAt !== undefined ? readState().phaseEnteredAt + opts.completedAt : opened + 1,
+      ...(opts.completionOutcome !== undefined ? { completion_outcome: opts.completionOutcome } : {}),
+      ...(opts.workIdentity !== undefined ? { work_identity: opts.workIdentity } : {}),
       ...(opts.failure !== undefined ? { failure_evidence: opts.failure } : {})
     };
   });
   return h;
+}
+
+// A dispatch record bound to an already-written handoff file (e.g. one staged
+// by a real batch-lane.ts repair run).
+function seedRecordForHandoff(skill: string, handoffAbs: string, at: number,
+  opts: { failure?: string; completionOutcome?: string } = {}): Seeded {
+  const handoff = JSON.parse(fs.readFileSync(handoffAbs, 'utf8'));
+  const rel = path.relative(TEST_SPEC_ROOT, handoffAbs).split(path.sep).join('/');
+  const arg = '/.spec/' + rel;
+  const opened = readState().phaseEnteredAt + at;
+  setHookField((s) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches['.spec/' + rel] = {
+      session_id: 'session-fp',
+      skill,
+      handoff_path: arg,
+      log_path: handoff.outputs?.log_path ?? '',
+      window_key: '.spec/' + rel,
+      opened_at: opened,
+      completed_at: opened + 1,
+      ...(opts.completionOutcome !== undefined ? { completion_outcome: opts.completionOutcome } : {}),
+      ...(opts.failure !== undefined ? { failure_evidence: opts.failure } : {})
+    };
+  });
+  return { abs: handoffAbs, handoff, key: '.spec/' + rel, arg };
 }
 
 function writeManifest(name: string, units: string[]): string {
@@ -223,12 +305,116 @@ function writeManifest(name: string, units: string[]): string {
 }
 
 function writeRepairs(dirRef: string, gateHandoffId: string, dispositions: Array<{ unit_id: string; judgment: string }> = [], blueprint = 'test-fp-gate'): void {
-  const dirAbs = specRel(dirRef);
-  fs.mkdirSync(dirAbs, { recursive: true });
-  fs.writeFileSync(path.join(dirAbs, 'repairs.json'), JSON.stringify({
-    blueprint, output_dir: '', units_per_batch: 4, gate_handoff_id: gateHandoffId, repairs: [],
+  writeEnvelope(path.join(specRel(dirRef), 'repairs.json'), gateHandoffId, [], {
+    blueprint,
     ...(dispositions.length > 0 ? { operator_dispositions: dispositions } : {})
+  });
+}
+
+// A repairs envelope file at an explicit path (frozen copies and split
+// envelopes need names other than repairs.json).
+function writeEnvelope(absPath: string, gateHandoffId: string, repairs: any[], extra: Record<string, any> = {}): string {
+  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  fs.writeFileSync(absPath, JSON.stringify({
+    blueprint: 'test-fp-gate', output_dir: '', units_per_batch: 4, gate_handoff_id: gateHandoffId, repairs, ...extra
   }, null, 2));
+  return absPath;
+}
+
+function specRefAbs(abs: string): string {
+  if (abs.startsWith(TEST_SPEC_ROOT)) {
+    return '/.spec/' + path.relative(TEST_SPEC_ROOT, abs).split(path.sep).join('/');
+  }
+  return '/' + path.relative(TEMP_ROOT, abs).split(path.sep).join('/');
+}
+
+// The gate run directory every record of one round shares (report_dir wins in
+// gateReceiptDirs), plus the one spawn of the real batch-lane repair that
+// stages handoffs from an envelope in it.
+const RECEIPT_REF = '/.temp/grs-receipt';
+
+function stageRepair(sourceName: string, gate: Seeded, entries: any[]): { emitted: string[] } {
+  const receiptDir = specRel(RECEIPT_REF);
+  const sourceAbs = writeEnvelope(path.join(receiptDir, sourceName), gate.handoff.id, entries);
+  const gateAbs = path.join(TEMP_ROOT, '.temp', 'grs', 'gate-' + gate.handoff.id + '.json');
+  fs.mkdirSync(path.dirname(gateAbs), { recursive: true });
+  fs.writeFileSync(gateAbs, JSON.stringify(gate.handoff, null, 2));
+  const gateLog = specRel(gate.handoff.outputs.log_path);
+  fs.mkdirSync(path.dirname(gateLog), { recursive: true });
+  fs.writeFileSync(gateLog, [
+    '---', 'skill: ' + gate.handoff.skill, 'result: DONE', 'status: success', 'coverage: complete',
+    '---', '', '# gate log', ''
+  ].join('\n'));
+  const objective = path.join(TEMP_ROOT, '.temp', 'grs', 'objective.txt');
+  fs.writeFileSync(objective, 'Repair the flagged units.\n');
+  const handoffDir = path.join(orchestratorDir(), 'handoffs');
+  const before = new Set(fs.existsSync(handoffDir) ? fs.readdirSync(handoffDir) : []);
+  const proc = Bun.spawnSync([
+    'bun', path.join(TEMP_SCRIPTS, 'batch-lane.ts'), 'repair',
+    sourceAbs, handoffDir, 'reppfx', '2', objective,
+    path.join(TEST_SPEC_ROOT, 'testing', 'logs', 'test-fp-other'), 'review', OTHER, gateAbs
+  ], { cwd: TEMP_ROOT, stdout: 'pipe', stderr: 'pipe',
+       env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_SPEC_ROOT: TEST_SPEC_ROOT } });
+  if (proc.exitCode !== 0) {
+    throw new Error('batch-lane repair exited ' + proc.exitCode + ': ' + proc.stderr.toString());
+  }
+  const emitted = fs.readdirSync(handoffDir).filter((f) => !before.has(f) && f.endsWith('.json'))
+    .map((f) => path.join(handoffDir, f));
+  return { emitted };
+}
+
+const GATE_SCOPE = { scope: 'prep', route: 'development-render-verify' };
+
+// A failed repair-lane dispatch record pointing at a frozen envelope copy, an
+// unresolved hard-break problem and/or a leftover problem attributed to its
+// log, exactly the synthetic state the done-criteria name.
+function seedFailedRepair(gate: Seeded, at: number, frozenAbs: string,
+  opts: { leftover?: boolean; hardBreak?: boolean } = {}): Seeded {
+  const rec = seedRecord(OTHER, 'review', 'test-fp-gate', at, {
+    manifestPath: specRefAbs(frozenAbs), failure: 'repair batch reported failed',
+    completionOutcome: 'blocked'
+  });
+  const problems: any = {};
+  if (opts.leftover) {
+    const loc = rec.handoff.outputs.log_path;
+    problems['leftover-' + rec.handoff.id] = {
+      problem_id: 'leftover-' + rec.handoff.id, kind: 'leftover', location: loc,
+      obligation: 'repair batch ' + OTHER, phase: 'review', dispatch: rec.key,
+      effect: 'leftover', recommendation: 'fix', evidence: 'failed batch output',
+      uncertainty: 'none', evidence_revision: 'rev-' + rec.handoff.id,
+      scope: { obligations: ['repair batch ' + OTHER], artifact_revision: 'rev' }, acceptable: true
+    };
+  }
+  if (opts.hardBreak) {
+    problems['hb-' + rec.handoff.id] = {
+      problem_id: 'hb-' + rec.handoff.id, kind: 'hard-break',
+      location: 'hard-break:execution:review', obligation: 'execution-failure',
+      phase: 'review', dispatch: rec.key, effect: 'blocks', recommendation: 'fix',
+      evidence: 'worker never delivered', uncertainty: 'none', evidence_revision: 'fact-' + rec.handoff.id,
+      scope: { obligations: ['execution-failure'], artifact_revision: 'fact' }, acceptable: false
+    };
+  }
+  const hb = opts.hardBreak === true;
+  setHookField((s) => {
+    s.triage_problems = { ...(s.triage_problems ?? {}), ...problems };
+    if (hb) {
+      s.hard_breaks = s.hard_breaks ?? {};
+      s.hard_breaks['fact-' + rec.handoff.id] = {
+        boundary: 'execution', category: 'execution-failure', detail: 'worker never delivered',
+        phase: 'review', dispatch: rec.key, recorded_at: Date.now()
+      };
+    }
+  });
+  return rec;
+}
+
+function seedGate(at: number, opts: { id: string; extra?: Record<string, any>; receiptRef?: string }): Seeded {
+  const receipt = opts.receiptRef ?? RECEIPT_REF;
+  const g = seedRecord(WORKER, 'review', 'test-fp-gate', at, {
+    reportDir: receipt, id: opts.id, extra: opts.extra ?? GATE_SCOPE
+  });
+  writeEnvelope(path.join(specRel(receipt), 'repairs.json'), g.handoff.id, []);
+  return g;
 }
 
 // decide() prints one OPERATOR_DISPOSITION:<unit_id>:<judgment>:<receipt> line
@@ -572,4 +758,151 @@ test('a loader stop completes as an ordinary failure, never a HALT', () => {
   expect(line as string).not.toMatch(/blocked: HALT\b/);
   expect(readHookState(true).skill_dispatches?.[h.key]?.failure_evidence).toBeDefined();
   expect(readHookState(true).pending_halt).toBeUndefined();
+});
+
+// ============================================================================
+// gate-rerun-supersede: a failed repair-lane record closes on the clean rerun
+// of the gate that issued its repairs (#792 lock + supersede-cases forks)
+// ============================================================================
+
+test('gate: a clean rerun of the issuing gate supersedes a failed repair record after recheck', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g1 = seedGate(10, { id: 'grs-gate-1' });
+  const frozen = writeEnvelope(path.join(specRel(RECEIPT_REF), 'grs-gate-1.repairs.json'), g1.handoff.id,
+    [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['rule: no-fluff'] }]);
+  const r = seedFailedRepair(g1, 30, frozen, { leftover: true });
+  const g2 = seedGate(40, { id: 'grs-gate-2' });
+  // The recheck lands after the rerun opened: it must keep the failed
+  // record's completed_at or the rerun never counts as "opened after".
+  finalizeDispatch(r.key, undefined, readState().phaseEnteredAt + 45, 'blocked');
+  expect(readHookState(true).skill_dispatches?.[r.key]?.completed_at).toBe(readState().phaseEnteredAt + 31);
+  const outcome = runDecide({ from: 'review', gateHandoff: g2.arg });
+  expect(outcome.status).toBe('advanced');
+  expect(outcome.to).toBe('done');
+  expect(Object.keys(readHookState(true).residue_acceptances ?? {}), 'no operator answer may be recorded').toEqual([]);
+});
+
+test('gate: a split-envelope repair record closes on the rerun that shared its receipt folder', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g1 = seedGate(10, { id: 'grs-gate-t1' });
+  const { emitted } = stageRepair('repairs.dev-assemble-batch.json', g1, [
+    { unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['rule: no-fluff'], producer: 'dev-assemble-batch' }
+  ]);
+  expect(emitted.length).toBe(1);
+  seedRecordForHandoff(OTHER, emitted[0], 30, { failure: 'repair batch reported failed', completionOutcome: 'blocked' });
+  const g2 = seedGate(40, { id: 'grs-gate-t1b' });
+  const outcome = runDecide({ from: 'review', gateHandoff: g2.arg });
+  expect(outcome.status).toBe('advanced');
+});
+
+test('gate: an unsplit-envelope repair record closes on the rerun that overwrote repairs.json', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g1 = seedGate(10, { id: 'grs-gate-t2' });
+  const { emitted } = stageRepair('repairs.json', g1, [
+    { unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['rule: no-fluff'] }
+  ]);
+  expect(emitted.length).toBe(1);
+  seedRecordForHandoff(OTHER, emitted[0], 30, { failure: 'repair batch reported failed', completionOutcome: 'blocked' });
+  // seedGate writes the rerun's clean repairs.json over the live one the
+  // repair read from; the frozen copy keeps the failed record bound to g1.
+  const g2 = seedGate(40, { id: 'grs-gate-t2b' });
+  const outcome = runDecide({ from: 'review', gateHandoff: g2.arg });
+  expect(outcome.status).toBe('advanced');
+});
+
+test('gate: a rerun that still lists repairs does not supersede the failed repair record', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g1 = seedGate(10, { id: 'grs-gate-3a' });
+  const frozen = writeEnvelope(path.join(specRel(RECEIPT_REF), 'grs-gate-3a.repairs.json'), g1.handoff.id,
+    [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['x'] }]);
+  seedFailedRepair(g1, 30, frozen);
+  const g2 = seedGate(40, { id: 'grs-gate-3b' });
+  writeEnvelope(path.join(specRel(RECEIPT_REF), 'repairs.json'), g2.handoff.id,
+    [{ unit_id: 'u2', path: 'u2.md', kind: 'violations', items: ['still broken'] }]);
+  expect(runDecide({ from: 'review', gateHandoff: g2.arg }).status).toBe('refused');
+});
+
+test('gate: a rerun over a different scope or route does not supersede the failed repair record', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g1 = seedGate(10, { id: 'grs-gate-4a' });
+  const frozen = writeEnvelope(path.join(specRel(RECEIPT_REF), 'grs-gate-4a.repairs.json'), g1.handoff.id,
+    [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['x'] }]);
+  const r = seedFailedRepair(g1, 30, frozen);
+  const wrongScope = seedGate(35, { id: 'grs-gate-4b', extra: { scope: 'other', route: 'development-render-verify' } });
+  expect(runDecide({ from: 'review', gateHandoff: wrongScope.arg }).status).toBe('refused');
+  const wrongRoute = seedGate(45, { id: 'grs-gate-4c', extra: { scope: 'prep', route: 'other-route' } });
+  expect(runDecide({ from: 'review', gateHandoff: wrongRoute.arg }).status).toBe('refused');
+  void r;
+});
+
+test('gate: a later success of a different producer does not supersede the failed repair record', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g1 = seedGate(10, { id: 'grs-gate-5a' });
+  const frozen = writeEnvelope(path.join(specRel(RECEIPT_REF), 'grs-gate-5a.repairs.json'), g1.handoff.id,
+    [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['x'] }]);
+  seedFailedRepair(g1, 30, frozen);
+  seedRecord(THIRD, 'review', 'test-fp-gate', 35, { reportDir: '/.spec/testing/gates/other-producer' });
+  const g2 = seedGate(40, { id: 'grs-gate-5b' });
+  expect(runDecide({ from: 'review', gateHandoff: g2.arg }).status).toBe('refused');
+});
+
+test('gate: a candidate whose parsed handoff is null never supersedes the failed repair record', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g1 = seedGate(10, { id: 'grs-gate-6a' });
+  const frozen = writeEnvelope(path.join(specRel(RECEIPT_REF), 'grs-gate-6a.repairs.json'), g1.handoff.id,
+    [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['x'] }]);
+  seedFailedRepair(g1, 30, frozen);
+  // A clean later record admitted on its stored work identity whose handoff
+  // file is gone: untied (different phase_entered_at + launcher skill), so it
+  // must not be a refuse-all unresolvable record, only a non-candidate.
+  const ghostKey = '.spec/testing/handoffs/ghost-g2.json';
+  setHookField((s) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[ghostKey] = {
+      session_id: 'session-fp', skill: THIRD, handoff_path: '/.spec/testing/handoffs/ghost-g2.json',
+      log_path: '/.spec/testing/logs/review-ghost.md', window_key: ghostKey,
+      opened_at: readState().phaseEnteredAt + 35, completed_at: readState().phaseEnteredAt + 36,
+      work_identity: {
+        skill: WORKER, worker_skill: WORKER, blueprint: 'test-fp-gate', phase: 'review',
+        phase_entered_at: readState().phaseEnteredAt + 9999, mode: 'blueprint',
+        units: [], unit_dispatch: false, handoff_id: 'ghost-g2',
+        route: 'development-render-verify', step_outputs: []
+      }
+    };
+  });
+  const g2 = seedGate(40, { id: 'grs-gate-6b' });
+  expect(runDecide({ from: 'review', gateHandoff: g2.arg }).status).toBe('refused');
+});
+
+test('gate: a repair record whose manifest_path is not a frozen copy is never superseded', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g1 = seedGate(10, { id: 'grs-gate-7a' });
+  // Pre-leaf staging: the record names the live envelope (parses, bound to
+  // g1), but the basename carries no gate id, so it fails closed.
+  const live = writeEnvelope(path.join(specRel(RECEIPT_REF), 'repairs.json'), g1.handoff.id,
+    [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['x'] }]);
+  seedFailedRepair(g1, 30, live);
+  const g2 = seedGate(40, { id: 'grs-gate-7b', receiptRef: '/.temp/grs-receipt-2' });
+  expect(runDecide({ from: 'review', gateHandoff: g2.arg }).status).toBe('refused');
+});
+
+test('gate: an unresolved hard break on the failed repair record keeps the close refused', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const g1 = seedGate(10, { id: 'grs-gate-8a' });
+  const frozen = writeEnvelope(path.join(specRel(RECEIPT_REF), 'grs-gate-8a.repairs.json'), g1.handoff.id,
+    [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['x'] }]);
+  seedFailedRepair(g1, 30, frozen, { hardBreak: true });
+  const g2 = seedGate(40, { id: 'grs-gate-8b' });
+  const outcome = runDecide({ from: 'review', gateHandoff: g2.arg });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message ?? '').toContain('hard-break');
 });
