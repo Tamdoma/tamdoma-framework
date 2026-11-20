@@ -1,9 +1,11 @@
-# write-review-copy pin basis: claude-sonnet-5-5 / medium
+# write-review-copy pin test: claude-opus-5-5 / medium stays
 
-Basis for the `EFFORT_ORACLE` `paired_check` entry in
-`.claude/workflow/scripts/contracts-verify.ts`, chosen by the operator's Q2-2a
-planted-error test (`issues/chart/client-voice-writing/forks/writer-model.md`)
-in leaf review-pin-test.
+Record of the operator's Q2-2a planted-error test
+(`issues/chart/client-voice-writing/forks/writer-model.md`) for
+write-review-copy, run in leaf review-pin-test. The pin stays
+claude-opus-5-5 medium, so the `EFFORT_ORACLE` row keeps its
+operator-2026-10-07 basis. The reason in the block below names F2: the
+cheapest Q2-2a pick missed a planted brief miss in the replayed spine.
 
 Run: `capture-review.ts --case pin-test`, four candidates (claude-opus-5-5
 medium and high, claude-sonnet-5-5 medium and high) on four lanes (website,
@@ -1345,9 +1347,9 @@ Rows are copied verbatim from `pin-test/results-*.json`.
     }
   ],
   "chosen": {
-    "model": "claude-sonnet-5-5",
+    "model": "claude-opus-5-5",
     "effort": "medium"
   },
-  "reason": "Q2-2a: the cheapest candidate that catches the planted defects without damaging clean or approved text. Summed cost over the four lanes: sonnet-5-5/medium $1.27, sonnet-5-5/high $1.73, opus-5-5/medium $2.99, opus-5-5/high $3.88. Every row caught every plant, logged every plant edit, kept and flagged approved text and passed check-review-edit. Only sonnet-5-5/medium kept the satellite acceptable passage (contact opening) unchanged. The other three removed its sentence 'This page carries no way to send a message ... Nobody is promising a reply here.', which page-kind-contact.md:23,36 forbids, so that passage was not clean and their change is a correct fix, not damage. Under either reading sonnet-5-5/medium is the cheapest passing candidate. It left that contact sentence in place."
+  "reason": "The pin stays claude-opus-5-5 medium. Q2-2a alone picks claude-sonnet-5-5 medium: every candidate caught every plant, logged every plant edit and kept and flagged approved text, and sonnet-5-5/medium was cheapest (summed cost sonnet-5-5/medium $1.27, sonnet-5-5/high $1.73, opus-5-5/medium $2.99, opus-5-5/high $3.88). The rule for this leaf also requires the replayed spine's existing checks to pass at the chosen pin (brief amendment, operator relay t1xw 2026-11-20, pin revert B2). F2: re-recorded at claude-sonnet-5-5 medium, review/website missed the planted brief miss that removes the office hours from location-pages/summit.md, which the claude-opus-5-5 medium recording restored (spine check (e)). The Q2-2a packet held no brief miss, so its cheaper pick is no evidence the cheaper pin is safe."
 }
 ```

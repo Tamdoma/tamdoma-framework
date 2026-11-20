@@ -460,7 +460,7 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
   'arch-create-analytics-config': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/skills/arch-create-analytics-config/pin-record.md' } },
   'arch-extract-competition-data': { model: 'claude-haiku-5-5', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/skills/arch-extract-competition-data/pin-record.md' } },
   'write-research-voc': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'voc-research' } },
-  'write-review-copy': { model: 'claude-sonnet-5-5', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/write-review-copy.md' } },
+  'write-review-copy': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'writer-model Q2-2a' } },
   'design-create-design-system': { model: 'claude-fable-5-2', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/design-fable.md' } },
   'design-variant-batch': { model: 'claude-fable-5-2', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/design-fable.md' } },
   'meta-batch-slot-11': { model: 'claude-fable-5-2', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/design-fable.md' } }
