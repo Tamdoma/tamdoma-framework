@@ -85,9 +85,6 @@ const LOCAL: string = path.join(SPINE, 'local');
 const RECORDING: string = path.join(LOCAL, 'recording');
 const SAB_INPUTS: string = path.join(LOCAL, 'sab-inputs');
 const SAB_RECORDING: string = path.join(LOCAL, 'sab-recording');
-// Kept-evidence root: a fresh mkdtemp under os.tmpdir() assigned in main.
-// Failure evidence lands inside it, so the root survives as the failure holder.
-let EVIDENCE_ROOT: string;
 export function failureDir(evidenceRoot: string, caseName: string): string {
   return path.join(evidenceRoot, 'failure-' + caseName + '-' + new Date().toISOString().replace(/[:.]/g, '-'));
 }
@@ -146,12 +143,12 @@ const USAGE: string = [
 ].join('\n');
 
 /** A script run kept in scripts.json, with its exit status and both streams. */
-interface RecordedStep extends ScriptStep {
+export interface RecordedStep extends ScriptStep {
   status: number;
   stderr: string;
 }
 
-interface RunState {
+export interface RunState {
   consumer: ReplayConsumer;
   recording: string;
   completed: number;
@@ -205,13 +202,16 @@ function businessHashes(consumer: string): Record<string, string> {
   );
 }
 
-/** Copies a consumer file or folder into the run's recording, consumer root replaced. */
-function snapshot(state: RunState, rel: string, dest: string): void {
+/** The folder every step writes its output into. */
+export const stepOutputDir = (state: RunState): string => state.recording;
+
+/** Copies a consumer file or folder into the step output, consumer root replaced. */
+export function snapshot(state: RunState, rel: string, dest: string): void {
   const consumer = state.consumer.root;
   const src = path.join(consumer, rel);
   if (!fs.existsSync(src)) fail('missing ' + rel);
-  fs.rmSync(path.join(state.recording, dest), { recursive: true, force: true });
-  record(consumer, src, path.join(state.recording, dest));
+  fs.rmSync(path.join(stepOutputDir(state), dest), { recursive: true, force: true });
+  record(consumer, src, path.join(stepOutputDir(state), dest));
 }
 
 function stepOf(label: string): number {
@@ -418,7 +418,7 @@ async function writePages(state: RunState): Promise<void> {
   ]);
   state.scripts.push(create);
   // runSlots pushes onto the shared outcomes array.
-  await runSlots({ consumer, caseDir: state.recording, outcomes: state.outcomes, scripts: [], snapshots: {} }, 's5-write', handoffFilesFrom(create, consumer.root), 'write-batch', 'content-writing');
+  await runSlots({ consumer, caseDir: stepOutputDir(state), outcomes: state.outcomes, scripts: [], snapshots: {} }, 's5-write', handoffFilesFrom(create, consumer.root), 'write-batch', 'content-writing');
   state.scripts.push(mustRun(consumer, 's5 batch-lane sync', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml']));
   snapshot(state, CONTENT_REL, 'snapshots/s5/pages');
 }
@@ -503,7 +503,7 @@ function pricePlant(specs: UnitSpec[]): Plant {
 async function review(state: RunState): Promise<void> {
   const consumer = state.consumer;
   const root = consumer.root;
-  const reviewDir = path.join(state.recording, 'review');
+  const reviewDir = path.join(stepOutputDir(state), 'review');
   const copyRoot = path.join(root, CONTENT_REL);
   const beforeRecord = path.join(root, BEFORE_RECORD_REL);
   fs.rmSync(reviewDir, { recursive: true, force: true });
@@ -572,9 +572,9 @@ async function prepRewrite(state: RunState): Promise<void> {
   snapshot(state, SPEC_DIR_REL, 'snapshots/s7/unit-specs-after');
 }
 
-type CaseName = 'local' | 'sab';
+export type CaseName = 'local' | 'sab';
 
-interface CaptureCase {
+export interface CaptureCase {
   recording: string;
   seed: (consumer: ReplayConsumer) => RecordedStep[];
   steps: ReadonlyArray<(state: RunState) => Promise<void>>;
@@ -591,9 +591,9 @@ const CASES: Readonly<Record<CaseName, CaptureCase>> = {
 
 const statePath = (evidenceDir: string): string => path.join(evidenceDir, 'run-state.json');
 
-async function freshState(evidenceDir: string, captureCase: CaptureCase): Promise<RunState> {
+async function freshState(evidenceDir: string, captureCase: CaptureCase, createConsumer: CaptureRun['createConsumer']): Promise<RunState> {
   fs.rmSync(evidenceDir, { recursive: true, force: true });
-  const consumer = await createReplayConsumer(evidenceDir);
+  const consumer = await createConsumer(evidenceDir);
   return { consumer, recording: captureCase.recording, completed: 0, outcomes: [], scripts: captureCase.seed(consumer), hashes: {} };
 }
 
@@ -645,9 +645,21 @@ export function writeRecording(dir: string, state: RunState, command: string, ca
   });
 }
 
-async function capture(evidenceDir: string, from: number, command: string, caseName: CaseName): Promise<void> {
-  const captureCase = CASES[caseName];
-  const state = from === 1 ? await freshState(evidenceDir, captureCase) : resumedState(evidenceDir, from);
+/** One capture run: the case table, the consumer factory, the evidence root and case dir, and the step to start at. */
+export interface CaptureRun {
+  cases: Readonly<Record<CaseName, CaptureCase>>;
+  createConsumer: (evidenceDir: string) => Promise<ReplayConsumer>;
+  evidenceRoot: string;
+  evidenceDir: string;
+  from: number;
+  command: string;
+  caseName: CaseName;
+}
+
+export async function capture(run: CaptureRun): Promise<void> {
+  const { evidenceDir, from, command, caseName } = run;
+  const captureCase = run.cases[caseName];
+  const state = from === 1 ? await freshState(evidenceDir, captureCase, run.createConsumer) : resumedState(evidenceDir, from);
   applySessionEnv(state.consumer);
   try {
     for (const [index, step] of captureCase.steps.entries()) {
@@ -659,7 +671,7 @@ async function capture(evidenceDir: string, from: number, command: string, caseN
     }
   } catch (error) {
     // Cleanup deletes the consumer: keep the completed sessions inside the evidence root.
-    const dest: string = failureDir(EVIDENCE_ROOT, caseName);
+    const dest: string = failureDir(run.evidenceRoot, caseName);
     writeRecording(dest, state, command, caseName);
     log('failure evidence kept at ' + dest);
     throw error;
@@ -687,13 +699,14 @@ async function main(): Promise<number> {
     return 2;
   }
   const evidenceFlag: string | null = argValue(args, '--evidence-root');
-  EVIDENCE_ROOT = path.resolve(evidenceFlag ?? fs.mkdtempSync(path.join(os.tmpdir(), 'local-area-facts-')));
+  // Kept-evidence root: failure evidence lands inside it, so the root survives as the failure holder.
+  const EVIDENCE_ROOT: string = path.resolve(evidenceFlag ?? fs.mkdtempSync(path.join(os.tmpdir(), 'local-area-facts-')));
   log('evidence root: ' + EVIDENCE_ROOT);
   const evidenceDir: string = path.join(EVIDENCE_ROOT, caseName + '-' + pinLabel(declaredPin(ROOT, RESEARCH_SKILL)));
   const command: string = 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts ' + args.join(' ');
   let status = 0;
   try {
-    await capture(evidenceDir, from, command, caseName);
+    await capture({ cases: CASES, createConsumer: (dir: string) => createReplayConsumer(dir), evidenceRoot: EVIDENCE_ROOT, evidenceDir, from, command, caseName });
   } catch (error) {
     console.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
     status = 1;
