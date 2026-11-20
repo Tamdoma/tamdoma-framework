@@ -342,6 +342,7 @@ async function main() {
       __filename,
       require.resolve('./lib/dist-dir.js'),
       fileURLToPath(BROWSER_OWNER),
+      fileURLToPath(new URL('./reaper.mjs', BROWSER_OWNER)),
       fileURLToPath(STATIC_HTTP),
       path.resolve(__dirname, '..', '..', '..', '..', 'integrations', 'lens', 'mockup-types.ts')
     ],
