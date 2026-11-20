@@ -502,7 +502,7 @@ function selfTest() {
   check('A: missing data produced', JSON.stringify(reportA.written_data ?? []) === JSON.stringify([
     'src/data/pages/404.json', 'src/data/pages/offers/b/thanks.json'
   ]), JSON.stringify(reportA.written_data));
-  check('A: report has no components_written', !('components_' + 'written' in reportA),
+  check('A: report drops the components key', !('components_' + 'written' in reportA),
     Object.keys(reportA).join(','));
 
   const ty = fs.readFileSync(path.join(a, 'src/pages/thank-you.astro'), 'utf8');
