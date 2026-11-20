@@ -166,6 +166,9 @@ const REWRITE_REVIEW_WRITER_REL = HANDOFF_DIR_REL + '/website-writing-r2-b1.json
 const PLANT_SOURCE_ROUTE = '/services/pelvic-floor/';
 const PLANT_TARGET_ROUTE = '/services/sports-injury/';
 const PLANT_SECTIONS: readonly string[] = ['what-to-expect', 'service-intro', 'faq'];
+const PLANT_SKIPPED_SECTIONS: readonly string[] = ['hero', 'cta'];
+// The evidence floor: find-repeated-passages.ts MIN_WORDS, counted the same way.
+const PLANT_MIN_WORDS = 12;
 
 export const TARGET: WorkspaceTarget = { workspace: WORKSPACE, blueprint: BLUEPRINT };
 
@@ -768,34 +771,34 @@ function sectionBodyLines(lines: readonly string[], section: string): number[] {
 }
 
 /**
- * Plants a cross-page repeat: the first sentence of a source body line with no
- * digit, no capitalized word past its first and no word of the source title,
- * absent from the target. Sections are searched what-to-expect, service-intro,
- * faq, then every other source section in page order. A sentence on no other
- * writer page (`others`, the target among them) wins; otherwise the first one
- * shared with another page. It is appended to the first body line of the
- * target's what-to-expect, or of its first section with a body line.
+ * Plants a cross-page repeat the --units evidence lists: a sentence of a source
+ * body line with at least PLANT_MIN_WORDS words, no digit, no quote mark, no
+ * link and no word of the source title, absent from the target. Sections are
+ * searched what-to-expect, service-intro, faq, then every other source section
+ * in page order except hero and cta (the hero CTA line is no repeat defect).
+ * A sentence on no other writer page (`others`, the target among them) wins;
+ * otherwise the first one shared with another page. It is appended to the
+ * first body line of the target's what-to-expect, or of its first section with
+ * a body line.
  */
 export function plantRepeat(source: string, target: string, others: readonly string[], sourceTitle: string): { section: string; sentence: string; target: string } | null {
   const titleWords: ReadonlySet<string> = new Set(sourceTitle.toLowerCase().split(/\W+/).filter((w) => w !== ''));
-  const qualifies = (sentence: string): boolean => {
-    const words: string[] = sentence.split(/\s+/).map((w) => w.replace(/^\W+|\W+$/g, '')).filter((w) => w !== '');
-    return !/\d/.test(sentence)
-      && !words.slice(1).some((w) => /^[A-Z]/.test(w))
-      && !sentence.toLowerCase().split(/\W+/).some((w) => titleWords.has(w))
-      && !target.includes(sentence);
-  };
+  const qualifies = (sentence: string): boolean =>
+    (sentence.toLowerCase().match(/[a-z']+/g) ?? []).length >= PLANT_MIN_WORDS
+    && !/[\d"“\[]/.test(sentence)
+    && !sentence.toLowerCase().split(/\W+/).some((w) => titleWords.has(w))
+    && !target.includes(sentence);
   const sectionIds = (lines: readonly string[]): string[] =>
     lines.map((line) => line.trim().match(/^<!-- section: (\S+) -->$/)?.[1]).filter((id): id is string => id !== undefined);
   const sourceLines: string[] = source.split('\n');
   const targetLines: string[] = target.split('\n');
   const anchor: number | undefined = ['what-to-expect', ...sectionIds(targetLines)].flatMap((id) => sectionBodyLines(targetLines, id))[0];
   if (anchor === undefined) return null;
-  const sections: string[] = [...PLANT_SECTIONS, ...sectionIds(sourceLines).filter((id) => !PLANT_SECTIONS.includes(id))];
+  const sections: string[] = [...PLANT_SECTIONS, ...sectionIds(sourceLines).filter((id) => !PLANT_SECTIONS.includes(id) && !PLANT_SKIPPED_SECTIONS.includes(id))];
   const candidates: Array<{ section: string; sentence: string }> = sections.flatMap((section) =>
     sectionBodyLines(sourceLines, section)
-      .map((index) => sourceLines[index].trim().match(/^.*?[.?!](?=\s|$)/)?.[0])
-      .filter((sentence): sentence is string => sentence !== undefined && qualifies(sentence))
+      .flatMap((index) => sourceLines[index].trim().split(/(?<=[.!?])\s+/))
+      .filter(qualifies)
       .map((sentence) => ({ section, sentence })),
   );
   const pick = candidates.find((c) => !others.some((page) => page.includes(c.sentence))) ?? candidates[0];
