@@ -33,6 +33,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { getSystemErrorName } from 'node:util';
+import { dlopen, FFIType, read, type Pointer } from 'bun:ffi';
 import * as yaml from 'js-yaml';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
 import type { AreaFactRow } from '../../../../../skills/write-content/scripts/allocate-area-facts';
@@ -649,6 +651,39 @@ export function writeRecording(dir: string, state: RunState, command: string, ca
   });
 }
 
+function exchangeRecording(replacement: string, recording: string): void {
+  const atCwd: number = -100; // AT_FDCWD
+  const exchange: number = 2; // RENAME_EXCHANGE
+  const native = dlopen('libc.so.6', {
+    renameat2: { args: [FFIType.i32, FFIType.ptr, FFIType.i32, FFIType.ptr, FFIType.u32], returns: FFIType.i32 },
+    __errno_location: { args: [], returns: FFIType.ptr },
+  });
+  try {
+    const result: number = native.symbols.renameat2(atCwd, Buffer.from(replacement + '\0'), atCwd, Buffer.from(recording + '\0'), exchange);
+    if (result !== 0) {
+      const errorCode: number = read.i32(native.symbols.__errno_location() as Pointer);
+      throw new Error('cannot exchange ' + replacement + ' with ' + recording + ': ' + getSystemErrorName(-errorCode));
+    }
+  } finally {
+    native.close();
+  }
+}
+
+function publishRecording(recording: string, state: RunState, command: string, caseName: CaseName): void {
+  const holder: string = fs.mkdtempSync(recording + '.pending-');
+  const replacement: string = path.join(holder, 'recording');
+  try {
+    writeRecording(replacement, state, command, caseName);
+    if (fs.existsSync(recording)) {
+      exchangeRecording(replacement, recording);
+    } else {
+      fs.renameSync(replacement, recording);
+    }
+  } finally {
+    fs.rmSync(holder, { recursive: true, force: true });
+  }
+}
+
 /** One capture run: the case table, the consumer factory, the evidence root and case dir, and the step to start at. */
 export interface CaptureRun {
   cases: Readonly<Record<CaseName, CaptureCase>>;
@@ -680,10 +715,7 @@ export async function capture(run: CaptureRun): Promise<void> {
     log('failure evidence kept at ' + dest);
     throw error;
   }
-  // The committed recording is replaced whole from the stage and run state only once the run succeeded;
-  // a failed or killed run leaves the checkout's recording as it was.
-  fs.rmSync(captureCase.recording, { recursive: true, force: true });
-  writeRecording(captureCase.recording, state, command, caseName);
+  publishRecording(captureCase.recording, state, command, caseName);
   for (const o of state.outcomes) log(o.label + ': wall_ms=' + o.wall_ms + ' total_cost_usd=' + o.total_cost_usd);
   log('recorded ' + path.relative(ROOT, captureCase.recording));
 }
