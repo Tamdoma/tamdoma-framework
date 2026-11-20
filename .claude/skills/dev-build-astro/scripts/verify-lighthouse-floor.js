@@ -7,11 +7,16 @@
 // install via createRequire (never PATH); Chrome comes from @playwright/test
 // and is passed as CHROME_PATH.
 //
-// Page selection: every **/*.html except 404.html at any depth, sorted by
-// POSIX relative path; index.html (or the first sorted path when absent) plus
-// the next four sorted paths. Fail-closed codes: LIGHTHOUSE_NO_ROUTES,
-// LIGHTHOUSE_PLAYWRIGHT_MISSING, LIGHTHOUSE_CHROME_MISSING,
-// LIGHTHOUSE_RUN_FAILED, LIGHTHOUSE_REPORT_MISSING, LIGHTHOUSE_SCORE_MISSING.
+// Page selection: every built route outside 404 at any depth is a
+// candidate. The home route ('/' else the first candidate) is sampled first,
+// then one route per multi-route page file resolved through the project's
+// .page-map.json, then the single-route pool, capped at five. A missing or
+// malformed .page-map.json fails the gate before any Lighthouse work;
+// candidates that resolve to no single src/pages source join the single-route
+// pool. Fail-closed codes: PAGE_MAP_MISSING, PAGE_MAP_SHAPE_MISMATCH,
+// LIGHTHOUSE_NO_ROUTES, LIGHTHOUSE_PLAYWRIGHT_MISSING,
+// LIGHTHOUSE_CHROME_MISSING, LIGHTHOUSE_RUN_FAILED, LIGHTHOUSE_REPORT_MISSING,
+// LIGHTHOUSE_SCORE_MISSING.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -20,6 +25,12 @@ const { spawn, execFileSync } = require('node:child_process');
 const { createRequire } = require('node:module');
 const { pathToFileURL } = require('node:url');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
+const {
+  normalizeRoute,
+  validateEntries,
+  entryForRoute,
+  routeFileFor,
+} = require('./lib/architecture/composition-page-map-resolver.js');
 
 const FLOOR = 85;
 const PAGE_LIMIT = 5;
@@ -46,17 +57,75 @@ function routeFor(rel) {
   return '/' + rel.replace(/index\.html$/, '').replace(/\.html$/, '');
 }
 
-// Eligible pages (every **/*.html except 404.html at any depth, sorted by
-// POSIX relative path): index.html first when present else the first sorted
-// path, plus the next four sorted paths. Returns null when none exist.
-function selectPages(distRoot) {
-  const pages = listHtmlFiles(distRoot)
+// Candidates are every built route outside 404 (any depth), ordered with
+// single-pool routes sorted first, then one block per multi-route page file
+// in the order its first route appears in .page-map.json. The sample is home
+// ('/' when a candidate, else the first candidate), then each multi-route
+// page file's first candidate, then the remaining single-pool routes, deduped
+// and capped at PAGE_LIMIT. Rows resolving to zero or several src/pages
+// sources and routes with no map entry sit in the single-route pool. Returns
+// {pages, candidates, pageFiles}; null when no candidates exist; {error} when
+// the page map is missing or malformed.
+function selectPages(projectPath, distRoot) {
+  const mapPath = path.resolve(projectPath, '.page-map.json');
+  if (!fs.existsSync(mapPath)) {
+    return { error: { code: 'PAGE_MAP_MISSING', detail: mapPath } };
+  }
+  let map;
+  try {
+    map = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
+  } catch (error) {
+    return { error: { code: 'PAGE_MAP_SHAPE_MISMATCH', detail: mapPath + ': ' + error.message } };
+  }
+  const findings = validateEntries(map);
+  if (findings.length > 0) {
+    return { error: { code: 'PAGE_MAP_SHAPE_MISMATCH', detail: findings.join('; ') } };
+  }
+
+  const resolved = listHtmlFiles(distRoot)
     .map((file) => path.relative(distRoot, file).split(path.sep).join('/'))
-    .filter((rel) => path.posix.basename(rel) !== '404.html')
-    .sort();
-  if (pages.length === 0) return null;
-  const first = pages.includes('index.html') ? 'index.html' : pages[0];
-  return [first, ...pages.filter((rel) => rel !== first).slice(0, PAGE_LIMIT - 1)];
+    .map((rel) => routeFor(rel))
+    .filter((route) => !normalizeRoute(route).endsWith('/404'))
+    .sort()
+    .map((route) => {
+      const entry = entryForRoute(map, route);
+      const resolvedFile = entry === null ? { finding: 'no page-map entry' } : routeFileFor(entry);
+      return { route, entryIndex: map.indexOf(entry), file: resolvedFile.file };
+    });
+  if (resolved.length === 0) return null;
+
+  const familyBlocks = new Map();
+  for (const item of resolved) {
+    if (!item.file) continue;
+    if (!familyBlocks.has(item.file)) {
+      familyBlocks.set(item.file, { entryIndex: item.entryIndex, items: [] });
+    }
+    familyBlocks.get(item.file).items.push(item);
+  }
+  const families = Array.from(familyBlocks.values())
+    .map((block) => ({ ...block, routes: new Set(block.items.map((item) => normalizeRoute(item.route))) }))
+    .filter((block) => block.routes.size >= 2)
+    .sort((a, b) => a.entryIndex - b.entryIndex);
+  const familyRoutes = new Set(families.flatMap((block) => block.items.map((item) => item.route)));
+
+  const candidates = [
+    ...resolved.filter((item) => !familyRoutes.has(item.route)).map((item) => item.route),
+    ...families.flatMap((block) => block.items.map((item) => item.route)),
+  ];
+
+  const home = candidates.includes('/') ? '/' : candidates[0];
+  const pages = [
+    home,
+    ...families.map((block) => block.items[0].route),
+    ...candidates.filter((route) => !familyRoutes.has(route)),
+  ]
+    .filter((route, index, list) => list.indexOf(route) === index)
+    .slice(0, PAGE_LIMIT);
+
+  const pageFiles = new Set(
+    resolved.filter((item) => pages.includes(item.route) && item.file).map((item) => item.file)
+  );
+  return { pages, candidates, pageFiles: pageFiles.size };
 }
 
 // Floor verdict for one parsed Lighthouse report: the exact lines main()
@@ -188,7 +257,11 @@ async function main() {
   }
   const distRoot = asserted.distRoot;
 
-  const selected = selectPages(distRoot);
+  const selected = selectPages(projectPath, distRoot);
+  if (selected !== null && selected.error) {
+    fail(selected.error.code, selected.error.detail);
+    return 1;
+  }
   if (selected === null) {
     fail('LIGHTHOUSE_NO_ROUTES', distRoot + ' contains no eligible .html pages');
     return 1;
@@ -223,8 +296,7 @@ async function main() {
   const reportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lighthouse-floor-'));
   let belowFloor = 0;
   try {
-    for (const [index, rel] of selected.entries()) {
-      const route = routeFor(rel);
+    for (const [index, route] of selected.pages.entries()) {
       const url = origin + route;
       const reportPath = path.join(reportDir, index + '.json');
       const reports = [];
@@ -270,7 +342,8 @@ async function main() {
   if (belowFloor > 0) {
     return 1;
   }
-  console.log('lighthouse-floor: ok (' + selected.length + ' pages)');
+  console.log('lighthouse-floor: ok (' + selected.pages.length + ' pages, '
+    + selected.candidates.length + ' routes, ' + selected.pageFiles + ' page files)');
   return 0;
 }
 

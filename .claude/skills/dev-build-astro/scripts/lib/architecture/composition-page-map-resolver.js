@@ -31,6 +31,37 @@ function entryForRoute(entries, route) {
   return entries.find((entry) => normalizeRoute(entry.route) === wanted) || null;
 }
 
+function validateEntries(map) {
+  if (!Array.isArray(map)) {
+    return ['PAGE_MAP_SHAPE_MISMATCH:root: expected an array of entries'];
+  }
+
+  const findings = [];
+  map.forEach((entry, index) => {
+    const where = `entry[${index}]`;
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+      findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}: expected an object`);
+      return;
+    }
+    if (typeof entry.route !== 'string' || entry.route.length === 0) {
+      findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.route: expected a non-empty string`);
+    }
+    if (entry.unit_id !== null && typeof entry.unit_id !== 'string') {
+      findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.unit_id: expected a string or null`);
+    }
+    if (entry.data_file !== null && typeof entry.data_file !== 'string') {
+      findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.data_file: expected a string or null`);
+    }
+    if (entry.template !== null && typeof entry.template !== 'string') {
+      findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.template: expected a string or null`);
+    }
+    if (!Array.isArray(entry.sources) || entry.sources.some((source) => typeof source !== 'string')) {
+      findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.sources: expected a string array`);
+    }
+  });
+  return findings;
+}
+
 // The entry's single src/pages/ source. Zero or several is a named finding.
 function routeFileFor(entry) {
   const pageSources = (entry.sources || []).filter((source) => source.startsWith('src/pages/'));
@@ -126,6 +157,7 @@ function matchComponent(resolvedPath, astroComponent) {
 module.exports = {
   normalizeRoute,
   readPageMap,
+  validateEntries,
   entryForRoute,
   routeFileFor,
   templateEntries,
