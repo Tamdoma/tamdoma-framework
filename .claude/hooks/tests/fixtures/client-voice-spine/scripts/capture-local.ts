@@ -150,7 +150,8 @@ export interface RecordedStep extends ScriptStep {
 
 export interface RunState {
   consumer: ReplayConsumer;
-  recording: string;
+  /** Step output staged in the case dir; written into the recording only after the last step. */
+  stage: string;
   completed: number;
   outcomes: SessionOutcome[];
   scripts: RecordedStep[];
@@ -203,7 +204,7 @@ function businessHashes(consumer: string): Record<string, string> {
 }
 
 /** The folder every step writes its output into. */
-export const stepOutputDir = (state: RunState): string => state.recording;
+export const stepOutputDir = (state: RunState): string => state.stage;
 
 /** Copies a consumer file or folder into the step output, consumer root replaced. */
 export function snapshot(state: RunState, rel: string, dest: string): void {
@@ -594,7 +595,9 @@ const statePath = (evidenceDir: string): string => path.join(evidenceDir, 'run-s
 async function freshState(evidenceDir: string, captureCase: CaptureCase, createConsumer: CaptureRun['createConsumer']): Promise<RunState> {
   fs.rmSync(evidenceDir, { recursive: true, force: true });
   const consumer = await createConsumer(evidenceDir);
-  return { consumer, recording: captureCase.recording, completed: 0, outcomes: [], scripts: captureCase.seed(consumer), hashes: {} };
+  const stage = path.join(evidenceDir, 'stage');
+  fs.mkdirSync(stage, { recursive: true });
+  return { consumer, stage, completed: 0, outcomes: [], scripts: captureCase.seed(consumer), hashes: {} };
 }
 
 // --from S<n>: the consumer and run state of an interrupted run, cut back to the steps before n.
@@ -607,7 +610,7 @@ function resumedState(evidenceDir: string, from: number): RunState {
   const keep = (label: string): boolean => stepOf(label) < from;
   return {
     consumer: saved.consumer,
-    recording: saved.recording,
+    stage: saved.stage,
     completed: from - 1,
     outcomes: saved.outcomes.filter((o) => keep(o.label)),
     scripts: saved.scripts.filter((s) => keep(s.label)),
@@ -619,6 +622,7 @@ export function writeRecording(dir: string, state: RunState, command: string, ca
   const root = state.consumer.root;
   fs.mkdirSync(dir, { recursive: true });
   for (const name of fs.readdirSync(dir).filter((n) => /^\d\d-/.test(n))) fs.rmSync(path.join(dir, name), { recursive: true });
+  fs.cpSync(state.stage, dir, { recursive: true });
   for (const [index, outcome] of state.outcomes.entries()) recordSession(root, dir, index, outcome);
   writeJson(
     path.join(dir, 'scripts.json'),
@@ -676,12 +680,12 @@ export async function capture(run: CaptureRun): Promise<void> {
     log('failure evidence kept at ' + dest);
     throw error;
   }
-  // A fresh run wipes the committed recording only once the run succeeded;
-  // a failed run keeps the checkout's recordings and the failure evidence.
-  if (from === 1) fs.rmSync(state.recording, { recursive: true, force: true });
-  writeRecording(state.recording, state, command, caseName);
+  // The committed recording is replaced whole from the stage and run state only once the run succeeded;
+  // a failed or killed run leaves the checkout's recording as it was.
+  fs.rmSync(captureCase.recording, { recursive: true, force: true });
+  writeRecording(captureCase.recording, state, command, caseName);
   for (const o of state.outcomes) log(o.label + ': wall_ms=' + o.wall_ms + ' total_cost_usd=' + o.total_cost_usd);
-  log('recorded ' + path.relative(ROOT, state.recording));
+  log('recorded ' + path.relative(ROOT, captureCase.recording));
 }
 
 async function main(): Promise<number> {
